@@ -17,16 +17,22 @@
 // The repo is public, so this NEVER prints a value: names and counts only.
 // An empty value is left out of both files. `wrangler deploy --secrets-file`
 // is additive (omitted secrets are kept), so an empty pull never wipes a
-// secret already on the Worker. Sensitive Vercel values come back empty from
-// `vercel pull`; IO_HEALTH_SECRET then falls back to the GitHub secret of the
-// same name (passed in this process's env). SUPABASE_SERVICE_ROLE_KEY has no
-// registered GitHub secret (.github/automation/secrets-register.json), so when
-// the pull leaves it empty the owner sets it once with `wrangler secret put`;
-// later deploys keep it (the secrets file is additive).
+// secret already on the Worker. Sensitive Vercel values do NOT come back
+// empty: vercel@64.7.0 writes them as the literal placeholder `[SENSITIVE]`
+// (SENSITIVE_PLACEHOLDER). That exact value is treated as empty here, before
+// the GitHub fallback and the required checks, and its names are printed.
+// IO_HEALTH_SECRET then falls back to the GitHub secret of the same name
+// (passed in this process's env). SUPABASE_SERVICE_ROLE_KEY has no registered
+// GitHub secret (.github/automation/secrets-register.json), so when the pull
+// gives no value the owner sets it once with `wrangler secret put`; later
+// deploys keep it (the secrets file is additive).
 //
 // Exit codes: 0 written (a MISSING: line may still list optional names),
-// 1 a required runtime value is empty (SUPABASE_URL, SUPABASE_ANON_KEY, and
-// REVALIDATE_SECRET when CF_VERCEL_ORIGIN=1), 2 bad arguments / unreadable input.
+// 1 a required runtime value is empty or a placeholder (SUPABASE_URL,
+// SUPABASE_ANON_KEY, and REVALIDATE_SECRET when CF_VERCEL_ORIGIN=1), or a
+// VITE_* value is the placeholder and the workflow does not set it itself (a
+// build flag would be baked differently from Vercel), 2 bad arguments /
+// unreadable input.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { isEntryPoint } from './lib/entry-point.mjs';
 
@@ -95,13 +101,20 @@ export const ORIGIN_REQUIRED = ['REVALIDATE_SECRET'];
 export const WANTED = ['SUPABASE_SERVICE_ROLE_KEY', 'IO_HEALTH_SECRET', 'OG_BAKE_SECRET', 'REVALIDATE_SECRET'];
 /** May come from a GitHub secret of the same name when the pull leaves it empty. */
 export const GITHUB_FALLBACK = ['IO_HEALTH_SECRET'];
+/** What vercel@64.7.0 `vercel pull` writes for a sensitive value (never a real value). */
+export const SENSITIVE_PLACEHOLDER = '[SENSITIVE]';
+/** VITE_* names the workflow's build step exports itself, after sourcing the build file. */
+export const WORKFLOW_BUILD_NAMES = ['VITE_VERCEL_ENV', 'VITE_VERCEL_GIT_COMMIT_SHA'];
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**
- * Parses a dotenv file as `vercel pull` writes it: NAME="value" with \n, \r,
- * \t, \" and \\ escapes, plus NAME='literal', bare NAME=value, `export `,
- * comments, and double- or single-quoted values that span lines.
+ * Parses a dotenv file as vercel@64.7.0 `vercel pull` writes it:
+ * `${key}="${escapeValue(value)}"`, where escapeValue replaces ONLY newline
+ * (as \n) and CR (as \r). Quotes and backslashes are written raw, so a
+ * double-quoted value is everything up to the LAST `"` on its line, and only
+ * \n and \r are expanded (a JSON value or `a\tb` stays as typed). Also reads
+ * NAME='literal' (may span lines), bare NAME=value, `export ` and comments.
  * Returns a Map in file order; later duplicates win.
  */
 export function parseDotenv(text) {
@@ -119,19 +132,21 @@ export function parseDotenv(text) {
     const name = m[1];
     let p = i + m[0].length;
     const q = src[p];
-    if (q === '"' || q === "'") {
+    if (q === '"') {
+      const close = line.lastIndexOf('"');
+      const at = p - i;
+      if (close <= at) throw new Error(`${name}: unterminated quoted value`);
+      const tail = line.slice(close + 1).trim();
+      if (tail !== '' && !tail.startsWith('#')) throw new Error(`${name}: text after the closing quote`);
+      out.set(name, line.slice(at + 1, close).replace(/\\([nr])/g, (_, c) => (c === 'n' ? '\n' : '\r')));
+      i = end + 1;
+    } else if (q === "'") {
       p += 1;
       let value = '';
       for (;;) {
         if (p >= src.length) throw new Error(`${name}: unterminated quoted value`);
         const c = src[p];
         if (c === q) { p += 1; break; }
-        if (q === '"' && c === '\\' && p + 1 < src.length) {
-          const n = src[p + 1];
-          value += n === 'n' ? '\n' : n === 'r' ? '\r' : n === 't' ? '\t' : n;
-          p += 2;
-          continue;
-        }
         value += c;
         p += 1;
       }
@@ -164,13 +179,25 @@ export function shQuote(value) {
  * The split. `pulled` is the parsed file, `env` this process's env (GitHub
  * fallbacks and CF_VERCEL_ORIGIN). Pure: returns what to write and the exit code.
  */
-export function splitEnv(pulled, env = {}) {
+export function splitEnv(input, env = {}) {
+  // The placeholder is never a value: drop it to empty first, so the GitHub
+  // fallback, the required checks and both outputs all see it as missing.
+  const placeholders = [];
+  const empty = [];
+  const pulled = new Map();
+  for (const [name, raw] of input) {
+    let value = raw;
+    if (value === SENSITIVE_PLACEHOLDER) { placeholders.push(name); value = ''; }
+    else if (value === '') empty.push(name);
+    pulled.set(name, value);
+  }
   const build = new Map();
   for (const [name, value] of pulled) {
     if (!NAME.test(name) || value === '') continue;
     if (name.startsWith('VERCEL_') || name === 'VERCEL') continue;
     build.set(name, value);
   }
+  const fatalBuild = placeholders.filter((n) => n.startsWith('VITE_') && !WORKFLOW_BUILD_NAMES.includes(n));
   const secrets = {};
   for (const name of RUNTIME_NAMES) {
     let value = pulled.get(name) ?? '';
@@ -183,7 +210,11 @@ export function splitEnv(pulled, env = {}) {
   const required = [...ALWAYS_REQUIRED, ...(originOn ? ORIGIN_REQUIRED : [])];
   const missing = [...new Set([...required, ...WANTED])].filter((n) => !has(n));
   const fatal = required.filter((n) => !has(n));
-  return { build, secrets, missing, fatal, code: fatal.length ? 1 : 0 };
+  return {
+    build, secrets, missing, fatal, fatalBuild,
+    placeholders: placeholders.sort(), empty: empty.sort(),
+    code: fatal.length || fatalBuild.length ? 1 : 0,
+  };
 }
 
 export function buildFileText(build) {
@@ -231,9 +262,14 @@ export function main(argv, { env = process.env, log = console.log, err = console
   writeFileSync(opts['secrets-out'], JSON.stringify(r.secrets) + '\n', { mode: 0o600 });
   log(`[cf-env] build names (${r.build.size}): ${[...r.build.keys()].sort().join(', ')}`);
   log(`[cf-env] runtime secrets (${Object.keys(r.secrets).length}): ${Object.keys(r.secrets).join(', ')}`);
+  log(`[cf-env] ${SENSITIVE_PLACEHOLDER} placeholders, treated as empty (${r.placeholders.length}): ${r.placeholders.join(', ')}`);
+  log(`[cf-env] empty in the pull (${r.empty.length}): ${r.empty.join(', ')}`);
   if (r.missing.length) log(`MISSING: ${r.missing.join(', ')}`);
   if (r.fatal.length) {
-    err(`[cf-env] FAILED: required runtime value(s) empty: ${r.fatal.join(', ')}`);
+    err(`[cf-env] FAILED: required runtime value(s) empty or ${SENSITIVE_PLACEHOLDER}: ${r.fatal.join(', ')}`);
+  }
+  if (r.fatalBuild.length) {
+    err(`[cf-env] FAILED: build value(s) only the ${SENSITIVE_PLACEHOLDER} placeholder (make them non-sensitive in Vercel): ${r.fatalBuild.join(', ')}`);
   }
   return r.code;
 }

@@ -15,7 +15,11 @@ Route is added in the Cloudflare dashboard. Nothing here changes what visitors s
 2. `npm ci`, `vercel@64.7.0`, `vercel pull --yes --environment=production`.
 3. `node scripts/cf-deploy-env.mjs` splits `.vercel/.env.production.local` into a
    build file (sourced by the build step only) and a runtime secrets JSON. It
-   prints names, never values.
+   prints names, never values: every name that was empty in the pull, and every
+   name `vercel@64.7.0` wrote as the `[SENSITIVE]` placeholder. Sensitive Vercel
+   values are NOT pulled empty: the CLI writes `NAME="[SENSITIVE]"`. That exact
+   value is treated as empty before the GitHub fallback and the required checks,
+   so it is never uploaded as a secret or baked into the build.
 4. Build: the pulled values, then `CI=1 CF_WORKERS=1 VERCEL_ENV=production
    VERCEL_DEPLOYMENT_ID=cf-<sha>-<run_id>-<run_attempt> VERCEL_GIT_COMMIT_SHA=<sha>
    VITE_VERCEL_ENV=production VITE_VERCEL_GIT_COMMIT_SHA=<sha>
@@ -44,8 +48,8 @@ red is a full brake, like a red Vercel deploy.
 | `CLOUDFLARE_ACCOUNT_ID` | repo variable | owner | Account for `wrangler deploy`. |
 | `CLOUDFLARE_DEPLOY_TOKEN` | secret, environment `trusted` | owner | Workers deploy token (Account > Workers Scripts > Edit). NOT the purge-only `CLOUDFLARE_API_TOKEN`. Registered in `.github/automation/secrets-register.json` as `exists: false` until created. |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | secrets | existing | Same as the Vercel Actions deploy; used only for `vercel pull`. |
-| `IO_HEALTH_SECRET` | secret | existing | Fills the Worker value when `vercel pull` returns it empty. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Worker secret | owner, once | No registered GitHub secret exists. If the pull leaves it empty (sensitive Vercel values are not pullable), set it once: `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`. Later deploys keep it. |
+| `IO_HEALTH_SECRET` | secret | existing | Fills the Worker value when `vercel pull` gives it empty or as `[SENSITIVE]`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Worker secret | owner, once | No registered GitHub secret exists. If the pull gives no value (a sensitive Vercel value comes back as `[SENSITIVE]`, which is never uploaded), set it once: `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`. Later deploys keep it. |
 
 ## Runtime names (uploaded as Worker secrets)
 
@@ -67,11 +71,21 @@ The authoritative list is `RUNTIME_NAMES` in `scripts/cf-deploy-env.mjs`;
   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` (the zone purge runs on the
   Vercel leg only), `VITE_ENABLE_PEOPLE_SSR` and `VITE_ENABLE_SITE_HEADS_SSR`
   (route config, build time), `VITE_VERCEL_GIT_COMMIT_SHA` (sent as `--var`).
-- Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY` empty = exit 1 (no deploy); with
-  `CF_VERCEL_ORIGIN=1`, `REVALIDATE_SECRET` empty = exit 1. Other empties are
-  listed on a `MISSING:` line and the deploy goes on.
+- Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY` empty or `[SENSITIVE]` = exit 1
+  (no deploy); with `CF_VERCEL_ORIGIN=1`, `REVALIDATE_SECRET` empty or
+  `[SENSITIVE]` = exit 1. Other missing wanted values are listed on a `MISSING:`
+  line and the deploy goes on.
+- A `VITE_*` value that is `[SENSITIVE]` = exit 1 unless the workflow sets it
+  itself (`VITE_VERCEL_ENV`, `VITE_VERCEL_GIT_COMMIT_SHA`): baked as the
+  placeholder, the flag would behave differently from Vercel. Fix: make that
+  variable non-sensitive in Vercel. A non-`VITE_*` placeholder is just dropped.
 
-Empty values are left out of the secrets file. `wrangler deploy --secrets-file`
+Parser: the CLI writes `` `${key}="${escapeValue(value)}"` ``, and escapeValue
+replaces only newline and CR. Quotes and backslashes are raw, so a double-quoted
+value is everything up to the last `"` on its line, with only `\n` and `\r`
+expanded (JSON and `a\tb` values arrive as typed).
+
+Empty and placeholder values are left out of the secrets file. `wrangler deploy --secrets-file`
 (wrangler 4.176.2 `--help`): "Applies additively with secrets from previous
 deployments - omitted secrets will not be deleted." So an empty pull never wipes
 a secret already on the Worker. The flip side: a flag DELETED in Vercel keeps its
@@ -103,8 +117,14 @@ because wrangler expands `$VAR` in dotenv secrets files.
   `cloudflare-purge-on-deploy.yml` accepts a Workers deploy as is: `deploy_sha`
   40-hex, `deploy_url` the live `https://www.bachatacalendar.co.uk`, `creator`
   the actor, `base_sha` empty or 40-hex.
-- Rollback = remove the Worker Route (traffic goes straight back to Vercel).
-  `npx wrangler rollback` only changes which Worker version answers.
+- Switch order: (1) add the Worker Route, (2) set repo variable
+  `CF_VERCEL_ORIGIN=1`, (3) dispatch `Deploy Cloudflare` at once. Between (1)
+  and the end of (3) the Worker runs without `CF_VERCEL_ORIGIN:1`: no `/assets/*`
+  fallback to Vercel and no purge forwarding, so keep that window to minutes.
+- Rollback = remove the Worker Route (traffic goes straight back to Vercel) AND
+  unset `CF_VERCEL_ORIGIN` (otherwise a later Worker red still pulls the full
+  auto-merge brake). `npx wrangler rollback` only changes which Worker version
+  answers.
 
 ## cloudflare-firewall
 

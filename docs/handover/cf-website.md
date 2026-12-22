@@ -1,5 +1,52 @@
 # Stage C: deploy workflow for the Worker (claude/cf-deploy)
 
+## Fix round r1 (review 3531-r1), ticket dt_c176f955ace5
+Brief: `brief/cf-deploy:docs/briefs/cf-deploy-fix.md` (v2). Review: `claude/review-3531-r1:docs/review/3531-r1.md`.
+
+- Done: B1 (`[SENSITIVE]` placeholder = empty, before the GitHub fallback and the
+  required checks, in both outputs; names printed; `VITE_*` placeholder = exit 1
+  unless the workflow sets it: `WORKFLOW_BUILD_NAMES`). B2 (double-quoted value =
+  up to the last `"` on the line, only `\n` / `\r` expanded; fixture is the CLI's
+  real shape). Non-blockers: empty names printed; rollback unsets
+  `CF_VERCEL_ORIGIN`; switch order in the runbook and workflow header.
+- Red first: the new `tests/cfDeploy.test.ts` (43) run on the unfixed script
+  58a56ab: 11 fail (the CLI-shape parse, both splitEnv fixture tests, all 6
+  placeholder tests that expect a change, 2 CLI tests). All 43 pass after.
+- Confirmed independently: `npm pack vercel@64.7.0`, `chunk-QW4W2UB6.js` has
+  `SENSITIVE_ENV_VALUE_PLACEHOLDER="[SENSITIVE]"` and
+  `escapeValue(value){return value?value.replace(/\n/g,"\\n").replace(/\r/g,"\\r"):""}`.
+- Left: the PR #3531 body must be replaced with the body below (this worker may
+  not run `gh api`, and `gh pr` is refused). Both PR-body checks exit 0 on it.
+- Next (owner): unchanged from stage C below; at the switch follow the runbook's
+  order (route, `CF_VERCEL_ORIGIN=1`, dispatch at once). If a run fails on a
+  `VITE_*` placeholder, make that variable non-sensitive in Vercel.
+
+### PR #3531 body (paste as-is)
+
+````markdown
+## Summary
+Cloudflare stage C (brief `docs/briefs/cf-deploy.md` v2), plus fix round r1 (brief `docs/briefs/cf-deploy-fix.md` v2, review `docs/review/3531-r1.md`): production deploys of the Cloudflare Worker from GitHub Actions, next to (not replacing) the Vercel deploy. No visible change; Vercel stays the live origin until a Worker Route is added. No UI path changed.
+
+Fix round r1:
+- B1: `vercel@64.7.0` writes a sensitive value as `NAME="[SENSITIVE]"` (`SENSITIVE_ENV_VALUE_PLACEHOLDER`), not empty. `scripts/cf-deploy-env.mjs` now treats exactly `[SENSITIVE]` as empty before the `IO_HEALTH_SECRET` GitHub fallback and the required checks, so it is never uploaded as a Worker secret or baked into the build. Placeholder names are printed. A `VITE_*` placeholder the workflow does not set itself = exit 1.
+- B2: the CLI writes `` `${key}="${escapeValue(value)}"` `` and escapeValue replaces only newline and CR. The parser now takes everything up to the last `"` on the line and expands only `\n` and `\r`. JSON values and backslashes arrive as typed. The test fixture is now the CLI's real shape (JSON, backslash, raw quote, placeholder).
+- Non-blockers: every name that was empty in the pull is printed; rollback text also unsets `CF_VERCEL_ORIGIN`; runbook and workflow header give the switch order (add route, set variable, dispatch at once).
+
+Stage C (unchanged): `.github/workflows/deploy-cloudflare.yml` (`Deploy Cloudflare`, main only, environment `trusted`, push gated by `CF_DEPLOY_ENABLED`), env split, `CF_WORKERS=1` build, carry script, `wrangler deploy --secrets-file`, `--var CF_VERCEL_ORIGIN:1` only from the variable; `post-merge-prod-alarm.yml` listens for `Deploy Cloudflare`; runbook `docs/ops/cloudflare-workers.md`; `.github/automation/secrets-register.json` entries (guard-forced).
+
+Preview: Vercel preview for branch `claude/cf-deploy` (URL not readable here: no Vercel token). Nothing in this PR changes the Vercel build.
+
+## Verified on real data
+- Shapes surveyed: no database data involved (CI and docs only). Shapes surveyed instead: the real `vercel@64.7.0` package (`npm pack`, `dist/chunks/chunk-QW4W2UB6.js`): `SENSITIVE_ENV_VALUE_PLACEHOLDER="[SENSITIVE]"` and `escapeValue` = replace newline and CR only; the review's two failing inputs (`JSON_VAL="{"a":1}"`, `OG_BAKE_SECRET="a\d\tz"`) and its placeholder file with `CF_VERCEL_ORIGIN=1`, `IO_HEALTH_SECRET=real-gh-value`: now exit 1 naming `REVALIDATE_SECRET` and `VITE_ENABLE_X`, no `[SENSITIVE]` in either output, `IO_HEALTH_SECRET` from GitHub, backslashes kept; every `process.env` read in `app/`, `workers/`, `api/`, `src/lib/`, `middleware.ts` (drift test).
+- Checks run: `tests/cfDeploy.test.ts` 43 pass, and 11 of them fail on the unfixed script (58a56ab); with the 18 workflow/automation/cf test files: 19 files, 1026 tests pass; `tsc --noEmit -p .` 0 errors; `check-knip` PASS (565 = baseline); `check:mojibake` clean; `check-script-conventions` pass; `check-secrets-register` OK; `lint-workflow-masking` pass; `check-no-preview-prefixes` pass; BOM check pass; `lint-workflow-notification` red on `seo-recheck-2026-12-25.yml` (not touched, same red on the base); `/code-review` (one round, low): no findings.
+- NOT verified: which production variables are sensitive in Vercel (not queried); no real `vercel pull` or `wrangler deploy` run (forbidden by the brief); the workflow has not run on GitHub; the full unit suite not run (only the related files); PR checks not read (this worker cannot use `gh api`).
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01WoGkiATaSwiz4XbmNG3kys
+````
+
+
 Brief: `brief/cf-deploy:docs/briefs/cf-deploy.md` (v2). Ticket dt_5ac34e41c52f.
 Runbook: `docs/ops/cloudflare-workers.md`.
 

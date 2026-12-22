@@ -16,15 +16,19 @@ name: Deploy Cloudflare
 # build step ONLY, never written to $GITHUB_ENV) and a runtime secrets file that
 # goes up WITH the deploy (`wrangler deploy --secrets-file`: additive, omitted
 # secrets are kept, so an empty pull never wipes a Worker secret). It prints
-# names only, never a value.
+# names only, never a value: the names that were empty in the pull, and the
+# names vercel@64.7.0 wrote as the `[SENSITIVE]` placeholder (what it writes for
+# a sensitive value; treated as empty, never uploaded or baked).
 #
 # SECRETS / VARIABLES. VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID (as the
 # trial deploy); CLOUDFLARE_DEPLOY_TOKEN (Workers deploy token, NOT the
 # purge-only CLOUDFLARE_API_TOKEN); variable CLOUDFLARE_ACCOUNT_ID. Any missing
 # = ::notice:: and the deploy steps skip (green). The GitHub secret
-# IO_HEALTH_SECRET fills that value when `vercel pull` returns it empty
-# (sensitive Vercel values cannot be pulled); an empty SUPABASE_SERVICE_ROLE_KEY
-# is set once on the Worker by the owner (docs/ops/cloudflare-workers.md).
+# IO_HEALTH_SECRET fills that value when `vercel pull` gives it empty or as the
+# `[SENSITIVE]` placeholder (sensitive Vercel values cannot be pulled); a
+# missing SUPABASE_SERVICE_ROLE_KEY is set once on the Worker by the owner
+# (docs/ops/cloudflare-workers.md). A VITE_* value that is the placeholder
+# fails the run (it would be baked differently from Vercel).
 #
 # CF_VERCEL_ORIGIN. Only when repo variable CF_VERCEL_ORIGIN is `1` (set at the
 # switch, when a Worker Route puts the Worker in front of Vercel) does the
@@ -34,8 +38,11 @@ name: Deploy Cloudflare
 #
 # A red run trips post-merge-prod-alarm.yml; while CF_VERCEL_ORIGIN is not `1`
 # no visitor sees the Worker, so that alarm opens an issue only (no brake).
-# ROLLBACK at the switch: remove the Worker Route (traffic goes straight back to
-# Vercel), or `wrangler rollback`.
+# SWITCH ORDER: add the Worker Route, set CF_VERCEL_ORIGIN=1, dispatch this
+# workflow at once (until that run the Worker has no asset fallback and no
+# purge forwarding). ROLLBACK: remove the Worker Route (traffic goes straight
+# back to Vercel) AND unset CF_VERCEL_ORIGIN (else later Worker reds still pull
+# the full brake), or `wrangler rollback`.
 
 on:
   push:

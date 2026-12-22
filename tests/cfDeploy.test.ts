@@ -16,26 +16,37 @@ const ALARM = readFileSync(path.join(ROOT, ".github/workflows/post-merge-prod-al
 
 const SECRET_A = "sbp_service_\u00e9_value_9f3a";
 const SECRET_B = "anon-key-1c2d";
-const MULTI = "-----BEGIN KEY-----\nline2 with 'quote'\nline3 $HOME `x`\n-----END KEY-----";
+const MULTI = "-----BEGIN KEY-----\nline2 with 'quote' and \"dq\"\nline3 $HOME `x`\n-----END KEY-----";
+/** Backslashes and a quote, written raw by the CLI; \t and \\ must survive as typed. */
+const BACKSLASH = 'a\\d\\tz\\\\q"x';
+const JSON_VAL = '{"a":1,"b":["x","y"]}';
+const SENS = "[SENSITIVE]";
 
-const PULLED = [
-  "# Created by Vercel CLI",
-  `SUPABASE_URL="https://stsd.example.supabase.co"`,
-  `SUPABASE_ANON_KEY="${SECRET_B}"`,
-  `SUPABASE_SERVICE_ROLE_KEY="${SECRET_A}"`,
-  `REVALIDATE_SECRET='single quoted # not a comment'`,
-  `OG_BAKE_SECRET="${MULTI.replace(/\n/g, "\\n")}"`,
-  `HOME_ON_ROOT=true # trailing comment`,
-  `IO_HEALTH_SECRET=""`,
-  `VITE_ENABLE_NAV_V3="true"`,
-  `VITE_WITH_QUOTE="say \\"hi\\""`,
-  `export SITE_URL=https://www.bachatacalendar.co.uk`,
-  `VERCEL_OIDC_TOKEN="oidc-should-be-dropped"`,
-  `VERCEL_ENV="development"`,
-  `LONDON_301="line one`,
-  `line two"`,
-  "",
-].join("\n");
+/**
+ * What vercel@64.7.0 writes (dist/chunks/chunk-QW4W2UB6.js):
+ * `${key}="${escapeValue(value)}"`, escapeValue replacing ONLY newline and CR.
+ * Quotes and backslashes go out raw. Sensitive values come back as "[SENSITIVE]".
+ */
+const cliLine = (k: string, v: string) => `${k}="${v.replace(/\n/g, "\\n").replace(/\r/g, "\\r")}"`;
+const cliFile = (o: Record<string, string>) =>
+  ["# Created by Vercel CLI", ...Object.entries(o).map(([k, v]) => cliLine(k, v)), ""].join("\n");
+
+const PULLED = cliFile({
+  SUPABASE_URL: "https://stsd.example.supabase.co",
+  SUPABASE_ANON_KEY: SECRET_B,
+  SUPABASE_SERVICE_ROLE_KEY: SECRET_A,
+  REVALIDATE_SECRET: BACKSLASH,
+  OG_BAKE_SECRET: MULTI,
+  OG_WHOLE_FLYER_EVENT_IDS: JSON_VAL,
+  HOME_ON_ROOT: "true",
+  IO_HEALTH_SECRET: "",
+  VITE_ENABLE_NAV_V3: "true",
+  VITE_WITH_QUOTE: 'say "hi"',
+  SITE_URL: "https://www.bachatacalendar.co.uk",
+  VERCEL_OIDC_TOKEN: "oidc-should-be-dropped",
+  VERCEL_ENV: "development",
+  LONDON_301: "line one\nline two",
+});
 
 function run(args: string[], env: Record<string, string> = {}) {
   return spawnSync(process.execPath, [SCRIPT, ...args], {
@@ -52,15 +63,23 @@ function tmpFiles(content: string) {
 }
 
 describe("parseDotenv", () => {
-  const m = cfEnv.parseDotenv(PULLED) as Map<string, string>;
-  it("reads double-quoted escapes, single quotes, bare values, export and multiline", () => {
+  it("reads the vercel@64.7.0 shape: raw quotes, JSON, raw backslashes, \\n expanded", () => {
+    const m = cfEnv.parseDotenv(PULLED) as Map<string, string>;
     expect(m.get("OG_BAKE_SECRET")).toBe(MULTI);
-    expect(m.get("REVALIDATE_SECRET")).toBe("single quoted # not a comment");
-    expect(m.get("HOME_ON_ROOT")).toBe("true");
+    expect(m.get("REVALIDATE_SECRET")).toBe(BACKSLASH);
+    expect(m.get("OG_WHOLE_FLYER_EVENT_IDS")).toBe(JSON_VAL);
     expect(m.get("VITE_WITH_QUOTE")).toBe('say "hi"');
+    expect(m.get("HOME_ON_ROOT")).toBe("true");
     expect(m.get("SITE_URL")).toBe("https://www.bachatacalendar.co.uk");
     expect(m.get("LONDON_301")).toBe("line one\nline two");
     expect(m.get("IO_HEALTH_SECRET")).toBe("");
+    expect(cfEnv.parseDotenv(cliFile({ CR: "a\rb" })).get("CR")).toBe("a\rb");
+  });
+  it("still reads single quotes, bare values, export and trailing comments", () => {
+    const t = cfEnv.parseDotenv("A='single \\n # not a comment'\nB=true # c\nexport C=https://x.example\n");
+    expect(t.get("A")).toBe("single \\n # not a comment");
+    expect(t.get("B")).toBe("true");
+    expect(t.get("C")).toBe("https://x.example");
   });
   it("handles CRLF files", () => {
     expect(cfEnv.parseDotenv('A="x\\ny"\r\nB=z\r\n').get("A")).toBe("x\ny");
@@ -72,11 +91,11 @@ describe("parseDotenv", () => {
 });
 
 describe("splitEnv", () => {
-  const pulled = cfEnv.parseDotenv(PULLED);
+  const pulledFile = () => cfEnv.parseDotenv(PULLED);
   it("puts only runtime names in the secrets, and omits empties", () => {
-    const r = cfEnv.splitEnv(pulled, {});
+    const r = cfEnv.splitEnv(pulledFile(), {});
     expect(Object.keys(r.secrets).sort()).toEqual(
-      ["HOME_ON_ROOT", "LONDON_301", "OG_BAKE_SECRET", "REVALIDATE_SECRET", "SITE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL"],
+      ["HOME_ON_ROOT", "LONDON_301", "OG_BAKE_SECRET", "OG_WHOLE_FLYER_EVENT_IDS", "REVALIDATE_SECRET", "SITE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL"],
     );
     expect(r.secrets).not.toHaveProperty("IO_HEALTH_SECRET");
     expect(r.secrets).not.toHaveProperty("VITE_ENABLE_NAV_V3");
@@ -84,7 +103,7 @@ describe("splitEnv", () => {
     expect(r.code).toBe(0);
   });
   it("build values drop VERCEL_* and empties, keep VITE_* and the rest", () => {
-    const r = cfEnv.splitEnv(pulled, {});
+    const r = cfEnv.splitEnv(pulledFile(), {});
     expect(r.build.has("VITE_ENABLE_NAV_V3")).toBe(true);
     expect(r.build.has("SUPABASE_URL")).toBe(true);
     expect(r.build.has("VERCEL_OIDC_TOKEN")).toBe(false);
@@ -116,20 +135,65 @@ describe("splitEnv", () => {
   });
 });
 
+describe("the [SENSITIVE] placeholder is never a value", () => {
+  const base = { SUPABASE_URL: "u", SUPABASE_ANON_KEY: "k" };
+  const pulledWith = (o: Record<string, string>) => cfEnv.parseDotenv(cliFile({ ...base, ...o }));
+  it("is treated as empty in both outputs, listed by name, and the GitHub fallback fires", () => {
+    const r = cfEnv.splitEnv(pulledWith({
+      SUPABASE_SERVICE_ROLE_KEY: SENS, OG_BAKE_SECRET: SENS, IO_HEALTH_SECRET: SENS,
+      REVALIDATE_SECRET: SENS, SERVER_ONLY_THING: SENS, PLAIN_EMPTY: "",
+    }), { IO_HEALTH_SECRET: "gh-io" });
+    expect(r.code).toBe(0);
+    expect(r.secrets).toEqual({ SUPABASE_URL: "u", SUPABASE_ANON_KEY: "k", IO_HEALTH_SECRET: "gh-io" });
+    expect(JSON.stringify(r.secrets)).not.toContain(SENS);
+    expect([...r.build.values()]).not.toContain(SENS);
+    expect(r.build.has("SERVER_ONLY_THING")).toBe(false);
+    expect([...r.placeholders].sort()).toEqual(
+      ["IO_HEALTH_SECRET", "OG_BAKE_SECRET", "REVALIDATE_SECRET", "SERVER_ONLY_THING", "SUPABASE_SERVICE_ROLE_KEY"],
+    );
+    expect(r.empty).toEqual(["PLAIN_EMPTY"]);
+    expect(r.missing).toEqual(expect.arrayContaining(["SUPABASE_SERVICE_ROLE_KEY", "OG_BAKE_SECRET", "REVALIDATE_SECRET"]));
+  });
+  it.each([
+    ["SUPABASE_URL placeholder", { SUPABASE_URL: SENS }, {}, 1],
+    ["REVALIDATE_SECRET placeholder, origin on", { REVALIDATE_SECRET: SENS }, { CF_VERCEL_ORIGIN: "1" }, 1],
+    ["REVALIDATE_SECRET placeholder, origin off", { REVALIDATE_SECRET: SENS }, {}, 0],
+    ["VITE_* build flag placeholder", { VITE_ENABLE_X: SENS }, {}, 1],
+    ["VITE_* runtime name placeholder", { VITE_ENABLE_TEACHER_DETAIL: SENS }, {}, 1],
+    ["VITE_* the workflow sets itself", { VITE_VERCEL_ENV: SENS }, {}, 0],
+  ])("exit code: %s", (_label, o, env, code) => {
+    expect(cfEnv.splitEnv(pulledWith(o), env).code).toBe(code);
+  });
+  it("the CLI names placeholders and empties, writes no placeholder, fails on a VITE_* one", () => {
+    const t = tmpFiles(cliFile({ ...base, OG_BAKE_SECRET: SENS, PLAIN_EMPTY: "", OTHER_EMPTY: "", VITE_ENABLE_X: SENS }));
+    const r = run(["--in", t.input, "--build-out", t.build, "--secrets-out", t.secrets], { CF_VERCEL_ORIGIN: "1", IO_HEALTH_SECRET: "real-gh-value" });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/placeholder.*\(2\): OG_BAKE_SECRET, VITE_ENABLE_X$/m);
+    expect(r.stdout).toMatch(/empty in the pull \(2\): OTHER_EMPTY, PLAIN_EMPTY$/m);
+    expect(r.stderr).toMatch(/FAILED: .*VITE_ENABLE_X/);
+    expect(r.stderr).toMatch(/FAILED: .*REVALIDATE_SECRET/);
+    expect(readFileSync(t.secrets, "utf8")).not.toContain(SENS);
+    expect(readFileSync(t.build, "utf8")).not.toContain(SENS);
+    expect(JSON.parse(readFileSync(t.secrets, "utf8")).IO_HEALTH_SECRET).toBe("real-gh-value");
+  });
+});
+
 describe("CLI", () => {
   it("writes both files, prints names only, never a value", () => {
     const t = tmpFiles(PULLED);
     const r = run(["--in", t.input, "--build-out", t.build, "--secrets-out", t.secrets]);
     expect(r.status).toBe(0);
     const out = r.stdout + r.stderr;
-    for (const v of [SECRET_A, SECRET_B, "single quoted", "BEGIN KEY", "stsd.example", "oidc-should"]) {
+    for (const v of [SECRET_A, SECRET_B, BACKSLASH, JSON_VAL, "BEGIN KEY", "stsd.example", "oidc-should"]) {
       expect(out).not.toContain(v);
     }
-    expect(out).toMatch(/runtime secrets \(8\): .*SUPABASE_ANON_KEY/);
+    expect(out).toMatch(/runtime secrets \(9\): .*SUPABASE_ANON_KEY/);
     expect(out).toMatch(/^MISSING: IO_HEALTH_SECRET$/m);
     const secrets = JSON.parse(readFileSync(t.secrets, "utf8"));
     expect(secrets.OG_BAKE_SECRET).toBe(MULTI);
     expect(secrets.SUPABASE_SERVICE_ROLE_KEY).toBe(SECRET_A);
+    expect(secrets.REVALIDATE_SECRET).toBe(BACKSLASH);
+    expect(secrets.OG_WHOLE_FLYER_EVENT_IDS).toBe(JSON_VAL);
     expect(statSync(t.secrets).mode & 0o077).toBe(0);
   });
   it("the build file round-trips through sh (quotes, $, backticks, newlines)", () => {
@@ -137,8 +201,8 @@ describe("CLI", () => {
     run(["--in", t.input, "--build-out", t.build, "--secrets-out", t.secrets]);
     const sh = spawnSync("sh", ["-c", `set -a; . "${t.build}"; set +a; printf '%s' "$OG_BAKE_SECRET"`], { encoding: "utf8" });
     expect(sh.stdout).toBe(MULTI);
-    const sh2 = spawnSync("sh", ["-c", `. "${t.build}"; printf '%s|%s' "$VITE_WITH_QUOTE" "\${VERCEL_OIDC_TOKEN:-unset}"`], { encoding: "utf8" });
-    expect(sh2.stdout).toBe('say "hi"|unset');
+    const sh2 = spawnSync("sh", ["-c", `. "${t.build}"; printf '%s|%s|%s|%s' "$VITE_WITH_QUOTE" "$REVALIDATE_SECRET" "$OG_WHOLE_FLYER_EVENT_IDS" "\${VERCEL_OIDC_TOKEN:-unset}"`], { encoding: "utf8" });
+    expect(sh2.stdout).toBe(`say "hi"|${BACKSLASH}|${JSON_VAL}|unset`);
   });
   it("exit 1 with a named FAILED line when SUPABASE_URL is missing", () => {
     const t = tmpFiles("SUPABASE_ANON_KEY=k\n");
