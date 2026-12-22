@@ -204,6 +204,7 @@ const TARGETS = [
   { rel: 'scripts/check-going-legacy-rpcs.mjs' },
   { rel: 'scripts/check-going-rpcs.mjs' },
   { rel: 'scripts/check-guest-list-contract.mjs' },
+  { rel: 'scripts/check-hook-lint.mjs' },
   { rel: 'scripts/check-image-refs-live.mjs' },
   { rel: 'scripts/check-io-health.mjs' },
   { rel: 'scripts/check-journey-grid.mjs' },
