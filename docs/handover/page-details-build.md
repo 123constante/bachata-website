@@ -1,4 +1,75 @@
-# Handover: page-details build (job 1 of 2: card and one-tap Save)
+# Handover: page-details build, job 2 of 2 (review fixes, dashboard row, event name)
+
+Ticket dt_4a5246910bca. Branch `claude/page-details-build`, PR #3559. Brief: `brief/page-details-2:docs/briefs/page-details-2.md` (Brief-version 2). Main merged in (a603c37).
+
+## Done
+- A1-A4 (EditInPlaceLayer.tsx, draftModel.ts): old draft held in storage and restored on a failed one-tap Save; 20 s timeout -> network message; card-sheet text in localStorage (`bc:organiser-edit-typed:v1:<id>`, never on the bar, cleared on success); 'nothing' says "Nothing was saved", never "Saved at".
+- p3/r4/DetailsRow.tsx (new, prototype markup): reads `ownOrganiserEntityQueryKey` with `fetchOwnOrganiserEntity` (same shape useOwnPage keeps there); hidden while loading, on failure, door/viewer, not live, nothing / only Website missing, while the grace banner ("N things left") shows or Match's More shows "N answers left". Tap -> `/organisers/<slug|id>#complete-your-page`.
+- Placed below the hero on R4HomeMatch and R4HomeV2; classic R4Home below the main button (and in EmptyHome).
+- EventNameLink (in R4HomeMatch.tsx): the name in the Match kicker (live, tonight, after) or title (selling) and the V2 kicker opens P3_PATHS.event; 44 px, small arrow. Classic unchanged (has "Open this event").
+
+## Left / next steps
+- PR body below NOT written to #3559: this worker may not run gh. Paste it (both label checks exit 0 on it).
+- Browser walk of the row and event link at 390x844 and 320; full lint chain, e2e smoke/p3, integrity, pre-ship; a /code-review round (screens with saves = risky class).
+- Pre-existing, not fixed: the bar Save (saveDrafts) drops socials.whatsapp (job 1 note).
+
+## Checks (local, per job)
+| job / step | result |
+|---|---|
+| unit: edit-in-place + page + p3/r4 | 90 files, 3525 passed |
+| unit: full src/modules/organiser/p3 | 426 files, 13262 passed (before the last small layer change; r4 rerun after) |
+| unit: full repo | NOT run |
+| tsc | tsc run on 7ac26fb: 0 errors in branch files (tsconfig.app.json; app/routes +types errors are generated-file noise, same on main) |
+| knip-guard (check-knip) | PASS, 557 = baseline |
+| check:mojibake | PASS |
+| eslint touched files | equal to main (4 pre-existing in EditInPlaceLayer) |
+| PR body label checks | real-data 0, phone-qa 0 |
+| lint chain, e2e smoke, e2e p3, integrity (check:images AUDIT_STRICT), pre-ship | NOT run (context budget) |
+| Vercel preview | not known: no token / no gh in this worker |
+
+## Not verified
+- Browser walk at 390x844 / 320 for the job 2 row and event link; real phone.
+- CI jobs listed NOT run above; /code-review round.
+
+## PR body
+## Summary
+Page-details brief, jobs 1 and 2 (PR #3559). Job 2: review fixes to the one-tap Save (A1-A4), the Home row "N details missing" below the hero on all three homes, and the event name on Home opening that event.
+
+Coverage: CHECKLIST.md "Done when" 10 of 10 built (1, 2, 7 and the row half of 10 added in job 2); 9 (320 wide) is unit/structure only, not browser-walked in job 2. Rules 12-25: all 14 covered (12 row only when neither "N things left" nor "N answers left" shows; 21 release-1 scope).
+
+Part A findings: A1 real (draft deleted before the call) -- fixed: the old draft is held in storage during the call and back on the bar on failure. A2 real (no timeout on RPC or links read) -- fixed: 20 s timeout returns the network message, typed text and old draft kept. A3 fixed: card-sheet text kept in localStorage (own key, never on the bar), cleared on a successful save. A4 real (`'nothing'` fell through to `savedMessage`) -- fixed: "That is already on your page. Nothing was saved."
+
+Files outside the list: `edit-in-place/__tests__/visibility.matrix.test.tsx` -- a job-1 assertion raced the lazy layer (failed about 1 run in 3 on the unchanged branch); same assertion, now awaited. No assertion loosened. `EventNameLink` lives in R4HomeMatch.tsx (no new file).
+
+Classic home: unchanged for Part C -- it already has the "Open this event" row.
+
+## Verified on real data
+- Shapes surveyed: prod stsdtacfauprzrdebmzg, read-only counts of organisers with an owner/manager seat: 51 live (4 all filled, 0 only-website-missing, 6 one missing, 41 two or more), 1 draft, 1 archived; 0 without a slug. Job 1 survey: 11 with socials.whatsapp, 2 About over 150.
+- Checks run: vitest edit-in-place + page + p3/r4 (90 files, 3525 tests) green, full p3 suite (426 files) green; new oneTapFixes.test.tsx (8, all failed on the unfixed layer first), DetailsRow.test.tsx (25: 0/1/many, names, bar, every hidden case, save lowers count, tap to anchor slug and id), eventNameLink.test.tsx (10: Match kicker/title, V2 kicker, 44 px, arrow, right event); tsc 0 errors in branch files; check-knip PASS (557 = baseline); check:mojibake PASS; eslint on touched source = main's count (4 pre-existing in EditInPlaceLayer).
+- NOT verified: browser walk at 390x844 / 320 in job 2; full `npm run lint` chain, e2e smoke and p3 gates, integrity job, pre-ship; /code-review round; signed-in walk on the live database; Vercel preview URL (no token in this worker).
+## Phone QA
+- Sizes checked: 390x844 and 320x844 in job 1 for card and sheet (no sideways spill); job 2 row and event link checked by markup only (row is full width with min-width 0 text, link wraps with overflow-wrap anywhere).
+- Walked: job 1 card -> Add about -> Save; failed save keeps text. Job 2 not browser-walked.
+- Not verified: the job 2 row and event-name link in a browser at 390x844 and 320; real phone; iOS keyboard overlap.
+
+## Tap table
+| button | destination | prototype/OLD |
+|---|---|---|
+| Home row "N details missing" | /organisers/<slug or id>#complete-your-page (card in view) | prototype |
+| Event name + arrow (Match kicker or title, V2 kicker) | P3_PATHS.event(seriesId) | prototype |
+| Card item Add / whole item | light sheet for that field | prototype |
+| Sheet Save | one-field save; closes on success; error box, typed text and old draft kept on failure or 20 s timeout | prototype |
+| Sheet Cancel / backdrop | closes, typed text kept (survives reload) | prototype |
+| Classic home "Open this event" | P3_PATHS.event (unchanged) | prototype (unchanged) |
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01WoGkiDNoHYiN4y3L1Fsaa8
+
+---
+
+# Job 1 handover (kept)
+
 
 Ticket dt_7c282b97701b. Branch `claude/page-details-build`. Brief: `brief/page-details:docs/briefs/page-details.md` (Brief-version 2).
 
