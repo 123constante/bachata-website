@@ -35,4 +35,4 @@ Handover docs/handover/add-next-month-sheet.md with Verified / Not verified (you
 - tests, docs/handover/add-next-month-sheet.md
 
 ## What main lacks
-- No "Add next month" button or sheet on All dates; no PLAN.addBlock; types.ts has no owner_add_next_block_v1 or block_no; status.ts line 70 says a course cannot take new dates. -- src/modules/organiser/p3/screens/AllDatesScreen.tsx
+- extends: No "Add next month" button or sheet on All dates; no PLAN.addBlock; types.ts has no owner_add_next_block_v1 or block_no; status.ts line 70 says a course cannot take new dates. -- src/modules/organiser/p3/screens/AllDatesScreen.tsx
