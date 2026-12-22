@@ -318,6 +318,19 @@ export async function runSeriesCommandKeepalive(env: CommandEnvelope, token: str
   return (body ?? { ok: true }) as unknown as CommandResponse;
 }
 
+/**
+ * Add next month (admin #3642): the next block of a course's weekly classes in ONE call, all or
+ * nothing. The function builds its own series.add_block command, so the envelope carries none.
+ * Through UntypedRpc until the generated types carry owner_add_next_block_v1.
+ */
+export async function runAddNextBlock(env: Omit<CommandEnvelope, 'command'>, firstDate: string, count: number, skip: string[]): Promise<CommandResponse> {
+  const { data, error } = await (supabase as unknown as UntypedRpc).rpc('owner_add_next_block_v1', {
+    p_envelope: env, p_first_date: firstDate, p_count: count, p_skip: skip,
+  });
+  if (error) throw error;
+  return (data ?? { ok: true }) as unknown as CommandResponse;
+}
+
 export async function runOccurrenceCommand(env: CommandEnvelope): Promise<CommandResponse> {
   const { data, error } = await supabase.rpc('occurrence_command_p5', { p_envelope: env as unknown as Json });
   if (error) throw error;

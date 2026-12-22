@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fullDate } from '../../shared/dateWords';
 import { weeklyRule, type DateDetail, type WorkspaceDate } from '../../shared/seriesModel';
 import {
-  ORGANISER_HOME_KEY, dateDetailQueryKey, fetchDateDetail, runOccurrenceCommand, runSeriesCommand, seriesWorkspaceQueryKey,
+  ORGANISER_HOME_KEY, dateDetailQueryKey, fetchDateDetail, runAddNextBlock, runOccurrenceCommand, runSeriesCommand, seriesWorkspaceQueryKey,
   type CommandResponse,
 } from '../../shared/selfServeApi';
 import {
@@ -13,7 +13,7 @@ import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { commandErrorMessage } from '../../shared/selfServeErrors';
 import { readIsFull, type EventWorkspace } from '../../events/eventModel';
-import { DATE_WHY, L, addDateWhy, canCancelOneOff, dateActions, dateMarks, timeWord, type DateAction, type DateFacts, type DateRow, type IsoDate, type SeriesFacts } from '../model';
+import { DATE_WHY, L, addDateWhy, classNumbers, classTag, canCancelOneOff, dateActions, dateMarks, timeWord, type DateAction, type DateFacts, type DateRow, type IsoDate, type SeriesFacts } from '../model';
 import { bringBackStep, cancelInputOf, kindOfWorkspace } from './eventPage';
 import { breakFactsOf, dateFactsOf, marksOf, repeatShapeOf } from './dateFacts';
 
@@ -56,10 +56,13 @@ export interface DateEntry {
 /** Every date the read holds, plus every break (removed_dates, whatever the rule: its date sheet says if it can come back), soonest first. */
 export function dateEntries(ws: EventWorkspace, today: IsoDate): DateEntry[] {
   const stored = new Set(ws.dates.map((d) => d.occurrence_date));
+  // Add next month: a course's running dates read "Class n of N" inside their block; Done rows keep Done
+  const nums = kindOfWorkspace(ws) === 'course' ? classNumbers(ws.dates, ws.series.removed_dates) : null;
   const rows: DateEntry[] = ws.dates.map((d) => {
     const facts = dateFactsOf(ws, d);
     const m = marksOf(ws, d, facts, today);
-    return { id: d.id, date: d.occurrence_date, label: fullDate(d.occurrence_date, today), facts, tags: m.tags, own: m.own };
+    const c = nums && d.occurrence_date >= today ? nums.get(d.id) : undefined;
+    return { id: d.id, date: d.occurrence_date, label: fullDate(d.occurrence_date, today), facts, tags: c ? [classTag(c), ...m.tags] : m.tags, own: m.own };
   });
   for (const date of ws.series.removed_dates) {
     if (stored.has(date)) continue;
@@ -174,7 +177,9 @@ export const takenDays = (ws: EventWorkspace): Set<string> => new Set(ws.dates.m
 /** A write: against the DATE at its version (occurrence_command_p5), or the SERIES (series_command_p5). */
 export type DatePlan =
   | { to: 'date'; occurrenceId: string; version: number; commands: OwnerCommand[] }
-  | { to: 'series'; command: OwnerCommand };
+  | { to: 'series'; command: OwnerCommand }
+  /** Add next month: owner_add_next_block_v1 (one call, one key; the server builds series.add_block). */
+  | { to: 'block'; first: IsoDate; count: number; skip: IsoDate[] };
 
 const onDate = (d: Pick<WorkspaceDate, 'id' | 'version'>, ...commands: OwnerCommand[]): DatePlan =>
   ({ to: 'date', occurrenceId: d.id, version: d.version, commands });
@@ -192,6 +197,7 @@ export const PLAN = {
   skip: (d: D) => onSeries(skipDateCommand(d.id)),
   unskip: (date: IsoDate) => onSeries(unskipDateCommand(date)),
   add: (date: IsoDate) => onSeries(addDateCommand(date)),
+  addBlock: (first: IsoDate, count: number, skip: IsoDate[]): DatePlan => ({ to: 'block', first, count, skip: [...skip].sort() }),
 } as const;
 
 /**
@@ -230,7 +236,8 @@ export function resetNormalPlan(d: D, detail: DateDetail | null | undefined): Da
 }
 
 /** The commands a plan sends, in order (the tests pin these). */
-export const planCommands = (p: DatePlan): OwnerCommand[] => (p.to === 'date' ? p.commands : [p.command]);
+export const planCommands = (p: DatePlan): OwnerCommand[] =>
+  (p.to === 'date' ? p.commands : p.to === 'block' ? [] : [p.command]);
 
 export const DATE_COPY = {
   done: {
@@ -310,7 +317,8 @@ export class KeyRing {
     const id = ringId(plan);
     let ks = this.keys.get(id);
     if (!ks) {
-      ks = planCommands(plan).map(() => newIdempotencyKey());
+      // a block is one call that builds its own command: one key
+      ks = plan.to === 'block' ? [newIdempotencyKey()] : planCommands(plan).map(() => newIdempotencyKey());
       this.keys.set(id, ks);
     }
     return ks;
@@ -328,6 +336,7 @@ export class PlanStepError extends Error {
 export type DateRunner = {
   date: (occurrenceId: string, version: number | null, command: OwnerCommand, key: string) => Promise<CommandResponse>;
   series: (version: number | null, command: OwnerCommand, key: string) => Promise<CommandResponse>;
+  block?: (version: number | null, plan: Extract<DatePlan, { to: 'block' }>, key: string) => Promise<CommandResponse>;
 };
 
 /**
@@ -337,6 +346,10 @@ export type DateRunner = {
  */
 export async function sendPlan(plan: DatePlan, keys: string[], seriesVersion: number | null, run: DateRunner): Promise<CommandResponse | null> {
   if (plan.to === 'series') return run.series(seriesVersion, plan.command, keys[0]);
+  if (plan.to === 'block') {
+    if (!run.block) throw new Error('add_block runner missing');
+    return run.block(seriesVersion, plan, keys[0]);
+  }
   let v: number | null = plan.version;
   let last: CommandResponse | null = null;
   for (let i = 0; i < plan.commands.length; i++) {
@@ -366,6 +379,10 @@ export function useSendPlan(seriesId: string) {
   const run: DateRunner = {
     date: (id, version, command, key) => runOccurrenceCommand(envelope(id, version, command, key)),
     series: (version, command, key) => runSeriesCommand(envelope(seriesId, version, command, key)),
+    block: (version, p, key) => {
+      const env = { target_id: seriesId, ...(typeof version === 'number' && version > 0 ? { expected_version: version } : {}), idempotency_key: key };
+      return runAddNextBlock(env, p.first, p.count, p.skip);
+    },
   };
   return async (plan: DatePlan, keys: string[], seriesVersion: number | null) => {
     try {

@@ -16,7 +16,7 @@ const pausedEmpty: HomeSeriesRow = { ...SHAPES.paused, upcoming_count: 0, next_d
 const CASES: Array<[string, HomeSeriesRow[], 'events' | 'new', RegExp]> = [
   ['ended', [SHAPES.ended], 'new', /Add an event and its next date shows here/],
   ['live-past one-off', [SHAPES.oneoffPast], 'events', /cannot take new dates/],
-  ['live-past course', [SHAPES.courseDone], 'events', /cannot take new dates/],
+  ['live-past course', [SHAPES.courseDone], 'events', /Your course has finished\. Open it in Events and tap Add next month/],
   ['live-past one-off beside ended', [SHAPES.oneoffPast, SHAPES.ended], 'events', /cannot take new dates/],
   ['live weekly, no future dates', [SHAPES.allCancelled], 'events', /Your repeating event has no dates coming up. Open it in Events and add dates/],
   ['live weekly no future beside a finished course', [SHAPES.courseDone, SHAPES.allCancelled], 'events', /add dates/],
