@@ -1,6 +1,6 @@
 # BRIEF: Organiser Home jobs: six fixes to Resend, bell errors and signed-out Delete
 
-Brief-version: 3
+Brief-version: 2
 Lane: careful, Opus (save path). Repo 123constante/bachata-website. Branch `claude/home-jobs-fixes` from origin/main. One PR.
 Model: opus. Kind: ui.
 Size: 11 files, 380 lines
@@ -11,7 +11,14 @@ Read this brief with `git fetch origin brief/home-jobs-fixes && git show FETCH_H
 ## Inventory first
 Before editing, write docs/handover/home-jobs-fixes/INVENTORY.md: every jobs.failed / loading / resend / InviteReadySheet use, with a coverage count.
 
-## What main lacks (each verified by review of origin/main 25a0733ce; paths under src/modules/organiser/p3/)
+## What main lacks
+- changes: one shared signed-out check for Delete and Resend, named isSignedOutError -- grep: isSignedOutError
+- changes: a Resend with no reply fails with the old-link warning -- grep: old link may have stopped working
+- changes: a failed jobs read is shown with Try again, loaded rows kept -- grep: Could not load some jobs
+- changes: a closed invite says so and leaves the list -- grep: This invite is closed
+
+## Fault detail
+Each verified by review of origin/main 25a0733ce; paths under src/modules/organiser/p3/.
 1. r4/useR4Jobs.ts ~117: Resend succeeds server-side but the new link is lost if the organiser leaves Home before the reply (R4JobsProvider turns off), or if the invite has left invites.data. The old link is already dead. Capture the invite details at tap time and hold the result somewhere that survives leaving Home, so InviteReadySheet still shows.
 2. r4/useR4Jobs.ts ~115: offline Resend pauses forever on "Sending...". Set networkMode 'always', as shared/useOwnerCommand.ts does, so it fails with the error line.
 3. r4/R4HomeBell.tsx ~99 and r4/useR4Jobs.ts ~124: a failed join-requests or invites read looks like "no jobs". Show a visible error mark on the bell and a line with Try again in the hero, and keep the rows that did load.
