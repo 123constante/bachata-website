@@ -154,8 +154,8 @@ export function R4Shell() {
           </>
         )}
         </R4JobsProvider>
-        {/* Outside the provider: a Resend reply that lands on a pushed page still shows its new link. */}
-        <R4ResendReady />
+        {/* Outside the provider: a Resend reply kept while on a pushed page shows on return to Home, never over a form. */}
+        <R4ResendReady on={matchHome && !pushed} />
         {!bare && !matchEvent && (
         <nav className={(youTabs || matchHome || matchEvents) ? ((matchHome || matchEvents) ? 'r4-tabs r4-tabs-you r4-tabs-mh' : 'r4-tabs r4-tabs-you') : 'r4-tabs'} aria-label="Main">
           {tabList.map((t) => (

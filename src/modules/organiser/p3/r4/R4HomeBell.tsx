@@ -36,11 +36,12 @@ function R4JobsOn({ children }: { children: ReactNode }) {
 
 /**
  * Home Resend's "Send this to X" sheet. R4Shell draws it OUTSIDE the jobs provider, from the kept Resend
- * (useR4Resend), so a reply that lands on a pushed page, or while on the calendar, still shows its new link.
+ * (useR4Resend), and only on match Home (`on`): a reply that lands on a pushed page or the calendar is kept
+ * and shows when Home is next open, never over a form. Keyed by request, so a newer link resets "Copied".
  */
-export function R4ResendReady() {
+export function R4ResendReady({ on = true }: { on?: boolean }) {
   const r = useR4Resend();
-  return r.ready ? <InviteReadySheet ready={r.ready} onClose={r.closeReady} /> : null;
+  return on && r.ready ? <InviteReadySheet key={r.ready.seq} ready={r.ready} onClose={r.closeReady} /> : null;
 }
 
 /** The bell's dropdown (specs 11 / 12 / 13, error from 27): job rows, empty line, "and N more". */

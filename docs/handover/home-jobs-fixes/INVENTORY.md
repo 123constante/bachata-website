@@ -18,3 +18,27 @@ Ticket dt_eb56982968ca. Taken from the branch after the fix (paths under `src/mo
 Signed-out check: `data/sessionEnded.ts` `isSessionEndedError`, used by `data/deleteDraft.ts`, `v2/ClassInvites.tsx` (`resendFailure`) and `tickets/promo/promoModel.ts` (moved from its local `isSignedOutError`; no second copy). Covered by `data/__tests__/sessionEnded.test.ts`.
 
 Coverage: 18 uses listed, 18 with a test.
+
+## Round 2 (ticket dt_506f2d427cd9): kept Resend state, taken at eb3cac0 BEFORE the fix
+
+Paths under `src/modules/organiser/p3/r4/`. R = read, W = write.
+
+| State | Where (eb3cac0) | R/W | GAP |
+|---|---|---|---|
+| `rs` (all four) | useR4Jobs.ts:80-82 | decl | one `ready` slot, no queue |
+| `rs.owner` | useR4Jobs.ts:93 (`useR4Resend` effect) | R+W | GAP B: reset only while a consumer is mounted |
+| `rs.owner` | useR4Jobs.ts:94, 100, 107, 115 | R | - |
+| `rs.ready` | useR4Jobs.ts:95 (`closeReady`) | W | - |
+| `rs.ready` | useR4Jobs.ts:111 (`call.then`) | W | GAP A: no order / invite check, replaces an open sheet |
+| `rs.busyId` | useR4Jobs.ts:100 (R), 104, 109, 117 (W) | R+W | - |
+| `rs.error` | useR4Jobs.ts:104 (W), 110 (R+W), 117 (W) | R+W | GAP A: a stale reply clears a newer request's error |
+| catch | useR4Jobs.ts:114-119 | - | GAP D: no `save_failed` report (left useMutation) |
+| reset | useR4Jobs.ts:123 `resetR4Resend` (tests) | W | - |
+| `resend.busyId/error/ready` | useR4Jobs.ts:183-186 (hook output) | R | - |
+| `jobs.resend.*` | R4HomeMatch.tsx:144, 145, 207 | R | - |
+| `jobs.resend.*` | R4HomeBell.tsx:55, 65, 71, 73, 103 | R | - |
+| `R4ResendReady` drawn | R4Shell.tsx:158 | R | GAP C: drawn over every Organiser page, pushed forms too |
+| `InviteReadySheet` drawn | R4HomeBell.tsx:43 (`R4ResendReady`) | R | GAP A: not keyed by request, "Copied" carries over |
+| `InviteReadySheet` drawn | R4Home.tsx:178, v2/UnclaimedTeachers.tsx:62, 105, v2/ClassInvites.tsx:230 | own state | out of scope (not the kept store) |
+
+Coverage (before): 15 rows, 5 GAPs (A x3, B, C, D).
