@@ -1,0 +1,120 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bring events back</title>
+<style>
+:root{--fg:#1d0a03;--mut:#5f5248;--line:#e4dbd2;--line-strong:#8a7d71;--card2:#f1ebe5;--sheet:#fff;--gold:#f0703a;--gold-fg:#a8461a;--btn:#f0703a;--btnfg:#1d0a03;--cancel-bg:#fbe4e1;--cancel-fg:#b3261e;--page:#eceae7;--bg:#f7f3ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--fg);font:16px/1.4 Outfit,Inter,system-ui,sans-serif;padding:12px 16px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold-fg);outline-offset:2px}
+.wrap{max-width:390px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#pick{display:flex;flex-wrap:wrap;gap:6px}
+#pick button{min-height:40px;border-radius:99px;background:#fff;font-weight:600;font-size:13px;padding:0 13px}
+#pick button[aria-pressed=true]{background:var(--fg);color:#fff}
+.phone{position:relative;height:740px;background:var(--bg);border-radius:26px;overflow:hidden;display:flex;flex-direction:column}
+.main{flex:1;overflow-y:auto;padding:16px 0}
+.head{padding:0 16px 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.head h1{margin:0;font-size:22px}
+.head p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.pill{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:99px;background:#fef3f2;color:#b42318;border:1px solid #f7c9c4;white-space:nowrap}
+.pill.on{background:#fffaf7;color:#c2410c;border-color:#f5d5c3}
+.grp{display:flex;flex-direction:column;gap:12px;padding:0 16px}
+.lab{font-size:18px;font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.slim{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 16px;border-top:1px solid #e9e9e9}
+.slim:first-child{border-top:0}
+.slim>span:first-child{flex:1;min-width:0}
+.slim b{display:block;font-weight:600}
+.slim small{display:block;font-size:13px;color:#696969}
+.slim.red b{color:#b42318}
+.err{margin:0 16px 12px;padding:8px 12px;border-radius:15px;background:var(--cancel-bg);color:var(--cancel-fg);font-size:14px}
+.scrim{position:absolute;inset:0;background:rgba(29,10,3,.45);display:flex;align-items:flex-end}
+.sheet{width:100%;max-height:88%;background:var(--sheet);border-radius:28px 28px 0 0;padding:12px 16px 0;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.shead h3{margin:0;font-size:18px}
+.link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font-size:14px;font-weight:600;color:var(--gold-fg);text-decoration:underline}
+.note{margin:0;font-size:14px;color:var(--mut)}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.checks{display:flex;flex-direction:column;flex:none}
+.check{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--gold);flex:none;margin:0}
+.check span{min-width:0;overflow-wrap:anywhere}
+.check small{display:block;font-size:14px;color:var(--mut)}
+.foot{position:sticky;bottom:0;margin:auto -16px 0;padding:8px 16px 16px;background:var(--sheet);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.foot .err{margin:0}
+.btn{min-height:44px;border-radius:15px;background:var(--btn);color:var(--btnfg);font-weight:600;text-align:center;width:100%}
+.link:disabled{color:var(--mut)}
+.btn:disabled{background:var(--card2);color:var(--mut)}
+.toast{position:absolute;left:16px;right:16px;bottom:24px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 4px 16px;min-height:44px;border-radius:15px;background:var(--fg);color:var(--bg);font-size:14px}
+.toast .link{color:var(--bg);padding:0 12px}
+</style>
+<div class="wrap">
+<div id="pick"></div>
+<div class="phone" id="phone"></div>
+<p class="note">Made-up event. Pick a case above, then tap the phone as the organiser would.</p>
+</div>
+<script>
+var CASES=[['all','4 cancelled'],['some','1 unticked'],['none','None ticked'],['long','53 events'],['read','Reading reasons'],['noreason','No reason given'],['unread','Reason unreadable'],['part','Stops part-way'],['fail','Save fails'],['saving','Saving'],['one','Only 1 event'],['onefail','Only 1, save fails'],['done','After saving'],['undofail','Reversing fails']];
+var k='all',s;
+function dates(n){var out=[],d=new Date(Date.UTC(2027,0,6)),f=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});for(var i=0;i<n;i++){out.push(f.format(d).replace(',',''));d.setUTCDate(d.getUTCDate()+7)}return out}
+function fresh(){
+ var n=k==='long'?53:k==='one'||k==='onefail'?1:4;
+ var why=['Teacher away','Venue closed','Venue closed','Venue closed'];
+ s={rows:dates(n).map(function(d,i){return{d:d,why:k==='noreason'?'':(why[i]||'Venue closed'),on:true,back:false}}),open:false,err:'',toast:'',undo:false,failed:false,part:false};
+ if(k==='some')s.rows[0].on=false;
+ if(k==='none')s.rows.forEach(function(r){r.on=false});
+ if(['all','one','onefail','done','undofail'].indexOf(k)<0)s.open=true;
+ if(k==='done'||k==='undofail'){s.rows.forEach(function(r,i){r.back=i>0;r.on=i>0});s.toast='Event is live again';s.undo=true}
+}
+function canUndo(rows){return k!=='unread'&&!s.part&&rows.every(function(r){return!!r.why})}
+function left(){return s.rows.filter(function(r){return!r.back})}
+function ev(n){return n+' '+(n===1?'event':'events')}
+function sub(r){if(k==='read')return'Reading reason&hellip;';if(k==='unread')return'Reason could not be read';return r.why?'Reason: '+r.why:'No reason given'}
+function slim(t,d,a,red){return(a?'<button class="slim'+(red?' red':'')+'" data-a="'+a+'">':'<div class="slim'+(red?' red':'')+'">')+'<span><b>'+t+'</b>'+(d?'<small>'+d+'</small>':'')+'</span>'+(a?'<span>&rsaquo;</span></button>':'</div>')}
+function render(){
+ var all=left().length===s.rows.length;
+ var rows=all
+  ?slim('Make it live again','Cancelled now. Dancers see it as cancelled.','again')+slim('Event cancelled',s.rows[0].why?'Reason: '+s.rows[0].why:'','',true)
+  :slim('Pause the event','Dancers see it as paused. You can start it again.','x')+slim('End the event','No new nights after a date you pick. Past nights stay.','x')+slim('Cancel the event','Dancers see every night as cancelled, with your reason.','x',true);
+ var h='<div class="main"><div class="head"><div><h1>Wednesday Bachata</h1><p>Every Wednesday</p></div><span class="pill'+(all?'':' on')+'">'+(all?'Cancelled':'Live')+'</span></div>'+
+  '<div class="grp"><div class="lab">Pause, end or cancel</div><div class="card">'+rows+'</div>'+(s.err&&!s.open?'<p class="err" role="alert" style="margin:0">'+s.err+'</p>':'')+'</div></div>';
+ if(s.open){
+  var L=left(),on=L.filter(function(r){return r.on}).length,busy=k==='saving',lock=busy?' disabled':'';
+  var list=s.rows.map(function(r,i){return r.back?'':'<label class="check"><input type="checkbox" data-i="'+i+'"'+(r.on?' checked':'')+lock+'><span>'+r.d+'<small>'+sub(r)+'</small></span></label>'}).join('');
+  h+='<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-label="Which events?"><div class="shead"><h3>Which events?</h3><button class="link" data-a="close"'+lock+'>Close</button></div>'+
+   '<p class="note">Ticked events come back. Unticked events stay cancelled.</p>'+
+   '<div class="tools"><span class="note">'+on+' of '+L.length+' ticked</span><button class="link" data-a="tick"'+lock+'>'+(on===L.length?'Untick all':'Tick all')+'</button></div>'+
+   '<div class="checks">'+list+'</div><div class="foot">'+
+   (s.err?'<p class="err" role="alert">'+s.err+'</p>':'')+
+   (on===0?'<p class="note">Tick at least one event.</p>':'')+
+   '<button class="btn" data-a="go"'+(on===0||k==='read'||busy?' disabled':'')+'>'+(busy?'Saving&hellip;':k==='read'?'Reading reasons&hellip;':'Bring back '+(on?ev(on):'events'))+'</button></div></div></div>';
+ }
+ if(s.toast&&!s.open)h+='<div class="toast"><span>'+s.toast+'</span>'+(s.undo?'<button class="link" data-a="undo">Undo</button>':'')+'</div>';
+ var old=document.querySelector('.sheet'),top=old?old.scrollTop:0;
+ var p=document.getElementById('phone');p.innerHTML=h;
+ var now=p.querySelector('.sheet');if(now)now.scrollTop=top;
+}
+function save(){
+ var pickd=left().filter(function(r){return r.on});
+ if(k==='fail'&&!s.failed){s.failed=true;s.err='Not saved. Try again.';return}
+ if(k==='part'&&!s.failed&&pickd.length>1){s.failed=true;s.part=true;var n=Math.ceil(pickd.length/2),rest=pickd.length-n;pickd.slice(0,n).forEach(function(r){r.back=true});s.err='Brought back '+n+' of '+pickd.length+' events. '+rest+' '+(rest===1?'was':'were')+' not brought back: the connection dropped. Tap again to do the rest.';return}
+ pickd.forEach(function(r){r.back=true});s.open=false;s.err='';s.toast='Event is live again';s.undo=canUndo(pickd);
+}
+document.getElementById('phone').addEventListener('click',function(e){
+ var t=e.target.closest('[data-a]');if(!t||t.disabled)return;var a=t.getAttribute('data-a');
+ if(a==='scrim'&&(e.target!==t||k==='saving'))return;
+ if(a==='again'){s.toast='';if(k==='onefail'&&!s.failed){s.failed=true;s.err='Not saved. Try again.'}else if(s.rows.length===1){s.rows[0].back=true;s.err='';s.toast='Event is live again';s.undo=canUndo(s.rows)}else{s.open=true;s.err='';s.rows.forEach(function(r){r.on=true})}}
+ else if(a==='close'||a==='scrim'){s.open=false;s.err=''}
+ else if(a==='tick'){var all=left().every(function(r){return r.on});left().forEach(function(r){r.on=!all})}
+ else if(a==='go')save();
+ else if(a==='undo'){if(k==='undofail'){s.toast='Could not undo. Check your dates.';s.undo=false}else{s.rows.forEach(function(r){r.back=false});s.toast='';s.failed=false;s.part=false}}
+ else return;
+ render();
+});
+document.getElementById('phone').addEventListener('change',function(e){var i=e.target.getAttribute('data-i');if(i===null)return;s.rows[i].on=e.target.checked;render()});
+CASES.forEach(function(c){var b=document.createElement('button');b.type='button';b.textContent=c[1];b.setAttribute('data-c',c[0]);b.onclick=function(){k=c[0];fresh();paint();render()};document.getElementById('pick').appendChild(b)});
+function paint(){[].forEach.call(document.querySelectorAll('[data-c]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-c')===k)})}
+fresh();paint();render();
+</script>
