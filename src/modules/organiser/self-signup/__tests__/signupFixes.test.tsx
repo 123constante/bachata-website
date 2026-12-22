@@ -149,6 +149,15 @@ describe('P542: "Email me a code" sends on the first tap', () => {
     expect(h.otp).toHaveBeenCalledTimes(1);
   });
 
+  it('a brand-new email may create the account: the send uses shouldCreateUser: true', async () => {
+    await tapSend();
+    await screen.findByTestId('email-code-input');
+    expect(h.otp).toHaveBeenCalledWith(expect.objectContaining({
+      email: 'new@b.co',
+      options: expect.objectContaining({ shouldCreateUser: true }),
+    }));
+  });
+
   it('a failed send shows the error, leaves the button tappable and keeps the typed email', async () => {
     h.otp.mockResolvedValue({ error: { message: 'boom' } });
     await tapSend();

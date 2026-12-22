@@ -344,7 +344,7 @@ function SignupFlow() {
     return shell(
       <>
         <h1 className="text-[22px] font-bold leading-tight">Check your email</h1>
-        <EmailCodeProof email={address} returnTo="/start-organiser" autoSend={sendNow} onAutoSent={() => setSendNow(false)} onProven={() => setStep('who')} />
+        <EmailCodeProof email={address} returnTo="/start-organiser" createUser autoSend={sendNow} onAutoSent={() => setSendNow(false)} onProven={() => setStep('who')} />
         <button type="button" className={GHOST} key="back" onClick={() => setStep('email')} data-testid="signup-back">Back</button>
       </>,
       true,
