@@ -1,7 +1,7 @@
 // Cloudflare Workers only. The pure parts of workers/app.ts, kept free of
 // `cloudflare:workers` and the React Router virtual build so vitest can load
 // them (tests/cfWorkersGateway.test.ts).
-import { applyHeaderRules } from "./redirects";
+import { HSTS_HEADER, HSTS_VALUE, applyHeaderRules } from "./redirects";
 
 export type Props = { host: string; proto: string };
 export type PurgeFn = (tags: string[]) => Promise<void>;
@@ -45,9 +45,19 @@ export function fromCacheKeyUrl(internal: string, { host, proto }: Props): URL |
   return new URL((inner.pathname.slice(prefix.length) || "/") + inner.search, `${proto}://${host}`);
 }
 
+/** What Vercel sends when the app or middleware set no Cache-Control. */
+export const DEFAULT_CACHE_CONTROL = "public, max-age=0, must-revalidate";
+
 /** Vercel header names -> Cloudflare ones, the vercel.json header rules, and
- *  "never cache" enforcement. Runs BEFORE the cache sees the response. */
-export function toCloudflareCacheHeaders(res: Response, pathname: string): Response {
+ *  "never cache" enforcement. Runs BEFORE the cache sees the response. With
+ *  `defaultCacheControl` (app and middleware answers) a response with no
+ *  Cache-Control gets Vercel's default; an existing value is never replaced,
+ *  and the default never makes a response storable (no CDN directive). */
+export function toCloudflareCacheHeaders(
+  res: Response,
+  pathname: string,
+  { defaultCacheControl = false }: { defaultCacheControl?: boolean } = {},
+): Response {
   const out = new Response(res.body, res);
   const h = out.headers;
   const vcdn = h.get("vercel-cdn-cache-control");
@@ -74,6 +84,15 @@ export function toCloudflareCacheHeaders(res: Response, pathname: string): Respo
   ) {
     h.set("cloudflare-cdn-cache-control", "no-store");
   }
+  if (defaultCacheControl && !h.has("cache-control")) h.set("cache-control", DEFAULT_CACHE_CONTROL);
+  return out;
+}
+
+/** Every answer the Worker gives carries Vercel's HSTS header (set last, on
+ *  the way out of the gateway, so no path can miss it). */
+export function withHsts(res: Response): Response {
+  const out = new Response(res.body, res);
+  out.headers.set(HSTS_HEADER, HSTS_VALUE);
   return out;
 }
 

@@ -73,9 +73,16 @@ export function applyHeaderRules(pathname: string, headers: Headers): void {
  *  must also reach static files. */
 const STATIC_PATTERNS: Record<string, string> = { "/assets/(.*)": "/assets/*", "/(.*)": "/*" };
 
+/** What live Vercel sends on every response (pages, assets, api): no
+ *  includeSubDomains, no preload. Not in vercel.json (Vercel adds it itself),
+ *  so the Worker adds it to every answer and to `_headers`. */
+export const HSTS_HEADER = "strict-transport-security";
+export const HSTS_VALUE = "max-age=63072000";
+
 /** Those vercel.json header rules as a Cloudflare `_headers` file (static files
  *  from the build and public/ are served before the Worker runs, so the Worker
- *  cannot add them). Cloudflare applies every matching block. */
+ *  cannot add them), plus HSTS on every static file. Cloudflare applies every
+ *  matching block. */
 export function assetsHeadersFile(): string {
   const lines: string[] = [];
   for (const r of HEADER_RULES) {
@@ -84,5 +91,6 @@ export function assetsHeadersFile(): string {
     lines.push(pattern);
     for (const h of r.headers) lines.push(`  ${h.key}: ${h.value}`);
   }
+  lines.push("/*", `  Strict-Transport-Security: ${HSTS_VALUE}`);
   return lines.join("\n") + "\n";
 }

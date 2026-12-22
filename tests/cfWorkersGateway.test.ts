@@ -70,7 +70,9 @@ describe('vercel.json header rules', () => {
     const block = (source: string, pattern: string) =>
       [pattern, ...rules.find((r) => r.source === source)!.headers.map((h) => `  ${h.key}: ${h.value}`)].join('\n');
     const file = assetsHeadersFile();
-    expect(file).toBe(`${block('/assets/(.*)', '/assets/*')}\n${block('/(.*)', '/*')}\n`);
+    expect(file).toBe(
+      `${block('/assets/(.*)', '/assets/*')}\n${block('/(.*)', '/*')}\n/*\n  Strict-Transport-Security: max-age=63072000\n`,
+    );
     expect(file).toContain('/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n');
   });
 });

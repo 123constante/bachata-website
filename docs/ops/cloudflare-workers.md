@@ -48,8 +48,8 @@ red is a full brake, like a red Vercel deploy.
 | `CLOUDFLARE_ACCOUNT_ID` | repo variable | owner | Account for `wrangler deploy`. |
 | `CLOUDFLARE_DEPLOY_TOKEN` | secret, environment `trusted` | owner | Workers deploy token (Account > Workers Scripts > Edit). NOT the purge-only `CLOUDFLARE_API_TOKEN`. Registered in `.github/automation/secrets-register.json` as `exists: false` until created. |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | secrets | existing | Same as the Vercel Actions deploy; used only for `vercel pull`. |
-| `IO_HEALTH_SECRET` | secret | existing | Fills the Worker value when `vercel pull` gives it empty or as `[SENSITIVE]`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Worker secret | owner, once | No registered GitHub secret exists. If the pull gives no value (a sensitive Vercel value comes back as `[SENSITIVE]`, which is never uploaded), set it once: `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`. Later deploys keep it. |
+| `IO_HEALTH_SECRET` | secret, environment `trusted` | existing | Fills the Worker value when `vercel pull` gives it empty or as `[SENSITIVE]`. |
+| `SUPABASE_SERVICE_ROLE_KEY`, `REVALIDATE_SECRET`, `OG_BAKE_SECRET` | secrets, environment `trusted` | owner pastes each value (the same one Vercel holds) into environment `trusted` | Vercel holds these as sensitive, so `vercel pull` gives `[SENSITIVE]`, which is never uploaded. The GitHub secret of the same name then fills the Worker value. Registered in `.github/automation/secrets-register.json` as `exists: false` until created; until then an empty value is not uploaded and the Worker keeps what it has (or `npx wrangler secret put <NAME>` once). |
 
 ## Runtime names (uploaded as Worker secrets)
 
