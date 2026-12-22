@@ -91,8 +91,10 @@ export function AddMonthSheet({ ws, today, draft, onDraft, onClose, onAdded }: {
   };
 
   const failSkip = fail?.kind === 'taken' && fail.date && !draft.skip.includes(fail.date) ? fail.date : null;
-  const note = fail ?? (capHit ? { text: MONTH_COPY.cap16 } : problem);
-  const noteSkip = failSkip ?? (!fail && !capHit ? problem?.skipDate ?? null : null);
+  // a stale sheet: the server says conflict, the re-read shows a taken date, and that line has the way out
+  const stale = fail?.kind === 'conflict' && !!problem?.skipDate;
+  const note = stale ? problem : fail ?? (capHit ? { text: MONTH_COPY.cap16 } : problem);
+  const noteSkip = failSkip ?? (stale || (!fail && !capHit) ? problem?.skipDate ?? null : null);
   const goWords = busy ? MONTH_COPY.sending
     : fail?.kind === 'offline' ? MONTH_COPY.tryAgain
     : MONTH_COPY.go(rows.length);
