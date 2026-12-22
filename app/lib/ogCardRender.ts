@@ -755,14 +755,15 @@ export function formatOgDate(wc: WallClock | null): string | null {
 
 // The ONE server-side image fetch for both /api/og/card and /api/og/bake, so
 // the SSRF allow-list lives here: a refused source returns null without ever
-// calling fetch, and redirect "error" stops an allowed host bouncing the
-// request somewhere else (ogImageSourceAllowlist.ts).
+// calling fetch, and redirect "manual" stops an allowed host bouncing the
+// request somewhere else (ogImageSourceAllowlist.ts): the 3xx comes back as
+// not ok. Not redirect "error": workerd rejects that value and every fetch throws.
 //
 // Timeout + ONE retry (incident 2026-11-04): media.bachatacalendar.co.uk sits
 // behind the same Cloudflare edge whose connects were stalling from Vercel. A
 // stalled connect is usually transient, so an attempt that throws (timeout,
 // connect error) or answers 5xx gets exactly one more try after a short pause;
-// a 4xx, a redirect (rejected by redirect "error") or an oversized body is an
+// a 4xx, a redirect (not followed, see above) or an oversized body is an
 // answer, not a blip, and is not retried.
 //
 // Two clocks. HEADERS_TIMEOUT bounds one attempt's wait for response headers
@@ -779,11 +780,6 @@ const OG_IMAGE_MAX_BYTES = 12_000_000;
 
 type ImageAttempt = { bytes: Buffer | null; retry: boolean };
 
-function isRedirectRefusal(err: unknown): boolean {
-  const e = err as { message?: unknown; cause?: { message?: unknown } } | null;
-  return /redirect/i.test(`${e?.message ?? ""} ${e?.cause?.message ?? ""}`);
-}
-
 async function fetchImageAttempt(url: string, headersTimeoutMs: number, deadline: AbortSignal): Promise<ImageAttempt> {
   const ctrl = new AbortController();
   const onDeadline = () => ctrl.abort();
@@ -791,7 +787,7 @@ async function fetchImageAttempt(url: string, headersTimeoutMs: number, deadline
   deadline.addEventListener("abort", onDeadline);
   const headersTimer = setTimeout(() => ctrl.abort(), headersTimeoutMs);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, redirect: "error" });
+    const r = await fetch(url, { signal: ctrl.signal, redirect: "manual" });
     clearTimeout(headersTimer);
     if (!r.ok) {
       // Release the socket before a retry opens another one.
@@ -801,8 +797,8 @@ async function fetchImageAttempt(url: string, headersTimeoutMs: number, deadline
     const ab = await r.arrayBuffer();
     if (ab.byteLength > OG_IMAGE_MAX_BYTES) return { bytes: null, retry: false };
     return { bytes: Buffer.from(ab), retry: false };
-  } catch (err) {
-    return { bytes: null, retry: !isRedirectRefusal(err) };
+  } catch {
+    return { bytes: null, retry: true };
   } finally {
     clearTimeout(headersTimer);
     deadline.removeEventListener("abort", onDeadline);
