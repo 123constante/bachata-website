@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { flags } from '@/lib/featureFlags';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
+import { saveMyDancerProfile } from '@/lib/saveMyDancerProfile';
 import { saveAboutYou } from './claimLinkApi';
 import {
   ABOUT_YOU_FAILED_MESSAGE, ABOUT_YOU_MESSAGES, buildAboutYouArgs, validateAboutYou,
@@ -15,7 +16,12 @@ import {
 const BTN = 'inline-flex w-full min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground disabled:opacity-50';
 const GHOST = 'inline-flex w-full min-h-[44px] items-center justify-center rounded-xl border border-border px-4 text-[14px] font-medium';
 
+/** The name and photo already on the person's dancer profile. */
+export interface SavedAboutYou { firstName: string; avatarUrl: string }
+
 interface Props {
+  /** Optional: shown in the fields until the person changes them. null = still being read, so Save waits. */
+  saved?: SavedAboutYou | null;
   userId: string;
   signInEmail: string | null;
   onSaved: () => void;
@@ -26,9 +32,12 @@ interface Props {
 }
 
 /** ONE About-you screen after a claim. Skip goes to the done screen; the server decides what is missing. */
-export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, onBack, onBusyChange }: Props) {
-  const [firstName, setFirstName] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
+export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, onSkip, onBack, onBusyChange }: Props) {
+  // null = untouched, so the saved value (which may arrive after the first render) shows.
+  const [nameEdit, setFirstName] = useState<string | null>(null);
+  const [photoEdit, setAvatarUrl] = useState<string | null>(null);
+  const firstName = nameEdit ?? saved?.firstName ?? '';
+  const avatarUrl = photoEdit ?? saved?.avatarUrl ?? '';
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [showContact, setShowContact] = useState(false);
@@ -45,6 +54,18 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
     if (local) { setFieldError(local); return; }
     setFieldError(null);
     setSaving(true);
+    // save_my_about_you_v1 only fills a blank name or photo: a changed one goes through the profile's own write.
+    const newName = saved && nameEdit !== null && nameEdit.trim() !== saved.firstName ? nameEdit.trim() : '';
+    const newPhoto = saved && photoEdit !== null && photoEdit !== saved.avatarUrl ? photoEdit : '';
+    if (newName || newPhoto) {
+      try {
+        await saveMyDancerProfile({ ...(newName && { first_name: newName }), ...(newPhoto && { avatar_url: newPhoto }) });
+      } catch {
+        setSaving(false);
+        setFailed(true);
+        return;
+      }
+    }
     const res = await saveAboutYou(buildAboutYouArgs(form));
     setSaving(false);
     if (res.kind === 'saved') { onSaved(); return; }
@@ -76,7 +97,7 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
       <Input id="about-you-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" className="min-h-[48px] text-[16px]" data-testid="about-you-name" />
       {err('name')}
       <p className="text-[14px] font-medium">Your photo</p>
-      <AvatarUpload value={avatarUrl || null} onChange={setAvatarUrl} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} disabled={(flags.facePhoto || flags.facePhoto2) && saving} userId={userId} name={firstName || null} />
+      <AvatarUpload value={avatarUrl || null} onChange={(url) => setAvatarUrl(url || null)} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} disabled={(flags.facePhoto || flags.facePhoto2) && saving} userId={userId} name={firstName || null} />
       {err('photo')}
       <label className="text-[14px] font-medium" htmlFor="about-you-phone">Phone number</label>
       <Input id="about-you-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-[48px] text-[16px]" data-testid="about-you-phone" />
@@ -91,7 +112,7 @@ export default function AboutYouScreen({ userId, signInEmail, onSaved, onSkip, o
         <input type="checkbox" className="h-5 w-5" checked={showContact} onChange={(e) => setShowContact(e.target.checked)} data-testid="about-you-show-contact" />
         Show my contact on my page
       </label>
-      <button type="button" className={BTN} disabled={saving || photoBusy} onClick={() => void save()} data-testid="about-you-save">{saving ? <>Saving&hellip;</> : 'Save'}</button>
+      <button type="button" className={BTN} disabled={saving || photoBusy || saved === null} onClick={() => void save()} data-testid="about-you-save">{saving ? <>Saving&hellip;</> : 'Save'}</button>
       <button type="button" className={GHOST} disabled={photoBusy} onClick={onBack} data-testid="about-you-back">Back</button>
       <button type="button" className={GHOST} disabled={photoBusy} onClick={onSkip} data-testid="about-you-skip">Skip</button>
       <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} {...holdProps(photoBusy)} data-testid="about-you-later">Save and finish later</Link>

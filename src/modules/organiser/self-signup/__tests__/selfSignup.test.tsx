@@ -173,19 +173,19 @@ describe('page', () => {
     expect(input.getAttribute('placeholder')).toBe('For example: Latin Nights');
     expect(screen.getByText('What do you call your events?')).toBeTruthy();
     expect(screen.queryByText('Organiser name')).toBeNull();
-    expect(screen.queryByTestId('signup-steps')).toBeNull();
+    expect(screen.queryByTestId('signup-profile-done')).toBeNull();
     expect((screen.getByTestId('signup-submit') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('back after finishing: Step 2 of 2 and "profile is done"', async () => {
+  it('back after finishing: "profile is done", no step count', async () => {
     completion.status = 'no_profile';
     const a = await mountAt();
     await screen.findByTestId('finish-screen');
     a.unmount();
     completion.status = 'complete';
     await mountAt();
-    expect((await screen.findByTestId('signup-steps')).textContent).toContain('Step 2 of 2');
-    expect(screen.getByTestId('signup-profile-done').textContent).toBe('Your dancer profile is done. One more step.');
+    expect((await screen.findByTestId('signup-profile-done')).textContent).toBe('Your dancer profile is done.');
+    expect(screen.queryByText(/Step \d of \d/)).toBeNull();
   });
 
   it.each([
@@ -201,7 +201,7 @@ describe('page', () => {
     fireEvent.click(screen.getByTestId('signup-event-skip'));
     fireEvent.click(screen.getByTestId('signup-social-skip'));
     const s = await screen.findByTestId('signup-finish-first');
-    expect(s.textContent).toContain('Step 1 of 2');
+    expect(s.textContent).not.toMatch(/Step \d of \d/);
     expect(screen.getByRole('heading').textContent).toBe('Finish your dancer profile first');
     expect(screen.getByTestId('signup-still-to-add').textContent).toBe('First nameCityDance rolePhoto');
     expect(s.textContent).toContain('You will come back here to create your page. You may need to type your details again.');
@@ -245,7 +245,7 @@ describe('page', () => {
     expect(refetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('sign-out clears the sent-to-Finish flag; another user never sees Step 2 of 2', async () => {
+  it('sign-out clears the sent-to-Finish flag; another user never sees "profile is done"', async () => {
     completion.status = 'no_profile';
     const a = await mountAt();
     await screen.findByTestId('finish-screen');
@@ -258,7 +258,7 @@ describe('page', () => {
     auth.value = { user: { id: 'u1', email: 'a@b.co' }, authStatus: 'ready' };
     await mountAt();
     await screen.findByTestId('signup-name');
-    expect(screen.queryByTestId('signup-steps')).toBeNull();
+    expect(screen.queryByTestId('signup-profile-done')).toBeNull();
   });
 
   it('the flag is keyed by user id', async () => {

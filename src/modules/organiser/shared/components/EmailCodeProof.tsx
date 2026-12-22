@@ -45,13 +45,16 @@ export type CodeProofLook = typeof codeProofPlain;
  * `createUser`: the first send may create the account (a person with no account claiming from a link). Off by
  * default: every other caller proves a mailbox that already has an account. A new account is tagged organiser only.
  */
-export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, onSendFailed }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; onSendFailed?: (failed: boolean) => void }) {
+export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, onSendFailed, autoSend = false, onAutoSent }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; onSendFailed?: (failed: boolean) => void; autoSend?: boolean; onAutoSent?: () => void }) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
+  // One send at a time: two taps can land before the button re-renders disabled.
+  const sending = useRef(false);
+  const autoSent = useRef(false);
   const codeId = useId();
 
   useEffect(() => {
@@ -61,6 +64,8 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
   }, [cooldown]);
 
   const send = async () => {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setError(null);
     const { error: sendError } = await supabase.auth.signInWithOtp({
@@ -70,7 +75,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
         emailRedirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}`,
         ...(createUser ? { data: { [ROLE_INTENT_META_KEY]: ['organiser'], user_type: 'organiser' } } : {}),
       },
-    });
+    }).finally(() => { sending.current = false; });
     setBusy(false);
     if (sendError) {
       onSendFailed?.(!sent);
@@ -85,6 +90,16 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     setSent(true);
     setCooldown(RESEND_COOLDOWN_SECONDS);
   };
+
+  // The caller's own button was already "Email me a code": send now, once. The caller then drops autoSend,
+  // so a later remount never sends by itself.
+  useEffect(() => {
+    if (!autoSend || autoSent.current) return;
+    autoSent.current = true;
+    onAutoSent?.();
+    void send();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSend]);
 
   // The send button unmounts once the code box shows: keep focus on the next step.
   useEffect(() => {

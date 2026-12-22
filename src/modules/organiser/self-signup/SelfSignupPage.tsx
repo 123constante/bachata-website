@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DancerProfileGate } from '@/components/account/DancerProfileGate';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
+import { supabase } from '@/integrations/supabase/client';
 import { PROFILE_FIELDS, PROFILE_FIELD_LABEL, finishProfileHref } from '@/lib/profileCompletion';
 import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
@@ -14,7 +15,7 @@ import { useSetupScreen } from '@/lib/focusMode';
 import { ORGANISER_AREA_HOME_PATH, START_ORGANISER_PATH, dancerGate } from '@/lib/accountRouting';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { searchCities, type CityResult } from '@/modules/organiser/home/onboarding/citySearch';
-import AboutYouScreen from '@/modules/organiser/claim-link/AboutYouScreen';
+import AboutYouScreen, { type SavedAboutYou } from '@/modules/organiser/claim-link/AboutYouScreen';
 import { markSentToFinish, resetStartOrganiserGate, wasSentToFinish } from './startOrganiserGate';
 import { flags } from '@/lib/featureFlags';
 import NotFound from '@/pages/NotFound';
@@ -44,14 +45,6 @@ const MUTED = 'text-[14px] leading-[19.6px] text-muted-foreground';
 
 export { resetStartOrganiserGate };
 
-const Steps = ({ at }: { at: 1 | 2 }) => (
-  <div className="flex items-center gap-[6px] text-[12px] leading-[16.8px] text-muted-foreground" data-testid="signup-steps">
-    <span className="shrink-0">Step {at} of 2</span>
-    <i className="block h-1 flex-1 rounded-[2px] bg-primary" />
-    <i className={`block h-1 flex-1 rounded-[2px] ${at === 2 ? 'bg-primary' : 'bg-border'}`} />
-  </div>
-);
-
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** spec-rare-refusal.md: the server said profile_incomplete after the gate let them through. Never the generic failure. */
@@ -77,7 +70,6 @@ function FinishFirst() {
   const todo = missing.length > 0 ? missing : PROFILE_FIELDS;
   return (
     <div className="flex flex-col gap-3" data-testid="signup-finish-first">
-      <Steps at={1} />
       <h1 className="text-[22px] font-bold leading-[26.4px]">Finish your dancer profile first</h1>
       <p className={MUTED}>Then you can set up your organiser page.</p>
       <p className={LABEL}>Still to add</p>
@@ -104,7 +96,7 @@ export default function SelfSignupPage() {
   const completion = useProfileCompletion();
   const { user: gateUser } = useAuth();
 
-  // Sign-out: forget the flag so the next person on this tab never sees "Step 2 of 2".
+  // Sign-out: forget the flag so the next person on this tab never sees "Your dancer profile is done".
   useEffect(() => { if (!gateUser) resetStartOrganiserGate(); }, [gateUser]);
 
   // Flag gate on load: the page renders only once organiser_onboarding_v2 is confirmed on. Fail closed.
@@ -115,12 +107,12 @@ export default function SelfSignupPage() {
   }, []);
 
   if (!flagOn) return <NotFound />;
-  // The gate is about to send them to the Finish screen: on return the who step says "Step 2 of 2".
+  // The gate is about to send them to the Finish screen: on return the who step says the profile is done.
   if (dancerGate(completion.status) === 'gate') markSentToFinish(gateUser?.id);
   return (
     <DancerProfileGate
       fallback={(
-        <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>
+        <GlobalLayout breadcrumbs={buildBreadcrumbs('organiser.start')}>
           <div className="mx-auto w-full max-w-md space-y-3 px-4 pt-3" aria-busy="true" data-testid="dancer-gate-checking">
             <Skeleton className="h-24 w-full rounded-xl" />
             <Skeleton className="h-20 w-full rounded-xl" />
@@ -156,6 +148,11 @@ function SignupFlow() {
   const [notFound, setNotFound] = useState(false);
   // flags.facePhoto (or facePhoto2): the About-you photo is checked or uploading; "Save later" would leave and lose it.
   const [photoBusy, setPhotoBusy] = useState(false);
+  // True only between the tap on "Email me a code" and the send it starts: one tap, one code.
+  const [sendNow, setSendNow] = useState(false);
+  // The name and photo the person gave earlier in this sign-up, for About you.
+  const { profileId } = useProfileCompletion();
+  const [saved, setSaved] = useState<SavedAboutYou | null>(null);
   const seq = useRef(0);
   // One save at a time: a double tap must never send organiser_onboard_v1 twice.
   const inFlight = useRef(false);
@@ -164,6 +161,20 @@ function SignupFlow() {
   useEffect(() => {
     if (authStatus === 'ready' && user && (step === 'email' || step === 'code')) setStep('who');
   }, [authStatus, user, step]);
+
+  useEffect(() => {
+    if (step !== 'about') return;
+    let live = true;
+    void (async () => {
+      // A failed read leaves both blank: whatever the person then types or uploads is still written.
+      let row: { first_name: string | null; avatar_url: string | null } | null = null;
+      try {
+        if (profileId) row = (await supabase.from('dancer_profiles').select('first_name, avatar_url').eq('id', profileId).maybeSingle()).data;
+      } catch { /* blank */ }
+      if (live) setSaved({ firstName: row?.first_name?.trim() ?? '', avatarUrl: row?.avatar_url?.trim() ?? '' });
+    })();
+    return () => { live = false; };
+  }, [step, profileId]);
 
   useEffect(() => {
     if (city || cityQuery.trim().length < 2) { setCityResults([]); return; }
@@ -184,7 +195,7 @@ function SignupFlow() {
   useSetupScreen(!notFound && authStatus !== 'resolving' && step !== 'working' && step !== 'done');
 
   const shell = (body: React.ReactNode, footer = false) => (
-    <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>
+    <GlobalLayout breadcrumbs={buildBreadcrumbs('organiser.start')}>
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-10 pt-3" data-testid="signup-step" data-step={step}>
         {body}
         {footer && <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} {...holdProps(photoBusy)} data-testid="signup-save-later">Save later</Link>}
@@ -242,7 +253,7 @@ function SignupFlow() {
 
   if (step === 'about' && user) {
     return shell(
-      <AboutYouScreen userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} onBusyChange={flags.facePhoto || flags.facePhoto2 ? setPhotoBusy : undefined} />,
+      <AboutYouScreen saved={saved} userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} onBusyChange={flags.facePhoto || flags.facePhoto2 ? setPhotoBusy : undefined} />,
       true,
     );
   }
@@ -255,7 +266,8 @@ function SignupFlow() {
         <p className="text-[14px] text-muted-foreground" data-testid="signup-done-sub">{result?.outcome === 'created_claim_waiting' ? 'Your claim is in.' : 'Your page is live. Welcome aboard.'}</p>
         {result?.slug && <p className="text-[14px] font-medium break-all" data-testid="signup-page-link">bachatacalendar.co.uk/organisers/{result.slug}</p>}
         {result?.slug && <button type="button" className={BTN} onClick={() => void sharePage(`${SITE_ORIGIN}/organisers/${result.slug}`)} data-testid="signup-share">Share your page</button>}
-        <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} data-testid="signup-open-page">See my page</Link>
+        {result?.slug && <Link to={`/organisers/${result.slug}`} className={GHOST} data-testid="signup-open-page">See my page</Link>}
+        <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} data-testid="signup-open-home">Go to organiser home</Link>
       </>,
     );
   }
@@ -289,9 +301,8 @@ function SignupFlow() {
     const visible = matches.filter((m) => !dismissed.includes(m.organiserId));
     return shell(
       <>
-        {user && wasSentToFinish(user.id) && <Steps at={2} />}
         <h1 className="text-[22px] font-bold leading-[26.4px]">Who is running it?</h1>
-        {user && wasSentToFinish(user.id) && <p className={MUTED} data-testid="signup-profile-done">Your dancer profile is done. One more step.</p>}
+        {user && wasSentToFinish(user.id) && <p className={MUTED} data-testid="signup-profile-done">Your dancer profile is done.</p>}
         <label htmlFor="signup-name" className={LABEL}>What do you call your events?</label>
         <Input id="signup-name" value={name} onChange={(e) => { setName(e.target.value); setClaimTarget(null); setDismissed([]); }} className={FIELD} placeholder="For example: Latin Nights" aria-label="What do you call your events?" data-testid="signup-name" />
         {visible.map((m) => (
@@ -333,8 +344,8 @@ function SignupFlow() {
     return shell(
       <>
         <h1 className="text-[22px] font-bold leading-tight">Check your email</h1>
-        <EmailCodeProof email={address} returnTo="/start-organiser" onProven={() => setStep('who')} />
-        <button type="button" className={GHOST} onClick={() => setStep('email')} data-testid="signup-back">Back</button>
+        <EmailCodeProof email={address} returnTo="/start-organiser" autoSend={sendNow} onAutoSent={() => setSendNow(false)} onProven={() => setStep('who')} />
+        <button type="button" className={GHOST} key="back" onClick={() => setStep('email')} data-testid="signup-back">Back</button>
       </>,
       true,
     );
@@ -344,7 +355,7 @@ function SignupFlow() {
     <>
       <h1 className="text-[22px] font-bold leading-tight">What&rsquo;s your email?</h1>
       <Input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="min-h-[48px] text-[16px]" aria-label="Your email" data-testid="signup-email" />
-      <button type="button" className={BTN} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onClick={() => setStep('code')} data-testid="signup-send">Email me a code</button>
+      <button type="button" className={BTN} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} key="send" onClick={() => { setSendNow(true); setStep('code'); }} data-testid="signup-send">Email me a code</button>
     </>,
   );
 }
