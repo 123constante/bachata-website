@@ -79,11 +79,22 @@ describe('server refusals in the sheet\u2019s words', () => {
     ['signed out', err('permission_denied: authentication_required'), 'signedOut', MONTH_COPY.signedOut],
     ['date_cap', err('invalid_transition: date_cap: the block would add 2 instead of 4'), 'other', DATE_WHY.cap],
     ['count_over_cap', err('invalid_payload: count_over_cap: a block is 1 to 16 dates (got 17)'), 'other', MONTH_COPY.cap16],
+    ['anon call: 42501 permission denied', err('permission denied for function owner_add_next_block_v1', '42501'), 'signedOut', MONTH_COPY.signedOut],
+    ['date_taken that also reads as a version conflict', err('version_conflict: date_taken: 2027-01-13'), 'taken', 'Wednesday 13 January 2027 already has a date.'],
+    ['first_date_past (stale clock)', err('invalid_payload: first_date_past: the first date must be today (2026-12-22) or later'), 'other', MONTH_COPY.pastServer],
+    ['not_a_course', err('invalid_transition: not_a_course'), 'other', MONTH_COPY.notCourse],
   ];
   it.each(CASES)('%s', (_n, e, kind, text) => {
     const f = monthFailure(e, TODAY);
     expect(f.kind).toBe(kind);
     expect(f.text).toBe(text);
+  });
+  it('a taken refusal carries its first date, so the sheet offers Skip this date for it', () => {
+    expect(monthFailure(err('version_conflict: date_taken: 2027-01-13, 2027-01-20'), TODAY)).toMatchObject({ kind: 'taken', date: '2027-01-13' });
+  });
+  it('the new lines point at no control', () => {
+    expect(MONTH_COPY.notCourse).toBe('This is not a course, so it cannot have a next month.');
+    expect(MONTH_COPY.pastServer).not.toMatch(/tap|button/i);
   });
 });
 

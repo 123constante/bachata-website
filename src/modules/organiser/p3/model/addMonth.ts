@@ -31,6 +31,9 @@ export const MONTH_COPY = {
   done: (n: number) => (n === 1 ? '1 class added' : `${n} classes added`),
   cap16: `A course can have ${BLOCK_MAX} classes at most.`,
   past: (day: IsoDate, today: IsoDate) => `${fullDate(day, today)} has passed. Pick today or later.`,
+  /** first_date_past from the server (the sheet blocks past dates, so this is a stale clock): the refusal names no date. */
+  pastServer: 'Not added. The first class has passed. Pick today or later.',
+  notCourse: 'This is not a course, so it cannot have a next month.',
   taken: (day: IsoDate, today: IsoDate) => `${fullDate(day, today)} already has a date.`,
   skip: 'Skip this date',
   nothingLeft: 'Every date is skipped. Pick another first date or more classes.',
@@ -120,12 +123,16 @@ export type MonthFailure =
 /** owner_add_next_block_v1 / _cmd_series_add_block_p5 refusals (read on prod 2026-12-22) in the sheet's words. */
 export function monthFailure(error: unknown, today: IsoDate): MonthFailure {
   if (isNetworkFailure(error)) return { kind: 'offline', text: MONTH_COPY.offline };
-  if (isVersionConflict(error)) return { kind: 'conflict', text: MONTH_COPY.conflict };
   const msg = String((error as { message?: unknown } | null)?.message ?? '');
   const code = String((error as { code?: unknown } | null)?.code ?? '');
-  if (/authentication_required|jwt expired/i.test(msg) || code === 'PGRST301') return { kind: 'signedOut', text: MONTH_COPY.signedOut };
+  // an anon call is refused by Postgres itself (42501 permission denied), not by the command
+  if (/authentication_required|jwt expired/i.test(msg) || code === 'PGRST301' || code === '42501') return { kind: 'signedOut', text: MONTH_COPY.signedOut };
+  // read a taken date BEFORE the version check, so a refusal naming the date keeps its Skip link
   const taken = msg.match(/date_(?:taken|removed):\s*(\d{4}-\d{2}-\d{2})?/);
   if (taken) return { kind: 'taken', date: taken[1] ?? null, text: taken[1] ? MONTH_COPY.taken(taken[1], today) : 'One of these days already has a date.' };
+  if (isVersionConflict(error)) return { kind: 'conflict', text: MONTH_COPY.conflict };
+  if (/first_date_past/.test(msg)) return { kind: 'other', text: MONTH_COPY.pastServer };
+  if (/invalid_transition: not_a_course/.test(msg)) return { kind: 'other', text: MONTH_COPY.notCourse };
   if (/date_cap/.test(msg)) return { kind: 'other', text: DATE_WHY.cap };
   if (/count_over_cap/.test(msg)) return { kind: 'other', text: MONTH_COPY.cap16 };
   if (/nothing_left/.test(msg)) return { kind: 'other', text: MONTH_COPY.nothingLeft };
