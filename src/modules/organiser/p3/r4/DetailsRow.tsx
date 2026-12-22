@@ -78,7 +78,7 @@ export function DetailsRow({ page, answersShown = false }: { page: DetailsPage; 
   return (
     <>
       {/* In a home with a spaced column, the column's gap is the space above; 16px below, as the mockup has. */}
-      <style>{`${DETAILS_CSS}[data-v2] > .pd-row, .r4-stack > .pd-row { margin: 0 0 -12px; }`}</style>
+      <style>{`${DETAILS_CSS}[data-v2]:not([data-mh]) > .pd-row, .r4-stack > .pd-row { margin: 0 0 -12px; }`}</style>
       <DetailsRowView model={model} onOpen={open} />
     </>
   );
