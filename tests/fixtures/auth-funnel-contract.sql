@@ -3,6 +3,6 @@
 -- trackAuthStep.contract.test.ts fails if src/lib/trackAuthStep.ts drifts from these lists.
 -- Re-pin when admin changes them.
 CONSTRAINT auth_funnel_daily_step_chk CHECK (step IN ('auth_view', 'code_sent', 'code_ok', 'code_fail',
-    'callback', 'landing', 'onboarding_end', 'invite_redeem', 'claim', 'join_redeem')),
+    'callback', 'landing', 'onboarding_end', 'invite_redeem', 'claim', 'join_redeem', 'ticket_role')),
 CONSTRAINT auth_funnel_daily_outcome_chk CHECK (outcome IN ('ok', 'wrong', 'expired', 'timeout',
     'fallback', 'refused', 'error') OR (step = 'landing' AND outcome ~ '^S-[A-Z0-9-]{1,20}$')),

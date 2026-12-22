@@ -8,7 +8,7 @@ const list = (re: RegExp) => [...(sql.match(re)?.[1] ?? '').matchAll(/'([^']+)'/
 describe('trackAuthStep matches the pinned SQL allowlists', () => {
   it('steps', () => {
     expect([...AUTH_FUNNEL_STEPS].sort()).toEqual(list(/step IN \(([^)]*)\)/).sort());
-    expect(AUTH_FUNNEL_STEPS.length).toBe(10);
+    expect(AUTH_FUNNEL_STEPS.length).toBe(11);
   });
   it('outcomes', () => {
     expect([...AUTH_FUNNEL_OUTCOMES].sort()).toEqual(list(/outcome IN \(([^)]*)\)/).sort());

@@ -9,6 +9,9 @@
   ],
   "seams": [
     "src/components/LevelRatingPrompt.tsx",
+    "src/lib/trackAuthStep.ts",
+    "src/lib/__tests__/trackAuthStep.contract.test.ts",
+    "scripts/check-lazy-route-css.mjs",
     "src/components/__tests__/LevelRatingPrompt.test.tsx",
     "src/hooks/useSeriesLevelRating.ts",
     "src/lib/faceFrame.ts",
