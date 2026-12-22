@@ -32,7 +32,7 @@ import { emitProfileView } from '@/lib/profileViewEmit';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { NationalityFlag } from '@/components/people/NationalityFlag';
 import {
-  OTHER_CITIES_ARGS, OTHER_CITIES_COPY, OTHER_CITIES_RPC, isTeacherOtherCitiesOn, londonNoMatchNote,
+  OTHER_CITIES_ARGS, OTHER_CITIES_COPY, OTHER_CITIES_RPC, londonNoMatchNote,
   mapOtherCityRow, offCityNote, type OtherCitiesRpcRow,
 } from '@/modules/teachers-directory/otherCities';
 
@@ -156,9 +156,9 @@ const Teachers = () => {
   });
   const teachers = useMemo(() => teachersQuery.data ?? [], [teachersQuery.data]);
 
-  // Other cities (switch VITE_ENABLE_TEACHER_OTHER_CITIES, off): only under London's list
-  // (London's slug, or an inactive/unknown slug that falls back to it). Off = no request.
-  const otherOn = isTeacherOtherCitiesOn() && !!view && view.listSlug === DEFAULT_TEACHERS_CITY.slug;
+  // Other cities: only under London's list
+  // (London's slug, or an inactive/unknown slug that falls back to it).
+  const otherOn = !!view && view.listSlug === DEFAULT_TEACHERS_CITY.slug;
   const otherQuery = useQuery({
     queryKey: ['teacher-profiles-other-cities'],
     enabled: otherOn,
@@ -180,7 +180,7 @@ const Teachers = () => {
   };
 
   const baseCopy = view ? teachersCityCopy(view, teachersQuery.isSuccess ? teachers.length : null) : null;
-  // Switch on, inactive-city URL: one line replaces the old note and its "Showing ... instead" line.
+  // Inactive-city URL: one line replaces the old note and its "Showing ... instead" line.
   const copy = baseCopy && otherOn && view && view.mode === 'inactive'
     ? { ...baseCopy, note: offCityNote(view.requestedName), fallbackLine: null }
     : baseCopy;

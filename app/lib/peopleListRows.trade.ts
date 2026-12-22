@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { buildFullName } from "@/lib/name-utils";
 import { DEFAULT_TEACHERS_CITY } from "@/modules/teachers-directory/teachersCity";
-import { OTHER_CITIES_ARGS, OTHER_CITIES_RPC, isTeacherOtherCitiesOn } from "@/modules/teachers-directory/otherCities";
+import { OTHER_CITIES_ARGS, OTHER_CITIES_RPC } from "@/modules/teachers-directory/otherCities";
 import { fetchVendorDirectoryRpc } from "@/hooks/vendor/useVendorDirectory";
 import type { VendorPublicCard } from "@/modules/vendor/types";
 import type { PeopleRow } from "./peopleListRows";
@@ -38,10 +38,9 @@ export async function loadTeacherRows(): Promise<PeopleRow[]> {
   }
 }
 
-// Switch VITE_ENABLE_TEACHER_OTHER_CITIES: the rows under "Other cities" (second RPC call).
-// Failure or switch off = no rows; never throws, so London's rows are never lost.
+// The rows under "Other cities" (second RPC call).
+// Failure = no rows; never throws, so London's rows are never lost.
 export async function loadOtherCityTeacherRows(): Promise<PeopleRow[]> {
-  if (!isTeacherOtherCitiesOn()) return [];
   try {
     const { data, error } = await supabase.rpc(OTHER_CITIES_RPC, OTHER_CITIES_ARGS);
     if (error) throw error;
