@@ -5,7 +5,7 @@ import { OFFLINE_LINE, openFinishProfile } from '@/lib/finishProfileChunk';
 import './setupPromptCard.css';
 
 /** "Set up my profile" card for the /app screens when the signed-in person has no dancer profile (P491 W4a). */
-const SetupPromptCard = ({ kicker = 'Your profile', title = 'Get your dancer card' }: { kicker?: string; title?: string }) => {
+const SetupPromptCard = ({ kicker = 'Your profile', title = 'Get your dancer card', bare = false }: { kicker?: string; title?: string; bare?: boolean }) => {
   const loc = useLocation();
   const navigate = useNavigate();
   const [offline, setOffline] = useState(false);
@@ -23,9 +23,10 @@ const SetupPromptCard = ({ kicker = 'Your profile', title = 'Get your dancer car
     if (!opened) setOffline(true);
   };
   return (
-    <div className="spc" data-testid="setup-prompt-card">
-      <p className="spc-kick">{kicker}</p>
-      <b>{title}</b>
+    // bare: the button alone, for the narrow festival tiles (three to a row on a phone).
+    <div className={bare ? 'spc spc-bare' : 'spc'} data-testid="setup-prompt-card">
+      {!bare && <p className="spc-kick">{kicker}</p>}
+      {!bare && <b>{title}</b>}
       <Link to={href} onClick={onGo} className="spc-go" data-testid="setup-prompt-go">
         {offline ? 'Try again' : 'Set up my profile'}
       </Link>

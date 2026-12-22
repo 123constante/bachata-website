@@ -32,6 +32,7 @@ import {
   finishProfileHref,
   type ProfileField,
 } from "@/lib/profileCompletion";
+import SetupPromptCard from "@/modules/setup-profile/SetupPromptCard";
 import { ORGANISER_HOME_KEY, myAccessRequestsQueryKey, type MyAccessRequest } from "@/modules/organiser/shared/selfServeApi";
 import { NationalityFlag } from "@/components/people/NationalityFlag";
 import { AccountAreasRow } from "@/modules/areas/home/AccountAreasRow";
@@ -176,6 +177,9 @@ export function DancerHome({ organiserSection, organiserCheckFailed, nowOrganise
   // Paused offline with nothing cached counts as failed (as Account's settled() does).
   const detailsFailed =
     !loading && fact.kind !== "no_profile" && (summary.isError || (summary.isPending && summary.isPaused) || (summary.isSuccess && !s));
+  // Set-up is for dancers: an organiser (or someone who may be one) keeps the message-us block (P499).
+  const offerSetUp =
+    !loading && completion.status === "no_profile" && organiserSection === "onboarding" && !organiserCheckFailed;
 
   return (
     <div className="space-y-[12px]" data-testid="dancer-home">
@@ -189,7 +193,7 @@ export function DancerHome({ organiserSection, organiserCheckFailed, nowOrganise
         </div>
       )}
 
-      <section className={CARD} aria-labelledby="dancer-home-profile" data-testid="dancer-home-profile">
+      <section className={offerSetUp ? undefined : CARD} aria-labelledby="dancer-home-profile" data-testid="dancer-home-profile">
         <h2 id="dancer-home-profile" className="sr-only">Your profile</h2>
         {loading ? (
           <div className="flex items-center gap-[12px]" aria-busy="true" data-testid="dancer-home-loading">
@@ -205,6 +209,11 @@ export function DancerHome({ organiserSection, organiserCheckFailed, nowOrganise
             <Link to={buildSignInHref(pathname)} className={PILL}>
               Sign in
             </Link>
+          </div>
+        ) : offerSetUp ? (
+          <div className="space-y-[8px]" data-testid="dancer-home-no-profile">
+            <SetupPromptCard />
+            <p className="text-[13px] text-[var(--mut)]">Browsing parties works without it.</p>
           </div>
         ) : fact.kind === "no_profile" ? (
           <div className="space-y-[8px]" data-testid="dancer-home-no-profile">

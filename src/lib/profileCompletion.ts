@@ -82,7 +82,7 @@ export type CompletenessFact = {
 export const RATE_BLOCKED_REASON = "Finish your profile to rate";
 const PROFILE_COMPLETE_TEXT = "Your profile is complete. You can rate parties now.";
 const NO_PROFILE_REASON = "Your account has no dancer profile yet, so it can\u2019t rate";
-export const NO_PROFILE_TEXT =
+const NO_PROFILE_TEXT =
   "Your account does not have a dancer profile yet. Message us and we\u2019ll set one up for you.";
 
 export const completenessFact = (c: Pick<ProfileCompletion, "status" | "missing">): CompletenessFact => {
@@ -129,17 +129,18 @@ export const NO_PROFILE_CONTACT_URL = dancerMessageUsUrl(NO_PROFILE_MESSAGE);
 
 // One flat shape, not a union on `allowed`: this repo compiles without
 // strictNullChecks, where a boolean discriminant does not narrow.
-export type RatingGate = { allowed: boolean; reason: string; linkLabel: string; href: string; external: boolean };
+// `setUp`: no dancer profile at all, so the screen shows the set-up card instead of a link.
+export type RatingGate = { allowed: boolean; reason: string; linkLabel: string; href: string; setUp: boolean };
 
-const RATING_ALLOWED: RatingGate = { allowed: true, reason: "", linkLabel: "", href: "", external: false };
+const RATING_ALLOWED: RatingGate = { allowed: true, reason: "", linkLabel: "", href: "", setUp: false };
 
 /** Rating tiles: disabled WITH a reason and a way forward whenever needsFinishing. */
 export const ratingGate = (c: ProfileCompletion, returnTo?: string): RatingGate => {
   if (c.status === "incomplete") {
-    return { allowed: false, reason: completenessFact(c).reason, linkLabel: "Finish your profile", href: finishProfileHref(returnTo), external: false };
+    return { allowed: false, reason: completenessFact(c).reason, linkLabel: "Finish your profile", href: finishProfileHref(returnTo), setUp: false };
   }
   if (c.status === "no_profile") {
-    return { allowed: false, reason: completenessFact(c).reason, linkLabel: NO_PROFILE_CONTACT_LABEL, href: NO_PROFILE_CONTACT_URL, external: true };
+    return { allowed: false, reason: completenessFact(c).reason, linkLabel: "", href: "", setUp: true };
   }
   return RATING_ALLOWED;
 };

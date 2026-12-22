@@ -49,7 +49,6 @@ export const GOING_COPY = {
   signedOut: `It${RSQ}s free: sign in, finish your dancer profile, and your first name shows here.`,
   anonymous: `You${RSQ}re browsing as a guest. Sign in with a free account to say you${RSQ}re going.`,
   noProfile: `Your account has no dancer profile yet, so you can${RSQ}t say you${RSQ}re going.`,
-  noProfileLink: 'Message us on WhatsApp',
   unfinishedGeneral: `Finish your dancer profile to say you${RSQ}re going.`,
   finishLink: 'Finish your profile',
   ended: 'This night is over.',

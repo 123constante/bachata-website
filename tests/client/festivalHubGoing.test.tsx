@@ -174,7 +174,10 @@ describe('FestivalGoing: count x viewer x night', () => {
     const expected = goingStateFor({ viewer: v.viewer, night: n.status, going: v.going, count, returnTo: '/festivals' });
     await waitFor(() => expect(screen.getByTestId('festival-going').getAttribute('data-state')).toBe(expected.state));
     const button = screen.getByTestId('festival-going-button') as HTMLButtonElement;
-    if (expected.link && !expected.control.enabled) {
+    if (expected.setUp) {
+      // No dancer profile: the set-up card stands where the button was (P499).
+      expect((await screen.findByTestId('setup-prompt-go')).textContent).toBe('Set up my profile');
+    } else if (expected.link && !expected.control.enabled) {
       // A refusal with a way on: the way on is the big control (stage 5, C4).
       expect(button.tagName).toBe('A');
       expect(button.textContent).toBe(expected.link.label);

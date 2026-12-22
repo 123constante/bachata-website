@@ -198,10 +198,17 @@ describe('GoingButton', () => {
     expect(screen.getByTestId('going-button-message').textContent).toBe(GOING_COPY.saving);
   });
 
-  it('no dancer profile: the message-us link opens outside', () => {
+  it('no dancer profile: the set-up card, back to this page after', async () => {
     button({ viewer: { kind: 'no_profile' }, night: 'live', going: false });
-    const a = screen.getByTestId('going-button');
-    expect(a.getAttribute('target')).toBe('_blank');
-    expect(a.textContent).toBe(GOING_COPY.noProfileLink);
+    const go = await screen.findByTestId('setup-prompt-go');
+    expect(go.getAttribute('href')).toMatch(/^\/finish-profile/);
+    expect(screen.getByTestId('going-button-message').textContent).toBe(GOING_COPY.noProfile);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it.each(['finished', 'signed_out', 'loading', 'unknown'] as const)('%s: no set-up card', async (kind) => {
+    button({ viewer: { kind }, night: 'live', going: false });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByTestId('setup-prompt-card')).toBeNull();
   });
 });

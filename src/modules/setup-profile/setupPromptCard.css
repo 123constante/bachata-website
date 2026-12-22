@@ -5,3 +5,5 @@
 .spc .spc-kick{margin:0;font:800 12px/1.4 "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#e23a24}
 .spc b{display:block;font-size:22px;line-height:26px;margin:4px 0 12px}
 .spc .spc-go{min-height:46px;border:2px solid #151311;border-radius:999px;background:#e23a24;color:#fff;font-weight:800;font-size:15px;line-height:1.2;display:flex;align-items:center;justify-content:center;box-shadow:3px 3px 0 #151311;width:100%;padding:0 16px;text-decoration:none}
+.spc.spc-bare{color:inherit;background:none;border:0;box-shadow:none;padding:0;margin:0}
+.spc.spc-bare .spc-go{min-height:48px;padding:4px 6px;font-size:13px;text-align:center}
