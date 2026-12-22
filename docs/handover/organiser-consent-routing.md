@@ -17,9 +17,9 @@ Inventory: [organiser-consent-routing-inventory.md](organiser-consent-routing-in
 - A Resend that fails on the network may have reached the server, and the app cannot tell.
 
 ## PR
-NOT OPENED by this worker. The scheduled task forbids `gh api`, `gh pr` is refused in this sandbox, and the GitHub MCP failed to connect.
-**Needs owner/orchestrator:** open a PR from `claude/organiser-consent-routing` to `main` with the body below (it passes
-`check-pr-real-data-verified.mjs` and `check-pr-phone-qa.mjs`, both exit 0).
+#3560. This worker could not read or edit its description (`gh pr` is refused and `gh api` is forbidden).
+**Needs owner/orchestrator:** replace the description of #3560 with the body at the bottom of this file
+(it passes both PR body checks, exit 0).
 
 ## How the emailed-link proof path is covered (P563)
 EmailCodeProof sends the link to `/auth/callback?returnTo=/start-organiser` with no `mode`. While
@@ -50,22 +50,23 @@ the line gets no record", and that browser never showed it. With the flag on, Au
 - newer Resend fails after the older reply was held back, the person can still resend: tested
 
 ## Verified
-- tsc run on 7ec8033: 0 errors in branch files (0 errors overall)
-- vitest: self-signup, p3/r4, src/pages/__tests__, dancer-app onboarding, src/lib: 264 files, 6317 passed
-- new tests fail on main (consent 4, routing 27, poster 4, resend 3)
-- check-knip PASS (baseline 557); check:mojibake clean; eslint on touched files has no new errors
-- browser walk at 390x844 and 320x844 of the /start-organiser email step: no sideways spill
-- prod shape survey (read-only counts), in the PR body
+- tsc run on 72c97ba: 0 errors in branch files (0 errors overall)
+- vitest: self-signup, p3/r4, src/pages/__tests__, dancer-app onboarding, src/lib: 263 files, 6318 passed, 2 skipped
+- new tests fail without their fix: consent 4, routing 27, resend 3 (round 0) and 3 closed-invite (round 1)
+- check-knip PASS (baseline 557); check:mojibake clean; dancer-area-isolation OK; integrity-guard ok
+- `npm run lint`: 32 of 40 links pass; the other 8 exit 1 on origin/main a603c37 too, with identical output
+- /code-review low on round 1: one finding, the ship-order gap above
+- round 0: browser walk at 390x844 and 320x844 of the /start-organiser email step; prod shape survey (in the PR body)
 
 ## Not verified
-- the PR is not opened, so no PR checks per job and no Vercel preview URL (no VERCEL_TOKEN in this session: needs owner, Vercel token)
-- the full `npm run lint` chain, e2e smoke/P3 gates and pre-ship were not run locally
-- a real email and code round trip; a real double Resend timeout; seat holders ticking Organiser on the poster now get
-  the organiser setup (the same as /auth/callback; review point left as is)
+- PR checks per job and the preview URL: not readable from this session
+- `npm run build`, e2e smoke/P3 gates, perf budgets and pre-ship were not run locally
+- a real email and code round trip; a real Resend refused as closed
 
 ## Next steps
-1. Open the PR with the body below and let CI run.
-2. Ricky's phone test: /start-organiser sign-up with a new address, then check member_consents for the account.
+1. Update the PR description, then check CI on #3560.
+2. Ship the poster PR with or straight after #3560.
+3. Ricky's phone test: /start-organiser sign-up with a new address, then check member_consents for the account.
 
 ---
 ## PR body
@@ -91,14 +92,15 @@ Review (one round, /code-review medium) found 6 points. 4 are fixed:
 
 ## Verified on real data
 - Shapes surveyed: prod read-only counts. account_role_intent role combos: dancer 137, dancer+organiser 6, dancer+organiser+teacher 6, all four 4, dj+organiser 1, dancer+dj+organiser 1, teacher 3, dancer+teacher 2, dancer+dj 1, dancer+dj+teacher 1. That makes 12 accounts with Organiser plus Teacher/DJ, the ones P488 moves. member_consents: terms_privacy:2026-10-16 175. Accounts with Organiser intent and no terms record: 7 (P563's gap).
-- Checks run: vitest on self-signup, p3/r4, src/pages/__tests__, dancer-app onboarding and src/lib (264 files, 6317 passed). New tests fail on main: consent 4, routing 27, poster 4, resend 3. tsc 0 errors. check-knip PASS (557 = baseline). check:mojibake clean. eslint on touched files: no new errors (17 already on main).
-- NOT verified: a real email link and code round trip on a deployment; a real Resend RPC timing out twice; the full `npm run lint` chain and the e2e gates were not run locally; Vercel preview URL not collected (no token in this session).
+- Checks run: vitest on self-signup, p3/r4, src/pages/__tests__, dancer-app onboarding and src/lib (263 files, 6318 passed, 2 skipped). New tests fail without their fix: consent 4, routing 27, resend 6. tsc 0 errors. check-knip PASS (557 = baseline). check:mojibake and dancer-area-isolation clean. npm run lint: 8 links fail, the same as on main.
+- NOT verified: a real email link and code round trip on a deployment; a real Resend RPC timing out or refused as closed; e2e gates and build not run locally; Vercel preview URL not collected.
 
 ## Phone QA
 - Sizes checked: 390x844 and 320x844, /start-organiser email step, local vite with the flag RPC stubbed on
 - Walked: email step with the new consent line; nothing spills sideways (scrollWidth 390/390 and 320/320); the Terms and Privacy links are underlined, 13px muted, above "Email me a code"
-- Not verified: the code step and the who step on a phone; the poster finished-screen label on a phone; the Resend sheet order on a phone
+- Not verified: the code step and the who step on a phone; the Resend sheet order on a phone
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WoGkiEpUugmCiaRAZSFUfT
+https://claude.ai/code/session_01WoGkiAYxtpHaG5vPNnAPWa
