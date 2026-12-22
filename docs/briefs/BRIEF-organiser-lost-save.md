@@ -7,8 +7,8 @@ Repo: 123constante/bachata-website. Base: origin/main. Branch claude/organiser-l
 Do not touch src/modules/organiser/p3/v2/EveryBody.tsx (another job owns it).
 
 ## What main lacks
-- A picked venue survives the onboarding "A few details first" gate -- walk 2026-12-22 on prod
-- Event-page Resend (ClassInvites) has a time limit and works offline -- grep: networkMode
+- A picked venue survives the onboarding details gate (walk 2026-12-22 on prod) -- grep: keptVenuePick
+- Event-page Resend in ClassInvites has a time limit and runs offline -- grep: classResendTimeLimit
 
 ## Problem 1 (P536)
 New organiser with no confirmed contact number: on the first event's details, "Change the place", pick a venue, save. `series_command_p5` refuses with `onboarding_incomplete` (missing `contact_confirm`). The gate sheet opens (src/modules/organiser/p3/onboarding/gate.ts). After the person completes it, the venue is empty: the pick is lost.
