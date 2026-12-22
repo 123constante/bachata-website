@@ -49,6 +49,42 @@ gig poster, self-serve, P3. 390x844 and 320x844, no sideways spill, button 54px 
 | Dancer | Go to my Home | `/app/home` |
 | Dancer + Teacher | Continue | `/account/t` |
 
+## State (PR #3562)
+
+tsc run on 216e16d: 0 errors (run on c5802e6, the identical tree).
+
+Checks on 216e16d: Unit & Contract Tests, Knip Guard, Synthetic SSR Monitor, Review label
+gate (latest run) green. Typecheck, E2E Smoke and the PR-body checks had no run listed.
+
+## Not verified
+
+- Admin app, production flag values, a real phone, the e2e suites.
+- Preview URL: not read (Vercel is blocked from this session); see the Vercel comment on the PR.
+
 ## Next
 
-Review and merge the PR, then a phone check of an Organiser sign-up.
+1. Paste the description below into PR #3562. This session could not: `gh pr edit` uses
+   GraphQL, which is refused, and the task forbids `gh api`. Until then the bot's
+   TO FILL lines stay and the PR cannot be merged.
+2. Review and merge, then a phone check of an Organiser sign-up.
+
+## PR description
+
+~~~markdown
+## Summary
+P488, second half: on the poster sign-up finish screen, an Organiser tick (alone or with Teacher/DJ) now sends the button to organiser setup, the same landing /auth/callback gives an organiser sign-up. An explicit returnTo still wins; Dancer and Teacher/DJ without Organiser are unchanged. Both code files are copied unchanged from reviewed commit 47e78b211. Inventory: docs/handover/organiser-first-poster.md.
+
+## Verified on real data
+- Shapes surveyed: prod read-only counts. account_role_intent with organiser ticked: 14 accounts hold an organiser seat, 4 do not. dancer_profiles.buyer_roles: 315 empty, 61 dancer only, 4 include organiser.
+- Checks run: onboarding tests 200/200, tsc 0 errors, knip no new findings, dancer-area isolation OK, mojibake clean, build OK. CI Unit & Contract Tests and Knip Guard green on 216e16d. Locally, npm run lint (8 of 40 links) and test:unit (19 tests in 6 files) failed on a603c37 with and without this change.
+- NOT verified: admin app (no access), production VITE_ENABLE_ flag values, a real signed-in account on a phone, the e2e suites (CI runs them).
+
+## Phone QA
+- Sizes checked: 390x844 and 320x844, no sideways spill.
+- Walked: temporary Playwright walk on a fake backend (poster, onboarding V3, gig poster, self-serve and P3 flags on): finish screen button and landing for Organiser, Organiser with Teacher, Organiser with DJ, Dancer, Teacher; also an organiser who already has a page.
+- Not verified: a real phone, and the P3-off landing in a browser.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01WoGkiDrJG9dLfHvb75XJqX
+~~~
