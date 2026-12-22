@@ -71,15 +71,18 @@ describe('2. a bulk night save that stops part-way says so', () => {
   it.each([
     [{ landed: 2, total: 5, error: 'Daily limit reached.' }, 'cancelled', 'Cancelled 2 of 5 nights. 3 were not cancelled: Daily limit reached. Tap again to do the rest.'],
     [{ landed: 4, total: 5, error: 'Daily limit reached' }, 'cancelled', 'Cancelled 4 of 5 nights. 1 was not cancelled: Daily limit reached. Tap again to do the rest.'],
-    [{ landed: 1, total: 3, error: null }, 'brought back', 'Brought back 1 of 3 nights. 2 were not brought back. Tap again to do the rest.'],
+    [{ landed: 1, total: 3, error: null }, 'brought back', 'Brought back 1 of 3 events. 2 were not brought back. Tap again to do the rest.'],
     [{ landed: 0, total: 3, error: 'x' }, 'cancelled', null],
     [{ error: 'x' }, 'cancelled', null],
   ] as const)('%j', (r, done, want) => { expect(partialNightsWords(r, done)).toBe(want); });
-  it('Make it live again: a part-way stop shows its words under the page', async () => {
+  it('Make it live again: a part-way stop shows its words in the "Which events?" sheet', async () => {
     const saveNow = vi.fn(async () => ({ ok: false, error: 'Daily limit reached.', landed: 1, total: 2 }));
     render(wrap(<EveryBody ws={ws('live', RULE, [night('a', '2026-11-26', 'cancelled'), night('b', '2026-12-03', 'cancelled')])} day="Thursday" saveNow={saveNow as never} />));
     fireEvent.click((await screen.findByTestId('end-live')).querySelector('button')!);
-    expect((await screen.findByTestId('live-again-error')).textContent).toContain('Brought back 1 of 2 nights. 1 was not brought back');
+    const go = await screen.findByTestId('lva-go');
+    await waitFor(() => expect(go.textContent).toBe('Bring back 2 events'));
+    fireEvent.click(go);
+    expect((await screen.findByRole('alert')).textContent).toContain('Brought back 1 of 2 events. 1 was not brought back');
   });
   it('Make it live again: a double tap sends one save and shows no error', async () => {
     let finish: (r: { ok: boolean; error: string | null }) => void = () => undefined;

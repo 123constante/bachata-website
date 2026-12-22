@@ -12,6 +12,7 @@ vi.mock('../../tickets/data', () => ({
   useSeriesTypes: () => ({ data: [], isSuccess: true, isError: false, refetch: () => {} }),
   useSummary: () => ({ data: { ok: true, types: [] }, isSuccess: true, isError: false, refetch: () => {} }),
 }));
+vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), fetchDateDetail: async () => ({ cancellationReason: 'Venue closed' }) }));
 import { EveryBody } from '../EveryBody';
 import { CancelEventSheetV2 } from '../StatusSheets';
 
@@ -187,11 +188,14 @@ describe('cancel the whole event', () => {
     await waitFor(() => expect(screen.getByText('Nope')).toBeTruthy());
     expect(screen.getByTestId('cancele-go')).toBeTruthy();
   });
-  it('every coming night cancelled: static row + pill, live again uncancels each', () => {
+  it('every coming night cancelled: static row + pill, live again (all ticked in "Which events?") uncancels each', async () => {
     const save = mount(ws('live', {}, [nd('p', '2026-11-12'), nd('a', '2026-11-26', 'cancelled'), nd('b', '2026-12-03', 'cancelled')]));
     expect(screen.getByTestId('end-cancelled').querySelector('button')).toBeNull();
     expect(screen.getByTestId('every-card').textContent).toContain('Cancelled');
     tap('live');
+    expect(save).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId('lva-go').textContent).toBe('Bring back 2 events'));
+    fireEvent.click(screen.getByTestId('lva-go'));
     const [steps, , label] = save.mock.calls[0] as unknown as Call;
     expect(steps.map((s) => s.command)).toEqual([{ kind: 'occurrence.cancel', payload: { cancelled: false } }, { kind: 'occurrence.cancel', payload: { cancelled: false } }]);
     expect(label).toBe('Event is live again');

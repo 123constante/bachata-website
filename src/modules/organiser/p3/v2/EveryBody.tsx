@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { LiveAgainSheet, type LiveAgainRow } from './LiveAgainSheet';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
@@ -118,6 +119,14 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
   const cancelled = s.lifecycle_status === 'cancelled' || allNightsCancelled;
   const firstCancelled = allNightsCancelled ? comingNights[0] : null;
   const reasonQ = useQuery({ queryKey: dateDetailQueryKey(firstCancelled?.id ?? ''), queryFn: () => fetchDateDetail(firstCancelled!.id), enabled: !!firstCancelled });
+  /** "Which events?" is open: the coming dates still cancelled (today counts), each with its own cancel reason. */
+  const [pick, setPick] = useState<{ busy: boolean; error: string | null; partial: boolean } | null>(null);
+  const pickNights = pick ? comingNights.filter((x) => x.lifecycle_status === 'cancelled') : [];
+  const pickReasons = useQueries({ queries: pickNights.map((x) => ({ queryKey: dateDetailQueryKey(x.id), queryFn: () => fetchDateDetail(x.id) })) });
+  const pickRows: LiveAgainRow[] = pickNights.map((x, i) => {
+    const q = pickReasons[i];
+    return { id: x.id, date: x.occurrence_date, reason: q.isPending ? { state: 'pending', text: null } : q.isError ? { state: 'error', text: null } : { state: 'ok', text: q.data?.cancellationReason ?? null } };
+  });
   const status = s.lifecycle_status === 'paused' ? 'paused' : s.lifecycle_status === 'ended' ? 'ended' : 'live';
   const draft = isDraftEvent(ws);
   const newStatus = flags.organiserMatchEventPage;
@@ -299,14 +308,34 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
     if (s.lifecycle_status === 'ended') { await resumeEnded(); return; }
     const nights = comingNights.filter((x) => x.lifecycle_status === 'cancelled');
     if (!allNightsCancelled || s.lifecycle_status === 'cancelled' || !nights.length) { void setLife('live', E.toastLive); return; }
-    const reason = reasonQ.data?.cancellationReason ?? '';
+    // two or more: the organiser picks which come back (an earlier one-night cancel must not come back unasked)
+    if (nights.length > 1) { setLiveError(null); setPick({ busy: false, error: null, partial: false }); return; }
+    const reason = reasonQ.isSuccess ? (reasonQ.data?.cancellationReason ?? '') : '';
     if (reviving.current) return; // a second tap while the save runs sends nothing and shows no error
     reviving.current = true;
     setLiveError(null);
     try {
-      const r = await saveNow(nights.map((x) => nightStep(x, uncancelCommand())), nights.map(() => ({ cancelled: true, reason })), E.toastLive);
+      // no Undo without the date's own reason: the server refuses a cancel with no current label
+      const r = await saveNow(nights.map((x) => nightStep(x, uncancelCommand())), nights.map(() => ({ cancelled: true, reason })), E.toastLive, { noUndo: !reason, undoFailedText: E.undoLiveFailed });
       if (!r.ok) setLiveError(partialNightsWords(r, 'brought back') ?? r.error ?? 'Not saved. Try again.');
     } finally { reviving.current = false; }
+  };
+  /** "Which events?" Bring back: uncancel only the ticked dates. Undo re-cancels each with ITS OWN reason, and is not
+   * offered when any reason is missing or unread, or after a part-way save (the sheet then lists only the rest). */
+  const bringBack = async (ids: string[]) => {
+    if (reviving.current || !pick) return;
+    const picked = pickRows.filter((x) => ids.includes(x.id));
+    const steps = picked.map((x) => nightStep(pickNights.find((n) => n.id === x.id)!, uncancelCommand()));
+    if (!steps.length) return;
+    reviving.current = true;
+    setPick((p) => p && { ...p, busy: true, error: null });
+    try {
+      const noUndo = pick.partial || picked.some((x) => x.reason.state !== 'ok' || !x.reason.text);
+      const r = await saveNow(steps, picked.map((x) => ({ cancelled: true, reason: x.reason.text ?? '' })), E.toastLive, { noUndo, undoFailedText: E.undoLiveFailed });
+      if (r.ok) { setPick(null); return; }
+      const part = partialNightsWords(r, 'brought back');
+      setPick((p) => p && { busy: false, error: part ?? r.error ?? 'Not saved. Try again.', partial: p.partial || !!part });
+    } finally { reviving.current = false; setPick((p) => p && (p.busy ? { ...p, busy: false } : p)); }
   };
   const setLife = async (to: 'paused' | 'live', toast: string) => {
     const step: WriteStep = { part: toast, target: 'series', id: s.id, version: s.version, command: lifecycleCommand(to), order: 1 };
@@ -419,6 +448,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
         <SessionSheetV2 row={editing.row} count={progRows.length} ctx="usual" dayLabel={day}
           invite={newStatus && cancellableNights[0] ? { occurrenceId: cancellableNights[0].id, eventName: s.name ?? 'the event', dateLabel: fullDate(cancellableNights[0].occurrence_date), canForwardItem: false, viewOnly: true } : undefined} onDone={(r) => progDone(r, newStatus)} onRemove={(r) => progRemove(r, newStatus)} onClose={() => { if (newStatus) setProgProblem(null); setEditing(null); }} />
       )}
+      {pick && pickRows.length > 0 && <LiveAgainSheet rows={pickRows} today={londonTodayKey()} busy={pick.busy} error={pick.error} onBring={(ids) => void bringBack(ids)} onClose={() => setPick(null)} />}
       {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={statusError} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
       {sheet === 'cancel' && <CancelEventSheetV2 soldCount={soldCount} soldState={soldState} onRetrySold={retrySold} error={statusError} onCancel={cancelEventDo} onClose={() => setSheet(null)} />}
       {sheet === 'end' && <StatusSheet to="Ended" from={life} lastNight={ws.endedOn ?? ''} tonight={!!tonightDate(ws, londonTodayKey())} error={statusError} onDo={endDo} onClose={() => setSheet(null)} />}
