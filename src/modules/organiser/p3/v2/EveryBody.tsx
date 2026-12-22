@@ -125,8 +125,12 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
   const pickReasons = useQueries({ queries: pickNights.map((x) => ({ queryKey: dateDetailQueryKey(x.id), queryFn: () => fetchDateDetail(x.id) })) });
   const pickRows: LiveAgainRow[] = pickNights.map((x, i) => {
     const q = pickReasons[i];
-    return { id: x.id, date: x.occurrence_date, reason: q.isPending ? { state: 'pending', text: null } : q.isError ? { state: 'error', text: null } : { state: 'ok', text: q.data?.cancellationReason ?? null } };
+    // a re-read counts as reading (the stored reason may be old); a paused one (no signal) as unread, so the button is never stuck
+    return { id: x.id, date: x.occurrence_date, reason: q.isFetching ? { state: 'pending', text: null } : q.isError || q.isPending || q.fetchStatus === 'paused' ? { state: 'error', text: null } : { state: 'ok', text: q.data?.cancellationReason ?? null } };
   });
+  // nothing left to bring back (it came back elsewhere, or the reply was lost): forget the sheet, or a later cancel reopens it
+  const pickGone = !!pick && !pick.busy && !pickNights.length;
+  useEffect(() => { if (pickGone) setPick(null); }, [pickGone]);
   const status = s.lifecycle_status === 'paused' ? 'paused' : s.lifecycle_status === 'ended' ? 'ended' : 'live';
   const draft = isDraftEvent(ws);
   const newStatus = flags.organiserMatchEventPage;
@@ -334,7 +338,8 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
       const r = await saveNow(steps, picked.map((x) => ({ cancelled: true, reason: x.reason.text ?? '' })), E.toastLive, { noUndo, undoFailedText: E.undoLiveFailed });
       if (r.ok) { setPick(null); return; }
       const part = partialNightsWords(r, 'brought back');
-      setPick((p) => p && { busy: false, error: part ?? r.error ?? 'Not saved. Try again.', partial: p.partial || !!part });
+      // a lost reply may still have written: no Undo from here on, it could not restore that date
+      setPick((p) => p && { busy: false, error: part ?? r.error ?? 'Not saved. Try again.', partial: p.partial || !!part || !!r.raw?.network });
     } finally { reviving.current = false; setPick((p) => p && (p.busy ? { ...p, busy: false } : p)); }
   };
   const setLife = async (to: 'paused' | 'live', toast: string) => {
