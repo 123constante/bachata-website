@@ -24,7 +24,7 @@ Change copy, layout, queries or RPC names. Do not touch Vercel env. Do not touch
 The grep in step 6 returns nothing outside `docs/`; `node scripts/check-flag-expiry.mjs` exits 0; the Teachers tests pass; `npm run build` passes; tsc 0 errors in touched files. Handover: docs/handover/sweep-teacher-other-cities.md (what you ran, what you did not).
 
 ## What main lacks
-origin/main still has the `teacherOtherCities` flag (`src/lib/featureFlags.ts`), its row in `scripts/flag-expiry.json` (date 2026-12-22) and the switch-off paths.
+- origin/main still has the `teacherOtherCities` flag (`src/lib/featureFlags.ts`), its row in `scripts/flag-expiry.json` (date 2026-12-22) and the switch-off paths.
 
 ## Files
 - src/lib/featureFlags.ts
