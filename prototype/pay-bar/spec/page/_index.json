@@ -1,0 +1,30 @@
+[
+ {
+  "case": "door",
+  "elements": 191
+ },
+ {
+  "case": "nothing-saved",
+  "elements": 191
+ },
+ {
+  "case": "bank-transfer",
+  "elements": 189
+ },
+ {
+  "case": "free",
+  "elements": 191
+ },
+ {
+  "case": "sign-up-first",
+  "elements": 191
+ },
+ {
+  "case": "sells-online",
+  "elements": 191
+ },
+ {
+  "case": "past",
+  "elements": 186
+ }
+]
