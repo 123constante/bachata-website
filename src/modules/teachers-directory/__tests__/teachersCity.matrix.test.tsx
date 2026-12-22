@@ -161,6 +161,7 @@ vi.mock('@/integrations/supabase/client', () => {
 
 import Teachers from '@/pages/Teachers';
 import TeachersCityRedirect from '../TeachersCityRedirect';
+import { offCityNote } from '../otherCities';
 
 const city = vi.hoisted(() => ({ slug: null as string | null }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: city.slug, setCitySlug: vi.fn() }) }));
@@ -208,8 +209,14 @@ describe('Teachers page, city x shape', () => {
     expect(slugs).toEqual(s.mode === 'active' ? [s.listSlug] : [s.slug.toLowerCase(), s.listSlug]);
     const note = screen.queryByTestId('teachers-city-note');
     if (s.note) {
-      expect(note?.textContent).toContain(s.note);
-      if (s.fallbackLine) expect(note?.textContent).toContain(s.fallbackLine);
+      // The page swaps an inactive city's two lines for one (Other cities).
+      if (s.mode === 'inactive') {
+        expect(note?.textContent).toContain(offCityNote('Madrid'));
+        expect(note?.textContent).not.toContain(s.fallbackLine);
+      } else {
+        expect(note?.textContent).toContain(s.note);
+        if (s.fallbackLine) expect(note?.textContent).toContain(s.fallbackLine);
+      }
       // A real action: "Tell us" opens the listing request form.
       fireEvent.click(screen.getByRole('button', { name: TELL_US_LABEL }));
       expect(await screen.findByRole('button', { name: /submit|send/i })).toBeTruthy();
