@@ -8,7 +8,7 @@ import type { EventWorkspace } from '../../events/eventModel';
 import { useP3Home } from '../data/useP3Data';
 import { useP3RefLink } from '../data/useP3RefLink';
 import { STATUS_COPY, SHARE_SUB, eventPageOf, publicPageOf, shareOf, type EventPageView } from '../data/eventPage';
-import { L, addDateWhy, peopleText, archivedStatus, sessionKindLabel, sessionTitle, timeWord } from '../model';
+import { L, addDateWhy, peopleText, archivedStatus, sessionKindLabel, sessionTitle, timeWord, monthFailure } from '../model';
 import { repeatShapeOf, seriesFactsOf, tagClass } from '../data/dates';
 import type { DaySession } from '../model';
 import { P3_PATHS } from '../shell/paths';
@@ -394,7 +394,9 @@ export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, pla
   const ws = useEventWorkspace(seriesId);
   const home = useP3Home();
   const navigate = useNavigate();
-  if (flags.organiserMatchStates && (ws.isPending || ws.isError)) {
+  // signed out, a failed background re-read keeps the held event (and any open sheet) on screen
+  const blocked = !ws.data || (ws.isError && monthFailure(ws.error, londonTodayKey()).kind !== 'signedOut');
+  if (flags.organiserMatchStates && blocked) {
     const back = { label: 'My events', onClick: () => navigate(P3_PATHS.events) };
     const retry = () => void ws.refetch();
     if (ws.isPending) return <KitLoading layout="event" back={back} onRetry={retry} testId="p3-event-loading" />;
@@ -409,7 +411,7 @@ export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, pla
   if (ws.isPending) {
     return <StateCard title="Loading the event&hellip;" testId="p3-event-loading">This takes a second.</StateCard>;
   }
-  if (ws.isError) {
+  if (blocked) {
     if (isAccessRefusal(ws.error)) return <NotYoursCard />;
     if (isNotFound(ws.error)) {
       return (

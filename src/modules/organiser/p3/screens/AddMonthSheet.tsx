@@ -64,6 +64,10 @@ export function AddMonthSheet({ ws, today, draft, onDraft, onClose, onAdded }: {
   };
   const skip = (date: string) => change({ ...draft, skip: [...draft.skip, date] });
 
+  const keepDraft = () => {
+    try { window.sessionStorage.setItem(monthDraftKey(ws.series.id), JSON.stringify(draft)); } catch { /* private mode: the round trip starts fresh */ }
+  };
+
   const add = async () => {
     if (sending.current || problem) return;
     sending.current = true;
@@ -76,6 +80,7 @@ export function AddMonthSheet({ ws, today, draft, onDraft, onClose, onAdded }: {
       onAdded(rows.length);
     } catch (e) {
       const f = monthFailure(e, today);
+      if (f.kind === 'signedOut') keepDraft(); // an auth redirect must not lose it
       // re-read the course before the refusal shows, so it is never a stale one. Signed out, that read is
       // refused too and would swap the sheet for the load error: cancel the one useSendPlan just started
       const course = { queryKey: eventWorkspaceQueryKey(ws.series.id) };
@@ -89,7 +94,7 @@ export function AddMonthSheet({ ws, today, draft, onDraft, onClose, onAdded }: {
   };
 
   const signIn = () => {
-    try { window.sessionStorage.setItem(monthDraftKey(ws.series.id), JSON.stringify(draft)); } catch { /* private mode: the round trip starts fresh */ }
+    keepDraft();
     window.location.assign(`/auth?returnTo=${encodeURIComponent(`${window.location.pathname}?addMonth=1`)}`);
   };
 
