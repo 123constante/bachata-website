@@ -14,7 +14,7 @@ import {
   type ImagesBinding,
   type ImageParams,
 } from '../workers/images';
-import { assetMiss, revalidateBoth } from '../workers/gateway';
+import { assetMiss, revalidateBoth as revalidateBothReal } from '../workers/gateway';
 import { deploymentId } from '../app/routes/api.version';
 // @ts-expect-error plain .mjs script, no types
 import { main as carryMain, parseManifest, planCarry, safeName, MAX_AGE_MS } from '../scripts/cf-carry-assets.mjs';
@@ -156,10 +156,10 @@ describe('renderImage', () => {
     expect((await renderImage(P(), 'webp', b, upstream('text/plain', 503))).status).toBe(302);
     expect((await renderImage(P(), 'webp', b, vi.fn(async () => { throw new Error('dns'); }))).status).toBe(302);
   });
-  it('upstream 404 -> 404 no-store', async () => {
+  it('upstream 404 -> 404, cached as live (14400 s)', async () => {
     const res = await renderImage(P(), 'webp', binding({}).b, upstream('text/plain', 404));
     expect(res.status).toBe(404);
-    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=14400, must-revalidate');
   });
   it('a redirect to a host outside the list is NOT followed', async () => {
     const f = vi.fn(async () => new Response(null, { status: 302, headers: { location: 'https://evil.example.com/a.jpg' } }));
@@ -214,6 +214,8 @@ describe('old open tabs: /assets/* miss', () => {
 
 describe('purge both copies', () => {
   const r = (status: number) => async () => new Response(JSON.stringify({ ok: status < 300 }), { status });
+  const post = () => new Request('https://www.bachatacalendar.co.uk/api/revalidate', { method: 'POST', body: '{}' });
+  const revalidateBoth = (w: () => Promise<Response>, o: () => Promise<Response>) => revalidateBothReal(post(), w, o);
   it('200 only when both succeed', async () => expect((await revalidateBoth(r(200), r(200))).status).toBe(200));
   it('bad secret: 401 and NOT forwarded', async () => {
     const origin = vi.fn(r(200));

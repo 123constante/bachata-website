@@ -10,7 +10,8 @@
 // docs/handover/cf-website.md): an /assets/* miss is fetched from the origin,
 // and POST /api/revalidate also purges the origin (Vercel). On a Worker Route a
 // fetch() to the Worker's own zone goes to the origin, not back into a Worker
-// on that zone, so neither can loop.
+// on that zone. Both origin fetches still carry `x-cf-hop: 1`, and a request
+// that arrives with it is answered 508 (workers/gateway.ts HOP_HEADER).
 //
 // The Workers Cache key has no hostname and this site serves different pages per
 // subdomain, so the gateway also puts the host INTO the internal path
@@ -129,11 +130,10 @@ export default class Gateway extends WorkerEntrypoint<Env> {
     // 3b. Until Vercel is cancelled a content write must purge BOTH copies: the
     //     Workers purge, then the same POST (body + Authorization) to the origin.
     if (originOn && request.method === "POST" && url.pathname === "/api/revalidate") {
-      const body = await request.arrayBuffer();
-      const again = () => new Request(request.url, { method: "POST", headers: request.headers, body });
       return revalidateBoth(
-        () => app.fetch(new Request(cacheKeyUrl(props.host, url), again())),
-        () => fetch(new Request(again(), { redirect: "manual" })),
+        request,
+        (r) => app.fetch(new Request(cacheKeyUrl(props.host, url), r)),
+        (r) => fetch(r),
       );
     }
     return app.fetch(new Request(cacheKeyUrl(props.host, url), request));

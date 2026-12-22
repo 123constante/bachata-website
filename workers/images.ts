@@ -103,9 +103,32 @@ export function fromInternalImageUrl(internal: string): { params: ImageParams | 
 }
 
 const NO_STORE = { "cache-control": "no-store", "cloudflare-cdn-cache-control": "no-store" };
+// As live Vercel (curl 2026-12-22): a 400 (host, width, quality) and a missing
+// source carry this. Workers Cache keeps them no longer than the same 14400 s.
+const ERROR_TTL = 14400;
+const CACHED_ERRORS = new Set([400, 403, 404, 410]);
 
+/** Plain-text error. 400 / 403 / 404 / 410 cache as live (14400 s); anything
+ *  else (405, 5xx, 508) is no-store. */
 export function imageError(status: number, message: string): Response {
-  return new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8", ...NO_STORE } });
+  const cache = CACHED_ERRORS.has(status)
+    ? { "cache-control": `public, max-age=${ERROR_TTL}, must-revalidate`, "cloudflare-cdn-cache-control": `max-age=${ERROR_TTL}` }
+    : NO_STORE;
+  return new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8", ...cache } });
+}
+
+/** The last path segment of the source URL, safe inside a quoted header value:
+ *  only [A-Za-z0-9._-] survive (anything else becomes "_"); never throws. */
+export function safeFileName(src: URL): string {
+  const seg = src.pathname.split("/").pop() ?? "";
+  let name = seg;
+  try {
+    name = decodeURIComponent(seg);
+  } catch {
+    name = seg;
+  }
+  name = name.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 200);
+  return /[A-Za-z0-9]/.test(name) ? name : "image";
 }
 
 /** The "never break" answer: send the browser to the untouched original. */
@@ -113,16 +136,16 @@ function fallbackToSource(src: URL): Response {
   return new Response(null, { status: 302, headers: { location: src.href, ...NO_STORE } });
 }
 
-function okHeaders(contentType: string, cfg: ImageConfig): Headers {
+function okHeaders(contentType: string, cfg: ImageConfig, src: URL): Headers {
   return new Headers({
     "content-type": contentType,
     // As Vercel / Next's optimizer: public, TTL, must-revalidate. Vary: Accept is
     // added by the gateway on the way out (the cache key already has the format).
     "cache-control": `public, max-age=${cfg.minimumCacheTTL}, must-revalidate`,
     "cloudflare-cdn-cache-control": `max-age=${cfg.minimumCacheTTL}`,
-    "content-security-policy": "script-src 'none'; frame-src 'none'; sandbox;",
+    "content-security-policy": "script-src 'none'; sandbox;",
     "x-content-type-options": "nosniff",
-    "content-disposition": "inline",
+    "content-disposition": `inline; filename="${safeFileName(src)}"`,
   });
 }
 
@@ -154,7 +177,8 @@ async function fetchSource(src: URL, doFetch: FetchFn): Promise<{ res: Response 
       continue;
     }
     if (res.status === 404 || res.status === 410 || res.status === 403) {
-      return { answer: imageError(res.status === 403 ? 403 : 404, "upstream image not found") };
+      // The upstream status, as Next's optimizer passes it on.
+      return { answer: imageError(res.status, '"url" parameter is valid but upstream response is invalid') };
     }
     if (!res.ok) return { answer: fallbackToSource(src) };
     return { res };
@@ -183,7 +207,7 @@ export async function renderImage(
     if (info.format === "image/svg+xml") return imageError(400, "SVG is not allowed");
     // GIF (possibly animated) and anything the binding cannot encode: untouched.
     if (info.format === "image/gif" || !ENCODABLE.has(info.format)) {
-      return new Response(bytes, { status: 200, headers: okHeaders(info.format || upstreamType || "application/octet-stream", cfg) });
+      return new Response(bytes, { status: 200, headers: okHeaders(info.format || upstreamType || "application/octet-stream", cfg, src) });
     }
     // Never upscale: cap at the source width, and scale-down never enlarges.
     const width = info.width ? Math.min(w, info.width) : w;
@@ -191,7 +215,7 @@ export async function renderImage(
     const result = await images.input(streamOf(bytes)).transform({ width, fit: "scale-down" }).output({ format: outFormat, quality: q });
     const res = result.response();
     if (!res.ok || !res.body) return fallbackToSource(src);
-    return new Response(res.body, { status: 200, headers: okHeaders(result.contentType() || outFormat, cfg) });
+    return new Response(res.body, { status: 200, headers: okHeaders(result.contentType() || outFormat, cfg, src) });
   } catch {
     // Quota, binding error, unsupported / corrupt input: never a broken image.
     return fallbackToSource(src);

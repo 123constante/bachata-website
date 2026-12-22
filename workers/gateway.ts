@@ -106,6 +106,23 @@ const NO_STORE_404 = {
 };
 const notFound = () => new Response("Not found", { status: 404, headers: NO_STORE_404 });
 
+/** Loop guard on every fetch the Worker sends to the origin. Cloudflare's docs
+ *  say a Worker Route cannot be the target of a same-zone fetch(), but also
+ *  that such requests "can be subject to Cloudflare rules or loop back to the
+ *  same Worker". So each origin fetch carries this header, and a request that
+ *  already has it is answered 508 and never forwarded again. */
+export const HOP_HEADER = "x-cf-hop";
+export const isHop = (request: Request) => request.headers.has(HOP_HEADER);
+export const loopDetected = () =>
+  new Response("Loop detected: request already forwarded by the Worker", { status: 508, headers: NO_STORE_404 });
+/** `request` as sent to the origin: same method, headers (cookies and
+ *  Authorization kept), body, plus the hop marker; redirects not followed. */
+function toOrigin(request: Request): Request {
+  const out = new Request(request, { redirect: "manual" });
+  out.headers.set(HOP_HEADER, "1");
+  return out;
+}
+
 export const isAssetPath = (pathname: string) => pathname.startsWith("/assets/");
 
 type FetchFn = (request: Request) => Promise<Response>;
@@ -118,9 +135,10 @@ type FetchFn = (request: Request) => Promise<Response>;
  *  plain 404, no-store: never cached, never an HTML page with status 200. */
 export async function assetMiss(request: Request, originOn: boolean, doFetch: FetchFn): Promise<Response> {
   if (!originOn || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
+  if (isHop(request)) return loopDetected();
   let res: Response;
   try {
-    res = await doFetch(new Request(request, { redirect: "manual" }));
+    res = await doFetch(toOrigin(request));
   } catch {
     return notFound();
   }
@@ -147,27 +165,40 @@ async function bodyOf(res: Response): Promise<unknown> {
 
 /** POST /api/revalidate with CF_VERCEL_ORIGIN=1: the Workers purge AND the same
  *  request forwarded to the origin (Vercel), so a rollback never serves stale
- *  pages. `workers()` runs first: a 4xx there (bad secret 401, bad body 400) is
- *  returned as is and NOT forwarded. Otherwise the origin is always called, and
- *  the answer is 200 only when both sides are 2xx; either failing (a redirect,
- *  a network error, any non-2xx) is a 502 so the DB webhook retries. */
+ *  pages. A request that already carries the hop marker is a loop: 508, never
+ *  forwarded. `workers()` runs first: a 4xx there (bad secret 401, bad body 400)
+ *  is returned as is and NOT forwarded. A throw there still calls the origin.
+ *  Otherwise the origin is always called, and the answer is 200 only when both
+ *  sides are 2xx; either failing (a throw, a redirect, a network error, any
+ *  non-2xx) is a 502 so the DB webhook retries. */
 export async function revalidateBoth(
-  workers: () => Promise<Response>,
-  origin: () => Promise<Response>,
+  request: Request,
+  workers: (request: Request) => Promise<Response>,
+  doFetch: FetchFn,
 ): Promise<Response> {
-  const w = await workers();
-  if (w.status >= 400 && w.status < 500) return w;
-  const wBody = await bodyOf(w);
+  if (isHop(request)) return loopDetected();
+  const body = await request.arrayBuffer();
+  const again = () => new Request(request.url, { method: "POST", headers: request.headers, body });
+  let wStatus = 0;
+  let wBody: unknown = null;
+  try {
+    const w = await workers(again());
+    if (w.status >= 400 && w.status < 500) return w;
+    wStatus = w.status;
+    wBody = await bodyOf(w);
+  } catch (err) {
+    wBody = err instanceof Error ? err.message : String(err);
+  }
   let oStatus = 0;
   let oBody: unknown = null;
   try {
-    const o = await origin();
+    const o = await doFetch(toOrigin(again()));
     oStatus = o.status;
     oBody = await bodyOf(o);
   } catch (err) {
     oBody = err instanceof Error ? err.message : String(err);
   }
-  const wOk = w.status >= 200 && w.status < 300;
+  const wOk = wStatus >= 200 && wStatus < 300;
   const oOk = oStatus >= 200 && oStatus < 300;
-  return json({ ok: wOk && oOk, workers: { status: w.status, body: wBody }, origin: { status: oStatus, body: oBody } }, wOk && oOk ? 200 : 502);
+  return json({ ok: wOk && oOk, workers: { status: wStatus, body: wBody }, origin: { status: oStatus, body: oBody } }, wOk && oOk ? 200 : 502);
 }

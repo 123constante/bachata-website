@@ -2,13 +2,24 @@
 
 Brief: `brief/cf-website-b:docs/briefs/cf-website-b.md` (v2). Ticket dt_9f9b1c3e45fd.
 
-## Switch-day settings (both needed, nothing else changes)
+## Switch-day / deploy-job settings (all needed, nothing else changes)
 1. Runtime var `CF_VERCEL_ORIGIN=1` on the Worker (unset everywhere else, and
    NEVER on a workers.dev test deploy: there is no origin behind it).
 2. Before every `wrangler deploy`, after the `CF_WORKERS=1` build:
    `node scripts/cf-carry-assets.mjs --from https://www.bachatacalendar.co.uk`
    (exit 0 = ok; the first run finds no `cf-assets.json` and carries nothing,
    which is fine because `CF_VERCEL_ORIGIN=1` fetches the Vercel chunks).
+3. The deploy job must set `VERCEL_DEPLOYMENT_ID` in the environment of the
+   `CF_WORKERS=1` build, a value unique per deploy (e.g. `cf-${GITHUB_SHA}-${GITHUB_RUN_ID}`).
+   `vite.config.ts` bakes it as `VITE_VERCEL_DEPLOYMENT_ID`; without it
+   `/api/version` returns `""` and `app/lib/staleTab.ts` skips its check
+   (`!opts.deploymentId` returns early), so old tabs are never told to reload.
+4. Expect a byte change at the switch: live Vercel sends WebP even for
+   `Accept: image/png` (with `vary: Accept`); the Worker sends the source format
+   to a client whose Accept lacks `image/webp` (per the stage B brief). Every
+   current browser accepts WebP, so this only touches old clients and bots.
+5. Never set `global_fetch_strictly_public` on the Worker: it changes same-zone
+   routing of the two origin fetches (Cloudflare fetch docs).
 
 ## What it does
 - `/_vercel/image` (`workers/images.ts`, `env.IMAGES` in `wrangler.jsonc`): sizes,
@@ -18,12 +29,18 @@ Brief: `brief/cf-website-b:docs/briefs/cf-website-b.md` (v2). Ticket dt_9f9b1c3e
   hosts (max 3). Handled before the auth-cookie bypass; the CachedApp request has
   no cookie/auth and the format is in its URL, so Workers Cache never serves WebP
   to a non-WebP client. Transform failure / no binding / upstream 5xx = 302 to the
-  original, `no-store`. Upstream 404/410 = 404, 403 = 403, `no-store`.
-  Headers: `Cache-Control: public, max-age=2678400, must-revalidate`, `Vary: Accept`,
-  CSP `script-src 'none'; frame-src 'none'; sandbox;`, nosniff. These follow
-  Vercel/Next's optimiser conventions: the live headers could NOT be read
-  (www.bachatacalendar.co.uk is blocked from the sandbox). Check them on day one:
-  `curl -sD- -o/dev/null 'https://www.bachatacalendar.co.uk/_vercel/image?url=<enc>&w=640&q=70'`.
+  original, `no-store`; any 5xx (508 too many redirects) `no-store`.
+  200 headers as live (review 3530-r1 curl, 2026-12-22): `Cache-Control: public,
+  max-age=2678400, must-revalidate`, `Vary: Accept`, CSP `script-src 'none'; sandbox;`,
+  nosniff, `content-disposition: inline; filename="<last path segment>"` (only
+  `[A-Za-z0-9._-]` kept, others `_`, empty = `image`).
+  400 / upstream 403 / 404 / 410: that upstream status (a 400 for host, width,
+  quality), `text/plain; charset=utf-8`, `Cache-Control: public, max-age=14400,
+  must-revalidate`, Workers Cache capped at the same 14400 s
+  (`cloudflare-cdn-cache-control: max-age=14400`). The live status for a missing
+  source was NOT re-read (host blocked here); Next's optimiser passes the upstream
+  status, so 404. Check on day one:
+  `curl -sD- -o/dev/null 'https://www.bachatacalendar.co.uk/_vercel/image?url=<enc missing file>&w=640&q=70'`.
 - Old tabs: `scripts/cf-carry-assets.mjs` (manifest `cf-assets.json`, 7 days,
   plain names only). With `CF_VERCEL_ORIGIN=1` an `/assets/*` miss is fetched from
   the origin with the original request; anything but 200 non-HTML = 404 `no-store`
@@ -32,7 +49,19 @@ Brief: `brief/cf-website-b:docs/briefs/cf-website-b.md` (v2). Ticket dt_9f9b1c3e
 - Purge both: with `CF_VERCEL_ORIGIN=1`, POST `/api/revalidate` purges Workers Cache,
   then forwards the same POST to the origin (`fetch` on its own host, `redirect:
   manual`). Workers 4xx (bad secret 401, bad body 400) is returned and NOT
-  forwarded; 200 only when both are 2xx; otherwise 502.
+  forwarded; a throw in the Workers leg still forwards and answers 502; 200 only
+  when both are 2xx; otherwise 502.
+- Loop guard: both origin fetches (`assetMiss`, `revalidateBoth`) send
+  `x-cf-hop: 1`; a request arriving with it is answered 508 `no-store` and never
+  forwarded. Cookies and Authorization are kept on the forwarded request.
+
+## Fix round r1 (brief `docs/briefs/cf-website-b-fix.md`, ticket dt_02bed24fb940)
+- Review `docs/review/3530-r1.md` (branch `claude/review-3530-r1`). Finding 1 is
+  false (`scripts/cf-carry-assets.mjs` writes `cf-assets.json` into the new build).
+  Fixed: 2 (loop guard), 4 (Workers-leg throw), 5 (image headers); 3 and 6 are
+  switch-day items 3 and 4 above. 7, 8: no code.
+- Tests: `tests/cfWorkersStageBFix.test.ts` (16); 15 fail on head 296bf9a10, the
+  one that passes there is the "302 / 5xx stay no-store" control.
 
 ## Status (stage B)
 - Done: all four brief items; tests in `tests/cfWorkersStageB.test.ts` (70).
@@ -50,9 +79,12 @@ Brief: `brief/cf-website-b:docs/briefs/cf-website-b.md` (v2). Ticket dt_9f9b1c3e
   cache config did not do this, so it looks like a local-dev artefact, but the
   stage A share-card cover fetch has the same shape. On a test deploy, check one
   `/_vercel/image` URL returns 200 image/webp (locally the looped fetch came back as a 400).
-- That a same-zone `fetch()` from a Worker on a Route reaches the origin and not the
-  Worker again is from the Workers Routes docs as remembered; developers.cloudflare.com
-  was blocked here, so it was not re-read. Confirm before setting `CF_VERCEL_ORIGIN=1`.
+- Same-zone `fetch()` from a Worker on a Route: the Cloudflare fetch docs (quoted in
+  review 3530-r1) say "Routes cannot be the target of a same-zone fetch() call" and
+  also "Requests to proxied hostnames in the same zone can be subject to Cloudflare
+  rules or loop back to the same Worker". The `x-cf-hop` guard turns any loop into a
+  508. A 508 from `/assets/*` or a 502 whose `origin.status` is 508 from
+  `/api/revalidate` on the test deploy means the fetch looped: stop before the switch.
 
 ## Stage B PR body (paste as-is)
 
