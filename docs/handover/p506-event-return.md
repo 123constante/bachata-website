@@ -55,3 +55,12 @@ These are in `tests/client/p506EventSignupQuestions.test.tsx` and `tests/client/
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WoGkiCgbqKc7p2hJxeNRx1
+
+## Gate results (worker run)
+- `npm run pre-ship`: every guard from check:integrity through check:dancer-area-isolation passed.
+- test:unit failures:
+  - The live-DB contract tests (eventViewCompat, latestEvents, publicEventPageLineup) failed with `fetch failed`, because this sandbox has no network access to Supabase. That is unrelated to this change.
+  - `app/lib/eventRootForward.test.ts` (APP_PATHS sync) also failed. It is fixed in 9ebb920 and now passes, 21/21.
+- test:e2e was cut off by the worker's 15-minute cap, so it is NOT verified locally. CI's e2e-smoke job is the gate for it.
+- tsc run on 9ebb920: 0 errors in branch files (25 repo-wide, baseline 106).
+- check:mojibake: clean. check-flag-expiry: passed. Both PR-body checks exit 0.
