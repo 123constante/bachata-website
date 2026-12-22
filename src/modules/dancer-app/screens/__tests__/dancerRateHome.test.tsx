@@ -152,6 +152,20 @@ describe('LevelVote held answers', () => {
     await waitFor(() => expect(heldRatingsFor('u1').map((e) => e.level)).toEqual(['strong']));
   });
 
+  it('offline when the profile is finished: the stashed vote is kept, not sent', async () => {
+    flag(false);
+    h.rateRpc = [refused];
+    const view = render(vote(false));
+    await tap('mixed');
+    await screen.findByTestId('level-vote-held');
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    view.rerender(vote(true));
+    await new Promise((r) => setTimeout(r, 60));
+    expect(h.rateCalls).toBe(1);
+    expect(localStorage.getItem(PENDING_LEVEL_RATING_KEY)).not.toBeNull();
+    vi.restoreAllMocks();
+  });
+
   it('7 saved vote and failed vote: nothing held', async () => {
     h.rateRpc = [{ data: null, error: null }];
     const a = render(vote());

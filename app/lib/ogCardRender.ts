@@ -38,6 +38,7 @@ import { fetchFestivalDetail } from "@/modules/event-page/useFestivalDetailQuery
 import interSemiBoldB64 from "./ogCardFonts/Inter-SemiBold.ttf?bytes";
 import interRegularB64 from "./ogCardFonts/Inter-Regular.ttf?bytes";
 import { truncate } from "../truncate";
+import { cardText } from "./ogCardText";
 import { ogCardDateLine } from "./ogCardDate";
 import { flags } from "@/lib/featureFlags";
 import { wholeFlyerCanvas, type CanvasSize } from "./ogLayout";
@@ -890,14 +891,14 @@ export async function fetchEventCardData(id: string, occ: string | null): Promis
   // the stored day (never new Date + tz-shift).
   const rawStart = firstString(snap.occurrence_effective?.starts_at) ?? firstString(snap.event.date);
   return {
-    title: snap.event.name ?? "Bachata Event",
+    title: cardText(snap.event.name ?? "") || "Bachata Event",
     dateLine: ogCardDateLine(
       flags.pauseUntil,
       snap.event.lifecycle_status,
       snap.event.back_on,
       formatOgDate(rawStart ? asWallClock(rawStart) : null),
     ),
-    venueLine: venue?.name ? `at ${venue.name}` : null,
+    venueLine: cardText(venue?.name ?? "") ? `at ${cardText(venue!.name!)}` : null,
     // Same cover-or-first-gallery-picture rule as the event page's imageUrl,
     // so the share card shows the picture og:image is keyed on.
     coverUrl:
@@ -927,10 +928,10 @@ export async function fetchFestivalCardData(id: string): Promise<OgCardData | nu
   if (!fest) return null;
   const venue = fest.location.primaryVenue;
   return {
-    title: fest.identity.name ?? "Bachata Festival",
+    title: cardText(fest.identity.name ?? "") || "Bachata Festival",
     // localStart = event-timezone calendar date (date-only wall clock).
     dateLine: formatOgDate(fest.dates.localStart),
-    venueLine: venue?.name ? `at ${venue.name}` : null,
+    venueLine: cardText(venue?.name ?? "") ? `at ${cardText(venue!.name!)}` : null,
     coverUrl: firstString(fest.identity.posterUrl) ?? firstString(venue?.imageUrl),
     // Constant, not a lookup: this fetcher is reached only from the kind=festival
     // branch of both routes, so the entity IS a festival. get_public_festival_
