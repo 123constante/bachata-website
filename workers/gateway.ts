@@ -1,6 +1,6 @@
 // Cloudflare Workers only. The pure parts of workers/app.ts, kept free of
 // `cloudflare:workers` and the React Router virtual build so vitest can load
-// them (workers/gateway.test.ts).
+// them (tests/cfWorkersGateway.test.ts).
 import { applyHeaderRules } from "./redirects";
 
 export type Props = { host: string; proto: string };
@@ -97,4 +97,108 @@ export function makePurge(cache: PurgeCache | undefined): PurgeFn {
     const r = await cache.purge({ tags });
     if (!r.success) throw new Error(`Workers Cache purge failed: ${JSON.stringify(r.errors ?? null)}`);
   };
+}
+
+const NO_STORE_404 = {
+  "content-type": "text/plain; charset=utf-8",
+  "cache-control": "no-store",
+  "cloudflare-cdn-cache-control": "no-store",
+};
+const notFound = () => new Response("Not found", { status: 404, headers: NO_STORE_404 });
+
+/** Loop guard on every fetch the Worker sends to the origin. Cloudflare's docs
+ *  say a Worker Route cannot be the target of a same-zone fetch(), but also
+ *  that such requests "can be subject to Cloudflare rules or loop back to the
+ *  same Worker". So each origin fetch carries this header, and a request that
+ *  already has it is answered 508 and never forwarded again. */
+const HOP_HEADER = "x-cf-hop";
+const isHop = (request: Request) => request.headers.has(HOP_HEADER);
+const loopDetected = () =>
+  new Response("Loop detected: request already forwarded by the Worker", { status: 508, headers: NO_STORE_404 });
+/** `request` as sent to the origin: same method, headers (cookies and
+ *  Authorization kept), body, plus the hop marker; redirects not followed. */
+function toOrigin(request: Request): Request {
+  const out = new Request(request, { redirect: "manual" });
+  out.headers.set(HOP_HEADER, "1");
+  return out;
+}
+
+export const isAssetPath = (pathname: string) => pathname.startsWith("/assets/");
+
+type FetchFn = (request: Request) => Promise<Response>;
+
+/** An `/assets/*` request the Worker's own static assets did not have (static
+ *  files are served before the Worker runs, so reaching here means a miss: an
+ *  old tab asking for a chunk of an earlier build). With CF_VERCEL_ORIGIN=1 it
+ *  is fetched from the origin with the ORIGINAL request (cookies kept, so
+ *  Vercel's __vdpl pinning still works). Anything but a 200 non-HTML file is a
+ *  plain 404, no-store: never cached, never an HTML page with status 200. */
+export async function assetMiss(request: Request, originOn: boolean, doFetch: FetchFn): Promise<Response> {
+  if (!originOn || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
+  if (isHop(request)) return loopDetected();
+  let res: Response;
+  try {
+    res = await doFetch(toOrigin(request));
+  } catch {
+    return notFound();
+  }
+  const type = (res.headers.get("content-type") ?? "").toLowerCase();
+  if (res.status !== 200 || type.includes("text/html")) return notFound();
+  return new Response(res.body, res);
+}
+
+function json(obj: unknown, status: number): Response {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store", "cloudflare-cdn-cache-control": "no-store" },
+  });
+}
+
+async function bodyOf(res: Response): Promise<unknown> {
+  const text = await res.text().catch(() => "");
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text.slice(0, 200);
+  }
+}
+
+/** POST /api/revalidate with CF_VERCEL_ORIGIN=1: the Workers purge AND the same
+ *  request forwarded to the origin (Vercel), so a rollback never serves stale
+ *  pages. A request that already carries the hop marker is a loop: 508, never
+ *  forwarded. `workers()` runs first: a 4xx there (bad secret 401, bad body 400)
+ *  is returned as is and NOT forwarded. A throw there still calls the origin.
+ *  Otherwise the origin is always called, and the answer is 200 only when both
+ *  sides are 2xx; either failing (a throw, a redirect, a network error, any
+ *  non-2xx) is a 502 so the DB webhook retries. */
+export async function revalidateBoth(
+  request: Request,
+  workers: (request: Request) => Promise<Response>,
+  doFetch: FetchFn,
+): Promise<Response> {
+  if (isHop(request)) return loopDetected();
+  const body = await request.arrayBuffer();
+  const again = () => new Request(request.url, { method: "POST", headers: request.headers, body });
+  let wStatus = 0;
+  let wBody: unknown = null;
+  try {
+    const w = await workers(again());
+    if (w.status >= 400 && w.status < 500) return w;
+    wStatus = w.status;
+    wBody = await bodyOf(w);
+  } catch (err) {
+    wBody = err instanceof Error ? err.message : String(err);
+  }
+  let oStatus = 0;
+  let oBody: unknown = null;
+  try {
+    const o = await doFetch(toOrigin(again()));
+    oStatus = o.status;
+    oBody = await bodyOf(o);
+  } catch (err) {
+    oBody = err instanceof Error ? err.message : String(err);
+  }
+  const wOk = wStatus >= 200 && wStatus < 300;
+  const oOk = oStatus >= 200 && oStatus < 300;
+  return json({ ok: wOk && oOk, workers: { status: wStatus, body: wBody }, origin: { status: oStatus, body: oBody } }, wOk && oOk ? 200 : 502);
 }

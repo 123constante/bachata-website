@@ -17,9 +17,14 @@
     "default": { "type": "worker", "cache": { "enabled": false } },
     "CachedApp": { "type": "worker", "cache": { "enabled": true } }
   },
+  // Cloudflare Images binding: /_vercel/image resizes with it (workers/images.ts).
+  // Any binding failure (quota included) answers a 302 to the original image.
+  "images": { "binding": "IMAGES" },
   // No vars committed. VITE_* values are baked at build time; runtime ones
   // (SUPABASE_URL, SUPABASE_ANON_KEY, REVALIDATE_SECRET) are secrets set with
   // `wrangler secret put`. CF_HOST_OVERRIDE=1 (the ?__host= test aid) is for a
   // test deploy only (`--var CF_HOST_OVERRIDE:1`), never production.
+  // CF_VERCEL_ORIGIN=1 is set ONLY at the switch (Worker Route in front of
+  // Vercel): /assets/* misses come from the origin, /api/revalidate purges both.
   "observability": { "enabled": false }
 }
