@@ -1,17 +1,23 @@
-// SPIKE claude/cf-spike-local -- local-only Workers config (never deployed).
-// Shape from the create-cloudflare react-router template (C3 2.x, npm).
+// SPIKE claude/cf-spike2 -- throwaway Workers config (workers.dev only, never merged).
+// Shape from the create-cloudflare react-router template (C3 2.x, npm); the
+// cache/exports keys follow wrangler 4.176.2's own config-schema.json.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "bachata-website-spike",
+  "name": "bc-spike-tmp",
   "compatibility_date": "2026-12-01",
   // node:stream / node:crypto / process.env are used by app/entry.server.tsx and loaders.
   "compatibility_flags": ["nodejs_compat"],
   "main": "./workers/app.ts",
-  "vars": {
-    // Public values only: the same placeholders CI's e2e-smoke job uses.
-    "VITE_SUPABASE_URL": "https://stsdtacfauprzrdebmzg.supabase.co",
-    "VITE_SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIn0.e2e-test-placeholder-not-a-real-key",
-    "CF_WORKERS": "1"
+  // workers.dev only: no routes, no custom domain.
+  "workers_dev": true,
+  // Workers Cache on CachedApp only. The default export (Gateway) stays uncached:
+  // the cache key has no hostname, so the gateway puts the host in props + path.
+  "exports": {
+    "CachedApp": { "type": "worker", "cache": { "enabled": true } }
   },
+  // No vars: the Supabase URL + publishable key are build-time VITE_* values
+  // (baked by `react-router build` from the environment), and the runtime ones
+  // (SUPABASE_URL, SUPABASE_ANON_KEY for middleware.ts, REVALIDATE_SECRET) are
+  // passed at deploy time (`--var` / `wrangler secret put`), never committed.
   "observability": { "enabled": false }
 }

@@ -94,7 +94,16 @@ function scheduleCloudflarePurge(tags: string[], slugHints: Record<string, strin
   }
 }
 
-export async function action({ request }: Route.ActionArgs): Promise<Response> {
+// SPIKE claude/cf-spike2 (never merge): on Cloudflare Workers the purge is the
+// Workers Cache's ctx.cache.purge({ tags }), handed in by workers/app.ts's cached
+// entrypoint as context.workersCachePurge. @vercel/functions' purge RESOLVES
+// WITHOUT DOING ANYTHING off Vercel, so on Workers a missing purge function is a
+// 502, never a 200. Off Workers (Vercel) nothing below changes.
+type WorkersCachePurge = (tags: string[]) => Promise<void>;
+const ON_WORKERS = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+
+export async function action({ request, context }: Route.ActionArgs): Promise<Response> {
+  const workersCachePurge = (context as { workersCachePurge?: WorkersCachePurge } | undefined)?.workersCachePurge;
   if (request.method !== "POST") return json({ ok: false, reason: "POST required" }, 405);
   if (!REVALIDATE_SECRET || request.headers.get("authorization") !== `Bearer ${REVALIDATE_SECRET}`) {
     return json({ ok: false, reason: "unauthorized" }, 401);
@@ -130,6 +139,20 @@ export async function action({ request }: Route.ActionArgs): Promise<Response> {
   }
   if (!tags.length) return json({ ok: false, reason: "no tags to invalidate" }, 400);
   tags = tags.slice(0, 128); // Vercel allows up to 128 tags per cached response.
+
+  if (ON_WORKERS || workersCachePurge) {
+    if (!workersCachePurge) return json({ ok: false, reason: "workers cache purge unavailable", tags }, 502);
+    try {
+      // Hard purge of every tag (Workers Cache has no soft invalidate here): covers
+      // the hidden-event and state-change cases, which hard-delete on Vercel.
+      await workersCachePurge(tags);
+      return json({ ok: true, tags, purge: "workers-cache" }, 200);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[revalidate] Workers Cache purge failed", msg);
+      return json({ ok: false, reason: msg, tags }, 502);
+    }
+  }
 
   const isEventWrite =
     !explicitTags?.length && (entityType === "event" || entityType === "festival") && !!entityId;

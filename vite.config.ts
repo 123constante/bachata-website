@@ -5,6 +5,7 @@ import path from "path";
 import { classifyChunk, vendorChunkCycleGuard } from "./vite.chunks";
 import { fileBytesPlugin } from "./vite.fileBytes";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { assetsHeadersFile } from "./workers/redirects";
 
 // SPIKE claude/cf-spike-local: CF_WORKERS=1 adds the Cloudflare Workers plugin
 // (worker = the React Router "ssr" environment, per the Cloudflare RR template).
@@ -46,6 +47,20 @@ export default defineConfig(({ isSsrBuild }) => ({
     // reactRouter() owns the React transform in framework mode. vitest cannot
     // load the RR plugin, so fall back to plugin-react-swc under VITEST.
     ...(CF_WORKERS && !process.env.VITEST ? [cloudflare({ viteEnvironment: { name: "ssr" } })] : []),
+    // SPIKE claude/cf-spike2: /assets/* immutable on Workers. Static assets are
+    // served before the Worker runs, so the vercel.json /assets rule is written
+    // out as a Cloudflare `_headers` file (client build only, CF only).
+    ...(CF_WORKERS && !process.env.VITEST
+      ? [
+          {
+            name: "cf-spike-assets-headers",
+            applyToEnvironment: (env: { name: string }) => env.name === "client",
+            generateBundle() {
+              this.emitFile({ type: "asset", fileName: "_headers", source: assetsHeadersFile() });
+            },
+          },
+        ]
+      : []),
     process.env.VITEST ? react() : reactRouter(),
     // Fails the build on a static import cycle through a vendor chunk (#747);
     // see vite.chunks.ts. The server build is one chunk, so it never trips there.
