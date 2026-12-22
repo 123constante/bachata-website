@@ -7,6 +7,7 @@ import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
 import { ROLE_CHOICES } from './model';
 import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, POSTER_STEPS, ROLE_ROW_TEXT, PARTNER_ROLES_V3, PARTNER_YEARS_V3, type PartnerDraftV3 } from './modelV3';
 import { useLazy } from './useLazy';
+import { useBuyerFirstName } from './useBuyerFirstName';
 import { readPosterDraft, writePosterDraft } from './posterDraft';
 import type { CardProps } from './steps';
 import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
@@ -60,10 +61,24 @@ const Head = ({ title, line }: { title: ReactNode; line: ReactNode }) => (
   </>
 );
 
-/** Step 2: first name only. A stored display_name is never sent, so never cleared. */
+/**
+ * Step 2: first name only. A stored display_name is never sent, so never cleared.
+ * No stored first_name and no kept draft: the Stripe buyer name (useBuyerFirstName) fills the box if the
+ * person has not typed in it yet; the pre-fill writes no draft and saves nothing until they tap.
+ */
 export const PosterName = ({ profile, busy, error, plain, onSubmit, draftUser }: PosterCardProps) => {
-  const [first, setFirstState] = useState(() => readPosterDraft(draftUser, 'name', profile.first_name)?.first ?? profile.first_name ?? '');
+  const [draft] = useState(() => readPosterDraft(draftUser, 'name', profile.first_name));
+  const [first, setFirstState] = useState(() => draft?.first ?? profile.first_name ?? '');
+  const buyer = useBuyerFirstName(!draft && !profile.first_name?.trim());
+  const typed = useRef(false);
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (buyer === null || typed.current) return;
+    setFirstState(buyer);
+    setPrefilled(true);
+  }, [buyer]);
   const setFirst = (v: string) => {
+    typed.current = true;
     setFirstState(v);
     writePosterDraft(draftUser, 'name', { first: v }, profile.first_name);
   };
@@ -79,7 +94,7 @@ export const PosterName = ({ profile, busy, error, plain, onSubmit, draftUser }:
   };
   return (
     <>
-      <Head title="What do we call you?" line="Your first name is enough." />
+      {prefilled ? <Head title="Is this your name?" line="From your payment. Change it if it is wrong." /> : <Head title="What do we call you?" line="Your first name is enough." />}
       <input id="ob-first" className="poster-signup-f" aria-label="First name" placeholder="First name" autoComplete="given-name" enterKeyHint="next" value={first} onChange={(e) => setFirst(e.target.value)} onKeyDown={onEnter} />
       <Foot error={error} plain={plain} busy={busy} disabled={!ready} why={problem} onGo={submit} />
     </>
