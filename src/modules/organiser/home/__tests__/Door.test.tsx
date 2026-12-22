@@ -202,7 +202,8 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     const proof = createHash('sha256').update(read('shared/components/EmailCodeProof.tsx').replace(/ motion-reduce:animate-none/g, '')).digest('hex');
     // claim anyone removed tracking-widest from the claim-screen code box (codeProofPlain only)
     // several emails C1c (PR #3415): behind severalEmails, verify waits for the account swap before onProven
-    expect(proof).toBe('f04ac418cd9de75ef73455c090ea3e757ffcadc22a8a650d700f06d64eef3076');
+    // P542 (/start-organiser): opt-in autoSend/onAutoSent (the caller's button was already the tap), and one send at a time
+    expect(proof).toBe('8e4fe91436a9bc7e592118306d3e86f37cb4369ed57af98efab6eb768a2d127b');
   });
 
   it('the sheet imports the shared component; no parallel copy is left', () => {

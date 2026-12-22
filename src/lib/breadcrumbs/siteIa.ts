@@ -89,6 +89,8 @@ export const SITE_IA = {
   ambassador:       { label: 'Pending review', path: '/ambassador' },
   'ambassador.review': { label: 'Review', parent: 'ambassador' },
   'invite.redeem':    { label: 'Join organiser team' },
+  // /start-organiser (self sign-up), noindex.
+  'organiser.start':  { label: 'List your events' },
   // Ambassador shared link landing (/join/a/:code), noindex.
   'ambassador.link':  { label: 'Your invite' },
   londonBachataGuide:{ label: 'London Guide',     path: '/london-bachata-guide' },
