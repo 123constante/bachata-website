@@ -89,6 +89,8 @@ export type EventPageSnapshot = {
    * the dehydrated /event/<slug>.data twin.
    */
   version: number | null;
+  /** event_view_p5 top-level `no_door`: the night on screen hides "Pay at the door". Absent = false. */
+  noDoor?: boolean;
   event: {
     name: string | null;
     description: string | null;

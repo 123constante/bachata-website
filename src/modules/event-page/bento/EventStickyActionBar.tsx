@@ -1,5 +1,5 @@
 import { closedWord } from '@/modules/tickets/ticketBars';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigation, Ticket, CalendarPlus, Share2 } from 'lucide-react';
 import { recordEventLinkClick } from '@/lib/eventLinkClicks';
@@ -7,6 +7,8 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { flags } from '@/lib/featureFlags';
 import { shareEvent } from '@/modules/event-page/bento/utils/eventActions';
 import { primaryKind, type PrimaryKind } from './primaryKind';
+import { PayBar } from './PayBar';
+import type { ProbeState } from './InSiteTicketProbe';
 
 // Lazy so the tickets module stays out of the event page's first load.
 import type { LiveOffer } from '@/modules/tickets/ticketCheckoutApi';
@@ -46,6 +48,9 @@ type EventStickyActionBarProps = {
   onPrimaryKind?: (k: PrimaryKind) => void;
   /** 'block' = one edge-to-edge one-word block stuck to the bottom (event page only). Default = the classic pill bar (FestivalDetail). */
   variant?: 'default' | 'block';
+  /** How-to-pay words for the orange bar (block variant). Opt-in: default null, so FestivalDetail is unchanged.
+   *  Shown only when there is no ticket link and the probe gave a real `none` (or in-site ticketing is off). */
+  payWords?: string | null;
 };
 
 const SOURCE = 'bento_action_bar';
@@ -104,7 +109,8 @@ const PROBE_TIMEOUT_MS = 4000;
 const NO_OFFERS: LiveOffer[] = [];
 
 type SiteBarStateLite = 'buy' | 'quiet' | 'none';
-type ProbeAnswer = { key: string; state: SiteBarStateLite; label: string; timedOut: boolean; offers: LiveOffer[] };
+// `failed` (query error) and `timeout` (no answer in 4s) are their own states, never a `none`.
+type ProbeAnswer = { key: string; state: ProbeState | 'timeout'; label: string; timedOut: boolean; offers: LiveOffer[] };
 /** The night a probe answer is about (series + night). */
 function probeNightKey(seriesId: string | null, occurrenceId: string | null): string {
   return `${seriesId ?? ''}|${occurrenceId ?? ''}`;
@@ -127,6 +133,7 @@ export const EventStickyActionBar = ({
   doorToo = false,
   onPrimaryKind,
   variant = 'default',
+  payWords = null,
 }: EventStickyActionBarProps) => {
   // This bar renders via a body portal (client-only) and, unlike the modals, is
   // shown unconditionally — so under SSR it must render nothing until mounted, or
@@ -142,21 +149,25 @@ export const EventStickyActionBar = ({
   const nightKey = probeNightKey(eventId, occurrenceId);
   // One answer per night, so an answer about another night can never overwrite this one's.
   const [answers, setAnswers] = useState<Record<string, ProbeAnswer>>({});
-  const onProbe = useCallback((seriesId: string, night: string | null, st: SiteBarStateLite, label: string, offers: LiveOffer[]) => {
+  // Read through a ref so the callback keeps one identity (the probe's effect depends on it).
+  const hasLinkRef = useRef(!!ticketUrl);
+  hasLinkRef.current = !!ticketUrl;
+  const onProbe = useCallback((seriesId: string, night: string | null, st: ProbeState, label: string, offers: LiveOffer[]) => {
     const key = probeNightKey(seriesId, night);
     // After the timeout her link stays for this night: a late answer never swaps it (fix2 1b).
-    setAnswers((prev) => (prev[key]?.timedOut ? prev : { ...prev, [key]: { key, state: st, label, timedOut: false, offers } }));
+    // With no link there is nothing to swap, so a late answer is taken (the pay bar can then show).
+    setAnswers((prev) => (prev[key]?.timedOut && hasLinkRef.current ? prev : { ...prev, [key]: { key, state: st, label, timedOut: false, offers } }));
   }, []);
   const current = answers[nightKey] ?? null;
   // If the probe never answers (chunk or network failure) her link must not stay hidden forever.
   useEffect(() => {
     if (!inSiteTicketing || !eventId || current) return;
     const t = setTimeout(() => {
-      setAnswers((prev) => (prev[nightKey] ? prev : { ...prev, [nightKey]: { key: nightKey, state: 'none', label: '', timedOut: true, offers: [] } }));
+      setAnswers((prev) => (prev[nightKey] ? prev : { ...prev, [nightKey]: { key: nightKey, state: 'timeout', label: '', timedOut: true, offers: [] } }));
     }, PROBE_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, [inSiteTicketing, eventId, nightKey, current]);
-  const barState: SiteBarStateLite = current?.state ?? 'none';
+  const barState: SiteBarStateLite = current?.state === 'buy' || current?.state === 'quiet' ? current.state : 'none';
   const baseLabel = current?.label || 'Sold out';
   const quietLabel = baseLabel === 'Closed'
     ? closedWord(!!doorToo)
@@ -174,7 +185,10 @@ export const EventStickyActionBar = ({
   useEffect(() => {
     onTicketingPending?.(pending, occurrenceId);
   }, [onTicketingPending, pending, occurrenceId]);
-  const kind = primaryKind({ inSite, quiet, quietLabel, pending, ticketUrl, directionsUrl });
+  // The pay bar needs a real answer: in-site ticketing impossible, or the probe said `none` for this night.
+  // Failed or timed out: no pay bar (we do not know the night has no tickets).
+  const payAllowed = !inSiteTicketing || !eventId || current?.state === 'none';
+  const kind = primaryKind({ inSite, quiet, quietLabel, pending, ticketUrl, payWords: payAllowed ? payWords : null, directionsUrl });
   useEffect(() => {
     onPrimaryKind?.(kind);
   }, [onPrimaryKind, kind]);
@@ -238,6 +252,8 @@ export const EventStickyActionBar = ({
     ) : null;
     // Ended, cancelled, paused (nothing to offer): no block at all.
     if (kind === 'none') return createPortal(<>{probe}</>, document.body);
+    // How to pay: words only, its own approved bar (PayBar portals itself); the probe stays mounted.
+    if (kind === 'pay') return <>{createPortal(<>{probe}</>, document.body)}<PayBar words={payWords} /></>;
     const BLOCK_BASE: React.CSSProperties = {
       display: 'flex',
       alignItems: 'center',

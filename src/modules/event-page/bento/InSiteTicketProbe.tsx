@@ -7,9 +7,12 @@ import { fetchPublicTicketTypes, liveOffers, publicTicketKeys, quietBarButton, s
  * its wire stay out of the event page's first-load graph (chunk ratchet). Renders nothing;
  * reports whether the night on screen sells in-site. Same query key (series + night) as the
  * buy block: one fetch, and the bar and the block read the same v2 rows (S1a).
+ * A query error reports `failed`, never `none`: `none` means a real answer with no tickets
+ * (the how-to-pay bar may show only then).
  */
-export default function InSiteTicketProbe({ seriesId, occurrenceId, onResult }: { seriesId: string; occurrenceId: string | null; onResult: (seriesId: string, occurrenceId: string | null, state: SiteBarState, quietLabel: string, offers: LiveOffer[]) => void }) {
-  const { data: types, isPending } = useQuery({
+export type ProbeState = SiteBarState | 'failed';
+export default function InSiteTicketProbe({ seriesId, occurrenceId, onResult }: { seriesId: string; occurrenceId: string | null; onResult: (seriesId: string, occurrenceId: string | null, state: ProbeState, quietLabel: string, offers: LiveOffer[]) => void }) {
+  const { data: types, isPending, isError } = useQuery({
     queryKey: publicTicketKeys.types(seriesId, occurrenceId),
     queryFn: () => fetchPublicTicketTypes(seriesId, occurrenceId),
     staleTime: 30_000,
@@ -21,7 +24,7 @@ export default function InSiteTicketProbe({ seriesId, occurrenceId, onResult }: 
   // The answer names its night, so the bar can tell a stale answer from this night's, and a
   // switch to a cached night with the same state still reports (the night is a dependency).
   useEffect(() => {
-    if (!isPending) onResult(seriesId, occurrenceId, state, label, offers);
-  }, [isPending, seriesId, occurrenceId, state, label, offers, onResult]);
+    if (!isPending) onResult(seriesId, occurrenceId, isError && !types ? 'failed' : state, label, offers);
+  }, [isPending, isError, seriesId, occurrenceId, state, label, offers, onResult]);
   return null;
 }

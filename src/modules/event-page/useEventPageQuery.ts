@@ -159,6 +159,7 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
     eventId,
     occurrenceId: asString(payload.occurrence_id),
     version: parseSnapshotVersion(payload.version),
+    noDoor: payload.no_door === true,
     event: {
       name: asString(event.name),
       description: asString(event.description),

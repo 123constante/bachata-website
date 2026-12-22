@@ -145,17 +145,27 @@ describe('BentoPage primary kind is keyed by night', () => {
     expect(pill()).toBe(HID);
   });
 
-  it.each([true, false])('no ticket link = no bar (eventSheetBar %s); a ticket link brings it back', (on) => {
+  // Pay bar (owner pick 2026-12-22): with no link the bar still shows when there are how-to-pay words;
+  // it is absent only when there is nothing to say (nothing saved and this night has no door).
+  it.each([true, false])('no ticket link and nothing to say = no bar (eventSheetBar %s); words or a ticket link bring it back', (on) => {
     h.flag.eventSheetBar = on;
     h.kinds = { A: 'ticket-link' };
-    const ev = (h.snapshot as { event: { actions: { ticketUrl: string | null } } }).event;
+    const snap = h.snapshot as { noDoor?: boolean; event: { actions: { ticketUrl: string | null } } };
+    const ev = snap.event;
     ev.actions.ticketUrl = null;
-    const { unmount } = render(at('e1', 'A'));
+    snap.noDoor = true;
+    const first = render(at('e1', 'A'));
     expect(screen.queryByTestId('bar')).toBeNull();
-    unmount();
+    first.unmount();
+    snap.noDoor = false;
+    const second = render(at('e1', 'A'));
+    expect(screen.queryByTestId('bar')).not.toBeNull();
+    second.unmount();
+    snap.noDoor = true;
     ev.actions.ticketUrl = 'https://tickets.example/x';
     render(at('e1', 'A'));
     expect(screen.queryByTestId('bar')).not.toBeNull();
     ev.actions.ticketUrl = null;
+    delete snap.noDoor;
   });
 });
