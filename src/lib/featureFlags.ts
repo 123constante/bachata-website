@@ -380,7 +380,7 @@ export const flags = {
   severalEmails:       import.meta.env.VITE_ENABLE_SEVERAL_EMAILS === 'true',
   // Dancer sign-up redesign (poster look): email + code first, then 9 steps. OFF = today's sign-up exactly. Turn on with VITE_ENABLE_DANCER_SIGNUP_POSTER=true (Vercel env). Remove by 2026-12-30.
   dancerSignupPoster:  import.meta.env.VITE_ENABLE_DANCER_SIGNUP_POSTER === 'true',
-  // P506: a dancer sign-up from an event page answers the profile questions (/app/welcome), then goes back to the event. Active only with dancerSignupPoster AND signinHint on. OFF = today exactly. Turn on with VITE_ENABLE_EVENT_SIGNUP_QUESTIONS=true (Vercel env). Remove by 2027-01-20.
+  // P506: a dancer sign-up from an event page answers the profile questions (/app/welcome), then goes back to the event. Active only with dancerSignupPoster AND signinHint on. OFF = today exactly. Turn on with VITE_ENABLE_EVENT_SIGNUP_QUESTIONS=true (Vercel env). Remove by 2027-01-05.
   eventSignupQuestions: import.meta.env.VITE_ENABLE_EVENT_SIGNUP_QUESTIONS === 'true',
 } as const;
 
