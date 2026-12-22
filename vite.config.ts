@@ -109,7 +109,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      ...(CF_WORKERS ? { sharp: path.resolve(__dirname, "./workers/sharp-stub.ts") } : {}),
+      ...(CF_WORKERS ? { sharp: path.resolve(__dirname, "./workers/sharp-shim.ts") } : {}),
     },
   },
   // SPIKE: under the Environment API (CF_WORKERS=1) the config runs once, so the

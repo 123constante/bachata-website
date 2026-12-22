@@ -13,13 +13,13 @@
 // differ per host whether or not props take part in it.
 //
 // Spike-only test helpers: `?__host=<hostname>` sets the hostname the app sees;
-// Server-Timing; X-Spike-* headers; /__spike/og (from spike 1).
+// Server-Timing; X-Spike-* headers. (/__spike/og retired in spike 3: the real
+// /api/og/card now renders through workers/sharp-shim.ts.)
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { createRequestHandler } from "react-router";
 import middleware, { config as middlewareConfig } from "../middleware";
 import { pathToRegexp } from "path-to-regexp";
 import { applyHeaderRules, matchRedirect } from "./redirects";
-import { eventCardSvg, imageCardSvg, renderPng } from "./og-spike";
 
 const requestHandler = createRequestHandler(
   // @ts-expect-error virtual module provided by @react-router/dev
@@ -117,19 +117,6 @@ export class CachedApp extends WorkerEntrypoint<unknown, Props> {
   }
 }
 
-async function spikeOg(request: Request, url: URL): Promise<Response> {
-  const t0 = performance.now();
-  const q = url.searchParams;
-  const svg =
-    q.get("kind") === "dancer"
-      ? imageCardSvg(new Uint8Array(await request.arrayBuffer()), request.headers.get("content-type") || "image/png")
-      : eventCardSvg(q.get("title") || "Bachata Calendar", q.get("date"), q.get("venue"));
-  const png = await renderPng(svg);
-  return new Response(png, {
-    headers: { "Content-Type": "image/png", "Server-Timing": `og;dur=${Math.round(performance.now() - t0)}` },
-  });
-}
-
 function finish(res: Response, pathname: string, t0: number, path: string): Response {
   const out = new Response(res.body, res);
   if (path !== "cached") {
@@ -154,8 +141,6 @@ export default class Gateway extends WorkerEntrypoint {
     if (hostParam !== null) url.searchParams.delete("__host");
     const host = (hostParam || url.host).toLowerCase();
     const proto = hostParam ? "https" : url.protocol.replace(":", "");
-
-    if (url.pathname === "/__spike/og") return spikeOg(request, url);
 
     // 1. vercel.json redirects (before anything else, as on Vercel).
     const redirect = matchRedirect(url.pathname, url.search);
