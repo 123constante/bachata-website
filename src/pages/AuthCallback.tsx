@@ -132,6 +132,8 @@ const AuthCallback = () => {
   // (returnTo, then a stashed one), else home.
   const claimedRef = useRef<ClaimedOrganiser[]>([]);
   const claimNoticeShown = useRef(false);
+  // signinHint N1 / P517: the consent save in flight; a leave for the event page waits for it.
+  const termsSaveRef = useRef<Promise<boolean> | null>(null);
   // What the sign-up chose and whether it holds an organiser seat, kept for the fallback landing.
   const signupRolesRef = useRef<SignupRole[] | null>(null);
   const holdsSeatRef = useRef<boolean | null>(null);
@@ -190,6 +192,12 @@ const AuthCallback = () => {
     const fallbackEvent = callbackMode === "signin" || (eventSignupQuestionsActive() && callbackMode === "signup" && !organiserAccount.current) ? eventReturn : null;
     const explicit = safeReturnTo ?? fallbackEvent ?? pendingReturnTo;
     if (explicit) {
+      // P517: a full page load would cancel the consent save, so this leave waits for it too.
+      const save = termsSaveRef.current;
+      if (save && explicit === eventReturn) {
+        void save.then(() => land(explicit));
+        return;
+      }
       land(explicit);
       return;
     }
@@ -351,8 +359,9 @@ const AuthCallback = () => {
           alreadyRecorded = sessionStorage.getItem("terms_recorded_this_signup") === "1";
           sessionStorage.removeItem("terms_recorded_this_signup");
         } catch { /* unreadable: record again, harmless */ }
-        // signinHint N1: kept so the event leave below can wait for it (a full page load would cancel the save).
+        // signinHint N1: kept so the event leaves can wait for it (a full page load would cancel the save).
         const termsSave: Promise<boolean> | null = (callbackMode === "signup" || flags.dancerSignupPoster) && !alreadyRecorded ? acceptTerms() : null;
+        termsSaveRef.current = termsSave;
         const meta = user.user_metadata || {};
         // Called for its side effect (it persists a metadata role); routing reads the role itself.
         resolveRolePreference(pendingRole, meta.user_type);

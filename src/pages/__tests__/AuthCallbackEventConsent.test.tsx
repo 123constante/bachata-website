@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
-const h = vi.hoisted(() => ({ terms: 0, release: null as null | (() => void), flags: { organiserSelfServe: true, signinHint: true, dancerSignupPoster: false } }));
+const h = vi.hoisted(() => ({ terms: 0, release: null as null | (() => void), readFails: false, flags: { organiserSelfServe: true, signinHint: true, dancerSignupPoster: false, eventSignupQuestions: false } }));
 const user = vi.hoisted(() => ({
   id: 'u1',
   user_metadata: {} as Record<string, unknown>,
@@ -17,7 +17,9 @@ const user = vi.hoisted(() => ({
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     rpc: async () => ({ data: { organisers: [] }, error: null }),
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'u1', first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower' }, error: null }) }) }) }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => h.readFails
+      ? { data: null, error: new Error('read failed') }
+      : { data: { id: 'u1', first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower' }, error: null } }) }) }),
     auth: {
       getSession: async () => ({ data: { session: { user } } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
@@ -72,7 +74,9 @@ let assign: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   h.terms = 0;
   h.release = null;
+  h.readFails = false;
   h.flags.dancerSignupPoster = false;
+  h.flags.eventSignupQuestions = false;
   localStorage.clear();
   sessionStorage.clear();
   assign = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
@@ -81,6 +85,17 @@ afterEach(() => { cleanup(); assign.mockRestore(); });
 
 describe('/auth/callback event leave waits for consent', () => {
   it('sign-up: no leave until the consent save settles, then leaves', async () => {
+    mount('signup');
+    await waitFor(() => expect(h.terms).toBe(1));
+    await new Promise((r) => setTimeout(r, 150));
+    expect(assign).not.toHaveBeenCalled();
+    h.release?.();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(EVENT));
+  });
+  it('P517: sign-up whose profile read fails (switch on) also waits before leaving', async () => {
+    h.flags.eventSignupQuestions = true;
+    h.flags.dancerSignupPoster = true;
+    h.readFails = true;
     mount('signup');
     await waitFor(() => expect(h.terms).toBe(1));
     await new Promise((r) => setTimeout(r, 150));
