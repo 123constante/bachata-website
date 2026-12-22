@@ -105,7 +105,7 @@ describe('reading state', () => {
     fireEvent.change(screen.getByTestId('p3-flyer-pick'), { target: { files: [photo()] } });
     const r = await screen.findByTestId('p3-flyer-reading');
     expect(r.querySelector('[role="status"]')?.textContent).toBe('Reading your flyer \u2026');
-    expect(r.querySelector('img.nn-reading-thumb')).toBeTruthy();
+    await waitFor(() => expect(r.querySelector('img.nn-reading-thumb')).toBeTruthy());
     expect(r.querySelectorAll('button, input').length).toBe(0);
     expect(screen.queryByTestId('p3-flyer-cancel')).toBeNull();
   });
