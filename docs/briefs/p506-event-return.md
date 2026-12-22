@@ -1,6 +1,24 @@
 # BRIEF: P506 sign-up from an event page asks the profile questions, then returns to the event
 
-Branch: `claude/p506-event-return` from main
+Brief-version: 2
+Branch: claude/p506-event-return
+Lane: careful, Opus. Repo 123constante/bachata-website. One PR.
+
+## What main lacks
+- A switch for asking event sign-ups the profile questions -- grep: eventSignupQuestions
+- A relative bridge page that leaves for the validated event URL -- grep: event-return
+
+## Files
+- src/pages/AuthCallback.tsx
+- src/pages/Auth.tsx
+- src/lib/featureFlags.ts
+- src/lib/accountRouting.ts
+- src/lib/authRouting.ts
+- src/components/catchallClientPaths.ts
+- src/modules/dancer-app/gate/DancerAreaGate.tsx
+- src/pages/EventReturn.tsx (new)
+
+Tests, the AnimatedRoutes registration and flag registry files may be added as needed.
 Size: 12 files, 450 lines
 Design: https://claude.ai/artifact/MHffWGBQfWNmUFUugh2hBf (owner said "build this"; only visible change is the end button label "Back to the event" on the existing "You're in" screen)
 Sign-in area: deep review follows. No DB, no money, no stored-data change.
