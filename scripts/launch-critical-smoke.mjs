@@ -170,12 +170,18 @@ const waitForDeploySwap = async ({ tries = 12, delayMs = 10000 } = {}) => {
 // blank-page class back silently, so the smoke reds on it. allowNoWatchdog:
 // the watchdog's kill switch (Vercel env BOOT_WATCHDOG=off) was flipped on
 // purpose; set repo variable BOOT_WATCHDOG=off too and this check skips it.
-export const missingBootMarkers = (html, { allowNoWatchdog = false } = {}) => {
+// allowNoSkewCookie: the Cloudflare Worker serves the page. Skew protection is
+// Vercel-only, so the Worker writes no __vdpl cookie (its build bakes the id).
+export const missingBootMarkers = (html, { allowNoWatchdog = false, allowNoSkewCookie = false } = {}) => {
   const missing = [];
-  if (!/document\.cookie="__vdpl=dpl_/.test(html)) missing.push('skew cookie script (__vdpl)');
+  if (!allowNoSkewCookie && !/document\.cookie="__vdpl=dpl_/.test(html)) missing.push('skew cookie script (__vdpl)');
   if (!allowNoWatchdog && !/window\.__bcBoot=function/.test(html)) missing.push('boot watchdog (__bcBoot)');
   return missing;
 };
+
+// Pure: is this /api/version id a Cloudflare Worker build? (cf-<sha>-<run>-<attempt>,
+// .github/workflows/deploy-cloudflare.yml). Anything else is judged as Vercel.
+export const isWorkerBuild = (id) => typeof id === 'string' && /^cf-[0-9a-f]{40}-/.test(id);
 
 // Pure: is an extra path's document status "not a page"? 404/410 means the
 // caller passed a path that has no route (e.g. /events): refuse it with a
@@ -204,6 +210,11 @@ const selfTest = () => {
     ['watchdog missing', missingBootMarkers('<script>document.cookie="__vdpl=dpl_x"</script>').join(), 'boot watchdog (__bcBoot)'],
     ['watchdog off on purpose', missingBootMarkers('<script>document.cookie="__vdpl=dpl_x"</script>', { allowNoWatchdog: true }).length, 0],
     ['empty html', missingBootMarkers('').length, 2],
+    ['worker needs no skew cookie', missingBootMarkers('<script>window.__bcBoot=function(){}</script>', { allowNoSkewCookie: true }).length, 0],
+    ['worker still needs watchdog', missingBootMarkers('', { allowNoSkewCookie: true }).join(), 'boot watchdog (__bcBoot)'],
+    ['cf id is worker', isWorkerBuild(`cf-${'a'.repeat(40)}-1-1`), true],
+    ['dpl id is not worker', isWorkerBuild('dpl_abc'), false],
+    ['no id is not worker', isWorkerBuild(undefined), false],
     ['404 not a page', isNotAPage(404), true],
     ['410 not a page', isNotAPage(410), true],
     ['500 is a page (reds)', isNotAPage(500), false],
@@ -284,7 +295,12 @@ const run = async () => {
     const homeResponse = await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     if (isProductionUrl(baseUrl)) {
       const html = homeResponse ? await homeResponse.text().catch(() => '') : '';
-      const missing = missingBootMarkers(html, { allowNoWatchdog: process.env.SMOKE_ALLOW_NO_WATCHDOG === '1' });
+      // Unreadable version = judged as Vercel (skew cookie required).
+      const version = await page.request.get(`${baseUrl}/api/version`).then((r) => r.json()).catch(() => null);
+      const missing = missingBootMarkers(html, {
+        allowNoWatchdog: process.env.SMOKE_ALLOW_NO_WATCHDOG === '1',
+        allowNoSkewCookie: isWorkerBuild(version?.id),
+      });
       if (missing.length > 0) {
         current.ok = false;
         current.notes.push(`Blank-page guard missing from prod HTML: ${missing.join(', ')}`);
