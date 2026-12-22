@@ -26,7 +26,6 @@ import { DescriptionBlock } from '@/modules/event-page/bento/blocks/DescriptionB
 import { OrganiserCardBlock } from '@/modules/event-page/bento/blocks/OrganiserCardBlock';
 import { MusicStylesRow } from '@/modules/event-page/bento/blocks/MusicStylesRow';
 import { GroupChatBlock } from '@/modules/event-page/bento/blocks/GroupChatBlock';
-import { HowToPayLine } from '@/modules/event-page/bento/blocks/HowToPayLine';
 import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 import { RsvpBlockPlaceholder } from '@/modules/event-page/bento/blocks/RsvpBlockPlaceholder';
 import { MoreEventsSection } from '@/modules/event-page/sections/MoreEventsSection';
@@ -40,7 +39,6 @@ import { GuestListBlock } from '@/modules/event-page/bento/blocks/GuestListBlock
 import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
 import { DatesBlock } from '@/modules/event-page/bento/blocks/DatesBlock';
 import { WeeksLadderBlock } from '@/modules/event-page/bento/blocks/WeeksLadderBlock';
-import { SignupRuleBlock } from '@/modules/event-page/bento/blocks/SignupRuleBlock';
 import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
@@ -64,7 +62,7 @@ import type { LiveOffer } from '@/modules/tickets/ticketCheckoutApi';
 import { ENDED_DOOR_LABEL } from '@/lib/seo/eventPageSeoPolicy';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import { flags } from '@/lib/featureFlags';
-import { parsePayment } from '@/lib/paymentMethods';
+import { parsePayment, payBarWords } from '@/lib/paymentMethods';
 import { FinishedNightCard, CancelledNightBar } from '@/modules/event-page/bento/NightNotes';
 import { nextPublicNight } from '@/modules/event-page/bento/nextPublicNight';
 import { formatKeyDayLabel, londonTodayKey } from '@/lib/londonDate';
@@ -418,12 +416,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // shimmer so the skeleton footprint matches the eventual content layout.
   const hiddenBlocks = useMemo<Set<BentoBlockId>>(() => {
     const hidden = new Set<BentoBlockId>();
-    // Course rule card: decided BEFORE the loading early-return, so it never adds a
-    // skeleton tile -- with the flag off (or no rule) the page, loading included, is
-    // exactly as before. Shown only on a course whose snapshot carries a rule.
-    if (isLoading || !flags.courseSignupRule || snapshot?.event.format !== 'course' || !snapshot.event.signupRule) {
-      hidden.add('signup-rule');
-    }
     // The top of the page (flyer, date, city/promo, venue) is drawn by EventTopBoxes, not the grid.
     for (const id of ['cover', 'date', 'city', 'venue', 'promo'] as const) hidden.add(id);
     if (isLoading) return hidden;
@@ -550,10 +542,15 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const coverImageUrl = snapshot?.event.imageUrl ?? null;
   // Directions and calendar boxes: only for a night that can still happen.
   const nightLive = !over && !occurrence?.isCancelled && !pageModel.page.isCancelled && !pageModel.page.isPaused;
-  // The bottom bar exists to sell: no ticket link and no in-site ticketing = no bar (flag on or off).
+  // The bottom bar sells (her link, our tickets) or says how to pay. With no link and no in-site
+  // ticketing it is the orange how-to-pay bar alone, upcoming nights only (owner pick 2026-12-22).
   const barTicketUrl = over || !!occurrence?.isCancelled || pageModel.page.isPaused ? null : pageModel.actions.ticketUrl;
   const barInSite = flags.publicTicketing && !over && !occurrence?.isCancelled && !pageModel.page.isPaused;
-  const showBar = !removed.pending && Boolean(barTicketUrl || barInSite);
+  // The words follow the night on screen: the snapshot's no_door is this night's.
+  const barPayWords = state === 'ready' && nightLive && !removed.removedKey
+    ? payBarWords({ stored: pageModel.eventInfo.paymentMethods, noDoor: snapshot?.noDoor ?? false, signupRule: snapshot?.event.signupRule })
+    : null;
+  const showBar = !removed.pending && Boolean(barTicketUrl || barInSite || barPayWords);
   const showPromoInTop = pageModel.promoCodes.items.length > 0 && !over;
 
   const renderBlock = (id: GridBlockId) => {
@@ -609,8 +606,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
             currentOccurrenceId={occurrenceId ?? snapshot?.occurrenceId ?? null}
           />
         );
-      case 'signup-rule':
-        return <SignupRuleBlock rule={snapshot?.event.signupRule} />;
       case 'description':
         return <DescriptionBlock body={pageModel.description.body} />;
       case 'venue':
@@ -957,10 +952,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           </Suspense>
         )}
 
-        {/* How to pay: the saved payment methods as words. Upcoming nights only,
-            gated like the group-chat CTA below. Renders nothing when none saved. */}
-        {state === 'ready' && !over && !occurrence?.isCancelled && (<HowToPayLine stored={pageModel.eventInfo.paymentMethods} />)}
-
         {/* Group-chat CTA — hidden on past/cancelled occurrences, matching the
             ticket pill in the sticky bar (a dead date must not advertise a chat). */}
         {state === 'ready' && !over && !occurrence?.isCancelled && (
@@ -1044,6 +1035,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         onAddToCalendar={() => setCalendarOpen(true)}
         onPrimaryKind={onPrimaryKind}
         variant="block"
+        payWords={barPayWords}
       />
       )}
 

@@ -275,10 +275,6 @@ export const flags = {
   dashboardSwitchR4:   import.meta.env.VITE_ENABLE_DASHBOARD_SWITCH_R4 === 'true',
   // Account pages (settings, delete, Your areas, My attendance, My tickets) show one "Back to Me" link to /app/me for a dancer; Sign out at the foot is a 44 px button. OFF = today's pages, unchanged. VITE_ENABLE_DANCER_BACK_TO_ME=true.
   dancerBackToMe:      import.meta.env.VITE_ENABLE_DANCER_BACK_TO_ME === 'true',
-  // Course rule card (docs/briefs/course-rule-card.md on brief/course-rule): "Sign up before you come" /
-  // "Drop in welcome" above the Week rows on a course page, from event.signup_rule (admin #2037).
-  // OFF = the course page is exactly as before. Turn on with VITE_ENABLE_COURSE_SIGNUP_RULE=true (Vercel env).
-  courseSignupRule:    import.meta.env.VITE_ENABLE_COURSE_SIGNUP_RULE === 'true',
   // Stripe for organisers v2 S2a: one Stripe status card on organiser Home and Tickets. OFF = both screens as before.
   // Turn on with VITE_ENABLE_STRIPE_NUDGE_V2=true (Vercel env) -- no code change.
   stripeNudgeV2:       import.meta.env.VITE_ENABLE_STRIPE_NUDGE_V2 === 'true',
