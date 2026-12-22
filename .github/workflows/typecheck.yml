@@ -88,4 +88,6 @@ jobs:
       # HEAD^1 is the base side of the PR merge commit.
       - name: React hook lint (no new problems)
         if: github.event_name == 'pull_request' && steps.changes.outputs.docs_only != 'true'
-        run: node scripts/check-hook-lint.mjs HEAD^1
+        run: |
+          node scripts/check-hook-lint.mjs --self-test
+          node scripts/check-hook-lint.mjs HEAD^1

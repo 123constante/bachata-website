@@ -7,10 +7,11 @@
  * Count ratchet: swapping one hook problem for another in a file still passes.
  *
  *   node scripts/check-hook-lint.mjs <base-rev>
+ *   node scripts/check-hook-lint.mjs --self-test
  */
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { isEntryPoint } from "./lib/entry-point.mjs";
 
 const MAX = 256 * 1024 * 1024;
 
@@ -45,20 +46,25 @@ function eslint(args, input) {
   }
 }
 
-function main(base) {
-  if (!base) throw new Error("usage: check-hook-lint.mjs <base-rev>");
-  const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: MAX });
-  const files = parseNameStatus(git("diff", "--name-status", "-M", "--diff-filter=AMR", base, "HEAD"));
-  if (!files.length) return console.log("hook lint: no changed .ts/.tsx files");
+const runGit = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: MAX });
 
-  const now = hookProblems(eslint(files.map((f) => f.file)), process.cwd());
+/** Returns the exit code. git and lint are injected by the self-test. */
+function main(base, { git = runGit, lint = eslint } = {}) {
+  if (!base) throw new Error("usage: check-hook-lint.mjs <base-rev>");
+  const files = parseNameStatus(git("diff", "--name-status", "-M", "--diff-filter=AMR", base, "HEAD"));
+  if (!files.length) {
+    console.log("hook lint: no changed .ts/.tsx files");
+    return 0;
+  }
+
+  const now = hookProblems(lint(files.map((f) => f.file)), process.cwd());
   let failed = 0;
   for (const { file, basePath } of files) {
     const found = now[file] ?? [];
     if (!found.length) continue;
     let before = 0;
     if (basePath) {
-      const old = eslint(["--stdin", "--stdin-filename", basePath], git("show", `${base}:${basePath}`));
+      const old = lint(["--stdin", "--stdin-filename", basePath], git("show", `${base}:${basePath}`));
       before = Object.values(hookProblems(old, process.cwd()))[0]?.length ?? 0;
     }
     if (found.length <= before) continue;
@@ -68,10 +74,34 @@ function main(base) {
   }
   if (failed) {
     console.log("\nFix the new hook problem(s) in the code. Do not silence them with eslint-disable.");
-    process.exitCode = 1;
+    return 1;
   } else {
     console.log(`hook lint: no new problems in ${files.length} changed file(s)`);
   }
+  return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv[2]);
+function selfTest() {
+  const hook = { ruleId: "react-hooks/exhaustive-deps", line: 1, message: "dep" };
+  const report = (n) => JSON.stringify([{ filePath: path.resolve("a.tsx"), messages: Array(n).fill(hook) }]);
+  const run = (status, before, now) =>
+    main("base", {
+      git: (cmd) => (cmd === "diff" ? status + "\ta.tsx\n" : "old source"),
+      lint: (args) => report(args[0] === "--stdin" ? before : now),
+    });
+  const cases = [
+    ["one more problem fails", run("M", 1, 2), 1],
+    ["same problems pass", run("M", 2, 2), 0],
+    ["fewer problems pass", run("M", 2, 1), 0],
+    ["a new file with a problem fails", run("A", 5, 1), 1],
+  ];
+  const bad = cases.filter(([, got, want]) => got !== want);
+  for (const [name] of bad) console.error("FAIL " + name);
+  console.log((bad.length ? "FAIL" : "PASS") + " self-test: " + cases.length + " cases");
+  return bad.length ? 1 : 0;
+}
+
+if (isEntryPoint(import.meta.url)) {
+  const arg = process.argv[2];
+  process.exitCode = arg === "--self-test" ? selfTest() : main(arg);
+}
