@@ -1,6 +1,6 @@
 // Cloudflare Workers only. The pure parts of workers/app.ts, kept free of
 // `cloudflare:workers` and the React Router virtual build so vitest can load
-// them (workers/gateway.test.ts).
+// them (tests/cfWorkersGateway.test.ts).
 import { applyHeaderRules } from "./redirects";
 
 export type Props = { host: string; proto: string };
@@ -97,4 +97,77 @@ export function makePurge(cache: PurgeCache | undefined): PurgeFn {
     const r = await cache.purge({ tags });
     if (!r.success) throw new Error(`Workers Cache purge failed: ${JSON.stringify(r.errors ?? null)}`);
   };
+}
+
+const NO_STORE_404 = {
+  "content-type": "text/plain; charset=utf-8",
+  "cache-control": "no-store",
+  "cloudflare-cdn-cache-control": "no-store",
+};
+const notFound = () => new Response("Not found", { status: 404, headers: NO_STORE_404 });
+
+export const isAssetPath = (pathname: string) => pathname.startsWith("/assets/");
+
+type FetchFn = (request: Request) => Promise<Response>;
+
+/** An `/assets/*` request the Worker's own static assets did not have (static
+ *  files are served before the Worker runs, so reaching here means a miss: an
+ *  old tab asking for a chunk of an earlier build). With CF_VERCEL_ORIGIN=1 it
+ *  is fetched from the origin with the ORIGINAL request (cookies kept, so
+ *  Vercel's __vdpl pinning still works). Anything but a 200 non-HTML file is a
+ *  plain 404, no-store: never cached, never an HTML page with status 200. */
+export async function assetMiss(request: Request, originOn: boolean, doFetch: FetchFn): Promise<Response> {
+  if (!originOn || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
+  let res: Response;
+  try {
+    res = await doFetch(new Request(request, { redirect: "manual" }));
+  } catch {
+    return notFound();
+  }
+  const type = (res.headers.get("content-type") ?? "").toLowerCase();
+  if (res.status !== 200 || type.includes("text/html")) return notFound();
+  return new Response(res.body, res);
+}
+
+function json(obj: unknown, status: number): Response {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store", "cloudflare-cdn-cache-control": "no-store" },
+  });
+}
+
+async function bodyOf(res: Response): Promise<unknown> {
+  const text = await res.text().catch(() => "");
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text.slice(0, 200);
+  }
+}
+
+/** POST /api/revalidate with CF_VERCEL_ORIGIN=1: the Workers purge AND the same
+ *  request forwarded to the origin (Vercel), so a rollback never serves stale
+ *  pages. `workers()` runs first: a 4xx there (bad secret 401, bad body 400) is
+ *  returned as is and NOT forwarded. Otherwise the origin is always called, and
+ *  the answer is 200 only when both sides are 2xx; either failing (a redirect,
+ *  a network error, any non-2xx) is a 502 so the DB webhook retries. */
+export async function revalidateBoth(
+  workers: () => Promise<Response>,
+  origin: () => Promise<Response>,
+): Promise<Response> {
+  const w = await workers();
+  if (w.status >= 400 && w.status < 500) return w;
+  const wBody = await bodyOf(w);
+  let oStatus = 0;
+  let oBody: unknown = null;
+  try {
+    const o = await origin();
+    oStatus = o.status;
+    oBody = await bodyOf(o);
+  } catch (err) {
+    oBody = err instanceof Error ? err.message : String(err);
+  }
+  const wOk = w.status >= 200 && w.status < 300;
+  const oOk = oStatus >= 200 && oStatus < 300;
+  return json({ ok: wOk && oOk, workers: { status: w.status, body: wBody }, origin: { status: oStatus, body: oBody } }, wOk && oOk ? 200 : 502);
 }
