@@ -3,7 +3,11 @@ import { randomBytes } from "node:crypto";
 import { createElement } from "react";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import { isbot } from "isbot";
-import { renderToPipeableStream, renderToReadableStream, type RenderToPipeableStreamOptions } from "react-dom/server";
+// Namespace import: Node's react-dom/server has no renderToReadableStream and
+// workerd's has no renderToPipeableStream; a named import of the missing one
+// fails at load time (it broke the Vercel build's prerender step).
+import * as ReactDOMServer from "react-dom/server";
+import type { RenderToPipeableStreamOptions } from "react-dom/server";
 import { ServerRouter, type EntryContext } from "react-router";
 import { NonceProvider } from "./nonce";
 import { SkewCookieProvider, skewCookieScript } from "./skewCookie";
@@ -119,7 +123,7 @@ async function handleRequestWebStreams(
   const userAgent = request.headers.get("user-agent");
   let status = responseStatusCode;
   let shellRendered = false;
-  const stream = await renderToReadableStream(
+  const stream = await ReactDOMServer.renderToReadableStream(
     createElement(
       NonceProvider,
       { value: nonce },
@@ -207,7 +211,7 @@ export default async function handleRequest(
   // Cloudflare Workers: workerd resolves react-dom/server to the
   // web-streams build, which has no renderToPipeableStream. Same headers, CSP
   // meta and ready rule, on Web Streams.
-  if (typeof renderToPipeableStream !== "function") {
+  if (typeof ReactDOMServer.renderToPipeableStream !== "function") {
     return handleRequestWebStreams(request, responseStatusCode, responseHeaders, routerContext, edge404);
   }
   return new Promise((resolve, reject) => {
@@ -221,7 +225,7 @@ export default async function handleRequest(
         ? "onAllReady"
         : "onShellReady";
 
-    const { pipe, abort } = renderToPipeableStream(
+    const { pipe, abort } = ReactDOMServer.renderToPipeableStream(
       createElement(
         NonceProvider,
         { value: nonce },

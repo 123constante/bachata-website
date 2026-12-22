@@ -27,7 +27,9 @@ describe("/api/revalidate on Workers", () => {
     invalidateByTag.mockReset();
     dangerouslyDeleteByTag.mockReset();
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   it("purges through context.workersCachePurge and answers 200", async () => {
     const purge = vi.fn().mockResolvedValue(undefined);

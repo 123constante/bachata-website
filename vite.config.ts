@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { type Plugin, defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { reactRouter } from "@react-router/dev/vite";
 import path from "path";
@@ -54,11 +54,11 @@ export default defineConfig(({ isSsrBuild }) => ({
       ? [
           {
             name: "cf-assets-headers",
-            applyToEnvironment: (env: { name: string }) => env.name === "client",
+            applyToEnvironment: (env) => env.name === "client",
             generateBundle() {
               this.emitFile({ type: "asset", fileName: "_headers", source: assetsHeadersFile() });
             },
-          },
+          } satisfies Plugin,
         ]
       : []),
     process.env.VITEST ? react() : reactRouter(),
