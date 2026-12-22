@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 /**
- * P506: the expired-link retry for an event sign-up is /auth?mode=signup&callbackError=...&returnTo=<event>.
- * Switch on: the sign-up tab shows the same message the sign-in tab shows. Switch off: not shown (today).
- * Also: /auth's own signed-in redirect stays off while the code step is up, so it cannot leave for the
+ * P506: /auth's own signed-in redirect stays off while the code step is up, so it cannot leave for the
  * event before /auth/callback runs. All MOCKED.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,7 +36,6 @@ import { eventExit } from '@/lib/authRouting';
 import { rememberCodeStep } from '@/lib/codeStep';
 
 const LUX = 'https://bachataluxlounge.bachatacalendar.co.uk/?occurrenceId=369b2eea-fca3-4495-8d02-e46c46935f64';
-const url = `/auth?mode=signup&callbackError=expired&returnTo=${encodeURIComponent(LUX)}`;
 const renderAuth = (u: string) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -61,20 +58,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-});
-
-describe('/auth?mode=signup&callbackError=expired (event sign-up retry)', () => {
-  it('switch on: the sign-up tab shows the link-expired message', async () => {
-    renderAuth(url);
-    expect((await screen.findByTestId('auth-callback-notice')).textContent).toMatch(/\S/);
-  });
-
-  it('switch off: today (no message on the sign-up tab)', async () => {
-    flagState.eventSignupQuestions = false;
-    renderAuth(url);
-    await screen.findAllByRole('button');
-    expect(screen.queryByTestId('auth-callback-notice')).toBeNull();
-  });
 });
 
 describe('/auth signed-in redirect during a sign-up', () => {

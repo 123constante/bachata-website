@@ -15,6 +15,7 @@ import { installJsdomPolyfills } from './jsdomPolyfills';
 const getSession = vi.hoisted(() => vi.fn());
 const flagState = vi.hoisted(() => ({ signinHint: true, dancerSignupPoster: true, eventSignupQuestions: true }));
 const completion = vi.hoisted(() => ({ v: { status: 'complete' } as unknown }));
+const profile = vi.hoisted(() => ({ row: {} as Record<string, unknown> }));
 const claim = vi.hoisted(() => ({ status: 'no_match' }));
 const area = vi.hoisted(() => ({ v: { status: 'ready', allowed: false } as { status: string; allowed?: boolean } }));
 const user = vi.hoisted(() => ({
@@ -27,7 +28,7 @@ const user = vi.hoisted(() => ({
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     rpc: vi.fn(async () => ({ data: { organisers: [] }, error: null })),
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'u1', first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower' }, error: null }) }) }) }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: profile.row, error: null }) }) }) }),
     auth: { getSession, onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) },
   },
 }));
@@ -93,18 +94,21 @@ const cb = (mode: string, rt = LUX) => `/auth/callback?mode=${mode}&returnTo=${e
 const landed = async () => (await screen.findByTestId('landed')).textContent;
 
 let assign: ReturnType<typeof vi.spyOn>;
+let replace: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   installJsdomPolyfills();
   localStorage.clear();
   sessionStorage.clear();
   Object.assign(flagState, { signinHint: true, dancerSignupPoster: true, eventSignupQuestions: true });
-  completion.v = { status: 'complete' };
+  completion.v = { status: 'incomplete' };
   claim.status = 'no_match';
   area.v = { status: 'ready', allowed: true };
+  profile.row = { id: 'u1', first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower' };
   user.user_metadata = {};
   user.last_sign_in_at = null;
   getSession.mockReset().mockResolvedValue({ data: { session: { user } } });
   assign = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
+  replace = vi.spyOn(eventExit, 'replace').mockImplementation(() => {});
 });
 afterEach(() => {
   cleanup();
@@ -140,20 +144,35 @@ describe('new dancer from an event: lands on the questions carrying the bridge',
     expect(sessionStorage.getItem(POST_LOGIN_PROMPT_KEY)).toBeNull();
   });
 
-  it('same URL when the profile read said incomplete (posterWelcome already true)', async () => {
-    completion.v = { status: 'incomplete' };
-    renderCallbackTo(cb('signup'));
+  it.each(['signin', 'signup'])('EMPTY stub, mode=%s, first sign-in (the real poster account): the questions', async (mode) => {
+    profile.row = { id: 'u1', first_name: null, based_city_id: null, dance_role: null };
+    renderCallbackTo(cb(mode));
     expect(await landed()).toBe(WELCOME);
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it('"Already listed?" Continue ends on that same URL', async () => {
+  it('EMPTY stub, organiser sign-up: not the bridge', async () => {
+    profile.row = { id: 'u1', first_name: null, based_city_id: null, dance_role: null };
+    localStorage.setItem('pending_profile_role', 'organiser');
+    renderCallbackTo(cb('signup'));
+    expect(await landed()).not.toContain('event-return');
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('a complete profile is not asked: straight to the event', async () => {
+    completion.v = { status: 'complete' };
+    renderCallbackTo(cb('signin'));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(LUX));
+  });
+
+  it('"Already listed?" (complete profile) Continue ends on the URL land chose: the event', async () => {
+    completion.v = { status: 'complete' };
     user.user_metadata = { role_intent: ['dancer', 'teacher'] };
     localStorage.setItem('pending_role_intent', JSON.stringify(['dancer', 'teacher']));
     renderCallbackTo(cb('signup'));
     (await screen.findByRole('button', { name: 'Continue' })).click();
-    expect(await landed()).toBe(WELCOME);
-    expect(assign).not.toHaveBeenCalled();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(LUX));
+    expect(assign).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -213,30 +232,12 @@ describe('unchanged journeys', () => {
   });
 });
 
-describe('expired / invalid link retry', () => {
-  it('switch on: retry keeps mode=signup and the event returnTo', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    getSession.mockResolvedValue({ data: { session: null } });
-    renderCallbackTo(`/auth/callback?mode=signup&code=x&returnTo=${enc(LUX)}`);
-    await vi.advanceTimersByTimeAsync(9500);
-    expect(await landed()).toBe(`/auth?mode=signup&callbackError=expired&returnTo=${enc(LUX)}`);
-  });
-
-  it('switch off: today’s mode=signin retry', async () => {
-    flagState.eventSignupQuestions = false;
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    getSession.mockResolvedValue({ data: { session: null } });
-    renderCallbackTo(`/auth/callback?mode=signup&code=x&returnTo=${enc(LUX)}`);
-    await vi.advanceTimersByTimeAsync(9500);
-    expect(await landed()).toBe(`/auth?mode=signin&callbackError=expired&returnTo=${enc(LUX)}`);
-  });
-});
-
 describe('/event-return bridge page', () => {
   it('valid: assigns the SAME event URL (path and query)', async () => {
     renderAt(BRIDGE);
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(LUX));
-    expect(assign).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(LUX));
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -250,7 +251,7 @@ describe('/event-return bridge page', () => {
   ])('tampered to=%s: home, never assigned', async (bad) => {
     renderAt(`/event-return?to=${enc(bad)}`);
     expect(await landed()).toBe('/');
-    expect(assign).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('missing to: home', async () => {
@@ -258,8 +259,8 @@ describe('/event-return bridge page', () => {
     expect(await landed()).toBe('/');
   });
 
-  it('assign throws: home', async () => {
-    assign.mockImplementation(() => { throw new Error('blocked'); });
+  it('replace throws: home', async () => {
+    replace.mockImplementation(() => { throw new Error('blocked'); });
     renderAt(BRIDGE);
     expect(await landed()).toBe('/');
   });
@@ -268,7 +269,7 @@ describe('/event-return bridge page', () => {
     flagState.eventSignupQuestions = false;
     renderAt(BRIDGE);
     expect(await landed()).toBe('/');
-    expect(assign).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('is a catchall client path (direct load is not a 404)', () => {
@@ -280,7 +281,7 @@ describe('DancerAreaGate refusing /app/welcome', () => {
   it('switch on, bridge returnTo: goes to the bridge (then the event), not /account', async () => {
     area.v = { status: 'ready', allowed: false };
     renderAt(WELCOME);
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(LUX));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(LUX));
   });
 
   it('switch on, other returnTo: /account as today', async () => {

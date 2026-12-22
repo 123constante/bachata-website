@@ -18,7 +18,7 @@ const EventReturn = () => {
     if (done.current) return;
     done.current = true;
     const target = eventSignupQuestionsActive() ? sanitizeEventReturnUrl(to) : null;
-    if (target) leaveForEvent(target, navigate);
+    if (target) leaveForEvent(target, navigate, "replace");
     else navigate("/", { replace: true });
   }, [to, navigate]);
 

@@ -68,10 +68,14 @@ export const sanitizeEventReturnUrl = (raw: string | null): string | null => {
 /** signinHint: back to the event subdomain (a full page load: a different origin), shared by
  *  /auth and /auth/callback. A blocked or throwing assign falls back to in-app home, so
  *  nobody is stuck. `eventExit` is an object so tests can stub assign. */
-export const eventExit = { assign: (url: string) => window.location.assign(url) };
-export const leaveForEvent = (url: string, navigate: (to: string, opts?: { replace?: boolean }) => void) => {
+export const eventExit = {
+  assign: (url: string) => window.location.assign(url),
+  replace: (url: string) => window.location.replace(url),
+};
+/** `how`: "replace" for a pass-through page (/event-return), so Back does not land on it and bounce forward. */
+export const leaveForEvent = (url: string, navigate: (to: string, opts?: { replace?: boolean }) => void, how: "assign" | "replace" = "assign") => {
   try {
-    eventExit.assign(url);
+    eventExit[how](url);
   } catch {
     navigate("/", { replace: true });
   }
@@ -83,7 +87,7 @@ export const eventSignupQuestionsActive = (): boolean =>
 
 /** P506: the RELATIVE bridge page that leaves for a validated event URL. A relative path survives
  *  sanitizeReturnTo / onwardReturnTo, so it can ride /app/welcome's returnTo. */
-export const EVENT_RETURN_PATH = "/event-return";
+const EVENT_RETURN_PATH = "/event-return";
 
 /** The one builder of the bridge href. null when the event URL does not pass sanitizeEventReturnUrl. */
 export const eventReturnBridgeHref = (eventUrl: string | null): string | null => {
