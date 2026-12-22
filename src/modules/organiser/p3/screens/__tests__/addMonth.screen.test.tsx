@@ -226,6 +226,52 @@ describe('the sheet', () => {
     expect(screen.getByTestId('p3-month-count').textContent).toBe('3');
   });
 
+  it('no signal during Add, then the re-read fails with no signal too: the sheet stays, and Add again sends the same key', async () => {
+    let offline = false;
+    const base = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name: string, args: Call) => {
+      if (offline && name === 'admin_event_workspace_p5') throw new TypeError('Failed to fetch');
+      return base(name, args);
+    });
+    let n = 0;
+    answer = () => { if (n++ === 0) { offline = true; return Promise.reject(new TypeError('Failed to fetch')); } return ok(); };
+    await openSheet({ staleTime: 60_000, retry: false, refetchOnWindowFocus: true });
+    fireEvent.change(screen.getByTestId('p3-month-first'), { target: { value: '2026-12-09' } });
+    fireEvent.click(btn('p3-month-minus'));
+    fireEvent.click(btn('p3-month-go'));
+    await waitFor(() => expect(screen.getByTestId('p3-month-error').textContent).toBe('Not added. No signal. Your changes are kept.'));
+    try {
+      await act(async () => { focusManager.setFocused(false); focusManager.setFocused(true); await new Promise((r) => setTimeout(r, 50)); });
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+    expect(screen.queryByTestId('p3-event-error')).toBeNull();
+    expect(screen.getByTestId('p3-month-error').textContent).toBe('Not added. No signal. Your changes are kept.');
+    expect((screen.getByTestId('p3-month-first') as HTMLInputElement).value).toBe('2026-12-09');
+    expect(screen.getByTestId('p3-month-count').textContent).toBe('3');
+    offline = false;
+    fireEvent.click(btn('p3-month-go'));
+    await waitFor(() => screen.getByTestId('p3-toast'));
+    expect(calls).toHaveLength(2);
+    const key = (c: Call) => (c.p_envelope as Call).idempotency_key;
+    expect(key(calls[1])).toBe(key(calls[0]));
+  });
+
+  it('signed out, then signed in again and added: no stored draft is left behind', async () => {
+    let n = 0;
+    answer = () => (n++ === 0 ? Promise.resolve({ data: null, error: { message: 'permission_denied: authentication_required', code: 'P0001' } }) : ok());
+    await openSheet();
+    fireEvent.click(btn('p3-month-minus'));
+    fireEvent.click(btn('p3-month-go'));
+    await waitFor(() => screen.getByTestId('p3-month-signin'));
+    expect(window.sessionStorage.getItem('p3-add-month:ser-1')).not.toBeNull();
+    fireEvent.click(btn('p3-month-minus')); // the session came back: a change clears the note and Add shows again
+    fireEvent.click(btn('p3-month-go'));
+    await waitFor(() => screen.getByTestId('p3-toast'));
+    expect(calls).toHaveLength(2);
+    expect(window.sessionStorage.getItem('p3-add-month:ser-1')).toBeNull();
+  });
+
   it('offline retry reuses the key; a change makes a new one', async () => {
     let n = 0;
     answer = () => (n++ < 2 ? Promise.reject(new TypeError('Failed to fetch')) : ok());
@@ -360,7 +406,8 @@ describe.each([['kit states', true], ['plain states', false]] as const)('the wor
     } finally {
       focusManager.setFocused(undefined);
     }
-    if (name === 'signed out') {
+    // only a refusal or not-found takes the screen away; signed out, no signal or a server error keep it
+    if (name === 'signed out' || name === 'any other failure') {
       expect(screen.queryByTestId(testId)).toBeNull();
       expect(screen.getByTestId('p3-all-dates-screen')).toBeTruthy();
     } else await waitFor(() => screen.getByTestId(testId));
