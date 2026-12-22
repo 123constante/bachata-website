@@ -12,7 +12,8 @@ export interface LiveAgainRow { id: string; date: string; reason: { state: 'pend
 function reasonWords(r: LiveAgainRow['reason']): string {
   if (r.state === 'pending') return E.pickReadingOne;
   if (r.state === 'error') return E.pickUnread;
-  return r.text ? E.cancelledReason(r.text) : E.pickNoReason;
+  // a weekly date cancelled on its own is saved with the label "No reason"
+  return r.text && r.text !== 'No reason' ? E.cancelledReason(r.text) : E.pickNoReason;
 }
 
 /**

@@ -145,10 +145,12 @@ describe('3. the pick list', () => {
   });
   it('no reason: "No reason given", and no Undo (the server refuses a cancel without a label)', async () => {
     h.reasons.d = null;
+    h.reasons.c = 'No reason'; // what cancelling one weekly date saves
     render(wrap(ws(FOUR)));
     await tapLive();
     await reasonsRead();
     expect(box('Thursday 17 December').closest('label')!.textContent).toContain('No reason given');
+    expect(box('Thursday 10 December').closest('label')!.textContent).toContain('No reason given');
     fireEvent.click(goBtn());
     await screen.findByText('Event is live again');
     expect(screen.queryByText('Undo')).toBeNull();
