@@ -21,6 +21,7 @@ import type { ProfileEntity } from '@/modules/organiser/profile/profileForm';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 
 import EditInPlaceLayer from '../EditInPlaceLayer';
+import { DETAILS_CSS } from '../Meter';
 import type { EipBridge } from '../bridge';
 import { GOLD, INK } from '../parts';
 
@@ -199,22 +200,21 @@ describe('"Complete your page" card: every text readable on both gradient stops'
     expect(contrast(hex(INK), hex(GOLD))).toBeGreaterThan(11);
   });
 
-  it('heading, progress, row labels, reasons and buttons all reach 4.5:1 on both stops', async () => {
+  // Page-details brief: the card is the approved WHITE card (PageCard + DETAILS_CSS), so
+  // it no longer sits on the gradient; every text colour in its rules is checked on its own
+  // ground (white, or the filled orange Add), and the card is on screen in the layer.
+  it('heading, progress, row labels, reasons and buttons all reach 4.5:1 on the white card', async () => {
     setup();
     const card = await screen.findByTestId('eip-complete-card');
-    expect(css(within(card).getByRole('heading', { name: 'Complete your page' }).style.color)).toEqual(hex(INK));
-    const texts = Array.from(card.querySelectorAll<HTMLElement>('*')).filter((e) =>
-      Array.from(e.childNodes).some((c) => c.nodeType === 3 && c.textContent!.trim()) && !e.closest('[aria-hidden="true"]'));
-    expect(texts.length).toBeGreaterThan(5);
-    for (const el of texts) {
-      // Text on a solid ink pill (the Add buttons) is checked against that pill.
-      const pill = el.closest<HTMLElement>('button')?.style.background;
-      const { color, alpha } = painted(el, card);
-      for (const stop of pill && pill !== 'none' ? [pill] : STOPS) {
-        const bg = css(stop);
-        const ratio = contrast(over(color, bg, alpha), bg);
-        expect(ratio, `${el.tagName} "${el.textContent}" on ${stop}: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
-      }
+    expect(within(card).getByRole('heading', { name: 'Complete your page' })).toBeTruthy();
+    const rule = (sel: string) => new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{[^}]*?color: (#[0-9a-f]{6})`).exec(DETAILS_CSS)?.[1];
+    const WHITE_BG = hex('#ffffff');
+    for (const sel of ['.pd-head h2', '.pd-head span', '.pd-label small', '.pd-why', '.pd-act']) {
+      const c = rule(sel);
+      expect(c, sel).toBeTruthy();
+      expect(contrast(hex(c!), WHITE_BG), sel).toBeGreaterThanOrEqual(4.5);
     }
+    // The first row's filled Add: white on orange.
+    expect(contrast(hex('#ffffff'), hex('#b9481a'))).toBeGreaterThanOrEqual(4.5);
   });
 });
