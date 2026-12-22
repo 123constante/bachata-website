@@ -107,7 +107,7 @@ export function useGatedCopy({ once = false }: { once?: boolean } = {}): (error:
  * useKeptEdit restores it there), as EventPage and R4Night do. Without it the v2 editor page dropped the typing: a
  * venue picked on Details before the gate came back empty. A kept Repeat edit has nowhere to open here and is let go.
  */
-export function useKeptForward(seriesId: string): void {
+function useKeptForward(seriesId: string): void {
   // The router contexts, not useLocation / useNavigate: the gate also renders outside a router (tests), as useGatedCopy.
   const state = useContext(UNSAFE_LocationContext)?.location?.state;
   const nav = useContext(UNSAFE_NavigationContext)?.navigator;
