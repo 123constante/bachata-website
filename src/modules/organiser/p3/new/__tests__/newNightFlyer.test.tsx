@@ -105,7 +105,7 @@ describe('reading state', () => {
     fireEvent.change(screen.getByTestId('p3-flyer-pick'), { target: { files: [photo()] } });
     const r = await screen.findByTestId('p3-flyer-reading');
     expect(r.querySelector('[role="status"]')?.textContent).toBe('Reading your flyer \u2026');
-    expect(r.querySelector('img.nn-reading-thumb')).toBeTruthy();
+    await waitFor(() => expect(r.querySelector('img.nn-reading-thumb')).toBeTruthy());
     expect(r.querySelectorAll('button, input').length).toBe(0);
     expect(screen.queryByTestId('p3-flyer-cancel')).toBeNull();
   });
@@ -140,7 +140,8 @@ describe('the page it fills', () => {
     expect(flyerChip.textContent).toBe('\u2713 Flyer');
     expect(chips.find((c) => c.textContent === 'Video')!.classList.contains('nn-done')).toBe(false);
     expect(chips.find((c) => c.textContent === 'Description')!.classList.contains('nn-done')).toBe(false);
-    const pic = screen.getByLabelText('Your main picture');
+    // the picture's address is set in an effect, after the page is up
+    const pic = await screen.findByLabelText('Your main picture');
     fireEvent.click(pic);
     await waitFor(() => expect(document.querySelector('.nns-root')).toBeTruthy());
   });
