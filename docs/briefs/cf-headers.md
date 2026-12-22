@@ -43,7 +43,7 @@ Tests may be added or extended (tests/cfDeploy.test.ts and the worker tests).
 
 ## What main lacks
 - Any HSTS on the Worker -- grep: strict-transport-security
-- Fallback for the three names -- `GITHUB_FALLBACK = ['IO_HEALTH_SECRET']`
+- Fallback for the three names -- grep: GITHUB_FALLBACK.*SUPABASE_SERVICE_ROLE_KEY
 
 ## Do NOT touch
 supabase/**, vercel.json, middleware.ts, src/**, .env*, package.json versions, src/components/ui/dialog.tsx, other workflows. Create no secrets, routes or variables.
