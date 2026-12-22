@@ -140,7 +140,8 @@ describe('the page it fills', () => {
     expect(flyerChip.textContent).toBe('\u2713 Flyer');
     expect(chips.find((c) => c.textContent === 'Video')!.classList.contains('nn-done')).toBe(false);
     expect(chips.find((c) => c.textContent === 'Description')!.classList.contains('nn-done')).toBe(false);
-    const pic = screen.getByLabelText('Your main picture');
+    // the picture's address is set in an effect, after the page is up
+    const pic = await screen.findByLabelText('Your main picture');
     fireEvent.click(pic);
     await waitFor(() => expect(document.querySelector('.nns-root')).toBeTruthy());
   });
