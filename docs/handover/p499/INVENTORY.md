@@ -8,7 +8,7 @@ Line numbers are on branch `claude/p499-setup-card`. "Card" = `SetupPromptCard`.
 |---|--------|-----------|----------------------------------|--------------------------|
 | 1 | /account, /account/dancer | src/components/account/DancerHome.tsx:182, :212 | WhatsApp pill -> card, for dancers only. Organiser (`link`), unknown organiser (`hidden`, failed check): WhatsApp kept at :218 | loading, signed out, unfinished, complete |
 | 2 | Teacher area check | src/modules/areas/teacherProfileCheck/TeacherProfileCheck.tsx:207 | WhatsApp link -> card | loading, unfinished form, area |
-| 3 | GoingButton (festival cards on /festivals, src/pages/FestivalHubGoing.tsx) | src/modules/going/GoingButton.tsx, goingState.ts:332 | WhatsApp big button -> card, reason line kept | signed out, guest, unfinished, going, ended, cancelled, not live, errors, loading |
+| 3 | GoingButton (festival cards on /festivals, src/pages/FestivalHubGoing.tsx) | src/modules/going/GoingButton.tsx, goingState.ts:332 | WhatsApp big button -> set-up button only (the compact form of the card, a later commit on this branch), reason line kept | signed out, guest, unfinished, going, ended, cancelled, not live, errors, loading |
 | 4 | Rating gate (event page, My Attendance) | src/components/LevelRatingPrompt.tsx (GateNotice), src/lib/profileCompletion.ts (ratingGate) | WhatsApp link -> lazy card, reason line kept | signed out, unfinished, complete, check failed |
 
 ## Already offers set-up (no change)
@@ -48,4 +48,4 @@ Places found: 4 to change + 5 rows already offering set-up + 5 gaps + 3 with no 
 - Done: rows 1-4, tests, inventory. Left: the gaps above, if the owner wants them.
 - Row 1 is mostly a fallback today: `/account` and `/account/dancer` sit behind `DancerProfileGate`, which sends a no-profile person to `/finish-profile` first.
 - Walk at 390x844 (mocked browser database calls): teacher area on the real route, tap reaches `/finish-profile?returnTo=%2Faccount%2Ft`; dancer home, going button and both rating notices mounted in a throwaway harness. 46px button, no sideways scroll.
-- Not verified: a real no-profile account; offline tap; perf budget scripts (they fail the same way on a local build of main); full unit suite (94 related files, 2781 tests, passed); tsc run on 81611a7: 0 errors.
+- Not verified: a real no-profile account; offline tap; perf budget scripts (they fail the same way on a local build of main); full unit suite (94 related files, 2781 tests, passed); on top of 3c39895 (two commits by another session): tsc 0 errors, 94 files / 2781 tests passed. PR #3529.
