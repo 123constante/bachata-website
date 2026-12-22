@@ -260,7 +260,8 @@ describe('owner-blank: the empty state hands the owner to edit-in-place', () => 
       // an About pencil of its own; its copy names the card, which is on screen.
       expect(within(empty).queryByRole('button', { name: 'Complete your profile' })).toBeNull();
       expect(within(empty).queryByRole('button', { name: 'Edit about' })).toBeNull();
-      expect(empty.textContent).toMatch(/Complete your page/);
+      // The copy changes once the lazy edit layer has loaded: wait for it (was a race, flaky ~1 in 3).
+      await waitFor(() => expect(empty.textContent).toMatch(/Complete your page/));
       const card = await screen.findByTestId('eip-complete-card');
       const add = within(card).getByRole('button', { name: 'Add about' });
       fireEvent.click(add);

@@ -220,12 +220,15 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
   const [oneTap, setOneTap] = useState<boolean>(() => linkedField() !== null);
   // What was typed in a one-tap sheet that closed without saving: it reopens with it (rule 20).
   // Kept in localStorage (apart from the draft, never on the Save bar), so it survives reload and Back.
-  const [typedStart] = useState<Partial<Record<FieldKey, string>>>(() => readStoredTyped(organiserId));
-  const typedRef = useRef<Partial<Record<FieldKey, string>>>(typedStart);
+  const [typed, setTypedState] = useState<Partial<Record<FieldKey, string>>>(() => readStoredTyped(organiserId));
   const setTyped = useCallback((field: FieldKey, value: string | undefined) => {
-    if (value === undefined) delete typedRef.current[field];
-    else typedRef.current[field] = value;
-    writeStoredTyped(organiserId, typedRef.current);
+    setTypedState((t) => {
+      const next = { ...t };
+      if (value === undefined) delete next[field];
+      else next[field] = value;
+      writeStoredTyped(organiserId, next);
+      return next;
+    });
   }, [organiserId]);
   // An old draft of the field a one-tap Save is sending: off the bar while the call
   // runs, but still in storage; back on the bar if the save fails (A1).
@@ -529,7 +532,7 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
   // with nothing left it says "Your page is complete".
   const card = useMemo(() => pageDetails(entity, drafts), [entity, drafts]);
   const [cardShown, setCardShown] = useState(card.show);
-  useEffect(() => { if (card.show) setCardShown(true); }, [card.show]);
+  if (card.show && !cardShown) setCardShown(true);
 
   // How many 'about' slot pencils are mounted right now (see the 'about' / 'about-empty' cases).
   const [aboutPencils, setAboutPencils] = useState(0);
@@ -589,7 +592,7 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
   const fieldSheet = sheet === 'contact' || sheet === 'team' || sheet === 'team-visibility' ? null : sheet;
   const cardSheet = oneTap && isOneTap(fieldSheet) ? fieldSheet : null;
   // A one-tap sheet opens with what was typed there before (rule 20), else the draft, else the stored value.
-  const sheetInitial = fieldSheet ? ((cardSheet ? typedRef.current[cardSheet] : undefined) ?? drafts[fieldSheet] ?? stored(fieldSheet)) : '';
+  const sheetInitial = fieldSheet ? ((cardSheet ? typed[cardSheet] : undefined) ?? drafts[fieldSheet] ?? stored(fieldSheet)) : '';
 
   return (
     <>
