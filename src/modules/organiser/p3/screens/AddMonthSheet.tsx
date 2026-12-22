@@ -77,6 +77,7 @@ export function AddMonthSheet({ ws, today, draft, onDraft, onClose, onAdded }: {
     try {
       await send(plan, ring.current.for(plan), ws.series.version);
       ring.current.forget(plan);
+      dropMonthDraft(ws.series.id); // a draft kept for a sign-in round trip is spent now
       onAdded(rows.length);
     } catch (e) {
       const f = monthFailure(e, today);

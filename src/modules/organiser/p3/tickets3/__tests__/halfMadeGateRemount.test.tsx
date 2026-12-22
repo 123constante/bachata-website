@@ -95,7 +95,7 @@ const upserts = () => h.log.filter((x) => x === 'upsert').length;
 /** The workspace read fails from now on; its refetch lands on the EVENT error card. */
 async function eventCardShows() {
   h.wsFail = true;
-  await act(async () => { await client.invalidateQueries({ queryKey: eventWorkspaceQueryKey('s1') }); });
+  await act(async () => { await client.resetQueries({ queryKey: eventWorkspaceQueryKey('s1') }); });
   expect(await screen.findByTestId('p3-event-error')).toBeTruthy();
 }
 /** The card's own retry button, with the workspace read working again. */

@@ -394,8 +394,10 @@ export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, pla
   const ws = useEventWorkspace(seriesId);
   const home = useP3Home();
   const navigate = useNavigate();
-  // signed out, a failed background re-read keeps the held event (and any open sheet) on screen
-  const blocked = !ws.data || (ws.isError && monthFailure(ws.error, londonTodayKey()).kind !== 'signedOut');
+  // a failed background re-read keeps the held event (and any open sheet) on screen unless it says
+  // the event is not yours or gone; signed out also stays, even when it reads as a refusal
+  const blocked = !ws.data || (ws.isError && monthFailure(ws.error, londonTodayKey()).kind !== 'signedOut'
+    && (isAccessRefusal(ws.error) || isNotFound(ws.error)));
   if (flags.organiserMatchStates && blocked) {
     const back = { label: 'My events', onClick: () => navigate(P3_PATHS.events) };
     const retry = () => void ws.refetch();
