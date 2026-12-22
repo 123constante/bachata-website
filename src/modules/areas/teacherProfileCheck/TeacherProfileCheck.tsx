@@ -12,11 +12,12 @@ import { DanceRolePicker } from '@/components/profile/DanceRolePicker';
 import type { DanceRoleValue } from '@/lib/auth-otp-routing';
 import { ADD_CITY_MESSAGE, PROFILE_HELP_MESSAGE, TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import {
-  NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT, PROFILE_FIELDS, finishScreenNotice, type ProfileField,
+  PROFILE_FIELDS, finishScreenNotice, type ProfileField,
 } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { useSetupScreen } from '@/lib/focusMode';
+import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { isTeacherRoleSignupOn } from './flag';
 import { ensureMyTeachingRole, type TeachingRoleStatus } from './ensureMyTeachingRole';
 // Same reset the dancer gate uses; inlined so this area never imports the dancer-app module (isolation rule c).
@@ -194,7 +195,7 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const checkShown = useRef(false);
   const roleAsked = useRef(false);
   if (completion.status === 'incomplete' || completion.status === 'no_profile') checkShown.current = true;
-  // No site nav while the form (or the no-profile message) is showing; back after the save and on leaving the route.
+  // No site nav while the form (or the no-profile card) is showing; back after the save and on leaving the route.
   useSetupScreen((completion.status === 'incomplete' || completion.status === 'no_profile') && !savedCity);
   useEffect(() => {
     if (completion.status !== 'complete' || checkShown.current || roleAsked.current || !isTeacherRoleSignupOn()) return;
@@ -202,16 +203,13 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
     void ensureMyTeachingRole();
   }, [completion.status]);
   if (completion.status === 'loading') return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
-  // No dancer profile: a save can never succeed (no persona to write to), so no form. The area stays closed on this message only.
+  // No dancer profile: a save here can never succeed (no persona to write to), so no form. The area stays closed on the set-up card only.
   if (completion.status === 'no_profile' && !savedCity) {
     return (
       <div className="org-theme min-h-[100dvh] space-y-3 p-3">
         <Teaser />
-        <div className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="teacher-check-no-profile">
-          <p className="text-sm text-foreground">{NO_PROFILE_TEXT}</p>
-          <a className="inline-flex min-h-[44px] items-center text-sm font-semibold underline" href={NO_PROFILE_CONTACT_URL} target="_blank" rel="noopener noreferrer">
-            {NO_PROFILE_CONTACT_LABEL}
-          </a>
+        <div data-testid="teacher-check-no-profile">
+          <SetupPromptCard />
         </div>
       </div>
     );

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, NO_PROFILE_TEXT, type ProfileCompletion } from '@/lib/profileCompletion';
+import type { ProfileCompletion } from '@/lib/profileCompletion';
 
 const h = vi.hoisted(() => ({
   completion: { status: 'incomplete', missing: ['first_name', 'based_city_id', 'dance_role', 'avatar_url'], profileId: 'p1' } as ProfileCompletion,
@@ -224,15 +224,14 @@ describe('TeacherProfileCheck', () => {
     expect(screen.getByTestId('area')).toBeTruthy();
   });
 
-  it('no_profile: no form (a save cannot succeed), the no-profile message and WhatsApp link, area closed', () => {
+  it('no_profile: no form (a save cannot succeed), the set-up card, area closed', () => {
     h.completion = { status: 'no_profile', missing: [...ALL], profileId: null };
     mount();
     expect(screen.queryByTestId('teacher-check')).toBeNull();
     expect(screen.queryByRole('button', { name: /Save and open/ })).toBeNull();
     expect(screen.queryByTestId('area')).toBeNull();
-    expect(screen.getByTestId('teacher-check-no-profile').querySelector('p')!.textContent).toBe(NO_PROFILE_TEXT);
-    const link = screen.getByRole('link', { name: NO_PROFILE_CONTACT_LABEL }) as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe(NO_PROFILE_CONTACT_URL);
+    expect(screen.getByTestId('setup-prompt-go').getAttribute('href')).toMatch(/^\/finish-profile\?returnTo=/);
+    expect(screen.queryByRole('link', { name: /whatsapp/i })).toBeNull();
   });
 
   it.each(['error', 'signed_out'] as const)('%s: fails open, the area shows, no check', (status) => {
@@ -240,6 +239,7 @@ describe('TeacherProfileCheck', () => {
     mount();
     expect(screen.getByTestId('area')).toBeTruthy();
     expect(screen.queryByTestId('teacher-check')).toBeNull();
+    expect(screen.queryByTestId('setup-prompt-card')).toBeNull();
   });
 
   it('re-check still incomplete after save: form and typed answers kept, re-check line shown, area closed', async () => {

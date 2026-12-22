@@ -18,7 +18,7 @@
  * were going, who sees "You went \u00b7 Undo" (past tense) and may take it back.
  */
 import { addDaysToKey, londonWallClockNowIso } from '@/lib/londonDate';
-import { NO_PROFILE_CONTACT_URL, finishProfileHref, listFieldLabels, type ProfileField } from '@/lib/profileCompletion';
+import { finishProfileHref, listFieldLabels, type ProfileField } from '@/lib/profileCompletion';
 import { GOING_COPY, nightLine, organiserNightText, unfinishedWords } from './goingCopy';
 
 /** "Add your dance role to say you're going." -- names every missing field (words: goingCopy). */
@@ -203,6 +203,8 @@ export type GoingView = {
   words: string | null;
   control: GoingControl;
   link: GoingLink | null;
+  /** No dancer profile: the button gives way to the set-up card. */
+  setUp?: boolean;
 };
 
 export type GoingFacts = {
@@ -328,9 +330,11 @@ export const goingStateFor = (facts: GoingFacts): GoingView => {
 
     // 5. Not going: only a finished (or not-yet-known) profile may tap.
     if (viewer.kind === 'no_profile') {
-      return view('profile_unfinished', false, GOING_COPY.noProfile,
-        control(false, GOING_COPY.go, 'none', false, GOING_COPY.noProfile),
-        { to: NO_PROFILE_CONTACT_URL, label: GOING_COPY.noProfileLink, external: true });
+      return {
+        ...view('profile_unfinished', false, GOING_COPY.noProfile,
+          control(false, GOING_COPY.go, 'none', false, GOING_COPY.noProfile)),
+        setUp: true,
+      };
     }
     if (viewer.kind === 'unfinished') {
       const words = unfinishedText(viewer.missing);

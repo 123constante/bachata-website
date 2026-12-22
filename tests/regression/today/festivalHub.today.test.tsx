@@ -149,7 +149,9 @@ describe.each(VIEWPORTS)('festival hub at $name', (vp) => {
     await settled();
     // Going P2 stage 5 (C4): Finish your profile / Message us is the big control.
     const button = screen.getByTestId('festival-going-button');
-    expect(button.tagName).toBe('A');
+    // No dancer profile: the set-up card (P499). Unfinished: the big link.
+    if (completion.status === 'no_profile') expect(await screen.findByTestId('setup-prompt-go')).toBeTruthy();
+    else expect(button.tagName).toBe('A');
     expect(screen.queryByRole('button', { name: 'I\u2019m going' })).toBeNull();
     expect(screen.getByTestId('festival-going-button-message').textContent).toMatch(/you.re going/);
     fireEvent.click(button);

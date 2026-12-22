@@ -40,7 +40,6 @@ import { LevelRatingPrompt } from '../LevelRatingPrompt';
 import { ProfileGateContext } from '@/hooks/useAuth';
 import { completenessFact, profileGateValue } from '@/lib/profileCompletion';
 import { PENDING_LEVEL_RATING_KEY } from '@/lib/pendingLevelRating';
-import { NO_PROFILE_CONTACT_URL } from '@/lib/profileCompletion';
 import { PROFILE_FIELD_LABEL as LABELS } from '@/lib/profileCompletion';
 
 const ALL = ['first_name', 'based_city_id', 'dance_role', 'avatar_url'] as const;
@@ -92,8 +91,11 @@ describe.each([false, true])('compact=%s', (compact) => {
 
       const reason = screen.queryByTestId('level-rating-gate');
       expect(Boolean(reason)).toBe(blocked);
+      if (c.status !== 'no_profile') expect(screen.queryByTestId('setup-prompt-card')).toBeNull();
       if (!blocked) return;
-      expect(tile.getAttribute('aria-describedby')).toBe(reason!.id);
+      const describedBy = document.getElementById(tile.getAttribute('aria-describedby')!)!;
+      expect(reason!.contains(describedBy)).toBe(true);
+      expect(describedBy.textContent).toContain(completenessFact(c).reason);
       if (c.status === 'incomplete') {
         // The same words as every other surface: completenessFact names the missing fields.
         expect(reason!.textContent).toContain(`${completenessFact(c).reason}.`);
@@ -103,7 +105,10 @@ describe.each([false, true])('compact=%s', (compact) => {
           `/finish-profile?returnTo=${encodeURIComponent('/event/ev1?occ=2#level-rating')}`,
         );
       } else {
-        expect(screen.getByRole('link', { name: /whatsapp/i }).getAttribute('href')).toBe(NO_PROFILE_CONTACT_URL);
+        expect((await screen.findByTestId('setup-prompt-go')).getAttribute('href')).toBe(
+          `/finish-profile?returnTo=${encodeURIComponent('/event/ev1?occ=2')}`,
+        );
+        expect(screen.queryByRole('link', { name: /whatsapp/i })).toBeNull();
       }
     });
   });

@@ -20,6 +20,9 @@ import { OFFLINE_LINE } from '@/lib/finishProfileChunk';
 import { ProfileGateContext } from '@/hooks/useAuth';
 import type { RatingGate } from '@/lib/profileCompletion';
 
+// Lazy: only a signed-in person with no dancer profile pays for it (event page first load).
+const SetupPromptCard = lazyWithRetry(() => import('@/modules/setup-profile/SetupPromptCard'));
+
 // Dialog + auth routing load on the first signed-out tap, not with the page.
 const SignInSheet = lazyWithRetry(() => import('@/components/LevelRatingSignInSheet'));
 
@@ -74,6 +77,21 @@ const GateNotice = ({ gate, tone, id }: { gate: RatingGate; tone: 'card' | 'comp
     'inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2',
     tone === 'card' ? 'text-[13px] text-[#e9c46a]' : 'text-[12px] text-primary',
   );
+  if (gate.setUp) {
+    return (
+      <div
+        data-testid="level-rating-gate"
+        className={cn('relative mt-1', tone === 'card' ? 'text-[13px] text-[#f6ead0]' : 'text-[12px] text-muted-foreground')}
+      >
+        <span id={id}>{gate.reason}.</span>
+        <div className="text-left">
+          <Suspense fallback={null}>
+            <SetupPromptCard />
+          </Suspense>
+        </div>
+      </div>
+    );
+  }
   return (
     <p
       id={id}
@@ -84,15 +102,9 @@ const GateNotice = ({ gate, tone, id }: { gate: RatingGate; tone: 'card' | 'comp
       )}
     >
       <span>{gate.reason}.</span>
-      {gate.external ? (
-        <a href={gate.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-          {gate.linkLabel}
-        </a>
-      ) : (
-        <Link to={gate.href} className={linkClass}>
-          {gate.linkLabel}
-        </Link>
-      )}
+      <Link to={gate.href} className={linkClass}>
+        {gate.linkLabel}
+      </Link>
     </p>
   );
 };

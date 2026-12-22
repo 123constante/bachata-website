@@ -227,6 +227,8 @@ describe.each(VIEWPORTS)('level vote at $name', (vp) => {
       h.user = completion === 'no-provider' ? null : { id: 'u1' };
       mountLevel(completion, compact);
       await new Promise((r) => setTimeout(r, 120));
+      // The set-up card is lazy (P499): wait for it so the tree does not depend on load time.
+      if (completion !== 'no-provider' && completion.status === 'no_profile') await screen.findByTestId('setup-prompt-card');
       const tile = screen.queryByTestId('level-rating-mixed') as HTMLButtonElement | null;
       if (tile) expect(tile.disabled).toBe(blocked);
       expect({ tilesShown: tile !== null, tree: a11yTree() }).toMatchSnapshot();

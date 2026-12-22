@@ -283,7 +283,10 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
       expect(screen.getByTestId('dancer-home-name').textContent).toBe(FULL.first_name);
       expect(screen.getByTestId('dancer-home-details').textContent).toContain(CITY.name);
     } else {
-      expect(screen.getByTestId('dancer-home-no-profile').textContent).toContain(fact.text);
+      // P499: a dancer gets the set-up card; an organiser (or requester) keeps the fact and message-us.
+      const block = screen.getByTestId('dancer-home-no-profile');
+      await waitFor(() => expect(Boolean(screen.getByTestId('dancer-home-no-profile').querySelector('.spc'))).toBe(role.name === 'no organiser'));
+      if (role.name !== 'no organiser') expect(block.textContent).toContain(fact.text);
     }
   });
 

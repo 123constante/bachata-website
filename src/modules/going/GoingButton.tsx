@@ -1,9 +1,13 @@
-import { useId } from 'react';
+import { Suspense, useId } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import type { GoingView } from './goingState';
 import { BENTO_GOING_THEME, type GoingTheme } from './goingTheme';
 import { GOING_COPY } from './goingCopy';
+
+// Lazy: only a signed-in person with no dancer profile pays for it.
+const SetupPromptCard = lazyWithRetry(() => import('@/modules/setup-profile/SetupPromptCard'));
 
 type Props = {
   view: GoingView;
@@ -58,7 +62,13 @@ export const GoingButton = ({ view, onTap, onSignIn, theme = BENTO_GOING_THEME, 
   const inlineLink = linkIsControl ? null : link;
   return (
     <div data-testid={`${testId}-wrap`} data-state={view.state}>
-      {link && linkIsControl ? (
+      {view.setUp ? (
+        <div className="text-left" data-testid={testId}>
+          <Suspense fallback={<div className="h-[48px]" />}>
+            <SetupPromptCard />
+          </Suspense>
+        </div>
+      ) : link && linkIsControl ? (
         link.external ? (
           <a
             href={link.to}

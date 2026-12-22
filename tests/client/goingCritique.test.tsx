@@ -63,12 +63,10 @@ const finishFacts: GoingFacts = {
   count: 0,
   returnTo: '/event/x',
 };
-const noProfileFacts: GoingFacts = { viewer: { kind: 'no_profile' }, night: 'live', going: false, count: 0 };
 
 describe('C4 a refusal with a way on makes the way on the big control', () => {
   it.each([
     ['unfinished profile', finishFacts, GOING_COPY.finishLink, 'Add your dance role'],
-    ['no dancer profile', noProfileFacts, GOING_COPY.noProfileLink, GOING_COPY.noProfile],
   ] as const)('%s', (_n, facts, label, line) => {
     render(
       <MemoryRouter>

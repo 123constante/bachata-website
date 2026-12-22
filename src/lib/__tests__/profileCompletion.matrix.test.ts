@@ -81,7 +81,8 @@ describe.each(SHAPES)('$name: every surface reads the same fact', ({ c }) => {
     expect(gate.allowed).toBe(!unfinished);
     if (!gate.allowed) {
       expect(gate.reason.length).toBeGreaterThan(0);
-      expect(gate.linkLabel.length).toBeGreaterThan(0);
+      // A way on: a link, or (no dancer profile) the set-up card.
+      expect(gate.linkLabel.length > 0 || gate.setUp).toBe(true);
     }
   });
 
@@ -110,12 +111,12 @@ describe.each(SHAPES)('$name: every surface reads the same fact', ({ c }) => {
   }
 
   if (c.status === 'no_profile') {
-    it('nothing points at a form the person cannot fill: banner and gate both offer the WhatsApp contact', () => {
+    it('nothing points at a form the person cannot fill: banner offers WhatsApp, the gate offers set-up', () => {
       const model = bannerModel(c, { dismissed: false, pathname: '/parties' })!;
       expect(model.cta.kind).toBe('external');
       const gate = ratingGate(c);
       expect(gate.allowed).toBe(false);
-      if (!gate.allowed) expect(gate.external).toBe(true);
+      expect(gate).toMatchObject({ setUp: true, href: '' });
     });
   }
 

@@ -166,10 +166,11 @@ describe('the commonest states read well', () => {
       '/finish-profile?returnTo=%2Fevent%2Fa%3FoccurrenceId%3Db',
     );
   });
-  it('no dancer profile: disabled, says why, offers the message-us link', () => {
+  it('no dancer profile: disabled, says why, offers set-up, not a link', () => {
     const v = goingStateFor({ viewer: { kind: 'no_profile' }, night: 'live', going: false });
     expect(v.words).toBe(GOING_COPY.noProfile);
-    expect(v.link?.external).toBe(true);
+    expect(v.setUp).toBe(true);
+    expect(v.link).toBeNull();
   });
   it('an unfinished profile that is already going can still undo', () => {
     const v = goingStateFor({ viewer: VIEWERS.unfinished_role, night: 'live', going: true });
