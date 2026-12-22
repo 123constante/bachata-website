@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager, type DefaultOptions } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SHAPES, occ, program, item, weekly, wsRaw } from './wsFixtures';
 
@@ -17,6 +17,7 @@ vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/l
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ isPending: true, data: undefined }) }));
 
 import { AllDatesScreen } from '../AllDatesScreen';
+import { flags } from '@/lib/featureFlags';
 
 afterEach(cleanup);
 
@@ -45,8 +46,8 @@ beforeEach(() => {
   });
 });
 
-function show() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function show(queries: DefaultOptions['queries'] = { retry: false }) {
+  const qc = new QueryClient({ defaultOptions: { queries } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={['/account/p3/events/ser-1/dates']}>
@@ -56,8 +57,8 @@ function show() {
   );
 }
 const btn = (id: string) => screen.getByTestId(id) as HTMLButtonElement;
-async function openSheet() {
-  show();
+async function openSheet(queries?: DefaultOptions['queries']) {
+  show(queries);
   await waitFor(() => screen.getByTestId('p3-add-month'));
   fireEvent.click(btn('p3-add-month'));
 }
@@ -162,10 +163,67 @@ describe('the sheet', () => {
     const before = reads;
     fireEvent.click(btn('p3-month-go'));
     await waitFor(() => expect(screen.getByTestId('p3-month-error').textContent).toBe(text));
-    if (_n !== 'no signal') expect(reads).toBeGreaterThan(before);
+    // signed out: add() does not re-read; the one read is useSendPlan's invalidation, cancelled by add()
+    if (_n === 'signed out') expect(reads).toBe(before + 1);
+    else if (_n !== 'no signal') expect(reads).toBeGreaterThan(before);
     expect((screen.getByTestId('p3-month-first') as HTMLInputElement).value).toBe('2026-12-09');
     expect(screen.getByTestId('p3-month-count').textContent).toBe('3');
     expect(btn(button).textContent).toBe(words);
+  });
+
+  it('signed out, and the course read is refused too: the sheet stays with Sign in again', async () => {
+    let signedOut = false;
+    const base = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name: string, args: Call) =>
+      signedOut && name === 'admin_event_workspace_p5'
+        ? { data: null, error: { message: 'permission denied for function admin_event_workspace_p5', code: '42501' } }
+        : base(name, args));
+    answer = async () => { signedOut = true; return { data: null, error: { message: 'permission_denied: authentication_required', code: 'P0001' } }; };
+    await openSheet();
+    fireEvent.change(screen.getByTestId('p3-month-first'), { target: { value: '2026-11-25' } });
+    fireEvent.click(btn('p3-month-minus'));
+    fireEvent.click(btn('p3-month-skip'));
+    fireEvent.click(btn('p3-month-go'));
+    await act(() => new Promise((r) => setTimeout(r, 50))); // let every re-read settle
+    expect(screen.queryByTestId('p3-event-error')).toBeNull();
+    expect(screen.queryByText('We couldn\u2019t load this event')).toBeNull();
+    expect(screen.getByTestId('p3-month-error').textContent).toBe('Not added. You were signed out. Your changes are kept.');
+    expect(btn('p3-month-signin').textContent).toBe('Sign in again');
+    expect((screen.getByTestId('p3-month-first') as HTMLInputElement).value).toBe('2026-11-25');
+    expect(screen.getByTestId('p3-month-count').textContent).toBe('3');
+    expect(screen.getByTestId('p3-month-preview').textContent).toBe('Class 1 of 2 \u00b7 Wednesday 2 DecemberClass 2 of 2 \u00b7 Wednesday 9 December');
+  });
+
+  it('signed out, then back to the tab: the failed re-read keeps the sheet, and the draft is already stored', async () => {
+    let signedOut = false;
+    let refused = 0;
+    const base = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name: string, args: Call) => {
+      if (!signedOut || name !== 'admin_event_workspace_p5') return base(name, args);
+      refused++;
+      return { data: null, error: { message: 'permission denied for function admin_event_workspace_p5', code: '42501' } };
+    });
+    answer = async () => { signedOut = true; return { data: null, error: { message: 'permission_denied: authentication_required', code: 'P0001' } }; };
+    // the live client's defaults (App.tsx createQueryClient), the retry without its wait
+    await openSheet({ staleTime: 60_000, retry: 1, retryDelay: 0, refetchOnWindowFocus: true });
+    fireEvent.change(screen.getByTestId('p3-month-first'), { target: { value: '2026-12-09' } });
+    fireEvent.click(btn('p3-month-minus'));
+    fireEvent.click(btn('p3-month-go'));
+    await waitFor(() => screen.getByTestId('p3-month-signin'));
+    // stored without tapping "Sign in again", so an auth redirect keeps it
+    expect(JSON.parse(window.sessionStorage.getItem('p3-add-month:ser-1')!)).toEqual({ first: '2026-12-09', count: 3, skip: [] });
+    const before = refused;
+    try {
+      await act(async () => { focusManager.setFocused(false); focusManager.setFocused(true); await new Promise((r) => setTimeout(r, 50)); });
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+    expect(refused).toBe(before + 2); // the focus refetch and its one retry
+    expect(screen.queryByTestId('p3-event-error')).toBeNull();
+    expect(screen.getByTestId('p3-month-error').textContent).toBe('Not added. You were signed out. Your changes are kept.');
+    expect(btn('p3-month-signin').textContent).toBe('Sign in again');
+    expect((screen.getByTestId('p3-month-first') as HTMLInputElement).value).toBe('2026-12-09');
+    expect(screen.getByTestId('p3-month-count').textContent).toBe('3');
   });
 
   it('offline retry reuses the key; a change makes a new one', async () => {
@@ -271,5 +329,40 @@ describe('the sheet', () => {
     expect(screen.getByTestId('p3-month-count').textContent).toBe('3');
     expect(screen.getByTestId('p3-month-preview').textContent).toBe('Class 1 of 2 \u00b7 Wednesday 2 DecemberClass 2 of 2 \u00b7 Wednesday 9 December');
     expect(screen.queryByTestId('p3-month-error')).toBeNull();
+  });
+});
+
+describe.each([['kit states', true], ['plain states', false]] as const)('the workspace gate, %s', (_n, kit) => {
+  const was = flags.organiserMatchStates;
+  beforeEach(() => { (flags as { organiserMatchStates: boolean }).organiserMatchStates = kit; });
+  afterEach(() => { (flags as { organiserMatchStates: boolean }).organiserMatchStates = was; });
+  const ERRORS = [
+    ['access refusal', 'permission_denied: not_owner', 'p3-event-notyours'],
+    ['not found', 'series_not_found', 'p3-event-notfound'],
+    ['any other failure', 'boom', 'p3-event-error'],
+    ['signed out', 'permission_denied: authentication_required', 'p3-event-error'],
+  ] as const;
+  const failReads = (message: string) => rpc.mockImplementation(async () => ({ data: null, error: { message, code: 'P0001' } }));
+
+  it.each(ERRORS)('first load, %s: its own screen', async (_e, message, testId) => {
+    failReads(message);
+    show();
+    await waitFor(() => screen.getByTestId(testId));
+    expect(screen.queryByTestId('p3-all-dates-screen')).toBeNull();
+  });
+
+  it.each(ERRORS)('a re-read over held data, %s', async (name, message, testId) => {
+    show({ retry: false });
+    await waitFor(() => screen.getByTestId('p3-all-dates-screen'));
+    failReads(message);
+    try {
+      await act(async () => { focusManager.setFocused(false); focusManager.setFocused(true); await new Promise((r) => setTimeout(r, 50)); });
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+    if (name === 'signed out') {
+      expect(screen.queryByTestId(testId)).toBeNull();
+      expect(screen.getByTestId('p3-all-dates-screen')).toBeTruthy();
+    } else await waitFor(() => screen.getByTestId(testId));
   });
 });
