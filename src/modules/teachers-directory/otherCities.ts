@@ -1,15 +1,8 @@
 /**
  * Teacher onboarding S1b: the "Other cities" section under London's teachers list.
- * Switch OFF (the default) = the page and the server list are exactly what they
- * were before: no extra request. The RPC is get_public_teachers_other_cities_v1
+ * The RPC is get_public_teachers_other_cities_v1
  * (admin repo): the same columns as get_public_teachers_list_v1 plus city_slug.
  */
-import { flags } from '@/lib/featureFlags';
-
-export function isTeacherOtherCitiesOn(): boolean {
-  return flags.teacherOtherCities;
-}
-
 export const OTHER_CITIES_RPC = 'get_public_teachers_other_cities_v1';
 export const OTHER_CITIES_ARGS = { p_limit: 200, p_offset: 0 } as const;
 
@@ -62,7 +55,7 @@ export function mapOtherCityRow(row: OtherCitiesRpcRow) {
 }
 
 /**
- * Inactive-city URL, switch on: the one line that replaces "No teachers listed in X yet. Know one?".
+ * Inactive-city URL: the one line that replaces "No teachers listed in X yet. Know one?".
  * An unknown slug keeps the old note: nothing is listed for a city that does not exist.
  */
 export function offCityNote(requestedName: string): string {

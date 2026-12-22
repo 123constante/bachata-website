@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Teacher onboarding S1b: "Other cities" under London's teachers list (switch off by default). */
+/** Teacher onboarding S1b: "Other cities" under London's teachers list. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -62,11 +62,6 @@ vi.mock('@/integrations/supabase/client', () => {
 import Teachers from '@/pages/Teachers';
 import ServerPeopleList from '../../../app/components/ServerPeopleList';
 import { loadOtherCityTeacherRows } from '../../../app/lib/peopleListRows.trade';
-import { flags as liveFlags } from '@/lib/featureFlags';
-
-// flags is `as const`; tests flip the one flag on the same object and restore it after each test.
-const flags: { -readonly [K in keyof typeof liveFlags]: (typeof liveFlags)[K] } = liveFlags;
-const otherWas = flags.teacherOtherCities;
 
 function renderAt(path: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -88,9 +83,8 @@ beforeEach(() => {
   h.hold = null;
   h.unknown = false;
   h.other = [person('m1', 'Carlos', 'Madrid'), person('p1', 'Dana', 'Paris', 'Dominican')];
-  flags.teacherOtherCities = true;
 });
-afterEach(() => { cleanup(); flags.teacherOtherCities = otherWas; });
+afterEach(() => { cleanup(); });
 
 describe('Teachers, Other cities order', () => {
   const withSlug = (p: ReturnType<typeof person>, slug: string) => ({ ...p, city_slug: slug });
@@ -113,15 +107,6 @@ describe('Teachers, Other cities order', () => {
 });
 
 describe('Teachers, Other cities', () => {
-  it('switch off: no call to the new RPC, London only', async () => {
-    flags.teacherOtherCities = false;
-    renderAt('/city/london-gb/teachers');
-    await waitFor(() => expect(names()).toEqual(['Ana X', 'Bea X']));
-    expect(otherCalls()).toBe(0);
-    expect(screen.queryByTestId('teachers-other-cities')).toBeNull();
-    expect(screen.queryByTestId('teachers-london-heading')).toBeNull();
-  });
-
   it('on: London first, then Other cities in RPC order, with the city on each card', async () => {
     renderAt('/city/london-gb/teachers');
     await waitFor(() => expect(names()).toEqual(['Ana X', 'Bea X', 'Carlos X', 'Dana X']));
@@ -204,15 +189,6 @@ describe('Teachers, Other cities', () => {
     await waitFor(() => expect(names()).toHaveLength(4));
   });
 
-  it('off-city URL, off: the old note stays and nothing new is called', async () => {
-    flags.teacherOtherCities = false;
-    renderAt('/city/madrid-es/teachers');
-    const note = await screen.findByTestId('teachers-city-note');
-    expect(note.textContent).toContain('No teachers listed in Madrid yet. Know one?');
-    await waitFor(() => expect(names()).toHaveLength(2));
-    expect(otherCalls()).toBe(0);
-  });
-
   it('a non-London active city never reads other cities', async () => {
     renderAt('/city/paris-fr/teachers');
     await waitFor(() => expect(names()).toEqual(['Ana X', 'Bea X']));
@@ -256,11 +232,4 @@ describe('server list', () => {
     expect(await loadOtherCityTeacherRows()).toEqual([]);
   });
 
-  it('switch off: no call, no group', async () => {
-    flags.teacherOtherCities = false;
-    expect(await loadOtherCityTeacherRows()).toEqual([]);
-    expect(otherCalls()).toBe(0);
-    const html = renderToStaticMarkup(<ServerPeopleList heading="H" rows={[]} otherHeading="Other cities" otherRows={[]} />);
-    expect(html).not.toContain('Other cities');
-  });
 });
