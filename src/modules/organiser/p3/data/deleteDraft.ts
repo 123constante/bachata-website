@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
 import { SESSION_ENDED } from '../../shared/selfServeErrors';
+import { isSessionEndedError } from './sessionEnded';
 
 /**
  * S2.5a: organiser_delete_draft_v1(p_series_id) (admin S1.5, applied on prod). Owner only, draft
@@ -29,6 +30,8 @@ export function deleteDraftErrorOf(error: unknown): DeleteDraftResult {
   const text = error && typeof error === 'object' ? String((error as { message?: unknown }).message ?? '').trim() : '';
   // The RPC archives, so a second phone deleting the same draft gets 'not_a_draft: ... (this event is archived)'.
   const gone = /^not_a_draft:.*\barchived\b/.test(text);
+  // Signed out reaches Postgres as 42501 / PGRST301 / JWT expired, never the RPC's own not_signed_in.
+  if (isSessionEndedError(error)) return { ok: false, message: SESSION_ENDED, refresh: false, retry: false };
   const hit = gone ? ERRORS.find((e) => e.code === 'series_not_found') : ERRORS.find((e) => text === e.code || text.startsWith(`${e.code}:`));
   return hit ? { ok: false, message: hit.message, refresh: hit.refresh, retry: hit.retry } : { ok: false, message: FAILED, refresh: false, retry: true };
 }

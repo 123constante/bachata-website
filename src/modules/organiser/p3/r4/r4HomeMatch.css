@@ -56,6 +56,7 @@
 .r4hb-wrap { position: static; flex: none; }
 .r4hb-bell { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #17161a; cursor: pointer; }
 .r4hb-pip { position: absolute; top: 0; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; border: 2px solid #fff; box-sizing: content-box; background: #17161a; color: #fff; font-size: 11px; line-height: 14.85px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.r4hb-pip-bad { background: #b3261e; }
 .r4hb-bp { position: absolute; left: 8px; right: 8px; top: 70px; z-index: 40; background: #fff; border: 1px solid #e8e2dc; border-radius: 16px; box-shadow: 0 8px 24px rgba(29, 10, 3, .18); overflow: hidden; text-align: left; }
 .r4hb-bpr { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px; }
 .r4hb-bpr + .r4hb-bpr, .r4hb-bpr + .r4hb-bpe { border-top: 1px solid #e8e2dc; }

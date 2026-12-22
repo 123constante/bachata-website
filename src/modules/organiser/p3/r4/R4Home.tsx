@@ -28,7 +28,7 @@ import { R4JobsCtx, R4_NO_JOBS } from './useR4Jobs';
 import { KitLoading } from '../../ui/StateKit';
 import { fetchNightMoney, nightMoneyQueryKey } from './r4MoneyApi';
 import { moneyQuietOf, nightMoneyOf, R4_MONEY_COPY } from './r4MoneyModel';
-import { FAIL_COPY, InviteReadySheet, classTeachersWeek, classTeachersWeekKey, classesWithoutTeachers, noTeachersKey, fetchWaitingInvites, inviteMessage, joinLink, resendClassInvite, waitingInvitesKey } from '../v2/ClassInvites';
+import { InviteReadySheet, resendFailure, classTeachersWeek, classTeachersWeekKey, classesWithoutTeachers, noTeachersKey, fetchWaitingInvites, inviteMessage, joinLink, resendClassInvite, waitingInvitesKey } from '../v2/ClassInvites';
 import { codeOf, decideTeachRequest, organiserTeachRequests, organiserTeachRequestsKey, type OrganiserTeachRequest } from '@/modules/class-teach/teachRequestsApi';
 import { R4_EMPTY_HOME, classTimeLabel, inviteDateLabel, r4AloneOf, r4HomeOf, r4WaitingOf, type R4Door, type R4NextNight, type R4WaitItem } from './r4Model';
 
@@ -128,7 +128,8 @@ export function WaitingList({ rows, pageId, short = false }: { rows: readonly P3
       setResendError(null);
       if (v) setReady({ name: v.display_name, message: inviteMessage({ name: v.display_name, classTitle: v.class_title, eventName: v.event_name, dateLabel: inviteDateLabel(v.next_date), link: joinLink(l.token) }) });
     },
-    onError: (_e, id) => setResendError({ id, text: FAIL_COPY }),
+    networkMode: 'always',
+    onError: (e, id) => setResendError({ id, text: resendFailure(e).text }),
   });
   const todoIds = useMemo(() => todoSeriesIdsOf(home.data, pageId), [home.data, pageId]);
   // HomeOrganiser.role is owner | manager: every Home viewer may answer a join request.
