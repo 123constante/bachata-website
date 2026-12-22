@@ -1,4 +1,5 @@
 import { EVENT_SUBDOMAIN_RESERVED_LABELS } from '@/lib/seo/eventHref';
+import { flags } from '@/lib/featureFlags';
 
 export const AUTH_PENDING_RETURN_TO_KEY = "auth_pending_return_to";
 
@@ -67,13 +68,48 @@ export const sanitizeEventReturnUrl = (raw: string | null): string | null => {
 /** signinHint: back to the event subdomain (a full page load: a different origin), shared by
  *  /auth and /auth/callback. A blocked or throwing assign falls back to in-app home, so
  *  nobody is stuck. `eventExit` is an object so tests can stub assign. */
-export const eventExit = { assign: (url: string) => window.location.assign(url) };
-export const leaveForEvent = (url: string, navigate: (to: string, opts?: { replace?: boolean }) => void) => {
+export const eventExit = {
+  assign: (url: string) => window.location.assign(url),
+  replace: (url: string) => window.location.replace(url),
+};
+/** `how`: "replace" for a pass-through page (/event-return), so Back does not land on it and bounce forward. */
+export const leaveForEvent = (url: string, navigate: (to: string, opts?: { replace?: boolean }) => void, how: "assign" | "replace" = "assign") => {
   try {
-    eventExit.assign(url);
+    eventExit[how](url);
   } catch {
     navigate("/", { replace: true });
   }
+};
+
+/** P506: the switch for asking an event page's sign-up the profile questions. Needs all three on. */
+export const eventSignupQuestionsActive = (): boolean =>
+  flags.eventSignupQuestions && flags.dancerSignupPoster && flags.signinHint;
+
+/** P506: the RELATIVE bridge page that leaves for a validated event URL. A relative path survives
+ *  sanitizeReturnTo / onwardReturnTo, so it can ride /app/welcome's returnTo. */
+const EVENT_RETURN_PATH = "/event-return";
+
+/** The one builder of the bridge href. null when the event URL does not pass sanitizeEventReturnUrl. */
+export const eventReturnBridgeHref = (eventUrl: string | null): string | null => {
+  const safe = sanitizeEventReturnUrl(eventUrl);
+  return safe ? `${EVENT_RETURN_PATH}?to=${encodeURIComponent(safe)}` : null;
+};
+
+/** The one recogniser: the validated event URL a bridge href leaves for, else null. Path is
+ *  judged decoded and case-folded (as the router matches it); the event URL re-validated. */
+export const eventReturnFromBridge = (href: string | null | undefined): string | null => {
+  const safe = sanitizeReturnTo(href ?? null);
+  if (!safe) return null;
+  const [pathPart, ...rest] = safe.split("?");
+  let path: string;
+  try {
+    path = decodeURIComponent(pathPart.split("#", 1)[0]).toLowerCase().replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
+  if (path !== EVENT_RETURN_PATH) return null;
+  const query = rest.join("?").split("#", 1)[0];
+  return sanitizeEventReturnUrl(new URLSearchParams(query).get("to"));
 };
 
 // The shared "sign in (or up), then come back here" URL. An unsafe returnTo

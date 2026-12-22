@@ -311,7 +311,11 @@
     "src/pages/RaffleWin.tsx",
     "src/pages/__tests__/RaffleWin.test.tsx",
     "src/pages/__tests__/SurnameSwitchReachable.test.tsx",
-    "src/pages/__tests__/helpers/dancerBackend.ts"
+    "src/pages/__tests__/helpers/dancerBackend.ts",
+    "app/lib/eventRootForward.ts",
+    "scripts/flag-expiry.json",
+    "src/lib/authRouting.ts",
+    "src/pages/EventReturn.tsx"
   ],
   "seamNotes": {
     "src/lib/faceFrame.ts": "face-photo2 far fix (2026-12-16): the zoom-square rule is shared photo maths, outside the dancer-app folder.",
@@ -587,7 +591,11 @@
     "src/pages/RaffleWin.tsx": "P491 setup profile (2026-12-17): this screen now shows the shared setup card for a hidden own profile",
     "src/pages/__tests__/RaffleWin.test.tsx": "P491 setup profile (2026-12-17): test covering the setup card on this surface",
     "src/pages/__tests__/SurnameSwitchReachable.test.tsx": "P491 setup profile (2026-12-17): test covering the setup card on this surface",
-    "src/pages/__tests__/helpers/dancerBackend.ts": "P491 setup profile (2026-12-17): test covering the setup card on this surface"
+    "src/pages/__tests__/helpers/dancerBackend.ts": "P491 setup profile (2026-12-17): test covering the setup card on this surface",
+    "app/lib/eventRootForward.ts": "P506 event sign-up returns to the event",
+    "scripts/flag-expiry.json": "P506 event sign-up returns to the event",
+    "src/lib/authRouting.ts": "P506 event sign-up returns to the event",
+    "src/pages/EventReturn.tsx": "P506 event sign-up returns to the event"
   },
   "protected": [
     "src/pages/Account.tsx",

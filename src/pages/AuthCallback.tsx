@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { saveMyDancerProfile } from "@/lib/saveMyDancerProfile";
 import { resolveCanonicalCity } from "@/lib/city-canonical";
-import { AUTH_PENDING_RETURN_TO_KEY, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
+import { AUTH_PENDING_RETURN_TO_KEY, eventReturnBridgeHref, eventSignupQuestionsActive, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
 import { signInDeletionTarget } from "@/lib/accountDeletion";
 import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/onboardingStatus";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -142,6 +142,8 @@ const AuthCallback = () => {
   // flags.dancerSignupPoster: the account's first sign-in with an unfinished profile. Every landing then
   // goes through the questions (/app/welcome) carrying the destination today's rules chose.
   const posterWelcome = useRef(false);
+  // P506: an organiser keeps today's event landing.
+  const organiserAccount = useRef(false);
 
   // Pages claimed at this sign-in: kept for organiser Home, which draws the notice in its own
   // flow with a 44 px Close until it is closed ("Tell us" is the only way to undo a claim that
@@ -154,7 +156,14 @@ const AuthCallback = () => {
   // it on that page too; never Infinity, because the shared toast sits mid-screen.
   const land = (target: string) => {
     // An event return leaves this origin (leaveForEvent) and cannot ride a same-site query: it keeps today's landing.
-    const path = posterWelcome.current && !(eventReturn && target === eventReturn) ? appWelcomeHref(target) : target;
+    const toEvent = !!eventReturn && target === eventReturn;
+    // P506 (switch on): except a new dancer with an unfinished profile. They answer the questions first and
+    // the end button goes to the bridge (/event-return). Decided here, so sign-in and sign-up, the normal
+    // path and the empty-stub fallback all get it.
+    const bridge = toEvent && posterWelcome.current && !organiserAccount.current && eventSignupQuestionsActive()
+      ? eventReturnBridgeHref(eventReturn)
+      : null;
+    const path = bridge ? appWelcomeHref(bridge) : posterWelcome.current && !toEvent ? appWelcomeHref(target) : target;
     if (alreadyListedPending.current) {
       alreadyListedPending.current = false;
       setAlreadyListedTo(path);
@@ -177,7 +186,8 @@ const AuthCallback = () => {
     localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
     // signinHint PR3: the event return here only for a sign-in; a sign-up's honour rule needs
     // facts this fallback does not have, so it keeps today's landing.
-    const fallbackEvent = callbackMode === "signin" ? eventReturn : null;
+    // P506 (switch on): a sign-up from an event goes back to the event too, never a dead end on "/".
+    const fallbackEvent = callbackMode === "signin" || (eventSignupQuestionsActive() && callbackMode === "signup" && !organiserAccount.current) ? eventReturn : null;
     const explicit = safeReturnTo ?? fallbackEvent ?? pendingReturnTo;
     if (explicit) {
       land(explicit);
@@ -247,6 +257,10 @@ const AuthCallback = () => {
       }
 
       const user = current.user;
+      // P506: the organiser fact from the metadata alone, before anything can throw into the fallback;
+      // refined below once the pending storage is read.
+      organiserAccount.current = !!readSignupRoles(null, user.user_metadata?.[ROLE_INTENT_META_KEY])?.includes('organiser')
+        || normalizeLandingRole(user.user_metadata?.user_type) === 'organiser';
       // Self-claim FIRST (every sign-in; never throws, never holds the sign-in
       // past its timeout), so the persona read below is the linked profile.
       const claim = await claimAtSignIn(queryClient);
@@ -314,6 +328,8 @@ const AuthCallback = () => {
           if (!posterWelcome.current) localStorage.removeItem(PENDING_ROLE_INTENT_KEY);
         } catch { /* unreadable: the metadata still carries them */ }
         const signupRoles = isSignupFlow ? readSignupRoles(pendingRoles, user.user_metadata?.[ROLE_INTENT_META_KEY]) : null;
+        organiserAccount.current = !!readSignupRoles(pendingRoles, user.user_metadata?.[ROLE_INTENT_META_KEY])?.includes('organiser')
+          || (normalizeLandingRole(pendingRole) ?? normalizeLandingRole(user.user_metadata?.user_type)) === 'organiser';
         let holdsOrganiserSeat: boolean | null = claimedRef.current.length > 0 ? true : null;
         if (signupRoles) {
           // Only the account's FIRST sign-in records: set_my_role_intent_v1 replaces the stored roles, and the
