@@ -31,3 +31,13 @@ Needs a brief that allows the sheet.
 ## Not verified
 - No browser walk: the change is a pure model function; the sheet's render path is unchanged.
 - Live anon call returning 42501 not reproduced on prod (no writes allowed); code taken from the brief.
+- tsc run on 3aad0c3: 0 errors in branch files (0 in the whole project).
+- check:mojibake: clean. check-knip: could NOT run here (knip fails to load vite.config.ts: `@cloudflare/vite-plugin` missing from this sandbox); no new exports were added.
+- PR NOT opened: this worker is barred from `gh api` and `gh pr` is unavailable. Open it from branch
+  `claude/add-next-month-errors`; a body that passes both label checks is below (UI path changed? no: model + test only, so Phone QA is deleted).
+
+## PR body
+## Verified on real data
+- Shapes surveyed: prod pg_proc read (SELECT only) of every RAISE in owner_add_next_block_v1 and _cmd_series_add_block_p5 (date_taken/date_removed lists, first_date_past, not_a_course, command_failed, idempotency_conflict).
+- Checks run: vitest addMonth.matrix.test.ts 48/48 (6 new cases red on unfixed code first); tsc 0 errors; check:mojibake clean.
+- NOT verified: knip (sandbox cannot load vite.config.ts); a live anon 42501 call; browser walk (no render change); a truly stale sheet still gets plain version_conflict from the dispatcher (see Finding).
