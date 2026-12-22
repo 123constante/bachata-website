@@ -31,6 +31,11 @@ describe('validation and args', () => {
     expect(validateAboutYou({ ...form, email: 'nope' })?.field).toBe('email');
     expect(validateAboutYou({ ...form, email: 'a@b.co' })).toBeNull();
   });
+  it('a typed but invalid phone blocks; an empty box is allowed', () => {
+    expect(validateAboutYou({ ...form, phone: '+44770090', phoneValid: false })?.field).toBe('phone');
+    expect(validateAboutYou({ ...form, phone: '+447700900123', phoneValid: true })).toBeNull();
+    expect(validateAboutYou({ ...form, phone: '', phoneValid: false })).toBeNull();
+  });
   it('blanks become null, show-contact defaults off', () => {
     expect(buildAboutYouArgs(form)).toEqual({ p_first_name: 'Ana', p_avatar_url: null, p_phone: null, p_email: null, p_show_contact_publicly: false });
   });

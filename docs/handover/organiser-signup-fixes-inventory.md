@@ -38,3 +38,23 @@ Line numbers are this branch.
 3. A new email with no account: `EmailCodeProof` is used without `createUser` here, so the send may be refused.
    Not reproduced; not changed.
 4. Admin app: not readable from this session, so its organiser fields are not compared.
+
+# Inventory: About you screen, phone box (P566, brief organiser-signup-phone)
+
+`A` = `AboutYouScreen.tsx`, `M` = `aboutYouModel.ts`, `API` = `claimLinkApi.ts`. Used by `/claim/:token` and `/start-organiser`.
+
+| # | Field / state | Where | Status |
+|---|---|---|---|
+| 1 | First name + name error | A:106-108 | unchanged |
+| 2 | Photo upload + photo error | A:109-113 | unchanged |
+| 3 | Photo remove x, saved photo | A:111 | fixed: hidden (it did nothing) |
+| 4 | Photo remove x, newly picked photo | A:112 | ok: brings the saved photo back, or empties |
+| 5 | Phone: country, digits, hint | A:114-120 | fixed: shared PhoneInput, UK default, E.164 |
+| 6 | Phone field error (local or server) | A:118, M validateAboutYou, API saveAboutYou | fixed |
+| 7 | Email, "Use my email", email error | A:121-126 | unchanged |
+| 8 | Contact-required error | A:127 | unchanged |
+| 9 | Show my contact tick | A:128-131 | GAP: not prefilled, so an untouched box sends false (as before) |
+| 10 | Save: idle, saving, waiting (photo busy or saved values loading) | A:132-133 | fixed: first tap no longer lost |
+| 11 | Back, Skip, Save and finish later | A:134-136 | unchanged |
+| 12 | Failed screen, Try again | A:89-96 | ok: keeps every typed value |
+| 13 | Phone and email prefill | A:50-52 | GAP: none (not in brief) |

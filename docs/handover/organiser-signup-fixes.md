@@ -63,3 +63,18 @@ Test changes: `selfSignup.test.tsx` asserted the step label that the brief remov
 
 https://claude.ai/code/session_01WoGkiD8DCaD5xNFcJYjDEp
 ````
+
+## About you phone box (P566, ticket dt_8eb6b0702f2d)
+- Brief `brief/organiser-signup-phone`. Inventory: the About you section of the inventory file.
+- Done: shared `PhoneInput` (the theme tokens it needs are set on a wrapper); half-typed number blocks Save with a field
+  error; server `invalid_phone` shows the same error; no remove x on a saved photo. Also found in the walk: the first tap
+  on Save was lost (the box's "Looks short" line moved the button), fixed.
+- Differs from the brief: screen tests are in a new file `aboutYouScreen.test.ts` (jsdom breaks a file read in the model test).
+- Inventory GAP 1 above (self sign-ups refused `not_claimant`) is closed: the live `save_my_about_you_v1` now allows the page owner.
+- Coverage (13 rows): 4 fixed (3, 5, 6, 10), 7 unchanged or ok, 2 open GAPs (9, 13).
+
+### Verified / Not verified
+- tsc run: 0 errors. vitest organiser, forms, profile: 618 files passed; new tests fail on the unfixed code. knip and mojibake ok.
+- Browser walk 390x844 and 320x844 on `/claim/:token`, mocked Supabase: short number, server `invalid_phone`, country menu, no sideways spill.
+- `check:bundle-budget` fails locally on three routes, with and without this change. `check:images` fails on files not touched here.
+- Not verified: real phone, real save against production, `/start-organiser` browser walk, preview deploy, CI results.

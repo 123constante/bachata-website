@@ -3,11 +3,11 @@
 
 export type AboutYouReason =
   | 'feature_off' | 'not_claimant' | 'invalid_first_name' | 'invalid_photo' | 'invalid_email'
-  | 'email_unverified' | 'profile_unavailable' | 'contact_required';
+  | 'email_unverified' | 'profile_unavailable' | 'contact_required' | 'invalid_phone';
 
 const REASONS: readonly string[] = [
   'feature_off', 'not_claimant', 'invalid_first_name', 'invalid_photo', 'invalid_email',
-  'email_unverified', 'profile_unavailable', 'contact_required',
+  'email_unverified', 'profile_unavailable', 'contact_required', 'invalid_phone',
 ];
 
 export type AboutYouOutcome =
@@ -26,12 +26,13 @@ export function parseAboutYouResult(raw: unknown): AboutYouOutcome {
   return { kind: 'failed' };
 }
 
-export type AboutYouField = 'name' | 'photo' | 'contact' | 'email';
+export type AboutYouField = 'name' | 'photo' | 'phone' | 'contact' | 'email';
 
 /** One plain-words message per refusal. `field` says where it shows; null = the generic try-again screen. */
 export const ABOUT_YOU_MESSAGES: Record<AboutYouReason, { field: AboutYouField | null; message: string }> = {
   invalid_first_name: { field: 'name', message: 'Please enter your first name.' },
   invalid_photo: { field: 'photo', message: 'Please add a photo of yourself.' },
+  invalid_phone: { field: 'phone', message: 'That number is not complete. Check the country and the digits, like 7700 900123.' },
   invalid_email: { field: 'email', message: 'That email does not look right.' },
   email_unverified: { field: 'email', message: 'Use the email you signed in with.' },
   contact_required: { field: 'contact', message: 'Add a phone number or email so people can reach you.' },
@@ -42,13 +43,15 @@ export const ABOUT_YOU_MESSAGES: Record<AboutYouReason, { field: AboutYouField |
 
 export const ABOUT_YOU_FAILED_MESSAGE = 'Something went wrong, try again.';
 
-export interface AboutYouForm { firstName: string; avatarUrl: string; phone: string; email: string; showContact: boolean }
+export interface AboutYouForm { firstName: string; avatarUrl: string; phone: string; email: string; showContact: boolean; phoneValid?: boolean }
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 const blankToNull = (s: string) => (s.trim() === '' ? null : s.trim());
 
-/** Client-side check: only what we can know without the server (email shape). The server decides what is missing. */
+/** Client-side check: only what we can know without the server (phone and email shape). The server decides what is missing. */
 export function validateAboutYou(f: AboutYouForm): { field: AboutYouField; message: string } | null {
+  // phoneValid is the phone field's own country-aware answer; an empty box is allowed.
+  if (f.phone.trim() && f.phoneValid === false) return { field: 'phone', message: ABOUT_YOU_MESSAGES.invalid_phone.message };
   const email = f.email.trim();
   if (email && !EMAIL_RE.test(email)) return { field: 'email', message: ABOUT_YOU_MESSAGES.invalid_email.message };
   return null;

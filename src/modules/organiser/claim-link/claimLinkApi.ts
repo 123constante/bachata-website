@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { INVALID_PHONE } from '@/lib/phoneRules';
 import { isAuthRequired, parseClaimResult, type ClaimOutcome } from './claimLinkModel';
 import { parseAboutYouResult, type AboutYouOutcome } from './aboutYouModel';
 
@@ -22,6 +23,8 @@ export async function redeemClaimLink(token: string): Promise<ClaimOutcome> {
 export async function saveAboutYou(args: Record<string, unknown>): Promise<AboutYouOutcome> {
   try {
     const { data, error } = await rpc('save_my_about_you_v1', args);
+    // The contact rule trigger raises rather than answering with a reason.
+    if (error?.message.includes(INVALID_PHONE)) return { kind: 'refused', reason: INVALID_PHONE };
     if (error) return isAuthRequired(error.message) ? { kind: 'signed_out' } : { kind: 'failed' };
     return parseAboutYouResult(data);
   } catch {
