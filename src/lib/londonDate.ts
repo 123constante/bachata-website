@@ -531,19 +531,3 @@ export const instantToLondonWallClockStamp = (
     .slice(0, 19)
     .replace('T', ' ')}+00`;
 };
-
-/**
- * London calendar dates (YYYY-MM-DD) of the coming Fri/Sat/Sun. If today is
- * Sat/Sun this returns next week's Fri/Sat/Sun, mirroring the directory's
- * existing weekend logic.
- */
-export const getComingWeekendKeys = (
-  now: Date = new Date(),
-): { fri: string; sat: string; sun: string } => {
-  const base = keyToUtcNoon(londonDateKey(now));
-  const dow = new Date(base).getUTCDay(); // 0=Sun .. 6=Sat, for the London date
-  const daysUntilFriday = dow <= 5 ? 5 - dow : 5 + (7 - dow);
-  const keyAt = (offset: number) =>
-    new Date(base + (daysUntilFriday + offset) * 86_400_000).toISOString().slice(0, 10);
-  return { fri: keyAt(0), sat: keyAt(1), sun: keyAt(2) };
-};

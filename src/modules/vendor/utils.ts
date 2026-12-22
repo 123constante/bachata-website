@@ -1,12 +1,4 @@
-import type { PostgrestError } from "@supabase/supabase-js";
-import type { VendorProduct, VendorPromoDiscountType } from "@/modules/vendor/types";
-
-export const normalizeStringArray = (value: unknown): string[] => {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((item) => (typeof item === "string" ? item.trim() : ""))
-    .filter((item) => item.length > 0);
-};
+import type { VendorProduct } from "@/modules/vendor/types";
 
 export const normalizeProducts = (value: unknown): VendorProduct[] => {
   if (!Array.isArray(value)) return [];
@@ -50,21 +42,6 @@ export const normalizeProducts = (value: unknown): VendorProduct[] => {
     .filter((item): item is NonNullable<typeof item> => item != null && Boolean(item.name)) as VendorProduct[];
 };
 
-export const normalizePromoDiscountType = (value: unknown): VendorPromoDiscountType => {
-  return value === "fixed" ? "fixed" : "percent";
-};
-
-export const normalizePromoDiscountValue = (value: unknown): number | null => {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : null;
-  }
-  if (typeof value === "string" && value.trim().length > 0) {
-    const parsed = Number(value.trim());
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-};
-
 const parseStringListInput = (raw: string): string[] => {
   return raw
     .split(",")
@@ -72,54 +49,9 @@ const parseStringListInput = (raw: string): string[] => {
     .filter(Boolean);
 };
 
-export const toNullableNumber = (value: string): number | null => {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : null;
-};
-
-export const isRlsError = (error: PostgrestError | null): boolean => {
-  if (!error) return false;
-  const code = error.code || "";
-  const message = `${error.message || ""} ${error.details || ""}`.toLowerCase();
-  return (
-    code === "42501" ||
-    message.includes("not authorized") ||
-    message.includes("permission denied") ||
-    message.includes("row-level security")
-  );
-};
-
 export const normalizeLink = (value: string): string => {
   const trimmed = value.trim();
   if (!trimmed) return "";
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
   return `https://${trimmed}`;
-};
-
-export const normalizeSocialUrl = (kind: "instagram" | "facebook" | "website", value: string): string => {
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-
-  if (kind === "instagram") {
-    const withoutAt = trimmed.startsWith("@") ? trimmed.slice(1) : trimmed;
-    if (
-      !withoutAt.includes("/") &&
-      !withoutAt.includes(".") &&
-      !withoutAt.startsWith("http://") &&
-      !withoutAt.startsWith("https://")
-    ) {
-      return `https://instagram.com/${withoutAt}`;
-    }
-    if (!withoutAt.startsWith("http://") && !withoutAt.startsWith("https://")) {
-      return `https://${withoutAt}`;
-    }
-    return withoutAt;
-  }
-
-  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-    return `https://${trimmed}`;
-  }
-  return trimmed;
 };
