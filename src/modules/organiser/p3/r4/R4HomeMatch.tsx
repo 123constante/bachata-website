@@ -22,7 +22,19 @@ import { draftsOf, type V2Draft } from './r4HomeV2Model';
 import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
 import { R4_BELL_OPEN } from './R4HomeBell';
 import { jobHeroOf, type R4Jobs } from './useR4Jobs';
+import { DetailsRow } from './DetailsRow';
 import './r4HomeMatch.css';
+import { ChevronRight } from 'lucide-react';
+
+/** The event name on the home, tappable with a small arrow: opens that event (owner pick 2026-12-22). 44 px tall. */
+export function EventNameLink({ seriesId, children }: { seriesId: string; children: ReactNode }) {
+  return (
+    <Link to={P3_PATHS.event(seriesId)} data-testid="r4-home-event-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 44, maxWidth: '100%', color: 'inherit', textDecoration: 'none', font: 'inherit' }}>
+      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{children}</span>
+      <ChevronRight width={16} height={16} aria-hidden="true" style={{ flex: 'none' }} />
+    </Link>
+  );
+}
 
 /** What the Stripe set-up cards say (specs sthalf / stcheck / stmore / stpay); the kinds come from r4StripeCardOf. */
 const ST = {
@@ -118,7 +130,8 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   const job = viewer ? null : jobs.page[0] ?? null;
 
   // SD3 hero order: payouts > go-live > tonight door > jobs > next event share (after / selling) > add.
-  type Hero = { kind: string; kick: string | null; mute?: boolean; big: string; sub: string | null; pct?: number; label: string | null; busy: boolean; reason?: string | null; go: () => void; more?: { label: string; go: () => void } | 'events' | 'jobs' };
+  // `event` + `nameIn`: the event whose name the hero shows, and where (kicker or big title); that name opens it.
+  type Hero = { event?: string | null; nameIn?: 'kick' | 'big'; kind: string; kick: string | null; mute?: boolean; big: string; sub: string | null; pct?: number; label: string | null; busy: boolean; reason?: string | null; go: () => void; more?: { label: string; go: () => void } | 'events' | 'jobs' };
   let hero: Hero;
   if (stripeCard) {
     const k = stripeCard.kind === 'half' ? null : stripeCard.kind === 'waiting' ? ST.check : needsMore ? ST.more : ST.pay;
@@ -128,14 +141,14 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   } else if (draftRow && focusNight) {
     const noCover = !draftRow.cover;
     hero = {
-      kind: 'live', kick: `${focusNight.date === today ? 'Tonight' : shortDay(focusNight.date, focusNight.date)} \u00b7 ${focusNight.name}`, big: D2_COPY.liveBig, sub: noCover ? D2_COPY.coverSub : D2_COPY.liveSub,
+      event: focusNight.seriesId, nameIn: 'kick', kind: 'live', kick: `${focusNight.date === today ? 'Tonight' : shortDay(focusNight.date, focusNight.date)} \u00b7 ${focusNight.name}`, big: D2_COPY.liveBig, sub: noCover ? D2_COPY.coverSub : D2_COPY.liveSub,
       label: noCover ? D2_COPY.cover : D2_COPY.live, busy: false, go: () => navigate(noCover ? P3_PATHS.eventDetails(focusNight.seriesId) : P3_PATHS.event(focusNight.seriesId)),
     };
   } else if (m.face === 'tonight') {
     const inn = focusDoor?.inCount;
     const door = () => { if (m.card.seriesId) navigate(P3_PATHS.eventDoor(m.card.seriesId)); };
     hero = {
-      kind: b.kind, kick: m.card.kicker, big: D2_COPY.doorBig, sub: focusDoor && typeof inn === 'number' ? `${inn} of ${focusDoor.totalCount} are in.` : m.card.sub,
+      event: m.card.seriesId, nameIn: 'kick', kind: b.kind, kick: m.card.kicker, big: D2_COPY.doorBig, sub: focusDoor && typeof inn === 'number' ? `${inn} of ${focusDoor.totalCount} are in.` : m.card.sub,
       label: D2_COPY.door, busy: b.disabled, reason: b.reason, go: door, more: m.card.seriesId && !b.disabled ? { label: D2_COPY.whoIsIn, go: door } : undefined,
     };
   } else if (job) {
@@ -147,12 +160,12 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   } else if (m.face === 'after' && last) {
     const share = b.kind === 'share';
     hero = {
-      kind: b.kind, kick: `${last.name} \u00b7 ${D2_COPY.lastNight}`, mute: true, big: D2_COPY.afterBig, sub: m.card.big === null ? null : `${m.card.big} came in.`,
+      event: last.seriesId, nameIn: 'kick', kind: b.kind, kick: `${last.name} \u00b7 ${D2_COPY.lastNight}`, mute: true, big: D2_COPY.afterBig, sub: m.card.big === null ? null : `${m.card.big} came in.`,
       label: share ? D2_COPY.afterShare : viewer ? null : D2_COPY.afterAdd, busy: b.disabled, reason: b.reason, go: () => (share ? void doShare(focusNight ?? undefined) : goNew()), more: 'events',
     };
   } else if (m.face === 'selling' && focusNight) {
     hero = {
-      kind: b.kind, kick: `${D2_COPY.nextEvent} \u00b7 ${shortDay(focusNight.date, focusNight.date)}`, big: focusNight.name,
+      event: focusNight.seriesId, nameIn: 'big', kind: b.kind, kick: `${D2_COPY.nextEvent} \u00b7 ${shortDay(focusNight.date, focusNight.date)}`, big: focusNight.name,
       // SD7: no sold line when the count is unknown (no read, ticketing off, sales off for this role).
       sub: m.card.big === null ? null : `${plural(Number(m.card.big), 'ticket', 'tickets')} sold so far.`,
       label: D2_COPY.share, busy: b.disabled, reason: b.reason, go: () => void doShare(focusNight), more: 'events',
@@ -197,8 +210,8 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
       {c.error && <p role="alert" className="r4mh-note" data-testid="r4-home-error">We could not load your events. <button type="button" onClick={c.retry} className="r4mh-link">Try again</button></p>}
       {!viewer && jobs.failed && !c.error && <p role="alert" className="r4mh-note" data-testid="r4-home-jobs-error">Could not load some jobs. <button type="button" onClick={jobs.retry} className="r4mh-link" data-testid="r4-home-jobs-retry">Try again</button></p>}
       <section className="r4d2" data-testid="r4-home-card" data-hero={hero.kind}>
-        {hero.kick && <span className={hero.mute ? 'r4d2-kick r4d2-mute' : 'r4d2-kick'} data-testid="r4-home-kicker">{hero.kick}</span>}
-        <b className="r4d2-big" data-testid="r4-home-title">{hero.big}</b>
+        {hero.kick && <span className={hero.mute ? 'r4d2-kick r4d2-mute' : 'r4d2-kick'} data-testid="r4-home-kicker">{hero.event && hero.nameIn === 'kick' ? <EventNameLink seriesId={hero.event}>{hero.kick}</EventNameLink> : hero.kick}</span>}
+        <b className="r4d2-big" data-testid="r4-home-title">{hero.event && hero.nameIn === 'big' ? <EventNameLink seriesId={hero.event}>{hero.big}</EventNameLink> : hero.big}</b>
         {hero.sub && <span className="r4d2-sub" data-testid="r4-home-sub">{hero.sub}</span>}
         {hero.pct !== undefined && <div className="r4mh-bar" role="img" aria-label={`${hero.pct}% done`} data-testid="stripe-card-bar"><div style={{ width: `${hero.pct}%` }} /></div>}
         {hero.label && <button type="button" className="r4d2-main" onClick={hero.go} disabled={hero.busy} data-testid="r4-home-primary" data-kind={hero.kind}>{hero.label}</button>}
@@ -216,6 +229,8 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
           />
         )}
       </section>
+      {/* Rule 12: below the hero, outside More; never with "N answers left" (in More) on screen. */}
+      <DetailsRow page={page} answersShown={showMore && !viewer && left > 0} />
       {waiting && <div className="r4mh-waiting">{waiting}</div>}
       {asking && <DeleteDraftSheet id={asking.seriesId} name={asking.name} onClose={() => setAsking(null)} onDeleted={() => { setGone((g) => new Set(g).add(asking.seriesId)); setAsking(null); }} />}
     </div>

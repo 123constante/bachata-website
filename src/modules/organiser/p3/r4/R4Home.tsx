@@ -24,6 +24,7 @@ import { R4Chevron } from './R4Shell';
 import { StripeStatusCard } from './StripeStatusCard';
 import { R4HomeV2 } from './R4HomeV2';
 import { R4HomeMatch } from './R4HomeMatch';
+import { DetailsRow, type DetailsPage } from './DetailsRow';
 import { R4JobsCtx, R4_NO_JOBS } from './useR4Jobs';
 import { KitLoading } from '../../ui/StateKit';
 import { fetchNightMoney, nightMoneyQueryKey } from './r4MoneyApi';
@@ -65,7 +66,7 @@ function AloneRow() {
 }
 
 /** Board R4EmptyHome: the page has no events at all. */
-function EmptyHome({ pageId, role }: { pageId: string | null; role: string | null }) {
+function EmptyHome({ pageId, role, page }: { pageId: string | null; role: string | null; page: DetailsPage }) {
   return (
     <div className="r4-stack" data-testid="r4-home" data-face="none">
       <div className="r4-title-block">
@@ -76,6 +77,7 @@ function EmptyHome({ pageId, role }: { pageId: string | null; role: string | nul
       <Link to={P3_PATHS.createFor(pageId)} className="r4-btn r4-btn-42 r4-btn-link" data-testid="r4-home-primary" data-kind="new">
         <Plus />{R4_EMPTY_HOME.add}
       </Link>
+      <DetailsRow page={page} />
       <section className="r4-section r4-mt-24" aria-labelledby="r4-empty-next">
         <h2 id="r4-empty-next" className="r4-label r4-h2">{R4_EMPTY_HOME.nextLabel}</h2>
         <ol className="r4-card r4-list r4-steps" data-testid="r4-empty-steps">
@@ -351,7 +353,7 @@ export function R4Home() {
   if (r.loading || c.loading) return <div className="r4-stack" data-testid="r4-home-loading" aria-busy="true"><div className="r4-skel" /><div className="r4-skel" /></div>;
   if (flags.organiserHomeV2 && flags.organiserMatchHome) return <R4HomeMatch c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} jobs={shared ?? R4_NO_JOBS} waiting={!shared && c.page ? <WaitingList rows={rows} pageId={c.page.id} short /> : null} />;
   if (flags.organiserHomeV2) return <R4HomeV2 c={c} clock={clock} last={last ? { seriesId: last.seriesId, name: last.name, cameIn: last.cameIn, sold: last.ticketsSold } : null} />;
-  if (!c.error && c.page && rows.length === 0) return <EmptyHome pageId={c.page.id} role={c.page.role ?? null} />;
+  if (!c.error && c.page && rows.length === 0) return <EmptyHome pageId={c.page.id} role={c.page.role ?? null} page={c.page} />;
 
   const onPrimary = async () => {
     if (m.primary.disabled) return;
@@ -408,6 +410,8 @@ export function R4Home() {
         </button>
         {m.primary.reason && <p className="r4-note" data-testid="r4-home-reason">{m.primary.reason}</p>}
         {said && <p className="r4-note" role="status">{said}</p>}
+        {/* Classic home has no hero card: the row sits below the main button. */}
+        <DetailsRow page={c.page} />
       </div>
 
       {(whoIn || whoCame || aboutId || flags.organiserDash) && (
