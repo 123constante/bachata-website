@@ -88,6 +88,9 @@ export default function PageScreen() {
     body = (
       <div className="space-y-[12px]" data-testid="page-rows">
         <RequiredLine organiserId={selected.id} />
+        {/* "Complete your page" (the same card and one-tap Save as the public page). Only for a
+            live page: a page that is not public has no card (brief rule 5). */}
+        {bridge && live && <div className="pd-light" data-testid="page-complete-card">{bridge.slot('card')}</div>}
         {bridge ? (
           <div className={p3 ? 'p3-eip overflow-hidden rounded-[var(--r-card)] bg-[var(--card)] pt-[16px] text-[var(--fg)]' : 'overflow-hidden rounded-[12px] bg-[#0C0A0D] pt-[16px] text-[#F6F1EA]'} data-testid="page-facts">
             <div className="flex flex-col items-center gap-[8px] px-[16px] pb-[16px]">

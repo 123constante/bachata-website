@@ -1,0 +1,89 @@
+[
+ {
+  "name": "Dashboard row",
+  "taps": [],
+  "shows": [
+   "4 details missing"
+  ],
+  "gone": []
+ },
+ {
+  "name": "Card",
+  "taps": [
+   "[data-testid=details-row]"
+  ],
+  "shows": [
+   "Complete your page",
+   "Website",
+   "About",
+   "Year started"
+  ],
+  "gone": []
+ },
+ {
+  "name": "Sheet",
+  "taps": [
+   "[data-testid=details-row]",
+   "button:has-text(\"Add\") >> nth=2"
+  ],
+  "shows": [
+   "Cancel",
+   "Save"
+  ],
+  "gone": []
+ },
+ {
+  "name": "One missing",
+  "taps": [
+   "[data-case=one]"
+  ],
+  "shows": [
+   "1 detail missing"
+  ],
+  "gone": [
+   "4 details missing"
+  ]
+ },
+ {
+  "name": "All filled",
+  "taps": [
+   "[data-case=done]"
+  ],
+  "shows": [
+   "Scan tickets"
+  ],
+  "gone": [
+   "details missing"
+  ]
+ },
+ {
+  "name": "Save fails",
+  "taps": [
+   "[data-case=offline]",
+   "[data-testid=details-row]",
+   "button:has-text(\"Add\") >> nth=2",
+   "button:text-is(\"Save\")",
+   "[role=alert]"
+  ],
+  "shows": [
+   "could not reach the server",
+   "Save"
+  ],
+  "gone": []
+ },
+ {
+  "name": "Own editor",
+  "taps": ["[data-case=editor]"],
+  "shows": ["Complete your page", "Your editor"],
+  "gone": ["Your public page"]
+ },
+ {
+  "name": "Last step",
+  "taps": [
+   "[data-case=last]",
+   "[data-testid=details-row]"
+  ],
+  "shows": ["About", "Website", "3 of 5 done"],
+  "gone": []
+ }
+]

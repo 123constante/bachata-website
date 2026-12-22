@@ -32,6 +32,7 @@ import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
 import { inBody } from './layers';
 import { CREAM, GOLD, INK } from './parts';
 import { FOCUSABLE, btn, inputStyle } from './sheetStyles';
+import { Meter } from './Meter';
 
 export interface FieldSheetProps {
   field: FieldKey;
@@ -49,7 +50,35 @@ export interface FieldSheetProps {
   uploadPhoto: (file: File) => Promise<string>;
   /** City only: the list search and the confirm-by-id lookup. */
   cityLookups: CityLookups;
+  /** 'light': the card's and field links' sheet (the dashboard look). Dark (the pencils' sheet) by default. */
+  tone?: 'dark' | 'light';
+  /**
+   * One-tap Save (the card): the button says Save, sends this field at once and
+   * resolves an error message (the sheet stays open, the typed text kept) or
+   * null (saved; the caller closes the sheet). Without it the button is Done.
+   */
+  onSave?: (value: string) => Promise<string | null>;
+  /** The card's progress, shown at the top of a one-tap sheet. */
+  progress?: { done: number; total: number };
+  /** Every change of the typed text, so a closed sheet reopens with it. */
+  onTyped?: (value: string) => void;
 }
+
+// The two looks. Dark = the public page's pencils (unchanged); light = the
+// approved "Complete your page" sheet (prototype/page-details/FieldSheet.tsx).
+const DARK = {
+  sheet: { background: '#17131A', color: CREAM, borderRadius: '16px 16px 0 0', borderTop: '1px solid rgba(231,190,110,0.35)', padding: '12px 16px calc(12px + env(safe-area-inset-bottom))' } as CSSProperties,
+  overlay: 'rgba(0,0,0,0.55)',
+  fg: CREAM, accent: GOLD, onAccent: INK, muted: 'rgba(246,241,234,0.7)', faint: 'rgba(246,241,234,0.6)', error: '#FF8A70',
+  line: '1px solid rgba(246,241,234,0.25)', well: 'rgba(246,241,234,0.08)', input: inputStyle,
+};
+const LIGHT: typeof DARK = {
+  sheet: { background: '#fff', color: '#17161a', borderRadius: '24px 24px 0 0', boxShadow: '0 -12px 40px rgba(29,10,3,0.18)', padding: '10px 20px calc(16px + env(safe-area-inset-bottom))' },
+  overlay: 'rgba(20,12,8,0.6)',
+  fg: '#17161a', accent: '#b9481a', onAccent: '#fff', muted: '#6b5f57', faint: '#6b5f57', error: '#b3261e',
+  line: '1px solid #d8d0c8', well: '#f7f2ee',
+  input: { ...inputStyle, fontSize: 17, minHeight: 56, padding: '12px 14px', borderRadius: 14, border: '1px solid #cfc5bc', background: '#fff', color: '#17161a' },
+};
 
 const PLACEHOLDER: Partial<Record<FieldKey, string>> = {
   name: 'e.g. Ritmo Latino',
@@ -73,14 +102,21 @@ const PREVIEW_FIELDS = new Set<FieldKey>(['name', 'instagram', 'website', 'faceb
 const LINK_FIELDS = new Set<FieldKey>(['instagram', 'website', 'facebook']);
 
 
-export default function FieldSheet({ field, initial, storedCategory, initialCityName = null, serverError = null, onDone, onClose, uploadPhoto, cityLookups }: FieldSheetProps) {
+export default function FieldSheet({ field, initial, storedCategory, initialCityName = null, serverError = null, onDone, onClose, uploadPhoto, cityLookups, tone = 'dark', onSave, progress, onTyped }: FieldSheetProps) {
+  const P = tone === 'light' ? LIGHT : DARK;
   const titleId = useId();
   const helpId = useId();
   const errorId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLElement | null>(null);
   const { inset, height } = useKeyboardInset(true);
-  const [value, setValue] = useState(initial);
+  const [value, setValueState] = useState(initial);
+  const setValue = (v: string) => { setValueState(v); onTyped?.(v); };
+  // One-tap Save: in flight, and the last refusal (the typed text stays).
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // The photo uploaded for this file: a retry after a failed save sends it again, never re-uploads.
+  const uploaded = useRef<{ file: File; url: string } | null>(null);
   const [touched, setTouched] = useState(false);
   // Photo
   const [file, setFile] = useState<File | null>(null);
@@ -107,7 +143,7 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (!uploading) onClose();
+      if (!uploading && !saving) onClose();
       return;
     }
     if (e.key !== 'Tab' || !sheetRef.current) return;
@@ -124,7 +160,39 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
     }
   };
 
+  const saveNow = async (v: string) => {
+    if (!onSave) { onDone(v); return; }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const err = await onSave(v);
+      if (err) setSaveError(err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const done = async () => {
+    if (saving) return;
+    if (field === 'avatar_url' && onSave) {
+      if (!file) return;
+      let url = uploaded.current?.file === file ? uploaded.current.url : null;
+      if (!url) {
+        setUploading(true);
+        setPhotoError(null);
+        try {
+          url = await uploadPhoto(file);
+          uploaded.current = { file, url };
+        } catch (e) {
+          setPhotoError(e instanceof Error ? e.message : 'The logo did not upload. Try again.');
+          return;
+        } finally {
+          setUploading(false);
+        }
+      }
+      await saveNow(url);
+      return;
+    }
     if (field === 'avatar_url') {
       if (file) {
         setUploading(true);
@@ -150,7 +218,7 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
     }
     setTouched(true);
     if (!check.ok) return;
-    onDone(check.value);
+    await saveNow(check.value);
   };
 
   const serverSays = serverError && value.trim() === serverError.value.trim() ? serverError.message : null;
@@ -158,8 +226,10 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
   const showError = field === 'city'
     ? cityError ?? serverSays
     : ((touched || value !== initial) && !check.ok && check.error) || serverSays;
-  const doneDisabled = uploading
-    || (field === 'city' ? cityChanged && city.state !== 'ok' : field !== 'avatar_url' && !check.ok);
+  const doneDisabled = uploading || saving
+    || (field === 'city' ? cityChanged && city.state !== 'ok' : field !== 'avatar_url' && !check.ok)
+    // One-tap Save is off while the box is empty (for the photo: until a file is picked).
+    || (!!onSave && (field === 'avatar_url' ? !file : value.trim() === ''));
 
   const describedBy = [HELP[field] ? helpId : null, showError ? errorId : null].filter(Boolean).join(' ') || undefined;
 
@@ -176,12 +246,12 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
           rows={6}
           aria-describedby={describedBy}
           aria-invalid={!!showError}
-          style={{ ...inputStyle, resize: 'vertical', minHeight: 140 }}
+          style={{ ...P.input, resize: 'vertical', minHeight: 140 }}
         />
-        <p aria-live="polite" style={{ margin: '4px 0 0', fontSize: 12, textAlign: 'right', color: n > BIO_LIMIT ? '#FF8A70' : 'rgba(246,241,234,0.6)' }} data-testid="eip-about-counter">
+        <p aria-live="polite" style={{ margin: '4px 0 0', fontSize: 12, textAlign: 'right', color: n > BIO_LIMIT ? P.error : P.faint }} data-testid="eip-about-counter">
           {n} / {BIO_LIMIT}
         </p>
-        {bioTooLong && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#FF8A70' }} data-testid="eip-about-reason">{BIO_SHORTEN_REASON}</p>}
+        {bioTooLong && <p style={{ margin: '4px 0 0', fontSize: 12, color: P.error }} data-testid="eip-about-reason">{BIO_SHORTEN_REASON}</p>}
       </>
     );
   } else if (field === 'organisation_category') {
@@ -191,7 +261,7 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
       <fieldset style={{ border: 'none', margin: 0, padding: 0 }} aria-describedby={describedBy}>
         <legend className="sr-only">{label}</legend>
         {[...opts, ''].map((o, i) => (
-          <label key={o || 'none'} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 16, color: CREAM, cursor: 'pointer' }}>
+          <label key={o || 'none'} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 16, color: P.fg, cursor: 'pointer' }}>
             <input
               type="radio"
               name={`${titleId}-cat`}
@@ -199,7 +269,7 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
               checked={value === o}
               onChange={() => setValue(o)}
               ref={(el) => { if (i === 0 || value === o) firstRef.current = el; }}
-              style={{ width: 20, height: 20, accentColor: GOLD }}
+              style={{ width: 20, height: 20, accentColor: P.accent }}
             />
             {o || 'None'}
           </label>
@@ -213,7 +283,7 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
         currentName={initialCityName}
         onPick={setValue}
         searchCities={cityLookups.searchCities}
-        inputStyle={inputStyle}
+        inputStyle={P.input}
         inputRef={(el) => { firstRef.current = el; }}
         describedBy={describedBy}
         labelledBy={titleId}
@@ -224,11 +294,11 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
     body = (
       <>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', background: 'rgba(246,241,234,0.08)', flexShrink: 0 }}>
+          <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', background: P.well, flexShrink: 0 }}>
             {shown && <img src={shown} alt="" loading="eager" width={72} height={72} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label className="eip-file" style={{ ...btn, position: 'relative', display: 'inline-flex', alignItems: 'center', background: GOLD, color: INK, border: 'none' }}>
+            <label className="eip-file" style={{ ...btn, position: 'relative', display: 'inline-flex', alignItems: 'center', background: P.accent, color: P.onAccent, border: 'none' }}>
               {shown ? 'Choose a new logo' : 'Choose a logo'}
               <input
                 type="file"
@@ -246,15 +316,15 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
               />
             </label>
             {(initial || file) && !removed && (
-              <button type="button" onClick={() => { setFile(null); setPreview(null); setRemoved(true); }} style={{ ...btn, background: 'none', border: '1px solid rgba(246,241,234,0.25)', color: CREAM }}>
+              <button type="button" onClick={() => { setFile(null); setPreview(null); setRemoved(true); }} style={{ ...btn, background: 'none', border: P.line, color: P.fg }}>
                 Remove logo
               </button>
             )}
           </div>
         </div>
-        <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'rgba(246,241,234,0.6)' }}>JPEG, PNG or WebP. We make it smaller before it uploads.</p>
-        {uploading && <p role="status" style={{ margin: '6px 0 0', fontSize: 13, color: GOLD }}>Uploading your logo&hellip;</p>}
-        {photoError && <p id={errorId} role="alert" style={{ margin: '6px 0 0', fontSize: 13, color: '#FF8A70' }}>{photoError}</p>}
+        <p style={{ margin: '8px 0 0', fontSize: 12.5, color: P.faint }}>JPEG, PNG or WebP. We make it smaller before it uploads.</p>
+        {uploading && <p role="status" style={{ margin: '6px 0 0', fontSize: 13, color: P.accent }}>Uploading your logo&hellip;</p>}
+        {photoError && <p id={errorId} role="alert" style={{ margin: '6px 0 0', fontSize: 13, color: P.error }}>{photoError}</p>}
       </>
     );
   } else {
@@ -273,7 +343,7 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
         spellCheck={false}
         aria-describedby={describedBy}
         aria-invalid={!!showError}
-        style={inputStyle}
+        style={P.input}
       />
     );
     if (field === 'name') {
@@ -281,7 +351,7 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
       body = (
         <>
           {body}
-          <p aria-live="polite" style={{ margin: '4px 0 0', fontSize: 12, textAlign: 'right', color: n > NAME_MAX ? '#FF8A70' : 'rgba(246,241,234,0.6)' }} data-testid="eip-name-counter">
+          <p aria-live="polite" style={{ margin: '4px 0 0', fontSize: 12, textAlign: 'right', color: n > NAME_MAX ? P.error : P.faint }} data-testid="eip-name-counter">
             {n} / {NAME_MAX}
           </p>
         </>
@@ -294,57 +364,70 @@ export default function FieldSheet({ field, initial, storedCategory, initialCity
     maxHeight: height ? Math.max(160, height - 12) : '85vh', overflowY: 'auto', boxSizing: 'border-box',
     // City: a column whose list (flex 1, min-height 0) is the part that scrolls.
     ...(field === 'city' ? { display: 'flex', flexDirection: 'column' as const } : null),
-    background: '#17131A', color: CREAM, borderRadius: '16px 16px 0 0', borderTop: `1px solid rgba(231,190,110,0.35)`,
-    padding: '12px 16px calc(12px + env(safe-area-inset-bottom))', maxWidth: 560, margin: '0 auto',
+    ...P.sheet, maxWidth: 560, margin: '0 auto',
   };
 
   // In document.body (see layers.tsx), so no page ancestor can re-anchor it.
   return inBody(
     <>
-      <div aria-hidden="true" data-testid="eip-sheet-overlay" onClick={() => { if (!uploading) onClose(); }} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(0,0,0,0.55)' }} />
-      <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown} style={sheetStyle} data-testid="eip-sheet">
-        <h2 id={titleId} style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}>
+      <div aria-hidden="true" data-testid="eip-sheet-overlay" onClick={() => { if (!uploading && !saving) onClose(); }} style={{ position: 'fixed', inset: 0, zIndex: 60, background: P.overlay }} />
+      <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown} style={sheetStyle} data-testid="eip-sheet" data-tone={tone} className={tone === 'light' ? 'pd-sheet' : undefined}>
+        {tone === 'light' && <span aria-hidden="true" style={{ display: 'block', width: 40, height: 4, margin: '0 auto 16px', borderRadius: 999, background: '#ddd5ce', flexShrink: 0 }} />}
+        {progress && <div style={{ marginBottom: 16, flexShrink: 0 }}><Meter done={progress.done} total={progress.total} /></div>}
+        <h2 id={titleId} style={tone === 'light' ? { margin: '0 0 4px', fontSize: 22, lineHeight: '28px', fontWeight: 800, letterSpacing: '-0.02em', color: '#17161a' } : { margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}>
           <label htmlFor={field === 'organisation_category' || field === 'avatar_url' || field === 'city' ? undefined : `${titleId}-input`}>{label}</label>
         </h2>
-        {HELP[field] && <p id={helpId} style={{ margin: '0 0 8px', fontSize: 13, color: 'rgba(246,241,234,0.7)' }}>{HELP[field]}</p>}
+        {HELP[field] && <p id={helpId} style={tone === 'light' ? { margin: '0 0 14px', fontSize: 14, lineHeight: '19px', color: P.muted } : { margin: '0 0 8px', fontSize: 13, color: P.muted }}>{HELP[field]}</p>}
         {body}
-        {showError && <p id={errorId} role="alert" style={{ margin: '6px 0 0', fontSize: 13, color: '#FF8A70', flexShrink: 0 }}>{showError}</p>}
+        {showError && <p id={errorId} role="alert" style={{ margin: '6px 0 0', fontSize: 13, color: P.error, flexShrink: 0 }}>{showError}</p>}
         {field === 'city' && city.state === 'refused' && city.retry && (
-          <button type="button" onClick={city.retry} style={{ ...btn, alignSelf: 'flex-start', marginTop: 6, background: 'none', border: '1px solid rgba(246,241,234,0.25)', color: CREAM, flexShrink: 0 }}>
+          <button type="button" onClick={city.retry} style={{ ...btn, alignSelf: 'flex-start', marginTop: 6, background: 'none', border: P.line, color: P.fg, flexShrink: 0 }}>
             Check again
           </button>
         )}
         {field === 'city' && cityChanged && city.state === 'checking' && (
-          <p role="status" style={{ margin: '6px 0 0', fontSize: 13, color: 'rgba(246,241,234,0.7)', flexShrink: 0 }}>Checking the city&hellip;</p>
+          <p role="status" style={{ margin: '6px 0 0', fontSize: 13, color: P.muted, flexShrink: 0 }}>Checking the city&hellip;</p>
         )}
         {field === 'city' && city.state === 'ok' && (
           <p style={{ margin: '8px 0 0', fontSize: 13, display: 'flex', gap: 4, minWidth: 0, flexShrink: 0 }} data-testid="eip-will-save">
-            <span style={{ flexShrink: 0, color: 'rgba(246,241,234,0.7)' }}>We will save:</span>
+            <span style={{ flexShrink: 0, color: P.muted }}>We will save:</span>
             <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{city.city.cityName}</span>
           </p>
         )}
         {PREVIEW_FIELDS.has(field) && check.ok && check.willSave && (
           <div style={{ marginTop: 8, fontSize: 13 }}>
             <p style={{ margin: 0, display: 'flex', gap: 4, minWidth: 0 }} data-testid="eip-will-save">
-              <span style={{ flexShrink: 0, color: 'rgba(246,241,234,0.7)' }}>We will save:</span>
+              <span style={{ flexShrink: 0, color: P.muted }}>We will save:</span>
               <span title={check.willSave} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{check.willSave}</span>
             </p>
-            {check.hints.map((h) => <p key={h} style={{ margin: '4px 0 0', color: GOLD }} data-testid="eip-hint">{h}</p>)}
+            {check.hints.map((h) => <p key={h} style={{ margin: '4px 0 0', color: P.accent }} data-testid="eip-hint">{h}</p>)}
             {LINK_FIELDS.has(field) && check.href && (
-              <a href={check.href} target="_blank" rel={PUBLIC_LINK_REL} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: GOLD, fontWeight: 700 }}>
+              <a href={check.href} target="_blank" rel={PUBLIC_LINK_REL} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: P.accent, fontWeight: 700 }}>
                 Open the link to check it
               </a>
             )}
           </div>
         )}
+        {saveError && <p role="alert" data-testid="eip-save-error" style={{ margin: '12px 0 0', padding: '10px 12px', borderRadius: 12, background: tone === 'light' ? '#fdeceb' : '#3A1712', fontSize: 14, lineHeight: '19px', color: tone === 'light' ? '#8c1d18' : '#FFB4A2', flexShrink: 0 }}>{saveError}</p>}
+        {onSave ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 16, flexShrink: 0 }}>
+            <button type="button" onClick={() => void done()} disabled={doneDisabled} aria-disabled={doneDisabled} data-testid="eip-sheet-save" style={{ ...btn, minHeight: 52, borderRadius: 14, fontSize: 16, background: doneDisabled ? '#eee7e0' : P.accent, color: doneDisabled ? '#75685f' : P.onAccent, border: 'none' }}>
+              {uploading ? 'Uploading\u2026' : saving ? 'Saving\u2026' : 'Save'}
+            </button>
+            <button type="button" onClick={onClose} disabled={uploading || saving} style={{ ...btn, background: 'none', border: 'none', color: P.muted }}>
+              Cancel
+            </button>
+          </div>
+        ) : (
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12, flexShrink: 0 }}>
-          <button type="button" onClick={onClose} disabled={uploading} style={{ ...btn, background: 'none', border: '1px solid rgba(246,241,234,0.25)', color: CREAM }}>
+          <button type="button" onClick={onClose} disabled={uploading} style={{ ...btn, background: 'none', border: P.line, color: P.fg }}>
             Cancel
           </button>
-          <button type="button" onClick={() => void done()} disabled={doneDisabled} aria-disabled={doneDisabled} style={{ ...btn, background: GOLD, color: INK, border: 'none', opacity: doneDisabled ? 0.5 : 1 }}>
+          <button type="button" onClick={() => void done()} disabled={doneDisabled} aria-disabled={doneDisabled} style={{ ...btn, background: P.accent, color: P.onAccent, border: 'none', opacity: doneDisabled ? 0.5 : 1 }}>
             {uploading ? 'Uploading\u2026' : 'Done'}
           </button>
         </div>
+        )}
       </div>
     </>,
   );

@@ -16,6 +16,13 @@
 // owner or admin only (teamPickerAccess, from organiser_team_v1's my_role), the
 // Team card and its "Add a person" picker (TeamSheet). Team adds are live once
 // Done answers: team access is not page content, so it is not in the draft.
+//
+// The "Complete your page" card (PageCard, missingDetails.pageDetails) is the
+// exception to "Done then Save": its Add opens the LIGHT sheet whose Save sends
+// that ONE field at once (draftModel.saveOneField), holds no draft, and so never
+// lands on the organiser area's "Saved" screen. The same card shows on the
+// owner's /account/o/page editor. A link that names one field (?complete=<field>)
+// opens that field's light sheet; #complete-your-page scrolls to the card.
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { UNSAFE_DataRouterContext, UNSAFE_DataRouterStateContext, type Blocker, type BlockerFunction } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,13 +30,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { resolveCanonicalCity } from '@/lib/city-canonical';
 import { searchCities as searchCityList } from '@/modules/organiser/home/onboarding/citySearch';
 import { formFromEntity, type ProfileEntity } from '@/modules/organiser/profile/profileForm';
-import { organiserEntityQueryKey } from '@/modules/profile/organiserPublicProfile';
+import { organiserEntityQueryKey, ownOrganiserEntityQueryKey } from '@/modules/profile/organiserPublicProfile';
 import { fetchContactSettings, organiserContactSettingsQueryKey, organiserPublicContactQueryKey, type ContactSettings } from '@/modules/organiser/shared/ownershipApi';
 import type { EditInPlaceLayerProps, EipBridge, EipSlot } from './bridge';
 import {
   ADDED_MESSAGE,
   buildSavePatch,
-  cardModel,
   draftCount,
   draftMatchesStored,
   fieldInPatch,
@@ -40,12 +46,18 @@ import {
   readStoredDraft,
   restoredMessage,
   saveDrafts,
+  saveOneField,
   savedMessage,
   unsavedBarText,
   writeStoredDraft,
   type Drafts,
   type EditBase,
+  type OneTapField,
+  type ReadSocials,
 } from './draftModel';
+import { PAGE_DETAILS, pageDetails } from './missingDetails';
+import { PageCard, PageDone } from './PageCard';
+import { DETAILS_CSS } from './Meter';
 import { FIELD_KEYS, FIELD_LABEL, type FieldKey } from './fieldRules';
 import FieldSheet from './FieldSheet';
 import ContactSheet from './ContactSheet';
@@ -66,7 +78,7 @@ import { fetchOrganiserPublicTeam, organiserPublicTeamKey } from '@/modules/orga
 import { SEARCH_LIMIT, addedMessage, teamCountLine, type AddOutcome, type AddRole } from './teamPickerModel';
 import { p3RolesLive, p3TeamCountLine } from './teamRoles';
 import { flags } from '@/lib/featureFlags';
-import { AboutEmpty, AboutSlot, CompleteCard, CreateEventLink, CREAM, GOLD, INK, LAYER_CSS, LinkRows, MetaSlot, NameSlot, PhotoSlot, type OpenSheet } from './parts';
+import { AboutEmpty, AboutSlot, CreateEventLink, CREAM, GOLD, INK, LAYER_CSS, LinkRows, MetaSlot, NameSlot, PhotoSlot, type OpenSheet } from './parts';
 
 type Notice = { tone: 'gold' | 'ok' | 'error'; text: string };
 type SaveClient = Parameters<typeof saveDrafts>[0];
@@ -85,11 +97,48 @@ export interface EditInPlaceLayerInternals {
   addPerson?: (organiserId: string, profileId: string, role: AddRole, reason: string | null) => Promise<unknown>;
   /** Team sheet "Who shows on your page" reads and the hide call (TeamVisibilitySheet). */
   visibility?: Pick<TeamVisibilitySheetProps, 'fetchPublic' | 'fetchHidden' | 'fetchNames' | 'setHidden'>;
+  /** The server's current socials, read before a one-tap Website or Instagram save. */
+  readSocials?: ReadSocials;
+}
+
+/** The card's anchor: the dashboard row (job 2) opens /organisers/<page>#complete-your-page. */
+const CARD_ANCHOR = 'complete-your-page';
+
+const readSocialsLive: ReadSocials = async (organiserId) => {
+  const { data, error } = await supabase.from('organiser_profiles').select('socials').eq('id', organiserId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('permission_denied');
+  const s = (data as { socials?: unknown }).socials;
+  return s && typeof s === 'object' ? (s as Record<string, unknown>) : null;
+};
+
+const ONE_TAP = new Set<FieldKey>(PAGE_DETAILS.map((p) => p.key));
+const isOneTap = (f: FieldKey | null): f is OneTapField => !!f && ONE_TAP.has(f);
+
+/** A field named by the page link (?complete=<field>), once per page load. */
+function linkedField(): OneTapField | null {
+  try {
+    const f = new URLSearchParams(window.location.search).get('complete') as FieldKey | null;
+    return isOneTap(f) ? f : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The card's place: scrolled to once when the page was opened at #complete-your-page (it may render late). */
+function CardAnchor({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.location.hash !== `#${CARD_ANCHOR}`) return;
+    const id = window.setTimeout(() => ref.current?.scrollIntoView({ block: 'start' }), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  return <div id={CARD_ANCHOR} ref={ref} style={{ scrollMarginTop: 64 }}>{children}</div>;
 }
 
 const btn = { minHeight: 44, padding: '0 16px', borderRadius: 999, fontSize: 14, fontWeight: 700, cursor: 'pointer' } as const;
 
-export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId, dockZ = BAR_Z, client, uploadPhoto, searchCities, resolveCity, fetchContact, fetchTeam, searchPeople, addPerson, visibility, p3Roles = p3RolesLive(flags) }: EditInPlaceLayerProps & EditInPlaceLayerInternals) {
+export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId, dockZ = BAR_Z, client, uploadPhoto, searchCities, resolveCity, fetchContact, fetchTeam, searchPeople, addPerson, visibility, readSocials, p3Roles = p3RolesLive(flags) }: EditInPlaceLayerProps & EditInPlaceLayerInternals) {
   const queryClient = useQueryClient();
   // Who may add people (owner or admin), from the server's own answer; any other seat
   // gets no Team card and no picker. A failed read shows nothing.
@@ -159,7 +208,11 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
   );
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
-  const [sheet, setSheet] = useState<FieldKey | 'contact' | 'team' | 'team-visibility' | null>(null);
+  const [sheet, setSheet] = useState<FieldKey | 'contact' | 'team' | 'team-visibility' | null>(() => linkedField());
+  // The open field sheet came from the card or a field link: light, one-tap Save.
+  const [oneTap, setOneTap] = useState<boolean>(() => linkedField() !== null);
+  // What was typed in a one-tap sheet that closed without saving: it reopens with it (rule 20).
+  const typedRef = useRef<Partial<Record<FieldKey, string>>>({});
   // City id -> name, for the drafted city shown in place (the stored one to start).
   const [cityNames, setCityNames] = useState<Record<string, string>>(() =>
     entity.city_id && entity.cities?.name ? { [entity.city_id]: entity.cities.name } : {},
@@ -228,6 +281,12 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
 
   const openSheet: OpenSheet = useCallback((field, opener) => {
     openerRef.current = opener ?? (document.activeElement as HTMLElement | null);
+    setOneTap(false);
+    setSheet(field);
+  }, []);
+  const openCardSheet = useCallback((field: FieldKey) => {
+    openerRef.current = document.activeElement as HTMLElement | null;
+    setOneTap(true);
     setSheet(field);
   }, []);
   const openContact = useCallback((opener: HTMLElement) => {
@@ -367,6 +426,51 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
     }
   }, [saveClient, organiserId, queryClient, cityNames, contactKey]);
 
+  // The card's one-tap Save: ONLY this field goes out (saveOneField). Null = saved.
+  const saveOne = useCallback(async (field: OneTapField, value: string): Promise<string | null> => {
+    // Rule 15: the value typed now wins over an old unsaved draft of the same field,
+    // and the bar clears for it. Cleared before the call, so the save's cache write
+    // never looks like a bar Save to the organiser area (no jump to "Saved").
+    setDrafts((d) => {
+      if (d[field] === undefined) return d;
+      const next = { ...d };
+      delete next[field];
+      return next;
+    });
+    const outcome = await saveOneField(saveClient, organiserId, entityRef.current, field, value, readSocials ?? readSocialsLive);
+    if (outcome.kind === 'refused' || outcome.kind === 'network') return outcome.message;
+    delete typedRef.current[field];
+    setFieldErrors((m) => {
+      if (!m[field]) return m;
+      const next = { ...m };
+      delete next[field];
+      return next;
+    });
+    if (outcome.kind === 'saved' && outcome.row) {
+      const r = outcome.row;
+      const merge = (old: ProfileEntity | null | undefined) => (old ? {
+        ...old,
+        avatar_url: (r.avatar_url ?? null) as string | null,
+        bio: (r.bio ?? null) as string | null,
+        instagram: (r.instagram ?? null) as string | null,
+        website: (r.website ?? null) as string | null,
+        founded_year: (r.founded_year ?? null) as number | null,
+        socials: (r.socials ?? null) as ProfileEntity['socials'],
+      } : old);
+      queryClient.setQueryData(organiserEntityQueryKey(organiserId), merge);
+      queryClient.setQueryData(ownOrganiserEntityQueryKey(organiserId), merge);
+    }
+    // Rule 14: both page caches (the public page and the owner's editor) and Home.
+    void queryClient.invalidateQueries({ queryKey: organiserEntityQueryKey(organiserId) });
+    void queryClient.invalidateQueries({ queryKey: ownOrganiserEntityQueryKey(organiserId) });
+    void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
+    setNotice(outcome.kind === 'saved' && outcome.unmatched.length > 0
+      ? { tone: 'error', text: `Saved at ${londonTime()}, but ${FIELD_LABEL[field]} came back different from what you entered. Check it on your page.` }
+      : { tone: 'ok', text: savedMessage(londonTime()) });
+    setSheet(null);
+    return null;
+  }, [saveClient, organiserId, readSocials, queryClient]);
+
   const discard = useCallback(() => {
     setDrafts({});
     writeStoredDraft(organiserId, {});
@@ -376,7 +480,12 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
   const overlay = useMemo(() => overlayFor(base, drafts, cityNames), [base, drafts, cityNames]);
   const contact = useMemo(() => (storedContact ? contactItems(storedContact, drafts) : null), [storedContact, drafts]);
   const refetchContact = contactQuery.refetch;
-  const card = useMemo(() => cardModel(entity, drafts), [entity, drafts]);
+  // The ONE missing-details list (missingDetails.ts). Once the card has shown, it
+  // stays until you leave: with only Website left it keeps Website (rule 7), and
+  // with nothing left it says "Your page is complete".
+  const card = useMemo(() => pageDetails(entity, drafts), [entity, drafts]);
+  const [cardShown, setCardShown] = useState(card.show);
+  useEffect(() => { if (card.show) setCardShown(true); }, [card.show]);
 
   // How many 'about' slot pencils are mounted right now (see the 'about' / 'about-empty' cases).
   const [aboutPencils, setAboutPencils] = useState(0);
@@ -390,7 +499,9 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
     const shown = { ...formFromEntity(entity), ...buildShown(entity, drafts) };
     const slot = (where: EipSlot) => {
       switch (where) {
-        case 'card': return <CompleteCard model={card} onOpen={openSheet} />;
+        case 'card':
+          if (!cardShown && !card.show) return null;
+          return <CardAnchor>{card.rows.length ? <PageCard model={card} onOpen={openCardSheet} /> : <PageDone total={card.total} />}</CardAnchor>;
         case 'photo': return <PhotoSlot drafted={has('avatar_url')} onOpen={openSheet} />;
         case 'name': return <NameSlot drafted={has('name')} onOpen={openSheet} />;
         case 'meta': return (
@@ -422,7 +533,7 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
       }
     };
     return { overlay, slot, mark: (f) => (has(f) ? 'eip-drafted' : undefined) };
-  }, [entity, drafts, overlay, card, openSheet, organiserId, contact, contactLoad, openContact, refetchContact, teamAccess, teamLine, openTeam, visAccess, openVisibility, aboutPencils, registerAboutPencil]);
+  }, [entity, drafts, overlay, card, cardShown, openSheet, openCardSheet, organiserId, contact, contactLoad, openContact, refetchContact, teamAccess, teamLine, openTeam, visAccess, openVisibility, aboutPencils, registerAboutPencil]);
 
   useEffect(() => {
     onBridge(bridge);
@@ -432,11 +543,13 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
   const dataRouter = useContext(UNSAFE_DataRouterContext);
   const stored = (f: FieldKey): string => (f === 'city' ? entity.city_id ?? '' : (formFromEntity(entity)[f] as string) ?? '');
   const fieldSheet = sheet === 'contact' || sheet === 'team' || sheet === 'team-visibility' ? null : sheet;
-  const sheetInitial = fieldSheet ? (drafts[fieldSheet] ?? stored(fieldSheet)) : '';
+  const cardSheet = oneTap && isOneTap(fieldSheet) ? fieldSheet : null;
+  // A one-tap sheet opens with what was typed there before (rule 20), else the draft, else the stored value.
+  const sheetInitial = fieldSheet ? ((cardSheet ? typedRef.current[cardSheet] : undefined) ?? drafts[fieldSheet] ?? stored(fieldSheet)) : '';
 
   return (
     <>
-      <style>{LAYER_CSS}</style>
+      <style>{LAYER_CSS}{DETAILS_CSS}</style>
       {sheet === 'contact' && storedContact && (
         <ContactSheet stored={storedContact} drafts={drafts} onDone={onContactDone} onClose={closeSheet} />
       )}
@@ -448,7 +561,7 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
       )}
       {fieldSheet && (
         <FieldSheet
-          key={fieldSheet}
+          key={`${fieldSheet}-${cardSheet ? 'card' : 'pencil'}`}
           field={fieldSheet}
           initial={sheetInitial}
           storedCategory={entity.organisation_category ?? null}
@@ -458,6 +571,12 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
           onClose={closeSheet}
           uploadPhoto={(file) => upload(organiserId, file)}
           cityLookups={cityLookups}
+          {...(cardSheet ? {
+            tone: 'light' as const,
+            onSave: (v: string) => saveOne(cardSheet, v),
+            progress: { done: card.done, total: card.total },
+            onTyped: (v: string) => { typedRef.current[cardSheet] = v; },
+          } : null)}
         />
       )}
       {dataRouter && <LeaveGuard active={count > 0} onSave={save} onDiscard={discard} />}
