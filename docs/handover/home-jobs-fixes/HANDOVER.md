@@ -11,7 +11,7 @@ Branch `claude/home-jobs-fixes` from eb3cac0. Same PR (#3549), body in `PR-BODY.
 - Tests: 6 new/changed cases failed on eb3cac0, pass now. /code-review (low, one round): no findings.
 
 ### Checks
-- tsc run on the final branch head: 0 errors in branch files (whole project 0).
+- tsc run on 92ab5c5: 0 errors in branch files (whole project 0; code unchanged since 7a02ad9).
 - `npx vitest run src/modules/organiser`: 609 files green.
 - check:mojibake clean; check-knip 565 = baseline (needed `npm ci --ignore-scripts`: node_modules lacked @cloudflare/vite-plugin).
 - `scripts/prepush-check.mjs` does not exist here; PR body label lines checked by hand (unchanged headings).
