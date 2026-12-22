@@ -195,6 +195,7 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   return (
     <div className="r4mh" data-testid="r4-home" data-face={m.face} data-v2="1" data-mh="1">
       {c.error && <p role="alert" className="r4mh-note" data-testid="r4-home-error">We could not load your events. <button type="button" onClick={c.retry} className="r4mh-link">Try again</button></p>}
+      {!viewer && jobs.failed && !c.error && <p role="alert" className="r4mh-note" data-testid="r4-home-jobs-error">Could not load some jobs. <button type="button" onClick={jobs.retry} className="r4mh-link" data-testid="r4-home-jobs-retry">Try again</button></p>}
       <section className="r4d2" data-testid="r4-home-card" data-hero={hero.kind}>
         {hero.kick && <span className={hero.mute ? 'r4d2-kick r4d2-mute' : 'r4d2-kick'} data-testid="r4-home-kicker">{hero.kick}</span>}
         <b className="r4d2-big" data-testid="r4-home-title">{hero.big}</b>
@@ -202,7 +203,8 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
         {hero.pct !== undefined && <div className="r4mh-bar" role="img" aria-label={`${hero.pct}% done`} data-testid="stripe-card-bar"><div style={{ width: `${hero.pct}%` }} /></div>}
         {hero.label && <button type="button" className="r4d2-main" onClick={hero.go} disabled={hero.busy} data-testid="r4-home-primary" data-kind={hero.kind}>{hero.label}</button>}
         {hero.busy && hero.reason && <span className="r4d2-said" data-testid="r4-home-reason">{hero.reason}</span>}
-        {job && hero.more === 'jobs' && job.go === 'resend' && jobs.resend.error?.id === job.id && <span className="r4d2-said" role="alert" data-testid="r4-home-resend-error">{jobs.resend.error.text}</span>}
+        {/* Any Resend error (bell row or hero), named, under the button: visible with the bell closed and after the row has gone. */}
+        {!viewer && jobs.resend.error && <span className="r4d2-said" role="alert" data-testid="r4-home-resend-error">{jobs.resend.error.text}</span>}
         {hero.more === 'jobs' && moreJobs > 0 && !waiting && <button type="button" className="r4d2-more" onClick={() => window.dispatchEvent(new Event(R4_BELL_OPEN))} data-testid="r4-home-more-jobs"><b>{moreJobs} more {moreJobs === 1 ? 'job' : 'jobs'}</b> under the bell &rsaquo;</button>}
         {hero.more === 'events' && <Link to={P3_PATHS.events} className="r4d2-more" data-testid="r4-home-all-events"><b>{D2_COPY.allEvents}</b> &rsaquo;</Link>}
         {hero.more && typeof hero.more === 'object' && <button type="button" className="r4d2-more" onClick={hero.more.go} data-testid="r4-home-ghost"><b>{hero.more.label}</b> &rsaquo;</button>}

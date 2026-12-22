@@ -1,3 +1,4 @@
+import { isSessionEndedError } from '../../data/sessionEnded';
 import { formatPence, isoToLondonInput, londonInputToIso, penceOf } from '../../../tickets/ticketModel';
 import { SESSION_ENDED } from '../../../shared/selfServeErrors';
 import type { StatusTone } from '../../../ui/StatusTag';
@@ -101,16 +102,8 @@ export const LOCKED_SHORT = 'Discount locked: someone has ordered with this code
 /** The app's one wording for an ended sign-in (selfServeErrors SESSION_ENDED, Arc 1 flow 9c). */
 export const SIGNED_OUT = SESSION_ENDED;
 
-/** A thrown rpc error that means "no signed-in person": Postgres 42501 or the not-signed-in wording. */
-function isSignedOutError(e: unknown): boolean {
-  if (!e || typeof e !== 'object') return false;
-  const { code, message } = e as { code?: unknown; message?: unknown };
-  const m = typeof message === 'string' ? message.trim() : '';
-  return code === '42501' || /^(permission_denied: )?authentication_required/.test(m) || /not signed in/i.test(m);
-}
-
 /** What a thrown error says: sign in again when signed out, otherwise the connection line. */
-export const thrownCopy = (e: unknown): string => (isSignedOutError(e) ? SIGNED_OUT : NETWORK);
+export const thrownCopy = (e: unknown): string => (isSessionEndedError(e) ? SIGNED_OUT : NETWORK);
 
 export const NETWORK = 'We could not reach the server. Check your connection, then try again.';
 

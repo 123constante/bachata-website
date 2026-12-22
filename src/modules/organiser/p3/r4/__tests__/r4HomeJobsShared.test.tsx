@@ -30,19 +30,19 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 });
 import { ORGANISER_HOME_KEY } from '@/modules/organiser/shared/selfServeApi';
 import { R4HomeMatch } from '../R4HomeMatch';
-import { R4HomeTopBar, R4JobsProvider, r4HomeBellOn } from '../R4HomeBell';
-import { R4JobsCtx, R4_NO_JOBS, useR4JobsShared } from '../useR4Jobs';
+import { R4HomeTopBar, R4JobsProvider, R4ResendReady, r4HomeBellOn } from '../R4HomeBell';
+import { R4JobsCtx, R4_NO_JOBS, resetR4Resend, useR4JobsShared } from '../useR4Jobs';
 import { useContext } from 'react';
 
 const invite = (id: string, name: string) => ({ invite_id: id, display_name: name, class_title: 'Beginners', event_name: 'Bachata Fridays', next_date: '2026-12-26', status: 'pending' });
 const choice = { loading: false, error: false, noPage: false, retry: () => {}, page: { id: 'p1', role: 'owner' }, rows: [], today: '2026-12-20', eventId: null, event: null, choose: () => {} } as never;
 function Hero() { return <R4HomeMatch c={choice} clock="before" last={null} jobs={useR4JobsShared()} />; }
 const home = (qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => {
-  render(<QueryClientProvider client={qc}><MemoryRouter><R4JobsProvider on><R4HomeTopBar /><Hero /></R4JobsProvider></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={qc}><MemoryRouter><R4JobsProvider on><R4HomeTopBar /><Hero /></R4JobsProvider><R4ResendReady /></MemoryRouter></QueryClientProvider>);
   return qc;
 };
 const heroButton = () => screen.findByText('Resend', { selector: '[data-testid="r4-home-primary"]' });
-afterEach(() => { cleanup(); vi.clearAllMocks(); api.role = 'owner'; f.switchPillV2 = f.switchSheetV2 = f.dashboardSwitchR4 = true; });
+afterEach(() => { cleanup(); resetR4Resend(); vi.clearAllMocks(); api.role = 'owner'; f.switchPillV2 = f.switchSheetV2 = f.dashboardSwitchR4 = true; });
 
 describe('one shared jobs list (A2)', () => {
   it('Resend in the hero succeeds: the real InviteReadySheet opens', async () => {
@@ -56,7 +56,7 @@ describe('one shared jobs list (A2)', () => {
     api.requests.mockResolvedValue([]); api.invites.mockResolvedValue([invite('i1', 'Marco')]); api.resend.mockRejectedValue(new Error('boom'));
     home();
     fireEvent.click(await heroButton());
-    expect((await screen.findByTestId('r4-home-resend-error')).textContent).toBe('Couldn\u2019t make the link. Try again.');
+    expect((await screen.findByTestId('r4-home-resend-error')).textContent).toBe('Resend to Marco: Couldn\u2019t make the link. Try again.');
     expect(screen.queryByText('Send this to Marco')).toBeNull();
   });
   it('double tap across hero and bell = one send; both show the one busy state', async () => {
@@ -91,7 +91,7 @@ describe('one shared jobs list (A2)', () => {
     fireEvent.click(screen.getByTestId('r4-bell'));
     expect(screen.queryByTestId('r4-bell-error')).toBeNull();
     expect(screen.queryByTestId('r4-home-error')).toBeNull();
-    expect(screen.getByTestId('r4-bell-empty').textContent).toBe('Nothing waiting for you.');
+    expect((await screen.findByText('Nothing waiting for you.')).dataset.testid).toBe('r4-bell-empty');
   });
   it('an owner still gets join requests as jobs', async () => {
     api.requests.mockResolvedValue([{ requestId: 'r1', requesterEmail: 'a@example.invalid' }]); api.invites.mockResolvedValue([]);

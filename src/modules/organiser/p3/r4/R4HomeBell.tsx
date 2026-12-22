@@ -7,7 +7,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { usePageScope } from '../screens/PageScope';
 import { InviteReadySheet } from '../v2/ClassInvites';
-import { R4JobsCtx, useR4Jobs, useR4JobsShared, type R4Job, type R4Jobs } from './useR4Jobs';
+import { R4JobsCtx, useR4Jobs, useR4JobsShared, useR4Resend, type R4Job, type R4Jobs } from './useR4Jobs';
 import './r4HomeMatch.css';
 
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
@@ -31,27 +31,37 @@ export function R4JobsProvider({ on, children }: { on: boolean; children: ReactN
 function R4JobsOn({ children }: { children: ReactNode }) {
   const scope = usePageScope();
   const jobs = useR4Jobs(scope.pageId ?? null, { refreshOnMount: true });
-  return (
-    <R4JobsCtx.Provider value={jobs}>
-      {children}
-      {jobs.resend.ready && <InviteReadySheet ready={jobs.resend.ready} onClose={jobs.resend.closeReady} />}
-    </R4JobsCtx.Provider>
-  );
+  return <R4JobsCtx.Provider value={jobs}>{children}</R4JobsCtx.Provider>;
+}
+
+/**
+ * Home Resend's "Send this to X" sheet. R4Shell draws it OUTSIDE the jobs provider, from the kept Resend
+ * (useR4Resend), and only on match Home (`on`): a reply that lands on a pushed page or the calendar is kept
+ * and shows when Home is next open, never over a form. Keyed by request, so a newer link resets "Copied".
+ */
+export function R4ResendReady({ on = true }: { on?: boolean }) {
+  const r = useR4Resend();
+  return on && r.ready ? <InviteReadySheet key={r.ready.seq} ready={r.ready} onClose={r.closeReady} /> : null;
 }
 
 /** The bell's dropdown (specs 11 / 12 / 13, error from 27): job rows, empty line, "and N more". */
 export function R4BellPanel({ jobs, onGo }: { jobs: R4Jobs; onGo: (it: R4Job) => void }) {
-  if (jobs.failed) {
-    return (
-      <div className="r4hb-bp" role="alert" data-testid="r4-bell-error">
-        <p className="r4hb-bpe">We could not load your jobs.</p>
-        <button type="button" className="r4hb-retry" onClick={jobs.retry} data-testid="r4-bell-retry">Try again</button>
-      </div>
-    );
-  }
-  if (jobs.shown.length === 0) return <div className="r4hb-bp"><p className="r4hb-bpe" data-testid="r4-bell-empty">{jobs.loading ? 'Loading\u2026' : 'Nothing waiting for you.'}</p></div>;
+  // A failed read keeps the rows that did load, under the error line.
+  const failLine = jobs.failed && (
+    <div role="alert" data-testid="r4-bell-error">
+      <p className="r4hb-bpe">{jobs.shown.length > 0 ? 'Could not load some jobs.' : 'We could not load your jobs.'}</p>
+      <button type="button" className="r4hb-retry" onClick={jobs.retry} data-testid="r4-bell-retry">Try again</button>
+    </div>
+  );
+  const err = jobs.resend.error;
+  // A Resend error whose row has left the list (closed invite) still shows.
+  const lostErr = err && !jobs.shown.some((it) => it.go === 'resend' && it.id === err.id) && <p className="r4hb-bpe r4hb-err" role="alert" data-testid="r4-bell-resend-error">{err.text}</p>;
+  if (jobs.failed && jobs.shown.length === 0) return <div className="r4hb-bp">{failLine}{lostErr}</div>;
+  if (jobs.shown.length === 0) return lostErr ? <div className="r4hb-bp">{lostErr}</div> : <div className="r4hb-bp"><p className="r4hb-bpe" data-testid="r4-bell-empty">{jobs.loading ? 'Loading\u2026' : 'Nothing waiting for you.'}</p></div>;
   return (
     <div className="r4hb-bp" data-testid="r4-bell-panel">
+      {failLine}
+      {lostErr}
       {jobs.shown.map((it) => {
         const busy = it.go === 'resend' && jobs.resend.busyId === it.id;
         return (
@@ -96,13 +106,13 @@ export function R4HomeBell({ jobs }: { jobs: R4Jobs }) {
     setOpen(false);
     if (to) navigate(to);
   };
-  const n = jobs.failed ? 0 : jobs.count;
-  const label = jobs.failed ? 'Jobs, could not load' : n === 0 ? 'Jobs, nothing waiting' : `Jobs, ${n} waiting`;
+  const n = jobs.count;
+  const label = jobs.failed ? 'Jobs, could not load some' : n === 0 ? 'Jobs, nothing waiting' : `Jobs, ${n} waiting`;
   return (
     <div ref={box} className="r4hb-wrap">
       <button ref={btn} type="button" className="r4hb-bell" aria-label={label} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} data-testid="r4-bell">
         <Bell aria-hidden="true" style={{ width: 26, height: 26 }} strokeWidth={2} />
-        {n > 0 && <span className="r4hb-pip" data-testid="r4-bell-pip">{n}</span>}
+        {jobs.failed ? <span className="r4hb-pip r4hb-pip-bad" data-testid="r4-bell-pip">!</span> : n > 0 && <span className="r4hb-pip" data-testid="r4-bell-pip">{n}</span>}
       </button>
       {open && <R4BellPanel jobs={jobs} onGo={go} />}
     </div>

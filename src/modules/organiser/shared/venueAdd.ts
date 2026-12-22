@@ -188,7 +188,7 @@ export type CreateResult =
 // organiser_create_venue_v1 is not in the generated Database type yet; one narrow cast, delete it when the types land.
 type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null; status?: number }> };
 
-const SAVE_TIMEOUT_MS = 20000;
+export const SAVE_TIMEOUT_MS = 20000;
 export const PHOTO_TIMEOUT_MS = 45000;
 const SAVE_TIMEOUT_COPY = 'Saving is taking too long. Check your signal and try again.';
 

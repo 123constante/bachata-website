@@ -122,6 +122,24 @@ describe('session sheet', () => {
     expect(err.closest('.pm-irow')).toBe(screen.getByText('Bo').closest('.pm-irow'));
     expect(err.parentElement?.lastElementChild).toBe(err);
   });
+  it('event-page Resend signed out (42501 permission denied for function): the sign-in-ended words', async () => {
+    mf.on = true;
+    list = [inv()];
+    show(row());
+    rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_resend_v1' ? { data: null, error: { code: '42501', message: 'permission denied for function organiser_class_invite_resend_v1' } } : { data: list, error: null }));
+    fireEvent.click(await screen.findByText('Resend'));
+    expect((await screen.findByTestId('class-invite-error')).textContent).toBe('Your sign-in ended. Sign in again.');
+  });
+  it('event-page Resend on a closed invite: the closed words, the list is read again', async () => {
+    mf.on = true;
+    list = [inv()];
+    show(row());
+    rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_resend_v1' ? { data: null, error: { code: 'P0001', message: 'permission_denied: invite_closed' } } : { data: list, error: null }));
+    const before = calls('organiser_class_invite_list_v1').length;
+    fireEvent.click(await screen.findByText('Resend'));
+    expect((await screen.findByTestId('class-invite-error')).textContent).toBe('This invite is closed. They may have joined already.');
+    await waitFor(() => expect(calls('organiser_class_invite_list_v1').length).toBeGreaterThan(before));
+  });
   it('cap and generic errors', async () => {
     show(row(), invite(false));
     rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_create_v1' ? { data: null, error: { message: 'cap: 20 open invites' } } : { data: [], error: null }));

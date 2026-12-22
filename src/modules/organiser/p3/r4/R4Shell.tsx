@@ -9,7 +9,7 @@ import { switchBadgeOf } from '../model/strip';
 import { isPushed } from '../shell/pushed';
 import { P3_BASE, P3_PATHS } from '../shell/paths';
 import { EventChoiceProvider } from './EventChoice';
-import { R4HomeTopBar, R4JobsProvider, r4HomeBellOn } from './R4HomeBell';
+import { R4HomeTopBar, R4JobsProvider, R4ResendReady, r4HomeBellOn } from './R4HomeBell';
 import { R4_TABS, R4_TAB_WORD, R4_TABS_YOU, R4_TAB_WORD_YOU, type R4Tab, type R4TabYou } from './r4Model';
 import '../theme/p3.css';
 import './r4.css';
@@ -154,6 +154,8 @@ export function R4Shell() {
           </>
         )}
         </R4JobsProvider>
+        {/* Outside the provider: a Resend reply kept while on a pushed page shows on return to Home, never over a form. */}
+        <R4ResendReady on={matchHome && !pushed} />
         {!bare && !matchEvent && (
         <nav className={(youTabs || matchHome || matchEvents) ? ((matchHome || matchEvents) ? 'r4-tabs r4-tabs-you r4-tabs-mh' : 'r4-tabs r4-tabs-you') : 'r4-tabs'} aria-label="Main">
           {tabList.map((t) => (

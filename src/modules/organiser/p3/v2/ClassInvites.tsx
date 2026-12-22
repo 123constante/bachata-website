@@ -6,11 +6,14 @@ import { useGatedCopy } from '../onboarding/gate';
 import { Avatar, initialsOf } from './PeoplePickerScreen';
 import { V2Sheet } from './V2Sheet';
 import { flags } from '@/lib/featureFlags';
+import { SESSION_ENDED, isNetworkFailure } from '../../shared/selfServeErrors';
+import { isSessionEndedError } from '../data/sessionEnded';
 import './people.css';
 
-type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
 const rpc: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc)(fn, args);
-const must = (r: { data: unknown; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
+// Keeps the error code: a signed-out call is told apart by Postgres 42501 / PGRST301 (isSessionEndedError).
+const must = (r: { data: unknown; error: { message: string; code?: string } | null }) => { if (r.error) throw Object.assign(new Error(r.error.message), { code: r.error.code }); return r.data; };
 
 export interface ClassInvite {
   invite_id: string; display_name: string; program_item_id: string | null; added_session_id: string | null;
@@ -39,6 +42,16 @@ export const waitingInvitesKey = (organiserId: string) => ['class-invites-waitin
 const MAX_NAME = 80;
 const CAP_COPY = 'You have 20 invites waiting. Remove one first.';
 export const FAIL_COPY = 'Couldn\u2019t make the link. Try again.';
+export const NO_REPLY_COPY = 'No reply. The old link may have stopped working. Tap Resend again.';
+export const CLOSED_COPY = 'This invite is closed. They may have joined already.';
+/** A failed Resend in words (Home and the event page): signed out, no reply (offline / time limit), closed, or the link line. */
+export function resendFailure(e: unknown): { text: string; closed: boolean } {
+  const m = String((e as { message?: unknown } | null)?.message ?? '');
+  if (/^permission_denied: invite_closed/.test(m)) return { text: CLOSED_COPY, closed: true };
+  if (isSessionEndedError(e)) return { text: SESSION_ENDED, closed: false };
+  if (m === 'timeout' || isNetworkFailure(e)) return { text: NO_REPLY_COPY, closed: false };
+  return { text: FAIL_COPY, closed: false };
+}
 
 export async function listClassInvites(occurrenceId: string): Promise<ClassInvite[]> {
   const d = must(await rpc('organiser_class_invite_list_v1', { p_occurrence_id: occurrenceId }));
@@ -160,7 +173,7 @@ export function ClassInvites(p: ClassInvitesProps) {
   const resend = useMutation({
     mutationFn: (i: ClassInvite) => resendClassInvite(i.invite_id).then((l) => ({ i, l })),
     onSuccess: ({ i, l }) => { setError(null); setErrorRow(null); show(i.display_name, l); void refresh(); },
-    onError: (e, i) => { setErrorRow(i.invite_id); setError(errorLine(e)); },
+    onError: (e, i) => { const f = resendFailure(e); setErrorRow(i.invite_id); setError(f.text); if (f.closed) void refresh(); },
   });
   const revoke = useMutation({
     mutationFn: (i: ClassInvite) => revokeClassInvite(i.invite_id),

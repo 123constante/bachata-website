@@ -1,12 +1,16 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
+import { getSupabase } from '@/integrations/supabase/getSupabase';
+import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
+import { SAVE_TIMEOUT_MS, withTimeout } from '@/modules/organiser/shared/venueAdd';
 import { flags } from '@/lib/featureFlags';
 import { ORGANISER_HOME_KEY, fetchIncomingAccessRequests, incomingAccessRequestsQueryKey, type OrganiserHome } from '@/modules/organiser/shared/selfServeApi';
 import { rowsOf } from '../data/home';
 import { useP3Home } from '../data/useP3Data';
 import { todoSeriesIdsOf, todosOf } from '../model/strip';
 import { P3_PATHS } from '../shell/paths';
-import { FAIL_COPY, classesWithoutTeachers, fetchWaitingInvites, inviteMessage, joinLink, noTeachersKey, resendClassInvite, waitingInvitesKey, type NoTeacherClass, type WaitingInvite } from '../v2/ClassInvites';
+import { classesWithoutTeachers, fetchWaitingInvites, inviteMessage, joinLink, noTeachersKey, resendClassInvite, resendFailure, waitingInvitesKey, type NoTeacherClass, type WaitingInvite } from '../v2/ClassInvites';
 import { R4_WAIT_CAP, inviteDateLabel, r4WaitingOf, type R4WaitItem } from './r4Model';
 
 const SHORT_DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((n) => n.slice(0, 3));
@@ -70,6 +74,85 @@ export function jobPathOf(it: R4Job, noTeachers: readonly NoTeacherClass[] | nul
   }
 }
 
+/**
+ * Home's Resend, held ABOVE the Organiser screens (module memory, never storage): the calendar link unmounts
+ * R4Shell and a pushed page unmounts the jobs provider, but the old link is already dead once the server answers,
+ * so the new one must survive. Tied to the signed-in user: another user (or signed out) sees none of it.
+ * Unsent sheets wait in the lostReadyQueue (`queue`; the first is the open sheet), one entry per invite with its
+ * request's sequence number: a reply for another teacher waits behind the open sheet, a newer reply for the same
+ * invite replaces its entry, and a reply older than one already delivered for that invite is dropped.
+ */
+export interface R4Ready { inviteId: string; seq: number; name: string; message: string }
+interface ResendState { owner: string | null; busyId: string | null; error: { id: string; seq: number; text: string } | null; queue: readonly R4Ready[] }
+const NO_RESEND: ResendState = { owner: null, busyId: null, error: null, queue: [] };
+let rs: ResendState = NO_RESEND;
+let seq = 0;
+/** Per invite: the newest request whose reply was delivered. Kept after its sheet is closed, so an older late reply stays dropped. */
+let delivered = new Map<string, number>();
+/** The client of the last Resend: closing its sheet re-reads the waiting list even when Home has gone. */
+let lastQc: QueryClient | null = null;
+const subs = new Set<() => void>();
+const setRs = (p: Partial<ResendState>) => { rs = { ...rs, ...p }; subs.forEach((f) => f()); };
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+/** Forget everything kept; replies still in flight are dropped (owner or sequence no longer match). */
+const clearFor = (owner: string | null) => { seq += 1; delivered = new Map(); setRs({ ...NO_RESEND, owner }); };
+/** Sign-out clears the kept link and error wherever the user is (Home mounted or not): the app's own auth events. */
+let listening = false;
+function listenForSignOut(): void {
+  if (listening || typeof window === 'undefined') return;
+  listening = true;
+  getSupabase().then((sb) => { sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') clearFor(null); }); }, () => { listening = false; });
+}
+/** The Resend state for this user; a different user (or none) clears it. `ready` = the open sheet (first in the queue). */
+export function useR4Resend(): { owner: string | null; busyId: string | null; error: ResendState['error']; ready: R4Ready | null; closeReady: () => void } {
+  const owner = useAuth().user?.id ?? null;
+  const s = useSyncExternalStore(subscribe, () => rs);
+  useEffect(() => { if (rs.owner !== owner) clearFor(owner); }, [owner]);
+  const mine = s.owner === owner ? s : { ...NO_RESEND, owner };
+  const top = mine.queue[0] ?? null;
+  return {
+    owner: mine.owner, busyId: mine.busyId, error: mine.error, ready: top,
+    closeReady: () => { setRs({ queue: rs.queue.filter((x) => x !== top) }); void lastQc?.invalidateQueries({ queryKey: ['class-invites-waiting'] }); },
+  };
+}
+
+/** One Resend: invite details captured at tap time; the reply is kept even if Home has gone, or comes after the time limit. */
+function startResend(owner: string | null, v: WaitingInvite | undefined, inviteId: string, qc: QueryClient, pageId: string): void {
+  if (rs.busyId !== null || rs.owner !== owner) return;
+  listenForSignOut();
+  const n = ++seq;
+  lastQc = qc;
+  const name = v?.display_name ?? 'this teacher';
+  setRs({ busyId: inviteId, error: null });
+  const call = resendClassInvite(inviteId);
+  call.then((l) => {
+    if (rs.owner !== owner) return;
+    const p: Partial<ResendState> = seq === n ? { busyId: null } : {};
+    // Older than a reply already delivered for this invite: its link is dead. Dropped, and a newer error stays.
+    if ((delivered.get(inviteId) ?? 0) <= n) {
+      if (rs.error?.id === inviteId && rs.error.seq <= n) p.error = null;
+      if (v) {
+        delivered.set(inviteId, n);
+        const e: R4Ready = { inviteId, seq: n, name, message: inviteMessage({ name, classTitle: v.class_title, eventName: v.event_name, dateLabel: inviteDateLabel(v.next_date), link: joinLink(l.token) }) };
+        const at = rs.queue.findIndex((x) => x.inviteId === inviteId);
+        p.queue = at < 0 ? [...rs.queue, e] : rs.queue.map((x, k) => (k === at ? e : x));
+      }
+    }
+    setRs(p);
+  }, () => undefined);
+  withTimeout(call, SAVE_TIMEOUT_MS).catch((e: unknown) => {
+    // Left useMutation, so the MutationCache report in App.tsx no longer fires: report here, once per failed tap.
+    reportClientErrorLazy(e, 'save_failed');
+    if (rs.owner !== owner || seq !== n) return;
+    const f = resendFailure(e);
+    setRs({ busyId: null, error: { id: inviteId, seq: n, text: `Resend to ${name}: ${f.text}` } });
+    if (f.closed) void qc.invalidateQueries({ queryKey: waitingInvitesKey(pageId) });
+  });
+}
+
+/** Tests only: forget the kept Resend between cases. */
+export function resetR4Resend(): void { seq += 1; lastQc = null; delivered = new Map(); rs = NO_RESEND; subs.forEach((f) => f()); }
+
 export interface R4Jobs {
   /** This page's jobs, whole list (the hero shows the first). */
   page: R4Job[];
@@ -79,7 +162,7 @@ export interface R4Jobs {
   more: number;
   /** The pip: this page's jobs plus other pages' to-dos (SD1). 0 = no pip. */
   count: number;
-  /** A jobs read failed and there is no last known list: never a false 0. */
+  /** A jobs read failed and there is no last known list: never a false 0 (the rows that did load stay). */
   failed: boolean;
   loading: boolean;
   retry: () => void;
@@ -110,34 +193,28 @@ export function useR4Jobs(pageId: string | null, opts: { refreshOnMount?: boolea
   const inv = flags.organiserClassInvites ? invites.data ?? null : null;
   const nt = flags.organiserNoTeachersCard ? noTeachers.data ?? null : null;
   const j = useMemo(() => r4JobsOf({ home: home.data, pageId, requests: requests.data ?? null, invites: inv, noTeachers: nt }), [home.data, pageId, requests.data, inv, nt]);
-  const [ready, setReady] = useState<{ name: string; message: string } | null>(null);
-  const [error, setError] = useState<{ id: string; text: string } | null>(null);
-  const resend = useMutation({
-    mutationFn: (inviteId: string) => resendClassInvite(inviteId),
-    onSuccess: (l, inviteId) => {
-      const v = (invites.data ?? []).find((x) => x.invite_id === inviteId);
-      if (v) setReady({ name: v.display_name, message: inviteMessage({ name: v.display_name, classTitle: v.class_title, eventName: v.event_name, dateLabel: inviteDateLabel(v.next_date), link: joinLink(l.token) }) });
-    },
-    onError: (_e, inviteId) => setError({ id: inviteId, text: FAIL_COPY }),
-  });
+  const owner = useAuth().user?.id ?? null;
+  const r = useR4Resend();
   const all = [...j.page, ...j.others];
-  const failed = (editor && requests.isError && !requests.data) || (flags.organiserClassInvites && invites.isError && !invites.data) || (home.isError && !home.data);
+  // Per read (the no-teachers read stays silent): a failed one with no last known list.
+  const invitesOn = flags.organiserClassInvites;
+  const failed = (editor && requests.isError && !requests.data) || (invitesOn && invites.isError && !invites.data) || (home.isError && !home.data);
   return {
     page: j.page,
     shown: all.slice(0, R4_WAIT_CAP),
     more: Math.max(0, all.length - R4_WAIT_CAP),
     count: j.page.length + j.otherCount,
     failed,
-    loading: home.isPending || (editor && requests.isPending),
+    loading: home.isPending || (editor && requests.isPending) || (invitesOn && invites.isPending),
     retry: () => { void home.refetch(); if (editor) void requests.refetch(); if (flags.organiserClassInvites) void invites.refetch(); if (flags.organiserNoTeachersCard) void noTeachers.refetch(); },
     pathOf: (it) => jobPathOf(it, nt),
     resend: {
       // A second tap while one is sending does nothing (no double send).
-      run: (inviteId) => { if (resend.isPending) return; setError(null); resend.mutate(inviteId); },
-      busyId: resend.isPending ? resend.variables ?? null : null,
-      error,
-      ready,
-      closeReady: () => { setReady(null); if (pageId) void qc.invalidateQueries({ queryKey: waitingInvitesKey(pageId) }); },
+      run: (inviteId) => { if (pageId) startResend(owner, (invites.data ?? []).find((x) => x.invite_id === inviteId), inviteId, qc, pageId); },
+      busyId: r.busyId,
+      error: r.error,
+      ready: r.ready,
+      closeReady: r.closeReady,
     },
   };
 }

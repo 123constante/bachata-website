@@ -133,10 +133,10 @@ describe('R4HomeBell (specs 11-13, 27)', () => {
     bell(jobsWith([job(1), job(2)], {}, 3));
     expect(screen.getByTestId('r4-bell-pip').textContent).toBe('5');
   });
-  it('read error: no pip, no false empty; the error line with Try again', () => {
+  it('read error: the "!" pip (never a false count), no false empty; the error line with Try again', () => {
     const retry = vi.fn();
     bell(jobsWith([], { failed: true, retry }));
-    expect(screen.queryByTestId('r4-bell-pip')).toBeNull();
+    expect(screen.getByTestId('r4-bell-pip').textContent).toBe('!');
     fireEvent.click(screen.getByTestId('r4-bell'));
     expect(screen.queryByTestId('r4-bell-empty')).toBeNull();
     fireEvent.click(screen.getByTestId('r4-bell-retry'));
