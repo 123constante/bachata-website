@@ -1,3 +1,32 @@
+# Stage C: deploy workflow for the Worker (claude/cf-deploy)
+
+Brief: `brief/cf-deploy:docs/briefs/cf-deploy.md` (v2). Ticket dt_5ac34e41c52f.
+Runbook: `docs/ops/cloudflare-workers.md`.
+
+## Status (stage C)
+- Done: `.github/workflows/deploy-cloudflare.yml` (`Deploy Cloudflare`: main only,
+  environment `trusted`, own concurrency group, push gated by `CF_DEPLOY_ENABLED`,
+  manual always; pull from Vercel, `scripts/cf-deploy-env.mjs` split, `CF_WORKERS=1`
+  build with a unique `VERCEL_DEPLOYMENT_ID` (switch-day item 3), carry script (item 2),
+  `wrangler deploy --secrets-file`, `--var CF_VERCEL_ORIGIN:1` only from the variable
+  (item 1), workers.dev smoke or purge + Prod Smoke). Switch-day item 5 holds:
+  `global_fetch_strictly_public` is never set.
+- `post-merge-prod-alarm.yml` listens for `Deploy Cloudflare`; without
+  `CF_VERCEL_ORIGIN=1` a red opens a `cloudflare-deploy-red` issue only (no brake).
+- `.github/automation/secrets-register.json` (guard-forced, outside the brief's file
+  list): `CLOUDFLARE_DEPLOY_TOKEN` entry (`exists: false`, tier A) and
+  `deploy-cloudflare.yml` added to the readers of `VERCEL_TOKEN`, `VERCEL_ORG_ID`,
+  `VERCEL_PROJECT_ID`, `IO_HEALTH_SECRET`. The brief's GitHub fallback for
+  `SUPABASE_SERVICE_ROLE_KEY` was dropped: no such GitHub secret is registered; the
+  owner sets it once on the Worker if the pull is empty.
+- `knip.json` unchanged: `scripts/*.mjs` and `tests/**` are already knip entries.
+- Owner, before the first run: create `CLOUDFLARE_DEPLOY_TOKEN` (environment
+  `trusted`) and variable `CLOUDFLARE_ACCOUNT_ID`; then a manual run (Actions >
+  Deploy Cloudflare > Run workflow) for the workers.dev test deploy; check the
+  "Watch at the first test deploy" items below and the Workers Cache question in
+  the runbook; only then set `CF_DEPLOY_ENABLED=true`, add the Worker Route, set
+  `CF_VERCEL_ORIGIN=1`.
+
 # Stage B: images, old tabs, purging both copies (claude/cf-website-b)
 
 Brief: `brief/cf-website-b:docs/briefs/cf-website-b.md` (v2). Ticket dt_9f9b1c3e45fd.

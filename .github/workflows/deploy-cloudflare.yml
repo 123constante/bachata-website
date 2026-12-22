@@ -1,0 +1,254 @@
+name: Deploy Cloudflare
+
+# Cloudflare stage C (brief docs/briefs/cf-deploy.md). Deploys main to the
+# Cloudflare Worker `bachata-website` (wrangler.jsonc) NEXT TO the Vercel
+# deploy; it replaces nothing. Vercel stays the live origin until a Worker
+# Route is added in the Cloudflare dashboard. Runbook: docs/ops/cloudflare-workers.md.
+#
+# WHEN IT DEPLOYS. A push to main deploys only when repo variable
+# CF_DEPLOY_ENABLED is `true` (otherwise the job is skipped). A manual run
+# (workflow_dispatch, main only) always deploys. Like deploy-production-trial.yml,
+# a run whose commit is no longer main's tip skips: a newer run deploys.
+#
+# ENV. Pulled from Vercel (`vercel pull --environment=production`) while Vercel
+# exists, so flags stay in one place and scripts/flip-flag.mjs keeps working.
+# scripts/cf-deploy-env.mjs splits the pull into build values (sourced by the
+# build step ONLY, never written to $GITHUB_ENV) and a runtime secrets file that
+# goes up WITH the deploy (`wrangler deploy --secrets-file`: additive, omitted
+# secrets are kept, so an empty pull never wipes a Worker secret). It prints
+# names only, never a value.
+#
+# SECRETS / VARIABLES. VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID (as the
+# trial deploy); CLOUDFLARE_DEPLOY_TOKEN (Workers deploy token, NOT the
+# purge-only CLOUDFLARE_API_TOKEN); variable CLOUDFLARE_ACCOUNT_ID. Any missing
+# = ::notice:: and the deploy steps skip (green). The GitHub secret
+# IO_HEALTH_SECRET fills that value when `vercel pull` returns it empty
+# (sensitive Vercel values cannot be pulled); an empty SUPABASE_SERVICE_ROLE_KEY
+# is set once on the Worker by the owner (docs/ops/cloudflare-workers.md).
+#
+# CF_VERCEL_ORIGIN. Only when repo variable CF_VERCEL_ORIGIN is `1` (set at the
+# switch, when a Worker Route puts the Worker in front of Vercel) does the
+# deploy pass `--var CF_VERCEL_ORIGIN:1` and start the zone purge and Prod
+# Smoke. Without it the workers.dev URL is smoked instead. CF_HOST_OVERRIDE is
+# never set here, and global_fetch_strictly_public is never enabled.
+#
+# A red run trips post-merge-prod-alarm.yml; while CF_VERCEL_ORIGIN is not `1`
+# no visitor sees the Worker, so that alarm opens an issue only (no brake).
+# ROLLBACK at the switch: remove the Worker Route (traffic goes straight back to
+# Vercel), or `wrangler rollback`.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy-cloudflare:
+    # Main only (a manual run from another branch would fail the trusted
+    # environment). A push deploys only when CF_DEPLOY_ENABLED is true.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || vars.CF_DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    environment:
+      name: trusted
+      deployment: false
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # `gh workflow run` for the post-deploy checks (GITHUB_TOKEN may start
+      # workflow_dispatch runs).
+      actions: write
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CF_VERCEL_ORIGIN: ${{ vars.CF_VERCEL_ORIGIN }}
+    steps:
+      - name: Check the secrets are set and this commit is still main's tip
+        id: secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          CLOUDFLARE_DEPLOY_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          missing=""
+          [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN"
+          [ -n "$VERCEL_ORG_ID" ] || missing="$missing VERCEL_ORG_ID"
+          [ -n "$VERCEL_PROJECT_ID" ] || missing="$missing VERCEL_PROJECT_ID"
+          [ -n "$CLOUDFLARE_DEPLOY_TOKEN" ] || missing="$missing CLOUDFLARE_DEPLOY_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID(variable)"
+          if [ -n "$missing" ]; then
+            echo "::notice title=Cloudflare deploy skipped::Not set:${missing}. See docs/ops/cloudflare-workers.md."
+            echo "SKIPPED: not set:${missing} (docs/ops/cloudflare-workers.md)" >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tip=$(git ls-remote "https://github.com/${REPO}.git" refs/heads/main | cut -f1)
+          if [ -n "$tip" ] && [ "$tip" != "$SHA" ]; then
+            echo "::notice title=Cloudflare deploy skipped::main moved on to ${tip}; a newer run deploys it."
+            echo "SKIPPED: main is now ${tip}, not ${SHA}; the newer run deploys" >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          node-version: 22
+
+      - name: Install dependencies (project wrangler)
+        if: steps.secrets.outputs.ok == 'true'
+        run: npm ci
+
+      - name: Install Vercel CLI (pinned)
+        if: steps.secrets.outputs.ok == 'true'
+        run: npm install --global vercel@64.7.0
+
+      - name: Pull production env from Vercel
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Split build values and Worker runtime secrets (names only in the log)
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          IO_HEALTH_SECRET: ${{ secrets.IO_HEALTH_SECRET }}
+        run: |
+          node scripts/cf-deploy-env.mjs --in .vercel/.env.production.local \
+            --build-out "$RUNNER_TEMP/cf-build.env" --secrets-out "$RUNNER_TEMP/cf-secrets.json"
+
+      - name: Find the commit the Worker serves now (for the purge range)
+        id: prev
+        if: steps.secrets.outputs.ok == 'true' && env.CF_VERCEL_ORIGIN == '1'
+        run: |
+          # The Worker's /api/version id is cf-<sha>-<run>-<attempt> (set below).
+          # Anything else (Vercel's dpl_ id before the first Worker deploy, a
+          # failure) leaves it empty and the purge purges everything.
+          id=$(curl -sf -m 20 https://www.bachatacalendar.co.uk/api/version | jq -r '.id // ""' || true)
+          sha=$(printf '%s' "$id" | sed -nE 's/^cf-([0-9a-f]{40})-.*/\1/p')
+          echo "base=$sha" >> "$GITHUB_OUTPUT"
+          echo "Previous Worker commit: ${sha:-unknown}"
+
+      - name: Build (CF_WORKERS=1, production env)
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -eu
+          set -a
+          . "$RUNNER_TEMP/cf-build.env"
+          set +a
+          # What a Vercel production build sets that the code reads (vite.config.ts
+          # bakes VERCEL_ENV / VERCEL_DEPLOYMENT_ID; the deployment id must be
+          # unique per deploy or old tabs are never told to reload). Set AFTER the
+          # pulled file so these win. VERCEL_SKEW_PROTECTION_ENABLED stays unset:
+          # skew pinning is Vercel-only.
+          export CI=1
+          export CF_WORKERS=1
+          export VERCEL_ENV=production
+          export VERCEL_DEPLOYMENT_ID="cf-${SHA}-${RUN_ID}-${RUN_ATTEMPT}"
+          export VERCEL_GIT_COMMIT_SHA="$SHA"
+          export VITE_VERCEL_ENV=production
+          export VITE_VERCEL_GIT_COMMIT_SHA="$SHA"
+          export NODE_OPTIONS=--max-old-space-size=6144
+          # Same build command as vercel.json buildCommand (npm run build).
+          npm run build
+
+      - name: Carry the live build's recent assets (old open tabs)
+        if: steps.secrets.outputs.ok == 'true'
+        run: node scripts/cf-carry-assets.mjs --from https://www.bachatacalendar.co.uk
+
+      - name: Deploy the Worker (runtime secrets in the same version)
+        id: deploy
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # CF_HOST_OVERRIDE is never passed here (test deploys only).
+          vars=(--var "VITE_VERCEL_GIT_COMMIT_SHA:$SHA")
+          if [ "${CF_VERCEL_ORIGIN:-}" = "1" ]; then vars+=(--var CF_VERCEL_ORIGIN:1); fi
+          npx --no-install wrangler deploy --secrets-file "$RUNNER_TEMP/cf-secrets.json" "${vars[@]}" \
+            | tee "$RUNNER_TEMP/wrangler.log"
+          url=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/wrangler.log" | head -1 || true)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          rm -f "$RUNNER_TEMP/cf-secrets.json" "$RUNNER_TEMP/cf-build.env"
+
+      - name: Smoke the workers.dev URL (no Worker Route yet)
+        if: steps.secrets.outputs.ok == 'true' && env.CF_VERCEL_ORIGIN != '1'
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -u
+          if [ -z "$URL" ]; then
+            echo "::error::no workers.dev URL in the wrangler output -- cannot smoke (red, not skipped)"
+            exit 1
+          fi
+          fail=0
+          code=000
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "${URL%/}/terms" || echo 000)
+            [ "$code" = "200" ] && break
+            sleep 10
+          done
+          echo "/terms -> $code"
+          [ "$code" = "200" ] || fail=1
+          # A public/ file is served from static assets with the _headers rules.
+          xfo=$(curl -s -o /dev/null -D - -m 30 "${URL%/}/robots.txt" | tr -d '\r' | grep -i '^x-frame-options:' || true)
+          echo "/robots.txt ${xfo:-has no X-Frame-Options}"
+          [ -n "$xfo" ] || fail=1
+          exit $fail
+
+      - name: Start the post-deploy checks (purge, smoke)
+        if: steps.secrets.outputs.ok == 'true' && env.CF_VERCEL_ORIGIN == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+          BASE: ${{ steps.prev.outputs.base }}
+        run: |
+          set -euo pipefail
+          # cloudflare-purge-on-deploy.yml validates: 40-hex sha, https url,
+          # login-shaped creator, base_sha empty or 40-hex. The Worker answers on
+          # the live host, so that is the deploy_url passed.
+          SCOPE=html
+          [ -n "$BASE" ] || SCOPE=everything
+          gh workflow run cloudflare-purge-on-deploy.yml --ref main \
+            -f scope="$SCOPE" -f deploy_sha="$SHA" -f deploy_url="https://www.bachatacalendar.co.uk" \
+            -f creator="$ACTOR" -f base_sha="$BASE"
+          gh workflow run prod-smoke.yml --ref main
+
+      - name: Job summary
+        if: always() && steps.secrets.outputs.ok == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          SHA: ${{ github.sha }}
+        run: |
+          {
+            echo "### Cloudflare Worker deploy"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Commit | \`$SHA\` |"
+            echo "| workers.dev URL | ${URL:-none} |"
+            echo "| CF_VERCEL_ORIGIN | ${CF_VERCEL_ORIGIN:-unset} |"
+          } >> "$GITHUB_STEP_SUMMARY"

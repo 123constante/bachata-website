@@ -18,6 +18,13 @@ name: Post-merge prod alarm
 # Since PR1 of the Actions deploy it also listens for a red 'Deploy Production' run
 # (workflow_run), the same brake a failed Vercel deploy tripped.
 #
+# It also listens for a red 'Deploy Cloudflare' run (deploy-cloudflare.yml). While
+# repo variable CF_VERCEL_ORIGIN is not '1' there is no Worker Route, so no visitor
+# sees the Worker: that red opens (or updates) a separate cloudflare-deploy-red
+# issue ONLY -- no auto-merge brake, and nothing here ever rolls Vercel back. Once
+# CF_VERCEL_ORIGIN is '1' the Worker serves production and a red is a full brake.
+# Skipped or green runs never trip it (only failure/timed_out/startup_failure do).
+#
 # HONEST LIMITS: it does not roll anything back (a rollback is a production deploy
 # and is the owner's click). It reacts to a red; it cannot prevent the first one. The
 # probe covers two routes, not the whole site -- Prod Smoke remains the wide check.
@@ -25,7 +32,7 @@ name: Post-merge prod alarm
 
 on:
   workflow_run:
-    workflows: ['Prod Smoke', 'Deploy Production']
+    workflows: ['Prod Smoke', 'Deploy Production', 'Deploy Cloudflare']
     types: [completed]
   deployment_status:
   workflow_dispatch:
@@ -126,6 +133,8 @@ jobs:
         ${{ github.event_name }}:
         ${{ github.event_name == 'workflow_dispatch' && 'manual test' || needs.probe-new-deployment.result == 'failure' && 'new deployment probe failed' || github.event.workflow_run.conclusion || github.event.deployment_status.state }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # A red Worker deploy that no visitor sees (no Worker Route yet): issue only.
+      CF_ONLY: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy Cloudflare' && vars.CF_VERCEL_ORIGIN != '1' }}
     steps:
       # PAUSE SWITCH: logged only (--info always exits 0). The brake ALWAYS runs: disabling
       # auto-merge and alerting are protective; a pause stops merging, never alerting.
@@ -144,6 +153,7 @@ jobs:
         run: node scripts/automation-pause.mjs --info
 
       - name: Disable auto-merge on every open PR
+        if: env.CF_ONLY != 'true'
         run: |
           set -eu
           prs=$(gh pr list --state open --limit 100 --json number,autoMergeRequest --jq '.[] | select(.autoMergeRequest != null) | .number')
@@ -155,7 +165,21 @@ jobs:
             echo "auto-merge disabled on #$n"
           done
 
+      - name: Open or update the Cloudflare deploy issue (Worker not live, no brake)
+        if: env.CF_ONLY == 'true'
+        run: |
+          set -eu
+          gh label create cloudflare-deploy-red --color D93F0B --description "Deploy Cloudflare failed; the Worker serves no visitor yet" --force
+          body=$(printf 'Deploy Cloudflare failed.\n\nTrigger: %s\nRun: %s\n\nNo Worker Route is live (CF_VERCEL_ORIGIN is not 1), so no visitor sees the Worker and Vercel is untouched. Auto-merge was NOT disabled. Runbook: docs/ops/cloudflare-workers.md.' "$REASON" "$RUN_URL")
+          existing=$(gh issue list --label cloudflare-deploy-red --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --label cloudflare-deploy-red --title "Cloudflare Worker deploy failed" --body "$body"
+          fi
+
       - name: Open or update the alarm issue
+        if: env.CF_ONLY != 'true'
         run: |
           set -eu
           gh label create post-merge-prod-red --color B60205 --description "Production looked unhealthy after a merge/deploy" --force

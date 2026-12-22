@@ -167,6 +167,7 @@ const TARGETS = [
   { rel: 'scripts/_serve-build.mjs' },
   { rel: 'scripts/inspect-report.mjs' },
   { rel: 'scripts/cf-carry-assets.mjs' },
+  { rel: 'scripts/cf-deploy-env.mjs' },
   { rel: 'scripts/preview-shots.mjs' },
   { rel: 'scripts/apply-firewall.mjs' },
   { rel: 'scripts/lib/bot-pr-adopt.mjs' },
