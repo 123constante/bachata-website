@@ -42,3 +42,10 @@ Line numbers are on branch `claude/p499-setup-card`. "Card" = `SetupPromptCard`.
 ## Coverage
 
 Places found: 4 to change + 5 rows already offering set-up + 5 gaps + 3 with no instruction = 17 rows. Places changed: 4.
+
+## Handover
+
+- Done: rows 1-4, tests, inventory. Left: the gaps above, if the owner wants them.
+- Row 1 is mostly a fallback today: `/account` and `/account/dancer` sit behind `DancerProfileGate`, which sends a no-profile person to `/finish-profile` first.
+- Walk at 390x844 (mocked browser database calls): teacher area on the real route, tap reaches `/finish-profile?returnTo=%2Faccount%2Ft`; dancer home, going button and both rating notices mounted in a throwaway harness. 46px button, no sideways scroll.
+- Not verified: a real no-profile account; offline tap; perf budget scripts (they fail the same way on a local build of main); full unit suite (94 related files, 2781 tests, passed); tsc run on 81611a7: 0 errors.
