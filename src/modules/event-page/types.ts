@@ -33,6 +33,8 @@ export type EventPageSnapshotOccurrence = {
   cancellationReasonLabel: string | null;
   // Admin 20261109920000 has_timed_session; null/absent = unknown (render the time as before).
   hasTimedSession?: boolean | null;
+  // Add next month: the block (month) this date belongs to. Optional: missing/null = block 1.
+  blockNo?: number | null;
   isLive: boolean;
   isPast: boolean;
   isUpcoming: boolean;
