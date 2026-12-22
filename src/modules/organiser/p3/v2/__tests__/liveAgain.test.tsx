@@ -3,7 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { dateDetailQueryKey } from '../../../shared/selfServeApi';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 type Env = { target_id: string; expected_version?: number; idempotency_key: string; command: { kind: string; payload: { cancelled: boolean; reason?: string } } };
@@ -283,5 +284,47 @@ describe('7. a save that stops', () => {
     // the step that may have landed keeps its idempotency key (a replay, never a second write)
     expect(retry[0].idempotency_key).toBe(firstKeyC);
     expect(screen.queryByText('Undo')).toBeNull();
+  });
+});
+
+describe('8. review 3556 r1', () => {
+  const allLive = FOUR.map((n) => (n.id === 'p' ? n : night(n.id, n.occurrence_date, 'scheduled', 2)));
+  afterEach(() => { onlineManager.setOnline(true); });
+
+  it('dates that all came back elsewhere close the sheet for good: a later cancel does not reopen it', async () => {
+    const view = render(wrap(ws(FOUR)));
+    await tapLive();
+    await reasonsRead();
+    view.rerender(wrap(ws(allLive)));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    view.rerender(wrap(ws(FOUR)));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('a lost reply on the first date: no Undo on the retry (that date may already be back)', async () => {
+    h.plan = ['fail'];
+    const view = render(wrap(ws(FOUR)));
+    await tapLive();
+    await reasonsRead();
+    fireEvent.click(goBtn());
+    await within(sheet()).findByRole('alert');
+    view.rerender(wrap(ws([night('p', '2026-11-19'), night('a', '2026-11-26', 'scheduled', 2), night('b', '2026-12-03'), night('c', '2026-12-10'), night('d', '2026-12-17')])));
+    await waitFor(() => expect(within(sheet()).getAllByRole('checkbox')).toHaveLength(3));
+    fireEvent.click(goBtn());
+    await screen.findByText('Event is live again');
+    expect(screen.queryByText('Undo')).toBeNull();
+  });
+  it('offline: an unread reason does not leave the button stuck on "Reading reasons…"', async () => {
+    onlineManager.setOnline(false);
+    render(wrap(ws(FOUR)));
+    await tapLive();
+    await waitFor(() => expect(goBtn().textContent).toBe('Bring back 4 events'));
+    expect(within(sheet()).getAllByText('Reason could not be read')).toHaveLength(4);
+  });
+  it('a stored reason being read again counts as reading, not as known', async () => {
+    for (const n of FOUR) qc.setQueryData(dateDetailQueryKey(n.id), { cancellationReason: 'Old reason' });
+    h.reasons = { p: 'pending', a: 'pending', b: 'pending', c: 'pending', d: 'pending' };
+    render(wrap(ws(FOUR)));
+    await tapLive();
+    expect(goBtn().textContent).toBe('Reading reasons…');
   });
 });
