@@ -89,11 +89,16 @@ function build() {
   const parts = [];
   // `git status --porcelain -b`'s own first line ("## <branch>...<tracking>")
   // already carries the branch name -- reuse it instead of a second spawn.
-  const status = git(["status", "--porcelain", "-b"]);
+  // Untracked files are counted, not listed: listing them was ~95% of this block.
+  const status = git(["status", "--porcelain", "-b", "--untracked-files=no"]);
   const branchLine = status.split("\n", 1)[0] || "";
   const branch = branchLine.replace(/^##\s*/, "").split(/\.\.\.| /, 1)[0] || "(unknown)";
   parts.push(`SESSION BOOT -- branch: ${branch}`);
-  parts.push("-- git status --\n" + (status || "(clean)"));
+  const untracked = git(["ls-files", "--others", "--exclude-standard", "--directory", "--no-empty-directory"])
+    .split("\n")
+    .filter(Boolean).length;
+  const untrackedLine = untracked ? `\n${untracked} untracked files or folders` : "";
+  parts.push("-- git status --\n" + (status || "(clean)") + untrackedLine);
 
   const commits = git(["log", "-3", "--format=%h %s"]);
   if (commits) parts.push("-- Last 3 commits --\n" + commits);
