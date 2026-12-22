@@ -1,5 +1,5 @@
 # Brief: Cloudflare stage A, review fixes
-Brief-version: 1
+Brief-version: 2
 Branch: claude/cf-website
 Fix-of: #3526
 Lane: careful, Sonnet. Repo 123constante/bachata-website. Push to the existing PR.
@@ -10,6 +10,16 @@ Never run `gh api`. Read this brief with `git fetch origin brief/cf-website && g
 
 ## Goal
 Make PR #3526 green and close two review findings. The ordinary (Vercel) build must behave exactly as before.
+
+## Files
+knip.json
+workers/redirects.ts
+app/lib/ogCardRender.ts
+tests/cfWorkersGateway.test.ts
+tests/ogCardEmoji.test.ts
+
+## What main lacks
+- Knip entries for the Workers files -- grep: workers/sharp-shim
 
 ## Fix
 1. `knip` check is red (6 packages reported unused). They are used by `workers/sharp-shim.ts`, reached only through the CF alias in `vite.config.ts`. Fix in `knip.json` (entry `workers/app.ts` and `workers/sharp-shim.ts`, project `workers/**/*.ts`). Do not touch the knip baseline. Run `node scripts/check-knip.mjs`: exit 0.
