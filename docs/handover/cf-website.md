@@ -1,3 +1,118 @@
+# Stage C: deploy workflow for the Worker (claude/cf-deploy)
+
+## Fix round r1 (review 3531-r1), ticket dt_c176f955ace5
+Brief: `brief/cf-deploy:docs/briefs/cf-deploy-fix.md` (v2). Review: `claude/review-3531-r1:docs/review/3531-r1.md`.
+
+- Done: B1 (`[SENSITIVE]` placeholder = empty, before the GitHub fallback and the
+  required checks, in both outputs; names printed; `VITE_*` placeholder = exit 1
+  unless the workflow sets it: `WORKFLOW_BUILD_NAMES`). B2 (double-quoted value =
+  up to the last `"` on the line, only `\n` / `\r` expanded; fixture is the CLI's
+  real shape). Non-blockers: empty names printed; rollback unsets
+  `CF_VERCEL_ORIGIN`; switch order in the runbook and workflow header.
+- Red first: the new `tests/cfDeploy.test.ts` (43) run on the unfixed script
+  58a56ab: 11 fail (the CLI-shape parse, both splitEnv fixture tests, all 6
+  placeholder tests that expect a change, 2 CLI tests). All 43 pass after.
+- Confirmed independently: `npm pack vercel@64.7.0`, `chunk-QW4W2UB6.js` has
+  `SENSITIVE_ENV_VALUE_PLACEHOLDER="[SENSITIVE]"` and
+  `escapeValue(value){return value?value.replace(/\n/g,"\\n").replace(/\r/g,"\\r"):""}`.
+- Left: the PR #3531 body must be replaced with the body below (this worker may
+  not run `gh api`, and `gh pr` is refused). Both PR-body checks exit 0 on it.
+- Next (owner): unchanged from stage C below; at the switch follow the runbook's
+  order (route, `CF_VERCEL_ORIGIN=1`, dispatch at once). If a run fails on a
+  `VITE_*` placeholder, make that variable non-sensitive in Vercel.
+
+### PR #3531 body (paste as-is)
+
+````markdown
+## Summary
+Cloudflare stage C (brief `docs/briefs/cf-deploy.md` v2), plus fix round r1 (brief `docs/briefs/cf-deploy-fix.md` v2, review `docs/review/3531-r1.md`): production deploys of the Cloudflare Worker from GitHub Actions, next to (not replacing) the Vercel deploy. No visible change; Vercel stays the live origin until a Worker Route is added. No UI path changed.
+
+Fix round r1:
+- B1: `vercel@64.7.0` writes a sensitive value as `NAME="[SENSITIVE]"` (`SENSITIVE_ENV_VALUE_PLACEHOLDER`), not empty. `scripts/cf-deploy-env.mjs` now treats exactly `[SENSITIVE]` as empty before the `IO_HEALTH_SECRET` GitHub fallback and the required checks, so it is never uploaded as a Worker secret or baked into the build. Placeholder names are printed. A `VITE_*` placeholder the workflow does not set itself = exit 1.
+- B2: the CLI writes `` `${key}="${escapeValue(value)}"` `` and escapeValue replaces only newline and CR. The parser now takes everything up to the last `"` on the line and expands only `\n` and `\r`. JSON values and backslashes arrive as typed. The test fixture is now the CLI's real shape (JSON, backslash, raw quote, placeholder).
+- Non-blockers: every name that was empty in the pull is printed; rollback text also unsets `CF_VERCEL_ORIGIN`; runbook and workflow header give the switch order (add route, set variable, dispatch at once).
+
+Stage C (unchanged): `.github/workflows/deploy-cloudflare.yml` (`Deploy Cloudflare`, main only, environment `trusted`, push gated by `CF_DEPLOY_ENABLED`), env split, `CF_WORKERS=1` build, carry script, `wrangler deploy --secrets-file`, `--var CF_VERCEL_ORIGIN:1` only from the variable; `post-merge-prod-alarm.yml` listens for `Deploy Cloudflare`; runbook `docs/ops/cloudflare-workers.md`; `.github/automation/secrets-register.json` entries (guard-forced).
+
+Preview: Vercel preview for branch `claude/cf-deploy` (URL not readable here: no Vercel token). Nothing in this PR changes the Vercel build.
+
+## Verified on real data
+- Shapes surveyed: no database data involved (CI and docs only). Shapes surveyed instead: the real `vercel@64.7.0` package (`npm pack`, `dist/chunks/chunk-QW4W2UB6.js`): `SENSITIVE_ENV_VALUE_PLACEHOLDER="[SENSITIVE]"` and `escapeValue` = replace newline and CR only; the review's two failing inputs (`JSON_VAL="{"a":1}"`, `OG_BAKE_SECRET="a\d\tz"`) and its placeholder file with `CF_VERCEL_ORIGIN=1`, `IO_HEALTH_SECRET=real-gh-value`: now exit 1 naming `REVALIDATE_SECRET` and `VITE_ENABLE_X`, no `[SENSITIVE]` in either output, `IO_HEALTH_SECRET` from GitHub, backslashes kept; every `process.env` read in `app/`, `workers/`, `api/`, `src/lib/`, `middleware.ts` (drift test).
+- Checks run: `tests/cfDeploy.test.ts` 43 pass, and 11 of them fail on the unfixed script (58a56ab); with the 18 workflow/automation/cf test files: 19 files, 1026 tests pass; `tsc --noEmit -p .` 0 errors; `check-knip` PASS (565 = baseline); `check:mojibake` clean; `check-script-conventions` pass; `check-secrets-register` OK; `lint-workflow-masking` pass; `check-no-preview-prefixes` pass; BOM check pass; `lint-workflow-notification` red on `seo-recheck-2026-12-25.yml` (not touched, same red on the base); `/code-review` (one round, low): no findings.
+- NOT verified: which production variables are sensitive in Vercel (not queried); no real `vercel pull` or `wrangler deploy` run (forbidden by the brief); the workflow has not run on GitHub; the full unit suite not run (only the related files); PR checks not read (this worker cannot use `gh api`).
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01WoGkiATaSwiz4XbmNG3kys
+````
+
+
+Brief: `brief/cf-deploy:docs/briefs/cf-deploy.md` (v2). Ticket dt_5ac34e41c52f.
+Runbook: `docs/ops/cloudflare-workers.md`.
+
+## Status (stage C)
+- Done: `.github/workflows/deploy-cloudflare.yml` (`Deploy Cloudflare`: main only,
+  environment `trusted`, own concurrency group, push gated by `CF_DEPLOY_ENABLED`,
+  manual always; pull from Vercel, `scripts/cf-deploy-env.mjs` split, `CF_WORKERS=1`
+  build with a unique `VERCEL_DEPLOYMENT_ID` (switch-day item 3), carry script (item 2),
+  `wrangler deploy --secrets-file`, `--var CF_VERCEL_ORIGIN:1` only from the variable
+  (item 1), workers.dev smoke or purge + Prod Smoke). Switch-day item 5 holds:
+  `global_fetch_strictly_public` is never set.
+- `post-merge-prod-alarm.yml` listens for `Deploy Cloudflare`; without
+  `CF_VERCEL_ORIGIN=1` a red opens a `cloudflare-deploy-red` issue only (no brake).
+- `.github/automation/secrets-register.json` (guard-forced, outside the brief's file
+  list): `CLOUDFLARE_DEPLOY_TOKEN` entry (`exists: false`, tier A) and
+  `deploy-cloudflare.yml` added to the readers of `VERCEL_TOKEN`, `VERCEL_ORG_ID`,
+  `VERCEL_PROJECT_ID`, `IO_HEALTH_SECRET`. The brief's GitHub fallback for
+  `SUPABASE_SERVICE_ROLE_KEY` was dropped: no such GitHub secret is registered; the
+  owner sets it once on the Worker if the pull is empty.
+- `knip.json` unchanged: `scripts/*.mjs` and `tests/**` are already knip entries.
+- Owner, before the first run: create `CLOUDFLARE_DEPLOY_TOKEN` (environment
+  `trusted`) and variable `CLOUDFLARE_ACCOUNT_ID`; then a manual run (Actions >
+  Deploy Cloudflare > Run workflow) for the workers.dev test deploy; check the
+  "Watch at the first test deploy" items below and the Workers Cache question in
+  the runbook; only then set `CF_DEPLOY_ENABLED=true`, add the Worker Route, set
+  `CF_VERCEL_ORIGIN=1`.
+
+- tsc run on 933675c: 0 errors in branch files (`tsc --noEmit -p .`; this last commit is docs only).
+- `/code-review` (one round, low): no findings.
+- PR NOT opened: this routine forbids `gh api` and porcelain `gh pr` is refused.
+  Open it from `claude/cf-deploy` into `main` with the body below (both PR-body
+  checks exit 0 on it).
+
+## Stage C PR body (paste as-is)
+
+````markdown
+## Summary
+Cloudflare stage C (brief `docs/briefs/cf-deploy.md` v2): production deploys of the Cloudflare Worker from GitHub Actions, next to (not replacing) the Vercel deploy. No visible change; Vercel stays the live origin until a Worker Route is added. No UI path changed.
+
+- `.github/workflows/deploy-cloudflare.yml` (`Deploy Cloudflare`): main only, environment `trusted` (`deployment: false`), pinned actions, own concurrency group, skips when main moved on. Push deploys only with variable `CF_DEPLOY_ENABLED=true`; a manual run always deploys. Missing `VERCEL_*`, `CLOUDFLARE_DEPLOY_TOKEN` or variable `CLOUDFLARE_ACCOUNT_ID` = `::notice::` and skip (green). `vercel@64.7.0` pull, env split, `CF_WORKERS=1 npm run build` with `VERCEL_ENV=production`, `VERCEL_DEPLOYMENT_ID=cf-<sha>-<run_id>-<attempt>`, `VERCEL_GIT_COMMIT_SHA`, `NODE_OPTIONS=--max-old-space-size=6144`; then `cf-carry-assets.mjs`, then `wrangler deploy --secrets-file` (runtime secrets in the same version; additive, omitted secrets kept). `--var CF_VERCEL_ORIGIN:1` only when the variable is `1`; then purge + Prod Smoke are dispatched (purge workflow accepts a Workers deploy as is). Otherwise the workers.dev URL is smoked (`/terms` 200, `/robots.txt` has `X-Frame-Options`). Never `CF_HOST_OVERRIDE`, never `global_fetch_strictly_public`.
+- `scripts/cf-deploy-env.mjs`: splits `.vercel/.env.production.local` into a build file (sourced by the build step only) and a runtime secrets JSON holding only `RUNTIME_NAMES`. Names only in the log, never a value; `MISSING:` line; exit 1 on empty `SUPABASE_URL` / `SUPABASE_ANON_KEY`, or `REVALIDATE_SECRET` with `CF_VERCEL_ORIGIN=1`; exit 2 bad args/input. Empties are never uploaded.
+- `post-merge-prod-alarm.yml` listens for `Deploy Cloudflare`. Without `CF_VERCEL_ORIGIN=1` a red opens a `cloudflare-deploy-red` issue only (no auto-merge brake; nothing ever rolls Vercel back). Skipped / green runs never trip it.
+- `docs/ops/cloudflare-workers.md`: variables and secrets with who sets each, the runtime name list, routes, Workers Cache, rollback, and the `cloudflare-firewall` section. `docs/handover/cf-website.md` status updated.
+- Outside the brief's file list (guard-forced): `.github/automation/secrets-register.json` gains a `CLOUDFLARE_DEPLOY_TOKEN` entry (`exists: false`, tier A) and `deploy-cloudflare.yml` as a reader of `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `IO_HEALTH_SECRET` (GUARD path: owner Approve). The brief's GitHub fallback for `SUPABASE_SERVICE_ROLE_KEY` was dropped: no such GitHub secret is registered, so the owner sets it once on the Worker if the pull is empty. `knip.json` unchanged (scripts and tests are already knip entries).
+- Size: 8 files, about 1030 added lines (brief said about 600): the test file and the runbook are most of it.
+
+Preview: Vercel preview for branch `claude/cf-deploy` (URL not readable here: no Vercel token). Nothing in this PR changes the Vercel build.
+
+## Verified on real data
+- Shapes surveyed: no database data involved (CI and docs only). Shapes surveyed instead: every `process.env` read in `app/`, `workers/`, `api/`, `src/lib/`, `middleware.ts` (the drift test found `EVENT_SEO_TITLES`, missed by a first grep), and the `vercel pull` dotenv shapes (double-quoted with escapes, single-quoted, bare, `export`, multiline, empty, CRLF).
+- Checks run: `tests/cfDeploy.test.ts` (34) pass; workflow-related tests (automation*, autopilotWorkflow, deployTrialDecide, entryPoint*, vercelDeploymentEnabled, cfWorkers*: 18 files, 983 tests) pass; `check-secrets-register` OK and its self-test PASS; `check:script-conventions` pass; `prove:entry-point:coverage` pass; `check-knip` PASS (565 = baseline); `check:mojibake` clean; `tsc --noEmit -p .` 0 errors; every `scripts/check-*.mjs` / `lint-*.mjs` that reads `.github/workflows` run: reds are the network/credential ones (exit 2 in this sandbox), `check-rpc-typing` and `check-wallclock-brand` (red on main, files not touched), `lint-workflow-notification` (names `seo-recheck-2026-12-25.yml`, not touched); local end-to-end dry run: fake pulled env, split (names only printed), `CF_WORKERS=1 npm run build` passes with the deployment id baked into the server build, `wrangler deploy --dry-run --secrets-file ... --var ...` binds the runtime values as Secrets and the two vars as Environment Variables (1100 asset files, gzip 4157.28 KiB); `/code-review` (one round, low): no findings.
+- NOT verified: no real `vercel` or `wrangler deploy` run (forbidden by the brief; no tokens); the workflow has not run on GitHub; Cloudflare docs were not reachable (developers.cloudflare.com blocked), so the routes answer comes from wrangler 4.176.2 source, Workers Cache survival across versions is unverified, and the firewall dashboard settings are from memory and marked so in the runbook; `cf-carry-assets.mjs` against the live site (host fetch failed here); PR checks (this worker cannot open or read the PR).
+
+## CI jobs that apply (run locally; GitHub checks not readable here)
+| Job (workflow) | Steps run locally | Result |
+|---|---|---|
+| Workflow Lint | lint-workflow-masking; lint-workflow-notification (+ self-test); check-no-preview-prefixes (+ self-test) | pass, except lint-workflow-notification names `seo-recheck-2026-12-25.yml` (not touched, red on main) |
+| Source Integrity (architecture-guard) | check-integrity.sh; check:legacy-tables; check:legacy-program-rpcs; lint:architecture; check:images (AUDIT_STRICT=1); plan-hygiene and mojibake self-tests; check:mojibake; prove:entry-point | pass, except lint:architecture (29) and check:images (`src/pages/RaffleDoor.tsx`): no branch file named, files not touched |
+| Unit & Contract Tests | `tests/cfDeploy.test.ts` plus the 18 workflow/automation/cf test files | 1017 tests pass; full suite not run |
+| Knip Guard | check-knip | PASS (565 = baseline) |
+| Typecheck | `tsc --noEmit -p .` | 0 errors |
+| BOM Check | scripts/ci/bom-check.sh | pass |
+| real-data-verified / phone-qa-section | both PR-body checks on this body | exit 0 / exit 0 (no UI path) |
+| secrets register (in lint chain) | check-secrets-register (+ self-test) | OK |
+````
+
 # Stage B: images, old tabs, purging both copies (claude/cf-website-b)
 
 Brief: `brief/cf-website-b:docs/briefs/cf-website-b.md` (v2). Ticket dt_9f9b1c3e45fd.
