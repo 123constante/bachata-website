@@ -121,6 +121,8 @@ const parseOccurrence = (value: unknown, label: string): EventPageSnapshotOccurr
     isCancelled: asBoolean(raw.is_cancelled),
     cancellationReasonLabel: asString(raw.cancellation_reason_label),
     hasTimedSession: typeof raw.has_timed_session === 'boolean' ? raw.has_timed_session : null,
+    // Add next month: event_view_p5 block_no; absent on older payloads -> null (= block 1).
+    blockNo: typeof raw.block_no === 'number' && Number.isInteger(raw.block_no) ? raw.block_no : null,
     isLive: asBoolean(raw.is_live),
     isPast: asBoolean(raw.is_past),
     isUpcoming: asBoolean(raw.is_upcoming),
