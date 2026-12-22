@@ -32,4 +32,4 @@ Handover docs/handover/add-next-month-public.md with Verified / Not verified (yo
 - docs/handover/add-next-month-public.md
 
 ## What main lacks
-- EventPageSnapshotOccurrence has no blockNo; courseLadderModel numbers every date of the series in one run; the public course page has no Past fold and no "Class n of N". -- src/modules/event-page/bento/blocks/courseLadderModel.ts
+- extends: EventPageSnapshotOccurrence has no blockNo; courseLadderModel numbers every date of the series in one run; the public course page has no Past fold and no "Class n of N". -- src/modules/event-page/bento/blocks/courseLadderModel.ts
