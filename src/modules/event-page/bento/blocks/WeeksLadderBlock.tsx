@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
@@ -45,6 +45,7 @@ export const WeeksLadderBlock = ({
   const { rows, weekCount, finished, multiBlock } = courseLadderModel(occurrences);
   const pastRows = multiBlock ? rows.filter((r) => r.isPast) : [];
   const shownRows = multiBlock ? rows.filter((r) => !r.isPast) : rows;
+  const pastId = useId();
   // A link straight to a past date opens the fold, so the highlighted row is on screen.
   const [pastOpen, setPastOpen] = useState(() =>
     pastRows.some((r) => r.occurrence.occurrenceId === currentOccurrenceId),
@@ -198,7 +199,7 @@ export const WeeksLadderBlock = ({
             <button
               type="button"
               aria-expanded={pastOpen}
-              aria-controls="course-past-classes"
+              aria-controls={pastId}
               onClick={() => setPastOpen((o) => !o)}
               className="flex w-full items-center justify-between py-[9px] text-left text-[12px] font-extrabold"
               style={{ minHeight: '44px', color: 'hsl(var(--bento-fg-muted))' }}
@@ -206,7 +207,7 @@ export const WeeksLadderBlock = ({
               <span>Past classes ({pastRows.length})</span>
               <span aria-hidden="true">{pastOpen ? '\u2303' : '\u2304'}</span>
             </button>
-            <div id="course-past-classes" hidden={!pastOpen}>
+            <div id={pastId} hidden={!pastOpen}>
               {pastOpen && pastRows.map(renderRow)}
             </div>
           </div>

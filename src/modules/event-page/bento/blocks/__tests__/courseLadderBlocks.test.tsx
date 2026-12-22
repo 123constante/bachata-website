@@ -181,7 +181,7 @@ describe('WeeksLadderBlock: blocks and the past fold', () => {
     btn.focus();
     expect(document.activeElement).toBe(btn);
     const id = btn.getAttribute('aria-controls')!;
-    expect(container.querySelector(`#${id}`)).not.toBeNull();
+    expect(document.getElementById(id)).not.toBeNull();
     // A native <button> turns Enter/Space into click; jsdom does not synthesise that, so click.
     fireEvent.click(btn);
     expect(btn.getAttribute('aria-expanded')).toBe('true');
