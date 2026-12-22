@@ -1,0 +1,25 @@
+// Cloudflare Workers config for the CF_WORKERS=1 build (workers/app.ts).
+// workers.dev only for now: routes / custom domains are added at the switch.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bachata-website",
+  "compatibility_date": "2026-12-01",
+  // node:stream / node:crypto / process.env are used by app/entry.server.tsx and loaders.
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./workers/app.ts",
+  "workers_dev": true,
+  // Workers Cache: on for the worker, off for the default export (Gateway, which
+  // must see every request: redirects, middleware, auth bypass) and on for
+  // CachedApp only. The cache key has no hostname, so the gateway puts the host
+  // in the internal path (workers/gateway.ts).
+  "cache": { "enabled": true },
+  "exports": {
+    "default": { "type": "worker", "cache": { "enabled": false } },
+    "CachedApp": { "type": "worker", "cache": { "enabled": true } }
+  },
+  // No vars committed. VITE_* values are baked at build time; runtime ones
+  // (SUPABASE_URL, SUPABASE_ANON_KEY, REVALIDATE_SECRET) are secrets set with
+  // `wrangler secret put`. CF_HOST_OVERRIDE=1 (the ?__host= test aid) is for a
+  // test deploy only (`--var CF_HOST_OVERRIDE:1`), never production.
+  "observability": { "enabled": false }
+}

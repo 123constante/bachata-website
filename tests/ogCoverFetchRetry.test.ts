@@ -51,7 +51,8 @@ function scriptFetch(steps: Step[]) {
     if (step === 'ok') return Promise.resolve(new Response(Buffer.from('jpeg-bytes'), { status: 200 }));
     if (step === '503') return Promise.resolve(new Response(null, { status: 503 }));
     if (step === '404') return Promise.resolve(new Response(null, { status: 404 }));
-    if (step === 'redirect') return Promise.reject(new TypeError('fetch failed', { cause: new Error('unexpected redirect') }));
+    // redirect "manual" (workerd rejects "error"): the 3xx comes back as a response.
+    if (step === 'redirect') return Promise.resolve(new Response(null, { status: 302, headers: { Location: 'http://169.254.169.254/' } }));
     if (step === 'slow-body') {
       // Headers at once, body after 100ms: past the 40ms headers timeout but
       // inside the 200ms deadline -- a slow big flyer must still arrive.

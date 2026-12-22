@@ -93,6 +93,21 @@ async function fontRegPath(): Promise<string> {
   return materializeFont("Inter-Regular", interRegularB64);
 }
 
+// Inter has no emoji, so on a card they draw as empty boxes. Strip pictographs
+// from U+2300 up (below that -- (c), (R), TM, arrows -- Inter draws them), plus the
+// pieces emoji are built from: ZWJ, variation selectors, keycap, skin-tone
+// modifiers, regional-indicator flags, tag sequences. Letters (any script),
+// accents and digits are untouched. Written with \u escapes (mojibake rule).
+const CARD_EMOJI_RE =
+  /[\u200D\uFE0E\uFE0F\u20E3]|[\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}\u{E0020}-\u{E007F}]|(?![\u0000-\u22FF])\p{Extended_Pictographic}/gu;
+
+/** Text as it may be drawn on a share card: emoji removed, spaces tidied. */
+export function stripCardEmoji(text: string): string {
+  if (!CARD_EMOJI_RE.test(text)) return text;
+  CARD_EMOJI_RE.lastIndex = 0;
+  return text.replace(CARD_EMOJI_RE, "").replace(/\s{2,}/g, " ").trim();
+}
+
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -125,7 +140,7 @@ async function renderText(
   text: string, fontfile: string, family: string, size: number, color: string, letterSpacing = 0,
 ): Promise<{ buf: Buffer; w: number; h: number }> {
   const ls = letterSpacing ? ` letter_spacing="${letterSpacing}"` : "";
-  const markup = `<span foreground="${color}"${ls}>${esc(text)}</span>`;
+  const markup = `<span foreground="${color}"${ls}>${esc(stripCardEmoji(text))}</span>`;
   const buf = await sharp({ text: { text: markup, fontfile, font: `${family} ${size}`, rgba: true, dpi: 72 } }).png().toBuffer();
   const meta = await sharp(buf).metadata();
   return { buf, w: meta.width ?? 0, h: meta.height ?? 0 };
@@ -135,7 +150,7 @@ export async function buildFallbackCard(
   title: string | null, dateLine: string | null, venueLine: string | null,
 ): Promise<Buffer> {
   const [fontSemi, fontReg] = await Promise.all([fontSemiPath(), fontRegPath()]);
-  const titleText = truncate(title || "Bachata Calendar", 64);
+  const titleText = truncate(stripCardEmoji(title ?? "") || "Bachata Calendar", 64);
   const titleSize = titleText.length > 30 ? 52 : 64;
   const titleLines = wrapTitle(titleText, titleSize >= 64 ? 15 : 19);
   const label = await renderText("BACHATA CALENDAR", fontSemi, "Inter SemiBold", 24, "#e7e3da", 3072);
@@ -359,7 +374,7 @@ async function ellipsiseToWidth(
 async function layOutTitle(
   title: string, fontfile: string, maxW: number,
 ): Promise<Drawn[]> {
-  const clipped = truncate(title, 90) || "Bachata Event";
+  const clipped = truncate(stripCardEmoji(title), 90) || "Bachata Event";
   let lines: Drawn[] = [];
   for (let i = 0; i < TITLE_SIZES.length; i++) {
     const size = TITLE_SIZES[i];
@@ -755,14 +770,15 @@ export function formatOgDate(wc: WallClock | null): string | null {
 
 // The ONE server-side image fetch for both /api/og/card and /api/og/bake, so
 // the SSRF allow-list lives here: a refused source returns null without ever
-// calling fetch, and redirect "error" stops an allowed host bouncing the
-// request somewhere else (ogImageSourceAllowlist.ts).
+// calling fetch, and redirect "manual" stops an allowed host bouncing the
+// request somewhere else (ogImageSourceAllowlist.ts): the 3xx comes back as
+// not ok. Not redirect "error": workerd rejects that value and every fetch throws.
 //
 // Timeout + ONE retry (incident 2026-11-04): media.bachatacalendar.co.uk sits
 // behind the same Cloudflare edge whose connects were stalling from Vercel. A
 // stalled connect is usually transient, so an attempt that throws (timeout,
 // connect error) or answers 5xx gets exactly one more try after a short pause;
-// a 4xx, a redirect (rejected by redirect "error") or an oversized body is an
+// a 4xx, a redirect (not followed, see above) or an oversized body is an
 // answer, not a blip, and is not retried.
 //
 // Two clocks. HEADERS_TIMEOUT bounds one attempt's wait for response headers
@@ -779,11 +795,6 @@ const OG_IMAGE_MAX_BYTES = 12_000_000;
 
 type ImageAttempt = { bytes: Buffer | null; retry: boolean };
 
-function isRedirectRefusal(err: unknown): boolean {
-  const e = err as { message?: unknown; cause?: { message?: unknown } } | null;
-  return /redirect/i.test(`${e?.message ?? ""} ${e?.cause?.message ?? ""}`);
-}
-
 async function fetchImageAttempt(url: string, headersTimeoutMs: number, deadline: AbortSignal): Promise<ImageAttempt> {
   const ctrl = new AbortController();
   const onDeadline = () => ctrl.abort();
@@ -791,7 +802,7 @@ async function fetchImageAttempt(url: string, headersTimeoutMs: number, deadline
   deadline.addEventListener("abort", onDeadline);
   const headersTimer = setTimeout(() => ctrl.abort(), headersTimeoutMs);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, redirect: "error" });
+    const r = await fetch(url, { signal: ctrl.signal, redirect: "manual" });
     clearTimeout(headersTimer);
     if (!r.ok) {
       // Release the socket before a retry opens another one.
@@ -801,8 +812,8 @@ async function fetchImageAttempt(url: string, headersTimeoutMs: number, deadline
     const ab = await r.arrayBuffer();
     if (ab.byteLength > OG_IMAGE_MAX_BYTES) return { bytes: null, retry: false };
     return { bytes: Buffer.from(ab), retry: false };
-  } catch (err) {
-    return { bytes: null, retry: !isRedirectRefusal(err) };
+  } catch {
+    return { bytes: null, retry: true };
   } finally {
     clearTimeout(headersTimer);
     deadline.removeEventListener("abort", onDeadline);

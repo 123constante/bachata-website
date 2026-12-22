@@ -146,3 +146,6 @@ whatson-shipped.md
 # impeccable local critique snapshots
 .impeccable/
 screen-check-out/
+
+# Cloudflare wrangler local state (CF_WORKERS=1 builds)
+.wrangler/

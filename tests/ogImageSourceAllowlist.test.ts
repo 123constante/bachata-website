@@ -42,7 +42,8 @@ describe('fetchImageBytes: allowed sources are fetched', () => {
     expect(bytes?.toString()).toBe('jpeg-bytes');
     // An allowed host must not be able to bounce the fetch elsewhere.
     const init = (spy.mock.calls[0] as unknown[])[1] as RequestInit;
-    expect(init.redirect).toBe('error');
+    // 'error' is rejected by workerd: every fetch would throw there.
+    expect(init.redirect).toBe('manual');
   });
 });
 
@@ -82,11 +83,6 @@ describe('fetchImageBytes: refused sources never reach fetch', () => {
 describe('fetchImageBytes: redirects are not followed', () => {
   it('a redirect response yields null', async () => {
     stubFetch(new Response(null, { status: 302, headers: { Location: 'http://169.254.169.254/' } }));
-    expect(await fetchImageBytes(MEDIA)).toBeNull();
-  });
-
-  it('a fetch that rejects on redirect (redirect: "error") yields null', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('redirect mode is set to error'); }));
     expect(await fetchImageBytes(MEDIA)).toBeNull();
   });
 });

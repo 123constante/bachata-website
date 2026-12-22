@@ -110,14 +110,16 @@ async function forward(init: { method: "GET" | "POST"; token: string }): Promise
   try {
     const upstream = await fetch(url.toString(), {
       ...reqInit,
-      redirect: "error",
+      // Not "error": workerd rejects that value.
+      redirect: "manual",
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     const body = await upstream.text();
     // Gateway failures (boot error, WORKER_LIMIT, 5xx) come back as JSON or a
     // bare error, not the handler's page: show the friendly page instead of
     // raw text. The handler's own pages (incl. 4xx invalid-token) pass through.
-    if (upstream.status >= 500 || body.trimStart().startsWith("{")) {
+    const redirected = upstream.status >= 300 && upstream.status < 400;
+    if (redirected || upstream.status >= 500 || body.trimStart().startsWith("{")) {
       console.error("[advertising-stop] upstream error status", upstream.status);
       return upstreamErrorPage(init.method);
     }
