@@ -3,7 +3,7 @@
 Brief-version: 2
 Lane: careful, Opus (save path). Repo 123constante/bachata-website. Branch `claude/home-jobs-fixes` from origin/main. One PR.
 Model: opus. Kind: ui.
-Size: 11 files, 380 lines
+Size: 12 files, 390 lines
 Design: Home mockup v15 https://claude.ai/artifact/JMCTuiPTPHWs5xcVH1vs1G (no new screen). New error marks use the app's one standard error style (same look as the existing hero error line).
 
 Read this brief with `git fetch origin brief/home-jobs-fixes && git show FETCH_HEAD:docs/briefs/BRIEF-home-jobs-fixes.md`. Never run `gh api`.
@@ -12,7 +12,7 @@ Read this brief with `git fetch origin brief/home-jobs-fixes && git show FETCH_H
 Before editing, write docs/handover/home-jobs-fixes/INVENTORY.md: every jobs.failed / loading / resend / InviteReadySheet use, with a coverage count.
 
 ## What main lacks
-- changes: one shared signed-out check for Delete and Resend, named isSignedOutError -- grep: isSignedOutError
+- changes: one shared signed-out check for Delete and Resend, named isSessionEndedError -- grep: isSessionEndedError
 - changes: a Resend with no reply fails with the old-link warning -- grep: old link may have stopped working
 - changes: a failed jobs read is shown with Try again, loaded rows kept -- grep: Could not load some jobs
 - changes: a closed invite says so and leaves the list -- grep: This invite is closed
@@ -28,7 +28,7 @@ Each verified by review of origin/main 25a0733ce; paths under src/modules/organi
 
 ## How (checked 2026-12-22; wins over the items above where they differ)
 - Tests first: run each new test against the unfixed code.
-- Signed-out: `must()` in v2/ClassInvites.tsx:13 throws only the message, so keep the error code. One shared signed-out check for Delete and Resend: code 42501 or PGRST301, or message "jwt expired" / authentication_required / not signed in (see model/addMonth.ts:128, tickets/promo/promoModel.ts:104). A message starting `permission_denied:` is NOT signed out, even with code 42501. The event-page Resend (ClassInvites.tsx:161) shares this code: test it too.
+- Signed-out: `must()` in v2/ClassInvites.tsx:13 throws only the message, so keep the error code. One shared signed-out check for Delete and Resend: code 42501 or PGRST301, or message "jwt expired" / authentication_required / not signed in (see model/addMonth.ts:128, tickets/promo/promoModel.ts:104). A message starting `permission_denied:` is NOT signed out, even with code 42501, except `permission_denied: authentication_required`. Start from the local isSignedOutError in tickets/promo/promoModel.ts:105: move it to the new shared helper as isSessionEndedError and import it back there; do not keep two copies. The event-page Resend (ClassInvites.tsx:161) shares this code: test it too.
 - Kept link: the calendar link unmounts R4Shell and a pushed page unmounts R4JobsOn, so hold invite details (captured at tap) and the result ABOVE the Organiser screens (module store or mutation cache with mutationKey + gcTime Infinity). Memory only, tied to the signed-in user, cleared at sign-out.
 - No reply: `networkMode: 'always'` covers offline only. Add a time limit with `withTimeout` and `SAVE_TIMEOUT_MS` (src/modules/organiser/shared/venueAdd.ts:196). Offline or timeout words: "No reply. The old link may have stopped working. Tap Resend again." A reply that lands after the limit still shows the sheet.
 - invite_closed: "This invite is closed. They may have joined already.", re-read the list, no Try again.
@@ -39,6 +39,7 @@ Each verified by review of origin/main 25a0733ce; paths under src/modules/organi
 - src/modules/organiser/p3/v2/ClassInvites.tsx
 - src/modules/organiser/p3/data/ (one new small signed-out helper)
 - src/modules/organiser/p3/r4/useR4Jobs.ts
+- src/modules/organiser/p3/tickets/promo/promoModel.ts
 - src/modules/organiser/p3/r4/R4HomeBell.tsx
 - src/modules/organiser/p3/r4/R4HomeMatch.tsx
 - src/modules/organiser/p3/r4/R4Home.tsx
