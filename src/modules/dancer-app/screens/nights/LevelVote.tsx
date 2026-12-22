@@ -29,7 +29,10 @@ export const LevelVote = ({ seriesId, profileComplete }: { seriesId: string; pro
     setFailed(false);
     try {
       const out = await rate(level);
-      if (out === 'saved') setChanging(false);
+      if (out === 'saved') {
+        takePendingLevelRating(seriesId);
+        setChanging(false);
+      }
       else if (out === 'held' && DANCER_RATE_ENABLED() && user?.id && !user.is_anonymous) {
         // One store owns the answer: the 7 day held store, not the one-slot hour store.
         holdRating(user.id, seriesId, level);
@@ -42,7 +45,8 @@ export const LevelVote = ({ seriesId, profileComplete }: { seriesId: string; pro
 
   // Back from onboarding: send the held answer once (take() removes it first).
   useEffect(() => {
-    if (!profileComplete || !canRate || replayed.current) return;
+    // Offline the send would fail and the stash would be gone: leave it for the next visit.
+    if (!profileComplete || !canRate || replayed.current || navigator.onLine === false) return;
     replayed.current = true;
     const held = takePendingLevelRating(seriesId);
     if (held) {

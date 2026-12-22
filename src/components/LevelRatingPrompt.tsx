@@ -119,6 +119,8 @@ export const LevelRatingPrompt = ({ seriesId, compact = false, className, fallba
       // `held`: the server refused it for an incomplete profile and the vote is
       // stashed; keep the tiles up so the gate below them is on screen.
       const held = (await rate(level)) === 'held';
+      // A saved vote beats any older one still stashed for this series.
+      if (!held) takePendingLevelRating(seriesId as string);
       setChanging(held);
       if (held && !(profileGate && profileGate !== 'loading')) toast.error(PROFILE_INCOMPLETE_FALLBACK);
     } catch (e) {

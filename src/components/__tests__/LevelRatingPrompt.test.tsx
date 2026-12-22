@@ -236,6 +236,14 @@ describe('signed in', () => {
     expect(localStorage.getItem(PENDING_LEVEL_RATING_KEY)).not.toBeNull();
   });
 
+  it('a saved tap drops an older stashed vote for the series', async () => {
+    mount();
+    const strong = await tile('strong');
+    localStorage.setItem(PENDING_LEVEL_RATING_KEY, JSON.stringify({ seriesId: 'ev1', level: 'mixed', at: Date.now() }));
+    fireEvent.click(strong);
+    await waitFor(() => expect(localStorage.getItem(PENDING_LEVEL_RATING_KEY)).toBeNull());
+  });
+
   it('shows the thank-you and the change toggle once they have a rating', async () => {
     h.summary = S(null, null, 5, 'strong');
     mount();
