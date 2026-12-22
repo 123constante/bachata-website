@@ -18,6 +18,8 @@ vi.mock('@/lib/buyerOnboardingFlag', () => ({ get BUYER_ONBOARDING_ENABLED() { r
 vi.mock('@/modules/tickets/myTicketsApi', () => ({ fetchMyTickets, fetchOrderQr }));
 vi.mock('@/modules/tickets/ticketCheckoutApi', () => ({ readOrderStatus }));
 vi.mock('@/modules/tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" /> }));
+// The lead/follow card reads the profile (needs a query client); its own file is TicketRoleCard.test.tsx.
+vi.mock('../TicketRoleCard', () => ({ TicketRoleCard: () => null }));
 
 import TicketsScreen, { FINISH_BAR } from '../TicketsScreen';
 import { POSTER_COPY, moreTicketsLine, posterPlan, type CardTicket } from '../model';

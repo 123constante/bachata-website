@@ -11,6 +11,7 @@ import { DANCER_HOME, DANCER_TICKETS } from '../../shell/routes';
 import { AccountLinkPanel } from './AccountLinkPanel';
 const TicketsEmailEntry = lazyWithRetry(() => import('./TicketsEmailEntry'));
 import { CARD_COPY, POSTER_COPY } from './model';
+import { TicketRoleCard } from './TicketRoleCard';
 import { useTicketCard } from './useTicketCard';
 
 // Lazy: the QR generator must never land on a first load (it rides with the card only).
@@ -54,6 +55,7 @@ function TicketsBody() {
         <Suspense fallback={<section className="dt-quiet-load" data-testid="tickets-card" data-state="loading"><div className="dt-skel" aria-hidden="true" /><p className="dt-state-line">{POSTER_COPY.loading}</p></section>}>
           <PosterTickets view={view} retry={retry} copy={CARD_COPY} />
         </Suspense>
+        {(view.kind === 'tickets' || view.kind === 'none') && <TicketRoleCard />}
         <ProfileBox />
         {POSTPAY_TICKETS_TAB_ENABLED && params.has('o') && <button type="button" className="dt-peek dt-peek-poster" onClick={sheet.open} aria-label="Home preview, locked: finish your profile to unlock" data-testid="tickets-home-peek">
           <span aria-hidden="true">{'\u{1F512}'} Home</span>

@@ -16,6 +16,7 @@ export const AUTH_FUNNEL_STEPS = [
   'invite_redeem',
   'claim',
   'join_redeem',
+  'ticket_role',
 ] as const;
 export const AUTH_FUNNEL_OUTCOMES = ['ok', 'wrong', 'expired', 'timeout', 'fallback', 'refused', 'error'] as const;
 /** A landing state id, only valid with step 'landing'. */

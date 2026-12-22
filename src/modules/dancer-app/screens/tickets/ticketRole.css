@@ -1,0 +1,8 @@
+[data-profile="dancer"] .dt-role { margin: 0 0 14px; padding: 12px 14px; border: 2px solid #151311; border-radius: 20px; background: #fff; color: #151311; box-shadow: 3px 3px 0 #151311; }
+[data-profile="dancer"] .dt-role-title { display: block; margin: 0; font-size: 20px; line-height: 24px; font-weight: 800; color: #151311; }
+[data-profile="dancer"] .dt-role small { display: block; font-size: 13px; line-height: 18px; color: #6b645b; }
+[data-profile="dancer"] .dt-role-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+[data-profile="dancer"] .dt-role-btn { min-height: 48px; padding: 0 4px; border: 2px solid #151311; border-radius: 999px; background: #fffaf0; color: #151311; font-size: 15px; font-weight: 800; }
+[data-profile="dancer"] .dt-role-btn[aria-pressed="true"] { background: #151311; color: #fff; }
+[data-profile="dancer"] .dt-role-btn:disabled:not([aria-pressed="true"]) { opacity: 0.45; }
+[data-profile="dancer"] .dt-role-error { margin: 8px 0 0; font-size: 13px; line-height: 18px; font-weight: 600; color: #b3261e; }
