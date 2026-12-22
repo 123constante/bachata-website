@@ -19,7 +19,7 @@ import AboutYouScreen, { type SavedAboutYou } from '@/modules/organiser/claim-li
 import { markSentToFinish, resetStartOrganiserGate, wasSentToFinish } from './startOrganiserGate';
 import { flags } from '@/lib/featureFlags';
 import { acceptTerms, PRIVACY_PATH, TERMS_PATH } from '@/lib/termsConsent';
-import { OTP_LIFETIME_SECONDS } from '@/lib/auth-otp-routing';
+
 import NotFound from '@/pages/NotFound';
 import SocialStep from './SocialStep';
 import { fetchFlagOn, fetchNameMatches, onboardOrganiser } from './selfSignupApi';
@@ -53,23 +53,26 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * startOrganiserTerms (P563): the email step shows the clickwrap line; tapping "Email me a code" marks that this
  * browser showed it to this address (localStorage, so the emailed link opened in a new tab still counts). Once the
  * email is proven (typed code, or the link back here signed in) the mark is spent and the consent recorded.
- * No mark (signed in on arrival, another browser, another address, older than a code lives) = no record.
+ * No mark (signed in on arrival, another browser, another address, older than a day) = no record.
  * acceptTerms never throws and is never awaited: it never holds the next step.
  */
 const TERMS_SEEN_KEY = 'start_organiser_terms_seen_v1';
 const markTermsSeen = (email: string) => {
   try { localStorage.setItem(TERMS_SEEN_KEY, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() })); } catch { /* no storage: no record */ }
 };
+/** How long the mark counts: a day, so a code sent again from the code step (which does not renew it) still records. */
+const TERMS_MARK_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const recordStartOrganiserTerms = (provenEmail: string | null | undefined) => {
-  let seen: { email?: unknown; at?: unknown } | null = null;
   try {
     const raw = localStorage.getItem(TERMS_SEEN_KEY);
     if (!raw) return;
+    const seen = JSON.parse(raw) as { email?: unknown; at?: unknown } | null;
+    const fresh = typeof seen?.at === 'number' && Date.now() - seen.at < TERMS_MARK_LIFETIME_MS;
+    if (!fresh) { localStorage.removeItem(TERMS_SEEN_KEY); return; }
+    // Another account signed in here: the mark stays for the address it was shown to.
+    if (!provenEmail || seen?.email !== provenEmail.trim().toLowerCase()) return;
     localStorage.removeItem(TERMS_SEEN_KEY);
-    seen = JSON.parse(raw) as { email?: unknown; at?: unknown };
   } catch { return; }
-  const fresh = typeof seen?.at === 'number' && Date.now() - seen.at < OTP_LIFETIME_SECONDS * 1000;
-  if (!fresh || !provenEmail || seen?.email !== provenEmail.trim().toLowerCase()) return;
   void acceptTerms();
 };
 

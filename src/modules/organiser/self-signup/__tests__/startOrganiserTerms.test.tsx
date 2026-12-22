@@ -132,6 +132,30 @@ describe('emailed link path (back to /start-organiser signed in)', () => {
     await screen.findByTestId('signup-name');
     expect(termsCalls()).toHaveLength(1);
   });
+  it('a code sent, used 70 minutes later (a resend in between): still recorded', async () => {
+    await sendCode();
+    cleanup();
+    const later = Date.now() + 70 * 60 * 1000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    h.user = PROVEN;
+    await mount();
+    await screen.findByTestId('signup-name');
+    expect(termsCalls()).toHaveLength(1);
+    vi.restoreAllMocks();
+  });
+  it('another account signed in here first: no record for it, and the mark still records the right address later', async () => {
+    await sendCode();
+    cleanup();
+    h.user = { id: 'u2', email: 'someone@else.co' };
+    await mount();
+    await screen.findByTestId('signup-name');
+    expect(termsCalls()).toHaveLength(0);
+    cleanup();
+    h.user = PROVEN;
+    await mount();
+    await screen.findByTestId('signup-name');
+    expect(termsCalls()).toHaveLength(1);
+  });
   it('signed in on arrival, never saw the line: no record', async () => {
     h.user = PROVEN;
     await mount();
@@ -146,10 +170,10 @@ describe('emailed link path (back to /start-organiser signed in)', () => {
     await screen.findByTestId('signup-name');
     expect(termsCalls()).toHaveLength(0);
   });
-  it('the line was shown longer ago than a code lives: no record', async () => {
+  it('the line was shown more than a day ago: no record', async () => {
     await sendCode();
     cleanup();
-    const later = Date.now() + 3601 * 1000;
+    const later = Date.now() + 25 * 60 * 60 * 1000;
     vi.spyOn(Date, 'now').mockReturnValue(later);
     h.user = PROVEN;
     await mount();

@@ -202,10 +202,10 @@ const AuthCallback = () => {
       return;
     }
     // A sign-up's Teacher/DJ ticks move the landing by the same rule as the normal path. Both refs
-    // stay null until the roles are read, and null keeps today's landing. P488: an Organiser tick (the refs are
-    // set only for a sign-up) keeps the organiser setup, the same `todays` the normal path gives it.
-    const organiserTicked = !!signupRolesRef.current?.includes("organiser");
-    const todays = claimPath ?? (organiserTicked
+    // stay null until the roles are read, and null keeps today's landing. P488: an organiser sign-up (the refs are
+    // set only for a sign-up; an Organiser tick or the older user_type) keeps the organiser setup, as the normal path.
+    const organiserSignup = signupRolesRef.current !== null && organiserAccount.current;
+    const todays = claimPath ?? (organiserSignup
       ? landingPathAfterAuth({ organiserSelfServe: flags.organiserSelfServe, organiserP3: flags.organiserP3, role: "organiser", isSignup: true })
       : "/");
     land(signupIntentLanding({ roles: signupRolesRef.current, holdsOrganiserSeat: holdsSeatRef.current, todays }));

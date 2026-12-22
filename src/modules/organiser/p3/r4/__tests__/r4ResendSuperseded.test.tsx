@@ -82,6 +82,9 @@ describe('resendSuperseded: two timed-out Resends, the older reply first', () =>
     await act(async () => { rejects[1](new Error('boom')); });
     expect(await screen.findByText(SENT)).toBeTruthy();
     expect(sheetText()).toContain('/join/class/older');
+    // The live link is up: no failure line for the send that failed under it.
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.queryByTestId('r4-home-resend-error')).toBeNull();
     fireEvent.click(screen.getByTestId('class-invite-done'));
     fireEvent.click(await heroButton());
     expect(calls).toHaveLength(3);
@@ -105,6 +108,15 @@ describe('resendSuperseded: two timed-out Resends, the older reply first', () =>
     await act(async () => { rejects[1](new Error('boom')); });
     await act(async () => { calls[0]({ token: 'older' }); });
     expect(sheetText()).toContain('/join/class/older');
+  });
+  it('older reply held, the newer times out and then fails: the older link shows and the time-limit error goes', async () => {
+    await twoInFlight();
+    await act(async () => { calls[0]({ token: 'older' }); });
+    await act(async () => { vi.advanceTimersByTime(SAVE_TIMEOUT_MS + 10); });
+    expect(await screen.findByTestId('r4-home-resend-error')).toBeTruthy();
+    await act(async () => { rejects[1](new Error('boom')); });
+    expect(sheetText()).toContain('/join/class/older');
+    expect(screen.queryByTestId('r4-home-resend-error')).toBeNull();
   });
   it('the older fails, the newer succeeds: the newer link shows', async () => {
     await twoInFlight();

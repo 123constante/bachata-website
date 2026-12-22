@@ -96,6 +96,8 @@ let delivered = new Map<string, number>();
  */
 let pendingSends = new Map<string, Set<number>>();
 let heldBack = new Map<string, R4Ready>();
+/** Failed sends whose failure put a held (older, live) link on screen: their error line is not shown over it. */
+let releasedBy = new Set<number>();
 const newerPending = (inviteId: string, n: number) => [...(pendingSends.get(inviteId) ?? [])].some((m) => m > n);
 const settle = (inviteId: string, n: number) => {
   const s = pendingSends.get(inviteId);
@@ -117,7 +119,7 @@ const subs = new Set<() => void>();
 const setRs = (p: Partial<ResendState>) => { rs = { ...rs, ...p }; subs.forEach((f) => f()); };
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 /** Forget everything kept; replies still in flight are dropped (owner or sequence no longer match). */
-const clearFor = (owner: string | null) => { seq += 1; delivered = new Map(); pendingSends = new Map(); heldBack = new Map(); setRs({ ...NO_RESEND, owner }); };
+const clearFor = (owner: string | null) => { seq += 1; delivered = new Map(); pendingSends = new Map(); heldBack = new Map(); releasedBy = new Set(); setRs({ ...NO_RESEND, owner }); };
 /** Sign-out clears the kept link and error wherever the user is (Home mounted or not): the app's own auth events. */
 let listening = false;
 function listenForSignOut(): void {
@@ -173,7 +175,9 @@ function startResend(owner: string | null, v: WaitingInvite | undefined, inviteI
     const h = heldBack.get(inviteId);
     if (!h || newerPending(inviteId, h.seq)) return;
     heldBack.delete(inviteId);
-    const p: Partial<ResendState> = {};
+    releasedBy.add(n);
+    // Its time-limit error may already be up: the live link replaces it.
+    const p: Partial<ResendState> = rs.error?.id === inviteId && rs.error.seq === n ? { error: null } : {};
     deliver(inviteId, h.seq, h, p);
     setRs(p);
   });
@@ -181,6 +185,8 @@ function startResend(owner: string | null, v: WaitingInvite | undefined, inviteI
     // Left useMutation, so the MutationCache report in App.tsx no longer fires: report here, once per failed tap.
     reportClientErrorLazy(e, 'save_failed');
     if (rs.owner !== owner || seq !== n) return;
+    // Its failure showed the older reply it held back (a live link): no error line over that sheet.
+    if (releasedBy.delete(n)) { setRs({ busyId: null }); return; }
     const f = resendFailure(e);
     setRs({ busyId: null, error: { id: inviteId, seq: n, text: `Resend to ${name}: ${f.text}` } });
     if (f.closed) void qc.invalidateQueries({ queryKey: waitingInvitesKey(pageId) });
@@ -188,7 +194,7 @@ function startResend(owner: string | null, v: WaitingInvite | undefined, inviteI
 }
 
 /** Tests only: forget the kept Resend between cases. */
-export function resetR4Resend(): void { seq += 1; lastQc = null; delivered = new Map(); pendingSends = new Map(); heldBack = new Map(); rs = NO_RESEND; subs.forEach((f) => f()); }
+export function resetR4Resend(): void { seq += 1; lastQc = null; delivered = new Map(); pendingSends = new Map(); heldBack = new Map(); releasedBy = new Set(); rs = NO_RESEND; subs.forEach((f) => f()); }
 
 export interface R4Jobs {
   /** This page's jobs, whole list (the hero shows the first). */
