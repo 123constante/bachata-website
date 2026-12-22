@@ -1,15 +1,31 @@
 # BRIEF: one-tap lead/follow card on the buyer's ticket screen (Website)
+Brief-version: 2
 
 Size: 6 files, 260 lines
 Lane: careful (save path). Branch: claude/ticket-role-card. Owner "Build this: Pro" 2026-12-22. No switch. Approved mockup: https://claude.ai/artifact/9yZSQ2dKJSae9x4SiHsKwq (FROZEN: the two files below ship as written; no visual change).
 
+## What main lacks
+- Role card -- src/modules/dancer-app/screens/tickets/TicketRoleCard.tsx
+- Count step -- src/lib/trackAuthStep.ts ~ ticket_role
+
 ## Files
+- src/modules/dancer-app/screens/tickets/TicketRoleCard.tsx (new)
+- src/modules/dancer-app/screens/tickets/ticketRole.css (new)
+- src/modules/dancer-app/screens/tickets/TicketsScreen.tsx
+- src/lib/trackAuthStep.ts
+- tests/fixtures/auth-funnel-contract.sql
+- src/modules/dancer-app/screens/tickets/__tests__/TicketRoleCard.test.tsx (new)
+
+## Per file
 - src/modules/dancer-app/screens/tickets/TicketRoleCard.tsx (new): copy the block below exactly, then add ONE line: `trackAuthStep({ step: 'ticket_role', outcome: 'ok' });` straight after `setSaved(role);` (import from '@/lib/trackAuthStep'). Relative './ticketRole.css' import stays.
 - src/modules/dancer-app/screens/tickets/ticketRole.css (new): copy exactly.
 - src/modules/dancer-app/screens/tickets/TicketsScreen.tsx: ONLY inside the `flags.dancerSignupPoster && sheet.incomplete` branch, between the PosterTickets `</Suspense>` and `<ProfileBox />`, render `{(view.kind === 'tickets' || view.kind === 'none') && <TicketRoleCard />}`. No other layout gets it.
 - src/lib/trackAuthStep.ts: add 'ticket_role' to AUTH_FUNNEL_STEPS.
 - tests/fixtures/auth-funnel-contract.sql: add 'ticket_role' exactly as the admin migration does (same list order: last).
 - one new test file for the card and placement.
+
+## What to build
+STEP 0, inventory first: before building, write INVENTORY.md in the PR body (not a repo file): every field, state and option the card touches (dance_role values, ticket view kinds, view-only, profile read states) as seen in the admin RPCs and the current Website ticket screen, file:line cited, GAPs listed. End with a coverage count (handled / listed). Then build.
 
 ## Do not touch
 OnboardingV3 or anything under screens/onboarding (another window owns it). No mockup/prototype folder in this PR.
