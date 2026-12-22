@@ -3,11 +3,18 @@
 //
 // THE TRAP this module exists for: organiser_profile_update_p5_v1 replaces the
 // WHOLE `socials` object, and buildOrganiserProfilePatch sends the whole form.
-// So a save is NEVER a hand-built partial patch: the form is formFromEntity()
-// of the STORED organiser with the drafted fields laid over it, and the patch
-// is buildOrganiserProfilePatch() of that form. Saving only Facebook therefore
-// re-sends the stored Instagram and Website in their own columns AND in
-// socials, and the server treats every unchanged value as a no-op.
+// The bar's Save (saveDrafts) is NOT a hand-built partial patch: the form is
+// formFromEntity() of the STORED organiser with the drafted fields laid over
+// it, and the patch is buildOrganiserProfilePatch() of that form. Saving only
+// Facebook there re-sends the stored Instagram and Website in their own columns
+// AND in socials, and the server treats every unchanged value as a no-op.
+// The card's one-tap Save (saveOneField) IS a partial patch, on purpose: it
+// sends ONLY the typed field's key (the RPC leaves an absent key alone:
+// `CONTINUE WHEN NOT (p_patch ? v_key)`), so a cached page that is stale never
+// overwrites a newer value another person saved. Website and Instagram also
+// live in `socials`, which is replaced whole, so for them the CURRENT links are
+// read from the server first and all of them are sent with the one changed
+// (the pattern p3/onboarding/pageModel.ts uses); a failed read sends nothing.
 // Contact (admin #771 split) is NOT in the stored row: the layer lays the
 // owner's private settings on it as `contact` (EditBase), and contactModel.ts
 // adds ONLY the changed keys (contact_phone, show_phone_publicly,
@@ -170,7 +177,7 @@ export function overlayFor(entity: EditBase, drafts: Drafts, cityNames: Readonly
 
 // ---- the card --------------------------------------------------------------------------------
 
-export interface CardRow extends PromptedField {
+interface CardRow extends PromptedField {
   label: string;
   /** Drafted non-empty but not saved: a tick, an 'unsaved' tag and a Change link. */
   drafted: boolean;
@@ -217,8 +224,28 @@ const defaultStorage = (): StorageLike | null => {
 };
 
 export function readStoredDraft(organiserId: string, storage: StorageLike | null = defaultStorage()): Drafts {
+  return readFields(draftStorageKey(organiserId), storage);
+}
+
+export function writeStoredDraft(organiserId: string, drafts: Drafts, storage: StorageLike | null = defaultStorage()): void {
+  writeFields(draftStorageKey(organiserId), drafts, storage);
+}
+
+// Text typed in a one-tap card sheet that closed without saving (rule 20). Kept
+// apart from the draft: it is not a pending change and never shows on the Save bar.
+export const typedStorageKey = (organiserId: string) => `bc:organiser-edit-typed:v1:${organiserId}`;
+
+export function readStoredTyped(organiserId: string, storage: StorageLike | null = defaultStorage()): Drafts {
+  return readFields(typedStorageKey(organiserId), storage);
+}
+
+export function writeStoredTyped(organiserId: string, typed: Drafts, storage: StorageLike | null = defaultStorage()): void {
+  writeFields(typedStorageKey(organiserId), typed, storage);
+}
+
+function readFields(key: string, storage: StorageLike | null): Drafts {
   try {
-    const raw = storage?.getItem(draftStorageKey(organiserId));
+    const raw = storage?.getItem(key);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as { v?: unknown; fields?: unknown };
     if (parsed?.v !== 1 || !parsed.fields || typeof parsed.fields !== 'object') return {};
@@ -232,10 +259,10 @@ export function readStoredDraft(organiserId: string, storage: StorageLike | null
   }
 }
 
-export function writeStoredDraft(organiserId: string, drafts: Drafts, storage: StorageLike | null = defaultStorage()): void {
+function writeFields(key: string, drafts: Drafts, storage: StorageLike | null): void {
   try {
-    if (draftCount(drafts) === 0) storage?.removeItem(draftStorageKey(organiserId));
-    else storage?.setItem(draftStorageKey(organiserId), JSON.stringify({ v: 1, fields: drafts }));
+    if (draftCount(drafts) === 0) storage?.removeItem(key);
+    else storage?.setItem(key, JSON.stringify({ v: 1, fields: drafts }));
   } catch {
     // Private mode, quota, blocked storage: the in-memory draft still works.
   }
@@ -364,6 +391,63 @@ export async function saveDrafts(
         return String(a ?? '') !== String(b ?? '');
       })
     : [];
+  return { kind: 'saved', stored, row, unmatched };
+}
+
+// ---- the one-tap save (the "Complete your page" card) ----------------------------------------
+
+/** Fields the card's one-tap Save may send. */
+export type OneTapField = 'avatar_url' | 'founded_year' | 'instagram' | 'website' | 'bio';
+
+/** The server's current `socials` object (throws on a failed read). */
+export type ReadSocials = (organiserId: string) => Promise<Record<string, unknown> | null>;
+
+/**
+ * The patch for ONE field: only that key, plus (Website, Instagram) the whole
+ * `socials` object as the server holds it now with that one link changed.
+ * The value is normalised exactly as the bar's Save would (buildSavePatch).
+ */
+export function oneFieldPatch(entity: EditBase, field: OneTapField, value: string, currentSocials: Record<string, unknown> | null): Record<string, unknown> {
+  const v = fieldInPatch(buildSavePatch(entity, { [field]: value }), field);
+  if (field !== 'website' && field !== 'instagram') return { [field]: v };
+  return { [field]: v, socials: { ...(currentSocials ?? {}), [field]: v } };
+}
+
+/**
+ * The card's one-tap Save: one RPC call carrying ONLY `field` (see the top of
+ * this file). Never throws. Nothing is sent for a value the page already shows
+ * or one that fails our own checks, or when the current links cannot be read.
+ */
+export async function saveOneField(
+  client: Pick<SupabaseClient, 'rpc'>,
+  organiserId: string,
+  entity: EditBase,
+  field: OneTapField,
+  value: string,
+  readSocials: ReadSocials,
+): Promise<SaveOutcome> {
+  if (!checkField(field, value, { storedCategory: entity.organisation_category }).ok) {
+    return { kind: 'refused', field, message: SAVE_COPY.field(field) };
+  }
+  if (draftMatchesStored(entity, field, value)) return { kind: 'nothing' };
+  let socials: Record<string, unknown> | null = null;
+  try {
+    if (field === 'website' || field === 'instagram') socials = await readSocials(organiserId);
+  } catch (e) {
+    return describeSaveError(e);
+  }
+  const patch = oneFieldPatch(entity, field, value, socials);
+  let res: { data: unknown; error: unknown };
+  try {
+    res = (await client.rpc('organiser_profile_update_p5_v1', { p_organiser_id: organiserId, p_patch: patch })) as { data: unknown; error: unknown };
+  } catch (e) {
+    return describeSaveError(e);
+  }
+  if (res.error) return describeSaveError(res.error);
+  const profile = (res.data as { profile?: unknown } | null)?.profile;
+  const stored = storedFromRpcProfile(profile);
+  const row = stored ? (profile as Record<string, unknown>) : null;
+  const unmatched: FieldKey[] = stored && String(stored[field] ?? '') !== String(patch[field] ?? '') ? [field] : [];
   return { kind: 'saved', stored, row, unmatched };
 }
 

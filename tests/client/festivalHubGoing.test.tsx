@@ -70,7 +70,7 @@ const rpcImpl = async (fn: string, a?: { p_occurrence_ids?: string[]; p_target?:
     return {
       data: {
         occurrence_id: occ,
-        occurrence_effective: { occurrence_id: occ, starts_at: '2026-12-20T10:00:00+00:00', ends_at: '2026-12-22T23:00:00+00:00', is_cancelled: false },
+        occurrence_effective: { occurrence_id: occ, starts_at: '2099-12-20T10:00:00+00:00', ends_at: '2099-12-22T23:00:00+00:00', is_cancelled: false },
         event: { lifecycle_status: 'live' },
       },
       error: null,
@@ -113,8 +113,8 @@ const VIEWERS: ViewerRow[] = [
 const NIGHT = (over: Partial<FestivalNight>): FestivalNight => ({
   festivalId: 'fest-1',
   occurrenceId: OCC,
-  startsAtLocal: '2026-12-20T10:00:00+00:00',
-  endsAtLocal: '2026-12-22T23:00:00+00:00',
+  startsAtLocal: '2099-12-20T10:00:00+00:00',
+  endsAtLocal: '2099-12-22T23:00:00+00:00',
   isCancelled: false,
   eventLive: true,
   ...over,

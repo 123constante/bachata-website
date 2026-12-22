@@ -109,12 +109,14 @@ afterEach(() => {
 });
 
 describe('draft states x bar / tags', () => {
-  it('none: no bar, no tag, the card lists the three prompts', async () => {
+  // Page-details brief: the card lists the FIVE page details (website and About added);
+  // the stored website counts as done.
+  it('none: no bar, no tag, the card lists the missing page details', async () => {
     setup();
     const card = await screen.findByTestId('eip-complete-card');
     expect(within(card).getByText('Complete your page')).toBeTruthy();
-    expect(within(card).getByTestId('eip-card-progress').textContent).toBe('0 of 3 done');
-    expect(Array.from(card.querySelectorAll('[data-eip-card-row]')).map((r) => r.getAttribute('data-eip-card-row'))).toEqual(['avatar_url', 'founded_year', 'instagram']);
+    expect(within(card).getByTestId('eip-card-progress').textContent).toBe('1 of 5 done');
+    expect(within(card).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Add organisation logo', 'Add year started', 'Add instagram', 'Add about']);
     expect(bar()).toBeNull();
     expect(tags()).toEqual([]);
   });
@@ -136,9 +138,11 @@ describe('draft states x bar / tags', () => {
     await draft('instagram', 'ritmo');
     await draft('facebook', 'newpage');
     expect(screen.getByTestId('eip-bar-count').textContent).toBe('3 changes not saved');
-    expect(tags().sort()).toEqual(['facebook', 'founded_year', 'founded_year', 'instagram', 'instagram'].sort());
+    // The approved card (page-details brief) marks a drafted row with Change, not a second
+    // 'unsaved' tag, so each drafted field is tagged once, in place.
+    expect(tags().sort()).toEqual(['facebook', 'founded_year', 'instagram'].sort());
     const card = screen.getByTestId('eip-complete-card');
-    expect(within(card).getByTestId('eip-card-progress').textContent).toBe('2 of 3 done');
+    expect(within(card).getByTestId('eip-card-progress').textContent).toBe('3 of 5 done');
     expect(within(card).getByRole('button', { name: 'Change year started' })).toBeTruthy();
     expect(within(card).getByRole('button', { name: 'Add organisation logo' })).toBeTruthy();
     // Link rows show the value as it will read, never the raw typing.
@@ -486,11 +490,13 @@ describe('the photo sheet', () => {
 });
 
 describe('the card disappears for good only once all three are SAVED', () => {
-  it('drafting all three keeps the card; saving them removes it', async () => {
+  // Page-details brief: once shown, the card stays until you leave; all saved = "Your page is complete".
+  it('drafting all four keeps the card; saving them leaves "Your page is complete"', async () => {
     const url = `https://proj.supabase.co/storage/v1/object/public/organiser-photos/${ID}/${'b'.repeat(32)}.webp`;
     setup({ uploadPhoto: vi.fn(async () => url) });
     await draft('founded_year', '2019');
     await draft('instagram', '@ritmo');
+    await draft('bio', 'We dance on Tuesdays.');
     fireEvent.click(await waitFor(() => pencil('avatar_url')));
     const dialog = await screen.findByRole('dialog');
     URL.createObjectURL = vi.fn(() => 'blob:x');
@@ -498,9 +504,10 @@ describe('the card disappears for good only once all three are SAVED', () => {
     fireEvent.change(dialog.querySelector('input[type="file"]')!, { target: { files: [new File([new Uint8Array([1])], 'a.jpg', { type: 'image/jpeg' })] } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(within(screen.getByTestId('eip-complete-card')).getByTestId('eip-card-progress').textContent).toBe('3 of 3 done');
+    expect(within(screen.getByTestId('eip-complete-card')).getByTestId('eip-card-progress').textContent).toBe('5 of 5 done');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByTestId('eip-complete-card')).toBeNull());
+    expect(screen.getByText('Your page is complete.')).toBeTruthy();
   });
 });
 

@@ -1149,16 +1149,13 @@ const OrganiserProfile = () => {
                 reason. docs/design/organiser-retire-legacy-edit-dialog.md */}
             <p style={{ fontSize: 14, color: 'rgba(246,241,234,0.6)', maxWidth: 420, margin: '0 auto 22px', lineHeight: 1.5 }}>
               {eip
-                ? <>Tap the pencil on your photo for your picture, the pencils in Your links for Instagram, Facebook and your website, and the one here for a bio, so dancers know who you are before your first night goes up.</>
+                // Rule 18: ONE prompt for About. The layer's "Complete your page" card at the
+                // top asks for the bio (a blank page always shows it), so this box does not.
+                ? <>Use Complete your page at the top to add your logo, the year you started, Instagram, your website and About, so dancers know who you are before your first night goes up.</>
                 : <>Add a bio, photo and your social links so dancers know who you are before your first night goes up.</>}
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
-              {eip ? (
-                <span data-testid="org-blank-about" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 44, padding: '0 0 0 16px', borderRadius: 100, border: '1px solid rgba(231,190,110,0.45)', color: D.cream, fontSize: 13, fontWeight: 700 }}>
-                  Add a bio
-                  {eip.slot('about')}
-                </span>
-              ) : (
+              {eip ? null : (
                 <button type="button" disabled aria-disabled="true" data-testid="org-blank-loading" style={{ minHeight: 44, padding: '0 18px', borderRadius: 100, background: 'transparent', color: 'rgba(246,241,234,0.6)', fontSize: 13, fontWeight: 700, border: '1px solid rgba(246,241,234,0.25)', cursor: 'default' }}>
                   Loading your editor&hellip;
                 </button>

@@ -1,0 +1,34 @@
+[
+ {
+  "case": "dashboard-row",
+  "elements": 60
+ },
+ {
+  "case": "card",
+  "elements": 58
+ },
+ {
+  "case": "sheet",
+  "elements": 75
+ },
+ {
+  "case": "one-missing",
+  "elements": 60
+ },
+ {
+  "case": "all-filled",
+  "elements": 46
+ },
+ {
+  "case": "save-fails",
+  "elements": 81
+ },
+ {
+  "case": "own-editor",
+  "elements": 57
+ },
+ {
+  "case": "last-step",
+  "elements": 36
+ }
+]
