@@ -46,7 +46,7 @@ export function fromCacheKeyUrl(internal: string, { host, proto }: Props): URL |
 }
 
 /** What Vercel sends when the app or middleware set no Cache-Control. */
-export const DEFAULT_CACHE_CONTROL = "public, max-age=0, must-revalidate";
+const DEFAULT_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 
 /** Vercel header names -> Cloudflare ones, the vercel.json header rules, and
  *  "never cache" enforcement. Runs BEFORE the cache sees the response. With
