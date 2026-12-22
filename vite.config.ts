@@ -1,9 +1,15 @@
-import { defineConfig } from "vite";
+import { type Plugin, defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { reactRouter } from "@react-router/dev/vite";
 import path from "path";
 import { classifyChunk, vendorChunkCycleGuard } from "./vite.chunks";
 import { fileBytesPlugin } from "./vite.fileBytes";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { assetsHeadersFile } from "./workers/redirects";
+
+// CF_WORKERS=1 adds the Cloudflare Workers plugin
+// (worker = the React Router "ssr" environment, per the Cloudflare RR template).
+const CF_WORKERS = process.env.CF_WORKERS === "1";
 // lovable-tagger (componentTagger) is intentionally NOT restored under framework
 // mode: it's a dev-only Lovable annotation, non-essential, and untested against
 // the reactRouter() dev plugin. Re-add later behind a dev guard if wanted.
@@ -40,6 +46,21 @@ export default defineConfig(({ isSsrBuild }) => ({
   plugins: [
     // reactRouter() owns the React transform in framework mode. vitest cannot
     // load the RR plugin, so fall back to plugin-react-swc under VITEST.
+    ...(CF_WORKERS && !process.env.VITEST ? [cloudflare({ viteEnvironment: { name: "ssr" } })] : []),
+    // /assets/* immutable on Workers. Static assets are
+    // served before the Worker runs, so the vercel.json /assets rule is written
+    // out as a Cloudflare `_headers` file (client build only, CF only).
+    ...(CF_WORKERS && !process.env.VITEST
+      ? [
+          {
+            name: "cf-assets-headers",
+            applyToEnvironment: (env) => env.name === "client",
+            generateBundle() {
+              this.emitFile({ type: "asset", fileName: "_headers", source: assetsHeadersFile() });
+            },
+          } satisfies Plugin,
+        ]
+      : []),
     process.env.VITEST ? react() : reactRouter(),
     // Fails the build on a static import cycle through a vendor chunk (#747);
     // see vite.chunks.ts. The server build is one chunk, so it never trips there.
@@ -88,8 +109,20 @@ export default defineConfig(({ isSsrBuild }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      ...(CF_WORKERS ? { sharp: path.resolve(__dirname, "./workers/sharp-shim.ts") } : {}),
     },
   },
+  // Under the Environment API (CF_WORKERS=1) the config runs once, so the
+  // client-only chunk rules go on environments.client, not the shared build.
+  ...(CF_WORKERS
+    ? {
+        environments: {
+          client: {
+            build: { manifest: true, rollupOptions: { output: { manualChunks: classifyChunk } } },
+          },
+        },
+      }
+    : {}),
   build: {
     sourcemap: "hidden",
     // What Vite 5 shipped by default (its "modules" target). Vite 7 defaults to
@@ -98,7 +131,7 @@ export default defineConfig(({ isSsrBuild }) => ({
     // Client-build manifest feeds scripts/check-bundle-budget.mjs (perf
     // programme, Pillar D): it walks the entry/route import graphs to enforce
     // first-load JS budgets in CI. Never emitted for the server build.
-    manifest: !isSsrBuild,
+    manifest: !isSsrBuild && !CF_WORKERS,
     // Function-form manualChunks, CLIENT BUILD ONLY (the guard matters: the RR7
     // server build uses inlineDynamicImports, which any manualChunks breaks --
     // that conflict is why the old object-form config was removed). Pins the
@@ -126,7 +159,7 @@ export default defineConfig(({ isSsrBuild }) => ({
     // page. Revisit if that ratio ever inverts. .github/dependabot.yml holds
     // majors of these packages out of the weekly batch for the same reason it
     // already held the older tuned chunks.
-    ...(!isSsrBuild
+    ...(!isSsrBuild && !CF_WORKERS
       ? {
           rollupOptions: {
             output: {

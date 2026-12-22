@@ -126,7 +126,7 @@ async function renderText(
   text: string, fontfile: string, family: string, size: number, color: string, letterSpacing = 0,
 ): Promise<{ buf: Buffer; w: number; h: number }> {
   const ls = letterSpacing ? ` letter_spacing="${letterSpacing}"` : "";
-  const markup = `<span foreground="${color}"${ls}>${esc(text)}</span>`;
+  const markup = `<span foreground="${color}"${ls}>${esc(cardText(text))}</span>`;
   const buf = await sharp({ text: { text: markup, fontfile, font: `${family} ${size}`, rgba: true, dpi: 72 } }).png().toBuffer();
   const meta = await sharp(buf).metadata();
   return { buf, w: meta.width ?? 0, h: meta.height ?? 0 };
@@ -136,14 +136,16 @@ export async function buildFallbackCard(
   title: string | null, dateLine: string | null, venueLine: string | null,
 ): Promise<Buffer> {
   const [fontSemi, fontReg] = await Promise.all([fontSemiPath(), fontRegPath()]);
-  const titleText = truncate(title || "Bachata Calendar", 64);
+  const titleText = truncate(cardText(title ?? "") || "Bachata Calendar", 64);
   const titleSize = titleText.length > 30 ? 52 : 64;
   const titleLines = wrapTitle(titleText, titleSize >= 64 ? 15 : 19);
   const label = await renderText("BACHATA CALENDAR", fontSemi, "Inter SemiBold", 24, "#e7e3da", 3072);
   const lines: { buf: Buffer; w: number; h: number }[] = [];
   for (const l of titleLines) lines.push(await renderText(l, fontSemi, "Inter SemiBold", titleSize, "#ffffff"));
-  const date = dateLine ? await renderText(dateLine, fontReg, "Inter Regular", 28, "#c9cbd1") : null;
-  const venue = venueLine ? await renderText(venueLine, fontReg, "Inter Regular", 22, "#9398a3") : null;
+  // Cleaned before the empty check: sharp throws on empty text.
+  const dateText = cardText(dateLine ?? ""), venueText = cardText(venueLine ?? "");
+  const date = dateText ? await renderText(dateText, fontReg, "Inter Regular", 28, "#c9cbd1") : null;
+  const venue = venueText ? await renderText(venueText, fontReg, "Inter Regular", 22, "#9398a3") : null;
   const DIV_W = 80, DIV_H = 6, GAP_LABEL = 22, GAP_DIV = 26, GAP_LINE = 6, GAP_DATE = 24, GAP_VENUE = 14;
   const titleBlockH = lines.reduce((a, l) => a + l.h, 0) + Math.max(0, lines.length - 1) * GAP_LINE;
   const totalH = label.h + GAP_LABEL + DIV_H + GAP_DIV + titleBlockH + (date ? GAP_DATE + date.h : 0) + (venue ? GAP_VENUE + venue.h : 0);
@@ -360,7 +362,7 @@ async function ellipsiseToWidth(
 async function layOutTitle(
   title: string, fontfile: string, maxW: number,
 ): Promise<Drawn[]> {
-  const clipped = truncate(title, 90) || "Bachata Event";
+  const clipped = truncate(cardText(title), 90) || "Bachata Event";
   let lines: Drawn[] = [];
   for (let i = 0; i < TITLE_SIZES.length; i++) {
     const size = TITLE_SIZES[i];
@@ -491,7 +493,7 @@ export async function buildBrandedImageCard(
     .png().toBuffer();
 
   const titleLines = await layOutTitle(title, fontSemi, TEXT_MAX_W);
-  const metaText = joinMeta(dateLine, venueLine);
+  const metaText = joinMeta(cardText(dateLine ?? ""), cardText(venueLine ?? ""));
   const meta = metaText ? await layOutMeta(metaText, fontReg, TEXT_MAX_W, accent) : null;
   const pillLabel = ogPillLabel(eventType);
   const pill = pillLabel ? await buildPill(pillLabel, fontSemi, accent, dark) : null;
@@ -756,14 +758,15 @@ export function formatOgDate(wc: WallClock | null): string | null {
 
 // The ONE server-side image fetch for both /api/og/card and /api/og/bake, so
 // the SSRF allow-list lives here: a refused source returns null without ever
-// calling fetch, and redirect "error" stops an allowed host bouncing the
-// request somewhere else (ogImageSourceAllowlist.ts).
+// calling fetch, and redirect "manual" stops an allowed host bouncing the
+// request somewhere else (ogImageSourceAllowlist.ts): the 3xx comes back as
+// not ok. Not redirect "error": workerd rejects that value and every fetch throws.
 //
 // Timeout + ONE retry (incident 2026-11-04): media.bachatacalendar.co.uk sits
 // behind the same Cloudflare edge whose connects were stalling from Vercel. A
 // stalled connect is usually transient, so an attempt that throws (timeout,
 // connect error) or answers 5xx gets exactly one more try after a short pause;
-// a 4xx, a redirect (rejected by redirect "error") or an oversized body is an
+// a 4xx, a redirect (not followed, see above) or an oversized body is an
 // answer, not a blip, and is not retried.
 //
 // Two clocks. HEADERS_TIMEOUT bounds one attempt's wait for response headers
@@ -780,11 +783,6 @@ const OG_IMAGE_MAX_BYTES = 12_000_000;
 
 type ImageAttempt = { bytes: Buffer | null; retry: boolean };
 
-function isRedirectRefusal(err: unknown): boolean {
-  const e = err as { message?: unknown; cause?: { message?: unknown } } | null;
-  return /redirect/i.test(`${e?.message ?? ""} ${e?.cause?.message ?? ""}`);
-}
-
 async function fetchImageAttempt(url: string, headersTimeoutMs: number, deadline: AbortSignal): Promise<ImageAttempt> {
   const ctrl = new AbortController();
   const onDeadline = () => ctrl.abort();
@@ -792,7 +790,7 @@ async function fetchImageAttempt(url: string, headersTimeoutMs: number, deadline
   deadline.addEventListener("abort", onDeadline);
   const headersTimer = setTimeout(() => ctrl.abort(), headersTimeoutMs);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, redirect: "error" });
+    const r = await fetch(url, { signal: ctrl.signal, redirect: "manual" });
     clearTimeout(headersTimer);
     if (!r.ok) {
       // Release the socket before a retry opens another one.
@@ -802,8 +800,8 @@ async function fetchImageAttempt(url: string, headersTimeoutMs: number, deadline
     const ab = await r.arrayBuffer();
     if (ab.byteLength > OG_IMAGE_MAX_BYTES) return { bytes: null, retry: false };
     return { bytes: Buffer.from(ab), retry: false };
-  } catch (err) {
-    return { bytes: null, retry: !isRedirectRefusal(err) };
+  } catch {
+    return { bytes: null, retry: true };
   } finally {
     clearTimeout(headersTimer);
     deadline.removeEventListener("abort", onDeadline);

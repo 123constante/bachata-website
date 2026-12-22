@@ -156,6 +156,7 @@ describe("/advertising-stop proxy", () => {
     ["5xx html", 503, "<p>down</p>"],
     ["gateway JSON", 546, '{"code":"WORKER_LIMIT"}'],
     ["JSON 401", 401, ' {"msg":"bad jwt"}'],
+    ["redirect", 302, "moved"],
   ])("upstream %s = 502 friendly page, never the raw body", async (_l, status, body) => {
     fetchSpy.mockResolvedValue(new Response(body, { status }));
     const res = await get("?t=a");
@@ -169,7 +170,7 @@ describe("/advertising-stop proxy", () => {
     await get("?t=a");
     expect(timeoutSpy).toHaveBeenCalledWith(5000);
     expect(fetchSpy.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
-    expect(fetchSpy.mock.calls[0][1].redirect).toBe("error");
+    expect(fetchSpy.mock.calls[0][1].redirect).toBe("manual");
   });
 
   it.each([
