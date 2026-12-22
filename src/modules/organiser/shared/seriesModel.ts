@@ -39,6 +39,8 @@ export interface WorkspaceSeries {
   recurrence_rule: unknown;
   /** Tombstoned dates (breaks and removed dates), YYYY-MM-DD. */
   removed_dates: string[];
+  /** event_series_p5.course_total_sessions: a course's usual class count; null when not stored. */
+  course_total_sessions?: number | null;
 }
 
 export interface WorkspaceDate {
@@ -58,6 +60,8 @@ export interface WorkspaceDate {
   tickets_sold?: number;
   going?: number;
   guest_list?: number;
+  /** The course block the date belongs to (occurrences[].block_no); null = block 1 (admin 20270327160013). */
+  block_no?: number | null;
 }
 
 export interface SeriesWorkspace {
@@ -134,6 +138,7 @@ export function parseWorkspace(raw: unknown): SeriesWorkspace {
     created_at: str(s.created_at),
     recurrence_rule: s.recurrence_rule ?? null,
     removed_dates: Array.isArray(s.removed_dates) ? (s.removed_dates as unknown[]).map(String) : [],
+    course_total_sessions: typeof s.course_total_sessions === 'number' ? s.course_total_sessions : null,
   };
   const dates: WorkspaceDate[] = (Array.isArray(root.occurrences) ? root.occurrences : []).map((o: Record<string, unknown>) => ({
     id: String(o.id),
@@ -150,6 +155,7 @@ export function parseWorkspace(raw: unknown): SeriesWorkspace {
     tickets_sold: optNum(o.tickets_sold),
     going: optNum(o.going),
     guest_list: optNum(o.guest_list),
+    block_no: typeof o.block_no === 'number' ? o.block_no : null,
   }));
   return {
     series,

@@ -1,12 +1,13 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../events/eventModel';
-import { L, addDateWhy } from '../model';
-import { partialOf } from '../data/eventPage';
+import { L, MONTH_COPY, addDateWhy, monthAccess, type MonthDraft } from '../model';
+import { kindOfWorkspace, partialOf } from '../data/eventPage';
 import { allDatesOf, emptyDatesCopy, olderDatesNote, seriesFactsOf, tagClass, type DateEntry, type DateFilter } from '../data/dates';
 import { useOlderDates, withOlder } from '../data/olderDates';
 import { P3_PATHS } from '../shell/paths';
+import { AddMonthSheet, firstMonthDraft, keptMonthDraft } from './AddMonthSheet';
 import { DateSheets, type DateOpen } from './DateSheet';
 import { WorkspaceGate } from './EventPage';
 import { RetryButton } from './parts';
@@ -39,6 +40,18 @@ function AllDates({ ws: ws0 }: { ws: EventWorkspace }) {
   const ws = older.data ? withOlder(ws0, older.data) : ws0;
   const view = allDatesOf(ws, today, filter);
   const addWhy = addDateWhy(seriesFactsOf(ws, today));
+  // Add next month (website slice B): a course's foot button; its draft outlives Close and a sign-in round trip
+  const course = kindOfWorkspace(ws) === 'course';
+  const month = monthAccess(ws.series.lifecycle_status);
+  const [monthOpen, setMonthOpen] = useState(false);
+  const [draft, setDraft] = useState<MonthDraft | null>(null);
+  const seriesId = ws0.series.id;
+  useEffect(() => {
+    if (!course) return;
+    const kept = keptMonthDraft(seriesId);
+    if (kept) { setDraft(kept); setMonthOpen(true); }
+  }, [course, seriesId]);
+  const openMonth = () => { if (!draft) setDraft(firstMonthDraft(ws, today)); setMonthOpen(true); };
   // an older read sends no next_before: it can only say so (partialOf), not page
   // F6: when the page guard stopped the walk, tapping again does nothing, so no button
   const stopped = !!older.data && !older.data.complete;
@@ -80,8 +93,19 @@ function AllDates({ ws: ws0 }: { ws: EventWorkspace }) {
           {older.isFetching ? <>Loading older dates&hellip;</> : LOAD_OLDER}
         </button>
       )}
-      <button type="button" className="p3-btn" disabled={!!addWhy} onClick={() => setOpen({ kind: 'add' })} data-testid="p3-add-date">{L.addDate}</button>
-      {addWhy && <p className="p3-note" data-testid="p3-add-why">{addWhy}</p>}
+      {course ? (month.can
+        ? <button type="button" className="p3-btn" onClick={openMonth} data-testid="p3-add-month">{MONTH_COPY.button}</button>
+        : <p className="p3-note" data-testid="p3-month-why">{month.why}</p>
+      ) : (
+        <>
+          <button type="button" className="p3-btn" disabled={!!addWhy} onClick={() => setOpen({ kind: 'add' })} data-testid="p3-add-date">{L.addDate}</button>
+          {addWhy && <p className="p3-note" data-testid="p3-add-why">{addWhy}</p>}
+        </>
+      )}
+      {course && monthOpen && draft && (
+        <AddMonthSheet ws={ws} today={today} draft={draft} onDraft={setDraft} onClose={() => setMonthOpen(false)}
+          onAdded={(n) => { setMonthOpen(false); setDraft(null); setFilter('coming'); toast.show({ text: MONTH_COPY.done(n), undo: null }); }} />
+      )}
       <DateSheets ws={ws} today={today} open={open} onClose={close} onDone={(d) => { setOpen(null); toast.show(d); }} />
       {toast.node}
     </div>
