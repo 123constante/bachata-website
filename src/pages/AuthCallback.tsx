@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { saveMyDancerProfile } from "@/lib/saveMyDancerProfile";
 import { resolveCanonicalCity } from "@/lib/city-canonical";
-import { AUTH_PENDING_RETURN_TO_KEY, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
+import { AUTH_PENDING_RETURN_TO_KEY, eventReturnBridgeHref, eventSignupQuestionsActive, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
 import { signInDeletionTarget } from "@/lib/accountDeletion";
 import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/onboardingStatus";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -155,6 +155,12 @@ const AuthCallback = () => {
   const land = (target: string) => {
     // An event return leaves this origin (leaveForEvent) and cannot ride a same-site query: it keeps today's landing.
     const path = posterWelcome.current && !(eventReturn && target === eventReturn) ? appWelcomeHref(target) : target;
+    landAt(path);
+  };
+  // The final step of land, given the already-chosen URL. Never re-wraps it in appWelcomeHref: a wrapped
+  // /app/welcome href would lose its returnTo (onwardReturnTo drops /app/welcome paths). "Already listed?"
+  // Continue goes through here so it ends on the URL land chose.
+  const landAt = (path: string) => {
     if (alreadyListedPending.current) {
       alreadyListedPending.current = false;
       setAlreadyListedTo(path);
@@ -177,7 +183,8 @@ const AuthCallback = () => {
     localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
     // signinHint PR3: the event return here only for a sign-in; a sign-up's honour rule needs
     // facts this fallback does not have, so it keeps today's landing.
-    const fallbackEvent = callbackMode === "signin" ? eventReturn : null;
+    // P506 (switch on): a sign-up from an event goes back to the event too, never a dead end on "/".
+    const fallbackEvent = callbackMode === "signin" || (eventSignupQuestionsActive() && callbackMode === "signup") ? eventReturn : null;
     const explicit = safeReturnTo ?? fallbackEvent ?? pendingReturnTo;
     if (explicit) {
       land(explicit);
@@ -193,7 +200,9 @@ const AuthCallback = () => {
     // signinHint PR3: an event return survives the "try again" bounce (eventReturn is null with the flag off).
     const retryReturnTo = safeReturnTo ?? eventReturn;
     const returnToParam = retryReturnTo ? `&returnTo=${encodeURIComponent(retryReturnTo)}` : "";
-    navigate(`/auth?mode=signin&callbackError=${reason}${returnToParam}`, { replace: true });
+    // P506 (switch on): a sign-up from an event retries as a sign-up, so the new link still asks the questions.
+    const retryMode = eventSignupQuestionsActive() && callbackMode === "signup" && eventReturn ? "signup" : "signin";
+    navigate(`/auth?mode=${retryMode}&callbackError=${reason}${returnToParam}`, { replace: true });
   };
 
   const resolveRolePreference = (pendingRole: string | null, metaRoleRaw: unknown) => {
@@ -385,6 +394,20 @@ const AuthCallback = () => {
           const honours = (rt: string) => shouldHonorReturnTo({ returnTo: rt, isSignupFlow, organiserSelfServe: flags.organiserSelfServe, organiserSignup });
           if (safeReturnTo && honours(safeReturnTo)) {
             land(safeReturnTo);
+            return;
+          }
+          // P506 (switch on): a dancer's FIRST sign-in from an event's sign-up answers the questions first;
+          // their end button goes to the bridge (/event-return), which leaves for the event.
+          const bridge = eventSignupQuestionsActive() && isSignupFlow && !organiserSignup && isFirstSignIn(user)
+            ? eventReturnBridgeHref(eventReturn)
+            : null;
+          if (bridge) {
+            localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
+            if (termsSave) await termsSave;
+            clearPostLoginPrompt();
+            // Built here, never by land's wrap: the URL is /app/welcome?returnTo=<bridge> whether or not
+            // posterWelcome was already true.
+            landAt(appWelcomeHref(bridge));
             return;
           }
           // signinHint PR3: the event return, by the same rule (a sign-up it does not honour keeps today's landing).
@@ -590,7 +613,7 @@ const AuthCallback = () => {
             >
               {ALREADY_LISTED_LINK_LABEL}
             </a>
-            <Button className="w-full min-h-[44px] rounded-full font-semibold" onClick={() => land(alreadyListedTo)}>
+            <Button className="w-full min-h-[44px] rounded-full font-semibold" onClick={() => landAt(alreadyListedTo)}>
               Continue
             </Button>
           </section>

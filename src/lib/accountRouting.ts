@@ -16,7 +16,7 @@
  * is on every page's first load, and already loads that module.
  */
 
-import { sanitizeReturnTo } from './authRouting';
+import { eventReturnFromBridge, eventSignupQuestionsActive, sanitizeReturnTo } from './authRouting';
 import { flags } from './featureFlags';
 import type { DeletionLanding } from './accountDeletion';
 import { ACCOUNT_HOME_PATH, isAccountPath } from './accountPaths';
@@ -311,6 +311,8 @@ export const onboardingEndLabel = (end: string): string => {
   const rawPath = end.split(/[?#]/, 1)[0];
   const path = rawPath.toLowerCase().replace(/\/+$/, '') || '/';
   if (path === APP_HOME_PATH) return 'Go to Home';
+  // P506: the bridge back to the event page a sign-up started on.
+  if (eventSignupQuestionsActive() && eventReturnFromBridge(end)) return 'Back to the event';
   if (path === ORGANISER_HOME_PATH || path.startsWith(`${ORGANISER_HOME_PATH}/`)) return 'Next: set up your organiser page';
   // A chosen page (o=, e.g. the Review-step return) already exists: "find or create" would point at a step that is not coming.
   // P3's Home ('/account/p3', ORGANISER_AREA_HOME_PATH while P3 is live) is the switcher's onward

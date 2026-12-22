@@ -71,6 +71,7 @@ const DoorJoin = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/Do
 const SeatDoor = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/SeatDoorPage"));
 const AmbassadorLink = lazyWithRetry(() => import("@/modules/ambassador/link/AmbassadorLinkPage"));
 const AuthCallback = lazyWithRetry(() => import("../pages/AuthCallback"));
+const EventReturn = lazyWithRetry(() => import("../pages/EventReturn"));
 const FinishProfile = lazyWithRetry(loadFinishProfile);
 // /account: the dancer home, or on to the organiser home (lib/accountRouting).
 // Its AuthGuard lives inside the chunk, like FinishProfile's.
@@ -310,6 +311,8 @@ export const AnimatedRoutes = () => {
 
             <Route path="/auth" element={<PageTransition><Auth /></PageTransition>} />
             <Route path="/auth/callback" element={<PageTransition><AuthCallback /></PageTransition>} />
+            {/* P506 bridge back to an event subdomain (flags.eventSignupQuestions; off = home). */}
+            <Route path="/event-return" element={<EventReturn />} />
             {/* Finish your profile: shown once right after sign-in while
                 profile_complete_v1 is false, and linked from the reminder banner
                 and the party-rating gate (ProfileCompletionChrome). Its AuthGuard

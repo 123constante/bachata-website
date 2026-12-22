@@ -69,6 +69,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/join/a/:code',
   '/auth',
   '/auth/callback',
+  '/event-return', // flags.eventSignupQuestions; off = client redirect to /
   '/finish-profile',
   '/erase/:token',
   '/export/:token',

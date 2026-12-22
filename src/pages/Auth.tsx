@@ -48,7 +48,7 @@ import {
   toggleSignupRole,
   type SignupRole,
 } from "@/lib/auth-otp-routing";
-import { eventExit, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
+import { eventExit, eventSignupQuestionsActive, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
 import { authModeFromSearch } from "@/lib/focusMode";
 import { signInWithDevBypass, DEV_AUTH_BYPASS_HINT, createRandomDevAccount } from "@/lib/devAuthBypass";
 import { trackAuthStep } from "@/lib/trackAuthStep";
@@ -180,7 +180,10 @@ const AuthContent = () => {
   const [magicLinkSent, setMagicLinkSent] = useState(() => Boolean(restoredStep));
   const [codeEmail, setCodeEmail] = useState(restoredStep?.email ?? "");
   const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const callbackNotice = mode === "signin" ? callbackErrorCopy(searchParams.get("callbackError")) : null;
+  // P506 (switch on): an event sign-up's expired link retries on the sign-up tab, which shows the same message.
+  const callbackNotice = mode === "signin" || (eventSignupQuestionsActive() && mode === "signup" && eventReturnUrl)
+    ? callbackErrorCopy(searchParams.get("callbackError"))
+    : null;
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // Already signed in (e.g. the organiser launch link opened in a browser that
