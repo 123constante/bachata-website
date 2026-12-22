@@ -203,6 +203,40 @@ describe('the sheet', () => {
     expect(screen.queryByTestId('p3-month-error')).toBeNull();
   });
 
+  it('stale sheet: a version conflict over a date added elsewhere shows the taken date with Skip this date', async () => {
+    answer = async () => {
+      shape = course({}, [...weekly('2026-10-07', 8), '2026-12-16'].map((d) => occ(d)));
+      return { data: null, error: { message: 'version_conflict: expected 1, got 2', code: 'P0001' } };
+    };
+    await openSheet();
+    fireEvent.click(btn('p3-month-minus'));
+    fireEvent.click(btn('p3-month-go'));
+    await waitFor(() => expect(screen.getByTestId('p3-month-error').textContent).toBe('Wednesday 16 December already has a date.'));
+    expect(btn('p3-month-go').disabled).toBe(true);
+    fireEvent.click(btn('p3-month-skip'));
+    expect(screen.queryByTestId('p3-month-error')).toBeNull();
+    expect(screen.queryByTestId('p3-month-skip')).toBeNull();
+    expect(btn('p3-month-go').disabled).toBe(false);
+    expect(btn('p3-month-go').textContent).toBe('Add 2 classes');
+    expect((screen.getByTestId('p3-month-first') as HTMLInputElement).value).toBe('2026-12-02');
+    expect(screen.getByTestId('p3-month-count').textContent).toBe('3');
+  });
+
+  it('stale sheet with an earlier skip: the earlier skip is kept and the new clash offered', async () => {
+    answer = async () => {
+      shape = course({}, [...weekly('2026-10-07', 8), '2026-12-09'].map((d) => occ(d)));
+      return { data: null, error: { message: 'version_conflict: expected 1, got 2', code: 'P0001' } };
+    };
+    await openSheet();
+    fireEvent.change(screen.getByTestId('p3-month-first'), { target: { value: '2026-11-25' } });
+    fireEvent.click(btn('p3-month-skip'));
+    fireEvent.click(btn('p3-month-go'));
+    await waitFor(() => expect(screen.getByTestId('p3-month-error').textContent).toBe('Wednesday 9 December already has a date.'));
+    fireEvent.click(btn('p3-month-skip'));
+    expect(screen.queryByTestId('p3-month-error')).toBeNull();
+    expect(screen.getByTestId('p3-month-preview').textContent).toBe('Class 1 of 2 \u00b7 Wednesday 2 DecemberClass 2 of 2 \u00b7 Wednesday 16 December');
+  });
+
   it('Close then re-open keeps the typed draft', async () => {
     await openSheet();
     fireEvent.click(btn('p3-month-plus'));
