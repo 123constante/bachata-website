@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import type { DraftSession } from '../../../shared/programmeModel';
 
 const rpc = vi.hoisted(() => vi.fn());
@@ -139,6 +139,44 @@ describe('session sheet', () => {
     fireEvent.click(await screen.findByText('Resend'));
     expect((await screen.findByTestId('class-invite-error')).textContent).toBe('This invite is closed. They may have joined already.');
     await waitFor(() => expect(calls('organiser_class_invite_list_v1').length).toBeGreaterThan(before));
+  });
+  // classResendTimeLimit (P531): Home's rules on the event page. Red on main: offline the mutation was parked (no call,
+  // Sending forever), and a call with no reply had no time limit.
+  const NO_REPLY = 'No reply. The old link may have stopped working. Tap Resend again.';
+  const resendBtn = () => screen.getByText('Resend') as HTMLButtonElement;
+  it('event-page Resend offline: sent at once, the no-reply words, Resend tappable again', async () => {
+    list = [inv()];
+    show(row());
+    await screen.findByText('Resend');
+    rpc.mockImplementation(async (fn: string) => (fn === 'organiser_class_invite_resend_v1' ? Promise.reject(new TypeError('Failed to fetch')) : { data: list, error: null }));
+    onlineManager.setOnline(false);
+    try {
+      fireEvent.click(resendBtn());
+      expect((await screen.findByTestId('class-invite-error')).textContent).toBe(NO_REPLY);
+      expect(calls('organiser_class_invite_resend_v1')).toHaveLength(1);
+      await waitFor(() => expect(resendBtn().disabled).toBe(false));
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+  it('event-page Resend with no reply in the time limit: the no-reply words, tappable again; a late reply still shows its link', async () => {
+    list = [inv()];
+    show(row());
+    await screen.findByText('Resend');
+    let reply: (v: unknown) => void = () => {};
+    rpc.mockImplementation((fn: string) => (fn === 'organiser_class_invite_resend_v1' ? new Promise((r) => { reply = r; }) : Promise.resolve({ data: list, error: null })));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(resendBtn());
+      await waitFor(() => expect(resendBtn().disabled).toBe(true));
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect((await screen.findByTestId('class-invite-error')).textContent).toBe(NO_REPLY);
+      expect(resendBtn().disabled).toBe(false);
+      reply({ data: { invite_id: 'v1', token: 'tokLate', expires_at: null }, error: null });
+      expect(((await screen.findByTestId('class-invite-message')) as HTMLTextAreaElement).value).toContain('/join/class/tokLate');
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('cap and generic errors', async () => {
     show(row(), invite(false));

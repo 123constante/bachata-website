@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { shareHref } from '@/modules/admin-organisers/invitePersonModel';
@@ -8,6 +8,7 @@ import { V2Sheet } from './V2Sheet';
 import { flags } from '@/lib/featureFlags';
 import { SESSION_ENDED, isNetworkFailure } from '../../shared/selfServeErrors';
 import { isSessionEndedError } from '../data/sessionEnded';
+import { SAVE_TIMEOUT_MS, withTimeout } from '../../shared/venueAdd';
 import './people.css';
 
 type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
@@ -170,10 +171,29 @@ export function ClassInvites(p: ClassInvitesProps) {
     onMutate: () => { setError(null); setErrorRow(null); },
     onError: (e) => setError(gated(e, errorLine)),
   });
+  // classResendTimeLimit (P531): Home's rules (useR4Jobs). Offline it is sent at once and fails as "no reply" (never
+  // parked until the signal comes back); a call with no reply in SAVE_TIMEOUT_MS ends the wait with the same words, and
+  // the button is tappable again. A late reply to the LAST tap still shows its link: the server already made a new one.
+  const taps = useRef(0);
+  const late = useRef(0);
   const resend = useMutation({
-    mutationFn: (i: ClassInvite) => resendClassInvite(i.invite_id).then((l) => ({ i, l })),
+    networkMode: 'always',
+    mutationFn: (i: ClassInvite) => {
+      const n = ++taps.current;
+      late.current = 0;
+      const call = resendClassInvite(i.invite_id);
+      call.then((l) => {
+        if (late.current !== n) return;
+        late.current = 0;
+        setError(null); setErrorRow(null); show(i.display_name, l); void refresh();
+      }, () => undefined);
+      return withTimeout(call, SAVE_TIMEOUT_MS).then((l) => ({ i, l }));
+    },
     onSuccess: ({ i, l }) => { setError(null); setErrorRow(null); show(i.display_name, l); void refresh(); },
-    onError: (e, i) => { const f = resendFailure(e); setErrorRow(i.invite_id); setError(f.text); if (f.closed) void refresh(); },
+    onError: (e, i) => {
+      if ((e as { message?: unknown } | null)?.message === 'timeout') late.current = taps.current;
+      const f = resendFailure(e); setErrorRow(i.invite_id); setError(f.text); if (f.closed) void refresh();
+    },
   });
   const revoke = useMutation({
     mutationFn: (i: ClassInvite) => revokeClassInvite(i.invite_id),
