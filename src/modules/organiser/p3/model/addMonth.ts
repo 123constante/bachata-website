@@ -59,7 +59,7 @@ export function blockDates(first: IsoDate, count: number): IsoDate[] {
 
 export interface PreviewRow { date: IsoDate; label: string }
 
-/** "Class i of n · Wednesday 6 January 2027": the dates the server will add (skips dropped, n counts what is left). */
+/** "Class i of n \u00b7 Wednesday 6 January 2027": the dates the server will add (skips dropped, n counts what is left). */
 export function monthPreview(d: MonthDraft, today: IsoDate): PreviewRow[] {
   const skip = new Set(d.skip);
   const left = blockDates(d.first, d.count).filter((x) => !skip.has(x));

@@ -17,13 +17,16 @@ export function keptMonthDraft(seriesId: string): MonthDraft | null {
   try {
     const raw = window.sessionStorage.getItem(monthDraftKey(seriesId));
     if (!raw) return null;
-    window.sessionStorage.removeItem(monthDraftKey(seriesId));
     const d = JSON.parse(raw) as Partial<MonthDraft>;
     if (typeof d.first !== 'string' || typeof d.count !== 'number' || !Array.isArray(d.skip)) return null;
     return { first: d.first, count: d.count, skip: d.skip.filter((x): x is string => typeof x === 'string') };
   } catch {
     return null;
   }
+}
+
+export function dropMonthDraft(seriesId: string): void {
+  try { window.sessionStorage.removeItem(monthDraftKey(seriesId)); } catch { /* nothing kept */ }
 }
 
 /** The sheet's first draft for a course: a week after the last class, the usual count. */

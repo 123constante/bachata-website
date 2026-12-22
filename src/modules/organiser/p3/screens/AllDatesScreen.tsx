@@ -7,7 +7,7 @@ import { kindOfWorkspace, partialOf } from '../data/eventPage';
 import { allDatesOf, emptyDatesCopy, olderDatesNote, seriesFactsOf, tagClass, type DateEntry, type DateFilter } from '../data/dates';
 import { useOlderDates, withOlder } from '../data/olderDates';
 import { P3_PATHS } from '../shell/paths';
-import { AddMonthSheet, firstMonthDraft, keptMonthDraft } from './AddMonthSheet';
+import { AddMonthSheet, dropMonthDraft, firstMonthDraft, keptMonthDraft } from './AddMonthSheet';
 import { DateSheets, type DateOpen } from './DateSheet';
 import { WorkspaceGate } from './EventPage';
 import { RetryButton } from './parts';
@@ -43,14 +43,12 @@ function AllDates({ ws: ws0 }: { ws: EventWorkspace }) {
   // Add next month (website slice B): a course's foot button; its draft outlives Close and a sign-in round trip
   const course = kindOfWorkspace(ws) === 'course';
   const month = monthAccess(ws.series.lifecycle_status);
-  const [monthOpen, setMonthOpen] = useState(false);
-  const [draft, setDraft] = useState<MonthDraft | null>(null);
   const seriesId = ws0.series.id;
-  useEffect(() => {
-    if (!course) return;
-    const kept = keptMonthDraft(seriesId);
-    if (kept) { setDraft(kept); setMonthOpen(true); }
-  }, [course, seriesId]);
+  // back from signing in again: the kept draft opens the sheet as it was
+  const [kept] = useState(() => (course ? keptMonthDraft(seriesId) : null));
+  const [monthOpen, setMonthOpen] = useState(!!kept);
+  const [draft, setDraft] = useState<MonthDraft | null>(kept);
+  useEffect(() => { if (kept) dropMonthDraft(seriesId); }, [kept, seriesId]);
   const openMonth = () => { if (!draft) setDraft(firstMonthDraft(ws, today)); setMonthOpen(true); };
   // an older read sends no next_before: it can only say so (partialOf), not page
   // F6: when the page guard stopped the walk, tapping again does nothing, so no button
