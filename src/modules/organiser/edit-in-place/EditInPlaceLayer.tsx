@@ -50,6 +50,9 @@ import {
   savedMessage,
   unsavedBarText,
   writeStoredDraft,
+  readStoredTyped,
+  writeStoredTyped,
+  SAVE_COPY,
   type Drafts,
   type EditBase,
   type OneTapField,
@@ -103,6 +106,10 @@ export interface EditInPlaceLayerInternals {
 
 /** The card's anchor: the dashboard row (job 2) opens /organisers/<page>#complete-your-page. */
 const CARD_ANCHOR = 'complete-your-page';
+// A one-tap Save that has not answered by then gives up with the network message
+// (the typed text and any old draft are kept), so "Saving..." never sticks.
+const ONE_TAP_TIMEOUT_MS = 20_000;
+const NOTHING_TO_SAVE = 'That is already on your page. Nothing was saved.';
 
 const readSocialsLive: ReadSocials = async (organiserId) => {
   const { data, error } = await supabase.from('organiser_profiles').select('socials').eq('id', organiserId).maybeSingle();
@@ -212,7 +219,17 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
   // The open field sheet came from the card or a field link: light, one-tap Save.
   const [oneTap, setOneTap] = useState<boolean>(() => linkedField() !== null);
   // What was typed in a one-tap sheet that closed without saving: it reopens with it (rule 20).
-  const typedRef = useRef<Partial<Record<FieldKey, string>>>({});
+  // Kept in localStorage (apart from the draft, never on the Save bar), so it survives reload and Back.
+  const [typedStart] = useState<Partial<Record<FieldKey, string>>>(() => readStoredTyped(organiserId));
+  const typedRef = useRef<Partial<Record<FieldKey, string>>>(typedStart);
+  const setTyped = useCallback((field: FieldKey, value: string | undefined) => {
+    if (value === undefined) delete typedRef.current[field];
+    else typedRef.current[field] = value;
+    writeStoredTyped(organiserId, typedRef.current);
+  }, [organiserId]);
+  // An old draft of the field a one-tap Save is sending: off the bar while the call
+  // runs, but still in storage; back on the bar if the save fails (A1).
+  const heldRef = useRef<Drafts>({});
   // City id -> name, for the drafted city shown in place (the stored one to start).
   const [cityNames, setCityNames] = useState<Record<string, string>>(() =>
     entity.city_id && entity.cities?.name ? { [entity.city_id]: entity.cities.name } : {},
@@ -243,7 +260,7 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
   const room = dockHeight > 0 ? Math.max(dockHeight, estimate) : estimate;
 
   useEffect(() => {
-    writeStoredDraft(organiserId, drafts);
+    writeStoredDraft(organiserId, { ...heldRef.current, ...drafts });
   }, [organiserId, drafts]);
 
   // A refetched row (or contact) that now carries a drafted value: that draft is done.
@@ -429,17 +446,41 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
   // The card's one-tap Save: ONLY this field goes out (saveOneField). Null = saved.
   const saveOne = useCallback(async (field: OneTapField, value: string): Promise<string | null> => {
     // Rule 15: the value typed now wins over an old unsaved draft of the same field,
-    // and the bar clears for it. Cleared before the call, so the save's cache write
-    // never looks like a bar Save to the organiser area (no jump to "Saved").
-    setDrafts((d) => {
-      if (d[field] === undefined) return d;
-      const next = { ...d };
-      delete next[field];
-      return next;
-    });
-    const outcome = await saveOneField(saveClient, organiserId, entityRef.current, field, value, readSocials ?? readSocialsLive);
-    if (outcome.kind === 'refused' || outcome.kind === 'network') return outcome.message;
-    delete typedRef.current[field];
+    // and the bar clears for it. Off the bar before the call, so the save's cache write
+    // never looks like a bar Save to the organiser area (no jump to "Saved"); held in
+    // storage and put back if the save fails, so nothing typed earlier is lost (A1).
+    const old = draftsRef.current[field];
+    if (old !== undefined) {
+      heldRef.current = { ...heldRef.current, [field]: old };
+      setDrafts((d) => {
+        if (d[field] === undefined) return d;
+        const next = { ...d };
+        delete next[field];
+        return next;
+      });
+    }
+    const release = (restore: boolean) => {
+      const held = heldRef.current[field];
+      if (held === undefined) return;
+      const rest = { ...heldRef.current };
+      delete rest[field];
+      heldRef.current = rest;
+      if (restore) setDrafts((d) => (d[field] === undefined ? { ...d, [field]: held } : d));
+      else writeStoredDraft(organiserId, { ...rest, ...draftsRef.current });
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const outcome = await Promise.race([
+      saveOneField(saveClient, organiserId, entityRef.current, field, value, readSocials ?? readSocialsLive),
+      new Promise<{ kind: 'network'; message: string }>((resolve) => {
+        timer = setTimeout(() => resolve({ kind: 'network', message: SAVE_COPY.network }), ONE_TAP_TIMEOUT_MS);
+      }),
+    ]).finally(() => clearTimeout(timer));
+    if (outcome.kind === 'refused' || outcome.kind === 'network') {
+      release(true);
+      return outcome.message;
+    }
+    release(false);
+    setTyped(field, undefined);
     setFieldErrors((m) => {
       if (!m[field]) return m;
       const next = { ...m };
@@ -464,12 +505,15 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
     void queryClient.invalidateQueries({ queryKey: organiserEntityQueryKey(organiserId) });
     void queryClient.invalidateQueries({ queryKey: ownOrganiserEntityQueryKey(organiserId) });
     void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
-    setNotice(outcome.kind === 'saved' && outcome.unmatched.length > 0
-      ? { tone: 'error', text: `Saved at ${londonTime()}, but ${FIELD_LABEL[field]} came back different from what you entered. Check it on your page.` }
-      : { tone: 'ok', text: savedMessage(londonTime()) });
+    // 'nothing' sent no request: say so, never "Saved at" (A4).
+    setNotice(outcome.kind === 'nothing'
+      ? { tone: 'ok', text: NOTHING_TO_SAVE }
+      : outcome.unmatched.length > 0
+        ? { tone: 'error', text: `Saved at ${londonTime()}, but ${FIELD_LABEL[field]} came back different from what you entered. Check it on your page.` }
+        : { tone: 'ok', text: savedMessage(londonTime()) });
     setSheet(null);
     return null;
-  }, [saveClient, organiserId, readSocials, queryClient]);
+  }, [saveClient, organiserId, readSocials, queryClient, setTyped]);
 
   const discard = useCallback(() => {
     setDrafts({});
@@ -575,7 +619,7 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
             tone: 'light' as const,
             onSave: (v: string) => saveOne(cardSheet, v),
             progress: { done: card.done, total: card.total },
-            onTyped: (v: string) => { typedRef.current[cardSheet] = v; },
+            onTyped: (v: string) => setTyped(cardSheet, v),
           } : null)}
         />
       )}

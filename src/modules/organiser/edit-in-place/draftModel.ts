@@ -224,8 +224,28 @@ const defaultStorage = (): StorageLike | null => {
 };
 
 export function readStoredDraft(organiserId: string, storage: StorageLike | null = defaultStorage()): Drafts {
+  return readFields(draftStorageKey(organiserId), storage);
+}
+
+export function writeStoredDraft(organiserId: string, drafts: Drafts, storage: StorageLike | null = defaultStorage()): void {
+  writeFields(draftStorageKey(organiserId), drafts, storage);
+}
+
+// Text typed in a one-tap card sheet that closed without saving (rule 20). Kept
+// apart from the draft: it is not a pending change and never shows on the Save bar.
+export const typedStorageKey = (organiserId: string) => `bc:organiser-edit-typed:v1:${organiserId}`;
+
+export function readStoredTyped(organiserId: string, storage: StorageLike | null = defaultStorage()): Drafts {
+  return readFields(typedStorageKey(organiserId), storage);
+}
+
+export function writeStoredTyped(organiserId: string, typed: Drafts, storage: StorageLike | null = defaultStorage()): void {
+  writeFields(typedStorageKey(organiserId), typed, storage);
+}
+
+function readFields(key: string, storage: StorageLike | null): Drafts {
   try {
-    const raw = storage?.getItem(draftStorageKey(organiserId));
+    const raw = storage?.getItem(key);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as { v?: unknown; fields?: unknown };
     if (parsed?.v !== 1 || !parsed.fields || typeof parsed.fields !== 'object') return {};
@@ -239,10 +259,10 @@ export function readStoredDraft(organiserId: string, storage: StorageLike | null
   }
 }
 
-export function writeStoredDraft(organiserId: string, drafts: Drafts, storage: StorageLike | null = defaultStorage()): void {
+function writeFields(key: string, drafts: Drafts, storage: StorageLike | null): void {
   try {
-    if (draftCount(drafts) === 0) storage?.removeItem(draftStorageKey(organiserId));
-    else storage?.setItem(draftStorageKey(organiserId), JSON.stringify({ v: 1, fields: drafts }));
+    if (draftCount(drafts) === 0) storage?.removeItem(key);
+    else storage?.setItem(key, JSON.stringify({ v: 1, fields: drafts }));
   } catch {
     // Private mode, quota, blocked storage: the in-memory draft still works.
   }
