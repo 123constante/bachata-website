@@ -14,6 +14,7 @@ import {
   stashPendingLevelRating,
   takePendingLevelRating,
 } from '@/lib/pendingLevelRating';
+import { OFFLINE_LINE } from '@/lib/finishProfileChunk';
 // The gate arrives through context (published by the signed-in chrome), not by
 // importing the completion hook: that would add first-load chunks to /event/:id.
 import { ProfileGateContext } from '@/hooks/useAuth';
@@ -40,6 +41,7 @@ type LevelRatingPromptProps = {
 const PROFILE_INCOMPLETE_FALLBACK = 'Finish your profile to rate.';
 
 const ratingErrorMessage = (error: unknown) => {
+  if (navigator.onLine === false) return OFFLINE_LINE;
   const text = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? '');
   if (/organisers cannot rate/i.test(text)) return 'Organisers cannot rate their own event.';
   if (/only dancers/i.test(text)) return 'Create a dancer profile to rate events.';
@@ -136,6 +138,8 @@ export const LevelRatingPrompt = ({ seriesId, compact = false, className, fallba
   const gateKnown = profileGate !== 'loading' && !(profileGate && profileGate.status === 'loading');
   useEffect(() => {
     if (!seriesId || !canRate || !gateKnown || !gateOpen) return;
+    // Offline the send would fail and the stash would be gone: leave it for the next visit.
+    if (navigator.onLine === false) return;
     const pending = takePendingLevelRating(seriesId);
     if (pending) void submit(pending);
     // eslint-disable-next-line react-hooks/exhaustive-deps

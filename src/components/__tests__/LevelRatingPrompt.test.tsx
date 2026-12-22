@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
@@ -62,7 +62,11 @@ beforeEach(() => {
   h.rate.mockReset().mockResolvedValue({ data: {}, error: null });
   h.toast.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  onlineManager.setOnline(true);
+});
 
 describe('signed out', () => {
   it.each([
@@ -207,6 +211,29 @@ describe('signed in', () => {
     fireEvent.click(await tile('strong'));
     await waitFor(() => expect(h.toast).toHaveBeenCalled());
     expect(screen.getByTestId('level-rating-strong')).toBeTruthy();
+  });
+
+  it.each([false, true])('offline tap (compact %s) says so at once and sends nothing later', async (compact) => {
+    h.rate.mockResolvedValue({ data: null, error: { message: 'TypeError: Failed to fetch' } });
+    mount({ compact });
+    const strong = await tile('strong');
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    onlineManager.setOnline(false);
+    fireEvent.click(strong);
+    await waitFor(() => expect(h.toast).toHaveBeenCalledWith("You're offline. Connect and try again."));
+    onlineManager.setOnline(true);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(rateCalls()).toBe(1);
+  });
+
+  it('offline on the way back from sign-in: the stashed vote is kept, not sent', async () => {
+    localStorage.setItem(PENDING_LEVEL_RATING_KEY, JSON.stringify({ seriesId: 'ev1', level: 'strong', at: Date.now() }));
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mount();
+    await tile('mixed');
+    await new Promise((r) => setTimeout(r, 30));
+    expect(rateCalls()).toBe(0);
+    expect(localStorage.getItem(PENDING_LEVEL_RATING_KEY)).not.toBeNull();
   });
 
   it('shows the thank-you and the change toggle once they have a rating', async () => {
