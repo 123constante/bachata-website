@@ -1,21 +1,26 @@
-# Handover: home-jobs-fixes (ticket dt_eb56982968ca)
+# Handover: home-jobs-fixes
 
-Branch `claude/home-jobs-fixes` from origin/main 25a0733. PR body ready in `PR-BODY.md` (both PR-body checks exit 0 on it). Inventory in `INVENTORY.md`.
+## Round 2 (ticket dt_506f2d427cd9, brief BRIEF-home-jobs-fixes-r2.md)
+Branch `claude/home-jobs-fixes` from eb3cac0. Same PR (#3549), body in `PR-BODY.md`; inventory round 2 in `INVENTORY.md`.
 
-## Done
-All six brief items and every line of the failure list, each with a test run against the unfixed code first (failed there, passes now). See PR-BODY.md Summary.
+### Done
+- A: Resend sheets queue per invite with request sequence (`lostReadyQueue`); stale replies dropped, never clear a newer error; sheet keyed by sequence.
+- B: sign-out (SIGNED_OUT auth listener) clears kept link and error wherever the user is.
+- C: sheet drawn only on match Home and not pushed; kept state survives.
+- D: failed Resend reports `save_failed` once per tap.
+- Tests: 6 new/changed cases failed on eb3cac0, pass now. /code-review (low, one round): no findings.
 
-## Not done / needs owner
-- **PR not opened**: this worker may not run `gh api` and `gh pr` is refused here. Open it from `claude/home-jobs-fixes` with the body in `PR-BODY.md`.
-- **Preview URL**: api.vercel.com is blocked by this session's network policy (403), so no preview URL in the body. Add it when opening the PR.
-- No browser walk at 390x844 (the planner walks it). `npm run pre-ship` and the full lint chain not run; PR CI not seen.
+### Checks
+- tsc run on the final branch head: 0 errors in branch files (whole project 0).
+- `npx vitest run src/modules/organiser`: 609 files green.
+- check:mojibake clean; check-knip 565 = baseline (needed `npm ci --ignore-scripts`: node_modules lacked @cloudflare/vite-plugin).
+- `scripts/prepush-check.mjs` does not exist here; PR body label lines checked by hand (unchanged headings).
 
-## Checks
-- tsc run on a7c40e2: 0 errors (whole project).
-- `npx vitest run src/modules/organiser`: green (609 files) after the matchHomeShell mock fix.
-- check:mojibake clean; check-knip 565 = baseline; eslint touched files: 3 pre-existing errors on untouched lines only.
-- `scripts/prepush-check.mjs` does not exist here; checked by hand: PR body label lines exact; no SQL or migrations; no new entry-point scripts.
+### Not verified
+- No browser walk was run (390x844 / 320 not walked).
+- PR body not applied to the PR: `gh` is not usable here; the planner sets it from PR-BODY.md.
+- PR CI checks not seen from this worker; `npm run pre-ship` not run.
 
-## Next steps
-1. Open the PR with PR-BODY.md, add the Vercel preview URL.
-2. Walk Home at 390x844: Resend (success, offline), a failed jobs read (pip "!" + hero line), Delete draft signed out.
+### Next steps
+1. Planner: set the PR body from PR-BODY.md, watch CI.
+2. Walk Home at 390x844: two Resends with a late first reply; Resend then a pushed page then back.

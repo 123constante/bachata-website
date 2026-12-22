@@ -42,3 +42,16 @@ Paths under `src/modules/organiser/p3/r4/`. R = read, W = write.
 | `InviteReadySheet` drawn | R4Home.tsx:178, v2/UnclaimedTeachers.tsx:62, 105, v2/ClassInvites.tsx:230 | own state | out of scope (not the kept store) |
 
 Coverage (before): 15 rows, 5 GAPs (A x3, B, C, D).
+
+### After the fix (round 2)
+
+| GAP | Fixed at | Covered by (r4HomeJobsFixes.test.tsx) |
+|---|---|---|
+| A one slot | useR4Jobs.ts:85-94 (`queue` = lostReadyQueue, `delivered` per invite), 129-141 (`call.then` order + invite check) | "two teachers, the first reply late", "same teacher twice, the older reply last" |
+| A stale reply clears a newer error | useR4Jobs.ts:133 (error carries `seq`; cleared only by a reply as new or newer), 148 | "an older reply landing after a newer timeout keeps the newer error" |
+| A "Copied" carries over | R4HomeBell.tsx:44 (`key={r.ready.seq}`) | by construction (key per request); no test |
+| B cleared only while mounted | useR4Jobs.ts:98 `clearFor`, 100-105 `listenForSignOut` (SIGNED_OUT, installed on first Resend), 122 | "sign out with Home not mounted, sign back in: nothing kept" |
+| C sheet over any page | R4Shell.tsx:158 (`on={matchHome && !pushed}`), R4HomeBell.tsx:42-44 | "leave Home (pushed page) ... on return to Home" (updated), "calendar link" |
+| D no save_failed report | useR4Jobs.ts:145 | "failed Resend: reported as save_failed once" |
+
+Coverage (after): 15 rows, 5 GAPs, 5 fixed; 6 of 6 GAP fixes with a test except the "Copied" key (by construction).
