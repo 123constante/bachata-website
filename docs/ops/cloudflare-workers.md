@@ -139,24 +139,15 @@ never be challenged) and named AI search / on-request fetchers
 What Cloudflare must apply in its place once Vercel is gone (dashboard,
 zone `bachatacalendar.co.uk`):
 
-1. **Security > Bots > "Block AI bots"** (Bot Fight Mode page / Super Bot Fight
-   Mode on paid plans): set to block on all pages. This blocks Cloudflare's
-   "AI Crawler" verified-bot category (training crawlers such as GPTBot,
-   ClaudeBot, CCBot). Search engine crawlers (Googlebot, Bingbot) are a
-   different category and are not blocked by it.
-2. The named search / user fetchers in the Vercel bypass rule: the closest match
-   is **AI Crawl Control** (formerly AI Audit), which lists each AI crawler with
-   its own Allow / Block toggle. Allow each name in the bypass list there.
+1. **Do NOT switch on "Block AI bots"** (Security > Bots). Owner choice
+   2026-12-22: AI search and training bots are allowed. Third-party 2026 sources
+   also say the Block setting can block Googlebot and Bingbot (not checked
+   against Cloudflare's docs).
+2. Nothing to add for the named search / user fetchers in the Vercel bypass rule:
+   nothing on Cloudflare blocks them.
 3. `/api/revalidate`: a WAF custom rule `http.request.uri.path eq "/api/revalidate"`
    with action **Skip** (all remaining custom rules, Bot Fight Mode / Super Bot
    Fight Mode) placed first, so pg_net is never challenged.
 
-Said plainly: this could NOT be checked against Cloudflare's docs from here
-(developers.cloudflare.com blocked in the session). Two things may not match
-exactly: (a) Cloudflare classifies by verified-bot identity, not by
-User-Agent substring, so a name Cloudflare does not list in AI Crawl Control
-cannot be allowed there (a Skip custom rule on `http.user_agent contains "<name>"`
-is the fallback, and it is spoofable just like the Vercel rule); (b) whether
-"Block AI bots" treats on-request fetchers (`ChatGPT-User`, `Claude-User`) as
-AI crawlers is a Cloudflare decision that may change. Check the dashboard and the
-Security Events log on the day before removing `vercel-firewall.json`.
+Check the dashboard and the Security Events log on the day before removing
+`vercel-firewall.json`.
