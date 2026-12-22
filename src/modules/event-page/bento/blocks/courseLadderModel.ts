@@ -45,7 +45,7 @@ export type CourseLadderRow = {
   isCancelled: boolean;
 };
 
-export type CourseLadderBlock = { blockNo: number; rows: CourseLadderRow[]; size: number };
+type CourseLadderBlock = { blockNo: number; rows: CourseLadderRow[]; size: number };
 
 export type CourseLadderModel = {
   rows: CourseLadderRow[];
@@ -64,7 +64,7 @@ export type CourseLadderModel = {
 };
 
 /** Missing, null or not a positive integer = block 1 (the payload before add-next-month). */
-export function blockOf(occurrence: EventPageSnapshotOccurrence): number {
+function blockOf(occurrence: EventPageSnapshotOccurrence): number {
   const b = occurrence.blockNo;
   return typeof b === 'number' && Number.isInteger(b) && b >= 1 ? b : 1;
 }
