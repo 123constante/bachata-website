@@ -11,7 +11,7 @@ import { KeyRing, PLAN, useSendPlan } from '../data/dates';
 import { Sheet } from './Sheet';
 
 /** Where a draft waits while the organiser signs in again (the round trip keeps date, count and skips). */
-export const monthDraftKey = (seriesId: string) => `p3-add-month:${seriesId}`;
+const monthDraftKey = (seriesId: string) => `p3-add-month:${seriesId}`;
 
 export function keptMonthDraft(seriesId: string): MonthDraft | null {
   try {
