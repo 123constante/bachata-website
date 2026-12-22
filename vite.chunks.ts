@@ -259,6 +259,9 @@ const RADIX_HOOK_NEEDLE = "node_modules/@radix-ui/react-use-";
 // and what catches that is `check:bundle-budget` (the routes gain a chunk and
 // ~50 KB), not this file.
 const COMMONJS_HELPERS_ID = "\0commonjsHelpers.js";
+// Virtual, like the helper above: every chunk with a dynamic import() needs it,
+// so it must sit in a chunk every route already loads.
+const PRELOAD_HELPER_ID = "\0vite/preload-helper.js";
 
 // The ONE first-party group, and it exists for the chunk COUNT, not for bytes.
 //
@@ -400,6 +403,13 @@ export const LIB_EVENT_RULES_MODULES = [
   // ratchet 40 vs 39: main builds 39, this PR 40). Pinned here it rides a chunk /event
   // already loads.
   "/src/lib/parseVenueVideoUrl.ts",
+  // 2026-12-22 (Vite 7). Vite 5's rollup left these three in this group unnamed;
+  // the newer one filed them (with the preload helper, below) into lib-people,
+  // which imports the Supabase client, so vendor-supabase (~59 KB gz) joined the
+  // home page's first load. Pinned where they were.
+  "/src/integrations/supabase/getSupabase.ts",
+  "/src/lib/lazyWithRetry.ts",
+  "/src/lib/staleChunk.ts",
 ];
 
 // The SECOND first-party group (2026-10-16, dancer journey fixes): the ONE avatar
@@ -549,6 +559,7 @@ export function classifyChunk(id: string): string | undefined {
   // it to vendor-react is safe because vendor-react is already in every route's
   // first load, so the edge it creates costs nothing new.
   if (id.includes(COMMONJS_HELPERS_ID)) return "vendor-react";
+  if (id.includes(PRELOAD_HELPER_ID)) return "lib-event-rules";
   // The SECOND branch ahead of the node_modules gate, and the only first-party
   // one. LIB_EVENT_RULES_MODULES above says what it buys and how it is bounded.
   if (isLibEventRulesModule(id)) return "lib-event-rules";

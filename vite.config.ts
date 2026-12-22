@@ -92,6 +92,9 @@ export default defineConfig(({ isSsrBuild }) => ({
   },
   build: {
     sourcemap: "hidden",
+    // What Vite 5 shipped by default (its "modules" target). Vite 7 defaults to
+    // newer browsers, which would drop old phones. cssTarget follows this.
+    target: ["es2020", "edge88", "firefox78", "chrome87", "safari14"],
     // Client-build manifest feeds scripts/check-bundle-budget.mjs (perf
     // programme, Pillar D): it walks the entry/route import graphs to enforce
     // first-load JS budgets in CI. Never emitted for the server build.
