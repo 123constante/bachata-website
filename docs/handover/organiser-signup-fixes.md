@@ -78,3 +78,6 @@ https://claude.ai/code/session_01WoGkiD8DCaD5xNFcJYjDEp
 - Browser walk 390x844 and 320x844 on `/claim/:token`, mocked Supabase: short number, server `invalid_phone`, country menu, no sideways spill.
 - `check:bundle-budget` fails locally on three routes, with and without this change. `check:images` fails on files not touched here.
 - Not verified: real phone, real save against production, `/start-organiser` browser walk, preview deploy, CI results.
+- `/code-review low` on the code commit 35bc263: no findings. It merges cleanly with `main`.
+- Not done: PR #3557 description not edited (this session cannot), preview URL not fetched (network blocks api.vercel.com).
+  Add to the PR description: "About you: the phone box now takes UK numbers and says when a number is wrong (P566)."
