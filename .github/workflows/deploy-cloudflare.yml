@@ -23,11 +23,11 @@ name: Deploy Cloudflare
 # SECRETS / VARIABLES. VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID (as the
 # trial deploy); CLOUDFLARE_DEPLOY_TOKEN (Workers deploy token, NOT the
 # purge-only CLOUDFLARE_API_TOKEN); variable CLOUDFLARE_ACCOUNT_ID. Any missing
-# = ::notice:: and the deploy steps skip (green). The GitHub secret
-# IO_HEALTH_SECRET fills that value when `vercel pull` gives it empty or as the
-# `[SENSITIVE]` placeholder (sensitive Vercel values cannot be pulled); a
-# missing SUPABASE_SERVICE_ROLE_KEY is set once on the Worker by the owner
-# (docs/ops/cloudflare-workers.md). A VITE_* value that is the placeholder
+# = ::notice:: and the deploy steps skip (green). The GitHub secrets
+# IO_HEALTH_SECRET, SUPABASE_SERVICE_ROLE_KEY, REVALIDATE_SECRET and
+# OG_BAKE_SECRET (environment trusted) fill those values when `vercel pull`
+# gives them empty or as the `[SENSITIVE]` placeholder (sensitive Vercel values
+# cannot be pulled; docs/ops/cloudflare-workers.md). A VITE_* value that is the placeholder
 # fails the run (it would be baked differently from Vercel).
 #
 # CF_VERCEL_ORIGIN. Only when repo variable CF_VERCEL_ORIGIN is `1` (set at the
@@ -135,6 +135,9 @@ jobs:
         if: steps.secrets.outputs.ok == 'true'
         env:
           IO_HEALTH_SECRET: ${{ secrets.IO_HEALTH_SECRET }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          OG_BAKE_SECRET: ${{ secrets.OG_BAKE_SECRET }}
         run: |
           node scripts/cf-deploy-env.mjs --in .vercel/.env.production.local \
             --build-out "$RUNNER_TEMP/cf-build.env" --secrets-out "$RUNNER_TEMP/cf-secrets.json"

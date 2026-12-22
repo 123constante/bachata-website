@@ -34,6 +34,7 @@ import {
   assetMiss,
   isAssetPath,
   revalidateBoth,
+  withHsts,
 } from "./gateway";
 import {
   IMAGE_PATH,
@@ -59,7 +60,7 @@ const MIDDLEWARE_MATCHERS = middlewareConfig.matcher.map((m) => pathToRegexp(m))
 
 async function render(request: Request, url: URL, purge?: PurgeFn): Promise<Response> {
   const res = await requestHandler(request, { workersCachePurge: purge });
-  return toCloudflareCacheHeaders(res, url.pathname);
+  return toCloudflareCacheHeaders(res, url.pathname, { defaultCacheControl: true });
 }
 
 export class CachedApp extends WorkerEntrypoint<Env, Props> {
@@ -78,7 +79,13 @@ export class CachedApp extends WorkerEntrypoint<Env, Props> {
 }
 
 export default class Gateway extends WorkerEntrypoint<Env> {
+  // Every answer, whatever path made it (redirect, middleware, image, asset
+  // miss, api, 508 loop guard), leaves with HSTS as on Vercel.
   async fetch(request: Request): Promise<Response> {
+    return withHsts(await this.#route(request));
+  }
+
+  async #route(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const props = resolveHost(url, this.env.CF_HOST_OVERRIDE);
 
@@ -114,7 +121,9 @@ export default class Gateway extends WorkerEntrypoint<Env> {
     //    is a null-body Response with x-middleware-next: 1 -> pass through.
     if (MIDDLEWARE_MATCHERS.some((re) => re.test(url.pathname))) {
       const mw = await middleware(appRequest(request.clone(), url, props));
-      if (mw.headers.get("x-middleware-next") !== "1") return toCloudflareCacheHeaders(mw, url.pathname);
+      if (mw.headers.get("x-middleware-next") !== "1") {
+        return toCloudflareCacheHeaders(mw, url.pathname, { defaultCacheControl: true });
+      }
     }
 
     // 3. Never-cache requests render here, in the uncached gateway. The purge

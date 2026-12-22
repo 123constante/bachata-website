@@ -110,12 +110,13 @@ describe("splitEnv", () => {
     expect(r.build.has("VERCEL_ENV")).toBe(false);
     expect(r.build.has("IO_HEALTH_SECRET")).toBe(false);
   });
-  it("falls back to the GitHub secret only for IO_HEALTH_SECRET, only when empty", () => {
-    const p = cfEnv.parseDotenv('SUPABASE_URL=u\nSUPABASE_ANON_KEY=k\nIO_HEALTH_SECRET=""\nOG_BAKE_SECRET=""\n');
-    const r = cfEnv.splitEnv(p, { IO_HEALTH_SECRET: "gh-io", OG_BAKE_SECRET: "gh-og", SUPABASE_SERVICE_ROLE_KEY: "gh-sr" });
+  it("falls back to the GitHub secret only for the GITHUB_FALLBACK names, only when empty", () => {
+    const p = cfEnv.parseDotenv('SUPABASE_URL=u\nSUPABASE_ANON_KEY=k\nIO_HEALTH_SECRET=""\nOG_BAKE_SECRET=""\nHOME_ON_ROOT=""\n');
+    const r = cfEnv.splitEnv(p, { IO_HEALTH_SECRET: "gh-io", OG_BAKE_SECRET: "gh-og", SUPABASE_SERVICE_ROLE_KEY: "gh-sr", HOME_ON_ROOT: "gh-h" });
     expect(r.secrets.IO_HEALTH_SECRET).toBe("gh-io");
-    expect(r.secrets).not.toHaveProperty("SUPABASE_SERVICE_ROLE_KEY");
-    expect(r.secrets).not.toHaveProperty("OG_BAKE_SECRET");
+    expect(r.secrets.SUPABASE_SERVICE_ROLE_KEY).toBe("gh-sr");
+    expect(r.secrets.OG_BAKE_SECRET).toBe("gh-og");
+    expect(r.secrets).not.toHaveProperty("HOME_ON_ROOT");
     const pulledWins = cfEnv.splitEnv(cfEnv.parseDotenv("IO_HEALTH_SECRET=pulled\n"), { IO_HEALTH_SECRET: "gh" });
     expect(pulledWins.secrets.IO_HEALTH_SECRET).toBe("pulled");
   });

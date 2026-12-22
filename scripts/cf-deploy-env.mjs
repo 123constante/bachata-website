@@ -21,11 +21,12 @@
 // empty: vercel@64.7.0 writes them as the literal placeholder `[SENSITIVE]`
 // (SENSITIVE_PLACEHOLDER). That exact value is treated as empty here, before
 // the GitHub fallback and the required checks, and its names are printed.
-// IO_HEALTH_SECRET then falls back to the GitHub secret of the same name
-// (passed in this process's env). SUPABASE_SERVICE_ROLE_KEY has no registered
-// GitHub secret (.github/automation/secrets-register.json), so when the pull
-// gives no value the owner sets it once with `wrangler secret put`; later
-// deploys keep it (the secrets file is additive).
+// The names in GITHUB_FALLBACK (IO_HEALTH_SECRET, SUPABASE_SERVICE_ROLE_KEY,
+// REVALIDATE_SECRET, OG_BAKE_SECRET) then fall back to the GitHub secret of
+// the same name in environment `trusted` (passed in this process's env;
+// registered in .github/automation/secrets-register.json). A fallback that is
+// itself empty or the placeholder is never uploaded either; the secrets file
+// is additive, so a value already on the Worker is kept.
 //
 // Exit codes: 0 written (a MISSING: line may still list optional names),
 // 1 a required runtime value is empty or a placeholder (SUPABASE_URL,
@@ -100,7 +101,7 @@ export const ORIGIN_REQUIRED = ['REVALIDATE_SECRET'];
 /** Listed under MISSING: when empty, but not fatal. */
 export const WANTED = ['SUPABASE_SERVICE_ROLE_KEY', 'IO_HEALTH_SECRET', 'OG_BAKE_SECRET', 'REVALIDATE_SECRET'];
 /** May come from a GitHub secret of the same name when the pull leaves it empty. */
-export const GITHUB_FALLBACK = ['IO_HEALTH_SECRET'];
+export const GITHUB_FALLBACK = ['IO_HEALTH_SECRET', 'SUPABASE_SERVICE_ROLE_KEY', 'REVALIDATE_SECRET', 'OG_BAKE_SECRET'];
 /** What vercel@64.7.0 `vercel pull` writes for a sensitive value (never a real value). */
 export const SENSITIVE_PLACEHOLDER = '[SENSITIVE]';
 /** VITE_* names the workflow's build step exports itself, after sourcing the build file. */
@@ -202,6 +203,7 @@ export function splitEnv(input, env = {}) {
   for (const name of RUNTIME_NAMES) {
     let value = pulled.get(name) ?? '';
     if (value === '' && GITHUB_FALLBACK.includes(name)) value = env[name] ?? '';
+    if (value === SENSITIVE_PLACEHOLDER) value = '';
     if (value !== '') secrets[name] = value;
   }
   const has = (n) => n in secrets
