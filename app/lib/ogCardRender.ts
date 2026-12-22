@@ -94,21 +94,6 @@ async function fontRegPath(): Promise<string> {
   return materializeFont("Inter-Regular", interRegularB64);
 }
 
-// Inter has no emoji, so on a card they draw as empty boxes. Strip pictographs
-// from U+2300 up (below that -- (c), (R), TM, arrows -- Inter draws them), plus the
-// pieces emoji are built from: ZWJ, variation selectors, keycap, skin-tone
-// modifiers, regional-indicator flags, tag sequences. Letters (any script),
-// accents and digits are untouched. Written with \u escapes (mojibake rule).
-const CARD_EMOJI_RE =
-  /[\u200D\uFE0E\uFE0F\u20E3]|[\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}\u{E0020}-\u{E007F}]|(?![\u0000-\u22FF])\p{Extended_Pictographic}/gu;
-
-/** Text as it may be drawn on a share card: emoji removed, spaces tidied. */
-export function stripCardEmoji(text: string): string {
-  if (!CARD_EMOJI_RE.test(text)) return text;
-  CARD_EMOJI_RE.lastIndex = 0;
-  return text.replace(CARD_EMOJI_RE, "").replace(/\s{2,}/g, " ").trim();
-}
-
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -141,7 +126,7 @@ async function renderText(
   text: string, fontfile: string, family: string, size: number, color: string, letterSpacing = 0,
 ): Promise<{ buf: Buffer; w: number; h: number }> {
   const ls = letterSpacing ? ` letter_spacing="${letterSpacing}"` : "";
-  const markup = `<span foreground="${color}"${ls}>${esc(stripCardEmoji(text))}</span>`;
+  const markup = `<span foreground="${color}"${ls}>${esc(cardText(text))}</span>`;
   const buf = await sharp({ text: { text: markup, fontfile, font: `${family} ${size}`, rgba: true, dpi: 72 } }).png().toBuffer();
   const meta = await sharp(buf).metadata();
   return { buf, w: meta.width ?? 0, h: meta.height ?? 0 };
@@ -151,14 +136,16 @@ export async function buildFallbackCard(
   title: string | null, dateLine: string | null, venueLine: string | null,
 ): Promise<Buffer> {
   const [fontSemi, fontReg] = await Promise.all([fontSemiPath(), fontRegPath()]);
-  const titleText = truncate(stripCardEmoji(title ?? "") || "Bachata Calendar", 64);
+  const titleText = truncate(cardText(title ?? "") || "Bachata Calendar", 64);
   const titleSize = titleText.length > 30 ? 52 : 64;
   const titleLines = wrapTitle(titleText, titleSize >= 64 ? 15 : 19);
   const label = await renderText("BACHATA CALENDAR", fontSemi, "Inter SemiBold", 24, "#e7e3da", 3072);
   const lines: { buf: Buffer; w: number; h: number }[] = [];
   for (const l of titleLines) lines.push(await renderText(l, fontSemi, "Inter SemiBold", titleSize, "#ffffff"));
-  const date = dateLine ? await renderText(dateLine, fontReg, "Inter Regular", 28, "#c9cbd1") : null;
-  const venue = venueLine ? await renderText(venueLine, fontReg, "Inter Regular", 22, "#9398a3") : null;
+  // Cleaned before the empty check: sharp throws on empty text.
+  const dateText = cardText(dateLine ?? ""), venueText = cardText(venueLine ?? "");
+  const date = dateText ? await renderText(dateText, fontReg, "Inter Regular", 28, "#c9cbd1") : null;
+  const venue = venueText ? await renderText(venueText, fontReg, "Inter Regular", 22, "#9398a3") : null;
   const DIV_W = 80, DIV_H = 6, GAP_LABEL = 22, GAP_DIV = 26, GAP_LINE = 6, GAP_DATE = 24, GAP_VENUE = 14;
   const titleBlockH = lines.reduce((a, l) => a + l.h, 0) + Math.max(0, lines.length - 1) * GAP_LINE;
   const totalH = label.h + GAP_LABEL + DIV_H + GAP_DIV + titleBlockH + (date ? GAP_DATE + date.h : 0) + (venue ? GAP_VENUE + venue.h : 0);
@@ -375,7 +362,7 @@ async function ellipsiseToWidth(
 async function layOutTitle(
   title: string, fontfile: string, maxW: number,
 ): Promise<Drawn[]> {
-  const clipped = truncate(stripCardEmoji(title), 90) || "Bachata Event";
+  const clipped = truncate(cardText(title), 90) || "Bachata Event";
   let lines: Drawn[] = [];
   for (let i = 0; i < TITLE_SIZES.length; i++) {
     const size = TITLE_SIZES[i];
@@ -506,7 +493,7 @@ export async function buildBrandedImageCard(
     .png().toBuffer();
 
   const titleLines = await layOutTitle(title, fontSemi, TEXT_MAX_W);
-  const metaText = joinMeta(dateLine, venueLine);
+  const metaText = joinMeta(cardText(dateLine ?? ""), cardText(venueLine ?? ""));
   const meta = metaText ? await layOutMeta(metaText, fontReg, TEXT_MAX_W, accent) : null;
   const pillLabel = ogPillLabel(eventType);
   const pill = pillLabel ? await buildPill(pillLabel, fontSemi, accent, dark) : null;

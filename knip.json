@@ -3,6 +3,7 @@
   "entry": [
     "api/**/*.{ts,js,mjs}",
     "middleware.ts",
+    "workers/{app,sharp-shim}.ts",
     "scripts/*.{mjs,js,cjs,ts}",
     "scripts/{ci,e2e}/**/*.{mjs,js,cjs,ts}",
     "scripts/**/__tests__/**/*.{mjs,js,cjs,ts}",
@@ -18,6 +19,7 @@
     "app/**/*.{ts,tsx}",
     "src/**/*.{ts,tsx}",
     "api/**/*.{ts,js,mjs}",
+    "workers/**/*.ts",
     "scripts/**/*.{mjs,js,cjs,ts}",
     "bin/**/*.{mjs,js,cjs}",
     "tests/**/*.{ts,tsx,mjs,js}",

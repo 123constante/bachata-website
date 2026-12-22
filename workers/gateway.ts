@@ -6,7 +6,7 @@ import { applyHeaderRules } from "./redirects";
 export type Props = { host: string; proto: string };
 export type PurgeFn = (tags: string[]) => Promise<void>;
 
-export const INTERNAL_ORIGIN = "https://cached-app.internal";
+const INTERNAL_ORIGIN = "https://cached-app.internal";
 
 /** Requests that must never be answered from, or stored in, the cache. */
 export function mustBypassCache(request: Request): boolean {

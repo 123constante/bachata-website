@@ -23,15 +23,6 @@ const REDIRECTS = compile((vercel.redirects ?? []) as VercelRedirect[]);
 const HEADER_RULES = compile((vercel.headers ?? []) as VercelHeaderRule[]);
 
 export const redirectRuleCount = REDIRECTS.length;
-export const headerRuleCount = HEADER_RULES.length;
-
-/** Every vercel.json redirect, as read at build time (for the table-driven check). */
-export const redirectRules: readonly VercelRedirect[] = REDIRECTS.map(({ source, destination, permanent, statusCode }) => ({
-  source,
-  destination,
-  permanent,
-  statusCode,
-}));
 
 function params(rule: Compiled<unknown>, m: RegExpExecArray): Record<string, string> {
   const out: Record<string, string> = {};
@@ -78,13 +69,19 @@ export function applyHeaderRules(pathname: string, headers: Headers): void {
   }
 }
 
-/** The vercel.json header rule for /assets/*, as a Cloudflare `_headers` file
- *  (static assets are served before the Worker runs, so the Worker cannot add it). */
+/** vercel.json `source` -> Cloudflare `_headers` pattern, for the rules that
+ *  must also reach static files. */
+const STATIC_PATTERNS: Record<string, string> = { "/assets/(.*)": "/assets/*", "/(.*)": "/*" };
+
+/** Those vercel.json header rules as a Cloudflare `_headers` file (static files
+ *  from the build and public/ are served before the Worker runs, so the Worker
+ *  cannot add them). Cloudflare applies every matching block. */
 export function assetsHeadersFile(): string {
   const lines: string[] = [];
   for (const r of HEADER_RULES) {
-    if (r.source !== "/assets/(.*)") continue;
-    lines.push("/assets/*");
+    const pattern = STATIC_PATTERNS[r.source];
+    if (!pattern) continue;
+    lines.push(pattern);
     for (const h of r.headers) lines.push(`  ${h.key}: ${h.value}`);
   }
   return lines.join("\n") + "\n";

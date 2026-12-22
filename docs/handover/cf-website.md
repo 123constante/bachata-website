@@ -2,6 +2,17 @@
 
 Brief: `brief/cf-website:docs/briefs/cf-website.md` (v2). Ticket dt_bddcf6afaed8.
 
+## Review fixes (brief `docs/briefs/cf-website-fix.md`, ticket dt_6938feb121c3)
+- Merged `origin/main` (P520). Card text now uses main's `cardText`; `stripCardEmoji`
+  and `tests/ogCardEmoji.test.ts` are gone. Empty strings are checked after cleaning.
+- `_headers` now also carries the vercel.json `/(.*)` security headers as `/*`.
+- `knip.json` lists the Workers entries; three unused exports removed
+  (one in `workers/gateway.ts`, outside the brief's file list). Baseline untouched.
+- Local: check-knip exit 0; gateway + OG tests pass; tsc 0 errors in branch files.
+- Not verified: PR #3526 checks and body (this routine cannot read or edit the PR);
+  no CF_WORKERS=1 build or real deploy re-run for the `_headers` change.
+- The PR body below predates this: its `stripCardEmoji` wording is historical.
+
 ## Done
 - Ported from `claude/cf-og` by file: `workers/app.ts` (Gateway + CachedApp),
   `workers/redirects.ts`, `workers/sharp-shim.ts`, `wrangler.jsonc`, CF_WORKERS
