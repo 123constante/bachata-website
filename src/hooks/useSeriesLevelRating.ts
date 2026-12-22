@@ -76,6 +76,8 @@ export const useSeriesLevelRating = (seriesId: string | null | undefined) => {
   const [heldForProfile, setHeldForProfile] = useState(false);
 
   const mutation = useMutation({
+    // Offline the default networkMode would hold the vote in silence and send it later (P509).
+    networkMode: 'always',
     mutationFn: async (level: SeriesLevel) => {
       const { error } = await supabase.rpc('rate_series_level_p5_v1', {
         p_series_id: seriesId as string,
