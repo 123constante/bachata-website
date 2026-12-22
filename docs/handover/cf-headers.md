@@ -17,3 +17,4 @@ Brief: `brief/cf-headers` `docs/briefs/cf-headers.md` (sha 73c6b3e9). Branch `cl
 ## Not verified
 - No Cloudflare deploy, no live comparison. Full `npm run test:unit` stalled at the 10-minute sandbox limit (965 files ran; failures only in live-DB/network contract tests and a temp-repo precondition test). `npm run lint`: 8 red links, all in untouched `src/` files (pre-existing).
 - tsc: `npm run typecheck` 0 errors on the branch head (workers/ is in no tsconfig include; the Worker bundle built and `wrangler deploy --dry-run` passed).
+- tsc run on a97a32f: 0 errors in branch files (`npm run typecheck`).
