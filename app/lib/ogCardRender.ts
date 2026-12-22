@@ -887,7 +887,7 @@ export async function fetchEventCardData(id: string, occ: string | null): Promis
       snap.event.back_on,
       formatOgDate(rawStart ? asWallClock(rawStart) : null),
     ),
-    venueLine: venue?.name ? cardText(`at ${venue.name}`) : null,
+    venueLine: cardText(venue?.name ?? "") ? `at ${cardText(venue!.name!)}` : null,
     // Same cover-or-first-gallery-picture rule as the event page's imageUrl,
     // so the share card shows the picture og:image is keyed on.
     coverUrl:
@@ -920,7 +920,7 @@ export async function fetchFestivalCardData(id: string): Promise<OgCardData | nu
     title: cardText(fest.identity.name ?? "") || "Bachata Festival",
     // localStart = event-timezone calendar date (date-only wall clock).
     dateLine: formatOgDate(fest.dates.localStart),
-    venueLine: venue?.name ? cardText(`at ${venue.name}`) : null,
+    venueLine: cardText(venue?.name ?? "") ? `at ${cardText(venue!.name!)}` : null,
     coverUrl: firstString(fest.identity.posterUrl) ?? firstString(venue?.imageUrl),
     // Constant, not a lookup: this fetcher is reached only from the kind=festival
     // branch of both routes, so the entity IS a festival. get_public_festival_
