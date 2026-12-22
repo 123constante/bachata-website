@@ -177,7 +177,7 @@ export function overlayFor(entity: EditBase, drafts: Drafts, cityNames: Readonly
 
 // ---- the card --------------------------------------------------------------------------------
 
-export interface CardRow extends PromptedField {
+interface CardRow extends PromptedField {
   label: string;
   /** Drafted non-empty but not saved: a tick, an 'unsaved' tag and a Change link. */
   drafted: boolean;

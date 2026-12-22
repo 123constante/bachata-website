@@ -129,7 +129,7 @@ function Harness({ rpc, initial, uploadPhoto }: { rpc: ReturnType<typeof vi.fn>;
   );
 }
 
-function setup(initial: ProfileEntity = BASE, rpc = fakeRpc(), uploadPhoto?: (id: string, f: File) => Promise<string>) {
+function setup(initial: ProfileEntity = BASE, rpc: ReturnType<typeof vi.fn> = fakeRpc(), uploadPhoto?: (id: string, f: File) => Promise<string>) {
   server = { ...initial };
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter([{ path: '/organisers/ritmo', element: <Harness rpc={rpc} initial={initial} uploadPhoto={uploadPhoto} /> }], { initialEntries: ['/organisers/ritmo'] });
