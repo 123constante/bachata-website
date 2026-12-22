@@ -12,7 +12,18 @@ Inventory and root causes: `organiser-signup-fixes-inventory.md`.
 - One file beyond the brief's list: `claim-link/AboutYouScreen.tsx` (the fields live there; the claim-link
   page passes no `saved`, so it behaves as before).
 
+## Added later: a new email gets a sign-in code (ticket dt_4b3991422374)
+- Brief `docs/briefs/BRIEF-organiser-signup-new-email.md`. `SelfSignupPage` now passes `createUser`; the new test in
+  `signupFixes.test.tsx` failed before the fix. No screen change.
+- Path after the code, read in code only: signed in, `DancerProfileGate` sends an unfinished profile (`no_profile` or
+  `incomplete`) to `/finish-profile?returnTo=%2Fstart-organiser` (gated, so no Skip); saving returns to the who step.
+  Unchanged by this fix.
+- 99 tests passed (self-signup, EmailCodeProof, Door, accountSwapCallSites); tsc 0 errors; mojibake, knip, integrity ok.
+  8 lint-chain links fail here and on a clean `main` checkout alike.
+- Not verified: no real email or new account against production; no browser walk; preview not opened (this session cannot reach api.vercel.com); CI results not read.
+
 ## Left (owner)
+- Paste the PR text below over the PR #3557 description (the session cannot edit it).
 - GAP 1 in the inventory: admin-repo change so self sign-ups can save About you.
 
 ## Coverage (13 inventory rows)
@@ -30,6 +41,7 @@ Organiser sign-up fixes: P540, P542, P543, P544. Brief: `brief/organiser-signup-
 - P542: one tap on "Email me a code" sends one code.
 - P543: header "List your events"; the "Step n of 2" label is removed.
 - P544: "See my page" opens the public page; "Go to organiser home" added.
+- A new email on /start-organiser now gets a sign-in code (`createUser`). Before, an email with no account was refused.
 
 **Needs a follow-up (not in this PR):** the server refuses the About-you Save for self sign-ups (`not_claimant`). It needs an admin-repo change. An edited name or photo is still saved; phone and email are not.
 
@@ -40,7 +52,7 @@ Test changes: `selfSignup.test.tsx` asserted the step label that the brief remov
 ## Verified on real data
 - Shapes surveyed: read-only counts of dancer_profiles name/photo/phone blanks and self-serve organiser pages (status, active, slug); live definitions of the onboard and save functions; 4 self-serve owners, 0 pass the claimant check.
 - Checks run: tsc on 038cf08 with 0 errors; vitest for src/modules/organiser and src/lib; check-knip; check:mojibake; build; browser walk at 390x844 and 320x844 with mocked Supabase responses. lint: the failing links also fail on main.
-- NOT verified: no real sign-up, email send or save against production; full unit suite (timed out locally, left to CI); e2e; CI results.
+- NOT verified: no real sign-up, email send or save against production; new-account path after the code is checked by reading code only; full unit suite (timed out locally, left to CI); e2e; CI results.
 
 ## Phone QA
 - Sizes checked: 390x844 and 320x844, no sideways overflow
