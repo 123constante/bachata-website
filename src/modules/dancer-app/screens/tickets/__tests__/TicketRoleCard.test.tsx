@@ -29,10 +29,12 @@ import { myDancerEditKey } from '../../../api/useMyDancerEdit';
 const USER = 'a1000000-0000-4000-8000-000000000001';
 const profile = makeProfile({ first_name: 'Ana', dance_role: null });
 
-const mount = async ({ person = profile as MyDancerEdit, viewOnly = false, incomplete = true } = {}) => {
+// `read`: the profile is already in the cache, so "no card" cannot pass just because the read is still pending.
+const mount = async ({ person = profile as MyDancerEdit, viewOnly = false, incomplete = true, read = false } = {}) => {
   const backend = createFakeBackend({ profile: person });
   setFakeBackend(backend);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (read) client.setQueryData(myDancerEditKey(USER), person);
   render(
     <QueryClientProvider client={client}>
       <ViewOnlyContext.Provider value={viewOnly}>
@@ -77,7 +79,7 @@ describe('TicketRoleCard: saving', () => {
 
   it('two quick taps send one save', async () => {
     const { backend } = await mount();
-    const leader = button('Leader');
+    const leader = await screen.findByRole('button', { name: 'Leader' });
     const follower = button('Follower');
     act(() => { leader.click(); follower.click(); });
     await settle();
@@ -119,22 +121,22 @@ describe('TicketRoleCard: when it shows', () => {
   it.each(['tickets', 'none'])('shows for ticket view %s', async (kind) => {
     h.kind = kind;
     await mount();
-    expect(card()).toBeTruthy();
+    expect(await screen.findByTestId('tickets-role-card')).toBeTruthy();
   });
 
   it.each(['loading', 'pending', 'processing', 'paid_email', 'failed', 'qr_error'])('no card for ticket view %s', async (kind) => {
     h.kind = kind;
-    await mount();
+    await mount({ read: true });
     expect(card()).toBeNull();
   });
 
   it('no card for view-only', async () => {
-    await mount({ viewOnly: true });
+    await mount({ viewOnly: true, read: true });
     expect(card()).toBeNull();
   });
 
   it.each<DanceRole>(['Leader', 'Follower', 'Lead and Follow'])('no card when the role is already %s', async (dance_role) => {
-    await mount({ person: makeProfile({ first_name: 'Ana', dance_role }) });
+    await mount({ person: makeProfile({ first_name: 'Ana', dance_role }), read: true });
     expect(card()).toBeNull();
   });
 
@@ -144,11 +146,11 @@ describe('TicketRoleCard: when it shows', () => {
     expect(card()).toBeNull();
     cleanup();
     setTestUser({ id: USER });
-    await mount({ incomplete: false });
+    await mount({ incomplete: false, read: true });
     expect(card()).toBeNull();
     cleanup();
     h.poster = false;
-    await mount();
+    await mount({ read: true });
     expect(card()).toBeNull();
   });
 });

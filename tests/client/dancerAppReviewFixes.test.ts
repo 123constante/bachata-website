@@ -207,6 +207,8 @@ describe('S3: "Saved" is in no dancer-app copy', () => {
           if (/^\s*(\*|\/\/|\/\*)/.test(l)) return;
           // D119 (owner): the ONE visible "Saved" toast after a photo saves. Statuses still never say Saved.
           if (l.includes("showShellToast('Saved')")) return;
+          // Owner-approved ticket role card copy: these two lines in this one file only.
+          if (p.endsWith('TicketRoleCard.tsx') && ["line: 'Saved to your dancer profile.',", "saved: 'Saved',"].includes(l.trim())) return;
           if (/['"`>]\s*Saved\b/.test(l)) hits.push(`${path.relative(ROOT, p)}:${i + 1}`);
         });
       }
