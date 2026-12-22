@@ -16,6 +16,8 @@ export interface SaveNowOpts {
    * server ran nothing (a definite refusal): then the next send is a new command with a new key at the current version.
    */
   ranNothing?: (raw: { text: string; network: boolean }) => boolean;
+  /** The toast when this save's Undo fails (default UNDO_FAILED_TEXT). */
+  undoFailedText?: string;
 }
 
 /** The inverse steps, in the order Undo runs them (reverse), or null when any step has none. */
@@ -69,7 +71,7 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
       ? () => {
         void (async () => {
           if (await runRef.current(inverse)) show(UNDONE_TEXT);
-          else show(UNDO_FAILED_TEXT);
+          else show(opts.undoFailedText ?? UNDO_FAILED_TEXT);
         })();
       }
       : undefined;

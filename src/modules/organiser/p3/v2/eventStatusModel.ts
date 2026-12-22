@@ -167,7 +167,9 @@ export function partialNightsWords(r: { landed?: number; total?: number; error: 
   const { landed, total } = r;
   if (landed == null || total == null || landed <= 0 || landed >= total) return null;
   const left = total - landed;
-  const head = `${done === 'cancelled' ? 'Cancelled' : 'Brought back'} ${landed} of ${total} nights. ${left} ${left === 1 ? 'was' : 'were'} not ${done}`;
+  // the bring-back pick list says "events" (its approved mockup); the cancel words keep "nights"
+  const noun = done === 'cancelled' ? 'nights' : 'events';
+  const head = `${done === 'cancelled' ? 'Cancelled' : 'Brought back'} ${landed} of ${total} ${noun}. ${left} ${left === 1 ? 'was' : 'were'} not ${done}`;
   return `${head}${r.error ? `: ${r.error.replace(/\.$/, '')}.` : '.'} Tap again to do the rest.`;
 }
 

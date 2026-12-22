@@ -1,0 +1,58 @@
+[
+ {
+  "case": "all",
+  "elements": 18
+ },
+ {
+  "case": "some",
+  "elements": 18
+ },
+ {
+  "case": "none",
+  "elements": 18
+ },
+ {
+  "case": "long",
+  "elements": 18
+ },
+ {
+  "case": "read",
+  "elements": 18
+ },
+ {
+  "case": "noreason",
+  "elements": 18
+ },
+ {
+  "case": "unread",
+  "elements": 18
+ },
+ {
+  "case": "part",
+  "elements": 18
+ },
+ {
+  "case": "fail",
+  "elements": 18
+ },
+ {
+  "case": "saving",
+  "elements": 18
+ },
+ {
+  "case": "one",
+  "elements": 18
+ },
+ {
+  "case": "onefail",
+  "elements": 18
+ },
+ {
+  "case": "done",
+  "elements": 18
+ },
+ {
+  "case": "undofail",
+  "elements": 18
+ }
+]

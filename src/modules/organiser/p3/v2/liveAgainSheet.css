@@ -1,0 +1,17 @@
+/* "Which events?" (Make it live again, 2+ cancelled coming dates). Approved mockup prototype/cancelled-night; px only (phones use a 13.5px root). */
+.p3-theme .p3-sheet.lva-sheet { padding-bottom: 0; }
+.p3-theme .lva-sheet .lva-note { margin: 0; font-size: 14px; color: var(--mut); }
+.p3-theme .lva-sheet .lva-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.p3-theme .lva-sheet .lva-link { min-height: 44px; min-width: 44px; justify-content: center; font-size: 14px; flex: none; }
+.p3-theme .lva-sheet .lva-link:disabled { color: var(--mut); cursor: default; }
+.p3-theme .lva-sheet .lva-checks { flex: none; }
+.p3-theme .lva-sheet .lva-check { min-height: 52px; padding: 6px 0; cursor: pointer; }
+.p3-theme .lva-sheet .lva-check input { flex: none; margin: 0; }
+.p3-theme .lva-sheet .lva-check span { min-width: 0; overflow-wrap: anywhere; }
+.p3-theme .lva-sheet .lva-check small { display: block; font-size: 14px; color: var(--mut); }
+/* the button stays reachable with 53 rows: the foot sticks to the bottom of the scrolling sheet */
+.p3-theme .lva-sheet .lva-foot {
+  position: sticky; bottom: 0; margin: auto -16px 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--sheet); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px;
+}
+.p3-theme .lva-sheet .lva-go { width: 100%; min-height: 44px; font-size: 16px; }
