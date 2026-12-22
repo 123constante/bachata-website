@@ -197,3 +197,44 @@ describe('source: the old review UI and hand-built state are gone', () => {
     expect(src).toContain('`${ORG_PATHS.newWhat}?o=${encodeURIComponent(organiserId)}`');
   });
 });
+
+// Page-details brief: the same "Complete your page" card on the owner's editor.
+describe('"Complete your page" on the Organiser page editor', () => {
+  const card = () => screen.findByTestId('eip-complete-card');
+  it('a live page shows the card; one-tap Save sends only that field and never lands on "Saved"', async () => {
+    api.entity.mockResolvedValue({ ...ENTITY, founded_year: null });
+    mount();
+    fireEvent.click(within(await card()).getByRole('button', { name: 'Add year started' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '2019' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(saves()[0][1]).toEqual({ p_organiser_id: 'org-1', p_patch: { founded_year: 2019 } });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(done.calls).toBe(0);
+    expect(screen.queryByTestId('where')).toBeNull();
+  });
+
+  it('an old draft of the same field: the one-tap Save still never lands on "Saved"', async () => {
+    window.localStorage.setItem(draftStorageKey('org-1'), JSON.stringify({ v: 1, fields: { founded_year: '2001' } }));
+    api.entity.mockResolvedValue({ ...ENTITY, founded_year: null });
+    mount();
+    fireEvent.click(within(await card()).getByRole('button', { name: 'Change year started' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '2019' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByTestId('eip-bar')).toBeNull());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(done.calls).toBe(0);
+  });
+
+  it('a page that is not live: no card', async () => {
+    api.home.mockResolvedValue({ today: '2026-10-07', organisers: [{ ...ORG, lifecycle_status: 'draft' }] });
+    api.entity.mockResolvedValue({ ...ENTITY, founded_year: null });
+    mount();
+    await pencil('bio');
+    expect(screen.queryByTestId('eip-complete-card')).toBeNull();
+  });
+});

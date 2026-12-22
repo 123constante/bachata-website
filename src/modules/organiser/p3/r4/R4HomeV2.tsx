@@ -15,6 +15,8 @@ import type { EventChoice } from './EventChoice';
 import { r4EventsOf } from './r4EventsModel';
 import { r4HomeV2Of, V2_COPY, type V2Last, type V2Night } from './r4HomeV2Model';
 import { DraftsBox } from './DraftsBox';
+import { DetailsRow } from './DetailsRow';
+import { EventNameLink } from './R4HomeMatch';
 
 /** Organiser Home v2 (flag organiserHomeV2). All styles inline, light only (.claude/rules/dashboard-look.md). */
 const CARD: CSSProperties = { background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: 20, color: '#1d0a03' };
@@ -69,6 +71,8 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
   });
   const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
   const b = m.card.button;
+  // The event the kicker names (last night's after a night, else the next one): its name opens it.
+  const kickId = m.face === 'after' ? last?.seriesId ?? null : m.face === 'tonight' || m.face === 'selling' ? m.card.seriesId : null;
   const go = async () => {
     if (b.disabled) return;
     if (b.kind === 'add') { navigate(P3_PATHS.createFor(orgId)); return; }
@@ -99,7 +103,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
     <div data-testid="r4-home" data-face={m.face} data-v2="1" style={{ display: 'flex', flexDirection: 'column', gap: 28, background: '#fff', color: '#1d0a03', padding: '8px 0' }}>
       {c.error && <p role="alert" style={NOTE} data-testid="r4-home-error">We could not load your nights. <button type="button" onClick={c.retry} style={{ minHeight: 44, minWidth: 44, border: 0, background: 'none', color: '#a8461a', textDecoration: 'underline', fontSize: 15, fontFamily: 'inherit' }}>Try again</button></p>}
       <section style={CARD} data-testid="r4-home-card">
-        {m.card.kicker && <p style={KICKER} data-testid="r4-home-kicker">{m.card.kicker}</p>}
+        {m.card.kicker && <p style={KICKER} data-testid="r4-home-kicker">{kickId ? <EventNameLink seriesId={kickId}>{m.card.kicker}</EventNameLink> : m.card.kicker}</p>}
         {m.card.title && <h1 style={{ fontSize: 26, fontWeight: 700, margin: 0 }} data-testid="r4-home-title">{m.card.title}</h1>}
         {m.card.big !== null && (
           <p style={{ margin: '8px 0 0', display: 'flex', alignItems: 'baseline', gap: 12 }}>
@@ -112,6 +116,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
         {b.reason && <p style={NOTE} data-testid="r4-home-reason">{b.reason}</p>}
         {said && <p style={NOTE} role="status">{said}</p>}
       </section>
+      <DetailsRow page={page} />
       {flags.organiserDraftV2 && <DraftsBox rows={rows} home={home.data ?? (page ? { organisers: [page] } : undefined)} today={today} pageId={orgId} onDeleted={(id) => setGone((g) => new Set(g).add(id))} />}
       <section aria-labelledby="r4v2-list-h">
         <h2 id="r4v2-list-h" style={{ ...KICKER, marginBottom: 8 }}>{V2_COPY.listTitle}</h2>

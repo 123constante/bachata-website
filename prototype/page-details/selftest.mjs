@@ -1,0 +1,38 @@
+// node selftest.mjs <page.html>: types and saves in the mockup, prints what the screen then says.
+import fs from 'node:fs';
+import { chromium } from '@playwright/test';
+const html = '<!doctype html><meta charset="utf-8">' + fs.readFileSync(process.argv[2], 'utf8');
+const b = await chromium.launch({ channel: 'chrome' });
+let p;
+const errors = [];
+
+const open = async (name) => { p = await b.newPage({ viewport: { width: 320, height: 700 } }); p.on('pageerror', (e) => errors.push(e.message)); await p.setContent(html); await p.click(`[data-case=${name}]`); await p.click('[data-testid=details-row]'); };
+const wide = () => p.evaluate(() => document.documentElement.scrollWidth);
+const card = () => p.locator('[data-case]').first().page().locator('body').innerText();
+await open('four');
+await p.click('button:has-text("Add") >> nth=1');
+await p.locator('[role=dialog] input').first().fill('2015');
+await p.click('button:text-is("Save")');
+await p.waitForTimeout(1100);
+console.log('YEAR SAVED:', (await card()).replace(/\s+/g, ' ').slice(0, 260), '| width', await wide());
+await p.click('text=Back');
+console.log('ROW AFTER:', await p.locator('[data-testid=details-row]').innerText(), '| width', await wide());
+await open('offline');
+await p.click('button:has-text("Add") >> nth=2');
+await p.click('button:text-is("Save")');
+await p.waitForTimeout(1100);
+console.log('FAILED SAVE:', await p.locator('[role=alert]').innerText(), '| box keeps:', await p.locator('[role=dialog] input').first().inputValue());
+await open('one');
+await p.click('button:has-text("Add")');
+await p.locator('[role=dialog] textarea').fill('Bachata nights in Birmingham.');
+await p.click('button:text-is("Save")');
+await p.waitForTimeout(1100);
+console.log('LAST ONE:', (await card()).includes('Your page is complete.'));
+await open('last');
+await p.click('button[aria-label="Add about"]');
+await p.locator('[role=dialog] textarea').fill('Bachata nights in Birmingham.');
+await p.click('button:text-is("Save")');
+await p.waitForTimeout(1100);
+console.log('WEBSITE STAYS:', await p.locator('button[aria-label="Add website"]').count() === 1);
+console.log('ERRORS:', errors.join('; ') || 'none');
+await b.close();

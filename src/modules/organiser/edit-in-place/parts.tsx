@@ -6,7 +6,6 @@ import { Link } from 'react-router-dom';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { Pencil, Check } from 'lucide-react';
 import { FIELD_LABEL, displayValue, type FieldKey } from './fieldRules';
-import type { CardModel, CardRow } from './draftModel';
 
 export const GOLD = '#E7BE6E';
 export const INK = '#0C0A0D';
@@ -71,60 +70,7 @@ export const UnsavedTag = ({ field }: { field: FieldKey }) => (
   <span className="eip-unsaved" data-eip-unsaved={field}>unsaved</span>
 );
 
-// ---- the card ----------------------------------------------------------------------------
-
-function CardRowView({ row, onOpen }: { row: CardRow; onOpen: OpenSheet }) {
-  return (
-    <li style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '4px 0', borderTop: '1px solid rgba(12,10,13,0.12)' }} data-eip-card-row={row.key}>
-      <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: '50%', flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: `1.5px solid ${INK}`, background: row.drafted ? INK : 'transparent', color: GOLD }}>
-        {row.drafted && <Check width={12} height={12} strokeWidth={3} />}
-      </span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ margin: 0, fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          {row.label}
-          <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.7 }}>{row.importance}</span>
-          {row.drafted && <span className="eip-unsaved" style={{ color: INK, borderColor: INK }} data-eip-unsaved={row.key}>unsaved</span>}
-        </p>
-        <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.35, opacity: 0.8 }}>{row.reason}</p>
-      </div>
-      {row.drafted ? (
-        <button type="button" className="eip-btn" onClick={(e) => onOpen(row.key, e.currentTarget)} aria-label={`Change ${row.label.toLowerCase()}`} style={{ minHeight: 44, minWidth: 44, padding: '0 8px', background: 'none', border: 'none', color: INK, fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
-          Change
-        </button>
-      ) : (
-        <button type="button" className="eip-btn" onClick={(e) => onOpen(row.key, e.currentTarget)} aria-label={`Add ${row.label.toLowerCase()}`} style={{ minHeight: 44, padding: '0 14px', borderRadius: 999, background: INK, color: GOLD, border: 'none', fontSize: 13, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
-          Add
-        </button>
-      )}
-    </li>
-  );
-}
-
-export function CompleteCard({ model, onOpen }: { model: CardModel; onOpen: OpenSheet }) {
-  const [showMore, setShowMore] = useState(false);
-  if (!model.show) return null;
-  const pct = model.total ? Math.round((model.done / model.total) * 100) : 0;
-  const rows = showMore ? [...model.rows, ...model.more] : model.rows;
-  return (
-    <section aria-labelledby="eip-card-title" data-testid="eip-complete-card" style={{ margin: '12px', padding: 12, borderRadius: 14, background: `linear-gradient(135deg,#FBEFC4,${GOLD})`, color: INK }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-        <h2 id="eip-card-title" style={{ margin: 0, fontSize: 16, fontWeight: 800, color: INK }}>Complete your page</h2>
-        <span style={{ fontSize: 12.5, fontWeight: 700 }} data-testid="eip-card-progress">{model.done} of {model.total} done</span>
-      </div>
-      <div role="progressbar" aria-label="Page completion" aria-valuemin={0} aria-valuemax={model.total} aria-valuenow={model.done} style={{ height: 6, borderRadius: 999, background: 'rgba(12,10,13,0.15)', margin: '8px 0 6px', overflow: 'hidden' }}>
-        <div style={{ width: `${pct}%`, height: '100%', background: INK, borderRadius: 999 }} />
-      </div>
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-        {rows.map((r) => <CardRowView key={r.key} row={r} onOpen={onOpen} />)}
-      </ul>
-      {model.more.length > 0 && !showMore && (
-        <button type="button" className="eip-btn" onClick={() => setShowMore(true)} style={{ minHeight: 44, background: 'none', border: 'none', color: INK, fontWeight: 700, fontSize: 13, cursor: 'pointer', padding: 0 }}>
-          Show more
-        </button>
-      )}
-    </section>
-  );
-}
+// ---- the card: PageCard.tsx (the approved light card, page-details brief) ---------------------
 
 // ---- photo, name line, about ---------------------------------------------------------------
 

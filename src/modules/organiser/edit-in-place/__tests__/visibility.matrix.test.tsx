@@ -255,15 +255,16 @@ describe('owner-blank: the empty state hands the owner to edit-in-place', () => 
         if (!el) throw new Error('owner-blank empty state not shown');
         return el as HTMLElement;
       });
-      // The legacy button is gone; the action in the empty state is the About pencil.
+      // The legacy button is gone. Rule 18 (page-details brief): ONE prompt for About --
+      // the "Complete your page" card asks for it, so the empty state no longer carries
+      // an About pencil of its own; its copy names the card, which is on screen.
       expect(within(empty).queryByRole('button', { name: 'Complete your profile' })).toBeNull();
-      const pencil = await within(empty).findByRole('button', { name: 'Edit about' });
-      expect(pencil.getAttribute('data-eip-pencil')).toBe('bio');
-      // The copy names only controls that are on screen: the photo pencil and Your links.
-      expect(empty.textContent).toMatch(/photo/i);
-      expect(document.querySelector('[data-eip-pencil="avatar_url"]')).toBeTruthy();
-      expect(screen.getByTestId('eip-links')).toBeTruthy();
-      fireEvent.click(pencil);
+      expect(within(empty).queryByRole('button', { name: 'Edit about' })).toBeNull();
+      // The copy changes once the lazy edit layer has loaded: wait for it (was a race, flaky ~1 in 3).
+      await waitFor(() => expect(empty.textContent).toMatch(/Complete your page/));
+      const card = await screen.findByTestId('eip-complete-card');
+      const add = within(card).getByRole('button', { name: 'Add about' });
+      fireEvent.click(add);
       const sheet = await screen.findByRole('dialog');
       expect(within(sheet).getByText('About')).toBeTruthy();
       // Nowhere on the page: the legacy dialog's title or its raw Avatar URL box.
