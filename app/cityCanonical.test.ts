@@ -4,6 +4,7 @@ import {
   CITY_SELF_CANONICAL,
   cityCanonicalPath,
   citySelfCanonicalListing,
+  citySubpageHasSsr,
   citySubpageSeo,
   __cityDisplayFromSlugTwin,
 } from './cityCanonical';
@@ -210,5 +211,18 @@ describe('citySubpageSeo copy is pinned to buildSeoForRoute', () => {
     expect(edge.title).toBe('Bachata Map of London');
     expect(edge.description).toContain('Every bachata venue in London on one map');
     expect(edge.description.length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe('citySubpageHasSsr', () => {
+  it('is true for the teachers subpath', () => {
+    expect(citySubpageHasSsr(['city', 'london-gb', 'teachers'])).toBe(true);
+  });
+  it.each(['map', 'calendar', 'classes', 'parties', 'dancers', 'nonsense'])('is false for %s', (l) => {
+    expect(citySubpageHasSsr(['city', 'london-gb', l])).toBe(false);
+  });
+  it('is false for a bare city and a deeper path', () => {
+    expect(citySubpageHasSsr(['city', 'london-gb'])).toBe(false);
+    expect(citySubpageHasSsr(['city', 'london-gb', 'teachers', 'x'])).toBe(false);
   });
 });

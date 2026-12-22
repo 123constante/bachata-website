@@ -19,6 +19,7 @@ import {
   CLEAN_LISTINGS,
   cityCanonicalPath,
   citySelfCanonicalListing,
+  citySubpageHasSsr,
   citySubpageSeo,
 } from './app/cityCanonical';
 
@@ -350,6 +351,9 @@ export default async function middleware(request: Request): Promise<Response> {
       // serves dist/index.html) rather than the thin city skeleton; social bots
       // still get the OG card so link previews keep working.
       if (isBareCity && isSearchBot) return next();
+      // Self-canonical subpage with a real server route (teachers): search bots get
+      // the SSR page, not the meta-only stub. Social bots keep the OG card.
+      if (isSearchBot && citySubpageHasSsr(segments)) return next();
       const listing = segments[2];
       const knownCitySubpath = listing === 'calendar'
         || CLEAN_LISTINGS.has(listing)
