@@ -2,11 +2,10 @@
 # 2026-08-14, so this file exists to keep crawl volume off the meter without
 # costing search visibility.
 #
-# AI SEARCH bots and fetches a person asked for (OpenAI, Anthropic, Perplexity,
-# Mistral, DuckDuckGo) are allowed so the site can be cited and opened; they
-# fall through to the "*" group. vercel-firewall.json lists them by name.
-# AI TRAINING bots stay blocked. Watch the Vercel edge-request
-# meter after deploy.
+# AI bots (search, fetches a person asked for, and training: owner choice
+# 2026-12-22, so AI tools know the site) are allowed; they fall through to the
+# "*" group. Bytespider stays blocked as crawl volume. While a host is still
+# served by Vercel, vercel-firewall.json goes on denying training bots there.
 #
 # There is no per-agent group for Googlebot or Bingbot, so both fall through
 # to the "*" group and keep the same access as any ordinary visitor. No
@@ -17,18 +16,6 @@
 # AhrefsBot and SemrushBot are blocked as crawl volume. If either tool is ever
 # used to audit this domain's own backlinks or rankings, delete its group --
 # a blocked crawler reports nothing about us to us.
-
-User-agent: GPTBot
-Disallow: /
-
-User-agent: ClaudeBot
-Disallow: /
-
-User-agent: anthropic-ai
-Disallow: /
-
-User-agent: CCBot
-Disallow: /
 
 User-agent: Bytespider
 Disallow: /
