@@ -76,8 +76,11 @@ export function AddMonthSheet({ ws, today, draft, onDraft, onClose, onAdded }: {
       onAdded(rows.length);
     } catch (e) {
       const f = monthFailure(e, today);
-      // re-read the course before the refusal shows, so it is never a stale one
-      if (f.kind !== 'offline') await qc.refetchQueries({ queryKey: eventWorkspaceQueryKey(ws.series.id) }).catch(() => undefined);
+      // re-read the course before the refusal shows, so it is never a stale one. Signed out, that read is
+      // refused too and would swap the sheet for the load error: cancel the one useSendPlan just started
+      const course = { queryKey: eventWorkspaceQueryKey(ws.series.id) };
+      if (f.kind === 'signedOut') await qc.cancelQueries(course);
+      else if (f.kind !== 'offline') await qc.refetchQueries(course).catch(() => undefined);
       setFail(f);
     } finally {
       sending.current = false;

@@ -162,10 +162,35 @@ describe('the sheet', () => {
     const before = reads;
     fireEvent.click(btn('p3-month-go'));
     await waitFor(() => expect(screen.getByTestId('p3-month-error').textContent).toBe(text));
-    if (_n !== 'no signal') expect(reads).toBeGreaterThan(before);
+    // signed out: add() does not re-read; the one read is useSendPlan's invalidation, cancelled by add()
+    if (_n === 'signed out') expect(reads).toBe(before + 1);
+    else if (_n !== 'no signal') expect(reads).toBeGreaterThan(before);
     expect((screen.getByTestId('p3-month-first') as HTMLInputElement).value).toBe('2026-12-09');
     expect(screen.getByTestId('p3-month-count').textContent).toBe('3');
     expect(btn(button).textContent).toBe(words);
+  });
+
+  it('signed out, and the course read is refused too: the sheet stays with Sign in again', async () => {
+    let signedOut = false;
+    const base = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name: string, args: Call) =>
+      signedOut && name === 'admin_event_workspace_p5'
+        ? { data: null, error: { message: 'permission denied for function admin_event_workspace_p5', code: '42501' } }
+        : base(name, args));
+    answer = async () => { signedOut = true; return { data: null, error: { message: 'permission_denied: authentication_required', code: 'P0001' } }; };
+    await openSheet();
+    fireEvent.change(screen.getByTestId('p3-month-first'), { target: { value: '2026-11-25' } });
+    fireEvent.click(btn('p3-month-minus'));
+    fireEvent.click(btn('p3-month-skip'));
+    fireEvent.click(btn('p3-month-go'));
+    await act(() => new Promise((r) => setTimeout(r, 50))); // let every re-read settle
+    expect(screen.queryByTestId('p3-event-error')).toBeNull();
+    expect(screen.queryByText('We couldn\u2019t load this event')).toBeNull();
+    expect(screen.getByTestId('p3-month-error').textContent).toBe('Not added. You were signed out. Your changes are kept.');
+    expect(btn('p3-month-signin').textContent).toBe('Sign in again');
+    expect((screen.getByTestId('p3-month-first') as HTMLInputElement).value).toBe('2026-11-25');
+    expect(screen.getByTestId('p3-month-count').textContent).toBe('3');
+    expect(screen.getByTestId('p3-month-preview').textContent).toBe('Class 1 of 2 \u00b7 Wednesday 2 DecemberClass 2 of 2 \u00b7 Wednesday 9 December');
   });
 
   it('offline retry reuses the key; a change makes a new one', async () => {
