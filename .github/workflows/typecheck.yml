@@ -29,6 +29,9 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 2 = the PR merge commit and its base parent, for the hook lint step.
+          fetch-depth: 2
 
       # Docs-only PRs skip the heavy steps below; the job still runs, so the
       # required check keeps its name and reports success. Fail-safe: any error
@@ -80,3 +83,9 @@ jobs:
       - name: WallClock/Instant brand gate
         if: steps.changes.outputs.docs_only != 'true'
         run: npm run check:wallclock-brand
+
+      # A changed file may keep the React hook lint problems it had, not gain one.
+      # HEAD^1 is the base side of the PR merge commit.
+      - name: React hook lint (no new problems)
+        if: github.event_name == 'pull_request' && steps.changes.outputs.docs_only != 'true'
+        run: node scripts/check-hook-lint.mjs HEAD^1
