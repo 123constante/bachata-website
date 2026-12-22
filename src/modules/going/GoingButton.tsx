@@ -65,7 +65,7 @@ export const GoingButton = ({ view, onTap, onSignIn, theme = BENTO_GOING_THEME, 
       {view.setUp ? (
         <div className="text-left" data-testid={testId}>
           <Suspense fallback={<div className="h-[48px]" />}>
-            <SetupPromptCard />
+            <SetupPromptCard bare />
           </Suspense>
         </div>
       ) : link && linkIsControl ? (
