@@ -243,7 +243,7 @@ describe('each refusal reads as plain copy, never a raw token', () => {
     ['permission_denied: series.cancel_one_off payload keys must be reason, not: cancelled', 'That reason is no longer on the list. Reload the page, then pick a reason again.'],
     ['permission_denied: series.cancel_one_off needs an owner or manager membership of series 0b6c', 'You cannot make that change here. Ask the Bachata Calendar team.'],
     ['not_found: series 0b6c does not exist', 'This date or event no longer exists. Reload the page.'],
-    ['permission_denied: daily_edit_cap', "You have reached today's limit of 100 changes. You can carry on tomorrow, or ask the Bachata Calendar team."],
+    ['permission_denied: daily_edit_cap', "You have reached today's limit of 300 changes. You can carry on tomorrow, or ask the Bachata Calendar team."],
     ['version_conflict: expected 7, got 9', VERSION_CONFLICT],
   ];
   it.each(refusals)('%s', (message, copy) => {

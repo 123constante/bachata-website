@@ -281,7 +281,7 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   { match: /format must be one_off or recurring/, message: 'Choose a party or a weekly class.' },
   { match: /default_start_date cannot be set to a past date|end\.date must not be before today/, message: 'Choose a date from today on.' },
   // Admin refusals raised as a bare code: the daily edit limit, the dates limit, and undo.
-  { match: /^(permission_denied: )?daily_edit_cap/, message: "You have reached today's limit of 100 changes. You can carry on tomorrow, or ask the Bachata Calendar team." },
+  { match: /^(permission_denied: )?daily_edit_cap/, message: "You have reached today's limit of 300 changes. You can carry on tomorrow, or ask the Bachata Calendar team." },
   { match: /^(permission_denied: )?date_cap/, message: 'No new date can be added while 30 or more upcoming dates are listed (past and cancelled dates do not count). Cancel or remove an upcoming date first, or start a new event.' },
   // PAR-A S1: admin_bulk_occurrence_command_p5 refuses the WHOLE call (nothing changed); a retry would fail the same way.
   { match: /shift would move a date into the past/, message: 'Nothing was moved: one of the ticked dates would land before today. Pick fewer days or other dates.' },
