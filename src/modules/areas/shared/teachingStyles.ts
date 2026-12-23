@@ -2,10 +2,10 @@
 // one mapping from the dancer's favourite styles onto them.
 
 const GROUPS: readonly { name: string; options: readonly string[] }[] = [
-  { name: 'Bachata', options: ['Dominican bachata', 'Bachata sensual', 'Moderna', 'Fusion', 'Urban', 'BachaZouk', 'Influence', 'ConRi', 'Bachatango'] },
+  { name: 'Bachata', options: ['Bachata sensual', 'Dominican bachata', 'Moderna', 'Fusion', 'Urban', 'BachaZouk', 'Influence', 'ConRi', 'Bachatango'] },
   { name: 'Salsa', options: ['Salsa'] },
   { name: 'Other dances', options: ['Kizomba', 'Zouk'] },
-  { name: 'Skills', options: ['Footwork', 'Musicality', 'Body movement', 'Ladies styling', 'Men styling'] },
+  { name: 'Class skills', options: ['Footwork', 'Musicality', 'Body movement', 'Ladies styling', 'Men styling'] },
 ];
 
 /** The other name people use, shown in brackets on the tick. Never stored. */

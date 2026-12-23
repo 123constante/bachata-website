@@ -41,9 +41,12 @@ export function StyleTicks({ id, label, value, onChange, disabled, fromProfile, 
           Ticked from your dancer profile. Untick any you do not teach, then save.
         </p>
       )}
+      <p className="text-[13px] text-[var(--mut)]" aria-live="polite" data-testid="styles-count">
+        {ticked.length === 0 ? 'Tick everything you teach.' : `${ticked.length} ticked. Tap one again to untick it.`}
+      </p>
       {styleGroups(ticked).map((g) => (
-        <div key={g.name} className="space-y-[6px]">
-          <p className="text-[13px] text-[var(--mut)]">{g.name}</p>
+        <div key={g.name} className="space-y-[8px] border-t border-[var(--line)] pt-[12px]">
+          <p className="text-[14px] font-semibold">{g.name}</p>
           <div className="flex flex-wrap gap-[8px]">
             {g.options.map((name) => {
               const on = ticked.includes(name);
@@ -60,7 +63,7 @@ export function StyleTicks({ id, label, value, onChange, disabled, fromProfile, 
         <input
           id={id}
           className={`${FIELD_CLASS} h-[48px] min-w-0 flex-1`}
-          placeholder="Another style"
+          placeholder="Not listed? Type it"
           value={text}
           maxLength={LIST_ITEM_MAX}
           disabled={disabled || full}
