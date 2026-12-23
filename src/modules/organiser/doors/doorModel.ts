@@ -24,10 +24,10 @@ export interface NearVenue { id: string; name: string; address: string | null; p
 
 export interface Answers {
   email: string; name: string; townText: string; town: Town | null; photoUrl: string;
-  event: string; date: string; starts: string; ends: string; venue: DoorVenue | null; flyerUrl: string;
+  event: string; date: string; starts: string; ends: string; venueText: string; venue: DoorVenue | null; flyerUrl: string;
   pay: PayMethod[]; link: string; price: string;
 }
-export const EMPTY_ANSWERS: Answers = { email: '', name: '', townText: '', town: null, photoUrl: '', event: '', date: '', starts: '', ends: '', venue: null, flyerUrl: '', pay: [], link: '', price: '' };
+export const EMPTY_ANSWERS: Answers = { email: '', name: '', townText: '', town: null, photoUrl: '', event: '', date: '', starts: '', ends: '', venueText: '', venue: null, flyerUrl: '', pay: [], link: '', price: '' };
 
 const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
 const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
@@ -203,8 +203,14 @@ export function parseSetupAnswer(data: unknown): SetupAnswer {
   }
   return { kind: 'failed', code: 'unreadable_answer' };
 }
-/** A raised error: the one reason that also arrives raised is read from the message; anything else fails with a safe code. */
-export function parseSetupError(message: string | null | undefined): SetupAnswer {
+/**
+ * A signed-out caller never reaches the functions (EXECUTE is for signed-in people only): PostgREST answers HTTP 401 with
+ * code 42501, "permission denied for function <name>". Exactly that pair is "signed out"; 42501 alone is a fault, not a sign-out.
+ */
+export const isSignedOutAnswer = (status: number | undefined, code: string | null | undefined): boolean => status === 401 && code === '42501';
+/** A raised error: a sign-out and the one reason that also arrives raised are read here; anything else fails with a safe code. */
+export function parseSetupError(message: string | null | undefined, code?: string | null, status?: number): SetupAnswer {
+  if (isSignedOutAnswer(status, code)) return { kind: 'refused', refusal: { reason: 'not_authenticated' }, venues: [] };
   if ((message ?? '').includes('signin_doorway_read_only')) return { kind: 'refused', refusal: { reason: 'signin_doorway_read_only' }, venues: [] };
   return { kind: 'failed', code: CODE_RE.test(message ?? '') ? (message as string) : 'raised_error' };
 }
@@ -245,7 +251,7 @@ function cleanAnswers(r: Record<string, unknown>): Answers {
   const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
   return {
     email: str(r.email), name: str(r.name), townText: str(r.townText), town: t && str(t.id) && str(t.name) ? { id: str(t.id), name: str(t.name) } : null,
-    photoUrl: str(r.photoUrl), event: str(r.event), date: str(r.date), starts: str(r.starts), ends: str(r.ends), flyerUrl: str(r.flyerUrl),
+    photoUrl: str(r.photoUrl), event: str(r.event), date: str(r.date), starts: str(r.starts), ends: str(r.ends), venueText: str(r.venueText), flyerUrl: str(r.flyerUrl),
     venue: !v || !str(v.name) ? null : str(v.id) ? { id: str(v.id), name: str(v.name) } : num(v.lat) && num(v.lng)
       ? { id: null, name: str(v.name), lat: v.lat, lng: v.lng, address: str(v.address), postcode: str(v.postcode), city_name: str(v.city_name), ...(v.confirm_new === true ? { confirm_new: true } : {}) } : null,
     pay: PAY_CHIPS.map(([, k]) => k).filter((k) => Array.isArray(r.pay) && r.pay.includes(k)), link: str(r.link), price: str(r.price),
@@ -264,6 +270,9 @@ export function writeStored(store: Storage | null, s: Stored): void {
 export function clearStored(store: Storage | null): void {
   try { store?.removeItem(DOOR_STORE_KEY); } catch { /* nothing to clear */ }
 }
+/** Back to the email step to prove the email again, then on to `resume`. Every answer and both uploaded links stay. */
+export const proveAgain = (s: Stored, resume: SetupStep, email?: string | null): Stored =>
+  ({ ...s, step: 'email', resume, sentTo: '', a: { ...s.a, email: email || s.a.email } });
 /**
  * What the door opens with. Another account on the same phone starts clean; answers typed before the
  * sign-in become that person's. Signed out with a set-up under way: the email step, then back where they were.

@@ -27,7 +27,7 @@ export interface P {
   today: string;
   whatsapp: () => void;
   signIn: () => void;
-  code: { autoSend: boolean; sent: boolean; onAutoSent: () => void; onProven: () => void };
+  code: { autoSend: boolean; sent: boolean; onAutoSent: () => void; onSend: (failed: boolean) => void; onProven: () => void };
   towns: Town[];
   pickTown: (t: Town) => void;
   /** A picture was chosen in the phone's own picker (photo and flyer steps). */
@@ -130,7 +130,7 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
       return (
         <Frame p={p} id={id} back>
           <T>Check your email</T>
-          <EmailCodeProof email={a.email.trim()} createUser autoSend={p.code.autoSend} alreadySent={p.code.sent} onAutoSent={p.code.onAutoSent} look={plain} returnTo={ADD_EVENTS_PATH} onProven={p.code.onProven} />
+          <EmailCodeProof email={a.email.trim()} createUser autoSend={p.code.autoSend} alreadySent={p.code.sent} onAutoSent={p.code.onAutoSent} onSendFailed={p.code.onSend} look={plain} returnTo={ADD_EVENTS_PATH} onProven={p.code.onProven} />
           <ConsentLine lead="Entering the code confirms you agree to our" />
         </Frame>
       );

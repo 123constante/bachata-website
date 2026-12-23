@@ -18,9 +18,9 @@ import { getPaidStartPath } from '../p3/tickets/paths';
 import { shareText } from '../p3/dash/shareLinks';
 import './look.css';
 import { Screen, type P } from './screens';
-import { reportDoorProblem, saveSetup, searchTowns, uploadPicture, venueCheck } from './doorApi';
+import { SignedOutError, reportDoorProblem, saveSetup, searchTowns, uploadPicture, venueCheck } from './doorApi';
 import {
-  SETUP_STEPS, WORDS, checkStep, clearStored, doorStorage, firstProblem, isSetupStep, isUnknownRefusal, openStored, readStored, refusalRow, setupPayload, venueLine, writeStored,
+  SETUP_STEPS, WORDS, checkStep, clearStored, doorStorage, firstProblem, isSetupStep, isUnknownRefusal, openStored, proveAgain, readStored, refusalRow, setupPayload, venueLine, writeStored,
   type Answers, type DoorStep, type NearVenue, type Refusal, type RefusalRow, type SetupStep, type Stored,
 } from './doorModel';
 
@@ -43,12 +43,13 @@ export default function DoorPage() {
   const [problems, setProblems] = useState<Refusal[]>([]);
   const [busy, setBusy] = useState(false);
   const [near, setNear] = useState<NearVenue[]>([]);
-  const [venueQ, setVenueQ] = useState('');
   const [adding, setAdding] = useState(false);
   /** After the save: the live screen, then the "later" screen. The stored answers are gone by then. */
   const [done, setDone] = useState<{ at: 'live' | 'later'; organiserId: string; slug: string; name: string } | null>(null);
   const [shareWord, setShareWord] = useState('Share');
   const saving = useRef(false);
+  /** Funnel steps counted in this sitting (`fired` in the stored answers covers a reload). */
+  const counted = useRef(new Set<string>());
   const today = londonTodayKey();
 
   // Open with what this phone holds, for whoever is signed in now (another account starts clean). Runs again when a sign-in lands.
@@ -74,21 +75,34 @@ export default function DoorPage() {
   const townQ = useSettled(a?.townText.trim() ?? '');
   const towns = useQuery({ queryKey: ['door-towns', townQ], queryFn: () => searchTowns(townQ), enabled: step === 'name' && townQ.length >= 2, staleTime: 5 * 60 * 1000 });
   const noTownHits = step === 'name' && townQ.length >= 2 && townQ === a?.townText.trim() && towns.isSuccess && towns.data.length === 0;
+  const venueQ = a?.venueText ?? '';
   const settledVenueQ = useSettled(venueQ.trim());
-  const venues = useQuery({ queryKey: ['door-venues', a?.town?.id ?? null, settledVenueQ], queryFn: () => venueCheck({ city: a?.town?.id, query: settledVenueQ }), enabled: step === 'venue' && !!uid, staleTime: 60 * 1000 });
+  const venues = useQuery({ queryKey: ['door-venues', a?.town?.id ?? null, settledVenueQ], queryFn: () => venueCheck({ city: a?.town?.id, query: settledVenueQ }), enabled: step === 'venue' && !!uid, staleTime: 60 * 1000, retry: (n, e) => !(e instanceof SignedOutError) && n < 2 });
   const options = useVenueOptions();
+
+  // Signed out while the venue list loads: back to the email step, every answer kept, then back to the venues.
+  const venuesSignedOut = step === 'venue' && venues.error instanceof SignedOutError;
+  useEffect(() => {
+    if (!venuesSignedOut) return;
+    setDir('back'); setProblems([]); setAdding(false);
+    setSt((s) => (s ? proveAgain(s, 'venue', user?.email) : s));
+    qc.removeQueries({ queryKey: ['door-venues'] });
+  }, [venuesSignedOut, qc, user?.email]);
 
   // The terms line was shown with the code: record the consent once, when that email is proven (typed code or emailed link).
   useEffect(() => {
-    if (!uid || !st?.sentTo || st.sentTo !== (user?.email ?? '').trim().toLowerCase()) return;
-    setSt((s) => (s ? { ...s, sentTo: '' } : s));
+    // On the code step itself nothing is proven yet (a person asked to prove the email again is still "signed in" there).
+    if (!uid || !st?.sentTo || st.step === 'code' || st.step === 'email' || st.sentTo !== (user?.email ?? '').trim().toLowerCase()) return;
+    if (!st.fired.includes('org_code') && !counted.current.has('org_code')) { counted.current.add('org_code'); trackAuthStep({ step: 'org_code', outcome: 'ok' }); }
+    setSt((s) => (s ? { ...s, sentTo: '', fired: s.fired.includes('org_code') ? s.fired : [...s.fired, 'org_code'] } : s));
     void acceptTerms();
-  }, [uid, user?.email, st?.sentTo]);
+  }, [uid, user?.email, st?.sentTo, st?.step, st?.fired]);
 
   if (!st || !a || !authReady || (!!uid && !done && (home.isPending || hasPage))) return <div className="org-door"><Screen id="wait" p={WAIT} /></div>;
 
   const fire = (name: string) => {
-    if (st.fired.includes(name)) return;
+    if (st.fired.includes(name) || counted.current.has(name)) return;
+    counted.current.add(name);
     trackAuthStep({ step: name as 'org_live', outcome: 'ok' });
     setSt((s) => (s ? { ...s, fired: [...s.fired, name] } : s));
   };
@@ -105,16 +119,16 @@ export default function DoorPage() {
     setNear([]);
   };
 
+  /** Signed out, or the email is not proven: the email step, then back to `resume` with every answer kept. */
+  const toEmail = (resume: SetupStep, answers: Answers = a) => {
+    setDir('back'); setProblems([]); setNear([]); setAdding(false);
+    setSt((s) => (s ? proveAgain({ ...s, a: answers }, resume, user?.email) : s));
+  };
   /** Where a refusal leads: its step, with every answer kept. */
   const land = (r: Refusal, answers: Answers) => {
     const row = refusalRow(r, answers);
     if (row.step === 'home') { clearStored(store.current); navigate(P3_PATHS.home, { replace: true }); return; }
-    if (row.step === 'email') {
-      // Signed in but the session carries no proof of the email: straight to the code for that email. Signed out: the email step.
-      const email = user?.email ?? answers.email;
-      go(uid && email ? 'code' : 'email', true, { a: { ...answers, email }, resume: 'pay', sentTo: '' });
-      return;
-    }
+    if (row.step === 'email') { toEmail(isSetupStep(step) ? step : 'pay', answers); return; }
     if (isUnknownRefusal(r)) reportDoorProblem(r.reason);
     if (r.reason === 'name_taken') setSt((s) => (s ? { ...s, taken: answers.name.trim() } : s));
     if (row.step !== step) { setDir('back'); setSt((s) => (s ? { ...s, step: row.step as SetupStep } : s)); }
@@ -154,6 +168,7 @@ export default function DoorPage() {
     const r = await uploadPicture(step, file);
     setBusy(false);
     if ('url' in r) set(step === 'photo' ? { photoUrl: r.url } : { flyerUrl: r.url });
+    else if (r.problem === 'signed_out') toEmail(step);
     else setProblems([r.problem === 'too_big' ? { reason: 'upload_too_big' } : r.problem === 'second_email' ? { reason: 'signin_doorway_read_only' } : { reason: 'upload_failed', detail: step }]);
   };
 
@@ -172,17 +187,21 @@ export default function DoorPage() {
     signIn: () => go(uid ? 'name' : 'email'),
     code: {
       autoSend: st.sentTo !== a.email.trim().toLowerCase(), sent: st.sentTo === a.email.trim().toLowerCase(),
-      onAutoSent: () => { fire('org_email'); setSt((s) => (s ? { ...s, sentTo: s.a.email.trim().toLowerCase() } : s)); },
-      // The session lands a moment later: the effect above then opens the name step (or the organiser home).
-      onProven: () => fire('org_code'),
+      onAutoSent: () => setSt((s) => (s ? { ...s, sentTo: s.a.email.trim().toLowerCase() } : s)),
+      // A send that failed is no send: the next visit to this step tries again.
+      onSend: (failed) => { if (!failed) fire('org_email'); setSt((s) => (s ? { ...s, sentTo: failed ? '' : s.a.email.trim().toLowerCase() } : s)); },
+      // A new session lands a moment later and the effect above moves on. The same person proving the email again has no new id to wait for.
+      onProven: () => { if (uid) setSt((s) => (s?.step === 'code' ? openStored(s, uid) : s)); },
     },
     towns: a.townText.trim().length >= 2 ? (towns.data ?? []) : [],
     pickTown: (t) => set({ town: t, townText: t.name }),
     pickPicture: (f) => void pickPicture(f),
     venue: {
-      q: venueQ, setQ: setVenueQ, list, noMatch: !!settledVenueQ && settledVenueQ === venueQ.trim() && venues.isSuccess && list.length === 0, adding, setAdding,
+      q: venueQ, setQ: (venueText) => set({ venueText }), list, noMatch: !!settledVenueQ && settledVenueQ === venueQ.trim() && venues.isSuccess && list.length === 0, adding, setAdding,
       pick: (v) => set({ venue: v }),
-      nearby: async (lat, lng) => (await venueCheck({ city: a.town?.id, lat, lng })).nearby,
+      nearby: async (lat, lng) => {
+        try { return (await venueCheck({ city: a.town?.id, lat, lng })).nearby; } catch (e) { if (e instanceof SignedOutError) toEmail('venue'); throw e; }
+      },
     },
     near,
     useNear: (v) => { const nextA = { ...a, venue: { id: v.id, name: v.name } }; set({ venue: nextA.venue }); void save(nextA); },
@@ -211,9 +230,9 @@ export default function DoorPage() {
 const nothing = () => {};
 /** The shell alone while the door does not know yet who is here: nothing on it answers a tap. */
 const WAIT: P = {
-  dir: 'fwd', a: { email: '', name: '', townText: '', town: null, photoUrl: '', event: '', date: '', starts: '', ends: '', venue: null, flyerUrl: '', pay: [], link: '', price: '' },
+  dir: 'fwd', a: { email: '', name: '', townText: '', town: null, photoUrl: '', event: '', date: '', starts: '', ends: '', venueText: '', venue: null, flyerUrl: '', pay: [], link: '', price: '' },
   set: nothing, back: nothing, next: nothing, rows: [], busy: true, today: '', whatsapp: nothing, signIn: nothing,
-  code: { autoSend: false, sent: false, onAutoSent: nothing, onProven: nothing }, towns: [], pickTown: nothing, pickPicture: nothing,
+  code: { autoSend: false, sent: false, onAutoSent: nothing, onSend: nothing, onProven: nothing }, towns: [], pickTown: nothing, pickPicture: nothing,
   venue: { q: '', setQ: nothing, list: [], noMatch: false, adding: false, setAdding: nothing, pick: nothing, nearby: async () => [] },
   near: [], useNear: nothing, addMine: nothing, changeName: nothing,
   live: { shareWord: '', share: nothing, seePage: nothing, home: nothing }, later: { title: '', rows: [], open: nothing },
