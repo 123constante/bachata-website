@@ -12,6 +12,7 @@ import { BlockedState, blockedCode, type BlockedPaths } from './BlockedState';
 import { ROLE_ERROR_COPY, roleErrorCode, roleErrorMessage, type RoleErrorCode } from './errorCopy';
 import { REQUIRED_HINT, ROLE_FIELDS, ROLE_NAME, ROLE_NOUN, ROLE_REQUIRED_LEAD, isGoLiveField, type Role } from './fieldRegistry';
 import { FieldInput } from './inputs';
+import { useSuggestedStyles } from '@/modules/areas/shared/useSuggestedStyles';
 import { MyDancersSeeLine } from './DancersSeeLine';
 import { flags } from '@/lib/featureFlags';
 import { useLeaveGuard } from './leaveGuard';
@@ -34,7 +35,13 @@ export interface RoleProfileFormProps {
 
 /** Every role field, grouped: a go-live key says it is needed, every other one is marked optional. Untouched = Save disabled, with the reason on screen. */
 export function RoleProfileForm({ role, details, saving, onSave, serverError }: RoleProfileFormProps) {
-  const [draft, setDraft] = useState<Draft>(() => toDraft(role, details));
+  const [typed, setDraft] = useState<Draft>(() => toDraft(role, details));
+  // A teacher with no saved styles starts ticked from the dancer profile. Stored only on Save.
+  const suggested = useSuggestedStyles();
+  const [stylesTouched, setStylesTouched] = useState(false);
+  const heldStyles = toDraft(role, details).teaching_styles;
+  const fromProfile = role === 'teacher' && suggested.length > 0 && Array.isArray(heldStyles) && heldStyles.length === 0;
+  const draft = useMemo<Draft>(() => (fromProfile && !stylesTouched ? { ...typed, teaching_styles: [...suggested] } : typed), [typed, fromProfile, stylesTouched, suggested]);
   const [errors, setErrors] = useState<Record<string, RoleErrorCode>>({});
   const { shake, shakeProps } = useShake();
   // Text typed in a list box but not yet added counts as added (D27).
@@ -93,9 +100,11 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
                     id={id}
                     value={draft[f.key]}
                     disabled={saving}
+                    fromProfile={f.key === 'teaching_styles' && fromProfile}
                     describedBy={f.help ? `${id}-help` : undefined}
                     onPendingChange={(t) => setPending((p) => ({ ...p, [f.key]: t }))}
                     onChange={(v) => {
+                      if (f.key === 'teaching_styles') setStylesTouched(true);
                       setDraft((d) => ({ ...d, [f.key]: v }));
                       if (errors[f.key]) setErrors(({ [f.key]: _gone, ...rest }) => rest);
                     }}

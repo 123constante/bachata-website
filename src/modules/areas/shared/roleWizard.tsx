@@ -5,6 +5,7 @@ import { saveMyRole, setMyRoleDeclined } from './areaApi';
 import { ROLE_ERROR_COPY } from './errorCopy';
 import { REQUIRED_HINT, ROLE_FIELDS, roleField, type Role } from './fieldRegistry';
 import { FieldInput } from './inputs';
+import { useSuggestedStyles } from '@/modules/areas/shared/useSuggestedStyles';
 import { sameValue, toDraftValue, toServerValue, validateValue, withPending, type DraftValue } from './roleModel';
 
 /** The yes/no "Do you teach / DJ?" step's field name; its answer goes to set_my_role_declined_v1. */
@@ -47,7 +48,12 @@ function isEmpty(v: unknown): boolean {
 function makeFieldStep(role: Role, key: string) {
   const field = roleField(role, key)!;
   function RoleFieldStep({ value, required, saving, error, onAnswer, onSkip }: WizardStepProps) {
-    const [draft, setDraft] = useState<DraftValue>(() => toDraftValue(field, value));
+    const [typed, setDraft] = useState<DraftValue>(() => toDraftValue(field, value));
+    const suggested = useSuggestedStyles();
+    const [touched, setTouched] = useState(false);
+    const stored = toDraftValue(field, value);
+    const fromProfile = field.key === 'teaching_styles' && suggested.length > 0 && Array.isArray(stored) && stored.length === 0;
+    const draft: DraftValue = fromProfile && !touched ? [...suggested] : typed;
     const [pending, setPending] = useState('');
     const [localError, setLocalError] = useState<string | null>(null);
     const id = `wizard-${role}-${key}`;
@@ -92,9 +98,10 @@ function makeFieldStep(role: Role, key: string) {
             value={draft}
             disabled={saving}
             autoFocus
+            fromProfile={fromProfile}
             describedBy={`${id}-help`}
             onPendingChange={(t) => { setPending(t); setLocalError(null); }}
-            onChange={(v) => { setDraft(v); setLocalError(null); }}
+            onChange={(v) => { setDraft(v); setTouched(true); setLocalError(null); }}
           />
           {hint}
         </div>
