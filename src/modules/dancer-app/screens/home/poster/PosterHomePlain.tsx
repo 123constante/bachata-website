@@ -1,7 +1,8 @@
 import { Suspense, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { photoScreenHref } from '@/lib/authRouting';
 import type { MyDancerEdit } from '../../../api/types';
-import { DANCER_TABS } from '../../../shell/routes';
+import { DANCER_HOME, DANCER_TABS } from '../../../shell/routes';
 import { nextStepLine, progressCountEnabled } from '../../../api/nextStep';
 import { ISO_DAY, dateParts, inDaysLabel, nightsPath } from '../../nights/nightsDates';
 import { nextNight } from '../../nights/nightsModel';
@@ -11,6 +12,8 @@ import { useMyNights } from '../../nights/useMyNights';
 import { doorDate } from '../../tickets/cardKit';
 import type { CardTicket } from '../../tickets/model';
 import { useTicketCard } from '../../tickets/useTicketCard';
+import PhotoNudgeCard from '../../photo/PhotoNudgeCard';
+import { SHARE_PHOTO_REASON, photoNudgeDue, usePhotoNudge } from '../../photo/photoNudge';
 import { shareOrCopy } from '../../options/optionsModel';
 import { pageModel } from '../../page/pageModel';
 import { PAGE_PATH, attendedLabel, homeCView, morePlansLabel } from '../homeFocus';
@@ -56,6 +59,8 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   const [shared, setShared] = useState<'idle' | 'copied' | 'manual'>('idle');
   const sharing = useRef(false);
   const pct = profile.strength.pct;
+  const photoDue = photoNudgeDue(profile);
+  const photo = usePhotoNudge(photoDue);
 
   // Newest first: the list order is not promised.
   const past = [...mine.nights.past].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
@@ -185,8 +190,12 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     );
   }
 
-  const meLink = tabPath('me');
-  const nudge = pct >= 100 || loading ? null : !planned && brandNew && pct < 50 ? (
+  // Only the photo missing: "Finish" and "Finish profile" open the photo screen, not Me.
+  const photoHref = photoScreenHref(DANCER_HOME);
+  const meLink = photoDue ? photoHref : tabPath('me');
+  // The "Add your photo" card takes the thin line's place while it shows; "Not now" brings the line back.
+  const photoCard = !loading && photo.show ? <PhotoNudgeCard to={photoHref} onNotNow={photo.notNow} /> : null;
+  const nudge = pct >= 100 || loading || photoCard ? null : !planned && brandNew && pct < 50 ? (
     <div className="nudge" data-testid="poster-plain-nudge-full">
       <div className="pct">{pct}%<small>Profile</small></div>
       <div>
@@ -205,7 +214,9 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   return (
     <div className="pp" data-testid="poster-home-plain">
       <div className="alerts">{alerts}</div>
+      {!ticketNight && photoCard}
       {top}
+      {ticketNight && photoCard}
       {!loading && !rate && DANCER_RATE_ENABLED() && <RateInvite />}
       {!loading && partyOn && <Suspense fallback={null}><PartyWeekPicker where="home" ticketDates={ticketDates} startDate={startDate} /></Suspense>}
       {!loading && rate && (planned || !lastShown) && <div className="ratebox" data-testid="poster-plain-rate">{rate}</div>}
@@ -251,7 +262,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
             </>
           ) : (
             <div className="row dis" aria-disabled="true" data-testid="poster-plain-share-off">
-              <div className="k">Share my page<small>{v.share.reason ?? pageModel(profile).disabledReason ?? ''}</small></div>
+              <div className="k">Share my page<small>{photoDue && profile.is_active ? SHARE_PHOTO_REASON : v.share.reason ?? pageModel(profile).disabledReason ?? ''}</small></div>
             </div>
           )}
           <Link className="row" to={PAGE_PATH} data-testid="poster-plain-preview">

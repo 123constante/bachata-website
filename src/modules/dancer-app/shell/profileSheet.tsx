@@ -1,13 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { ORGANISER_AREA_HOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
 import { AREA_PATHS } from '@/lib/areaPaths';
+import { photoScreenHref } from '@/lib/authRouting';
 import { ROLE_CHIPS, ROLE_SOON, roleTarget, type RoleId } from '../screens/tickets/roleChips';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import type { BuyerRole, MyDancerEdit } from '../api/types';
 import { RoleStep } from './roleStep';
-import { DANCER_TICKETS } from './routes';
+import { DANCER_HOME, DANCER_TICKETS } from './routes';
+import { PHOTO_PATH } from '../api/nextStep';
+import PhotoNudgeCard from '../screens/photo/PhotoNudgeCard';
+import { photoNudgeDue } from '../screens/photo/photoNudge';
 
 /**
  * Option A's ONE "What are you?" sheet. The shell owns it so the amber bar's Start, every
@@ -15,10 +19,14 @@ import { DANCER_TICKETS } from './routes';
  * EXISTING flow (dancer onboarding, the organiser claim, the teacher / DJ areas); a role with
  * no flow today says "coming soon". Nothing is sent from here.
  */
-/** `person`: buyer onboarding B only (flag ON, not view-only), else always null. */
-export type ProfileSheetApi = { incomplete: boolean; viewOnly: boolean; person: MyDancerEdit | null; open: () => void };
+/**
+ * `person`: buyer onboarding B only (flag ON, not view-only), else always null.
+ * `photoOnly`: the photo is the one required answer still missing, so the sheet asks for the photo, not "What are you?".
+ * `openTab`: a locked tab was tapped; once the photo is saved the dancer lands on that tab. `open` lands on Home.
+ */
+export type ProfileSheetApi = { incomplete: boolean; viewOnly: boolean; person: MyDancerEdit | null; photoOnly: boolean; open: () => void; openTab: (path: string) => void };
 
-const ProfileSheetContext = createContext<ProfileSheetApi>({ incomplete: false, viewOnly: false, person: null, open: () => {} });
+const ProfileSheetContext = createContext<ProfileSheetApi>({ incomplete: false, viewOnly: false, person: null, photoOnly: false, open: () => {}, openTab: () => {} });
 
 export const useProfileSheet = (): ProfileSheetApi => useContext(ProfileSheetContext);
 
@@ -28,12 +36,20 @@ export const useProfileSheet = (): ProfileSheetApi => useContext(ProfileSheetCon
  * Save or Skip then shows the links below, narrowed to what was picked. Flag OFF = as before.
  */
 export function ProfileSheetProvider({ incomplete, viewOnly, person = null, children }: { incomplete: boolean; viewOnly: boolean; person?: MyDancerEdit | null; children: ReactNode }) {
-  const [shown, setShown] = useState(false);
+  // null = closed. Else the screen the dancer lands on once the photo is saved (only the photo sheet uses it).
+  const [after, setAfter] = useState<string | null>(null);
+  const { pathname, search } = useLocation();
   const own = BUYER_ONBOARDING_ENABLED && !viewOnly ? person : null;
+  const photoOnly = !viewOnly && person !== null && photoNudgeDue(person);
+  const close = () => setAfter(null);
+  // Back on the photo screen returns to the screen the sheet opened on, never to the locked tab.
+  const from = pathname === PHOTO_PATH ? DANCER_HOME : `${pathname}${search}`;
   return (
-    <ProfileSheetContext.Provider value={{ incomplete, viewOnly, person: own, open: () => setShown(true) }}>
+    <ProfileSheetContext.Provider value={{ incomplete, viewOnly, person: own, photoOnly, open: () => setAfter(DANCER_HOME), openTab: setAfter }}>
       {children}
-      {shown && <ProfileSheet viewOnly={viewOnly} person={own} onClose={() => setShown(false)} />}
+      {after !== null && (photoOnly
+        ? <PhotoSheet to={photoScreenHref(after, from)} onClose={close} />
+        : <ProfileSheet viewOnly={viewOnly} person={own} onClose={close} />)}
     </ProfileSheetContext.Provider>
   );
 }
@@ -45,11 +61,8 @@ const TARGETS = {
   djHref: AREA_PATHS.dj,
 };
 
-function ProfileSheet({ viewOnly, person, onClose }: { viewOnly: boolean; person: MyDancerEdit | null; onClose: () => void }) {
-  const [soon, setSoon] = useState<RoleId | null>(null);
-  // null = the role step is showing (only with a person); an array = done, narrow the links to it.
-  const [picked, setPicked] = useState<BuyerRole[] | null>(person ? null : []);
-  const chips = picked && picked.length > 0 ? ROLE_CHIPS.filter((c) => (picked as RoleId[]).includes(c.id)) : ROLE_CHIPS;
+/** Escape closes the open sheet. */
+const useEscape = (onClose: () => void): void => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -57,6 +70,26 @@ function ProfileSheet({ viewOnly, person, onClose }: { viewOnly: boolean; person
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+};
+
+/** Only the photo missing: the sheet is the one "Add your photo" card. "Not now", Escape or a tap outside only closes it. */
+function PhotoSheet({ to, onClose }: { to: string; onClose: () => void }) {
+  useEscape(onClose);
+  return (
+    <div className="dt-sheet-scrim" onClick={onClose} data-testid="profile-sheet-scrim">
+      <div className="dt-sheet pn-sheet" role="dialog" aria-modal="true" aria-label="Add your photo" onClick={(e) => e.stopPropagation()} data-testid="photo-sheet">
+        <PhotoNudgeCard to={to} onGo={onClose} onNotNow={onClose} flush />
+      </div>
+    </div>
+  );
+}
+
+function ProfileSheet({ viewOnly, person, onClose }: { viewOnly: boolean; person: MyDancerEdit | null; onClose: () => void }) {
+  const [soon, setSoon] = useState<RoleId | null>(null);
+  // null = the role step is showing (only with a person); an array = done, narrow the links to it.
+  const [picked, setPicked] = useState<BuyerRole[] | null>(person ? null : []);
+  const chips = picked && picked.length > 0 ? ROLE_CHIPS.filter((c) => (picked as RoleId[]).includes(c.id)) : ROLE_CHIPS;
+  useEscape(onClose);
   const soonLabel = soon ? ROLE_CHIPS.find((c) => c.id === soon)?.label : null;
   return (
     <div className="dt-sheet-scrim" onClick={onClose} data-testid="profile-sheet-scrim">

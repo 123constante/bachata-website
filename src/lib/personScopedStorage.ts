@@ -59,6 +59,22 @@ export const PERSON_SCOPED_SESSION_PREFIXES: readonly string[] = [
   'da-poster-draft:', // dancer-app onboarding/posterDraft: unsaved poster sign-up answers, per user id
 ];
 
+/** Person-scoped cookies: 'bc_photo_later' = "Not now" on the photo card (dancer-app/screens/photo/photoNudge). */
+const PERSON_SCOPED_COOKIES: readonly string[] = ['bc_photo_later'];
+
+const clearCookies = () => {
+  // Site-wide as written on our own hosts, host-only as written elsewhere (a browser ignores a Domain that is not its own).
+  for (const name of PERSON_SCOPED_COOKIES) {
+    for (const domain of ['', '; Domain=.bachatacalendar.co.uk']) {
+      try {
+        document.cookie = `${name}=${domain}; Path=/; Max-Age=0; SameSite=Lax`;
+      } catch {
+        /* cookies blocked: nothing was stored either */
+      }
+    }
+  }
+};
+
 const clearFrom = (get: () => Storage, keys: readonly string[], prefixes: readonly string[], patterns: readonly RegExp[] = []) => {
   let store: Storage;
   try {
@@ -84,9 +100,10 @@ const clearFrom = (get: () => Storage, keys: readonly string[], prefixes: readon
   }
 };
 
-/** Removes every person-scoped key from localStorage and sessionStorage. Never throws. */
+/** Removes every person-scoped key from localStorage and sessionStorage, and the person-scoped cookies. Never throws. */
 export const clearPersonScopedStorage = (): void => {
   if (typeof window === 'undefined') return;
   clearFrom(() => window.localStorage, PERSON_SCOPED_LOCAL_KEYS, PERSON_SCOPED_LOCAL_PREFIXES, PERSON_SCOPED_LOCAL_PATTERNS);
   clearFrom(() => window.sessionStorage, PERSON_SCOPED_SESSION_KEYS, PERSON_SCOPED_SESSION_PREFIXES);
+  clearCookies();
 };

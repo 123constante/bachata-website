@@ -36,6 +36,7 @@ import { DancerApiError } from '@/modules/dancer-app/api/errors';
 import { useViewOnly } from '@/modules/dancer-app/gate/viewOnly';
 import { requiredDone } from '@/modules/dancer-app/shell/focusChrome';
 import { profileIncomplete } from '@/modules/dancer-app/screens/tickets/profileIncomplete';
+import { photoNudgeDue } from '@/modules/dancer-app/screens/photo/photoNudge';
 import { ProfileBox } from '@/modules/dancer-app/screens/tickets/TicketsScreen';
 import '@/modules/dancer-app/screens/tickets/tickets.css';
 
@@ -227,7 +228,7 @@ function PosterProfileBox() {
   if (viewOnly || !profileIncomplete(false, read)) return null;
   return (
     <div data-profile="dancer" data-testid="my-tickets-profile-box" className="mt-poster-box">
-      <ProfileBox />
+      <ProfileBox photoOnly={Boolean(profile.data && photoNudgeDue(profile.data))} />
     </div>
   );
 }

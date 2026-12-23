@@ -112,6 +112,22 @@ export const eventReturnFromBridge = (href: string | null | undefined): string |
   return sanitizeEventReturnUrl(new URLSearchParams(query).get("to"));
 };
 
+/** THE rule for every "Add your photo" ask: of the answers a dancer profile needs, the photo is the only one missing.
+ *  `avatar_url` is the column's name (profileCompletion), `photo` the server's step name (strength.missing). */
+export const photoOnly = (missing: readonly string[]): boolean =>
+  missing.length === 1 && (missing[0] === 'avatar_url' || missing[0] === 'photo');
+
+/** The photo screen: `after` = where a save goes, `from` = where its Back goes (left out when it is the same place). */
+export const photoScreenHref = (after: string, from: string = after): string =>
+  `/app/me/photo?return=${encodeURIComponent(after)}${from === after ? '' : `&back=${encodeURIComponent(from)}`}`;
+
+/** The photo screen from an event page, coming back to that full event address over the bridge. null = no safe way
+ *  back (not an event's own address, or the bridge is switched off): the page keeps today's link and shows no card. */
+export const photoDoorHref = (eventUrl: string): string | null => {
+  const back = eventSignupQuestionsActive() ? eventReturnBridgeHref(eventUrl) : null;
+  return back ? photoScreenHref(back) : null;
+};
+
 // The shared "sign in (or up), then come back here" URL. An unsafe returnTo
 // (off-site, or an auth page itself) is dropped, leaving plain /auth?mode=...
 export const buildSignInHref = (returnTo: string | null, mode: "signin" | "signup" = "signin"): string => {

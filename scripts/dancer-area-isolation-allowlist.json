@@ -5,9 +5,12 @@
     "docs/journeys/",
     "docs/review-pack/",
     "docs/review-packs/",
-    "docs/people-arc/"
+    "docs/people-arc/",
+    "prototype/photo-nudge/"
   ],
   "seams": [
+    "src/modules/event-page/bento/blocks/GoingProfilePrompt.tsx",
+    "src/modules/going/goingIntent.ts",
     "src/components/LevelRatingPrompt.tsx",
     "src/lib/trackAuthStep.ts",
     "src/lib/__tests__/trackAuthStep.contract.test.ts",
@@ -324,6 +327,8 @@
     "src/pages/EventReturn.tsx"
   ],
   "seamNotes": {
+    "src/modules/event-page/bento/blocks/GoingProfilePrompt.tsx": "photo nudge (2026-12-23): the pop-up's photo ask runs a callback on its button and on closing.",
+    "src/modules/going/goingIntent.ts": "photo nudge (2026-12-23): the 'I'm going' tap of a signed-in dancer missing only the photo is kept 2 hours, tied to that account.",
     "src/hooks/useSeriesLevelRating.ts": "P509 offline rating tap: one fix across the shared hook, LevelRatingPrompt (and its test) and the dancer-app LevelVote.",
     "src/lib/faceFrame.ts": "face-photo2 far fix (2026-12-16): the zoom-square rule is shared photo maths, outside the dancer-app folder.",
     "src/lib/__tests__/faceFrame.test.ts": "face-photo2 far fix (2026-12-16): the zoom-square rule is shared photo maths, outside the dancer-app folder.",
