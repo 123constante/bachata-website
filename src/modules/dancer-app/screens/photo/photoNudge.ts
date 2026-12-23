@@ -19,7 +19,7 @@ export const SHARE_PHOTO_REASON = 'Your page is not public yet. Add your photo f
  * its own phone storage. Sign-out clears it (lib/personScopedStorage). Cookies blocked = the card shows again.
  */
 export const PHOTO_LATER_COOKIE = 'bc_photo_later';
-export const PHOTO_LATER_S = 3 * 24 * 60 * 60;
+const PHOTO_LATER_S = 3 * 24 * 60 * 60;
 
 const readLater = (now = Date.now()): boolean => {
   try {
