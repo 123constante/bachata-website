@@ -1,8 +1,0 @@
-[
- {"name": "Door (spec 01-door)", "taps": [], "shows": ["Put your dance events on Bachata Calendar", "Free to list. About 5 minutes.", "Add your events", "Message us on WhatsApp", "Already have a page? Sign in"], "gone": []},
- {"name": "WhatsApp (spec 02-whatsapp)", "taps": ["button:has-text(\"Message us on WhatsApp\")"], "shows": ["WhatsApp opens", "send you one link"], "gone": ["Add your events"]},
- {"name": "Email (spec 03-email)", "taps": ["button:has-text(\"Add your events\")"], "shows": ["your email?", "We send you a code. No password.", "Email me a code"], "gone": ["Add your events"]},
- {"name": "Sign in link opens the same email screen", "taps": ["button:has-text(\"Already have a page\")"], "shows": ["We send you a code. No password."], "gone": ["Add your events"]},
- {"name": "Back from email to the door", "taps": ["button:has-text(\"Add your events\")", "[data-testid=p3-ob-back]"], "shows": ["Add your events"], "gone": ["No password"]},
- {"name": "Code (spec 04-code)", "taps": ["button:has-text(\"Add your events\")", "button:has-text(\"Email me a code\")", "[data-testid=email-code-input]"], "shows": ["Check your email", "Entering the code confirms you agree to our"], "gone": ["No password"]}
-]

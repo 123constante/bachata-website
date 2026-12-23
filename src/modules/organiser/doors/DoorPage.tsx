@@ -138,6 +138,7 @@ export default function DoorPage() {
     if (saving.current) return;
     const first = firstProblem(answers, today);
     if (first) { if (first.step !== step) go(first.step, true); setProblems(first.problems); return; }
+    fire('org_pay');
     saving.current = true; setBusy(true); setProblems([]); setNear([]);
     const answer = await saveSetup(st.key, setupPayload(answers));
     saving.current = false; setBusy(false);

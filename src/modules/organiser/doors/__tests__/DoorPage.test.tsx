@@ -1,0 +1,380 @@
+// @vitest-environment jsdom
+/**
+ * The organiser front door, whole: the real page, screens, email box and calls, with fakes only at the network
+ * (supabase.rpc, supabase.functions.invoke, supabase.auth) and at the picture re-encode (jsdom has no canvas).
+ */
+import { useSyncExternalStore, type ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+
+type Reply = { data: unknown; error: null | { message: string; code?: string }; status?: number };
+const h = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  return {
+    user: null as null | { id: string; email: string },
+    listeners,
+    signIn(u: null | { id: string; email: string }) { this.user = u; listeners.forEach((l) => l()); },
+    rpc: vi.fn(), invoke: vi.fn(), otp: vi.fn(), verify: vi.fn(), track: vi.fn(), terms: vi.fn(), report: vi.fn(),
+  };
+});
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc, functions: { invoke: h.invoke }, auth: { signInWithOtp: h.otp, verifyOtp: h.verify }, from: vi.fn() } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: useSyncExternalStore((l) => { h.listeners.add(l); return () => h.listeners.delete(l); }, () => h.user), authStatus: 'ready' }) }));
+vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: h.track }));
+vi.mock('@/lib/termsConsent', async (orig) => ({ ...(await orig<typeof import('@/lib/termsConsent')>()), acceptTerms: h.terms }));
+vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: h.report }));
+vi.mock('@/lib/blankness', async (orig) => ({ ...(await orig<typeof import('@/lib/blankness')>()), isBlankImage: async () => false }));
+vi.mock('../../shared/publicVenues', async (orig) => ({ ...(await orig<typeof import('../../shared/publicVenues')>()), useVenueOptions: () => ({ data: [{ id: 'v1', name: 'The Dock', neighbourhood: 'Holbeck', city_name: 'Leeds', address: null, postcode: null }] }) }));
+vi.mock('../../shared/flyerModel', async (orig) => ({ ...(await orig<typeof import('../../shared/flyerModel')>()), checkFlyerBytes: async () => null, reencodeFlyer: async () => ({ blob: new Blob(['f'], { type: 'image/jpeg' }) }) }));
+vi.mock('../../edit-in-place/organiserPhotoModel', async (orig) => ({ ...(await orig<typeof import('../../edit-in-place/organiserPhotoModel')>()), reencodePhoto: async () => ({ blob: new Blob(['p'], { type: 'image/jpeg' }) }) }));
+vi.mock('../../shared/VenueMiniMap', () => ({ default: () => <div /> }));
+
+import DoorPage from '../DoorPage';
+import { DOOR_STORE_KEY, EMPTY_ANSWERS, freshStored, type Answers, type DoorStep, type Stored } from '../doorModel';
+
+const ANA = { id: 'u1', email: 'ana@example.com' };
+const FULL: Answers = {
+  ...EMPTY_ANSWERS, email: 'ana@example.com', name: 'Ritmo Leeds', townText: 'Leeds', town: { id: 'c-leeds', name: 'Leeds' }, photoUrl: 'https://img.example/logo.jpg',
+  event: 'Bachata Tuesday', date: '2099-01-13', starts: '19:30', ends: '23:00', venueText: 'dock', venue: { id: 'v1', name: 'The Dock' }, flyerUrl: 'https://img.example/flyer.jpg', pay: ['door'], price: '8',
+};
+const LIVE = { ok: true, outcome: 'created', organiser_id: 'o1', slug: 'ritmo-leeds', display_name: 'Ritmo Leeds' };
+const FAIL = 'Something went wrong. Nothing was saved. Your answers are kept, tap again.';
+const ok = (data: unknown): Reply => ({ data, error: null, status: 200 });
+const refuse = (reason: string, more = {}) => ok({ ok: false, reason, ...more });
+/** What PostgREST answers a signed-out caller, read from production. */
+const signedOut = (fn: string): Reply => ({ data: null, error: { code: '42501', message: `permission denied for function ${fn}` }, status: 401 });
+
+/** The save's answers, in turn; the last one repeats. */
+let saves: (Reply | (() => Promise<Reply>))[];
+let venueReply: () => Reply;
+let owned: unknown[];
+const saveCalls = () => h.rpc.mock.calls.filter(([fn]) => fn === 'organiser_setup_v1').map(([, args]) => args as { p_setup_key: string; p_setup: Record<string, unknown> });
+const steps = () => h.track.mock.calls.map(([s]) => (s as { step: string }).step);
+const stored = () => JSON.parse(localStorage.getItem(DOOR_STORE_KEY) ?? 'null') as Stored | null;
+const seed = (step: DoorStep, a: Partial<Answers> = {}, more: Partial<Stored> = {}) => localStorage.setItem(DOOR_STORE_KEY, JSON.stringify({ ...freshStored('u1'), step, a: { ...FULL, ...a }, ...more }));
+
+function Landed() { const l = useLocation(); return <div data-testid="landed">{l.pathname + l.search}</div>; }
+const open = () => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retryDelay: 1 } } })}>
+    <MemoryRouter initialEntries={['/add-events']}><Routes><Route path="/add-events" element={<DoorPage />} /><Route path="*" element={<Landed />} /></Routes></MemoryRouter>
+  </QueryClientProvider>,
+);
+const reload = () => { cleanup(); return open(); };
+const title = (t: string | RegExp) => screen.findByRole('heading', { name: t }, { timeout: 3000 });
+const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const box = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
+const file = () => fireEvent.change(screen.getByTestId('door-file'), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+const TITLES: Record<string, string> = { name: 'Name your page', photo: 'Your logo or photo', event: 'Your first event', venue: 'Venue', flyer: 'Flyer', pay: 'How do dancers pay?' };
+
+beforeEach(() => {
+  localStorage.clear(); sessionStorage.clear();
+  for (const f of [h.rpc, h.invoke, h.otp, h.verify, h.track, h.terms, h.report]) f.mockReset();
+  h.user = ANA; saves = [ok(LIVE)]; owned = [];
+  venueReply = () => ok({ ok: true, city_id: 'c-leeds', nearby: [], venues: [{ id: 'v1', name: 'The Dock', postcode: 'LS1 1AA', city_name: 'Leeds' }, { id: 'v2', name: 'Far Hall', postcode: 'M1 1AE', city_name: 'Manchester' }] });
+  h.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
+    if (fn === 'organiser_home_v1') return ok({ today: '', organisers: owned });
+    if (fn === 'search_cities_any_v1') {
+      const all = [['c-leeds', 'Leeds', 'United Kingdom'], ['c-lee-us', 'Leesburg', 'United States'], ['c-leem', 'Leeming', 'United Kingdom']];
+      return ok(all.filter(([, n]) => n.toLowerCase().startsWith(String(args.p_query).toLowerCase())).map(([city_id, city_name, country_name]) => ({ city_id, city_name, country_name })));
+    }
+    if (fn === 'organiser_setup_venue_check_v1') return venueReply();
+    if (fn === 'organiser_setup_v1') { const next = saves.length > 1 ? saves.shift()! : saves[0]; return typeof next === 'function' ? next() : next; }
+    throw new Error(`unexpected ${fn}`);
+  });
+  h.invoke.mockResolvedValue({ data: { ok: true, publicUrl: 'https://img.example/new.jpg' }, error: null });
+  h.otp.mockResolvedValue({ error: null }); h.verify.mockResolvedValue({ error: null });
+});
+afterEach(cleanup);
+
+describe('who sees what', () => {
+  it('signed out: door, email, ONE code across a reload, name step, consent once', async () => {
+    h.user = null; open();
+    await title('Put your dance events on Bachata Calendar');
+    tap('Add your events'); await title(/your email/);
+    type('Your email', 'nope'); tap('Email me a code');
+    expect(screen.getByRole('alert').textContent).toBe('Enter a valid email, like name@example.com.');
+    expect(box('Your email')).toBe('nope');
+    type('Your email', 'Ana@example.com'); tap('Email me a code');
+    await title('Check your email');
+    await waitFor(() => expect(steps()).toEqual(['org_email']));
+    expect(h.otp).toHaveBeenCalledTimes(1);
+    expect(h.otp.mock.calls[0][0].options.emailRedirectTo).toContain('/auth/callback?returnTo=%2Fadd-events');
+    reload(); await title('Check your email');
+    expect(await screen.findByTestId('email-code-input')).toBeTruthy();
+    expect(h.otp).toHaveBeenCalledTimes(1);
+    h.verify.mockResolvedValueOnce({ error: { message: 'bad' } });
+    type('The code from your email', '123456'); fireEvent.click(screen.getByTestId('email-code-verify'));
+    await screen.findByText(/That code did not work/);
+    expect(screen.getByText('Ana@example.com')).toBeTruthy();
+    h.verify.mockImplementation(async () => { act(() => h.signIn(ANA)); return { error: null }; });
+    fireEvent.click(screen.getByTestId('email-code-verify'));
+    await title('Name your page');
+    await waitFor(() => expect(h.terms).toHaveBeenCalledTimes(1));
+    expect(steps()).toEqual(['org_email', 'org_code']);
+  });
+  it('a code that could not be sent is not counted, and a reload tries again', async () => {
+    h.user = null; h.otp.mockResolvedValueOnce({ error: { message: 'x' } });
+    seed('code', {}, { uid: null }); open();
+    await screen.findByText(/could not send the code/);
+    expect(steps()).toEqual([]);
+    reload(); await screen.findByTestId('email-code-input');
+    expect(h.otp).toHaveBeenCalledTimes(2);
+  });
+  it('the emailed link: back at the name step with the typed answers, counted as proven', async () => {
+    seed('code', { name: 'Ritmo Leeds' }, { uid: null, sentTo: 'ana@example.com', fired: ['org_email'] }); open();
+    await title('Name your page');
+    expect(box('Name')).toBe('Ritmo Leeds');
+    expect(h.otp).not.toHaveBeenCalled();
+    expect(steps()).toEqual(['org_code']);
+    expect(h.terms).toHaveBeenCalledTimes(1);
+  });
+  it('a signed-in dancer skips the email step', async () => { open(); await title('Name your page'); expect(h.otp).not.toHaveBeenCalled(); });
+  it('a person with a page goes to the organiser home', async () => {
+    owned = [{ id: 'o9' }]; open();
+    expect((await screen.findByTestId('landed')).textContent).toBe('/account/p3');
+  });
+  it('the page read fails: carries on as "no page"', async () => {
+    const base = h.rpc.getMockImplementation()!;
+    h.rpc.mockImplementation((fn: string, args: never) => (fn === 'organiser_home_v1' ? Promise.resolve({ data: null, error: { message: 'down' } }) : base(fn, args)));
+    open(); await title('Name your page');
+  });
+  it('nothing is tappable while the door does not know who is here', async () => {
+    h.rpc.mockImplementation(() => new Promise(() => {})); open();
+    await screen.findByText('Loading');
+    expect(screen.queryAllByRole('button').filter((b) => !b.closest('[aria-hidden="true"]') && b.getAttribute('aria-label') !== 'Back')).toEqual([]);
+  });
+});
+
+describe('the whole set-up', () => {
+  it('six steps, one save, each funnel step once, storage cleared', async () => {
+    open(); await title('Name your page');
+    tap('Next'); expect(screen.getAllByRole('alert').map((e) => e.textContent)).toEqual(['Add a name.', 'Choose your town from the list.']);
+    type('Name', 'Ritmo Leeds'); type('Town or city', 'lee');
+    fireEvent.click(await screen.findByRole('button', { name: 'Leeds' }));
+    tap('Next'); await title('Your logo or photo');
+    tap('Next'); expect(screen.getByRole('alert').textContent).toBe('Add a logo to continue.');
+    file(); await screen.findByRole('button', { name: 'Change picture' });
+    tap('Next'); await title('Your first event');
+    type('Event name', 'Bachata Tuesday'); type('Date', '2099-01-13'); type('Starts', '19:30'); type('Ends', '23:00');
+    tap('Next'); await title('Venue');
+    expect((await screen.findByRole('button', { name: /The Dock/ })).textContent).toBe('The DockHolbeck, Leeds');
+    expect(screen.getByRole('button', { name: /Far Hall/ }).textContent).toBe('Far HallM1 1AE, Manchester');
+    tap(/The Dock/); tap('Next'); await title('Flyer');
+    file(); await screen.findByRole('button', { name: 'Change flyer' });
+    tap('Next'); await title('How do dancers pay?');
+    tap('Pay at the door'); type('Price', '8.50');
+    expect(saveCalls()).toEqual([]);
+    tap('Make my page live');
+    await title(/live/);
+    expect(saveCalls()).toHaveLength(1);
+    expect(saveCalls()[0].p_setup).toEqual({
+      name: 'Ritmo Leeds', city: 'c-leeds', photo_url: 'https://img.example/new.jpg', venue: { id: 'v1' },
+      event: { name: 'Bachata Tuesday', date: '2099-01-13', start_time: '19:30', end_time: '23:00', flyer_url: 'https://img.example/new.jpg' },
+      pay: { methods: ['door'], price: 8.5, currency: 'GBP' },
+    });
+    expect(steps()).toEqual(['org_name', 'org_photo', 'org_event', 'org_venue', 'org_flyer', 'org_pay', 'org_live']);
+    expect(stored()).toBeNull();
+    expect(screen.getByText('Ritmo Leeds and Bachata Tuesday are on the calendar.')).toBeTruthy();
+    tap('Go to my home'); await title('Ritmo Leeds');
+    tap(/Add a few words/); expect(screen.getByTestId('landed').textContent).toMatch(/^\/account\/p3/);
+  });
+  it('towns: UK rows only; an unknown town gets the WhatsApp line', async () => {
+    open(); await title('Name your page');
+    type('Town or city', 'lee');
+    await screen.findByRole('button', { name: 'Leeds' });
+    expect(screen.getByRole('button', { name: 'Leeming' })).toBeTruthy();
+    expect(screen.queryByText('Leesburg')).toBeNull();
+    type('Town or city', 'Atlantis');
+    expect((await screen.findByRole('alert')).textContent).toBe('No town called \u201cAtlantis\u201d. Message us on WhatsApp.');
+    expect(box('Town or city')).toBe('Atlantis');
+  });
+});
+
+describe('the final save', () => {
+  it('a double tap sends one call', async () => {
+    let answer!: (r: Reply) => void;
+    saves = [() => new Promise<Reply>((r) => { answer = r; })];
+    seed('pay'); open(); await title('How do dancers pay?');
+    const b = screen.getByRole('button', { name: 'Make my page live' });
+    fireEvent.click(b); fireEvent.click(b);
+    await waitFor(() => expect(b.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(b);
+    expect(saveCalls()).toHaveLength(1);
+    await act(async () => answer(ok(LIVE)));
+    await title(/live/);
+    expect(saveCalls()).toHaveLength(1);
+  });
+  it('a lost reply: answers kept, the retry sends the same key, a replay ends on "You\'re live"', async () => {
+    saves = [() => Promise.reject(new Error('Failed to fetch')), ok({ ...LIVE, replayed: true })];
+    seed('pay'); open(); await title('How do dancers pay?');
+    tap('Make my page live');
+    expect((await screen.findByRole('alert')).textContent).toBe(FAIL);
+    expect(stored()?.a).toEqual(FULL);
+    expect(h.report).toHaveBeenCalledTimes(1);
+    reload(); await title('How do dancers pay?');
+    tap('Make my page live'); await title(/live/);
+    const [one, two] = saveCalls();
+    expect(two).toEqual(one);
+    expect(steps().filter((s) => s === 'org_live')).toHaveLength(1);
+  });
+  it('name taken: the line and "Change the name"; every other answer kept; saving again works', async () => {
+    saves = [refuse('name_taken'), ok(LIVE)];
+    seed('pay'); open(); await title('How do dancers pay?');
+    tap('Make my page live');
+    expect((await screen.findByRole('alert')).textContent).toBe('Another organiser page already has that name. Try another.');
+    tap('Change the name'); await title('Name your page');
+    expect(screen.getByRole('alert').textContent).toBe('Another organiser page already has that name. Try another.');
+    expect(stored()?.a).toEqual(FULL);
+    type('Name', 'Ritmo Leeds Two'); expect(screen.queryByRole('alert')).toBeNull();
+    for (const s of ['photo', 'event', 'venue', 'flyer', 'pay']) { tap('Next'); await title(TITLES[s]); }
+    tap('Make my page live'); await title(/live/);
+    expect(saveCalls()[1].p_setup).toEqual({ ...saveCalls()[0].p_setup, name: 'Ritmo Leeds Two' });
+    expect(saveCalls()[1].p_setup_key).toBe(saveCalls()[0].p_setup_key);
+  });
+  it('uploads fine but the save fails: the links are kept and the retry uploads nothing', async () => {
+    saves = [{ data: null, error: { message: 'boom', code: 'XX000' }, status: 500 }, ok(LIVE)];
+    seed('flyer', { flyerUrl: '' }); open(); await title('Flyer');
+    file(); await screen.findByRole('button', { name: 'Change flyer' }); tap('Next');
+    await title('How do dancers pay?'); tap('Make my page live');
+    expect((await screen.findByRole('alert')).textContent).toBe(FAIL);
+    expect(stored()?.a).toEqual({ ...FULL, flyerUrl: 'https://img.example/new.jpg' });
+    tap('Make my page live'); await title(/live/);
+    expect(h.invoke).toHaveBeenCalledTimes(1);
+  });
+  it('the event date passed while the set-up waited: the event step says so, nothing is sent or lost', async () => {
+    seed('pay', { date: '2020-01-01' }); open(); await title('How do dancers pay?');
+    tap('Make my page live'); await title('Your first event');
+    expect(screen.getByRole('alert').textContent).toBe('Pick a date that is today or later.');
+    expect(saveCalls()).toEqual([]);
+    expect(stored()?.a).toEqual({ ...FULL, date: '2020-01-01' });
+  });
+  it.each([
+    ['photo_required', {}, 'photo', 'Add a logo to continue.'], ['event_invalid', { detail: 'times_invalid' }, 'event', 'Add a start and end time.'],
+    ['venue_not_uk', {}, 'venue', 'That place is outside the UK. Message us on WhatsApp.'], ['city_not_uk', {}, 'name', 'No town called \u201cLeeds\u201d. Message us on WhatsApp.'],
+    ['limit_reached', {}, 'pay', 'That is the limit for today. Try again tomorrow, or message us on WhatsApp.'], ['brand_new', {}, 'pay', FAIL],
+  ])('%s opens its step with every answer kept', async (reason, more, step, line) => {
+    saves = [refuse(reason, more)]; seed('pay'); open(); await title('How do dancers pay?');
+    tap('Make my page live');
+    expect((await screen.findByRole('alert')).textContent).toBe(line);
+    await title(TITLES[step]);
+    expect(stored()?.a).toEqual(FULL);
+  });
+  it('already_owns_page opens the organiser home', async () => {
+    saves = [refuse('already_owns_page', { organiser_id: 'o9' })]; seed('pay'); open(); await title('How do dancers pay?');
+    tap('Make my page live');
+    expect((await screen.findByTestId('landed')).textContent).toBe('/account/p3');
+  });
+  const HELD = { id: null, name: 'New Hall', lat: 53.8, lng: -1.5, address: '1 High St', postcode: 'LS1 1AA', city_name: 'Leeds' } as const;
+  it.each([[/The Dock/, { id: 'v1' }], ['No, add mine', { name: 'New Hall', lat: 53.8, lng: -1.5, address: '1 High St', postcode: 'LS1 1AA', city_name: 'Leeds', confirm_new: true }]])('venue nearby: one tap on %s finishes the save', async (choice, venue) => {
+    saves = [refuse('venue_nearby', { venues: [{ id: 'v1', name: 'The Dock', distance_m: 20 }] }), ok(LIVE)];
+    seed('pay', { venue: HELD }); open(); await title('How do dancers pay?');
+    tap('Make my page live'); await screen.findByText('Is it one of these?');
+    expect(stored()?.a).toEqual({ ...FULL, venue: HELD });
+    tap(choice); await title(/live/);
+    expect(saveCalls()[1].p_setup.venue).toEqual(venue);
+  });
+});
+
+describe('signed out (HTTP 401 with 42501): the email step, everything kept, then back', () => {
+  /** Proves the email again and expects `step` with the same answers. */
+  const proveAndReturn = async (step: string, a: Answers) => {
+    await title(/your email/);
+    expect(box('Your email')).toBe('ana@example.com');
+    expect(stored()?.a).toEqual(a);
+    tap('Email me a code'); await title('Check your email');
+    await waitFor(() => expect(h.otp).toHaveBeenCalledTimes(1));
+    type('The code from your email', '123456'); fireEvent.click(await screen.findByTestId('email-code-verify'));
+    await title(TITLES[step]);
+    expect(stored()?.a).toEqual(a);
+  };
+  it('the final save', async () => {
+    saves = [signedOut('organiser_setup_v1'), ok(LIVE)];
+    seed('pay'); open(); await title('How do dancers pay?');
+    tap('Make my page live');
+    await proveAndReturn('pay', FULL);
+    tap('Make my page live'); await title(/live/);
+    expect(saveCalls()[1]).toEqual(saveCalls()[0]);
+    expect(h.invoke).not.toHaveBeenCalled();
+    expect(h.report).not.toHaveBeenCalled();
+  });
+  it('the venue list', async () => {
+    const fine = venueReply; venueReply = () => signedOut('organiser_setup_venue_check_v1');
+    seed('venue'); open(); await title(/your email/);
+    venueReply = fine;
+    await proveAndReturn('venue', FULL);
+    expect(box('Find it by name or area')).toBe('dock');
+    await screen.findByRole('button', { name: /Far Hall/ });
+  });
+  it('the nearby check in the add-venue sheet', async () => {
+    const place = { name: 'New Hall', street: '1 High St', postcode: 'LS1 1AA', city: 'Leeds', lat: 53.8, lng: -1.5 };
+    h.invoke.mockResolvedValue({ data: { ok: true, results: [place] }, error: null });
+    const fine = venueReply;
+    seed('venue', { venue: null, venueText: '' }); open(); await title('Venue');
+    await screen.findByRole('button', { name: /The Dock/ });
+    tap('+ Add a venue');
+    fireEvent.change(await screen.findByTestId('venue-add-box'), { target: { value: 'new hall' } });
+    fireEvent.click(await screen.findByText('New Hall', {}, { timeout: 2000 }));
+    venueReply = () => signedOut('organiser_setup_venue_check_v1');
+    fireEvent.click(await screen.findByTestId('venue-add-save'));
+    await title(/your email/);
+    venueReply = fine;
+    await proveAndReturn('venue', { ...FULL, venue: null, venueText: '' });
+    tap('+ Add a venue');
+    expect((await screen.findByTestId('venue-add-card')).textContent).toContain('New Hall1 High St, LS1 1AA');
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await waitFor(() => expect(stored()?.a.venue).toEqual({ id: null, name: 'New Hall', lat: 53.8, lng: -1.5, address: '1 High St', postcode: 'LS1 1AA', city_name: 'Leeds' }));
+    expect(h.rpc.mock.calls.map(([fn]) => fn)).not.toContain('organiser_create_venue_v1');
+  });
+  it.each(['photo', 'flyer'] as const)('the %s upload', async (step) => {
+    h.invoke.mockResolvedValueOnce({ data: null, error: { context: { status: 401 } } });
+    seed(step); open(); await title(TITLES[step]);
+    file();
+    await proveAndReturn(step, FULL);
+  });
+  it('another account proves its email instead: it starts clean', async () => {
+    saves = [signedOut('organiser_setup_v1')]; seed('pay'); open(); await title('How do dancers pay?');
+    tap('Make my page live'); await title(/your email/);
+    act(() => h.signIn({ id: 'u2', email: 'bo@example.com' }));
+    await title('Name your page');
+    expect(box('Name')).toBe('');
+    expect(stored()?.uid).toBe('u2');
+  });
+});
+
+describe('uploads and resume', () => {
+  it.each([[{ context: { status: 500 } }, 'The photo did not upload. Check your connection and try again. Your text is kept.'], [{ context: { status: 413 } }, 'The photo did not upload. Check your connection and try again. Your text is kept.']])('a failed upload keeps the old picture and the text', async (error, line) => {
+    h.invoke.mockResolvedValue({ data: null, error }); seed('flyer'); open(); await title('Flyer');
+    file(); expect((await screen.findByRole('alert')).textContent).toBe(line);
+    expect(stored()?.a).toEqual(FULL);
+  });
+  it('a picture over 10 MB is refused before it is sent', async () => {
+    seed('photo'); open(); await title('Your logo or photo');
+    const big = new File(['x'], 'a.jpg', { type: 'image/jpeg' }); Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+    fireEvent.change(screen.getByTestId('door-file'), { target: { files: [big] } });
+    expect((await screen.findByRole('alert')).textContent).toBe('That picture is too big. Choose one under 10 MB.');
+    expect(h.invoke).not.toHaveBeenCalled();
+    expect(stored()?.a).toEqual(FULL);
+  });
+  it.each(Object.keys(TITLES))('a reload on %s comes back to it with the typed text; Back keeps it too', async (step) => {
+    seed(step as DoorStep); open(); await title(TITLES[step]);
+    reload(); await title(TITLES[step]);
+    expect(stored()?.a).toEqual(FULL);
+    if (step === 'name') expect([box('Name'), box('Town or city')]).toEqual(['Ritmo Leeds', 'Leeds']);
+    if (step === 'event') expect([box('Event name'), box('Date'), box('Starts'), box('Ends')]).toEqual(['Bachata Tuesday', '2099-01-13', '19:30', '23:00']);
+    if (step === 'venue') expect(box('Find it by name or area')).toBe('dock');
+    if (step === 'pay') expect(box('Price')).toBe('8');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(stored()?.step).not.toBe(step));
+    expect(stored()?.a).toEqual(FULL);
+  });
+  it('another account on the same phone starts clean', async () => {
+    seed('pay'); h.user = { id: 'u2', email: 'bo@example.com' }; open(); await title('Name your page');
+    expect([box('Name'), box('Town or city')]).toEqual(['', '']);
+  });
+  it('no storage: the set-up still works for one sitting', async () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    open(); await title('Name your page'); type('Name', 'Ritmo'); expect(box('Name')).toBe('Ritmo'); spy.mockRestore();
+  });
+});

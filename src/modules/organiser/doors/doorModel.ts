@@ -238,7 +238,8 @@ export function newSetupKey(): string {
   const h = b.map((x) => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
-export const freshStored = (uid: string | null = null): Stored => ({ v: 1, uid, step: 'door', a: EMPTY_ANSWERS, key: newSetupKey(), sentTo: '', fired: [], taken: '', resume: null });
+/** A clean start: the door screen, or for someone already signed in the name step (no email to ask for). */
+export const freshStored = (uid: string | null = null): Stored => ({ v: 1, uid, step: uid ? 'name' : 'door', a: EMPTY_ANSWERS, key: newSetupKey(), sentTo: '', fired: [], taken: '', resume: null });
 /** localStorage, or null where the browser refuses it (the set-up then lasts one sitting). */
 export function doorStorage(): Storage | null {
   try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
