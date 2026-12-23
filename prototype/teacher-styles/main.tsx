@@ -40,7 +40,7 @@ function Screen({ c }: { c: (typeof CASES)[keyof typeof CASES] }) {
 }
 
 function App() {
-  const [key, setKey] = useState<keyof typeof CASES>('ticked');
+  const [key, setKey] = useState<keyof typeof CASES>(() => (new URLSearchParams(location.search).get('case') as keyof typeof CASES) || 'ticked');
   return (
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
