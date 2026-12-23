@@ -48,7 +48,8 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
   const [pending, setPending] = useState<Record<string, string>>({});
   const patch = useMemo(() => diffPatch(role, details, withPendingDraft(role, draft, pending)), [role, details, draft, pending]);
   const dirty = Object.keys(patch).length > 0;
-  useLeaveGuard(dirty);
+  // Pre-ticks nobody touched are not the teacher's typing: leaving then gives no warning.
+  useLeaveGuard(Object.keys(diffPatch(role, details, withPendingDraft(role, typed, pending))).length > 0);
   const groups = useMemo(() => {
     const out: { name: string; fields: (typeof ROLE_FIELDS)[Role][number][] }[] = [];
     for (const f of ROLE_FIELDS[role]) {
