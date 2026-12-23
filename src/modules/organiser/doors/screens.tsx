@@ -75,7 +75,7 @@ const When = ({ label, type, value, words, onChange, min }: { label: string; typ
 );
 /** The picture box of the photo and flyer steps, with the phone's own picker behind the "Choose" button. */
 function Picture({ p, url, box, empty }: { p: P; url: string; box: 'd-circle' | 'd-flyer'; empty: string }) {
-  return <div className={`${box}${url ? ' full' : ''}`} data-testid="door-picture">{p.busy ? <>Uploading&hellip;</> : url ? <img src={url} alt="" /> : empty}</div>;
+  return <div className={`${box}${url ? ' full' : ''}`} data-testid="door-picture">{p.busy ? <>Uploading&hellip;</> : url ? <img src={url} alt="" loading="eager" decoding="async" /> : empty}</div>;
 }
 function PictureFoot({ p, has, choose, change }: { p: P; has: boolean; choose: string; change: string }) {
   const file = useRef<HTMLInputElement>(null);

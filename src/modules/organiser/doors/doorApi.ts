@@ -41,10 +41,13 @@ export async function saveSetup(key: string, setup: Record<string, unknown>): Pr
 }
 
 /**
- * OPEN (handover): the bucket names must be confirmed against the storage-sign-upload function before the switch goes on.
- * 'avatars' is the bucket the P3 logo step already sends through uploadToR2; the flyer bucket is NOT confirmed.
+ * Both names are on the storage-sign-upload allow-list (read from production 2026-12-23: images, events, venues, avatars,
+ * teachers, venue-videos). Any signed-in account uploads into its own folder, <bucket>/u/<uid>/..., 10 MB cap, no page needed.
+ * 'avatars' is what the organiser logo step already sends through uploadToR2. The page photo editor's and the flyer editor's
+ * own stores (organiser-photos, organiser-flyers) are NOT reachable here: they need a page or an event that already exists.
+ * OPEN for the owner (handover): the flyer rides in 'events'; uploadToR2 runs its "blank photo" check on 'avatars'.
  */
-const BUCKET = { photo: 'avatars', flyer: 'organiser-flyers' } as const;
+const BUCKET = { photo: 'avatars', flyer: 'events' } as const;
 export type UploadResult = { url: string } | { problem: 'too_big' | 'second_email' | 'failed' };
 /** Check, re-encode (the page photo editor's and the flyer editor's own re-encode), then upload into the signed-in account's own folder. Never throws. */
 export async function uploadPicture(kind: 'photo' | 'flyer', file: File): Promise<UploadResult> {
