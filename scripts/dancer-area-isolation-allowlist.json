@@ -327,7 +327,11 @@
     "app/lib/eventRootForward.ts",
     "scripts/flag-expiry.json",
     "src/lib/authRouting.ts",
-    "src/pages/EventReturn.tsx"
+    "src/pages/EventReturn.tsx",
+    "src/pages/StopPhotoEmails.tsx",
+    "src/pages/__tests__/StopPhotoEmails.test.tsx",
+    "src/components/profile/__tests__/AvatarUpload.facePhoto2.test.tsx",
+    "src/components/profile/__tests__/ProfileCompletionChrome.test.tsx"
   ],
   "seamNotes": {
     "src/modules/event-page/bento/blocks/GoingProfilePrompt.tsx": "photo nudge (2026-12-23): the pop-up's photo ask runs a callback on its button and on closing.",
@@ -614,7 +618,11 @@
     "src/lib/profileCompletion.ts": "photo nudge web job 2 (website#3572): this door opens the photo screen when only the photo is missing",
     "src/lib/__tests__/profileCompletion.matrix.test.ts": "photo nudge web job 2 (website#3572): this test follows the photo-only door",
     "src/pages/__tests__/FinishProfileToRating.test.tsx": "photo nudge web job 2 (website#3572): this test follows the photo-only door",
-    "src/modules/event-page/bento/blocks/__tests__/whosGoingBox.test.tsx": "photo nudge web job 2 (website#3572): type-only, the pop-up facts gained photoTo in job 1"
+    "src/modules/event-page/bento/blocks/__tests__/whosGoingBox.test.tsx": "photo nudge web job 2 (website#3572): type-only, the pop-up facts gained photoTo in job 1",
+    "src/pages/StopPhotoEmails.tsx": "photo nudge web job 3 (website#3572): the page behind 'Stop these emails', works signed out",
+    "src/pages/__tests__/StopPhotoEmails.test.tsx": "photo nudge web job 3 (website#3572): the page behind 'Stop these emails', works signed out",
+    "src/components/profile/__tests__/AvatarUpload.facePhoto2.test.tsx": "photo nudge web job 3 (website#3572): P580, no message after an upload",
+    "src/components/profile/__tests__/ProfileCompletionChrome.test.tsx": "photo nudge web job 3 (website#3572): the photo door follows the dancer area"
   },
   "protected": [
     "src/pages/Account.tsx",

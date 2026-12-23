@@ -12,5 +12,7 @@
 .dt-poster .pn-card{margin:0 0 14px}
 /* The padlock sits small beside the big poster tab words, so four tabs keep a gap. */
 .dancer-app[data-look="poster"] .pn-lock{font-size:.55em;white-space:nowrap}
+/* Narrower than 390: four tab words with padlocks shrink with the screen, or they touch and a padlock is cut off. */
+@media (max-width:389px){.dancer-app[data-look="poster"] .gp-bb:has(> .dt-tab-locked:nth-child(4):last-child) .da-tab{font-size:5.2vw}}
 /* Tickets while the profile is still loading or will not load: today's state box is dark with dark text in the poster look. */
 .dancer-app[data-look="poster"] .dt-card-state{--da-surface:#fffaf0;--da-text:#151311;--da-border:#151311;color:#151311}
