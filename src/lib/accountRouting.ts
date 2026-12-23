@@ -307,7 +307,9 @@ export const appWelcomeHref = (returnTo: string | null | undefined): string => {
 export const onboardingEnd = (returnTo: string | null | undefined): string => onwardReturnTo(returnTo) ?? APP_HOME_PATH;
 
 /** Pages that send an unfinished dancer on by themselves, so Back must never open one: the old homes and "Continue as...". */
-const SENDS_ON: readonly string[] = [ACCOUNT_HOME_PATH, DANCER_HOME_PATH, CONTINUE_AS_PATH];
+//  A function, not a list: ACCOUNT_HOME_PATH comes from another chunk of the built site that imports this one back, so
+//  reading it while the file loads crashed every page ("Cannot access before initialization").
+const sendsOn = (path: string): boolean => [ACCOUNT_HOME_PATH, DANCER_HOME_PATH, CONTINUE_AS_PATH].includes(path);
 /** Account pages no gate wraps, though isDancerGatedTarget counts all of /account: My tickets and the teacher / DJ areas
  *  (lib/areaPaths AREA_PATHS, restated so this first-load module imports nothing new; a test pins them). */
 const OPEN_ACCOUNT = /^\/account\/(my-tickets|areas|t|dj)(\/|$)/;
@@ -316,7 +318,7 @@ const OPEN_ACCOUNT = /^\/account\/(my-tickets|areas|t|dj)(\/|$)/;
 export const sendsUnfinishedBack = (target: string): boolean => {
   if (onwardReturnTo(target) === null) return true;
   const path = decodeURIComponent(target.split(/[?#]/, 1)[0]).toLowerCase().replace(/\/+$/, '');
-  return SENDS_ON.includes(path) || (isDancerGatedTarget(target) && !OPEN_ACCOUNT.test(path));
+  return sendsOn(path) || (isDancerGatedTarget(target) && !OPEN_ACCOUNT.test(path));
 };
 
 /**
