@@ -5,7 +5,7 @@
  * A new door belongs in DOORS.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
@@ -37,6 +37,10 @@ import { renderInShell, resetShell, type RenderInShellOptions } from '../../../s
 import { ProfileSheetProvider } from '../../../shell/profileSheet';
 import { LevelVote } from '../../nights/LevelVote';
 import { RatePanel } from '../../nights/RatePanel';
+
+// The first mount imports the lazy screens cold.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 type Lacks = 'photo' | 'more';
 const SHAPE = { photo: 'noPhoto', more: 'nameCityOnly' } as const;

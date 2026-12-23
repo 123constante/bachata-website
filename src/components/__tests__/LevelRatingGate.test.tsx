@@ -101,8 +101,10 @@ describe.each([false, true])('compact=%s', (compact) => {
         expect(reason!.textContent).toContain(`${completenessFact(c).reason}.`);
         for (const f of c.missing) expect(reason!.textContent).toContain(LABELS[f]);
         const link = screen.getByRole('link', { name: /finish (your )?profile/i });
+        // Photo nudge J6: only the photo missing = the photo screen.
+        const door = c.missing.join() === 'avatar_url' ? '/app/me/photo?return=' : '/finish-profile?returnTo=';
         expect(link.getAttribute('href')).toBe(
-          `/finish-profile?returnTo=${encodeURIComponent('/event/ev1?occ=2#level-rating')}`,
+          `${door}${encodeURIComponent('/event/ev1?occ=2#level-rating')}`,
         );
       } else {
         expect((await screen.findByTestId('setup-prompt-go')).getAttribute('href')).toBe(
