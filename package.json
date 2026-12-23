@@ -17,6 +17,8 @@
     "check:flag-expiry:self-test": "node scripts/check-flag-expiry.mjs --self-test",
     "check:years-dancing-formatter": "node scripts/check-years-dancing-formatter.mjs",
     "check:years-dancing-formatter:self-test": "node scripts/check-years-dancing-formatter.mjs --self-test",
+    "check:self-serve": "node scripts/check-self-serve-contract.mjs",
+    "check:self-serve:self-test": "node scripts/check-self-serve-contract.mjs --self-test",
     "check:script-conventions": "node scripts/check-script-conventions.mjs",
     "check:script-conventions:self-test": "node scripts/check-script-conventions.mjs --self-test",
     "check:guest-list-contract": "node scripts/check-guest-list-contract.mjs",

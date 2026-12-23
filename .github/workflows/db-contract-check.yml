@@ -1254,6 +1254,16 @@ jobs:
           node scripts/check-event-snapshot-version.mjs --self-test
           node scripts/check-event-snapshot-version.mjs
 
+      - name: Run self-serve and ambassador gate contract check
+        if: always()
+        timeout-minutes: 3
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node scripts/check-self-serve-contract.mjs --self-test
+          node scripts/check-self-serve-contract.mjs
+
       # ── Failure notification ────────────────────────────────────────────────────
       #
       # WHY THIS EXISTS. Every guard step above carries `if: always()`, so the job
