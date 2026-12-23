@@ -70,8 +70,10 @@
 .org-door .d-when:focus-within > .d-inp { outline: 2px solid #1d0a03; outline-offset: 2px; }
 /* Long names wrap inside their box; the small line under a name is one line, cut with an ellipsis. */
 .org-door .d-pick { overflow-wrap: anywhere; cursor: pointer; }
-.org-door .d-pick small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-door .d-pick small { line-height: 23.8px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .org-door .d-add, .org-door .d-chips button { cursor: pointer; }
+/* The add-venue sheet's text buttons are orange and 40px high elsewhere; here they take the door's one colour and 44px for a thumb. */
+.org-door .p3-link, .org-door .vam-link { min-height: 44px !important; color: #1d0a03 !important; }
 /* "Message us on WhatsApp" inside a line is a real link, in the line's own colour. */
 .org-door .p3-ob-err a { color: inherit; text-decoration: underline; }
 /* While a save or an upload runs the button shows it is busy and answers no tap. */

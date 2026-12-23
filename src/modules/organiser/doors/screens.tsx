@@ -173,7 +173,9 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
       );
     case 'venue': {
       const v = p.venue;
-      const pick = (venue: DoorVenue) => { v.pick(venue); v.setAdding(false); };
+      const pick = (venue: DoorVenue) => v.pick(venue);
+      /** From the sheet: the search that found nothing is over, so its "No venue called" line goes too. */
+      const pickFromSheet = (venue: DoorVenue) => { v.pick(venue); v.setQ(''); v.setAdding(false); };
       return (
         <Frame p={p} id={id} back foot={<Main onClick={p.next}>Next</Main>}>
           <T>Venue</T>
@@ -189,8 +191,8 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
             <div className="p3-theme" data-theme="light">
               <VenueAddSheet
                 look="match" hold={{ nearby: v.nearby }} initialQuery={v.q} onClose={() => v.setAdding(false)}
-                onPickListed={(x) => pick({ id: x.id, name: x.name })} onPickNearby={(x) => pick({ id: x.id, name: x.name })}
-                onPickNew={(x) => { if (isHeldVenue(x)) pick({ id: null, name: x.name, lat: x.lat, lng: x.lng, address: x.address, postcode: x.postcode, city_name: x.city_name ?? '', ...(x.confirm_new ? { confirm_new: true } : {}) }); }}
+                onPickListed={(x) => pickFromSheet({ id: x.id, name: x.name })} onPickNearby={(x) => pickFromSheet({ id: x.id, name: x.name })}
+                onPickNew={(x) => { if (isHeldVenue(x)) pickFromSheet({ id: null, name: x.name, lat: x.lat, lng: x.lng, address: x.address, postcode: x.postcode, city_name: x.city_name ?? '', ...(x.confirm_new ? { confirm_new: true } : {}) }); }}
               />
             </div>
           )}
