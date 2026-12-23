@@ -138,11 +138,19 @@ export const publicPhotoDoor = (returnTo: string | null | undefined, areaAllowed
   return sanitizeEventReturnUrl(full) ? photoDoorHref(full as string) : photoScreenHref(path);
 };
 
+/** P590: a page on an event's own address carries its FULL address, or the sign-in ends on the
+ *  same path on www (the calendar home for an event at "/"). Takes a sanitized relative path;
+ *  anywhere else, or with signinHint off, it comes back unchanged. */
+const fullOnEventHost = (path: string): string => {
+  if (!flags.signinHint || typeof window === "undefined") return path;
+  return sanitizeEventReturnUrl(`${window.location.origin}${path}`) ?? path;
+};
+
 // The shared "sign in (or up), then come back here" URL. An unsafe returnTo
 // (off-site, or an auth page itself) is dropped, leaving plain /auth?mode=...
 export const buildSignInHref = (returnTo: string | null, mode: "signin" | "signup" = "signin"): string => {
   const safe = sanitizeReturnTo(returnTo);
-  return `/auth?mode=${mode}${safe ? `&returnTo=${encodeURIComponent(safe)}` : ""}`;
+  return `/auth?mode=${mode}${safe ? `&returnTo=${encodeURIComponent(fullOnEventHost(safe))}` : ""}`;
 };
 
 export const stashPendingReturnTo = (returnTo: string | null) => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { hrefFor } from '@/lib/searchEntities';
-import { stashPendingReturnTo } from '@/lib/authRouting';
+import { buildSignInHref, stashPendingReturnTo } from '@/lib/authRouting';
 import { FACES_COPY, GOING_COPY, moreText, personLinkLabel, sheetSubText } from './goingCopy';
 import type { GoingFacePerson } from './goingRpc';
 import { useNightsGoingFaces } from './useNightGoing';
@@ -118,7 +118,7 @@ const GoingSheet = ({ occurrenceId, publicEventId, total, past, nightDate, signe
     // The existing sign-in (AuthPromptModal's route); no going intent: looking is not going.
     stashPendingReturnTo(returnTo);
     closedBy.current = true;
-    navigate(`/auth?mode=signup&returnTo=${encodeURIComponent(returnTo)}`, { replace: Boolean(window.history.state?.goingSheet) });
+    navigate(buildSignInHref(returnTo, 'signup'), { replace: Boolean(window.history.state?.goingSheet) });
   };
 
   return (
