@@ -307,7 +307,8 @@ export const AnimatedRoutes = () => {
             <Route path="/admin/organisers/front-door" element={<PageTransition><AdminFrontDoor /></PageTransition>} />
             <Route path="/invite" element={<PageTransition><InviteRedeem /></PageTransition>} />
             <Route path="/invite/:token" element={<PageTransition><InviteRedeem /></PageTransition>} />
-            <Route path="/claim/:token" element={<PageTransition><ClaimLink /></PageTransition>} />
+            {/* Front door on: no PageTransition, for the reason given at /add-events below. */}
+            <Route path="/claim/:token" element={flags.organiserDoor ? <ClaimLink /> : <PageTransition><ClaimLink /></PageTransition>} />
             <Route path="/start-organiser" element={flags.organiserDoor ? <DoorRedirect to="/add-events" /> : <PageTransition><SelfSignup /></PageTransition>} />
             {/* The organiser front door. Off: the address opens the old sign-up page and nothing else changes.
                 No PageTransition: its transform + filter would clip the door's position:fixed frame. */}
