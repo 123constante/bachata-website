@@ -36,6 +36,7 @@ const NO_SHEET = [
   /^\/invite(\/|$)/,
   /^\/raffle\/(win|door)\//,
   /^\/start-organiser\/?$/,
+  /^\/add-events\/?$/,
   /^\/door(\/|$)/,
   /^\/account\/(t|dj)\/?$/,
   /\/you\/details\/?$/,

@@ -153,6 +153,18 @@ export const START_ORGANISER_PATH = '/start-organiser';
 const isStartOrganiserPath = (path: string): boolean => path === START_ORGANISER_PATH || path === `${START_ORGANISER_PATH}/`;
 
 /**
+ * The organiser front door (modules/organiser/doors, flags.organiserDoor): the set-up a new organiser answers
+ * before the page shows. NOT behind the dancer-profile gate and on no gated list here: a new organiser is
+ * never asked for dancer details first. While the switch is on, START_ORGANISER_PATH and /account/new open it.
+ */
+export const ADD_EVENTS_PATH = '/add-events';
+/** Is `returnTo` the front door (query and hash ignored)? The sign-in callback then lands on it as it is: no dancer questions first. */
+export const isOrganiserDoorReturnTo = (returnTo: string | null | undefined): boolean => {
+  const path = (returnTo ?? '').split('#', 1)[0].split('?', 1)[0].toLowerCase();
+  return path === ADD_EVENTS_PATH || path === `${ADD_EVENTS_PATH}/`;
+};
+
+/**
  * The pages behind the gate: /account, /account/dancer, /account/o and
  * everything under it, the old /account/new|series|team links (they redirect
  * into /account/o) and /start-organiser. NOT /account/settings or /account/deleted, and NOT /account/attendance: a person's own nights

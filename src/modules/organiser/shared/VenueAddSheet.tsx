@@ -15,7 +15,15 @@ const TAP = { minHeight: 48 } as const;
 const tap = (on: boolean) => `p3-btn${on ? '' : ' p3-btn-line'}`;
 const norm = (s: string) => s.toLowerCase();
 
+/** Hold mode (the organiser set-up, S19): the place is checked for a venue already nearby and handed back through onPickNew. Nothing is saved here. */
+export interface VenueHold { nearby: (lat: number, lng: number) => Promise<NearbyVenue[]> }
+/** What onPickNew hands back in hold mode: the place itself (id ''), for the caller's own final save. `confirm_new`: the person said it is not one of the venues nearby. */
+export interface HeldVenue extends PickedVenue { lat: number; lng: number; address: string; postcode: string; confirm_new?: boolean }
+export const isHeldVenue = (v: PickedVenue): v is HeldVenue => typeof (v as HeldVenue).lat === 'number' && typeof (v as HeldVenue).lng === 'number';
+
 interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void; initialQuery?: string; look?: 'match';
+  /** Off by default: without it the sheet creates the venue exactly as before. */
+  hold?: VenueHold;
   /** Match look: a place the organiser already picked on the "Which one is it?" list. Opens straight on "Is this it?" (draft ignored). */
   initialPlace?: Place;
   /** Match look: leave the add flow for the caller's own screen ("No, start again"). Without it, start again clears the place as before. */
@@ -24,7 +32,7 @@ interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedV
 /** One box -> check card -> save. Every path ends at the check card; typed input survives every error. */
 const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
 
-export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart }: Props) {
+export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart, hold }: Props) {
   const match = look === 'match';
   // Match look: no focus ring while the sheet opens; the first key press (keyboard use) brings the ring back.
   const [fresh, setFresh] = useState(true);
@@ -175,6 +183,18 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const confirmNewUncertain = useRef(false);
   async function save(wantConfirmNew: boolean) {
     if (!place || busy) return;
+    if (hold) {
+      // Hold mode never creates: a read-only nearby check, then the place goes back to the caller as it stands.
+      if (place.lat === null || place.lng === null) return;
+      const held: HeldVenue = { id: '', name: place.name.trim(), city_name: place.city.trim() || null, lat: place.lat, lng: place.lng, address: place.street.trim(), postcode: place.postcode.trim(), ...(wantConfirmNew ? { confirm_new: true } : {}) };
+      setError(null); setBusy(true);
+      try {
+        const near = wantConfirmNew ? [] : await hold.nearby(place.lat, place.lng);
+        if (closed.current) return;
+        if (near.length > 0) setNearby(near); else finish(held);
+      } catch { if (!closed.current) setError(lookupErrorCopy('')); } finally { setBusy(false); }
+      return;
+    }
     const confirmNew = wantConfirmNew && !confirmNewUncertain.current;
     setError(null); setBusy(true);
     setVenueSaveInFlight(true);
@@ -312,15 +332,16 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
               <input id="va-city" className="vam-in" value={place.city} maxLength={80} onChange={(e) => edit({ city: e.target.value })} data-testid="venue-add-city" />
               <label className="vam-lab" htmlFor="va-post">Postcode</label>
               <input id="va-post" className="vam-in" value={place.postcode} maxLength={10} onChange={(e) => edit({ postcode: e.target.value })} data-testid="venue-add-postcode" />
-              <p className="vam-why" aria-live="polite" data-testid="venue-add-facts-list">
+              {/* Hold mode saves only the place: the extras below (photo, website, dancer facts) need a saved venue, so they are not offered. */}
+              {!hold && <p className="vam-why" aria-live="polite" data-testid="venue-add-facts-list">
                 <span className="vam-line" data-testid="venue-add-station">Nearest station: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name}, ${details.station.walkMinutes} min walk` : notDone}</span>{' '}
                 <span className="vam-line" data-testid="venue-add-parking">Parking nearby: {loadingDetails ? 'Looking\u2026' : details?.parking ?? notDone}</span>
-              </p>
-              <div className="vam-tiles">
+              </p>}
+              {!hold && <div className="vam-tiles">
                 <button type="button" className="vam-tile" disabled={busy} onClick={() => setPanel('photo')} data-testid="venue-add-tile-photo">Photo<b>{photo ? '\u2713' : '+'}</b></button>
                 <button type="button" className="vam-tile" disabled={busy} onClick={() => setPanel('web')} data-testid="venue-add-tile-web">Website<b>{webSet ? '\u2713' : '+'}</b></button>
                 <button type="button" className="vam-tile" disabled={busy} onClick={() => setPanel('dancers')} data-testid="venue-add-tile-dancers">For dancers<b>{factsSet ? factsSet : '+'}</b></button>
-              </div>
+              </div>}
               {match && initialPlace && !initialPlace.street && initialPlace.lat !== null && initialPlace.lng !== null && <p className="vam-why" data-testid="venue-add-postcode-hint">Type the venue name and street: postcodes don&rsquo;t include them.</p>}
               {problem && <p className="vam-red" data-testid="venue-add-reason">{problem}</p>}
               {error && <p className="vam-red" role="alert" data-testid="venue-add-error">{error}</p>}

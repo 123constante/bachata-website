@@ -45,8 +45,12 @@ export type CodeProofLook = typeof codeProofPlain;
  * `createUser`: the first send may create the account (a person with no account claiming from a link). Off by
  * default: every other caller proves a mailbox that already has an account. A new account is tagged organiser only.
  */
-export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, onSendFailed, autoSend = false, onAutoSent }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; onSendFailed?: (failed: boolean) => void; autoSend?: boolean; onAutoSent?: () => void }) {
-  const [sent, setSent] = useState(false);
+/**
+ * `alreadySent` (off by default): a code went to this email before this mount (the caller remembers it across a reload),
+ * so the code box and Resend show at once and nothing is sent again: a second code would make the first one useless.
+ */
+export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, onSendFailed, autoSend = false, onAutoSent, alreadySent = false }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; onSendFailed?: (failed: boolean) => void; autoSend?: boolean; onAutoSent?: () => void; alreadySent?: boolean }) {
+  const [sent, setSent] = useState(alreadySent);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
