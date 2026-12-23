@@ -323,6 +323,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
         {problems.when && <p style={problemLine} data-testid="p3-new-when-problem">{problems.when}</p>}
         <div style={{ display: 'grid', gap: 8 }}>
           <LookRow title="Doors" value={noTimes ? 'Party, no times yet' : sessionsLine(d)} action={d.sessions.length ? 'Change' : 'Add'} onClick={() => setSheet('sessions')} disabled={busy} testId="p3-new-row-sessions" />
+          {(!d.sessions.length || d.sessions.some((x) => !x.start || !x.end)) && <p style={whyLine} data-testid="p3-new-sess-need">Add a start and end time before going live.</p>}
           {mark('sessions')}
           {showTicks && (
             <div style={{ display: 'grid', gap: 4 }} data-testid="p3-new-ticks">

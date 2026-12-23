@@ -261,6 +261,19 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     expect((await screen.findByTestId('p3-new-row-sessions')).textContent).toContain('Party, no times yet');
   });
 
+  it('step 2 says to add a start and end time only while a session lacks them', async () => {
+    const note = 'Add a start and end time before going live.';
+    const full = { ...emptyForm('class'), start: '19:00', end: '20:00' };
+    const cases: Array<[unknown[], boolean]> = [[[], true], [[{ ...full, end: '' }], true], [[{ ...full, start: '' }], true], [[full, { ...full, end: '' }], true], [[full], false]];
+    for (const [sessions, shown] of cases) {
+      seed({ sessions });
+      at(step('one_date', 2));
+      await screen.findByTestId('p3-steps-details');
+      expect(screen.queryByTestId('p3-new-sess-need')?.textContent ?? null).toBe(shown ? note : null);
+      cleanup();
+    }
+  });
+
   it('part B step 2: Name, Date, Doors, Place in that order', async () => {
     (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
     seed();
