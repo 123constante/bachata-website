@@ -122,6 +122,15 @@ describe('an organiser sign-up', () => {
     expect(await land(LAUNCH)).toBe('/account/o');
     expect(isPostLoginPromptArmed()).toBe(false);
   });
+  it.each([null, DANCER])('switch on, signing up from a plain page (dancer row %j): the door, not that page', async (row) => {
+    h.door = true; h.row = row as typeof h.row;
+    expect(await land('/auth/callback?mode=signup&returnTo=%2Fparties')).toBe('/add-events');
+  });
+  it.each([true, false])('a first sign-in back to a plain page (switch %s): that page, with the finish-profile hop still armed', async (door) => {
+    h.door = door; h.poster = false;
+    expect(await land('/auth/callback?mode=signin&returnTo=%2Fparties')).toBe('/parties');
+    expect(isPostLoginPromptArmed()).toBe(true);
+  });
   it('switch on, an invite in hand: the questions first, as before', async () => {
     h.door = true;
     expect(await land('/auth/callback?mode=signup&returnTo=%2Finvite%2Fabc')).toBe('/app/welcome?returnTo=%2Finvite%2Fabc');

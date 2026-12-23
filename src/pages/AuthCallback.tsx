@@ -38,6 +38,7 @@ import {
   isDanceRoleValue,
   isFirstSignIn,
   headsForOrganiserDoor,
+  isTaskReturnTo,
   landingPathAfterAuth,
   newOrganiserLanding,
   SIGNED_IN_LANDING_PATH,
@@ -45,7 +46,6 @@ import {
   parseRoleIntentResult,
   readSignupRoles,
   shouldHonorReturnTo,
-  isTaskReturnTo,
   isTeacherClaimReturnTo,
   showsAlreadyListedStep,
   signupIntentLanding,
@@ -193,7 +193,10 @@ const AuthCallback = () => {
     // facts this fallback does not have, so it keeps today's landing.
     // P506 (switch on): a sign-up from an event goes back to the event too, never a dead end on "/".
     const fallbackEvent = callbackMode === "signin" || (eventSignupQuestionsActive() && callbackMode === "signup" && !organiserAccount.current) ? eventReturn : null;
-    const explicit = safeReturnTo ?? fallbackEvent ?? pendingReturnTo;
+    // The front door on: an organiser sign-up from a plain page goes on to the door, as in routeOnwards (no questions were asked).
+    const asked = safeReturnTo ?? fallbackEvent ?? pendingReturnTo;
+    const toDoor = flags.organiserDoor && callbackMode === "signup" && organiserAccount.current && !!asked && !isTaskReturnTo(asked);
+    const explicit = toDoor ? null : asked;
     if (explicit) {
       // P517: a full page load would cancel the consent save, so this leave waits for it too.
       const save = termsSaveRef.current;
@@ -300,7 +303,9 @@ const AuthCallback = () => {
         organiserSignupNow ||= !!readSignupRoles(localStorage.getItem(PENDING_ROLE_INTENT_KEY), null)?.includes('organiser')
           || normalizeLandingRole(localStorage.getItem("pending_profile_role")) === 'organiser';
       } catch { /* unreadable: the metadata still carries them */ }
-      const doorReturn = headsForOrganiserDoor(safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY)), organiserSignupNow);
+      // A sign-in with a page to go back to keeps that page, and its prompts, as before.
+      const headedTo = safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY));
+      const doorReturn = headsForOrganiserDoor(headedTo, organiserSignupNow && (!headedTo || callbackMode === "signup"));
       if (!claimReturn && !doorReturn && shouldArmFinishHop({ firstSignIn: isFirstSignIn(user), claim })) armPostLoginPrompt();
 
       // A deleted (= hidden) account restores BEFORE anything else: before any returnTo is followed
