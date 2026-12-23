@@ -60,7 +60,7 @@ const mount = (compact = false) =>
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={['/event/ev1?occ=2']}>
         {/* What AppChrome provides from ProfileCompletionChrome's onGate. */}
-        <ProfileGateContext.Provider value={profileGateValue(h.completion)}>
+        <ProfileGateContext.Provider value={profileGateValue(h.completion, true)}>
           <LevelRatingPrompt seriesId="ev1" compact={compact} />
         </ProfileGateContext.Provider>
       </MemoryRouter>

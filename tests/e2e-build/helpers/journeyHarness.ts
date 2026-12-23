@@ -451,13 +451,8 @@ export async function aboutInline(page: Page, shot: Shot) {
   await form.locator('input[type="file"]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PIXEL });
   await expect(page.getByTestId('join-about-save')).toBeEnabled({ timeout: 20_000 });
   await shot('about-filled', 'About you: role and photo added, Continue enabled');
-  // AvatarUpload raises a "Photo uploaded!" toast that never auto-dismisses (use-toast TOAST_REMOVE_DELAY), and the shared
-  // toast close button (ui/toast.tsx) has no accessible name: axe `button-name` (critical) at the END. Pre-existing, outside
-  // the join work (recorded in the PR as a follow-up): the person dismisses it, as the END axe pass is about the join step.
-  const toastClose = page.locator('[toast-close]');
-  await expect(toastClose).toHaveCount(1);
-  await toastClose.click({ force: true });
-  await expect(toastClose).toHaveCount(0);
+  // P580: a photo that went up shows in the frame and raises no toast.
+  await expect(page.locator('[toast-close]')).toHaveCount(0);
   await page.getByTestId('join-about-save').click();
   await expect(page.getByTestId('invite-join')).toBeVisible({ timeout: 30_000 });
 }

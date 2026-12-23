@@ -129,8 +129,10 @@ export const photoDoorHref = (eventUrl: string): string | null => {
 };
 
 /** The photo screen from a public page (festival tiles, the rating card): straight back to that page, over the bridge when
- *  it sits on an event's own address. null = that address with the bridge off: the page keeps today's link. */
-export const publicPhotoDoor = (returnTo: string | null | undefined): string | null => {
+ *  it sits on an event's own address. null = that address with the bridge off, or the dancer area not open to this person
+ *  (`areaAllowed`, the photo screen lives inside it): the page keeps today's link. */
+export const publicPhotoDoor = (returnTo: string | null | undefined, areaAllowed: boolean): string | null => {
+  if (!areaAllowed) return null;
   const path = sanitizeReturnTo(returnTo ?? null) ?? '/app/home';
   const full = typeof window === 'undefined' ? null : `${window.location.origin}${path}`;
   return sanitizeEventReturnUrl(full) ? photoDoorHref(full as string) : photoScreenHref(path);

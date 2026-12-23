@@ -31,6 +31,7 @@ import { Card, GhostButton, PrimaryButton } from '@/modules/organiser/ui';
 import { flags } from '@/lib/featureFlags';
 import { FaceExamples, FaceRefusal, FaceRule, frameWords } from '@/components/profile/FacePhotoParts';
 import { ZoomConfirm } from '@/components/profile/ZoomConfirm';
+import { countPhoto } from './photoCount';
 import { useFaceCheck } from './useFaceCheck';
 import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { LINK_GHOST, LINK_PRIMARY, ScreenTitle, StickyActions } from '../blocks';
@@ -77,6 +78,8 @@ const SPEC_TITLE: CSSProperties = { margin: 0, fontSize: 18, lineHeight: '21px',
 const SPEC_ACTIONS: CSSProperties = { display: 'grid', gap: 14 };
 /** The session ended: at the upload (its 401 words) or at the save. The only way on is to sign in again. */
 const SIGNED_OUT = 'You are signed out. Sign in again to carry on.';
+/** Signing out on this phone failed, so /auth would only send the person back here: stay, and keep the button. */
+const SIGN_OUT_FAILED = 'That did not work. Check your connection and press Sign in again.';
 const sessionEnded = (cause: unknown): boolean =>
   (cause instanceof DancerApiError && cause.code === 'not_signed_in') || (cause instanceof Error && cause.message === signUploadMessage(401));
 const GUIDE_INK = 'var(--da-text)';
@@ -105,6 +108,7 @@ const PhotoScreen = () => {
   const FACE_TONE = signup ? 'light' : FACE_TONE_BASE;
   const boxPx = signup ? SIGNUP_BOX : BOX; // displayed crop size; framing maths must follow it
 
+  useEffect(() => countPhoto('photo_reached', 'ok'), []);
   const [phase, setPhase] = useState<Phase>('pick');
   const [decoded, setDecoded] = useState<DecodedPhoto | null>(null);
   const [view, setView] = useState<View>({ cx: 0, cy: 0, zoom: 1 });
@@ -125,14 +129,19 @@ const PhotoScreen = () => {
     };
   }, [signup]);
   const [failure, setFailure] = useState<string | null>(null);
-  const signedOut = failure === SIGNED_OUT;
+  const signedOut = failure === SIGNED_OUT || failure === SIGN_OUT_FAILED;
   const { signOut } = useAuth();
   const { pathname, search } = useLocation();
   const [leaving, setLeaving] = useState(false);
   // Sign out here first: while this browser still holds the dead session, /auth sends the person straight back.
   const signInAgain = async () => {
     setLeaving(true);
-    await signOut();
+    const outcome = await signOut().catch(() => 'failed' as const);
+    if (outcome === 'failed') {
+      setLeaving(false);
+      setFailure(SIGN_OUT_FAILED);
+      return;
+    }
     navigate(buildSignInHref(`${pathname}${search}`), { replace: true });
   };
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -166,6 +175,7 @@ const PhotoScreen = () => {
   // Walk 390x844: the box sits below the fold, under the sticky buttons. Bring it into view when it appears.
   const shownRefusal = face.refusal ?? face.frameRefusal;
   useEffect(() => {
+    if (shownRefusal) countPhoto('photo_refused', 'refused');
     if (shownRefusal) refusalRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [shownRefusal]);
 
@@ -212,8 +222,10 @@ const PhotoScreen = () => {
     if (face.on) face.cancel();
     setRefusal(null);
     setFailure(null);
+    countPhoto('photo_picked', 'ok');
     const check = validateImageFile(file);
     if (check.ok === false) {
+      countPhoto('photo_refused', 'wrong');
       setRefusal(check.message);
       setPhase('pick'); // from the refused card (s4b): the words show on the pick screen. Flag off: already there.
       return;
@@ -225,6 +237,7 @@ const PhotoScreen = () => {
       setView(initialView(photo.w, photo.h));
       setPhase('crop');
     } catch (err) {
+      countPhoto('photo_refused', 'wrong');
       setPhase('pick');
       setRefusal(err instanceof DecodeError ? err.message : 'We could not open that photo. Choose a JPG, PNG or WebP photo instead.');
     }
@@ -350,12 +363,14 @@ const PhotoScreen = () => {
     if (!current) return false;
     try {
       const { profile } = await replacePhoto({ blob: out, current, uploadedUrl: uploadedUrl.current }, photoScreenDeps.flow);
+      countPhoto('photo_saved', 'ok');
       putProfile(profile);
       showShellToast('Saved');
       if (face.v2 && !alive.current) return true; // left during Saving (tab, hardware Back): stay where they went
       navigate(returnTo, { replace: true });
       return true;
     } catch (err) {
+      countPhoto('photo_saved', 'error');
       const stage = err instanceof PhotoFlowError ? err.stage : 'upload';
       if (err instanceof PhotoFlowError && err.uploadedUrl) uploadedUrl.current = err.uploadedUrl;
       const cause = err instanceof PhotoFlowError ? err.cause : err;

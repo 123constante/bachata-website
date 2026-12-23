@@ -94,7 +94,7 @@ const seed = (qc: QueryClient, userId: string, organisers: RenderInShellOptions[
 const gateFromStatus = (status: ProfileCompletionStatus | 'loading' | null, missing: readonly ProfileField[]): ProfileGateValue | 'loading' | null => {
   if (status === null) return null;
   if (status === 'loading') return 'loading';
-  return profileGateValue({ status, missing: [...missing], profileId: null });
+  return profileGateValue({ status, missing: [...missing], profileId: null }, true);
 };
 
 // Radix (the Switch inside HideSurnameSwitch on Edit) measures with ResizeObserver, which jsdom lacks.

@@ -23,18 +23,19 @@ const dancerAreaGateKey = (userId: string | null | undefined) => ['dancer-area-g
 
 const CLOSED_READY: DancerAreaState = { status: 'ready', open: false, allowed: false };
 
-export function useDancerArea(): DancerAreaState {
+/** `wanted` false = this caller does not need the answer now: no request, and closed. */
+export function useDancerArea(wanted = true): DancerAreaState {
   const { user } = useAuth();
   const signedIn = Boolean(user && !user.is_anonymous);
   const q = useQuery({
     queryKey: dancerAreaGateKey(signedIn ? user?.id : null),
     queryFn: fetchGateRaw,
-    enabled: signedIn,
+    enabled: signedIn && wanted,
     staleTime: DANCER_AREA_STALE_MS,
     retry: 1,
   });
 
-  if (!signedIn) return CLOSED_READY;
+  if (!signedIn || !wanted) return CLOSED_READY;
   if (q.data) return { status: 'ready', open: q.data.open, allowed: q.data.allowed };
   // Failed, or paused offline with nothing cached: closed.
   if (q.isError || (q.isPending && q.isPaused)) return { status: 'error', open: false, allowed: false };

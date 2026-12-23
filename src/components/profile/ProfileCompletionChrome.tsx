@@ -11,6 +11,8 @@ import {
   postLoginDecision,
   profileGateValue,
 } from "@/lib/profileCompletion";
+import { photoOnly } from "@/lib/authRouting";
+import { useDancerArea } from "@/modules/dancer-app/gate/useDancerArea";
 import type { ProfileGateValue } from "@/hooks/useAuth";
 import { flags } from "@/lib/featureFlags";
 
@@ -35,12 +37,14 @@ const ProfileCompletionChrome = ({ onGate }: { onGate?: (value: ProfileGateValue
   const onAuthPath = location.pathname === "/auth" || location.pathname.startsWith("/auth/");
   const completion = useProfileCompletion({ paused: onAuthPath });
   const missingKey = completion.missing.join(",");
+  // The photo doors lead into the dancer area: asked only for a person who lacks nothing but the photo.
+  const areaAllowed = useDancerArea(completion.status === "incomplete" && photoOnly(completion.missing)).allowed;
 
   useEffect(() => {
-    onGate?.(profileGateValue(completion));
+    onGate?.(profileGateValue(completion, areaAllowed));
     // completion is a fresh object each render; status + missing are its content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onGate, completion.status, missingKey]);
+  }, [onGate, completion.status, missingKey, areaAllowed]);
   const navigate = useNavigate();
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const here = `${location.pathname}${location.search}${location.hash}`;

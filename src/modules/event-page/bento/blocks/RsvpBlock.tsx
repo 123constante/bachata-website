@@ -252,7 +252,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
   const viewer = useGoingViewer();
   const { user } = useAuth();
   // The full address: every live event sits on its own host, and a path alone would come back to the calendar home.
-  const photoTo = viewer.kind === 'unfinished' && photoOnly(viewer.missing) ? photoDoorHref(`${window.location.origin}${returnTo}`) : null;
+  const photoTo = viewer.kind === 'unfinished' && viewer.areaAllowed && photoOnly(viewer.missing) ? photoDoorHref(`${window.location.origin}${returnTo}`) : null;
   const nudge = usePhotoNudge(photoTo !== null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMounted, setAuthMounted] = useState(false);

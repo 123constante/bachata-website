@@ -87,8 +87,8 @@ const DOORS: ReadonlyArray<[string, (lacks: Lacks) => Promise<string | null>]> =
   ['J6 old account home', (l) => lands(l, '/account/dancer')],
   ['J6 finish-profile link', (l) => lands(l, '/finish-profile')],
   ['J6 finish-profile from an organiser page', (l) => lands(l, `/finish-profile?returnTo=${encodeURIComponent('/account/o')}`, { organisers: 1 })],
-  ['J6 festival tiles', async (l) => goingStateFor({ viewer: { kind: 'unfinished', missing: FIELDS[l] }, night: 'live', going: false, returnTo: '/festival/x' }).link?.to ?? null],
-  ['J6 rating card on an event page', async (l) => ratingGate({ status: 'incomplete', missing: FIELDS[l], profileId: 'p1' }, '/event/x#rate').href],
+  ['J6 festival tiles', async (l) => goingStateFor({ viewer: { kind: 'unfinished', missing: FIELDS[l], areaAllowed: true }, night: 'live', going: false, returnTo: '/festival/x' }).link?.to ?? null],
+  ['J6 rating card on an event page', async (l) => ratingGate({ status: 'incomplete', missing: FIELDS[l], profileId: 'p1' }, '/event/x#rate', true).href],
   ['J6 Switch sheet', async (l) => switcherItems(sideList(sides({ photoOnly: l === 'photo' })), { area: 'teacher' })[0].to],
   ['J6 Switch sheet, second look', async (l) => sheetCards(sideList(sides({ photoOnly: l === 'photo' })), undefined, { area: 'teacher' })[0].to],
   ['J6 rating link on a past night', async (l) => { inSheet(l, <LevelVote seriesId="s1" profileComplete={false} />); return hrefOf(screen.getByText('Finish my profile')); }],
@@ -168,12 +168,13 @@ describe('public pages', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
   it('on an event\u2019s own address: back over the bridge to that event', () => {
     at('https://salsa.bachatacalendar.co.uk');
-    expect(new URLSearchParams(publicPhotoDoor('/?d=1#rate')!.split('?')[1]).get('return')).toBe(`/event-return?to=${encodeURIComponent('https://salsa.bachatacalendar.co.uk/?d=1')}`);
+    expect(new URLSearchParams(publicPhotoDoor('/?d=1#rate', true)!.split('?')[1]).get('return')).toBe(`/event-return?to=${encodeURIComponent('https://salsa.bachatacalendar.co.uk/?d=1')}`);
   });
   it('on www: the plain path; an unsafe one is Home', () => {
     at('https://www.bachatacalendar.co.uk');
-    expect(publicPhotoDoor('/festival/x')).toBe('/app/me/photo?return=%2Ffestival%2Fx');
-    expect(publicPhotoDoor('//evil.example')).toBe('/app/me/photo?return=%2Fapp%2Fhome');
+    expect(publicPhotoDoor('/festival/x', false)).toBeNull(); // dancer area closed
+    expect(publicPhotoDoor('/festival/x', true)).toBe('/app/me/photo?return=%2Ffestival%2Fx');
+    expect(publicPhotoDoor('//evil.example', true)).toBe('/app/me/photo?return=%2Fapp%2Fhome');
   });
 });
 

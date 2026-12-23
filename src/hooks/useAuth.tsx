@@ -84,6 +84,8 @@ export type ProfileGateValue = {
   status: ProfileCompletionStatus;
   /** The required fields still empty, in profile order (the Going lock reads these, never the reason text). */
   missing: readonly ProfileField[];
+  /** The dancer area is open to this person, so a photo-only ask may open the photo screen. Read only when just the photo is missing. */
+  areaAllowed?: boolean;
   gateFor: (returnTo: string) => RatingGate;
   /** The gate to show when rate_series_level_p5_v1 refuses with `profile_incomplete` (the server is the authority). */
   refusedGateFor: (returnTo: string) => RatingGate;

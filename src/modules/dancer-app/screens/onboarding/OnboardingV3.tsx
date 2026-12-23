@@ -17,6 +17,7 @@ import { firstRequiredStage, type RequiredStage } from './model';
 import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, partnerPosterBase, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
 import { PosterBio, PosterCity, PosterDone, PosterLead, PosterBackAgain, PosterName, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterRoles, PosterStyles, PosterYears } from './PosterSteps';
+import { countPhoto } from '../photo/photoCount';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
@@ -378,6 +379,12 @@ const OnboardingV3 = () => {
     if (poster) inFlow('clear', userId);
     leaveFor(qc, navigate, landing ?? end);
   }, [leaving, qc, navigate, end, landing, poster, userId]);
+  // Question 8 with no photo yet counts as reached (coming back to it with a photo does not).
+  const askingPhoto = step === 'photo' && Boolean(profile) && !profile?.avatar_url;
+  useEffect(() => {
+    if (askingPhoto) countPhoto('photo_reached', 'ok');
+  }, [askingPhoto]);
+
   if (leaving) return null;
 
   if (isError) {

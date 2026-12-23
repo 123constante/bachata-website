@@ -123,9 +123,10 @@ export const finishProfileHref = (returnTo?: string | null): string => {
   return safe ? `${FINISH_PROFILE_PATH}?returnTo=${encodeURIComponent(safe)}` : FINISH_PROFILE_PATH;
 };
 
-/** Where an unfinished dancer on a public page finishes: the photo screen when only the photo is missing, else the Finish screen. */
-export const finishDoorHref = (missing: readonly ProfileField[], returnTo?: string | null): string =>
-  (photoOnly(missing) ? publicPhotoDoor(returnTo) : null) ?? finishProfileHref(returnTo);
+/** Where an unfinished dancer on a public page finishes: the photo screen when only the photo is missing and the dancer
+ *  area is open to them, else the Finish screen. Not known yet = not open. */
+export const finishDoorHref = (missing: readonly ProfileField[], returnTo?: string | null, areaAllowed = false): string =>
+  (photoOnly(missing) ? publicPhotoDoor(returnTo, areaAllowed) : null) ?? finishProfileHref(returnTo);
 
 export const NO_PROFILE_CONTACT_LABEL = "Message us on WhatsApp";
 // The dancer prefill (lib/contactLinks), never the organiser "list my events" one (audit H6).
@@ -139,9 +140,9 @@ export type RatingGate = { allowed: boolean; reason: string; linkLabel: string; 
 const RATING_ALLOWED: RatingGate = { allowed: true, reason: "", linkLabel: "", href: "", setUp: false };
 
 /** Rating tiles: disabled WITH a reason and a way forward whenever needsFinishing. */
-export const ratingGate = (c: ProfileCompletion, returnTo?: string): RatingGate => {
+export const ratingGate = (c: ProfileCompletion, returnTo?: string, areaAllowed = false): RatingGate => {
   if (c.status === "incomplete") {
-    return { allowed: false, reason: completenessFact(c).reason, linkLabel: "Finish your profile", href: finishDoorHref(c.missing, returnTo), setUp: false };
+    return { allowed: false, reason: completenessFact(c).reason, linkLabel: "Finish your profile", href: finishDoorHref(c.missing, returnTo, areaAllowed), setUp: false };
   }
   if (c.status === "no_profile") {
     return { allowed: false, reason: completenessFact(c).reason, linkLabel: "", href: "", setUp: true };
@@ -152,20 +153,23 @@ export const ratingGate = (c: ProfileCompletion, returnTo?: string): RatingGate 
 /** What ProfileCompletionChrome publishes to the rating card (ProfileGateContext in hooks/useAuth). */
 export const profileGateValue = (
   c: ProfileCompletion,
+  areaAllowed = false,
 ): {
   status: ProfileCompletionStatus;
   missing: readonly ProfileField[];
+  areaAllowed: boolean;
   gateFor: (returnTo: string) => RatingGate;
   refusedGateFor: (returnTo: string) => RatingGate;
 } => ({
   status: c.status,
   // The fields themselves, so a reader (the Going lock) never parses the reason text.
   missing: c.missing,
-  gateFor: (returnTo: string) => ratingGate(c, returnTo),
+  areaAllowed,
+  gateFor: (returnTo: string) => ratingGate(c, returnTo, areaAllowed),
   // The server refused the vote for an incomplete profile (it can know before this
   // cached answer does): the SAME gate as "incomplete", whatever this copy says.
   refusedGateFor: (returnTo: string) =>
-    ratingGate({ status: "incomplete", missing: c.missing, profileId: c.profileId }, returnTo),
+    ratingGate({ status: "incomplete", missing: c.missing, profileId: c.profileId }, returnTo, areaAllowed),
 });
 
 export type BannerModel = {

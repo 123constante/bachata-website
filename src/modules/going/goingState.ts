@@ -146,9 +146,10 @@ export type GoingViewer =
   | { kind: 'no_profile' }
   /**
    * Signed in, profile not finished. `missing` = the required fields still
-   * empty, in profile order ([] = not known which).
+   * empty, in profile order ([] = not known which). `areaAllowed` = the dancer
+   * area is open to them (absent = not, or not known yet).
    */
-  | { kind: 'unfinished'; missing: readonly ProfileField[] }
+  | { kind: 'unfinished'; missing: readonly ProfileField[]; areaAllowed?: boolean }
   | { kind: 'finished' }
   /** Signed in, completeness not known (loading / check failed): the tap is allowed, the server decides. */
   | { kind: 'unknown' };
@@ -160,8 +161,8 @@ export type GoingViewer =
  * edit screen: the going module sits outside src/modules/dancer-app and may not
  * import it (scripts/check-dancer-area-isolation.mjs rule (c)). Only the photo missing: the photo screen instead.
  */
-export const finishProfileLinkFor = (returnTo: string | null | undefined, missing: readonly ProfileField[] = []): string =>
-  finishDoorHref(missing, returnTo ?? null);
+export const finishProfileLinkFor = (returnTo: string | null | undefined, missing: readonly ProfileField[] = [], areaAllowed = false): string =>
+  finishDoorHref(missing, returnTo ?? null, areaAllowed);
 
 // ---------------------------------------------------------------- the mapping
 
@@ -339,7 +340,7 @@ export const goingStateFor = (facts: GoingFacts): GoingView => {
     if (viewer.kind === 'unfinished') {
       const words = unfinishedText(viewer.missing);
       return view('profile_unfinished', false, words, control(false, GOING_COPY.go, 'none', false, words), {
-        to: finishProfileLinkFor(facts.returnTo, viewer.missing),
+        to: finishProfileLinkFor(facts.returnTo, viewer.missing, viewer.areaAllowed),
         label: GOING_COPY.finishLink,
         external: false,
       });

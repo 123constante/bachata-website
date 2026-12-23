@@ -21,7 +21,7 @@ const Privacy = () => {
 
       <Section title="What an account stores">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Your e-mail address (to sign you in). It is never shown on your profile.</li>
+          <li>Your e-mail address (to sign you in and to email you about your account). It is never shown on your profile.</li>
           <li>
             Your dancer profile: display name, first name, surname, city, dance role, nationality, languages, short bio,
             years dancing, favourite styles and songs, achievements, Instagram, Facebook and website links.
@@ -80,7 +80,8 @@ const Privacy = () => {
           We do not use advertising or tracking cookies, and we do not load third-party analytics scripts. Your browser
           local storage keeps: your sign-in session, the city you picked, your last sign-in e-mail (to save typing) and
           where to send you after signing in. These are needed for the site to work. Simple usage events stay
-          within our own site; none are sent to an analytics company.
+          within our own site; none are sent to an analytics company. A small cookie remembers for 3 days that you
+          tapped Not now on the photo card.
         </p>
         <p>
           The site is hosted on Vercel, and accounts and data are held with Supabase. They process data for us under their own terms.

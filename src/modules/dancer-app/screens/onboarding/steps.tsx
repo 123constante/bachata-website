@@ -1,4 +1,4 @@
-import { Suspense, useState, type KeyboardEvent } from 'react';
+import { Suspense, useEffect, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { DancerDelta, MyDancerEdit } from '../../api/types';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
@@ -6,6 +6,7 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { APP_WELCOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
 import { DISPLAY_NAME_MAX, ROLE_CHOICES } from './model';
 import { LINK_PRIMARY } from '../blocks';
+import { countPhoto } from '../photo/photoCount';
 import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { Chip, ErrorLine, Field, PrimaryButton, Question, Reason, Tag, WRAP, textInput } from './ui';
 
@@ -116,28 +117,31 @@ export const RoleCard = ({ profile, busy, error, onSubmit, tag }: CardProps) => 
 };
 
 /** Cannot be skipped: there is no Continue or Skip, only the hand-off to the photo screen. */
-export const PhotoCard = ({ tag, returnTo }: Pick<CardProps, 'tag'> & { returnTo?: string | null }) => (
-  <>
-    {tag ? <Tag>{tag}</Tag> : null}
-    <Question>Add your photo</Question>
-    <div
-      aria-hidden="true"
-      data-testid="onboarding-photo-guide"
-      className="mb-[8px] grid h-[150px] place-items-center rounded-[14px] border-2 border-dashed border-[var(--line-strong)]"
-    >
-      <svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 4" opacity="0.7">
-        <ellipse cx="60" cy="42" rx="22" ry="28" />
-        <path d="M14 112c4-26 24-36 46-36s42 10 46 36" />
-      </svg>
-    </div>
-    <p className={`${WRAP} mx-0 mb-[12px] mt-0 text-[14px]`}>Head and shoulders inside the outline. This is how people find you.</p>
-    {/* Audit M9: ONE button. The photo screen owns the camera / library choice and the crop. */}
-    <Link to={photoHandoff(returnTo)} className={LINK_PRIMARY} data-testid="onboarding-add-photo">
-      Add my photo
-    </Link>
-    <Reason>A photo is needed to finish your page. &quot;Not now&quot; at the top keeps what you have done; you can add the photo later.</Reason>
-  </>
-);
+export const PhotoCard = ({ tag, returnTo }: Pick<CardProps, 'tag'> & { returnTo?: string | null }) => {
+  useEffect(() => countPhoto('photo_reached', 'ok'), []);
+  return (
+    <>
+      {tag ? <Tag>{tag}</Tag> : null}
+      <Question>Add your photo</Question>
+      <div
+        aria-hidden="true"
+        data-testid="onboarding-photo-guide"
+        className="mb-[8px] grid h-[150px] place-items-center rounded-[14px] border-2 border-dashed border-[var(--line-strong)]"
+      >
+        <svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 4" opacity="0.7">
+          <ellipse cx="60" cy="42" rx="22" ry="28" />
+          <path d="M14 112c4-26 24-36 46-36s42 10 46 36" />
+        </svg>
+      </div>
+      <p className={`${WRAP} mx-0 mb-[12px] mt-0 text-[14px]`}>Head and shoulders inside the outline. This is how people find you.</p>
+      {/* Audit M9: ONE button. The photo screen owns the camera / library choice and the crop. */}
+      <Link to={photoHandoff(returnTo)} className={LINK_PRIMARY} data-testid="onboarding-add-photo">
+        Add my photo
+      </Link>
+      <Reason>A photo is needed to finish your page. &quot;Not now&quot; at the top keeps what you have done; you can add the photo later.</Reason>
+    </>
+  );
+};
 
 /** Inline links still get a 44px tap target. */
 const TAP_LINK = 'inline-flex min-h-[44px] items-center underline';

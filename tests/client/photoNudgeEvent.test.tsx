@@ -29,10 +29,10 @@ const occurrence = { occurrenceId: OCC, startsAt: '2099-10-29 21:00:00', endsAt:
 const PHOTO_ONLY: ProfileField[] = ['avatar_url'];
 
 const Where = () => { const l = useLocation(); return <div data-testid="where">{`${l.pathname}${l.search}`}</div>; };
-const mount = (gate: { status: 'complete' | 'incomplete' | 'no_profile'; missing?: ProfileField[] } | 'loading' | null) =>
+const mount = (gate: { status: 'complete' | 'incomplete' | 'no_profile'; missing?: ProfileField[] } | 'loading' | null, areaAllowed = true) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ProfileGateContext.Provider value={gate === null || gate === 'loading' ? gate : profileGateValue({ status: gate.status, missing: gate.missing ?? [], profileId: 'p1' })}>
+      <ProfileGateContext.Provider value={gate === null || gate === 'loading' ? gate : profileGateValue({ status: gate.status, missing: gate.missing ?? [], profileId: 'p1' }, areaAllowed)}>
         <MemoryRouter initialEntries={[PATH]}>
           <Routes>
             <Route path="/event/:id" element={<RsvpBlock publicEventId="e1" occurrenceId={OCC} occurrence={occurrence} seriesLifecycle="live" />} />
@@ -113,6 +113,16 @@ describe('only the photo missing', () => {
     fireEvent.click(await go());
     expect(await screen.findByText('Add your photo to say you\u2019re going.')).toBeTruthy();
     expect(screen.queryByTestId('photo-nudge-card')).toBeNull();
+  });
+});
+
+describe('dancer area closed, or not known yet', () => {
+  it('today\u2019s pop-up and link, no card', async () => {
+    mount({ status: 'incomplete', missing: PHOTO_ONLY }, false);
+    fireEvent.click(await go());
+    expect(await screen.findByText('Add your photo to say you\u2019re going.')).toBeTruthy();
+    expect(screen.queryByTestId('photo-nudge-card')).toBeNull();
+    expect([...document.querySelectorAll('a')].map((a) => a.getAttribute('href')).filter((x) => x?.startsWith('/app/me/photo'))).toEqual([]);
   });
 });
 

@@ -94,6 +94,7 @@ const DancerApp = lazyWithRetry(() => import("@/modules/dancer-app/dancer-app"))
 // Old party-chat links (bell items, cards) land here and move on to the dancer-shell path.
 const PartyChatLegacyRedirect = () => <Navigate to={`/app/party-chat/${useParams().chatId ?? ""}`} replace />;
 const EraseGuestEntry = lazyWithRetry(() => import("../pages/EraseGuestEntry"));
+const StopPhotoEmails = lazyWithRetry(() => import("../pages/StopPhotoEmails"));
 const ExportGuestEntry = lazyWithRetry(() => import("../pages/ExportGuestEntry"));
 
 const RouteFallback = () => (
@@ -328,6 +329,7 @@ export const AnimatedRoutes = () => {
             <Route path="/account/party-chat/:chatId" element={<PartyChatLegacyRedirect />} />
 
             <Route path="/erase/:token" element={<PageTransition><EraseGuestEntry /></PageTransition>} />
+            <Route path="/stop-photo-emails" element={<PageTransition><StopPhotoEmails /></PageTransition>} />
             <Route path="/export/:token" element={<PageTransition><ExportGuestEntry /></PageTransition>} />
             <Route path="/search" element={<PageTransition><SearchResults /></PageTransition>} />
             <Route path="/city/:slug/search" element={<PageTransition><SearchResults /></PageTransition>} />

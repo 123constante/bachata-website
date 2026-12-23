@@ -156,7 +156,9 @@ describe('the commonest states read well', () => {
   const hrefFor = (missing: readonly ProfileField[]) =>
     missing.join() === 'avatar_url' ? '/app/me/photo?return=%2Fevent%2Fabc' : '/finish-profile?returnTo=%2Fevent%2Fabc';
   it.each(FIELDS)('unfinished %j names what is missing and links to where it is finished', (missing, words) => {
-    const v = goingStateFor({ viewer: { kind: 'unfinished', missing }, night: 'live', going: false, count: 0, returnTo: '/event/abc' });
+    const v = goingStateFor({ viewer: { kind: 'unfinished', missing, areaAllowed: true }, night: 'live', going: false, count: 0, returnTo: '/event/abc' });
+    const closed = goingStateFor({ viewer: { kind: 'unfinished', missing }, night: 'live', going: false, count: 0, returnTo: '/event/abc' });
+    expect(closed.link?.to).toBe('/finish-profile?returnTo=%2Fevent%2Fabc');
     expect(v.state).toBe('profile_unfinished');
     expect(v.words).toBe(words);
     expect(v.control.reason).toBe(words);

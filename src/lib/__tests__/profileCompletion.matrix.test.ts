@@ -100,7 +100,9 @@ describe.each(SHAPES)('$name: every surface reads the same fact', ({ c }) => {
       expect(model.cta).toEqual({ kind: 'link', label: 'Finish profile', href: finishProfileHref('/parties') });
     });
     it('rating reason is the shared fact, naming every missing field, with a link to the screen', () => {
-      const gate = ratingGate(c, '/event/e1#level-rating');
+      const gate = ratingGate(c, '/event/e1#level-rating', true);
+      // Dancer area closed, or not known yet: the Finish screen, as before the photo nudge.
+      expect(ratingGate(c, '/event/e1#level-rating').href).toBe(finishProfileHref('/event/e1#level-rating'));
       // Photo nudge J6: only the photo missing = the photo screen.
       const href = c.missing.join() === 'avatar_url'
         ? `/app/me/photo?return=${encodeURIComponent('/event/e1#level-rating')}`

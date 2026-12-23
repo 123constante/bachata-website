@@ -16,6 +16,7 @@ import type { FrameResult } from '@/lib/faceFrame';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { sanitizeReturnTo } from '@/lib/authRouting';
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
+import { testAuth } from '@/modules/dancer-app/shell/testAuth';
 import { backPathFor, photoScreenDeps } from '../photoScreenDeps';
 
 const saved = { ...photoScreenDeps };
@@ -137,6 +138,20 @@ describe('session ended', () => {
     // Back on the photo screen afterwards, `return` and `back` intact.
     expect(sanitizeReturnTo(new URLSearchParams(r.location().split('?')[1]).get('returnTo'))).toBe(URL_TICKETS);
   };
+  it('signing out on this phone fails: stays here, says so, and the button works again', async () => {
+    const r = await open(URL_TICKETS);
+    await toPreview();
+    await usable();
+    save.mockRejectedValueOnce(new DancerApiError('not_signed_in'));
+    fireEvent.click(use());
+    testAuth.signOut = 'failed';
+    fireEvent.click(await screen.findByTestId('photo-sign-in'));
+    await waitFor(() => expect(screen.getByTestId('photo-failure').textContent).toBe('That did not work. Check your connection and press Sign in again.'));
+    expect(r.location()).toBe(URL_TICKETS);
+    testAuth.signOut = 'signed-out';
+    fireEvent.click(screen.getByTestId('photo-sign-in'));
+    await waitFor(() => expect(r.location()).toMatch(/^\/auth\?/));
+  });
   it.each([
     ['at the save', () => save.mockRejectedValueOnce(new DancerApiError('not_signed_in'))],
     ['at the upload', () => upload.mockRejectedValueOnce(new Error(signUploadMessage(401)))],

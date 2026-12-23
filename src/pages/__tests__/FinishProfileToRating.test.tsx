@@ -30,6 +30,7 @@ vi.mock('@/hooks/useAuth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useAuth')>()),
   useAuth: () => ({ user: { id: 'u1', email: 'ana@example.com' }, session: null, isLoading: false, authStatus: 'ready' }),
 }));
+vi.mock('@/modules/dancer-app/gate/useDancerArea', () => ({ useDancerArea: () => ({ status: 'ready', open: true, allowed: true }) }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/ui/city-picker', () => ({
   CityPicker: ({ onChange }: { onChange: (id: string) => void }) => (
