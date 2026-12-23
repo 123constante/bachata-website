@@ -12,4 +12,12 @@ Result: `prototype/organiser-doors/page.html`, one self-contained page.
 
 On the page, "Jump to" picks who is using the phone. "Show mistakes" turns on the error lines.
 
+Proof: `spec/` holds all 44 cases (json, md and png each; `spec/_index.json` lists them).
+`app.checks.json` is the click-only list for prove.cjs: the screens clicks can reach from the door.
+`selftest.mjs` types its way through the rest at 320 wide and prints what each screen says:
+
+    node prototype/organiser-doors/selftest.mjs prototype/organiser-doors/page.html
+
+`CHECKLIST.md` is a copy of the plan and grid.
+
 Look: white, Inter, round buttons, one dark main button (venue-picker style rules).
