@@ -66,7 +66,8 @@ describe('pure rules', () => {
     ['junk, repeats, blanks', ['ghghg', 'ghghg', 'moderna', 'Moderna', null, ' '], [G('Bachata', ['Moderna']), G('Other dances', ['Ghghg'])]],
     ['none', [], []],
     ['inherited keys', ['constructor', '__proto__', 'toString'], [G('Other dances', ['Constructor', '__proto__', 'ToString'])]],
-    ['word break', ['Bachatango', 'Salsation'], [G('Other dances', ['Bachatango', 'Salsation'])]],
+    ['word break', ['Bachatango', 'Salsation'], [G('Bachata', ['Bachatango']), G('Other dances', ['Salsation'])]],
+    ['teacher list bachata names', ['Urban', 'BachaZouk', 'ConRi', 'Bachata'], [G('Bachata', ['Urban', 'BachaZouk', 'ConRi', 'General'])]],
     ['bare extras', ['Dominican', 'Influence', 'Body movement', 'Shines', 'Technique'], [G('Bachata', ['Dominican', 'Influence']), G('Skills', ['Body movement', 'Shines', 'Technique'])]],
   ])('styles grouped: %s', (_n, input, want) => { expect(styleFamilies(input)).toEqual(want); });
   it('Row hrefs: only http(s) (wa.me is https)', () => {

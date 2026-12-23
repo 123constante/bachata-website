@@ -170,15 +170,31 @@ it('a value over the limit is refused on the phone, and nothing is sent', async 
 
 it('list input: add, refuse a duplicate with a reason, remove', async () => {
   mount(<TeacherProfilePage />);
-  const input = await screen.findByLabelText('Styles you teach', { selector: 'input' });
-  fireEvent.change(input, { target: { value: 'sensual' } });
-  expect(screen.getByText('sensual is already in the list.')).toBeTruthy();
+  const input = await screen.findByLabelText('Kinds of private lesson (optional)', { selector: 'input' });
+  fireEvent.change(input, { target: { value: 'Couples' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  fireEvent.change(input, { target: { value: 'couples' } });
+  expect(screen.getByText('couples is already in the list.')).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Add to Kinds of private lesson' })) as HTMLButtonElement).toHaveProperty('disabled', true);
+  fireEvent.change(input, { target: { value: 'Solo' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(within(screen.getByRole('list', { name: 'Kinds of private lesson' })).getAllByRole('listitem')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Couples' }));
+  expect(within(screen.getByRole('list', { name: 'Kinds of private lesson' })).getAllByRole('listitem')).toHaveLength(1);
+});
+
+it('styles tick list: add your own, refuse a duplicate with a reason, untick', async () => {
+  mount(<TeacherProfilePage />);
+  const input = await screen.findByLabelText('Add your own style');
+  const pressed = () => screen.getByRole('group', { name: 'Styles you teach' }).querySelectorAll('[aria-pressed="true"]');
+  fireEvent.change(input, { target: { value: 'bachata sensual' } });
+  expect(screen.getByText('bachata sensual is already ticked.')).toBeTruthy();
   expect((screen.getByRole('button', { name: 'Add to Styles you teach' })) as HTMLButtonElement).toHaveProperty('disabled', true);
   fireEvent.change(input, { target: { value: 'Dominican' } });
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(within(screen.getByRole('list', { name: 'Styles you teach' })).getAllByRole('listitem')).toHaveLength(2);
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Sensual' }));
-  expect(within(screen.getByRole('list', { name: 'Styles you teach' })).getAllByRole('listitem')).toHaveLength(1);
+  expect(pressed()).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Bachata sensual' }));
+  expect(pressed()).toHaveLength(1);
 });
 
 describe('wizard steps', () => {

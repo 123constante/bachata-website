@@ -121,24 +121,24 @@ describe('finding 2 (D27): a typed list item that was not added is kept', () => 
   it('profile: type, no Add -> Save is enabled and sends the term', async () => {
     answers.save_my_role_v1 = ok({ role: 'teacher', person_id: 'p1', changed: true, changed_keys: ['teaching_styles'], details: { ...DETAILS.teacher, teaching_styles: ['Sensual', 'Moderna'] } });
     mount(<TeacherProfilePage />);
-    fireEvent.change(await screen.findByLabelText('Styles you teach', { selector: 'input' }), { target: { value: '  Moderna ' } });
+    fireEvent.change(await screen.findByLabelText('Add your own style'), { target: { value: '  Moderna ' } });
     const save = screen.getByTestId('save-details') as HTMLButtonElement;
     expect(save.disabled).toBe(false);
     expect(screen.queryByTestId('save-reason')).toBeNull();
     fireEvent.click(save);
     await waitFor(() => expect(calls('save_my_role_v1')).toHaveLength(1));
-    expect(calls('save_my_role_v1')[0][1]).toEqual({ p_role: 'teacher', p_patch: { teaching_styles: ['Sensual', 'Moderna'] } });
+    expect(calls('save_my_role_v1')[0][1]).toEqual({ p_role: 'teacher', p_patch: { teaching_styles: ['Bachata sensual', 'Moderna'] } });
   });
   it('profile: a typed duplicate is de-duplicated, so nothing changes', async () => {
     mount(<TeacherProfilePage />);
-    fireEvent.change(await screen.findByLabelText('Styles you teach', { selector: 'input' }), { target: { value: 'sensual' } });
+    fireEvent.change(await screen.findByLabelText('Add your own style'), { target: { value: 'sensual' } });
     expect((screen.getByTestId('save-details') as HTMLButtonElement).disabled).toBe(true);
   });
   it('wizard: Continue sends the typed term', () => {
     const step = teacherWizardSteps.find((s) => s.field === 'teaching_styles')!;
     const onAnswer = vi.fn();
     mount(<step.Component field={step.field} value={[]} required={false} saving={false} error={null} onAnswer={onAnswer} onSkip={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText('Styles you teach'), { target: { value: 'Sensual' } });
+    fireEvent.change(screen.getByLabelText('Add your own style'), { target: { value: 'Sensual' } });
     fireEvent.click(screen.getByTestId('step-continue'));
     expect(onAnswer).toHaveBeenCalledWith(['Sensual']);
   });
@@ -223,12 +223,12 @@ describe('D26 design pass: one question per screen', () => {
     expect(onSkip).toHaveBeenCalled();
   });
   it('the field label is visually hidden (the heading is the question) and Optional is on the hint line', () => {
-    const step = teacherWizardSteps.find((s) => s.field === 'teaching_styles')!;
+    const step = teacherWizardSteps.find((s) => s.field === 'private_lesson_types')!;
     mountStep(step, []);
     const label = document.querySelector('label[for]')!;
-    expect(label.textContent).toBe('Styles you teach');
+    expect(label.textContent).toBe('Kinds of private lesson');
     expect(label.className).toContain('sr-only');
-    expect(screen.getByText(/^Optional\./).textContent).toContain('For example Sensual');
+    expect(screen.getByText(/^Optional\./).textContent).toContain('For example Couples');
     expect(step.labelIsQuestion).toBe(true);
   });
   it('the yes/no step advances on the tap of Yes or No, with no separate Continue', () => {

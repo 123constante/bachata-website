@@ -169,7 +169,8 @@ type Sheet = 'nat' | 'langs' | 'styles' | null;
 export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, onExit, onDone, initialStep, upload, percentOf = progressPercent, lastLabel = 'Done', fromReview = false }: PersonScreensProps) {
   const qc = useQueryClient();
   const [held, setHeld] = useState<PersonDraft>(heldIn);
-  const [d, setD] = useState<PersonDraft>({ ...EMPTY_DRAFT, ...heldIn });
+  // Pre-ticks go in the draft only: `held` stays empty, so Next saves them.
+  const [d, setD] = useState<PersonDraft>({ ...EMPTY_DRAFT, ...heldIn, styles: heldIn.styles.length ? heldIn.styles : heldIn.suggestedStyles ?? [] });
   const [step, setStep] = useState<PersonStep>(initialStep ?? 'name');
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [saving, setSaving] = useState(false);
@@ -339,7 +340,7 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
         <input className="p3-ob-inp p3-ob-years" type="text" inputMode="numeric" pattern="[0-9]*" placeholder="0 to 60" aria-labelledby="p3-ob-title" value={d.years} maxLength={2}
           onChange={(e) => set('years', e.target.value.replace(/[^0-9]/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') void continueStep(); }} data-testid="p3-ob-years" />
       )}
-      {step === 'about' && <AboutStep value={d.about} onChange={(v) => set('about', v)} starter={organiser ? starterSentence({ name: organiser.name, category: organiser.category, city: organiser.city, styles: d.teach === 'yes' ? d.styles : [] }) : ''} />}
+      {step === 'about' && <AboutStep value={d.about} onChange={(v) => set('about', v)} starter={organiser ? starterSentence({ name: organiser.name, category: organiser.category, city: organiser.city, styles: d.teach === 'yes' ? held.styles : [] }) : ''} />}
 
       {sheet === 'nat' && (
         <ObSheet title="All countries" onClose={() => setSheet(null)} theme={theme} testId="p3-ob-sheet-nat">
