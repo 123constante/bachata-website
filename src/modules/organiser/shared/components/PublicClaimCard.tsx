@@ -1,4 +1,4 @@
-import { Suspense, useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -135,12 +135,13 @@ const primary: CSSProperties = { background: GOLD, color: DOOR ? '#fff' : '#1b14
  */
 const GHOST_HOVER = DOOR ? 'min-h-[44px] hover:bg-black/5' : 'min-h-[44px] hover:bg-white/10';
 
+const noStore = () => () => {};
+
 /** Switch off: the card as it always was. On: the same card inside the front door's look. */
 export function PublicClaimCard(props: Props) {
   // Only after hydration: a lazy chunk inside the server-drawn page suspends while React is still taking the
   // page over, which is React error #421 and a redraw of every organiser page.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(noStore, () => true, () => false); // false on the server and while hydrating
   if (!DoorLook) return <ClaimCard {...props} />;
   if (!mounted) return null;
   return <Suspense fallback={null}><DoorLook className="mx-4 my-3 md:mx-12"><ClaimCard {...props} /></DoorLook></Suspense>;
