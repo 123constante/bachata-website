@@ -19,7 +19,7 @@ import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/o
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { flags } from "@/lib/featureFlags";
 import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
-import { appWelcomeHref, isOrganiserDoorReturnTo } from "@/lib/accountRouting";
+import { appWelcomeHref, isOrganiserTakeoverReturnTo } from "@/lib/accountRouting";
 import { trackAuthStep, type AuthFunnelOutcome } from "@/lib/trackAuthStep";
 import { acceptTerms } from "@/lib/termsConsent";
 import {
@@ -285,9 +285,9 @@ const AuthCallback = () => {
       // before anything removes it) lands on the claim page, so no hop to /app/welcome is armed.
       const claimReturn = CLAIM_ANYONE_ENABLED
         && isTeacherClaimReturnTo(safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY)));
-      // The organiser front door asks no dancer questions before the page shows: heading there, a new account
+      // The organiser front door (and, while it is on, a sent page link or a page to claim) asks no dancer questions: heading there, a new account
       // gets neither the finish-profile hop nor the sign-up questions, and lands on the door as it is.
-      const doorReturn = isOrganiserDoorReturnTo(safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY)));
+      const doorReturn = isOrganiserTakeoverReturnTo(safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY)));
       if (!claimReturn && !doorReturn && shouldArmFinishHop({ firstSignIn: isFirstSignIn(user), claim })) armPostLoginPrompt();
 
       // A deleted (= hidden) account restores BEFORE anything else: before any returnTo is followed

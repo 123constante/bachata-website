@@ -4,7 +4,7 @@ import { isDoorReturnTo } from "./doorLink";
 import { WHATSAPP_GET_LISTED_URL, dancerMessageUsUrl } from "@/lib/contactLinks";
 import { AREA_PATHS } from "@/lib/areaPaths";
 import { P3_START_PATH } from "@/lib/p3StartPath";
-import { appWelcomeHref, isOrganiserDoorReturnTo, signInLanding, type SidesFacts, type SignInLanding } from "@/lib/accountRouting";
+import { appWelcomeHref, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, signInLanding, type SidesFacts, type SignInLanding } from "@/lib/accountRouting";
 
 // Shown when sign-in mode discovers the email has no account (Lever 2 walk B3).
 /**
@@ -100,7 +100,8 @@ export function shouldHonorReturnTo(input: {
   // A door invite link or a seat-only door (organiser R4 slice a) is the whole task: a new account comes back to it whatever the flags.
   if (isDoorReturnTo(input.returnTo)) return true;
   // The organiser front door: its set-up waits on this phone, so the emailed link always comes back to it.
-  if (isOrganiserDoorReturnTo(input.returnTo)) return true;
+  // So do a sent page link and a page someone signed in to claim, while the front door is on.
+  if (isOrganiserTakeoverReturnTo(input.returnTo)) return true;
   if (!input.organiserSelfServe) return false;
   return !input.organiserSignup || isTaskReturnTo(input.returnTo);
 }

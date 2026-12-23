@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
-const h = vi.hoisted(() => ({ poster: true, selfServe: true, row: null as null | Record<string, unknown> }));
+const h = vi.hoisted(() => ({ door: false, poster: true, selfServe: true, row: null as null | Record<string, unknown> }));
 const NEW_ACCOUNT = { email_confirmed_at: '2026-12-23T09:00:00Z', last_sign_in_at: '2026-12-23T09:00:05Z' };
 const OLD_ACCOUNT = { email_confirmed_at: '2026-01-01T09:00:00Z', last_sign_in_at: '2026-12-23T09:00:05Z' };
 const user = vi.hoisted(() => ({ id: 'u1', user_metadata: {} as Record<string, unknown>, email_confirmed_at: '', last_sign_in_at: '' }));
@@ -38,13 +38,13 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }), toas
 vi.mock('@/components/PageLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...m, flags: { ...m.flags, get dancerSignupPoster() { return h.poster; }, get organiserSelfServe() { return h.selfServe; }, signinHint: true } };
+  return { ...m, flags: { ...m.flags, get dancerSignupPoster() { return h.poster; }, get organiserSelfServe() { return h.selfServe; }, get organiserDoor() { return h.door; }, signinHint: true } };
 });
 
 import AuthCallback from '../AuthCallback';
 import { isPostLoginPromptArmed } from '@/lib/profileCompletion';
 import { isTaskReturnTo, shouldHonorReturnTo } from '@/lib/auth-otp-routing';
-import { isOrganiserDoorReturnTo } from '@/lib/accountRouting';
+import { isDancerGatedTarget, isOrganiserDoorReturnTo } from '@/lib/accountRouting';
 
 function Landed() { const l = useLocation(); return <div data-testid="landed">{l.pathname + l.search}</div>; }
 const land = async (entry: string) => {
@@ -55,7 +55,7 @@ const DOOR = '/auth/callback?returnTo=%2Fadd-events';
 const DANCER = { id: 'p1', first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower' };
 
 beforeEach(() => {
-  h.poster = true; h.selfServe = true; h.row = null;
+  h.door = false; h.poster = true; h.selfServe = true; h.row = null;
   Object.assign(user, NEW_ACCOUNT, { user_metadata: { role_intent: ['organiser'], user_type: 'organiser' } });
   localStorage.clear(); sessionStorage.clear();
 });
@@ -77,6 +77,26 @@ describe('the emailed link comes back to the front door', () => {
     localStorage.setItem('auth_pending_return_to', '/add-events');
     expect(await land('/auth/callback')).toBe('/add-events');
     expect(isPostLoginPromptArmed()).toBe(false);
+  });
+});
+
+describe('a sent page link and a page to claim', () => {
+  const LINK = `/claim/${'a'.repeat(64)}`;
+  const CARD = '/organisers/ritmo?claim=1';
+  it.each([[LINK, true], [LINK, false], [CARD, true], [CARD, false]])('switch on, %s, a new account (poster %s): back to it, no questions, no hop armed', async (to, poster) => {
+    h.door = true; h.poster = poster;
+    expect(await land(`/auth/callback?returnTo=${encodeURIComponent(to)}`)).toBe(to);
+    expect(isPostLoginPromptArmed()).toBe(false);
+  });
+  it('switch on: self-serve off does not lose them; ?claim=1 needs no dancer profile', async () => {
+    h.door = true; h.selfServe = false;
+    expect(await land(`/auth/callback?returnTo=${encodeURIComponent(LINK)}`)).toBe(LINK);
+    expect(isDancerGatedTarget(CARD)).toBe(false);
+    expect(isDancerGatedTarget('/account/o')).toBe(true);
+  });
+  it.each([LINK, CARD])('switch off, %s: the questions first, as before', async (to) => {
+    expect(await land(`/auth/callback?returnTo=${encodeURIComponent(to)}`)).toBe(`/app/welcome?returnTo=${encodeURIComponent(to)}`);
+    expect(isDancerGatedTarget(CARD)).toBe(true);
   });
 });
 

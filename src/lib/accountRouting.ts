@@ -163,6 +163,16 @@ export const isOrganiserDoorReturnTo = (returnTo: string | null | undefined): bo
   const path = (returnTo ?? '').split('#', 1)[0].split('?', 1)[0].toLowerCase();
   return path === ADD_EVENTS_PATH || path === `${ADD_EVENTS_PATH}/`;
 };
+/**
+ * Every address the front door's switch keeps free of dancer questions: the door itself, and (switch on) a sent page link
+ * (/claim/<64 hex>) and a public page someone signs in to claim (?claim=1). The server asks no dancer profile for any of them.
+ */
+export const isOrganiserTakeoverReturnTo = (returnTo: string | null | undefined): boolean => {
+  if (isOrganiserDoorReturnTo(returnTo)) return true;
+  if (!flags.organiserDoor || !returnTo) return false;
+  const [path, query = ''] = returnTo.split('#', 1)[0].split('?');
+  return /^\/claim\/[0-9a-f]{64}\/?$/.test(path) || (path.startsWith('/organisers/') && query.split('&').includes('claim=1'));
+};
 
 /**
  * The pages behind the gate: /account, /account/dancer, /account/o and
@@ -185,6 +195,7 @@ export const isDancerGatedPath = (pathname: string): boolean => {
  * Is `target` (a returnTo: path, query, hash) a gated destination? A gated page,
  * or a public organiser page carrying the "claim on return" intent (?claim=1,
  * modules/organiser/shared/publicClaim): that is a claim, i.e. organiser onboarding.
+ * With the front door on, that intent needs no dancer profile (the server has no such rule).
  */
 export const isDancerGatedTarget = (target: string): boolean => {
   const beforeHash = target.split('#', 1)[0];
@@ -197,7 +208,7 @@ export const isDancerGatedTarget = (target: string): boolean => {
   } catch {
     // An undecodable path is no route; judge it as written.
   }
-  return isDancerGatedPath(decoded) || query.split('&').includes('claim=1');
+  return isDancerGatedPath(decoded) || (!flags.organiserDoor && query.split('&').includes('claim=1'));
 };
 
 /**

@@ -49,17 +49,17 @@ export interface P {
 
 const plain = { box: 'cp-box', text: 'cp-text', label: 'cp-label', input: 'cp-input', main: 'cp-main', resend: 'cp-resend', bad: 'cp-bad' };
 
-const Main = ({ onClick, busy, children }: { onClick: () => void; busy?: boolean; children: ReactNode }) => <button type="button" className="p3-ob-btn" aria-disabled={busy || undefined} onClick={busy ? undefined : onClick}>{children}</button>;
-const Line = ({ onClick, busy, children }: { onClick: () => void; busy?: boolean; children: ReactNode }) => <button type="button" className="p3-ob-btn p3-ob-btn-line" aria-disabled={busy || undefined} onClick={busy ? undefined : onClick}>{children}</button>;
+export const Main = ({ onClick, busy, children }: { onClick: () => void; busy?: boolean; children: ReactNode }) => <button type="button" className="p3-ob-btn" aria-disabled={busy || undefined} onClick={busy ? undefined : onClick}>{children}</button>;
+export const Line = ({ onClick, busy, children }: { onClick: () => void; busy?: boolean; children: ReactNode }) => <button type="button" className="p3-ob-btn p3-ob-btn-line" aria-disabled={busy || undefined} onClick={busy ? undefined : onClick}>{children}</button>;
 const Lnk = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => <button type="button" className="p3-ob-lnk" style={{ alignSelf: 'center' }} onClick={onClick}>{children}</button>;
-const T = ({ children }: { children: ReactNode }) => <h1 className="p3-ob-t" tabIndex={-1}>{children}</h1>;
-const M = ({ children }: { children: ReactNode }) => <p className="p3-ob-m">{children}</p>;
+export const T = ({ children }: { children: ReactNode }) => <h1 className="p3-ob-t" tabIndex={-1}>{children}</h1>;
+export const M = ({ children }: { children: ReactNode }) => <p className="p3-ob-m">{children}</p>;
 /** A red line. Where its words say "message us on WhatsApp", those words are the link (no line points at a button that is not on the screen). */
-const Err = ({ children }: { children: string }) => {
+export const Err = ({ children }: { children: string }) => {
   const [before, link, after] = children.split(/(message us on WhatsApp)/i);
   return <p className="p3-ob-err" role="alert">{before}{link && <a href={WHATSAPP_GET_LISTED_URL} target="_blank" rel="noopener noreferrer">{link}</a>}{after}</p>;
 };
-const Field = ({ label, value, onChange, onEnter, ...rest }: { label: string; value: string; onChange: (v: string) => void; onEnter?: () => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) => (
+export const Field = ({ label, value, onChange, onEnter, ...rest }: { label: string; value: string; onChange: (v: string) => void; onEnter?: () => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) => (
   <>
     <label className="d-lab">{label}</label>
     <input className="d-inp" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={onEnter && ((e) => { if (e.key === 'Enter') onEnter(); })} {...rest} />
@@ -91,14 +91,29 @@ function PictureFoot({ p, has, choose, change }: { p: P; has: boolean; choose: s
 }
 
 // Every screen uses this one frame: back arrow top left, title, content, buttons pinned at the bottom.
-function Frame({ p, id, back, foot, children }: { p: P; id: string; back?: boolean; foot?: ReactNode; children: ReactNode }) {
+export function Frame({ p, id, back, foot, children }: { p: Pick<P, 'dir' | 'back'> & { venue?: { adding: boolean } }; id: string; back?: boolean; foot?: ReactNode; children: ReactNode }) {
   const n = percentOf(id as DoorStep);
   const onBack = () => { if (back) p.back(); };
   // Esc closes the add-venue sheet first (the sheet answers it itself), else it is Back.
   return (
-    <ObShell screen={`${id}${n ? '' : ' noprog'}${back ? '' : ' noback'}${foot ? '' : ' nofoot'}`} dir={p.dir} percent={n} backLabel="Back" onBack={onBack} onEscape={() => { if (!p.venue.adding) onBack(); }} theme="light" foot={foot}>
+    <ObShell screen={`${id}${n ? '' : ' noprog'}${back ? '' : ' noback'}${foot ? '' : ' nofoot'}`} dir={p.dir} percent={n} backLabel="Back" onBack={onBack} onEscape={() => { if (!p.venue?.adding) onBack(); }} theme="light" foot={foot}>
       {children}
     </ObShell>
+  );
+}
+
+/** The code step, shared by the door (04, 05) and the sent link (36, 37). `err`: a line under the box, as drawn in 37. */
+export function CodeStep({ p, id, email, code, returnTo, createUser = true, err }: { p: Parameters<typeof Frame>[0]['p']; id: string; email: string; code: P['code']; returnTo: string; createUser?: boolean; err?: string }) {
+  return (
+    <Frame p={p} id={id} back>
+      <T>Check your email</T>
+      {/* A tap on Confirm leaves the cursor in the code box: after a wrong code the box still has its focus ring, as drawn, and the keyboard stays up. */}
+      <div className="d-code" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
+        <EmailCodeProof email={email.trim()} createUser={createUser} autoSend={code.autoSend} alreadySent={code.sent} onAutoSent={code.onAutoSent} onSendFailed={code.onSend} look={plain} returnTo={returnTo} onProven={code.onProven} />
+      </div>
+      {err && <Err>{err}</Err>}
+      <ConsentLine lead="Entering the code confirms you agree to our" />
+    </Frame>
   );
 }
 
@@ -129,16 +144,7 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
         </Frame>
       );
     case 'code':
-      return (
-        <Frame p={p} id={id} back>
-          <T>Check your email</T>
-          {/* A tap on Confirm leaves the cursor in the code box: after a wrong code the box still has its focus ring, as drawn, and the keyboard stays up. */}
-          <div className="d-code" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
-            <EmailCodeProof email={a.email.trim()} createUser autoSend={p.code.autoSend} alreadySent={p.code.sent} onAutoSent={p.code.onAutoSent} onSendFailed={p.code.onSend} look={plain} returnTo={ADD_EVENTS_PATH} onProven={p.code.onProven} />
-          </div>
-          <ConsentLine lead="Entering the code confirms you agree to our" />
-        </Frame>
-      );
+      return <CodeStep p={p} id={id} email={a.email} code={p.code} returnTo={ADD_EVENTS_PATH} />;
     case 'name':
       return (
         <Frame p={p} id={id} back foot={<Main busy={p.busy} onClick={p.next}>Next</Main>}>
