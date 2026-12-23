@@ -36,7 +36,7 @@ export function StyleTicks({ id, label, value, onChange, disabled, fromProfile, 
   const toggle = (name: string) => onChange(ticked.includes(name) ? ticked.filter((v) => v !== name) : [...ticked, name]);
   return (
     <div className="space-y-[12px]" role="group" aria-label={label}>
-      {fromProfile && (
+      {fromProfile && ticked.length > 0 && (
         <p data-testid="styles-from-profile" className="rounded-[8px] border border-[var(--line-strong)] bg-[var(--card2)] px-[12px] py-[8px] text-[14px]">
           Ticked from your dancer profile. Untick any you do not teach, then save.
         </p>

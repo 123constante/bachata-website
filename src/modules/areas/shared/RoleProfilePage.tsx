@@ -94,7 +94,7 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
                 <Field
                   key={f.key}
                   label={needed ? f.label : `${f.label} (optional)`}
-                  htmlFor={f.kind === 'yesno' ? undefined : id}
+                  htmlFor={f.kind === 'yesno' || f.key === 'teaching_styles' ? undefined : id}
                   help={needed ? [REQUIRED_HINT, f.help].filter(Boolean).join(' ') : f.help}
                   error={errors[f.key] ? ROLE_ERROR_COPY[errors[f.key]] : null}
                   testId={`field-${f.key}`}
