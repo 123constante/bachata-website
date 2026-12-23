@@ -160,9 +160,11 @@ export default function DoorPage() {
     if (problems.length) setProblems(isSetupStep(step) ? checkStep(step, next, { today, noTownHits, townsFailed, venuesFailed }) : problems.filter((r) => r.reason === 'note_short' && next.who.trim().length < NOTE_MIN));
     setNear([]);
   };
+  // The page list was read before this page existed. It is dropped, not marked stale: the organiser home would act on
+  // the old "no page" answer and send the person back to set-up.
   const goHome = () => {
     clearStored(store.current);
-    void qc.invalidateQueries({ queryKey: organiserHomeQueryKey(uid ?? undefined) });
+    qc.removeQueries({ queryKey: organiserHomeQueryKey(uid ?? undefined) });
     navigate(P3_PATHS.home, { replace: true });
   };
 
@@ -203,7 +205,7 @@ export default function DoorPage() {
       if (from !== 'mine') { go('waiting'); return; }
       clearStored(store.current);
       setDone({ at: 'later', organiserId: m.id, slug: '', name: m.name });
-      void qc.invalidateQueries({ queryKey: organiserHomeQueryKey(uid ?? undefined) });
+      qc.removeQueries({ queryKey: organiserHomeQueryKey(uid ?? undefined) });
       return;
     }
     if (latest.current?.step !== from) return;
@@ -235,7 +237,7 @@ export default function DoorPage() {
       fire('org_live');
       clearStored(store.current);
       setDone({ at: 'live', organiserId: answer.organiserId, slug: answer.slug, name: answer.name || answers.name.trim() });
-      void qc.invalidateQueries({ queryKey: organiserHomeQueryKey(uid ?? undefined) });
+      qc.removeQueries({ queryKey: organiserHomeQueryKey(uid ?? undefined) });
       return;
     }
     if (answer.kind === 'failed') { reportDoorProblem(answer.code); setProblems([{ reason: 'failed' }]); return; }
@@ -334,7 +336,7 @@ export default function DoorPage() {
         ['Make your dancer profile', 'Your own face on the calendar', finishProfileHref(P3_PATHS.home)],
         ...(flags.organiserTicketing && done ? [['Sell tickets here', 'Set up payments', getPaidStartPath(done.organiserId)] as const] : []),
       ],
-      open: (to) => navigate(to),
+      open: (to) => navigate(to), home: goHome,
     },
   };
   return <div className="org-door"><Screen id={done ? done.at : step} p={p} /></div>;
@@ -348,5 +350,5 @@ const WAIT: P = {
   code: { autoSend: false, sent: false, onAutoSent: nothing, onSend: nothing, onProven: nothing }, towns: [], pickTown: nothing, pickPicture: nothing,
   venue: { q: '', setQ: nothing, list: [], noMatch: false, adding: false, setAdding: nothing, pick: nothing, nearby: async () => [] },
   near: [], useNear: nothing, addMine: nothing, changeName: nothing,
-  live: { shareWord: '', share: nothing, seePage: nothing, home: nothing }, later: { title: '', rows: [], open: nothing },
+  live: { shareWord: '', share: nothing, seePage: nothing, home: nothing }, later: { title: '', rows: [], open: nothing, home: nothing },
 };

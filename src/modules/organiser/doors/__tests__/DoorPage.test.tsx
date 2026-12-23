@@ -34,6 +34,7 @@ vi.mock('../../edit-in-place/organiserPhotoModel', async (orig) => ({ ...(await 
 vi.mock('../../shared/VenueMiniMap', () => ({ default: () => <div /> }));
 
 import DoorPage from '../DoorPage';
+import { organiserHomeQueryKey } from '../../shared/selfServeApi';
 import { DOOR_STORE_KEY, EMPTY_ANSWERS, freshStored, type Answers, type DoorStep, type Stored } from '../doorModel';
 
 const ANA = { id: 'u1', email: 'ana@example.com' };
@@ -66,8 +67,11 @@ const stored = () => JSON.parse(localStorage.getItem(DOOR_STORE_KEY) ?? 'null') 
 const seed = (step: DoorStep, a: Partial<Answers> = {}, more: Partial<Stored> = {}) => localStorage.setItem(DOOR_STORE_KEY, JSON.stringify({ ...freshStored('u1'), step, a: { ...FULL, ...a }, ...more }));
 
 function Landed() { const l = useLocation(); return <div data-testid="landed">{l.pathname + l.search}</div>; }
+let client: QueryClient;
+/** The home answer read before the page existed. Left cached, the organiser home sends the person back to set-up. */
+const staleHome = () => client.getQueriesData({ queryKey: organiserHomeQueryKey('u1') }).filter(([, d]) => d !== undefined);
 const open = () => render(
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retryDelay: 1 } } })}>
+  <QueryClientProvider client={(client = new QueryClient({ defaultOptions: { queries: { retryDelay: 1 } } }))}>
     <MemoryRouter initialEntries={['/add-events']}><Routes><Route path="/add-events" element={<DoorPage />} /><Route path="*" element={<Landed />} /></Routes></MemoryRouter>
   </QueryClientProvider>,
 );
@@ -197,6 +201,7 @@ describe('the whole set-up', () => {
     expect(stored()).toBeNull();
     expect(screen.getByText('Ritmo Leeds and Bachata Tuesday are on the calendar.')).toBeTruthy();
     tap('Go to my home'); await title('Ritmo Leeds');
+    expect(staleHome()).toEqual([]);
     tap(/Add a few words/); expect(screen.getByTestId('landed').textContent).toMatch(/^\/account\/p3/);
   });
   it('towns: UK rows only; an unknown town gets the WhatsApp line', async () => {
@@ -534,6 +539,11 @@ describe('is this you? (cases 08 to 14)', () => {
     expect(screen.getByText('Your page is live. These can wait.')).toBeTruthy();
     expect(calls('claim_organiser_v1')).toEqual([{ p_organiser_id: 'p1' }]);
     expect(stored()).toBeNull();
+  });
+  it('34: Skip to my home leaves the later screen for the organiser home', async () => {
+    await at('mine'); tap('Go to my page'); await title('Ritmo Leeds');
+    expect(staleHome()).toEqual([]);
+    tap('Skip to my home'); expect(screen.getByTestId('landed').textContent).toBe('/account/p3');
   });
   it.each([
     ['organiser_already_claimed', 'Is this you?'], ['email_mismatch', 'Who are you?'], ['no_contact_email', 'Who are you?'], ['mailbox_unproven', 'Check your email'],
