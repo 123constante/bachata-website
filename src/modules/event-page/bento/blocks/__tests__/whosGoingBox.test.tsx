@@ -26,7 +26,7 @@ const facts = (c: Case): WhosGoingFacts => {
   const night = c.night ?? 'live';
   const count = c.count ?? 7;
   const view = goingStateFor({ viewer, night, going: c.going === undefined ? false : c.going, pending: c.pending, error: c.error ?? null, count, returnTo: '/event/x' });
-  return { view, night, viewer, count, countKnown: true, peopleLoading: false, peopleError: false, mineError: false, returnTo: '/event/x', ...c.more };
+  return { view, night, viewer, count, countKnown: true, peopleLoading: false, peopleError: false, mineError: false, returnTo: '/event/x', photoTo: null, ...c.more };
 };
 
 const CASES: Case[] = [

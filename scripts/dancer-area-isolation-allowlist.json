@@ -11,6 +11,9 @@
   "seams": [
     "src/modules/event-page/bento/blocks/GoingProfilePrompt.tsx",
     "src/modules/going/goingIntent.ts",
+    "src/modules/event-page/bento/blocks/__tests__/whosGoingBox.test.tsx",
+    "src/lib/__tests__/profileCompletion.matrix.test.ts",
+    "src/pages/__tests__/FinishProfileToRating.test.tsx",
     "src/components/LevelRatingPrompt.tsx",
     "src/lib/trackAuthStep.ts",
     "src/lib/__tests__/trackAuthStep.contract.test.ts",
@@ -608,7 +611,10 @@
     "scripts/flag-expiry.json": "P506 event sign-up returns to the event",
     "src/lib/authRouting.ts": "P506 event sign-up returns to the event",
     "src/pages/EventReturn.tsx": "P506 event sign-up returns to the event",
-    "src/lib/profileCompletion.ts": "photo nudge web job 2 (website#3572): this door opens the photo screen when only the photo is missing"
+    "src/lib/profileCompletion.ts": "photo nudge web job 2 (website#3572): this door opens the photo screen when only the photo is missing",
+    "src/lib/__tests__/profileCompletion.matrix.test.ts": "photo nudge web job 2 (website#3572): this test follows the photo-only door",
+    "src/pages/__tests__/FinishProfileToRating.test.tsx": "photo nudge web job 2 (website#3572): this test follows the photo-only door",
+    "src/modules/event-page/bento/blocks/__tests__/whosGoingBox.test.tsx": "photo nudge web job 2 (website#3572): type-only, the pop-up facts gained photoTo in job 1"
   },
   "protected": [
     "src/pages/Account.tsx",
