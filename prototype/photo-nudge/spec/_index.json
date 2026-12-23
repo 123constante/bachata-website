@@ -1,0 +1,242 @@
+[
+ {
+  "case": "01-Home__only_the_photo_missing__the_card",
+  "elements": 93
+ },
+ {
+  "case": "02-Not_now__the_card_goes__today_s_thin_line_is_back",
+  "elements": 93
+ },
+ {
+  "case": "03-Add_my_photo__the_photo_screen_opens__drawn_later_",
+  "elements": 108
+ },
+ {
+  "case": "04-Still_waiting__no_card_until_Home_knows",
+  "elements": 43
+ },
+ {
+  "case": "05-Home_will_not_load__today_s_screen__no_card",
+  "elements": 35
+ },
+ {
+  "case": "06-Home_will_not_load__then_Try_again__Home_comes_back_with_the",
+  "elements": 93
+ },
+ {
+  "case": "07-Slow_phone__waiting_first__no_card",
+  "elements": 43
+ },
+ {
+  "case": "08-Slow_phone__the_card_comes_after_the_wait_and_its_button_wor",
+  "elements": 110
+ },
+ {
+  "case": "09-Event_page__only_the_photo_missing__the_card_under_the_going",
+  "elements": 35
+ },
+ {
+  "case": "10-Event_page__I_m_going__the_pop-up_asks_for_the_photo",
+  "elements": 48
+ },
+ {
+  "case": "11-Event_page_pop-up__Add_my_photo__the_photo_screen_opens__dra",
+  "elements": 109
+ },
+ {
+  "case": "12-Event_page_pop-up__Continue_browsing__it_closes_and_nothing_",
+  "elements": 35
+ },
+ {
+  "case": "13-Event_page__Not_now__the_card_goes__I_m_going_stays",
+  "elements": 29
+ },
+ {
+  "case": "14-Not_now_on_Home__then_the_event_page__no_card_there_either",
+  "elements": 29
+ },
+ {
+  "case": "15-Event_page_still_waiting__no_card_and_no_button_until_the_pa",
+  "elements": 30
+ },
+ {
+  "case": "16-Event_page__no_safe_way_back__today_s_pop-up__no_card",
+  "elements": 42
+ },
+ {
+  "case": "17-Event_page__signed_out__today_s_sign-in_pop-up__no_card",
+  "elements": 43
+ },
+ {
+  "case": "18-Event_page_on_a_slow_phone__the_card_comes_after_the_wait_an",
+  "elements": 106
+ },
+ {
+  "case": "19-Home__the_locked_tabs_now_show_the_padlock",
+  "elements": 93
+ },
+ {
+  "case": "20-Home__a_locked_tab__the_sheet_asks_for_the_photo_and_its_but",
+  "elements": 108
+ },
+ {
+  "case": "21-Tickets__only_the_photo_missing__the_card__with_no_Not_now",
+  "elements": 34
+ },
+ {
+  "case": "22-Tickets__Add_my_photo__the_photo_screen_opens__drawn_later_",
+  "elements": 108
+ },
+ {
+  "case": "23-Tickets__a_locked_tab__the_sheet_asks_for_the_photo",
+  "elements": 42
+ },
+ {
+  "case": "24-Locked-tab_sheet__Add_my_photo__the_photo_screen_opens",
+  "elements": 108
+ },
+ {
+  "case": "25-Locked-tab_sheet__Not_now__it_closes_and_nothing_changes",
+  "elements": 34
+ },
+ {
+  "case": "26-Tickets_still_waiting__nothing_locked_and_no_ask_until_the_a",
+  "elements": 45
+ },
+ {
+  "case": "27-Tickets__profile_will_not_load__today_s_screen__nothing_lock",
+  "elements": 45
+ },
+ {
+  "case": "28-Tickets_on_a_slow_phone__the_card_comes_after_the_wait_and_i",
+  "elements": 110
+ },
+ {
+  "case": "29-Slow_phone__a_locked_tab__the_sheet_opens_once_the_tabs_lock",
+  "elements": 110
+ },
+ {
+  "case": "30-Photo_screen_from_a_door__one_button_and_Back",
+  "elements": 112
+ },
+ {
+  "case": "31-Photo_screen__Back__Home__nothing_changed",
+  "elements": 97
+ },
+ {
+  "case": "32-Locked_tab_from_Home__then_Back__Home_again__not_the_locked_",
+  "elements": 93
+ },
+ {
+  "case": "33-Locked_tab_from_Tickets__then_Back__Tickets_again__not_the_l",
+  "elements": 34
+ },
+ {
+  "case": "34-Home_after_Not_now__Finish_opens_the_photo_screen",
+  "elements": 108
+ },
+ {
+  "case": "35-Home__Share_my_page_line_asks_only_for_the_photo",
+  "elements": 93
+ },
+ {
+  "case": "36-Your_daily_email__yesterday_and_last_7_days",
+  "elements": 22
+ },
+ {
+  "case": "37-Photo_screen__still_waiting",
+  "elements": 109
+ },
+ {
+  "case": "38-Photo_screen__pick__the_crop_step",
+  "elements": 69
+ },
+ {
+  "case": "39-Photo_screen__picked__the_preview",
+  "elements": 62
+ },
+ {
+  "case": "40-Photo_screen__saved__back_on_Home__card_gone",
+  "elements": 95
+ },
+ {
+  "case": "41-Photo_screen__refused_photo",
+  "elements": 63
+ },
+ {
+  "case": "42-Photo_screen__save_fails__the_photo_is_kept",
+  "elements": 58
+ },
+ {
+  "case": "43-Photo_screen__offline",
+  "elements": 114
+ },
+ {
+  "case": "44-Photo_screen__signed_out_during_the_save",
+  "elements": 63
+ },
+ {
+  "case": "45-Photo_screen__sign_in_again",
+  "elements": 27
+ },
+ {
+  "case": "46-Photo_screen__dancer_area_closed",
+  "elements": 27
+ },
+ {
+  "case": "47-Event_card_door__saved__back_on_the_event__not_going",
+  "elements": 29
+ },
+ {
+  "case": "48-Event_pop-up_door__saved__back_on_the_event__going",
+  "elements": 33
+ },
+ {
+  "case": "49-Email__as_picked",
+  "elements": 27
+ },
+ {
+  "case": "50-Email_button__signed_in__the_photo_screen",
+  "elements": 106
+ },
+ {
+  "case": "51-Email_button__signed_out__sign-in_first",
+  "elements": 21
+ },
+ {
+  "case": "52-Email_stop_link__the_stop_page_asks_first",
+  "elements": 21
+ },
+ {
+  "case": "53-Stop_tap__stopped",
+  "elements": 23
+ },
+ {
+  "case": "54-Stop_page_still_waiting",
+  "elements": 22
+ },
+ {
+  "case": "55-Stop_page__bad_or_old_link",
+  "elements": 23
+ },
+ {
+  "case": "56-Stop_tap_fails__words_and_the_button_stays",
+  "elements": 25
+ },
+ {
+  "case": "57-Stop_page__slow_phone",
+  "elements": 22
+ },
+ {
+  "case": "58-Daily_email__a_normal_day",
+  "elements": 22
+ },
+ {
+  "case": "59-Daily_email__zeros_before_the_first_count",
+  "elements": 22
+ },
+ {
+  "case": "60-Daily_email__a_missing_step_shows_0",
+  "elements": 22
+ }
+]
