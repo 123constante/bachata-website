@@ -11,7 +11,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ProfileCompletion } from '@/lib/profileCompletion';
 
-const h = vi.hoisted(() => ({ completion: null as unknown as ProfileCompletion, flags: { profileBannerOff: false } }));
+const h = vi.hoisted(() => ({ completion: null as unknown as ProfileCompletion, flags: { profileBannerOff: false }, allowed: false, wanted: [] as boolean[] }));
+vi.mock('@/modules/dancer-app/gate/useDancerArea', () => ({
+  useDancerArea: (wanted: boolean) => { h.wanted.push(wanted); return { status: 'ready', open: h.allowed, allowed: h.allowed }; },
+}));
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ ...h.completion, refetch: async () => h.completion }),
@@ -85,6 +88,29 @@ describe.each(SHAPES)('$name', ({ c, banner }) => {
     } else {
       expect(screen.getByRole('link', { name: /whatsapp/i })).toBeTruthy();
     }
+  });
+});
+
+describe('the photo door follows the dancer area', () => {
+  const doorOf = (missing: ProfileCompletion['missing'], allowed: boolean) => {
+    h.allowed = allowed;
+    h.wanted = [];
+    h.completion = { status: 'incomplete', missing, profileId: 'p1' };
+    const onGate = vi.fn();
+    mount('/parties', onGate);
+    return (onGate.mock.calls.pop()![0] as ProfileGateValue).gateFor('/event/e1').href;
+  };
+  it('open: the photo screen; closed: the Finish screen', () => {
+    expect(doorOf(['avatar_url'], true)).toMatch(/^\/app\/me\/photo\?/);
+    cleanup();
+    expect(doorOf(['avatar_url'], false)).toMatch(/^\/finish-profile\?/);
+  });
+  it('asks about the area only when just the photo is missing', () => {
+    doorOf(['avatar_url'], true);
+    expect(h.wanted).not.toContain(false);
+    cleanup();
+    doorOf(['dance_role', 'avatar_url'], true);
+    expect(h.wanted).not.toContain(true);
   });
 });
 

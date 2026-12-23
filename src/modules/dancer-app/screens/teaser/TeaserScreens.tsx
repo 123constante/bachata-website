@@ -2,11 +2,13 @@ import { Suspense, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight, Lock, Ticket } from 'lucide-react';
 import { appWelcomeHref } from '@/lib/accountRouting';
+import { photoScreenHref } from '@/lib/authRouting';
 import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { isOrderId } from '@/modules/tickets/ticketCheckoutModel';
 import { CARD_COPY } from '../tickets/model';
+import { useProfileSheet } from '../../shell/profileSheet';
 import { useTicketCard } from '../tickets/useTicketCard';
 import '../tickets/tickets.css';
 import './teaser.css';
@@ -42,6 +44,7 @@ const LockedRows = ({ rows, onOpen }: { rows: Rows; onOpen: () => void }) => (
 
 /** The ONE sheet every locked item opens. Continue = the existing onboarding entry; Not now closes. */
 function LockSheet({ onClose }: { onClose: () => void }) {
+  const { photoOnly } = useProfileSheet();
   return (
     <div className="dt-sheet-scrim" onClick={onClose} data-testid="teaser-sheet-scrim">
       <div className="dt-sheet" role="dialog" aria-modal="true" aria-label={TEASER_COPY.sheetTitle} onClick={(e) => e.stopPropagation()} data-testid="teaser-sheet">
@@ -49,7 +52,7 @@ function LockSheet({ onClose }: { onClose: () => void }) {
           <div className="tz-grab" style={{ margin: '0 auto' }} />
           <h2>{TEASER_COPY.sheetTitle}</h2>
           <p>{TEASER_COPY.sheetBody}</p>
-          <Link to={appWelcomeHref(TEASER_HOME)} className="tz-btn" onClick={onClose} data-testid="teaser-sheet-continue">{TEASER_COPY.sheetContinue}</Link>
+          <Link to={photoOnly ? photoScreenHref(TEASER_HOME) : appWelcomeHref(TEASER_HOME)} className="tz-btn" onClick={onClose} data-testid="teaser-sheet-continue">{TEASER_COPY.sheetContinue}</Link>
           <button type="button" className="tz-btn tz-btn-ghost" onClick={onClose} data-testid="teaser-sheet-not-now">{TEASER_COPY.sheetNotNow}</button>
         </div>
       </div>

@@ -31,7 +31,7 @@ const goingViewerFor = (f: GoingViewerFacts): GoingViewer => {
   if (gate.status === 'complete') return { kind: 'finished' };
   if (gate.status === 'no_profile') return { kind: 'no_profile' };
   if (gate.status === 'incomplete') {
-    return { kind: 'unfinished', missing: missingFromGate(gate) };
+    return { kind: 'unfinished', missing: missingFromGate(gate), areaAllowed: gate.areaAllowed === true };
   }
   return { kind: 'unknown' };
 };

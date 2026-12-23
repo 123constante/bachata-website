@@ -63,6 +63,24 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe('P580: a photo that went up raises no message', () => {
+  it.each([
+    ['no check', false, false],
+    ['the one-face check', true, false],
+    ['the frame check', false, true],
+  ])('%s', async (_n, one, two) => {
+    h.flags.facePhoto = one;
+    h.flags.facePhoto2 = two;
+    h.check.mockResolvedValue('ok');
+    result({ kind: 'ok' });
+    const { onChange } = mount();
+    pick();
+    await flush();
+    expect(onChange).toHaveBeenCalledWith(NEW);
+    expect(h.toast).not.toHaveBeenCalled();
+  });
+});
+
 describe('switch off', () => {
   it.each([false, true])('facePhoto2 off (facePhoto %s): never frames, today\'s block', async (one) => {
     h.flags.facePhoto2 = false;

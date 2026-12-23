@@ -200,3 +200,8 @@
 .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-why { margin: 6px 0 0; height: 18px; min-height: 0; line-height: normal; text-align: center; color: #6b645b; }
 /* The outline buttons are drawn at weight 600; the live poster font link has no 600, so they use the variable face. */
 .dancer-app[data-look="poster"] .photo-signup .photo-signup-o { font-family: "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif; }
+/* 320 wide: the four example pictures share the card's width and their captions wrap, so "Not a drawing" is not cut off. */
+@media (max-width: 359px) {
+  .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] { gap: 4px !important; }
+  .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] > * { flex: 1 1 0; min-width: 0; white-space: normal !important; }
+}

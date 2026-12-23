@@ -62,9 +62,10 @@ export const clearGoingIntent = (s: Store | null = local()): void => {
   }
 };
 
-/** The ONE writer: the tap on the signed-out Going button. */
-export const writeGoingIntent = (night: { eventId: string | null; occurrenceId: string }, s: Store | null = local(), now = Date.now()): boolean =>
-  save({ eventId: night.eventId, occurrenceId: night.occurrenceId, at: now, userId: null, profile: null }, s);
+/** The ONE writer: the tap on the signed-out Going button. `unfinishedUserId`: a signed-in dancer who leaves only to
+ *  add a photo -- tied to that account at once, and stored as an unfinished account's tap, so it keeps the 2 hours. */
+export const writeGoingIntent = (night: { eventId: string | null; occurrenceId: string; unfinishedUserId?: string | null }, s: Store | null = local(), now = Date.now()): boolean =>
+  save({ eventId: night.eventId, occurrenceId: night.occurrenceId, at: now, userId: night.unfinishedUserId ?? null, profile: night.unfinishedUserId ? 'unfinished' : null }, s);
 
 /** The stored intent, or null; a malformed or expired one is removed. */
 export const readGoingIntent = (s: Store | null = local(), now = Date.now()): GoingIntent | null => {

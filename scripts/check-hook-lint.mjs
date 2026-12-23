@@ -22,6 +22,8 @@ export function parseNameStatus(text) {
     .filter(Boolean)
     .map((line) => line.split("\t"))
     .filter(([, ...paths]) => /\.tsx?$/.test(paths[paths.length - 1]))
+    // prototype/ holds frozen mockups that never reach the live site.
+    .filter(([, ...paths]) => !paths[paths.length - 1].startsWith("prototype/"))
     .map(([status, from, to]) => ({ file: to ?? from, basePath: status === "A" ? null : from }));
 }
 

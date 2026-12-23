@@ -305,7 +305,7 @@ describe('Nights', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Mixed' }));
     const held = await screen.findByTestId('level-vote-held');
     expect(held.textContent).toMatch(/Finish your profile to rate/);
-    expect(within(held).getByRole('link', { name: 'Finish my profile' }).getAttribute('href')).toBe('/app/welcome');
+    expect(within(held).getByRole('link', { name: 'Finish my profile' }).getAttribute('href')).toBe('/app/me/photo?return=%2Fapp%2Fnights'); // only the photo missing (photo nudge J6)
     expect(localStorage.getItem(PENDING_LEVEL_RATING_KEY)).toContain('"mixed"');
     expect(h.rateCalls).toEqual([]);
     // finish onboarding: the profile becomes complete on the server, the vote replays

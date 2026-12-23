@@ -8,7 +8,7 @@ import { LEVEL_OPTIONS, isProfileIncompleteError, type SeriesLevel } from '@/hoo
 import { addDaysToKey, londonDayRangeUtc, londonTodayKey } from '@/lib/londonDate';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { useViewOnly } from '../../gate/viewOnly';
-import { DANCER_WELCOME } from '../../shell/routes';
+import { useFinishHref } from '../../shell/profileSheet';
 import { HELD_RATINGS_KEY, RATE_PANEL_ENABLED, heldRatingsFor, holdRating } from './heldRatings';
 import { RatePanel } from './RatePanel';
 import './rateList.css';
@@ -74,6 +74,7 @@ const byName = (a: EventRow, b: EventRow) => a.name.localeCompare(b.name, 'en', 
 type Props = { hasPast: boolean; onSeePast: () => void };
 
 export const RateList = ({ hasPast, onSeePast }: Props) => {
+  const finishHref = useFinishHref();
   const { user } = useAuth();
   const userId = !user || user.is_anonymous ? null : user.id;
   const viewOnly = useViewOnly();
@@ -269,7 +270,7 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
                   {st?.msg === 'held' && (
                     <p className="rl-msg" data-testid="rate-held">
                       Finish your profile to rate. Your answer is saved and will be sent when you finish.{' '}
-                      <Link to={DANCER_WELCOME} className="rl-link">Finish my profile</Link>
+                      <Link to={finishHref} className="rl-link">Finish my profile</Link>
                     </p>
                   )}
                   {st?.msg === 'own' && <p className="rl-msg rl-bad" role="alert">You can&rsquo;t rate your own event.</p>}

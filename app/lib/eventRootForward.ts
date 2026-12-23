@@ -21,7 +21,7 @@ const SITE_SEGMENTS = [
   // client routes (src/components/AnimatedRoutes.tsx and other route tables)
   "account", "add-events", "all-profiles", "ambassador", "auth", "bachata-london", "choreography", "cities",
   "dancers", "discounts", "djs", "event-return", "finish-profile", "home", "invite", "organisers",
-  "practice-partners", "privacy", "profile", "raffles", "search", "start-organiser",
+  "practice-partners", "privacy", "profile", "raffles", "search", "start-organiser", "stop-photo-emails",
   "teachers", "terms", "tonight", "vendors", "venues", "videographers",
 ];
 

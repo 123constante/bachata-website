@@ -5,9 +5,16 @@
     "docs/journeys/",
     "docs/review-pack/",
     "docs/review-packs/",
-    "docs/people-arc/"
+    "docs/people-arc/",
+    "prototype/photo-nudge/"
   ],
   "seams": [
+    "scripts/check-hook-lint.mjs",
+    "src/modules/event-page/bento/blocks/GoingProfilePrompt.tsx",
+    "src/modules/going/goingIntent.ts",
+    "src/modules/event-page/bento/blocks/__tests__/whosGoingBox.test.tsx",
+    "src/lib/__tests__/profileCompletion.matrix.test.ts",
+    "src/pages/__tests__/FinishProfileToRating.test.tsx",
     "src/components/LevelRatingPrompt.tsx",
     "src/lib/trackAuthStep.ts",
     "src/lib/__tests__/trackAuthStep.contract.test.ts",
@@ -321,9 +328,15 @@
     "app/lib/eventRootForward.ts",
     "scripts/flag-expiry.json",
     "src/lib/authRouting.ts",
-    "src/pages/EventReturn.tsx"
+    "src/pages/EventReturn.tsx",
+    "src/pages/StopPhotoEmails.tsx",
+    "src/pages/__tests__/StopPhotoEmails.test.tsx",
+    "src/components/profile/__tests__/AvatarUpload.facePhoto2.test.tsx",
+    "src/components/profile/__tests__/ProfileCompletionChrome.test.tsx"
   ],
   "seamNotes": {
+    "src/modules/event-page/bento/blocks/GoingProfilePrompt.tsx": "photo nudge (2026-12-23): the pop-up's photo ask runs a callback on its button and on closing.",
+    "src/modules/going/goingIntent.ts": "photo nudge (2026-12-23): the 'I'm going' tap of a signed-in dancer missing only the photo is kept 2 hours, tied to that account.",
     "src/hooks/useSeriesLevelRating.ts": "P509 offline rating tap: one fix across the shared hook, LevelRatingPrompt (and its test) and the dancer-app LevelVote.",
     "src/lib/faceFrame.ts": "face-photo2 far fix (2026-12-16): the zoom-square rule is shared photo maths, outside the dancer-app folder.",
     "src/lib/__tests__/faceFrame.test.ts": "face-photo2 far fix (2026-12-16): the zoom-square rule is shared photo maths, outside the dancer-app folder.",
@@ -602,7 +615,15 @@
     "app/lib/eventRootForward.ts": "P506 event sign-up returns to the event",
     "scripts/flag-expiry.json": "P506 event sign-up returns to the event",
     "src/lib/authRouting.ts": "P506 event sign-up returns to the event",
-    "src/pages/EventReturn.tsx": "P506 event sign-up returns to the event"
+    "src/pages/EventReturn.tsx": "P506 event sign-up returns to the event",
+    "src/lib/profileCompletion.ts": "photo nudge web job 2 (website#3572): this door opens the photo screen when only the photo is missing",
+    "src/lib/__tests__/profileCompletion.matrix.test.ts": "photo nudge web job 2 (website#3572): this test follows the photo-only door",
+    "src/pages/__tests__/FinishProfileToRating.test.tsx": "photo nudge web job 2 (website#3572): this test follows the photo-only door",
+    "src/modules/event-page/bento/blocks/__tests__/whosGoingBox.test.tsx": "photo nudge web job 2 (website#3572): type-only, the pop-up facts gained photoTo in job 1",
+    "src/pages/StopPhotoEmails.tsx": "photo nudge web job 3 (website#3572): the page behind 'Stop these emails', works signed out",
+    "src/pages/__tests__/StopPhotoEmails.test.tsx": "photo nudge web job 3 (website#3572): the page behind 'Stop these emails', works signed out",
+    "src/components/profile/__tests__/AvatarUpload.facePhoto2.test.tsx": "photo nudge web job 3 (website#3572): P580, no message after an upload",
+    "src/components/profile/__tests__/ProfileCompletionChrome.test.tsx": "photo nudge web job 3 (website#3572): the photo door follows the dancer area"
   },
   "protected": [
     "src/pages/Account.tsx",

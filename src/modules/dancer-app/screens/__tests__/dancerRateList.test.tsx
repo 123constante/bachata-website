@@ -266,6 +266,16 @@ describe('saving', () => {
     expect((await btn('a', 'strong')).getAttribute('aria-checked')).toBe('true');
   });
 
+  it.each([
+    ['only the photo missing', { avatar_url: null }, '/app/me/photo?return=%2Fapp%2Fnights'],
+    ['more missing', { first_name: null, avatar_url: null }, '/app/welcome'],
+  ])('%s: where "Finish my profile" goes', async (_n, profile, href) => {
+    open(profile);
+    fireEvent.click(await btn('a', 'mixed'));
+    await screen.findByTestId('rate-held');
+    expect(screen.getByText('Finish my profile').getAttribute('href')).toBe(href);
+  });
+
   it('profile known incomplete: held with no write', async () => {
     open({ first_name: null, avatar_url: null });
     fireEvent.click(await btn('a', 'mixed'));

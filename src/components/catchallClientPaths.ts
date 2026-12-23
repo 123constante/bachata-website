@@ -46,6 +46,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/privacy/raffle-data', // raffle privacy line (#2231); missing here = HTTP 404 on direct load
   '/tickets/thanks', // flags.publicTicketing; while off the client renders its NotFound
   '/terms',
+  '/stop-photo-emails', // the link in the "Add your photo" email
   '/account/restore',
   '/account/new',
   '/account/series/:seriesId',

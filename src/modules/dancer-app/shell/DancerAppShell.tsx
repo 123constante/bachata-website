@@ -227,7 +227,7 @@ const ShellTab = ({ tab, isActive, locked, marked = false, guardRef }: { tab: Da
       <button
         type="button"
         className="da-tap da-tab dt-tab-locked"
-        onClick={sheet.open}
+        onClick={() => sheet.openTab(tab.path)}
         aria-label={`${tab.label}, locked: finish your profile to unlock`}
         data-testid={`dancer-app-tab-${tab.id}`}
         data-locked="true"
@@ -238,7 +238,8 @@ const ShellTab = ({ tab, isActive, locked, marked = false, guardRef }: { tab: Da
             <Lock aria-hidden="true" className="dt-tab-lock" style={{ width: 11, height: 11 }} />
           </span>
         )}
-        <span>{tab.label}</span>
+        {/* Poster look: the same padlock as the tab words on the Tickets screen (PosterTab below). */}
+        <span>{tab.label}{poster && <span className="pn-lock" aria-hidden="true"> {'\u{1F512}'}</span>}</span>
       </button>
     );
   }
@@ -274,8 +275,8 @@ const PosterTab = ({ tab, isActive }: { tab: DancerTab; isActive: boolean }) => 
       aria-label={`${tab.label}, locked: finish your profile to unlock`}
       data-testid={`dancer-app-tab-${tab.id}`}
       data-locked="true"
-      onClick={sheet.open}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet.open(); } }}
+      onClick={() => sheet.openTab(tab.path)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet.openTab(tab.path); } }}
     >
       {tab.label} {'\u{1F512}'}
     </span>

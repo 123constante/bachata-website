@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { makeBackend, CITY, type Backend, type DancerRow } from './helpers/dancerBackend';
 
 const h = vi.hoisted(() => ({ backend: null as unknown as { client: unknown } }));
@@ -30,6 +30,7 @@ vi.mock('@/hooks/useAuth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useAuth')>()),
   useAuth: () => ({ user: { id: 'u1', email: 'ana@example.com' }, session: null, isLoading: false, authStatus: 'ready' }),
 }));
+vi.mock('@/modules/dancer-app/gate/useDancerArea', () => ({ useDancerArea: () => ({ status: 'ready', open: true, allowed: true }) }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/ui/city-picker', () => ({
   CityPicker: ({ onChange }: { onChange: (id: string) => void }) => (
@@ -57,6 +58,8 @@ const Where = () => {
   return null;
 };
 
+const FINISH_HREF = `/finish-profile?returnTo=${encodeURIComponent('/event/ev1?occ=2#level-rating')}`;
+
 /** The app's own wiring. Set h.backend before rendering it. */
 function App() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
@@ -70,6 +73,8 @@ function App() {
           <Routes>
             <Route path="/event/:id" element={<LevelRatingPrompt seriesId="ev1" />} />
             <Route path="/finish-profile" element={<FinishProfileScreen />} />
+            {/* The photo screen's stand-in: this file walks the Finish screen, still reached by its own address. */}
+            <Route path="/app/me/photo" element={<Link to={FINISH_HREF}>the Finish screen</Link>} />
             <Route path="/auth" element={<p data-testid="sign-in">sign in</p>} />
           </Routes>
         </ProfileGateContext.Provider>
@@ -108,10 +113,12 @@ describe('unfinished profile -> finish -> rate', () => {
       completenessFact({ status: 'incomplete', missing: ['avatar_url'] }).reason,
     );
     const link = screen.getByRole('link', { name: 'Finish your profile' });
-    expect(link.getAttribute('href')).toBe(`/finish-profile?returnTo=${encodeURIComponent('/event/ev1?occ=2#level-rating')}`);
+    // Photo nudge J6: only the photo missing = the photo screen.
+    expect(link.getAttribute('href')).toBe(`/app/me/photo?return=${encodeURIComponent('/event/ev1?occ=2#level-rating')}`);
 
     // 2. The Finish screen: Save is disabled with a reason, and submitting anyway sends nothing.
     fireEvent.click(link);
+    fireEvent.click(await screen.findByText('the Finish screen'));
     const save = (await screen.findByRole('button', { name: 'Save' })) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     expect(screen.getByText('Fill in at least one field above to save.')).toBeTruthy();

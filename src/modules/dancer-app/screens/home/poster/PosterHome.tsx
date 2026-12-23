@@ -1,12 +1,14 @@
 import { Suspense, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { photoScreenHref } from '@/lib/authRouting';
 import { CANCELLED_REFUND_LINE, ticketQrShown } from '@/modules/tickets/ticketCardStatus';
 import type { MyDancerEdit } from '../../../api/types';
-import { DANCER_TABS } from '../../../shell/routes';
+import { DANCER_HOME, DANCER_TABS } from '../../../shell/routes';
 import { messageUsUrl, HELP_MESSAGE } from '../../options/optionsModel';
 import { PARTY_WEEK_ENABLED } from '../../nights/partyWeekApi';
 import { ISO_DAY } from '../../nights/nightsDates';
 import { PartyWeekPicker } from '../../nights/partyWeekPickerLazy';
+import { photoNudgeDue } from '../../photo/photoNudge';
 import { doorDate } from '../../tickets/cardKit';
 import { CARD_COPY, type CardTicket } from '../../tickets/model';
 import { useTicketCard } from '../../tickets/useTicketCard';
@@ -133,7 +135,7 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
             <div className="pct">{pct}%<small>Profile</small></div>
             <div>
               <p>This is your Home &mdash; your tickets stay here. Finish your profile so dancers know who you are.</p>
-              <Link className="btn" to={tabPath('me')}>Finish profile</Link>
+              <Link className="btn" to={photoNudgeDue(profile) ? photoScreenHref(DANCER_HOME) : tabPath('me')}>Finish profile</Link>
             </div>
           </div>
         )}

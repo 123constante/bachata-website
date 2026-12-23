@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Lock } from 'lucide-react';
 import { ORGANISER_AREA_HOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
+import { photoScreenHref } from '@/lib/authRouting';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
 import { flags } from '@/lib/featureFlags';
@@ -10,6 +11,7 @@ import { useProfileSheet } from '../../shell/profileSheet';
 import { DANCER_HOME, DANCER_TICKETS } from '../../shell/routes';
 import { AccountLinkPanel } from './AccountLinkPanel';
 const TicketsEmailEntry = lazyWithRetry(() => import('./TicketsEmailEntry'));
+import PhotoNudgeCard from '../photo/PhotoNudgeCard';
 import { CARD_COPY, POSTER_COPY } from './model';
 import { TicketRoleCard } from './TicketRoleCard';
 import { useTicketCard } from './useTicketCard';
@@ -56,7 +58,7 @@ function TicketsBody() {
           <PosterTickets view={view} retry={retry} copy={CARD_COPY} />
         </Suspense>
         {(view.kind === 'tickets' || view.kind === 'none') && <TicketRoleCard />}
-        <ProfileBox />
+        <ProfileBox photoOnly={sheet.photoOnly} />
         {POSTPAY_TICKETS_TAB_ENABLED && params.has('o') && <button type="button" className="dt-peek dt-peek-poster" onClick={sheet.open} aria-label="Home preview, locked: finish your profile to unlock" data-testid="tickets-home-peek">
           <span aria-hidden="true">{'\u{1F512}'} Home</span>
         </button>}
@@ -102,10 +104,13 @@ function TicketsBody() {
 
 /**
  * Sign-up poster profile box ("Now make your dancer profile"). Start goes to the welcome flow and
- * back to the tickets; no question is asked here. Also used by the My tickets page.
+ * back to the tickets; no question is asked here. Also used by the My tickets page. Only the photo missing: the one
+ * "Add your photo" card instead (no "Not now" here); a save lands on Home, Back returns to these tickets.
  */
-export function ProfileBox() {
+export function ProfileBox({ photoOnly }: { photoOnly: boolean }) {
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  if (photoOnly) return <PhotoNudgeCard to={photoScreenHref(DANCER_HOME, `${pathname}${search}`)} flush />;
   return (
     <div className="dt-join" data-testid="tickets-profile-box">
       <h2 className="dt-join-title">{POSTER_COPY.boxTitle}</h2>

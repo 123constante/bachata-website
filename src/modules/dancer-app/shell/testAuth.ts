@@ -15,11 +15,13 @@ export type TestUser = { id: string; email?: string; is_anonymous?: boolean };
 export const testAuth: {
   user: TestUser | null;
   authStatus: 'resolving' | 'ready' | 'unavailable';
-} = { user: null, authStatus: 'ready' };
+  signOut: 'signed-out' | 'failed';
+} = { user: null, authStatus: 'ready', signOut: 'signed-out' };
 
 export const setTestUser = (user: TestUser | null): void => {
   testAuth.user = user;
   testAuth.authStatus = 'ready';
+  testAuth.signOut = 'signed-out';
 };
 
 export const authModuleMock = async <T extends Record<string, unknown>>(importOriginal: () => Promise<T>) => ({
@@ -29,7 +31,7 @@ export const authModuleMock = async <T extends Record<string, unknown>>(importOr
     session: null,
     isLoading: testAuth.authStatus === 'resolving',
     authStatus: testAuth.authStatus,
-    signOut: async () => 'signed-out' as const,
+    signOut: async () => testAuth.signOut,
     retryAuth: () => {},
   }),
 });

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { useAccountGate } from '@/lib/accountGate';
+import { photoOnly } from '@/lib/authRouting';
 import { hasOrganiserIntent, profileSides, type SidesFacts, type SidesState } from '@/lib/accountRouting';
 import { completenessFact } from '@/lib/profileCompletion';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
@@ -64,6 +65,9 @@ export function useProfileSides(): ProfileSidesResult {
   const facts: SidesFacts = {
     organisers,
     dancer: kind,
+    photoOnly: completion.status === 'incomplete' && photoOnly(completion.missing),
+    // Read when the sheet opens (that re-renders this hook), so it is the page the sheet is on.
+    here: typeof window === 'undefined' ? undefined : `${window.location.pathname}${window.location.search}`,
     areaAllowed: area.status === 'loading' ? undefined : area.allowed,
     dancerFace: face.data ? { firstName: face.data.first_name, avatarUrl: face.data.avatar_url } : null,
     // The sign-up's role (Auth.tsx writes user_type): an organiser-type sign-up keeps its intent past a closed tab.

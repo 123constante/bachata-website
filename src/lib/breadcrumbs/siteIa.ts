@@ -72,6 +72,7 @@ export const SITE_IA = {
   faq:              { label: 'FAQ',               path: '/faq' },
   privacy:          { label: 'Privacy',           path: '/privacy' },
   terms:            { label: 'Terms of use',      path: '/terms' },
+  stopPhotoEmails:  { label: 'Photo emails' },
   notFound:         { label: 'Page not found' },
   // Buyer checkout return page (flags.publicTicketing), noindex.
   ticketsThanks:    { label: 'Your tickets' },

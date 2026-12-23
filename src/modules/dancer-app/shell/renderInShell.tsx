@@ -21,7 +21,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CityProvider } from '@/contexts/CityContext';
 import { ProfileGateContext, type ProfileGateValue } from '@/hooks/useAuth';
-import { profileGateValue, type ProfileCompletionStatus } from '@/lib/profileCompletion';
+import { missingProfileFields, profileGateValue, type ProfileCompletionStatus, type ProfileField } from '@/lib/profileCompletion';
 import { myAccessRequestsQueryKey, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { setFakeBackend } from '../api/rpc';
 import { createFakeBackend, type FakeBackendOptions, type FakeDancerBackend } from '../api/fakeBackend';
@@ -91,10 +91,10 @@ const seed = (qc: QueryClient, userId: string, organisers: RenderInShellOptions[
   put(myAccessRequestsQueryKey(userId), openRequests, (n) => Array.from({ length: n }, (_, i) => ({ id: `req-${i}`, status: 'open' })));
 };
 
-const gateFromStatus = (status: ProfileCompletionStatus | 'loading' | null): ProfileGateValue | 'loading' | null => {
+const gateFromStatus = (status: ProfileCompletionStatus | 'loading' | null, missing: readonly ProfileField[]): ProfileGateValue | 'loading' | null => {
   if (status === null) return null;
   if (status === 'loading') return 'loading';
-  return profileGateValue({ status, missing: [], profileId: null });
+  return profileGateValue({ status, missing: [...missing], profileId: null }, true);
 };
 
 // Radix (the Switch inside HideSurnameSwitch on Edit) measures with ResizeObserver, which jsdom lacks.
@@ -115,7 +115,7 @@ export const renderInShell = (opts: RenderInShellOptions = {}): RenderInShellRes
 
   const profile = backend.current();
   const derived: ProfileCompletionStatus | null = !user ? null : !profile ? 'no_profile' : profile.complete ? 'complete' : 'incomplete';
-  const gate = gateFromStatus(opts.profileGate !== undefined ? opts.profileGate : derived);
+  const gate = gateFromStatus(opts.profileGate !== undefined ? opts.profileGate : derived, derived === 'incomplete' ? missingProfileFields(profile) : []);
 
   const ui: ReactElement = (
     <QueryClientProvider client={queryClient}>

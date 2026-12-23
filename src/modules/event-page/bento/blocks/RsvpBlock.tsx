@@ -2,6 +2,8 @@ import { Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { photoDoorHref, photoOnly } from '@/lib/authRouting';
+import { useAuth } from '@/hooks/useAuth';
 import { finishProfileHref } from '@/lib/profileCompletion';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 // Inside this lazy chunk, never the event route chunk (see RsvpBlockPlaceholder).
@@ -22,6 +24,8 @@ import {
 import { clearGoingIntent, useGoingIntentAutoSave, writeGoingIntent } from '@/modules/going/goingIntent';
 import { unfinishedText } from '@/modules/going/goingState';
 import { FaceCircle } from '@/modules/going/GoingSheet';
+import PhotoNudgeCard from '@/modules/dancer-app/screens/photo/PhotoNudgeCard';
+import { PHOTO_ASK, usePhotoNudge } from '@/modules/dancer-app/screens/photo/photoNudge';
 
 // The box and its loading look are mirrored in RsvpBlockPlaceholder (the
 // Suspense fallback): copied, not shared, because a shared module would split the
@@ -108,6 +112,8 @@ export type WhosGoingFacts = {
   peopleError: boolean;
   mineError: boolean;
   returnTo: string;
+  /** Only the photo is missing: where "Add my photo" goes. null = not that case, or no safe way back. */
+  photoTo: string | null;
 };
 
 /** THE event-page box: going facts -> what shows. Pure. Never offers an untick. */
@@ -150,6 +156,10 @@ export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
     case 'profile_unfinished':
       if (viewer.kind === 'no_profile') {
         return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: BOX_COPY.noProfile, button: BOX_COPY.setUp, to: finishProfileHref(f.returnTo) } };
+      }
+      // Only the photo is missing and there is a safe way back: the pop-up asks for the photo alone.
+      if (f.photoTo) {
+        return { ...b, action: { kind: 'ask', label: GOING_COPY.go, popup: 'profile', words: PHOTO_ASK.popup, button: PHOTO_ASK.button, to: f.photoTo } };
       }
       // The words follow what is really missing (never a fixed "city and photo"). A finished or
       // unknown viewer refused as profile_incomplete has a profile: the general finish words.
@@ -240,6 +250,10 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
   const location = useLocation();
   const returnTo = `${location.pathname}${location.search}`;
   const viewer = useGoingViewer();
+  const { user } = useAuth();
+  // The full address: every live event sits on its own host, and a path alone would come back to the calendar home.
+  const photoTo = viewer.kind === 'unfinished' && viewer.areaAllowed && photoOnly(viewer.missing) ? photoDoorHref(`${window.location.origin}${returnTo}`) : null;
+  const nudge = usePhotoNudge(photoTo !== null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMounted, setAuthMounted] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -260,7 +274,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
   // the mockup); only a saved go moves them. peopleCount is the count read before the optimistic bump.
   const saving = going.view.control.busy;
   const shownCount = saving ? going.peopleCount : going.count;
-  const box = whosGoingBox({ view: going.view, night, viewer, count: shownCount, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo });
+  const box = whosGoingBox({ view: going.view, night, viewer, count: shownCount, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo, photoTo });
   // Date only, no time (owner).
   const line = nightLine(startsAt?.slice(0, 10));
 
@@ -303,6 +317,8 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
           </>
         )}
       </div>
+      {/* Under the going box, never over it, and only once the box itself is known. Its button never puts anyone on the list. */}
+      {photoTo && nudge.show && !box.skeleton && <PhotoNudgeCard to={photoTo} onNotNow={nudge.notNow} onGo={() => clearGoingIntent()} flush />}
       {sheet && (
         <Suspense fallback={null}>
           <GoingSheet occurrenceId={occurrenceId} publicEventId={publicEventId} total={going.count} past={box.past} nightDate={line} signedIn={signedIn} faces={going.faces} returnTo={returnTo} onClose={() => setSheet(false)} />
@@ -316,7 +332,9 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
       )}
       {authMounted && box.action?.kind === 'ask' && box.action.popup === 'profile' && (
         <Suspense fallback={null}>
-          <GoingProfilePrompt open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} words={box.action.words} button={box.action.button} to={box.action.to} />
+          <GoingProfilePrompt open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} words={box.action.words} button={box.action.button} to={box.action.to}
+            onGo={photoTo ? () => writeGoingIntent({ eventId: publicEventId, occurrenceId, unfinishedUserId: user?.id }) : undefined}
+            onDismiss={photoTo ? () => clearGoingIntent() : undefined} />
         </Suspense>
       )}
     </section>

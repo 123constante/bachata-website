@@ -106,13 +106,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
 
       const publicUrl = await uploadToR2(file, 'avatars', filePath);
 
+      // No message on success: the picture in the frame is the proof (P580).
       onChange(publicUrl);
-      
-      toast({
-        title: "Photo uploaded!",
-        description: "Looking good.",
-      });
-
     } catch (error: unknown) {
       toast({
         title: "Upload failed",
@@ -156,7 +151,6 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       onChange(publicUrl);
       if (!mountedRef.current) return;
       setAccepted(true);
-      toast({ title: "Photo uploaded!", description: "Looking good." });
     } catch (error: unknown) {
       if (!mountedRef.current) return;
       toast({ title: "Upload failed", description: uploadErrorMessage(error), variant: "destructive" });
@@ -199,7 +193,6 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
     refusedRef.current = null;
     setZoom(null);
     setAccepted(true);
-    toast({ title: "Photo uploaded!", description: "Looking good." });
   };
 
   // flags.facePhoto2: frame the photo BEFORE the upload; ok goes up as picked, zoom waits for

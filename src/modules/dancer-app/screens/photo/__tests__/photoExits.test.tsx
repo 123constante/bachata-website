@@ -80,9 +80,15 @@ describe('M22: upload failures', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('photo upload failed'), expect.stringContaining('policy violation'));
   });
 
-  it('a refusal uploadToR2 already words (expired session) keeps its sentence', async () => {
+  it('a refusal uploadToR2 already words keeps its sentence', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(await failWith(new Error(signUploadMessage(401)))).toBe(signUploadMessage(401));
+    expect(await failWith(new Error(signUploadMessage(403)))).toBe(signUploadMessage(403));
+  });
+
+  // Photo nudge decision 9: an ended session has its own words and a button; "retry the upload" could not work.
+  it('an expired session says so and offers Sign in again', async () => {
+    expect(await failWith(new Error(signUploadMessage(401)))).toBe('You are signed out. Sign in again to carry on.');
+    expect(screen.getByTestId('photo-sign-in').textContent).toBe('Sign in again');
   });
 
   it('a blank-photo refusal shows its own sentence, not try again', async () => {
