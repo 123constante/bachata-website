@@ -1,3 +1,58 @@
+# Handover: organiser front door, site job 2, PARTIAL (PR #3571)
+
+Branch `claude/organiser-doors-build`, code at `430506a`. Brief: `docs/briefs/organiser-doors-build2.md` and its contract page on branch `brief/organiser-doors-build2`.
+Stopped at the repo's 30% context gate. **All five parts are written, with unit tests. The browser walk, the CI job steps, the review round and the new PR body are NOT done.**
+The switch `VITE_ENABLE_ORGANISER_DOOR` is still off. The job 1 and 1B handover is kept below; its PR body is the old one.
+
+tsc run on 430506a: 0 errors in branch files.
+
+## Done
+| Part | What | Proved by |
+|---|---|---|
+| 1 | Proof on reload (`again` in the stored answers: only a typed code or a NEWER sign-in that proved the mailbox ends it), no-signal lines for town and venue, five "not made" refusals, sign-in claim after the code, focus stays in the code box, second-line offset | `DoorPage.test.tsx` "uploads and resume"; the focus ring and the 1px are not measured in a browser |
+| 2 | Cases 08 to 14 in the door | `DoorPage.test.tsx` "is this you?"; `accessWords.test.ts` (refusal table) |
+| 3 | `/claim/:token`: `doors/ClaimDoor.tsx`, cases 35 to 40; emailed link comes back to it | `ClaimDoor.test.tsx`; `AuthCallback.door.test.tsx` "a sent page link and a page to claim" |
+| 4 | Public card, cases 41 and 42; `claim=1` needs no dancer profile | `PublicClaimCard.door.test.tsx`; `AuthCallback.door.test.tsx` |
+| 5 | Owner's list, cases 43 and 44, and the badge | `needsYouRequests.test.tsx` |
+
+Trace for part 3 item 5: it WAS broken. A new account coming from a sent link got the dancer questions first. `isOrganiserTakeoverReturnTo` (accountRouting) now covers `/claim/<64 hex>` and `/organisers/...?claim=1` while the switch is on; `AuthCallback.tsx` and `auth-otp-routing.ts` use it.
+
+Coverage of done sentences: 6, 7 and 8 proved with a faked server only (tests above). 1 is not proved: the site's entrance buttons are a later job.
+
+Test runs: `doors`, `claim-link`, `admin-organisers`, `organiser/shared`, `organiser/home`, AuthCallback, OrganiserProfile and `src/lib` test files passed on their last run. The full unit suite was not run.
+
+## Left, in this order
+1. Walk at 390x844 and 320x568 with the switch on: add cases 08 to 14 and 35 to 44 to `tests/e2e/walk-organiser-doors.spec.ts`, hold each next to `prototype/organiser-doors/spec/*.png` (branch `claude/organiser-doors`), check nothing spills sideways. Look hard at: the card on the dark public page, the claim and code panels inside it, the white list panel inside the admin page, the second line in rows (21-23, 34: `small` should start at y 230), the focus ring in 05.
+2. Switch-off proof. Existing tests run with the switch off and pass. Missing: a build with it off that shows no `ClaimDoor`, `DoorLook` or `look.css` chunk.
+3. ESLint: three new "setState in an effect" errors to clear (`ClaimDoor.tsx` 90, `DoorPage.tsx` 95 and 125). The ship ratchet may refuse them.
+4. knip could not be measured here (`@cloudflare/vite-plugin` is not installed). Run `npm ci --ignore-scripts`, then `node scripts/check-knip.mjs`. Likely hits: exports in `accessWords.ts` that only tests use.
+5. Every CI job step that applies, the full unit suite, and the ONE review round (saves and routing).
+6. Read-only shape survey on production (none was run in this job).
+7. The new PR body (below is only the old one), with the tap table and the CI table.
+
+## Decisions (owner can flip)
+- Case 37 for someone already signed in: the same words on a page of their own. The drawing puts them under a code box, but no code was sent to them.
+- `not_live` on Send or Ask to join in the door uses the card's words "This page is not open right now."
+- "Message us on WhatsApp" on "We are checking" opens WhatsApp and stays there.
+- The match check gives up after 8 seconds and the person carries on to the photo.
+- An open request replaces the name step, not a set-up already past it.
+- Requests to own sit under "Signed in with a different email", requests to help under "Wants to join" (today's own headings). The person's name is shown next to the email when there is one.
+- One intended difference from the drawing: the group heading of case 43 is dark, not white on white.
+- The request form on the public card is laid out from case 09; the mockup does not draw it.
+
+## Extra files
+`doors/accessWords.ts` (words shared by door, card, link and list, small so the public page does not load the door), `doors/ClaimDoor.tsx`, `doors/DoorLook.tsx` (loads look.css only with the switch on), `claim-link/claimLinkApi.ts` (reads the 401 with 42501).
+
+## Words not in the mockup (job 2)
+- From the brief: "We could not make your page. Message us on WhatsApp." / "We set up your page for you." / "You already help run this page." / "Go to my page" (as a link) / "We said no to this not long ago. Message us on WhatsApp." / "You have too many requests open. Message us on WhatsApp." / "This page is not open right now." / "Someone else owns this page now. Decline this request." / "This one was already answered." / "This person has not confirmed their email." / "This page's team is full."
+- Added by the worker: "Approved. They can now edit this page."
+- Already on the site, now also here: "Your sign-in ended. Sign in again.", "Please sign in first.", the "payments are not switched on yet" line.
+
+## Not verified
+No browser was opened. No live call, email, link or Stripe page was used. Production was not read. CI results on the PR were not read.
+
+---
+
 # Handover: organiser front door, site jobs 1 and 1B (PR #3571)
 
 Branch `claude/organiser-doors-build`. Briefs: `docs/briefs/organiser-doors-build.md` on `brief/organiser-doors-build` and
