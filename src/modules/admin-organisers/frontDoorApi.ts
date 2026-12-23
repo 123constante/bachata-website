@@ -1,9 +1,10 @@
 import { supabase } from '@/integrations/supabase/client';
+import { raisedReason } from '@/modules/organiser/doors/accessWords';
 
 // The S4 front-door RPCs (admin repo PR #1007) are not in the generated Database type until
 // they are applied and a bot regenerates it, so they go through one string-named boundary.
 type UntypedRpc = {
-  rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+  rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null; status?: number }>;
 };
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as unknown as UntypedRpc).rpc(fn, args);
 
@@ -161,6 +162,52 @@ export function parseNeedsYou(data: unknown): NeedsItem[] {
   return out;
 }
 export const fetchNeedsYou = async () => parseNeedsYou(await call('admin_needs_you_v1'));
+
+/** One open take-over request (admin_needs_you_v1, key organiser_access_requests). Any text of it can be missing. */
+export interface AccessRequest {
+  id: string;
+  organiserId: string | null;
+  organiserName: string;
+  name: string | null;
+  email: string | null;
+  message: string | null;
+  asksFor: 'owner' | 'manager';
+  /** Why a yes cannot work now (a reason of the answer call), or null. */
+  grantBlocked: string | null;
+}
+export interface NeedsYouAll { items: NeedsItem[]; requests: AccessRequest[] }
+
+function parseAccessRequests(data: unknown): AccessRequest[] {
+  const rows = isObj(data) && Array.isArray(data.organiser_access_requests) ? data.organiser_access_requests : [];
+  return rows.filter(isObj).flatMap((r) => {
+    const id = str(r.request_id);
+    if (!id) return [];
+    const actions = Array.isArray(r.next_actions) ? r.next_actions : ['grant', 'decline'];
+    return [{
+      id, organiserId: str(r.organiser_id), organiserName: str(r.organiser_name) ?? 'Unnamed organiser', name: str(r.requester_name), email: str(r.requester_email), message: str(r.message),
+      asksFor: r.asks_for === 'manager' ? 'manager' as const : 'owner' as const,
+      grantBlocked: str(r.grant_blocked) ?? (actions.includes('grant') ? null : 'organiser_claimed_meanwhile'),
+    }];
+  });
+}
+/** Front door on: today's items and the open requests, from the one call. Its own key under NEEDS_YOU_KEY, so refreshing that refreshes this. */
+export const NEEDS_YOU_ALL_KEY = [...NEEDS_YOU_KEY, 'all'] as const;
+export const fetchNeedsYouAll = async (): Promise<NeedsYouAll> => {
+  const data = await call('admin_needs_you_v1');
+  return { items: parseNeedsYou(data), requests: parseAccessRequests(data) };
+};
+
+export type AnswerResult = { kind: 'ok'; decision: 'grant' | 'decline'; role: string | null } | { kind: 'refused'; reason: string };
+/** Yes or no to a request. No role is sent: the request itself says owner or manager. Never throws. */
+export async function answerAccessRequest(requestId: string, decision: 'grant' | 'decline'): Promise<AnswerResult> {
+  try {
+    const { data, error, status } = await rpc('resolve_organiser_access_request_v1', { p_request_id: requestId, p_decision: decision });
+    if (error) return { kind: 'refused', reason: raisedReason({ message: error.message, code: error.code, status }) };
+    return { kind: 'ok', decision, role: isObj(data) ? str(data.member_role) : null };
+  } catch {
+    return { kind: 'refused', reason: 'unknown' };
+  }
+}
 
 export type Decision = 'approve_full' | 'decline';
 export type ResolveResult = { kind: 'ok'; decision: Decision } | { kind: 'error'; code: string };

@@ -65,6 +65,14 @@ const AdminTeachersUnclaimed = lazyWithRetry(() => import("@/modules/teacher-cla
 const TeacherLinkClaim = lazyWithRetry(() => import("@/modules/teacher-claim/TeacherLinkClaimPage"));
 const ClaimLink = lazyWithRetry(() => import("@/modules/organiser/claim-link/ClaimLinkPage"));
 const SelfSignup = lazyWithRetry(() => import("@/modules/organiser/self-signup/SelfSignupPage"));
+// The organiser front door (flags.organiserDoor): its own lazy chunk, loaded only while the switch is on.
+const OrganiserDoor = /* @__PURE__ */ lazyWithRetry(() => import("@/modules/organiser/doors/DoorPage"));
+/** The front door's switch: one address opens the other, query and hash kept. Paths = ADD_EVENTS_PATH and
+    START_ORGANISER_PATH (lib/accountRouting; a test pins them together). */
+function DoorRedirect({ to }: { to: "/add-events" | "/start-organiser" }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
 // The door invite link and a door-seat holder's door screen (organiser R4 slice a): live whatever the organiser flags.
 const RaffleDoor = lazyWithRetry(() => import("../pages/RaffleDoor"));
 const DoorJoin = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/DoorJoinPage"));
@@ -253,9 +261,11 @@ export const AnimatedRoutes = () => {
             <Route path="/account/deleted" element={<PageTransition><AccountDeleted /></PageTransition>} />
             <Route path="/account/restore" element={<PageTransition><AccountRestore /></PageTransition>} />
             <Route path="/account/new" element={
-              flags.organiserSelfServe
-                ? <LegacyAccountRedirect target="new" />
-                : <Navigate to="/" replace />
+              flags.organiserDoor
+                ? <DoorRedirect to="/add-events" />
+                : flags.organiserSelfServe
+                  ? <LegacyAccountRedirect target="new" />
+                  : <Navigate to="/" replace />
             } />
             <Route path="/account/series/:seriesId" element={
               flags.organiserSelfServe
@@ -298,8 +308,12 @@ export const AnimatedRoutes = () => {
             <Route path="/admin/organisers/front-door" element={<PageTransition><AdminFrontDoor /></PageTransition>} />
             <Route path="/invite" element={<PageTransition><InviteRedeem /></PageTransition>} />
             <Route path="/invite/:token" element={<PageTransition><InviteRedeem /></PageTransition>} />
-            <Route path="/claim/:token" element={<PageTransition><ClaimLink /></PageTransition>} />
-            <Route path="/start-organiser" element={<PageTransition><SelfSignup /></PageTransition>} />
+            {/* Front door on: no PageTransition, for the reason given at /add-events below. */}
+            <Route path="/claim/:token" element={flags.organiserDoor ? <ClaimLink /> : <PageTransition><ClaimLink /></PageTransition>} />
+            <Route path="/start-organiser" element={flags.organiserDoor ? <DoorRedirect to="/add-events" /> : <PageTransition><SelfSignup /></PageTransition>} />
+            {/* The organiser front door. Off: the address opens the old sign-up page and nothing else changes.
+                No PageTransition: its transform + filter would clip the door's position:fixed frame. */}
+            <Route path="/add-events" element={flags.organiserDoor ? <OrganiserDoor /> : <DoorRedirect to="/start-organiser" />} />
             {/* Raffle v3 winner door scan (flags.raffleV2): anon, no login. Not the ticket /door/... routes. */}
             <Route path="/raffle/door/:token" element={
               flags.raffleV2 ? <RaffleDoor /> : <Navigate to="/" replace />

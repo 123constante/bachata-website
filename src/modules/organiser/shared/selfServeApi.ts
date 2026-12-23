@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { flags } from '@/lib/featureFlags';
 import { NOT_DEACTIVATED } from '@/lib/notDeactivatedFilter';
 import type { ClaimCandidate, ClaimHint, ClaimableOrganiser } from './claimHint';
 import type { HomeSeriesFull } from './homeModel';
@@ -118,7 +119,9 @@ export function parseClaimHints(raw: unknown): Map<string, ClaimHint> {
   if (!Array.isArray(raw)) return out;
   for (const row of raw) {
     if (!row || typeof row !== 'object') continue;
-    const { organiser_id: id, hint } = row as Record<string, unknown>;
+    const { organiser_id: id, hint: raw } = row as Record<string, unknown>;
+    // Front door: this account's email matches and only the proof is missing. The same as a match: claim_organiser_v1 asks for the code.
+    const hint = flags.organiserDoor && raw === 'email_matches_unproven' ? 'email_matches' : raw;
     if (typeof id === 'string' && CLAIM_HINTS.includes(hint as ClaimHint)) out.set(id, hint as ClaimHint);
   }
   return out;
@@ -127,14 +130,17 @@ export function parseClaimHints(raw: unknown): Map<string, ClaimHint> {
 // Not in the generated Database type yet (a bot regenerates it; never hand-edited), so this
 // one call goes through a string-named boundary rather than an `as never` on the name,
 // which check:rpc-typing forbids. Delete the cast when the types land.
-type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
+type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null; status?: number }> };
+
+/** The raised error with its HTTP status: "signed out" is the pair 401 and 42501 (doors/accessWords raisedReason). */
+const withStatus = (error: object, status: number | undefined) => Object.assign(error, { status });
 
 /** Signed-in only (anon is refused). Ids the caller may not see are omitted. At most 50 per call. */
 export async function fetchClaimHints(organiserIds: readonly string[]): Promise<Map<string, ClaimHint>> {
   const ids = [...new Set(organiserIds)].slice(0, 50);
   if (ids.length === 0) return new Map();
-  const { data, error } = await (supabase as unknown as UntypedRpc).rpc('organiser_claim_hints_v1', { p_organiser_ids: ids });
-  if (error) throw error;
+  const { data, error, status } = await (supabase as unknown as UntypedRpc).rpc('organiser_claim_hints_v1', { p_organiser_ids: ids });
+  if (error) throw withStatus(error, status);
   return parseClaimHints(data);
 }
 
@@ -172,18 +178,30 @@ export async function searchClaimableOrganisers(query: string, limit: number = F
   return rows.map((r) => ({ ...r, hint: hints.get(r.id) ?? null }));
 }
 
+/** A live page in one town with (nearly) the same name (organiser_name_matches_v1). */
+export interface NameMatch { id: string; name: string; city: string; claimed: boolean }
+/** The server sorts an email match first. Answers [] when it says no (ok:false: signed out, flag off); throws when the call itself failed. */
+export async function fetchNameMatches(name: string, cityId: string): Promise<NameMatch[]> {
+  const { data, error, status } = await (supabase as unknown as UntypedRpc).rpc('organiser_name_matches_v1', { p_name: name, p_city: cityId });
+  if (error) throw withStatus(error, status);
+  const d = data as { ok?: unknown; items?: unknown } | null;
+  if (d?.ok !== true || !Array.isArray(d.items)) return [];
+  return (d.items as Record<string, unknown>[]).filter((r) => typeof r?.organiser_id === 'string' && r.organiser_id)
+    .map((r) => ({ id: String(r.organiser_id), name: typeof r.display_name === 'string' ? r.display_name : name, city: typeof r.city === 'string' ? r.city : '', claimed: r.claimed === true }));
+}
+
 export async function claimOrganiser(organiserId: string) {
-  const { data, error } = await supabase.rpc('claim_organiser_v1', { p_organiser_id: organiserId });
-  if (error) throw error;
+  const { data, error, status } = await supabase.rpc('claim_organiser_v1', { p_organiser_id: organiserId });
+  if (error) throw withStatus(error, status);
   return data as { already_claimed: boolean };
 }
 
 export async function requestOrganiserAccess(organiserId: string, message: string) {
-  const { data, error } = await supabase.rpc('request_organiser_access_v1', {
+  const { data, error, status } = await supabase.rpc('request_organiser_access_v1', {
     p_organiser_id: organiserId,
     p_message: message.trim() || undefined,
   });
-  if (error) throw error;
+  if (error) throw withStatus(error, status);
   return data as { request_id: string; status: string };
 }
 

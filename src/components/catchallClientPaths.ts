@@ -23,6 +23,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/claim/teacher-link/:token', // flags.teacherAdminClaim
   '/claim/:token',
   '/start-organiser',
+  '/add-events', // flags.organiserDoor: the organiser front door; while off the client redirects to /start-organiser
   '/videographers',
   '/dancers',
   '/teachers',

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Loader2, MailCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { flags } from '@/lib/featureFlags';
@@ -25,6 +25,8 @@ export const EMAIL_CODE_PATTERN = /^\d{6,10}$/;
 export const EMAIL_CODE_MAX_LENGTH = 10;
 /** Seconds before another code can be requested; the mail provider rate-limits sends. */
 export const RESEND_COOLDOWN_SECONDS = 30;
+/** For a caller that draws the code box again (front door, case 37): it holds the time Resend opens, so the countdown runs on. */
+export const ResendClock = createContext<{ secondsLeft: () => number; start: (seconds: number) => void } | null>(null);
 
 /**
  * Opt-in look for the claim screen (plans/spec-claim code, proof, sendfail, badcode): px sizes, full-width code box,
@@ -45,12 +47,17 @@ export type CodeProofLook = typeof codeProofPlain;
  * `createUser`: the first send may create the account (a person with no account claiming from a link). Off by
  * default: every other caller proves a mailbox that already has an account. A new account is tagged organiser only.
  */
-export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, onSendFailed, autoSend = false, onAutoSent }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; onSendFailed?: (failed: boolean) => void; autoSend?: boolean; onAutoSent?: () => void }) {
-  const [sent, setSent] = useState(false);
+/**
+ * `alreadySent` (off by default): a code went to this email before this mount (the caller remembers it across a reload),
+ * so the code box and Resend show at once and nothing is sent again: a second code would make the first one useless.
+ */
+export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, onSendFailed, autoSend = false, onAutoSent, alreadySent = false }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; onSendFailed?: (failed: boolean) => void; autoSend?: boolean; onAutoSent?: () => void; alreadySent?: boolean }) {
+  const [sent, setSent] = useState(alreadySent);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
+  const clock = useContext(ResendClock);
+  const [cooldown, setCooldown] = useState(() => clock?.secondsLeft() ?? 0);
   const codeRef = useRef<HTMLInputElement>(null);
   // One send at a time: two taps can land before the button re-renders disabled.
   const sending = useRef(false);
@@ -89,6 +96,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     onSendFailed?.(false);
     setSent(true);
     setCooldown(RESEND_COOLDOWN_SECONDS);
+    clock?.start(RESEND_COOLDOWN_SECONDS);
   };
 
   // The caller's own button was already "Email me a code": send now, once. The caller then drops autoSend,

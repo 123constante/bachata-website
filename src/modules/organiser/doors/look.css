@@ -1,0 +1,102 @@
+/*
+ * Organiser front door (modules/organiser/doors), from the approved prototype prototype/organiser-doors/look.css.
+ * Look: Inter, white, round, one dark main button. EVERY rule sits under .org-door, the one class only the door's
+ * root carries (look.test.ts proves it): the p3 tokens overridden here must never restyle another organiser screen.
+ * Not shipped from the prototype: its #bar and body rules and the .p3-ob offset for that bar.
+ */
+.org-door .p3-theme, .org-door .p3-theme[data-theme="light"], .org-door .p3-ob, .org-door .p3-ob-layer { --bg: #fff; --card: #fff; --sheet: #fff; --line: #e8e2dc; --line-strong: #e8e2dc; --fg: #1d0a03; --mut: #6b5f57; --gold: #1d0a03; --gold-fg: #1d0a03; --btn: #1d0a03; --btnfg: #fff; --r-ctl: 999px; --font-ui: 'Inter Variable', Inter, system-ui, sans-serif; }
+/* One frame: the top strip keeps its height on every screen, so every title sits in the same place. */
+.org-door .p3-ob[data-screen*="noprog"] .p3-ob-prog, .org-door .p3-ob[data-screen*="noback"] .p3-ob-back { visibility: hidden; }
+.org-door .p3-ob[data-screen*="nofoot"] .p3-ob-foot { display: none; }
+.org-door .p3-ob-main > * { flex-shrink: 0; }
+.org-door .p3-ob-foot .p3-ob-btn, .org-door .p3-ob-main .p3-ob-inp { width: 100%; box-sizing: border-box; }
+.org-door .d-inp { width: 100%; box-sizing: border-box; height: 52px; padding: 0 20px; border-radius: 99px; border: 1.5px solid #e8e2dc; font: inherit; font-size: 16px; color: #1d0a03; background: #fff; flex: none; }
+.org-door .d-lab { font-size: 12px; color: #6b5f57; margin-bottom: -6px; }
+.org-door .d-row { display: flex; gap: 8px; }
+.org-door .d-row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.org-door .d-pick { display: block; width: 100%; flex: none; text-align: left; font: inherit; color: #1d0a03; background: #fff; border: 1.5px solid #e8e2dc; border-radius: 18px; padding: 11px 16px; }
+.org-door .d-pick b { display: block; }
+.org-door .d-pick small { color: #6b5f57; }
+.org-door .d-pick[aria-pressed="true"] { background: #f3f1ef; border: 2px solid #1d0a03; }
+.org-door .d-mut { display: block; color: #6b5f57; }
+/* One colour set: dark brown, grey, white. Red is for mistakes only. Buttons and boxes to type in are round; every other box has 18px corners. */
+.org-door .d-add { min-height: 56px; flex: none; font: inherit; font-weight: 700; background: #fff; border: 1.5px dashed #8a7d71; border-radius: 18px; color: #1d0a03; }
+.org-door .d-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.org-door .d-chips button { flex: 1 1 40%; min-height: 44px; border: 1.5px solid #e8e2dc; border-radius: 99px; background: #fff; color: #1d0a03; font: inherit; font-weight: 600; font-size: 14px; }
+.org-door .d-chips button[aria-pressed="true"] { background: #f3f1ef; border: 2px solid #1d0a03; }
+.org-door .d-card { border: 1.5px solid #e8e2dc; border-radius: 18px; padding: 14px 16px; flex: none; }
+.org-door .d-circle, .org-door .d-flyer { align-self: center; flex: none; display: flex; align-items: center; justify-content: center; text-align: center; border: 1.5px dashed #8a7d71; border-radius: 18px; font-weight: 700; }
+.org-door .d-circle { width: 160px; height: 160px; }
+.org-door .d-flyer { width: 180px; height: 225px; }
+.org-door .d-circle.full, .org-door .d-flyer.full { border: 1.5px solid #e8e2dc; background: #f3f1ef; font-size: 24px; }
+.org-door .d-tick { width: 72px; height: 72px; flex: none; align-self: flex-start; border-radius: 99px; background: #1d0a03; color: #fff; font-size: 38px; display: flex; align-items: center; justify-content: center; margin-top: 4px; }
+.org-door .d-map { height: 120px; border-radius: 18px; background: #f3f1ef; color: #6b5f57; display: flex; align-items: center; justify-content: center; font-size: 13px; text-align: center; }
+.org-door .d-note { background: #f3f1ef; border-radius: 18px; padding: 10px 12px; font-weight: 600; margin: 0; }
+/* The real EmailCodeProof takes its classes from the caller (its `look` prop). */
+.org-door .cp-box { display: flex; flex-direction: column; gap: 10px; }
+.org-door .cp-text { margin: 0; color: #6b5f57; font-size: 15px; overflow-wrap: anywhere; }
+.org-door .cp-label { font-size: 12px; color: #6b5f57; margin-bottom: -4px; }
+.org-door .cp-input { width: 100%; box-sizing: border-box; height: 52px; padding: 0 20px; border-radius: 99px; border: 1.5px solid #e8e2dc; font: inherit; font-size: 18px; letter-spacing: 3px; }
+.org-door .cp-main { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border: 0; border-radius: 99px; background: #1d0a03; color: #fff; font: inherit; font-weight: 700; font-size: 16px; }
+.org-door .cp-resend { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 99px; border: 1.5px solid #e8e2dc; background: #fff; color: #1d0a03; font: inherit; font-weight: 700; }
+.org-door .cp-box > div { display: flex; flex-direction: column; gap: 8px; }
+.org-door .cp-bad { margin: 0; color: #b3261e; font-weight: 600; font-size: 14px; }
+/* The two real parts that had their own colours (public claim card, owner approval list), in the same look. */
+.org-door [data-testid="public-claim-card"] { margin: 0 !important; padding: 14px 16px !important; background: #fff !important; border: 1.5px solid #e8e2dc !important; border-radius: 18px !important; color: #1d0a03 !important; box-shadow: none !important; }
+.org-door [data-testid="public-claim-card"] p { color: #1d0a03 !important; }
+.org-door [data-testid="public-claim-card"] p.text-xs { color: #6b5f57 !important; }
+.org-door [data-testid="public-claim-signin"], .org-door [data-testid="public-claim-open"] { width: 100%; justify-content: center; min-height: 52px !important; border-radius: 99px !important; background: #1d0a03 !important; color: #fff !important; font-size: 16px !important; }
+.org-door [data-testid="needs-list"] h2 { font-size: 15px; font-weight: 700; margin: 0; }
+.org-door [data-testid="needs-list"] p { color: #6b5f57 !important; font-size: 14px !important; }
+.org-door [data-testid="needs-list"] ul { border: 1.5px solid #e8e2dc !important; border-radius: 18px !important; }
+.org-door [data-testid="needs-item"] > p:first-child { color: #1d0a03 !important; font-weight: 700; }
+.org-door [data-testid="needs-approve"], .org-door [data-testid="needs-decline"], .org-door [data-testid="needs-open"] { display: flex; flex: 1 1 100%; align-items: center; justify-content: center; min-height: 52px !important; border-radius: 99px !important; border: 1.5px solid #e8e2dc !important; background: #fff !important; color: #1d0a03 !important; font-size: 16px !important; font-weight: 700 !important; text-decoration: none; }
+.org-door [data-testid="needs-approve"] { background: #1d0a03 !important; border-color: #1d0a03 !important; color: #fff !important; }
+/* The code screen's buttons sit at the bottom like every other screen's. */
+.org-door .d-code { display: contents; }
+.org-door .d-code > .cp-box { flex: 1 0 auto; }
+.org-door .cp-box > div { margin-top: auto; }
+/* One text size inside every box. */
+.org-door .d-card, .org-door .d-mut { font-size: 14px; line-height: 1.5; }
+.org-door .d-card b, .org-door .d-pick b { font-size: 16px; }
+.org-door [data-testid="public-claim-card"] p { font-size: 16px !important; }
+.org-door [data-testid="public-claim-card"] p.text-xs { font-size: 14px !important; line-height: 1.5 !important; }
+.org-door [data-testid="needs-list"] p { line-height: 1.4 !important; }
+/* A part inside another page (DoorLook): the page around it has its own colours and font. */
+.org-door .d-part { color: #1d0a03; font-family: 'Inter Variable', Inter, system-ui, sans-serif; font-size: 16px; }
+.org-door .d-list { background: #fff; border-radius: 18px; padding: 16px; }
+.org-door .d-list > h2 { font-size: 24px; line-height: 28.8px; font-weight: 800; letter-spacing: -0.96px; margin: 0 0 12px; color: #1d0a03; }
+/* Above the public page's hero glow, which otherwise tints the white card pink. */
+.org-door .d-part { position: relative; z-index: 1; }
+/* The claim and code panels inside the card (not drawn): the door's button and text sizes. */
+.org-door [data-testid="public-claim-card"] [data-testid="public-claim-confirm"] { width: 100%; min-height: 52px; font-size: 16px; }
+.org-door [data-testid="public-claim-card"] [data-testid="public-claim-confirm"] + button { width: 100%; min-height: 44px; font-size: 14px; }
+.org-door [data-testid="public-claim-card"] p.cp-text { color: #6b5f57 !important; font-size: 15px !important; }
+.org-door [data-testid="public-claim-done"] { font-size: 14px; line-height: 1.5; padding: 14px 16px; }
+/* The one intended difference from the drawing: case 43 draws this heading white on white. */
+.org-door [data-testid="needs-list"] h2 { color: #1d0a03; }
+.org-door .d-ask { display: flex; flex-direction: column; gap: 10px; }
+.org-door .d-note-box { height: auto; min-height: 52px; padding: 12px 20px; border-radius: 18px; resize: vertical; }
+.org-door .d-main { min-height: 52px; border: 0; border-radius: 99px; background: #1d0a03; color: #fff; font: inherit; font-weight: 700; font-size: 16px; }
+.org-door .d-main:disabled { background: #f3f1ef; color: #6b5f57; }
+.org-door .d-part:empty { display: none; }
+.org-door .d-list [data-testid="needs-approve"]:disabled, .org-door .d-list [data-testid="needs-decline"]:disabled { background: #f3f1ef !important; border-color: #e8e2dc !important; color: #6b5f57 !important; }
+.org-door .d-list [data-testid="needs-note"][role="alert"], .org-door .d-list .d-blocked { color: #b3261e !important; font-weight: 600; }
+/* Added for the real build (not in the prototype). The chosen picture fills its box. */
+.org-door .d-circle, .org-door .d-flyer { overflow: hidden; }
+.org-door .d-circle img, .org-door .d-flyer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* A closed date or time box reads as drawn ("Tue 12 Jan", "19:30"); the phone's own picker lies over it, see-through. */
+.org-door .d-when { position: relative; flex: none; }
+.org-door .d-when > input + input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.org-door .d-when:focus-within > .d-inp { outline: 2px solid #1d0a03; outline-offset: 2px; }
+/* Long names wrap inside their box; the small line under a name is one line, cut with an ellipsis. */
+.org-door .d-pick, .org-door .d-card, .org-door .p3-ob-t, .org-door .p3-ob-m { overflow-wrap: anywhere; }
+.org-door .d-pick { cursor: pointer; }
+.org-door .d-pick small { padding: 2px 0 0.5px; line-height: 21.3px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-door .d-add, .org-door .d-chips button { cursor: pointer; }
+/* The add-venue sheet's text buttons are orange and 40px high elsewhere; here they take the door's one colour and 44px for a thumb. */
+.org-door .p3-link, .org-door .vam-link { min-height: 44px !important; color: #1d0a03 !important; }
+/* "Message us on WhatsApp" inside a line is a real link, in the line's own colour. */
+.org-door .p3-ob-err a { color: inherit; text-decoration: underline; }
+/* While a save or an upload runs the button shows it is busy and answers no tap. */
+.org-door .p3-ob-btn[aria-disabled="true"] { background: #f3f1ef; color: #6b5f57; border-color: #e8e2dc; cursor: default; }

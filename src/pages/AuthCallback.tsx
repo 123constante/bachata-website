@@ -19,7 +19,7 @@ import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/o
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { flags } from "@/lib/featureFlags";
 import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
-import { appWelcomeHref } from "@/lib/accountRouting";
+import { appWelcomeHref, isOrganiserTakeoverReturnTo } from "@/lib/accountRouting";
 import { trackAuthStep, type AuthFunnelOutcome } from "@/lib/trackAuthStep";
 import { acceptTerms } from "@/lib/termsConsent";
 import {
@@ -285,7 +285,10 @@ const AuthCallback = () => {
       // before anything removes it) lands on the claim page, so no hop to /app/welcome is armed.
       const claimReturn = CLAIM_ANYONE_ENABLED
         && isTeacherClaimReturnTo(safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY)));
-      if (!claimReturn && shouldArmFinishHop({ firstSignIn: isFirstSignIn(user), claim })) armPostLoginPrompt();
+      // The organiser front door (and, while it is on, a sent page link or a page to claim) asks no dancer questions: heading there, a new account
+      // gets neither the finish-profile hop nor the sign-up questions, and lands on the door as it is.
+      const doorReturn = isOrganiserTakeoverReturnTo(safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY)));
+      if (!claimReturn && !doorReturn && shouldArmFinishHop({ firstSignIn: isFirstSignIn(user), claim })) armPostLoginPrompt();
 
       // A deleted (= hidden) account restores BEFORE anything else: before any returnTo is followed
       // and before the profile read (a hidden profile reads as missing). The returnTo rides along
@@ -305,7 +308,7 @@ const AuthCallback = () => {
 
       // Sign-up poster: a FIRST sign-in whose dancer profile is unfinished goes to the questions. A failed or
       // slow completeness read (or any non-"incomplete" answer) keeps today's landing; it never blocks the sign-in.
-      if (flags.dancerSignupPoster && isFirstSignIn(user)) {
+      if (flags.dancerSignupPoster && !doorReturn && isFirstSignIn(user)) {
         try {
           const completion = await withTimeout(fetchProfileCompletion());
           posterWelcome.current = completion !== "timeout" && completion.status === "incomplete";

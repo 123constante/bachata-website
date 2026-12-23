@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,10 @@ import type { ClaimHint } from '../claimHint';
 import { ProfileGateContext } from '@/hooks/useAuth';
 import { dancerGate } from '@/lib/accountRouting';
 import { finishProfileHref } from '@/lib/profileCompletion';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
+import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
+import { DOOR_CODE_LOOK, FAIL, NOTE_TOO_SHORT, accessLine, isKnownAccessReason, raisedReason } from '../../doors/accessWords';
 
 // Pass the two booleans, never the `flags` object itself: an escaping `flags` defeats Rollup's
 // constant tracking of every flag-gated branch site-wide (+1.8 KB on every route; bundle budget).
@@ -41,9 +45,31 @@ const AREA = { organiserP3: flags.organiserP3, organiserSelfServe: flags.organis
  * step when the mailbox is not proven. Any other kind just drops the marker.
  */
 
-const GOLD = '#E7BE6E';
-const CREAM = '#F6F1EA';
-const MUTE = 'rgba(246,241,234,0.62)';
+/** The front door's switch: the card as drawn in cases 41 and 42 (white, one dark button), and no dancer profile first. */
+const DOOR = flags.organiserDoor;
+const DoorLook = DOOR ? lazyWithRetry(() => import('../../doors/DoorLook')) : null;
+const BADGE_GOLD = '#E7BE6E';
+const GOLD = DOOR ? '#1d0a03' : BADGE_GOLD;
+const CREAM = DOOR ? '#1d0a03' : '#F6F1EA';
+const MUTE = DOOR ? '#6b5f57' : 'rgba(246,241,234,0.62)';
+/** Refusals whose words the front door sets for the door and for this card alike. */
+const refusalCopy = (error: unknown): SelfServeErrorCopy => {
+  const copy = selfServeErrorCopy(error);
+  if (!DOOR) return copy;
+  const reason = raisedReason(error);
+  if (reason === 'signed_out') return { message: 'Please sign in first.', next: 'sign_in' };
+  if (isKnownAccessReason(reason)) return { message: accessLine(reason), next: null };
+  // Claim refusals keep today's words and their way on (the code, or the request). The rest is the standard line, its code (never
+  // what the person typed) reported; the server asks no dancer profile here, so an answer that says so is a fault too.
+  if (copy.next === 'reauth' || copy.next === 'request_access') return copy;
+  reportClientErrorLazy(new Error(`organiser_claim_card:${reason}`), 'save_failed');
+  return { message: FAIL, next: null };
+};
+/** The line, with "Message us on WhatsApp" as the link it names. */
+const words = (line: string) => {
+  const [before, link, after] = line.split(/(message us on WhatsApp)/i);
+  return DOOR && link ? <>{before}<a href={WHATSAPP_GET_LISTED_URL} target="_blank" rel="noopener noreferrer" className="underline">{link}</a>{after}</> : line;
+};
 
 export const OWNERLESS_REQUEST_HEADING = 'Help run this page while the owner is away';
 const OWNERLESS_REQUEST_NEXT = 'The Bachata Calendar team checks your request. If it is approved you become a manager of this page, not its owner.';
@@ -59,7 +85,7 @@ export function ManagedBadge({ size }: { size: 'sm' | 'md' }) {
         gap: size === 'sm' ? 4 : 5,
         fontSize: 12,
         fontWeight: 700,
-        color: GOLD,
+        color: BADGE_GOLD,
         padding: size === 'sm' ? '2px 8px' : '3px 10px',
         borderRadius: 100,
         border: '1px solid rgba(231,190,110,0.5)',
@@ -76,7 +102,7 @@ export function ManagedBadge({ size }: { size: 'sm' | 'md' }) {
  * proves the page's cached row is out of date (someone else claimed it, or it
  * is no longer live), so the page should refetch the organiser.
  */
-export type PublicClaimOutcome = 'claimed' | 'requested' | 'stale';
+type PublicClaimOutcome = 'claimed' | 'requested' | 'stale';
 
 const STALE_CODES = new Set(['organiser_already_claimed', 'organiser_not_found', 'not_live']);
 
@@ -102,14 +128,20 @@ const card: CSSProperties = {
   borderRadius: 14,
   color: CREAM,
 };
-const primary: CSSProperties = { background: GOLD, color: '#1b1408' };
+const primary: CSSProperties = { background: GOLD, color: DOOR ? '#fff' : '#1b1408' };
 /**
  * The ghost buttons' own hover (bg-accent, a bright yellow) under their inline
  * cream text read at about 1.3:1; a faint light wash keeps the text readable.
  */
-const GHOST_HOVER = 'min-h-[44px] hover:bg-white/10';
+const GHOST_HOVER = DOOR ? 'min-h-[44px] hover:bg-black/5' : 'min-h-[44px] hover:bg-white/10';
 
-export function PublicClaimCard({ facts, hint, organiser, user, mailboxProven, returnTo, onChanged }: Props) {
+/** Switch off: the card as it always was. On: the same card inside the front door's look. */
+export function PublicClaimCard(props: Props) {
+  if (!DoorLook) return <ClaimCard {...props} />;
+  return <Suspense fallback={null}><DoorLook className="mx-4 my-3 md:mx-12"><ClaimCard {...props} /></DoorLook></Suspense>;
+}
+
+function ClaimCard({ facts, hint, organiser, user, mailboxProven, returnTo, onChanged }: Props) {
   const [panel, setPanel] = useState<Panel>('closed');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<SelfServeErrorCopy | null>(null);
@@ -146,11 +178,14 @@ export function PublicClaimCard({ facts, hint, organiser, user, mailboxProven, r
     if (done) doneRef.current?.focus();
   }, [done]);
 
+  const running = useRef(false);
   const run = async (action: () => Promise<unknown>, outcome: PublicClaimOutcome) => {
-    if (profileGate && profileGate !== 'loading' && dancerGate(profileGate.status) === 'gate') {
+    if (DOOR && running.current) return;
+    if (!DOOR && profileGate && profileGate !== 'loading' && dancerGate(profileGate.status) === 'gate') {
       finishFirst();
       return;
     }
+    running.current = true;
     setBusy(true);
     setFailure(null);
     try {
@@ -158,7 +193,7 @@ export function PublicClaimCard({ facts, hint, organiser, user, mailboxProven, r
       setDone(outcome);
       onChanged(outcome);
     } catch (error) {
-      const copy = selfServeErrorCopy(error);
+      const copy = refusalCopy(error);
       if (copy.next === 'finish_profile') {
         finishFirst();
         return;
@@ -169,6 +204,7 @@ export function PublicClaimCard({ facts, hint, organiser, user, mailboxProven, r
       if (copy.next === 'request_access') setPanel('request');
       if (STALE_CODES.has(selfServeErrorCode(error) ?? '')) onChanged('stale');
     } finally {
+      running.current = false;
       setBusy(false);
     }
   };
@@ -214,7 +250,7 @@ export function PublicClaimCard({ facts, hint, organiser, user, mailboxProven, r
   // organiser now reads as managed (the card would otherwise vanish mid-read).
   if (done && organiser) {
     return (
-      <section ref={doneRef} tabIndex={-1} className="mx-4 my-3 p-3 text-sm md:mx-12 outline-none" style={{ ...card, borderColor: 'rgba(30,158,106,0.5)', background: 'rgba(30,158,106,0.08)' }} data-testid="public-claim-done" role="status">
+      <section ref={doneRef} tabIndex={-1} className="mx-4 my-3 p-3 text-sm md:mx-12 outline-none" style={DOOR ? { background: '#fff', border: '1.5px solid #e8e2dc', borderRadius: 18, color: CREAM, margin: 0 } : { ...card, borderColor: 'rgba(30,158,106,0.5)', background: 'rgba(30,158,106,0.08)' }} data-testid="public-claim-done" role="status">
         {done === 'claimed' ? (
           <div className="flex flex-wrap items-center gap-2">
             <span><strong>&#10003; This is your page.</strong> <span style={{ color: MUTE }}>You can now add and change your events.</span></span>
@@ -222,6 +258,8 @@ export function PublicClaimCard({ facts, hint, organiser, user, mailboxProven, r
               Go to my events &rarr;
             </Link>
           </div>
+        ) : DOOR ? (
+          <span><strong>We are checking</strong> <span style={{ color: MUTE }}>We will email you when it is yes or no. Nothing else to do.</span></span>
         ) : (
           <span><strong>Request sent.</strong> <span style={{ color: MUTE }}>We&rsquo;ll check and add you to {organiser.name}.</span></span>
         )}
@@ -273,12 +311,12 @@ export function PublicClaimCard({ facts, hint, organiser, user, mailboxProven, r
       {/* Above the panel: when a refused claim turns into a request, the reason reads first. */}
       {signedIn && panel !== 'closed' && failure && (
         <p className="text-xs text-destructive" role="alert" data-testid="public-claim-error">
-          {failure.message}
+          {words(failure.message)}
           {failure.next === 'sign_in' && (
             <>
               {' '}
-              <Link to={signInAgain} className="underline tap-link-inline" style={{ color: GOLD }} data-testid="public-claim-signin">
-                Sign in
+              <Link to={DOOR ? signInToClaim : signInAgain} className={DOOR ? 'mt-2 inline-flex items-center font-bold' : 'underline tap-link-inline'} style={{ color: GOLD }} data-testid="public-claim-signin">
+                {DOOR ? 'Sign in to claim' : 'Sign in'}
               </Link>
             </>
           )}
@@ -302,13 +340,24 @@ export function PublicClaimCard({ facts, hint, organiser, user, mailboxProven, r
             </div>
           ) : (
             <div data-testid="public-claim-proof">
-              <EmailCodeProof email={email} returnTo={proofReturnTo} onProven={() => void claim(organiser.id)} />
+              <EmailCodeProof email={email} returnTo={proofReturnTo} look={DOOR ? DOOR_CODE_LOOK : undefined} onProven={() => void claim(organiser.id)} />
             </div>
           )}
         </div>
       )}
 
-      {signedIn && panel === 'request' && (
+      {DOOR && signedIn && panel === 'request' && (
+        <div className="d-ask" data-testid="public-request-panel" data-panel>
+          <p className="font-bold" data-testid="public-request-heading">Who are you?</p>
+          <p className="text-xs" data-testid="public-request-next">This page lists a different email, so we check first.</p>
+          <label className="d-lab" htmlFor={`public-request-note-${organiser.id}`}>A few words</label>
+          <textarea id={`public-request-note-${organiser.id}`} className="d-inp d-note-box" rows={2} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="I run the Tuesday classes" data-testid="public-request-note" />
+          <button type="button" className="d-main" disabled={busy || noteTooShort} onClick={() => void request()} data-testid="public-request-send">Send</button>
+          {noteTooShort && <p className="text-xs" data-testid="public-request-note-required">{NOTE_TOO_SHORT}</p>}
+        </div>
+      )}
+
+      {!DOOR && signedIn && panel === 'request' && (
         <div className="space-y-2" data-testid="public-request-panel" data-panel>
           <p className="font-bold" data-testid="public-request-heading">{OWNERLESS_REQUEST_HEADING}</p>
           <p className="text-xs" style={{ color: MUTE }} data-testid="public-request-next">{OWNERLESS_REQUEST_NEXT}</p>
@@ -355,7 +404,7 @@ export function PublicClaimCard({ facts, hint, organiser, user, mailboxProven, r
 
       {signedIn && panel === 'claim' && mailboxProven && failure?.next === 'reauth' && (
         <div data-testid="public-claim-proof">
-          <EmailCodeProof email={email} returnTo={proofReturnTo} onProven={() => { setFailure(null); void claim(organiser.id); }} />
+          <EmailCodeProof email={email} returnTo={proofReturnTo} look={DOOR ? DOOR_CODE_LOOK : undefined} onProven={() => { setFailure(null); void claim(organiser.id); }} />
         </div>
       )}
     </section>
