@@ -7,11 +7,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { acceptTerms } from '@/lib/termsConsent';
+import { claimOrganisersAtSignIn, stashClaimNotice } from '@/lib/claimMyOrganisers';
 import { londonTodayKey } from '@/lib/londonDate';
 import { finishProfileHref } from '@/lib/profileCompletion';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { isPlausibleEmail } from '../shared/emailShape';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '../shared/selfServeApi';
+import { isMailboxProvenToken } from '../shared/sessionProof';
 import { useVenueOptions } from '../shared/publicVenues';
 import { P3_PATHS } from '../p3/shell/paths';
 import { getPaidStartPath } from '../p3/tickets/paths';
@@ -20,7 +22,7 @@ import './look.css';
 import { Screen, type P } from './screens';
 import { SignedOutError, reportDoorProblem, saveSetup, searchTowns, uploadPicture, venueCheck } from './doorApi';
 import {
-  SETUP_STEPS, WORDS, checkStep, clearStored, doorStorage, firstProblem, isSetupStep, isUnknownRefusal, justProven, openStored, proveAgain, readStored, refusalRow, setupPayload, venueLine, writeStored,
+  SETUP_STEPS, WORDS, checkStep, clearStored, doorStorage, firstProblem, isSetupStep, isUnknownRefusal, justProven, mustProveAgain, openStored, proveAgain, readStored, refusalRow, setupPayload, venueLine, writeStored,
   type Answers, type DoorStep, type NearVenue, type Refusal, type RefusalRow, type SetupStep, type Stored,
 } from './doorModel';
 
@@ -33,7 +35,7 @@ function useSettled(value: string, ms = 300): string {
 }
 
 export default function DoorPage() {
-  const { user, authStatus } = useAuth();
+  const { user, session, authStatus } = useAuth();
   const uid = user?.id ?? null;
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -55,29 +57,50 @@ export default function DoorPage() {
   // Open with what this phone holds, for whoever is signed in now (another account starts clean). Runs again when a sign-in lands.
   const authReady = authStatus !== 'resolving';
   const email = user?.email ?? null;
+  /** When this sign-in began, only for one that proved the mailbox (a code or an emailed link; never a password). */
+  const provenAt = isMailboxProvenToken(session?.access_token) ? (user?.last_sign_in_at ?? null) : null;
   const latest = useRef<Stored | null>(null);
   /** The terms line was shown with the code: count it and record the consent once, when that email is proven. */
-  const proven = useCallback((s: Stored | null) => {
-    if (!uid || !justProven(s, email) || counted.current.has(`terms:${uid}`)) return;
+  const proven = useCallback((s: Stored | null, byCode = false) => {
+    if (!uid || !justProven(s, email) || (!byCode && mustProveAgain(s, provenAt)) || counted.current.has(`terms:${uid}`)) return;
     counted.current.add(`terms:${uid}`);
     if (!s?.fired.includes('org_code') && !counted.current.has('org_code')) { counted.current.add('org_code'); trackAuthStep({ step: 'org_code', outcome: 'ok' }); }
     void acceptTerms();
-  }, [uid, email]);
+  }, [uid, email, provenAt]);
+  /**
+   * The sign-in claim the /auth page runs (pages an admin recorded this email against), before the door decides where the person
+   * goes. Someone signed in on arrival already had it: /auth and the emailed link run it themselves. It never throws.
+   */
+  const arrived = useRef<string | null | undefined>(undefined);
+  const [claimedFor, setClaimedFor] = useState<string | null>(null);
+  const claimFor = useCallback(async (id: string) => {
+    const mine = await claimOrganisersAtSignIn(id);
+    if (mine.length) { stashClaimNotice(mine); await qc.invalidateQueries({ queryKey: organiserHomeQueryKey(id) }); }
+    setClaimedFor(id);
+  }, [qc]);
+  useEffect(() => {
+    if (!authReady) return;
+    const first = arrived.current === undefined;
+    if (!first && arrived.current === uid) return;
+    arrived.current = uid;
+    if (first) setClaimedFor(uid);
+    else if (uid) void claimFor(uid);
+  }, [authReady, uid, claimFor]);
   useEffect(() => {
     if (!authReady) return;
     proven(latest.current ?? readStored(store.current));
-    setSt((cur) => openStored(cur ?? readStored(store.current), uid, email));
+    setSt((cur) => openStored(cur ?? readStored(store.current), uid, email, provenAt));
     setProblems([]);
-  }, [authReady, uid, email, proven]);
+  }, [authReady, uid, email, provenAt, proven]);
   useEffect(() => { latest.current = st; if (st && !done) writeStored(store.current, st); }, [st, done]);
   /** Signed out, or the email is not proven: the email step, then back to `resume` with every answer kept. */
   const toEmail = (resume: SetupStep) => {
     setDir('back'); setProblems([]); setNear([]); setAdding(false);
-    setSt((s) => (s ? proveAgain(s, resume, email) : s));
+    setSt((s) => (s ? proveAgain(s, resume, email, uid ? (user?.last_sign_in_at ?? '') : null) : s));
   };
 
   // Who is here: a signed-in person with a page never gets a second set-up. A failed read carries on as "no page" (the server still refuses).
-  const home = useQuery({ queryKey: organiserHomeQueryKey(uid ?? undefined), queryFn: fetchOrganiserHome, enabled: !!uid && !done, retry: false });
+  const home = useQuery({ queryKey: organiserHomeQueryKey(uid ?? undefined), queryFn: fetchOrganiserHome, enabled: !!uid && claimedFor === uid && !done, retry: false, networkMode: 'always' });
   const hasPage = !!uid && !done && (home.data?.organisers.length ?? 0) > 0;
   useEffect(() => {
     if (!hasPage) return;
@@ -88,16 +111,19 @@ export default function DoorPage() {
   const a = st?.a;
   const step: DoorStep = st?.step ?? 'door';
   const townQ = useSettled(a?.townText.trim() ?? '');
-  const towns = useQuery({ queryKey: ['door-towns', townQ], queryFn: () => searchTowns(townQ), enabled: step === 'name' && townQ.length >= 2, staleTime: 5 * 60 * 1000 });
+  const towns = useQuery({ queryKey: ['door-towns', townQ], queryFn: () => searchTowns(townQ), enabled: step === 'name' && townQ.length >= 2, staleTime: 5 * 60 * 1000, retry: 1, networkMode: 'always' });
+  /** No list at all because the search failed: the standard line, and Next searches again. */
+  const townsFailed = step === 'name' && !a?.town && townQ.length >= 2 && towns.isError;
   const noTownHits = step === 'name' && townQ.length >= 2 && townQ === a?.townText.trim() && towns.isSuccess && towns.data.length === 0;
   /** The read-only venue check. Signed out: back to the email step, then back to the venues. */
   const checkVenues = (args: Parameters<typeof venueCheck>[0]) => venueCheck(args).catch((e: unknown) => { if (e instanceof SignedOutError) toEmail('venue'); throw e; });
   const venueQ = a?.venueText ?? '';
   const settledVenueQ = useSettled(venueQ.trim());
-  const venues = useQuery({ queryKey: ['door-venues', a?.town?.id ?? null, settledVenueQ], queryFn: () => checkVenues({ city: a?.town?.id, query: settledVenueQ }), enabled: step === 'venue' && !!uid, staleTime: 60 * 1000, retry: (n, e) => !(e instanceof SignedOutError) && n < 2 });
+  const venues = useQuery({ queryKey: ['door-venues', a?.town?.id ?? null, settledVenueQ], queryFn: () => checkVenues({ city: a?.town?.id, query: settledVenueQ }), enabled: step === 'venue' && !!uid, staleTime: 60 * 1000, retry: (n, e) => !(e instanceof SignedOutError) && n < 1, networkMode: 'always' });
+  const venuesFailed = step === 'venue' && !a?.venue && venues.isError && !(venues.error instanceof SignedOutError);
   const options = useVenueOptions();
 
-  if (!st || !a || !authReady || (!!uid && !done && (home.isPending || hasPage))) return <div className="org-door"><Screen id="wait" p={WAIT} /></div>;
+  if (!st || !a || !authReady || (!!uid && !done && (claimedFor !== uid || home.isPending || hasPage))) return <div className="org-door"><Screen id="wait" p={WAIT} /></div>;
 
   const fire = (name: string) => {
     if (st.fired.includes(name) || counted.current.has(name)) return;
@@ -114,7 +140,7 @@ export default function DoorPage() {
     const next = { ...a, ...patch };
     setSt((s) => (s ? { ...s, a: { ...s.a, ...patch } } : s));
     // A line stays only while its mistake does: after an edit the phone's own check decides again.
-    if (problems.length) setProblems(isSetupStep(step) ? checkStep(step, next, { today, noTownHits }) : []);
+    if (problems.length) setProblems(isSetupStep(step) ? checkStep(step, next, { today, noTownHits, townsFailed, venuesFailed }) : []);
     setNear([]);
   };
 
@@ -123,7 +149,7 @@ export default function DoorPage() {
     const row = refusalRow(r, answers);
     if (row.step === 'home') { clearStored(store.current); navigate(P3_PATHS.home, { replace: true }); return; }
     if (row.step === 'email') { toEmail('pay'); return; }
-    if (isUnknownRefusal(r)) reportDoorProblem(r.reason);
+    if (isUnknownRefusal(r) || row.line === WORDS.notMade) reportDoorProblem(r.reason);
     if (r.reason === 'name_taken') setSt((s) => (s ? { ...s, taken: answers.name.trim() } : s));
     if (row.step !== step) { setDir('back'); setSt((s) => (s ? { ...s, step: row.step as SetupStep } : s)); }
     setProblems([r]);
@@ -144,7 +170,11 @@ export default function DoorPage() {
       return;
     }
     if (answer.kind === 'failed') { reportDoorProblem(answer.code); setProblems([{ reason: 'failed' }]); return; }
-    if (answer.refusal.reason === 'venue_nearby' && answer.venues.length) setNear(answer.venues);
+    if (answer.refusal.reason === 'venue_nearby') {
+      // Nothing to choose from: a question about "these" would point at an empty list.
+      if (!answer.venues.length) { reportDoorProblem('venue_nearby_empty'); setProblems([{ reason: 'failed' }]); return; }
+      setNear(answer.venues);
+    }
     land(answer.refusal, answers);
   };
   const next = () => {
@@ -152,7 +182,9 @@ export default function DoorPage() {
     if (step === 'email') { if (isPlausibleEmail(a.email)) go('code'); else setProblems([{ reason: 'email_invalid' }]); return; }
     if (!isSetupStep(step) || busy) return;
     if (step === 'pay') { void save(a); return; }
-    const found = checkStep(step, a, { today, noTownHits });
+    if (townsFailed) void towns.refetch();
+    if (venuesFailed) void venues.refetch();
+    const found = checkStep(step, a, { today, noTownHits, townsFailed, venuesFailed });
     if (found.length) { setProblems(found); return; }
     fire(`org_${step}`);
     go(SETUP_STEPS[SETUP_STEPS.indexOf(step) + 1]);
@@ -171,6 +203,8 @@ export default function DoorPage() {
   const rows: RefusalRow[] = problems.map((r) => refusalRow(r, a));
   if (step === 'name' && st.taken && st.taken === a.name.trim() && !rows.some((r) => r.line === WORDS.nameTaken)) rows.unshift({ step: 'name', slot: 'name', line: WORDS.nameTaken });
   if (noTownHits && !a.town && !rows.some((r) => r.slot === 'town')) rows.push(refusalRow({ reason: 'city_not_found' }, a));
+  if (townsFailed && !rows.some((r) => r.slot === 'town')) rows.push(refusalRow({ reason: 'town_search_failed' }));
+  if (venuesFailed && !rows.length) rows.push(refusalRow({ reason: 'venue_list_failed' }));
   const hood = new Map((options.data ?? []).map((v) => [v.id, v.neighbourhood]));
   const list = (venues.data?.venues ?? []).map((v) => ({ id: v.id, name: v.name, line: venueLine(v, hood.get(v.id)) }));
   const pageUrl = done ? `/organisers/${done.slug}` : '';
@@ -186,7 +220,13 @@ export default function DoorPage() {
       // A send that failed is no send: the next visit to this step tries again.
       onSend: (failed) => { if (!failed) fire('org_email'); setSt((s) => (s ? { ...s, sentTo: failed ? '' : s.a.email.trim().toLowerCase() } : s)); },
       // A new session lands a moment later and the effect above moves on. The same person proving the email again has no new id to wait for.
-      onProven: () => { if (!uid) return; proven(latest.current); setSt((s) => (s?.step === 'code' ? openStored(s, uid, email) : s)); },
+      onProven: () => {
+        if (!uid) return;
+        proven(latest.current, true);
+        setSt((s) => (s?.step === 'code' ? openStored({ ...s, again: null }, uid, email) : s));
+        // The same person again: no new account to wait for, but the pages of this email may now be claimable.
+        if (claimedFor === uid) void claimFor(uid);
+      },
     },
     towns: a.townText.trim().length >= 2 ? (towns.data ?? []) : [],
     pickTown: (t) => set({ town: t, townText: t.name }),

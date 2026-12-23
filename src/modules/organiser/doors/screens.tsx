@@ -130,7 +130,10 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
       return (
         <Frame p={p} id={id} back>
           <T>Check your email</T>
-          <EmailCodeProof email={a.email.trim()} createUser autoSend={p.code.autoSend} alreadySent={p.code.sent} onAutoSent={p.code.onAutoSent} onSendFailed={p.code.onSend} look={plain} returnTo={ADD_EVENTS_PATH} onProven={p.code.onProven} />
+          {/* A tap on Confirm leaves the cursor in the code box: after a wrong code the box still has its focus ring, as drawn, and the keyboard stays up. */}
+          <div className="d-code" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
+            <EmailCodeProof email={a.email.trim()} createUser autoSend={p.code.autoSend} alreadySent={p.code.sent} onAutoSent={p.code.onAutoSent} onSendFailed={p.code.onSend} look={plain} returnTo={ADD_EVENTS_PATH} onProven={p.code.onProven} />
+          </div>
           <ConsentLine lead="Entering the code confirms you agree to our" />
         </Frame>
       );

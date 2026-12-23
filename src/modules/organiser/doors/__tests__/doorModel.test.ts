@@ -19,13 +19,14 @@ const VENUE = 'Choose a venue to carry on.';
 const TOWN = 'No town called \u201cLeeds\u201d. Message us on WhatsApp.';
 const CLOSED = 'New pages are closed right now. Message us on WhatsApp.';
 const FAIL = 'Something went wrong. Nothing was saved. Your answers are kept, tap again.';
+const NOT_MADE = 'We could not make your page. Message us on WhatsApp.';
 /** Every refusal of the contract page: [reason, detail, step, line]. */
 const CONTRACT: [string, string | undefined, string, string][] = [
   ['not_authenticated', undefined, 'email', ''],
   ['signin_doorway_read_only', undefined, 'pay', 'You signed in with a second email. Sign in with your main email, then try again.'],
   ['flag_off', undefined, 'pay', CLOSED],
   ['setup_key_missing', undefined, 'pay', FAIL],
-  ['setup_invalid', undefined, 'pay', FAIL],
+  ['setup_invalid', undefined, 'pay', NOT_MADE],
   ['email_not_proven', undefined, 'email', ''],
   ['name_or_city_missing', undefined, 'name', 'Choose your town from the list.'],
   ['name_invalid', undefined, 'name', 'Add a name.'],
@@ -52,10 +53,10 @@ const CONTRACT: [string, string | undefined, string, string][] = [
   ['name_taken', undefined, 'pay', 'Another organiser page already has that name. Try another.'],
   ['limit_reached', undefined, 'pay', 'That is the limit for today. Try again tomorrow, or message us on WhatsApp.'],
   ['signup_not_open', undefined, 'pay', CLOSED],
-  ['not_publishable', undefined, 'pay', FAIL],
-  ['event_refused', 'anything', 'pay', FAIL],
-  ['not_ready', undefined, 'pay', FAIL],
-  ['publish_refused', 'anything', 'pay', FAIL],
+  ['not_publishable', undefined, 'pay', NOT_MADE],
+  ['event_refused', 'anything', 'pay', NOT_MADE],
+  ['not_ready', undefined, 'pay', NOT_MADE],
+  ['publish_refused', 'anything', 'pay', NOT_MADE],
 ];
 
 describe('refusals: one table', () => {

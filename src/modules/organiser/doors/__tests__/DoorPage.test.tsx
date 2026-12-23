@@ -13,14 +13,16 @@ type Reply = { data: unknown; error: null | { message: string; code?: string }; 
 const h = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   return {
-    user: null as null | { id: string; email: string },
+    user: null as null | { id: string; email: string; last_sign_in_at?: string },
+    /** The session's token: only its `amr` is read (did this sign-in prove the mailbox?). */
+    session: null as null | { access_token: string },
     listeners,
-    signIn(u: null | { id: string; email: string }) { this.user = u; listeners.forEach((l) => l()); },
+    signIn(u: null | { id: string; email: string; last_sign_in_at?: string }) { this.user = u; listeners.forEach((l) => l()); },
     rpc: vi.fn(), invoke: vi.fn(), otp: vi.fn(), verify: vi.fn(), track: vi.fn(), terms: vi.fn(), report: vi.fn(),
   };
 });
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc, functions: { invoke: h.invoke }, auth: { signInWithOtp: h.otp, verifyOtp: h.verify }, from: vi.fn() } }));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: useSyncExternalStore((l) => { h.listeners.add(l); return () => h.listeners.delete(l); }, () => h.user), authStatus: 'ready' }) }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: useSyncExternalStore((l) => { h.listeners.add(l); return () => h.listeners.delete(l); }, () => h.user), session: h.session, authStatus: 'ready' }) }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: h.track }));
 vi.mock('@/lib/termsConsent', async (orig) => ({ ...(await orig<typeof import('@/lib/termsConsent')>()), acceptTerms: h.terms }));
 vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: h.report }));
@@ -49,6 +51,10 @@ const signedOut = (fn: string): Reply => ({ data: null, error: { code: '42501', 
 let saves: (Reply | (() => Promise<Reply>))[];
 let venueReply: () => Reply;
 let owned: unknown[];
+/** What the sign-in claim (claim_my_organisers_v1) links. */
+let claimed: { organiser_id: string; name: string }[];
+/** A session token whose sign-in was an emailed code or link ('otp') or a password. */
+const token = (method: string) => ({ access_token: `h.${btoa(JSON.stringify({ amr: [{ method, timestamp: 1 }] }))}.s` });
 const saveCalls = () => h.rpc.mock.calls.filter(([fn]) => fn === 'organiser_setup_v1').map(([, args]) => args as { p_setup_key: string; p_setup: Record<string, unknown> });
 const steps = () => h.track.mock.calls.map(([s]) => (s as { step: string }).step);
 const stored = () => JSON.parse(localStorage.getItem(DOOR_STORE_KEY) ?? 'null') as Stored | null;
@@ -71,10 +77,11 @@ const TITLES: Record<string, string> = { name: 'Name your page', photo: 'Your lo
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
   for (const f of [h.rpc, h.invoke, h.otp, h.verify, h.track, h.terms, h.report]) f.mockReset();
-  h.user = ANA; saves = [ok(LIVE)]; owned = [];
+  h.user = ANA; h.session = null; saves = [ok(LIVE)]; owned = []; claimed = [];
   venueReply = () => ok({ ok: true, city_id: 'c-leeds', nearby: [], venues: [{ id: 'v1', name: 'The Dock', postcode: 'LS1 1AA', city_name: 'Leeds' }, { id: 'v2', name: 'Far Hall', postcode: 'M1 1AE', city_name: 'Manchester' }] });
   h.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
     if (fn === 'organiser_home_v1') return ok({ today: '', organisers: owned });
+    if (fn === 'claim_my_organisers_v1') { if (claimed.length) owned = [{ id: claimed[0].organiser_id }]; return ok({ status: 'ok', claimed }); }
     if (fn === 'search_cities_any_v1') {
       const all = [['c-leeds', 'Leeds', 'United Kingdom'], ['c-lee-us', 'Leesburg', 'United States'], ['c-leem', 'Leeming', 'United Kingdom']];
       return ok(all.filter(([, n]) => n.toLowerCase().startsWith(String(args.p_query).toLowerCase())).map(([city_id, city_name, country_name]) => ({ city_id, city_name, country_name })));
@@ -372,6 +379,71 @@ describe('uploads and resume', () => {
   it('another account on the same phone starts clean', async () => {
     seed('pay'); h.user = { id: 'u2', email: 'bo@example.com' }; open(); await title('Name your page');
     expect([box('Name'), box('Town or city')]).toEqual(['', '']);
+  });
+  it('proving the email again: a reload on the code step is no proof, and sends no second code', async () => {
+    const T1 = '2026-12-01T10:00:00Z';
+    h.user = { ...ANA, last_sign_in_at: T1 }; h.session = token('otp');
+    saves = [refuse('email_not_proven')]; seed('pay'); open(); await title('How do dancers pay?');
+    tap('Make my page live'); await title(/your email/);
+    tap('Email me a code'); await title('Check your email');
+    await waitFor(() => expect(stored()?.sentTo).toBe('ana@example.com'));
+    reload(); await title('Check your email');
+    expect(await screen.findByTestId('email-code-input')).toBeTruthy();
+    expect(h.otp).toHaveBeenCalledTimes(1);
+    expect(h.terms).not.toHaveBeenCalled();
+    // A newer sign-in by password proves no mailbox; the emailed link does.
+    h.user = { ...ANA, last_sign_in_at: '2026-12-02T10:00:00Z' }; h.session = token('password');
+    reload(); await title('Check your email');
+    expect(h.terms).not.toHaveBeenCalled();
+    h.session = token('otp');
+    reload(); await title('How do dancers pay?');
+    expect(h.terms).toHaveBeenCalledTimes(1);
+    expect(stored()?.a).toEqual(FULL);
+    expect(stored()?.again).toBeNull();
+  });
+  it('proving the email again by typing the code ends it', async () => {
+    h.user = { ...ANA, last_sign_in_at: 'x' }; h.session = token('otp');
+    seed('code', {}, { sentTo: 'ana@example.com', resume: 'pay', again: 'x' }); open(); await title('Check your email');
+    type('The code from your email', '123456'); fireEvent.click(screen.getByTestId('email-code-verify'));
+    await title('How do dancers pay?');
+    expect(h.terms).toHaveBeenCalledTimes(1);
+  });
+  it('after the code: the sign-in claim runs before the door decides, and its page opens the organiser home', async () => {
+    h.user = null; claimed = [{ organiser_id: 'o7', name: 'Ritmo' }];
+    seed('code', {}, { uid: null, sentTo: 'ana@example.com' }); open(); await title('Check your email');
+    h.verify.mockImplementation(async () => { act(() => h.signIn(ANA)); return { error: null }; });
+    type('The code from your email', '123456'); fireEvent.click(screen.getByTestId('email-code-verify'));
+    expect((await screen.findByTestId('landed')).textContent).toBe('/account/p3');
+    const names = h.rpc.mock.calls.map(([fn]) => fn);
+    expect(names.indexOf('claim_my_organisers_v1')).toBeLessThan(names.indexOf('organiser_home_v1'));
+    expect(names.filter((n) => n === 'claim_my_organisers_v1')).toHaveLength(1);
+  });
+  const failing = (fn: string) => { const base = h.rpc.getMockImplementation()!; let down = true; h.rpc.mockImplementation((f: string, args: never) => (f === fn && down ? Promise.resolve({ data: null, error: { message: 'down' }, status: 500 }) : base(f, args))); return () => { down = false; }; };
+  it('a town search with no signal: the standard line, the answers kept, Next searches again', async () => {
+    const back = failing('search_cities_any_v1');
+    seed('name', { town: null, townText: 'Lee' }); open(); await title('Name your page');
+    expect((await screen.findByRole('alert')).textContent).toBe(FAIL);
+    tap('Next');
+    expect(screen.getAllByRole('alert').map((e) => e.textContent)).toEqual([FAIL]);
+    expect([box('Name'), box('Town or city')]).toEqual(['Ritmo Leeds', 'Lee']);
+    back(); tap('Next');
+    fireEvent.click(await screen.findByRole('button', { name: 'Leeds' }, { timeout: 3000 }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('a venue list with no signal: the standard line, the typed words kept, Next tries again', async () => {
+    const back = failing('organiser_setup_venue_check_v1');
+    seed('venue', { venue: null }); open(); await title('Venue');
+    expect((await screen.findByRole('alert')).textContent).toBe(FAIL);
+    expect(box('Find it by name or area')).toBe('dock');
+    back(); tap('Next');
+    fireEvent.click(await screen.findByRole('button', { name: /The Dock/ }, { timeout: 3000 }));
+    tap('Next'); await title('Flyer');
+  });
+  it('venue_nearby with nothing nearby: the standard line, no empty question', async () => {
+    saves = [refuse('venue_nearby', { venues: [] })]; seed('pay'); open(); await title('How do dancers pay?');
+    tap('Make my page live');
+    expect((await screen.findByRole('alert')).textContent).toBe(FAIL);
+    expect(screen.queryByText('Is it one of these?')).toBeNull();
   });
   it('no storage: the set-up still works for one sitting', async () => {
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });

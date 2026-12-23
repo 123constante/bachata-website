@@ -55,13 +55,14 @@ export function parsePrice(text: string): number | null {
 export interface Refusal { reason: string; detail?: string }
 /**
  * The server's own checks, run on the phone when Next is tapped (same reasons, so the same words).
- * `noTownHits`: the town search answered and found no UK town for the typed text.
+ * `noTownHits`: the town search answered and found no UK town for the typed text. `townsFailed` / `venuesFailed`: the search
+ * itself failed (no signal), so there is no list to choose from and no line may ask for a choice.
  */
-export function checkStep(step: SetupStep, a: Answers, opts: { today?: string; noTownHits?: boolean } = {}): Refusal[] {
+export function checkStep(step: SetupStep, a: Answers, opts: { today?: string; noTownHits?: boolean; townsFailed?: boolean; venuesFailed?: boolean } = {}): Refusal[] {
   const out: Refusal[] = [];
   if (step === 'name') {
     if (!a.name.trim()) out.push({ reason: 'name_or_city_missing', detail: 'name' });
-    if (!a.town) out.push(opts.noTownHits && a.townText.trim() ? { reason: 'city_not_found' } : { reason: 'name_or_city_missing', detail: 'city' });
+    if (!a.town) out.push(opts.townsFailed ? { reason: 'town_search_failed' } : opts.noTownHits && a.townText.trim() ? { reason: 'city_not_found' } : { reason: 'name_or_city_missing', detail: 'city' });
   } else if (step === 'photo') {
     if (!HTTPS_RE.test(a.photoUrl)) out.push({ reason: 'photo_required' });
   } else if (step === 'event') {
@@ -71,7 +72,7 @@ export function checkStep(step: SetupStep, a: Answers, opts: { today?: string; n
     if (!TIME_RE.test(a.starts) || !TIME_RE.test(a.ends)) out.push({ reason: 'event_invalid', detail: 'times_required' });
     else if (a.starts === a.ends) out.push({ reason: 'event_invalid', detail: 'times_invalid' });
   } else if (step === 'venue') {
-    if (!a.venue) out.push({ reason: 'venue_invalid' });
+    if (!a.venue) out.push({ reason: opts.venuesFailed ? 'venue_list_failed' : 'venue_invalid' });
   } else if (step === 'flyer') {
     if (!HTTPS_RE.test(a.flyerUrl)) out.push({ reason: 'flyer_required' });
   } else {
@@ -121,6 +122,8 @@ export const WORDS = {
   flyerFailed: 'The photo did not upload. Check your connection and try again. Your text is kept.',
   secondEmail: 'You signed in with a second email. Sign in with your main email, then try again.',
   nearby: 'Is it one of these?',
+  /** Refusals another tap cannot change: the line must not promise that it will. */
+  notMade: 'We could not make your page. Message us on WhatsApp.',
 } as const;
 
 /** Where a line sits on its step (name and event draw each line under its own box). */
@@ -132,6 +135,7 @@ const DATE = 'Pick a date that is today or later.';
 const TIMES = 'Add a start and end time.';
 const CHOOSE_VENUE = 'Choose a venue to carry on.';
 const CLOSED = 'New pages are closed right now. Message us on WhatsApp.';
+const NOT_MADE: RefusalRow = { step: 'pay', line: WORDS.notMade };
 /** THE table: every refusal (answered by the server or found on the phone) -> its step and its words. Keys: reason, or reason:detail. */
 const REFUSALS: Readonly<Record<string, RefusalRow>> = {
   name_taken: { step: 'pay', line: WORDS.nameTaken },
@@ -158,7 +162,14 @@ const REFUSALS: Readonly<Record<string, RefusalRow>> = {
   flag_off: { step: 'pay', line: CLOSED },
   signup_not_open: { step: 'pay', line: CLOSED },
   signin_doorway_read_only: { step: 'pay', line: WORDS.secondEmail },
+  not_publishable: NOT_MADE,
+  publish_refused: NOT_MADE,
+  not_ready: NOT_MADE,
+  event_refused: NOT_MADE,
+  setup_invalid: NOT_MADE,
   // Found on the phone only (never sent by the set-up call).
+  town_search_failed: { step: 'name', slot: 'town', line: WORDS.fail },
+  venue_list_failed: { step: 'venue', line: WORDS.fail },
   email_invalid: { step: 'email', line: 'Enter a valid email, like name@example.com.' },
   upload_too_big: { step: 'photo', line: WORDS.tooBig },
   'upload_failed:photo': { step: 'photo', line: WORDS.photoFailed },
@@ -229,6 +240,8 @@ export interface Stored {
   taken: string;
   /** Where to return after the email is proven again (a save answered not_authenticated or email_not_proven). */
   resume: SetupStep | null;
+  /** Someone signed in must prove the email AGAIN: the sign-in time they had then ('' when unknown). Only a newer sign-in or a typed code ends it. */
+  again: string | null;
 }
 export function newSetupKey(): string {
   const c = typeof crypto !== 'undefined' ? crypto : undefined;
@@ -239,7 +252,7 @@ export function newSetupKey(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 /** A clean start: the door screen, or for someone already signed in the name step (no email to ask for). */
-export const freshStored = (uid: string | null = null): Stored => ({ v: 1, uid, step: uid ? 'name' : 'door', a: EMPTY_ANSWERS, key: newSetupKey(), sentTo: '', fired: [], taken: '', resume: null });
+export const freshStored = (uid: string | null = null): Stored => ({ v: 1, uid, step: uid ? 'name' : 'door', a: EMPTY_ANSWERS, key: newSetupKey(), sentTo: '', fired: [], taken: '', resume: null, again: null });
 /** localStorage, or null where the browser refuses it (the set-up then lasts one sitting). */
 export function doorStorage(): Storage | null {
   try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
@@ -262,7 +275,7 @@ export function readStored(store: Storage | null): Stored | null {
   try {
     const s = JSON.parse(store?.getItem(DOOR_STORE_KEY) ?? 'null') as Partial<Stored> | null;
     if (!s || s.v !== 1 || !s.a || typeof s.a !== 'object' || typeof s.key !== 'string' || !s.key || !STEPS.includes(s.step as DoorStep)) return null;
-    return { v: 1, uid: typeof s.uid === 'string' ? s.uid : null, step: s.step as DoorStep, a: cleanAnswers(s.a as unknown as Record<string, unknown>), key: s.key, sentTo: str(s.sentTo), fired: Array.isArray(s.fired) ? s.fired.map(String) : [], taken: str(s.taken), resume: isSetupStep(s.resume) ? s.resume : null };
+    return { v: 1, uid: typeof s.uid === 'string' ? s.uid : null, step: s.step as DoorStep, a: cleanAnswers(s.a as unknown as Record<string, unknown>), key: s.key, sentTo: str(s.sentTo), fired: Array.isArray(s.fired) ? s.fired.map(String) : [], taken: str(s.taken), resume: isSetupStep(s.resume) ? s.resume : null, again: typeof s.again === 'string' ? s.again : null };
   } catch { return null; }
 }
 export function writeStored(store: Storage | null, s: Stored): void {
@@ -272,21 +285,24 @@ export function clearStored(store: Storage | null): void {
   try { store?.removeItem(DOOR_STORE_KEY); } catch { /* nothing to clear */ }
 }
 /** Back to the email step to prove the email again, then on to `resume`. Every answer and both uploaded links stay. */
-export const proveAgain = (s: Stored, resume: SetupStep, email?: string | null): Stored =>
-  ({ ...s, step: 'email', resume, sentTo: '', a: { ...s.a, email: email || s.a.email } });
+export const proveAgain = (s: Stored, resume: SetupStep, email?: string | null, signedInAt: string | null = null): Stored =>
+  ({ ...s, step: 'email', resume, sentTo: '', again: signedInAt, a: { ...s.a, email: email || s.a.email } });
+/** Still waiting for that proof: the same sign-in as when it was asked for (a reload is no proof). */
+export const mustProveAgain = (s: Stored | null, signedInAt?: string | null): boolean => !!s && s.again !== null && (!signedInAt || signedInAt === s.again);
 /**
  * What the door opens with. Another account on the same phone starts clean; answers typed before the
  * sign-in become that person's. Signed out with a set-up under way: the email step, then back where they were.
  */
-export function openStored(s: Stored | null, uid: string | null, email?: string | null): Stored {
+export function openStored(s: Stored | null, uid: string | null, email?: string | null, signedInAt?: string | null): Stored {
   if (!s || (uid && s.uid && s.uid !== uid)) return freshStored(uid);
   if (!uid) {
     if (isSetupStep(s.step)) return { ...s, step: 'email', resume: s.step };
     return s.step === 'wa' || (s.step === 'code' && !s.a.email.trim()) ? { ...s, step: 'door' } : s;
   }
+  if ((s.step === 'email' || s.step === 'code') && mustProveAgain(s, signedInAt)) return { ...s, uid };
   const step: DoorStep = isSetupStep(s.step) ? s.step : (s.resume ?? 'name');
   const fired = s.fired.includes('org_code') ? s.fired : [...s.fired, 'org_code'];
-  return { ...s, uid, step, resume: null, ...(justProven(s, email) ? { sentTo: '', fired } : {}) };
+  return { ...s, uid, step, resume: null, again: null, ...(justProven(s, email) ? { sentTo: '', fired } : {}) };
 }
 /** This sign-in proved the email a code was sent to (typed code or emailed link): count it and record the consent shown with the code. */
 export const justProven = (s: Stored | null, email?: string | null): boolean => !!s?.sentTo && s.sentTo === (email ?? '').trim().toLowerCase();
