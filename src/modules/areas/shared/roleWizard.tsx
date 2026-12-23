@@ -50,10 +50,13 @@ function makeFieldStep(role: Role, key: string) {
   function RoleFieldStep({ value, required, saving, error, onAnswer, onSkip }: WizardStepProps) {
     const [typed, setDraft] = useState<DraftValue>(() => toDraftValue(field, value));
     const suggested = useSuggestedStyles();
-    const [touched, setTouched] = useState(false);
+    // null until the first tick; then whether the pre-ticks were on screen at that moment.
+    const [touchedWith, setTouchedWith] = useState<boolean | null>(null);
     const stored = toDraftValue(field, value);
-    const fromProfile = field.key === 'teaching_styles' && suggested.length > 0 && Array.isArray(stored) && stored.length === 0;
-    const draft: DraftValue = fromProfile && !touched ? [...suggested] : typed;
+    const offered = field.key === 'teaching_styles' && suggested.length > 0 && Array.isArray(stored) && stored.length === 0;
+    // Ticked before the dancer read arrived: nothing was pre-ticked, so no note.
+    const fromProfile = offered && touchedWith !== false;
+    const draft: DraftValue = offered && touchedWith === null ? [...suggested] : typed;
     const [pending, setPending] = useState('');
     const [localError, setLocalError] = useState<string | null>(null);
     const id = `wizard-${role}-${key}`;
@@ -101,7 +104,7 @@ function makeFieldStep(role: Role, key: string) {
             fromProfile={fromProfile}
             describedBy={`${id}-help`}
             onPendingChange={(t) => { setPending(t); setLocalError(null); }}
-            onChange={(v) => { setDraft(v); setTouched(true); setLocalError(null); }}
+            onChange={(v) => { setDraft(v); setTouchedWith((w) => w ?? offered); setLocalError(null); }}
           />
           {hint}
         </div>

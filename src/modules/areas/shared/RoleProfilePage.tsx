@@ -38,10 +38,13 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
   const [typed, setDraft] = useState<Draft>(() => toDraft(role, details));
   // A teacher with no saved styles starts ticked from the dancer profile. Stored only on Save.
   const suggested = useSuggestedStyles();
-  const [stylesTouched, setStylesTouched] = useState(false);
+  // null until the first tick; then whether the pre-ticks were on screen at that moment.
+  const [touchedWith, setTouchedWith] = useState<boolean | null>(null);
   const heldStyles = toDraft(role, details).teaching_styles;
-  const fromProfile = role === 'teacher' && suggested.length > 0 && Array.isArray(heldStyles) && heldStyles.length === 0;
-  const draft = useMemo<Draft>(() => (fromProfile && !stylesTouched ? { ...typed, teaching_styles: [...suggested] } : typed), [typed, fromProfile, stylesTouched, suggested]);
+  const offered = role === 'teacher' && suggested.length > 0 && Array.isArray(heldStyles) && heldStyles.length === 0;
+  // Ticked before the dancer read arrived: nothing was pre-ticked, so no note.
+  const fromProfile = offered && touchedWith !== false;
+  const draft = useMemo<Draft>(() => (offered && touchedWith === null ? { ...typed, teaching_styles: [...suggested] } : typed), [typed, offered, touchedWith, suggested]);
   const [errors, setErrors] = useState<Record<string, RoleErrorCode>>({});
   const { shake, shakeProps } = useShake();
   // Text typed in a list box but not yet added counts as added (D27).
@@ -105,7 +108,7 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
                     describedBy={f.help ? `${id}-help` : undefined}
                     onPendingChange={(t) => setPending((p) => ({ ...p, [f.key]: t }))}
                     onChange={(v) => {
-                      if (f.key === 'teaching_styles') setStylesTouched(true);
+                      if (f.key === 'teaching_styles') setTouchedWith((w) => w ?? offered);
                       setDraft((d) => ({ ...d, [f.key]: v }));
                       if (errors[f.key]) setErrors(({ [f.key]: _gone, ...rest }) => rest);
                     }}
