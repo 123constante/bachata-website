@@ -190,7 +190,8 @@ describe('Photo poster look: handler', () => {
 });
 
 // ---- CSS ----
-const rules = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((r) => r.split('{')[0]!.trim()).filter(Boolean);
+// An @media (width) wrapper is opened up, so the selectors INSIDE it are held to the same rule.
+const rules = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media \((?:max|min)-width: \d+px\) \{/g, '').split('}').map((r) => r.split('{')[0]!.trim()).filter(Boolean);
 
 describe('poster css', () => {
   it.each([['posterEdit.css', EDIT_CSS], ['posterPhoto.css', PHOTO_CSS]])('%s: every selector starts with the poster scope, no dark overrides', (_n, css) => {

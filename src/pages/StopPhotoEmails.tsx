@@ -6,7 +6,7 @@
  * Opening it stops nothing and asks the server nothing: mail scanners open every link in an email. Only the button
  * calls photo_nudge_stop_v1, which answers the same on a repeat.
  */
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,11 @@ import { rpcLoose } from "@/integrations/supabase/rpcLoose";
 import { buildBreadcrumbs } from "@/lib/breadcrumbs";
 import { useSeo } from "@/lib/seo";
 
-type Phase = "loading" | "ask" | "saving" | "done" | "invalid";
+type Answer = "ask" | "saving" | "done" | "invalid";
+
+const never = () => () => undefined;
+/** False in the server's HTML, where the button cannot work yet; true once this page runs on the phone. */
+const useReady = () => useSyncExternalStore(never, () => true, () => false);
 
 const TITLE = "text-2xl font-semibold mb-2";
 const LINE = "text-sm text-muted-foreground";
@@ -22,8 +26,10 @@ const LINE = "text-sm text-muted-foreground";
 export default function StopPhotoEmails() {
   const [params] = useSearchParams();
   const token = (params.get("t") ?? "").trim();
-  const [phase, setPhase] = useState<Phase>("loading");
+  const ready = useReady();
+  const [answer, setAnswer] = useState<Answer>("ask");
   const [failed, setFailed] = useState(false);
+  const phase = !ready ? "loading" : token ? answer : "invalid";
   const busy = useRef(false); // a double tap calls once
 
   useSeo({
@@ -32,28 +38,23 @@ export default function StopPhotoEmails() {
     noindex: true,
   });
 
-  useEffect(() => {
-    setFailed(false);
-    setPhase(token ? "ask" : "invalid");
-  }, [token]);
-
   const stop = async () => {
     if (busy.current) return;
     busy.current = true;
-    setPhase("saving");
+    setAnswer("saving");
     setFailed(false);
-    let next: Phase = "ask"; // anything but a clear answer: say so and keep the button
+    let next: Answer = "ask"; // anything but a clear answer: say so and keep the button
     try {
       const { data, error } = await rpcLoose("photo_nudge_stop_v1", { p_token: token });
-      const answer = (error ? null : data) as { ok?: boolean; reason?: string } | null;
-      if (answer?.ok === true) next = "done";
-      else if (answer?.reason === "link_not_valid") next = "invalid";
+      const reply = (error ? null : data) as { ok?: boolean; reason?: string } | null;
+      if (reply?.ok === true) next = "done";
+      else if (reply?.reason === "link_not_valid") next = "invalid";
     } catch {
       /* no signal: `next` stays "ask" */
     }
     busy.current = false;
     setFailed(next === "ask");
-    setPhase(next);
+    setAnswer(next);
   };
 
   return (

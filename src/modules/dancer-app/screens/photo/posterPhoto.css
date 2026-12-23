@@ -202,6 +202,6 @@
 .dancer-app[data-look="poster"] .photo-signup .photo-signup-o { font-family: "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif; }
 /* 320 wide: the four example pictures share the card's width and their captions wrap, so "Not a drawing" is not cut off. */
 @media (max-width: 359px) {
-  .photo-poster [data-testid="face-examples"] { gap: 4px !important; }
-  .photo-poster [data-testid="face-examples"] > * { flex: 1 1 0; min-width: 0; white-space: normal !important; }
+  .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] { gap: 4px !important; }
+  .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] > * { flex: 1 1 0; min-width: 0; white-space: normal !important; }
 }
