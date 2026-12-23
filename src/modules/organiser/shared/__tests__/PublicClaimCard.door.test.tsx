@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** The public claim card with the front door on (cases 41, 42). Switch off is every other PublicClaimCard test. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderToString } from 'react-dom/server';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
@@ -72,5 +73,14 @@ describe('the card with the front door on', () => {
     fireEvent.click(screen.getByTestId('public-claim-open')); fireEvent.click(screen.getByTestId('public-claim-confirm'));
     expect(await screen.findByTestId('public-claim-proof')).toBeTruthy();
     expect(calls('claim_organiser_v1')).toHaveLength(1);
+  });
+});
+
+describe("server render", () => {
+  it("draws no lazy boundary on the server, so hydration has nothing to wait for (React #421)", () => {
+    const facts = ownershipFacts({ flagOn: true, signedIn: false, ownership: { is_managed: false, i_own_it: false, my_role: null, seat_kind: null }, hint: null });
+    expect(renderToString(
+      <MemoryRouter><PublicClaimCard facts={facts} hint={null} organiser={{ id: "o1", name: "Latin Nights" }} user={null} mailboxProven returnTo="/organisers/latin-nights" onChanged={() => {}} /></MemoryRouter>,
+    )).toBe("");
   });
 });
