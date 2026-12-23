@@ -8,8 +8,8 @@ export const DOOR_CODE_LOOK = { box: 'cp-box', text: 'cp-text', label: 'cp-label
 export const NOTE_MIN = 3;
 export const NOTE_TOO_SHORT = 'Add a few words about who you are (at least 3 characters).';
 export const LOOKED_AFTER = 'Someone already looks after this page. Message us on WhatsApp.';
-export const ALREADY_ASKED = 'You already asked. We will email you when there is an answer.';
-export const ALREADY_HELP = 'You already help run this page.';
+const ALREADY_ASKED = 'You already asked. We will email you when there is an answer.';
+const ALREADY_HELP = 'You already help run this page.';
 
 /**
  * A signed-out caller never reaches the functions (EXECUTE is for signed-in people only): PostgREST answers HTTP 401 with

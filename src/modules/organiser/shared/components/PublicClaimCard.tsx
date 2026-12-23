@@ -102,7 +102,7 @@ export function ManagedBadge({ size }: { size: 'sm' | 'md' }) {
  * proves the page's cached row is out of date (someone else claimed it, or it
  * is no longer live), so the page should refetch the organiser.
  */
-export type PublicClaimOutcome = 'claimed' | 'requested' | 'stale';
+type PublicClaimOutcome = 'claimed' | 'requested' | 'stale';
 
 const STALE_CODES = new Set(['organiser_already_claimed', 'organiser_not_found', 'not_live']);
 

@@ -69,9 +69,9 @@ export default function ClaimDoor({ token }: { token: string }) {
 
   const home = useCallback(() => navigate(P3_PATHS.home, { replace: true }), [navigate]);
   const getPaid = useCallback((organiserId: string | null) => { if (flags.organiserTicketing && organiserId) setStep('paid'); else home(); }, [home]);
-  const redeem = useCallback(async (email?: string | null) => {
+  const take = useCallback(async (email?: string | null) => {
     if (running.current) return;
-    running.current = true; setDir('fwd'); setStep('working');
+    running.current = true;
     const r = await redeemClaimLink(token);
     running.current = false;
     setOutcome(r);
@@ -81,15 +81,21 @@ export default function ClaimDoor({ token }: { token: string }) {
     void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
     if (r.aboutYouNeeded) setStep('about'); else getPaid(r.organiserId);
   }, [token, qc, getPaid]);
+  const redeem = (email?: string | null) => { if (running.current) return; setDir('fwd'); setStep('working'); void take(email); };
 
   // Signed in on arrival (the emailed link too): take the page at once. Later sign-ins come through the code box.
+  const ready = authStatus !== 'resolving' && goodToken;
+  const [opened, setOpened] = useState(false);
+  if (ready && !opened) {
+    setOpened(true);
+    setStep(user ? 'working' : kept.sentTo && kept.sentTo === same(kept.email) ? 'code' : 'email');
+  }
   const decided = useRef(false);
   useEffect(() => {
-    if (authStatus === 'resolving' || decided.current || !goodToken) return;
+    if (!ready || decided.current) return;
     decided.current = true;
-    if (user) void redeem(user.email);
-    else setStep(kept.sentTo && kept.sentTo === same(kept.email) ? 'code' : 'email');
-  }, [authStatus, goodToken, user, redeem, kept]);
+    if (user) void take(user.email);
+  }, [ready, user, take]);
   useSetupScreen(goodToken && step === 'about');
 
   const back = () => { setDir('back'); setOutcome(null); setStep('email'); };
@@ -103,7 +109,7 @@ export default function ClaimDoor({ token }: { token: string }) {
         autoSend: kept.sentTo !== same(kept.email), sent: kept.sentTo === same(kept.email),
         onAutoSent: () => setKept((k) => ({ ...k, sentTo: same(k.email) })),
         onSend: (failed) => setKept((k) => ({ ...k, sentTo: failed ? '' : same(k.email) })),
-        onProven: () => { setByCode(true); void acceptTerms(); void redeem(kept.email); },
+        onProven: () => { setByCode(true); void acceptTerms(); redeem(kept.email); },
       }}
     />,
   );
@@ -134,7 +140,7 @@ export default function ClaimDoor({ token }: { token: string }) {
   }
   if (step === 'paid' && organiserId) return draw(<GetPaidStep organiserId={organiserId} onSkip={home} />);
   if (step === 'result' && outcome) {
-    const again = () => { if (user) void redeem(user.email); else back(); };
+    const again = () => { if (user) redeem(user.email); else back(); };
     if (outcome.kind === 'second_email') return draw(<Frame p={p} id="line"><T>Something went wrong</T><Err>{SECOND_EMAIL}</Err></Frame>);
     if (outcome.kind !== 'refused') return draw(<Frame p={p} id="line" foot={<Main onClick={again}>Try again</Main>}><T>Something went wrong</T><M>We could not claim the page. Please try again.</M></Frame>);
     const { reason } = outcome;

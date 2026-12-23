@@ -177,7 +177,7 @@ export interface AccessRequest {
 }
 export interface NeedsYouAll { items: NeedsItem[]; requests: AccessRequest[] }
 
-export function parseAccessRequests(data: unknown): AccessRequest[] {
+function parseAccessRequests(data: unknown): AccessRequest[] {
   const rows = isObj(data) && Array.isArray(data.organiser_access_requests) ? data.organiser_access_requests : [];
   return rows.filter(isObj).flatMap((r) => {
     const id = str(r.request_id);

@@ -86,13 +86,13 @@ export default function DoorPage() {
     if (mine.length) { stashClaimNotice(mine); await qc.invalidateQueries({ queryKey: organiserHomeQueryKey(id) }); }
     setClaimedFor(id);
   }, [qc]);
+  const [opened, setOpened] = useState(false);
+  if (authReady && !opened) { setOpened(true); setClaimedFor(uid); }
   useEffect(() => {
     if (!authReady) return;
-    const first = arrived.current === undefined;
-    if (!first && arrived.current === uid) return;
+    const before = arrived.current;
     arrived.current = uid;
-    if (first) setClaimedFor(uid);
-    else if (uid) void claimFor(uid);
+    if (before !== undefined && before !== uid && uid) void claimFor(uid);
   }, [authReady, uid, claimFor]);
   useEffect(() => {
     if (!authReady) return;
@@ -120,11 +120,10 @@ export default function DoorPage() {
   const requests = useQuery({ queryKey: ['door-requests', uid], queryFn: fetchMyAccessRequests, enabled: !!uid && claimedFor === uid && !done, retry: false, networkMode: 'always', gcTime: 0 });
   const [requestsFor, setRequestsFor] = useState<string | null>(null);
   const waitingFor = requests.data?.filter((r) => r.status === 'open').map((r) => r.organiserId);
-  useEffect(() => {
-    if (!uid || requests.isPending || requestsFor === uid) return;
-    setSt((s) => (s ? withOpenRequests(s, waitingFor ?? null) : s));
+  if (uid && st && !requests.isPending && requestsFor !== uid) {
     setRequestsFor(uid);
-  }, [uid, requests.isPending, requestsFor, waitingFor]);
+    setSt(withOpenRequests(st, waitingFor ?? null));
+  }
 
   const a = st?.a;
   const step: DoorStep = st?.step ?? 'door';
