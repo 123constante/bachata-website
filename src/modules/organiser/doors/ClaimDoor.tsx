@@ -69,10 +69,7 @@ export default function ClaimDoor({ token }: { token: string }) {
 
   const home = useCallback(() => navigate(P3_PATHS.home, { replace: true }), [navigate]);
   const getPaid = useCallback((organiserId: string | null) => { if (flags.organiserTicketing && organiserId) setStep('paid'); else home(); }, [home]);
-  const take = useCallback(async (email?: string | null) => {
-    if (running.current) return;
-    running.current = true;
-    const r = await redeemClaimLink(token);
+  const answered = useCallback((r: Awaited<ReturnType<typeof redeemClaimLink>>, email?: string | null) => {
     running.current = false;
     setOutcome(r);
     if (r.kind === 'signed_out') { setKept((k) => ({ email: email || k.email, sentTo: '' })); setStep('email'); return; }
@@ -80,8 +77,13 @@ export default function ClaimDoor({ token }: { token: string }) {
     setKept({ email: '', sentTo: '' });
     void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
     if (r.aboutYouNeeded) setStep('about'); else getPaid(r.organiserId);
-  }, [token, qc, getPaid]);
-  const redeem = (email?: string | null) => { if (running.current) return; setDir('fwd'); setStep('working'); void take(email); };
+  }, [qc, getPaid]);
+  const take = useCallback((email?: string | null) => {
+    if (running.current) return;
+    running.current = true;
+    void redeemClaimLink(token).then((r) => answered(r, email));
+  }, [token, answered]);
+  const redeem = (email?: string | null) => { if (running.current) return; setDir('fwd'); setStep('working'); take(email); };
 
   // Signed in on arrival (the emailed link too): take the page at once. Later sign-ins come through the code box.
   const ready = authStatus !== 'resolving' && goodToken;
@@ -94,7 +96,7 @@ export default function ClaimDoor({ token }: { token: string }) {
   useEffect(() => {
     if (!ready || decided.current) return;
     decided.current = true;
-    if (user) void take(user.email);
+    if (user) take(user.email);
   }, [ready, user, take]);
   useSetupScreen(goodToken && step === 'about');
 
