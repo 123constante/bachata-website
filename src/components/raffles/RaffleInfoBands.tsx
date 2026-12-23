@@ -8,6 +8,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ADD_EVENTS_PATH } from '@/lib/accountRouting';
+import { flags } from '@/lib/featureFlags';
 
 // -- How it works -------------------------------------------------------------
 const STEPS = [
@@ -141,7 +143,9 @@ export const OrganiserCTA: React.FC = () => (
       <p className="rp-org-body">
         Fill the room, reward your regulars, and give every dancer a reason to arrive early.
       </p>
-      <Link to="/organisers" className="rp-org-cta">List your night &rarr;</Link>
+      <Link to={flags.organiserDoor ? ADD_EVENTS_PATH : '/organisers'} className="rp-org-cta">
+        {flags.organiserDoor ? 'Add your events' : 'List your night'} &rarr;
+      </Link>
     </div>
   </section>
 );

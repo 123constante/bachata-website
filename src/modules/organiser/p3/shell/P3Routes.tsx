@@ -52,6 +52,8 @@ const HelpPage = lazyWithRetry(() => import('../../more/help'));
 const SeriesOrganisers = lazyWithRetry(() => import('../../events/SeriesOrganisers'));
 // W4b build 2: the onboarding person screens draw their own full-screen shell (no tab bar), lazy like the rest.
 const PersonFlow = lazyWithRetry(() => import('../onboarding/PersonFlow'));
+// flags.organiserDoor: Welcome opens the front door for a person with no page. Its own chunk, only while the switch is on.
+const StartEntrance = flags.organiserDoor ? lazyWithRetry(() => import('./StartEntrance')) : null;
 const OnboardingFlow = lazyWithRetry(() => import('../onboarding/OnboardingFlow'));
 // W3a's edit screens load on their own (PR #1082 r1 #8): their shared modules stay out of the list of
 // chunks the app's route table names for the P3 area, which /app's first load carries.
@@ -111,6 +113,10 @@ export default function P3Routes() {
   if (flags.organiserMatchFixtures && pathname.replace(/\/$/, '') === `${P3_BASE}/fixture/home`) return inSuspense(<HomeFixture />);
   if (flags.organiserMatchFixtures && pathname.replace(/\/$/, '') === `${P3_BASE}/fixture/events`) return inSuspense(<EventsFixture />);
   if (flags.organiserMatchFixtures && pathname.replace(/\/$/, '') === `${P3_BASE}/fixture/event`) return inSuspense(<EventFixture />);
+  // Outside AuthGuard: signed out, the front door asks for the email itself.
+  if (StartEntrance && pathname.replace(/\/$/, '').toLowerCase() === P3_PATHS.start) {
+    return lazyScreen(<StartEntrance><AuthGuard><OnboardingFlow /></AuthGuard></StartEntrance>, 'own', toHome);
+  }
   return (
     <AuthGuard>
       <Routes>

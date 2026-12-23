@@ -108,7 +108,8 @@ const SECTIONS: FooterSection[] = [
     heading: 'Organisers',
     links: [
       { label: 'For organisers', to: '/for-organisers' },
-      { label: 'Get listed', href: WHATSAPP_GET_LISTED_URL },
+      // = ADD_EVENTS_PATH (lib/accountRouting; a test pins them): this module rides every first load, so no import.
+      flags.organiserDoor ? { label: 'Add your events', to: '/add-events' } : { label: 'Get listed', href: WHATSAPP_GET_LISTED_URL },
       // Both routes are flag-gated (coming-soon gate / redirect home while
       // off) -- never link a page that is not live.
       ...(flags.organisersDirectory ? [{ label: 'Organisers', to: '/organisers' }] : []),

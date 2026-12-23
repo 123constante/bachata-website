@@ -100,6 +100,39 @@ describe('a sent page link and a page to claim', () => {
   });
 });
 
+describe('an organiser sign-up', () => {
+  const LAUNCH = '/auth/callback?mode=signup&returnTo=%2Faccount%2Fo';
+  it.each([[true, null], [false, null], [true, DANCER]])('switch on (poster %s, dancer row %j): the door, no dancer questions, no hop armed', async (poster, row) => {
+    h.door = true; h.poster = poster as boolean; h.row = row as typeof h.row;
+    expect(await land('/auth/callback?mode=signup')).toBe('/add-events');
+    expect(isPostLoginPromptArmed()).toBe(false);
+  });
+  it('switch on, the choice only in this browser: the door', async () => {
+    h.door = true; user.user_metadata = {};
+    localStorage.setItem('pending_profile_role', 'organiser');
+    expect(await land('/auth/callback?mode=signup')).toBe('/add-events');
+    expect(isPostLoginPromptArmed()).toBe(false);
+  });
+  it.each([[true, '/account/continue'], [false, '/']])('a returning organiser account with no dancer details (switch %s)', async (door, to) => {
+    h.door = door as boolean; Object.assign(user, OLD_ACCOUNT);
+    expect(await land('/auth/callback?mode=signin')).toBe(to);
+  });
+  it('switch on, the launch link: straight to the organiser home, which hands on to the door', async () => {
+    h.door = true;
+    expect(await land(LAUNCH)).toBe('/account/o');
+    expect(isPostLoginPromptArmed()).toBe(false);
+  });
+  it('switch on, an invite in hand: the questions first, as before', async () => {
+    h.door = true;
+    expect(await land('/auth/callback?mode=signup&returnTo=%2Finvite%2Fabc')).toBe('/app/welcome?returnTo=%2Finvite%2Fabc');
+  });
+  it('switch off: the questions first, as before', async () => {
+    expect(await land(LAUNCH)).toBe('/app/welcome?returnTo=%2Faccount%2Fo');
+    cleanup();
+    expect(await land('/auth/callback?mode=signup')).toMatch(/^\/app\/welcome\?returnTo=/);
+  });
+});
+
 describe('every other address lands as before', () => {
   it.each(['/event/e1', '/start-organiser', '/add-events-guide', '/add-events/more'])('%s: a new account still gets the questions first', async (to) => {
     user.user_metadata = {};

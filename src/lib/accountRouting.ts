@@ -163,15 +163,19 @@ export const isOrganiserDoorReturnTo = (returnTo: string | null | undefined): bo
   const path = (returnTo ?? '').split('#', 1)[0].split('?', 1)[0].toLowerCase();
   return path === ADD_EVENTS_PATH || path === `${ADD_EVENTS_PATH}/`;
 };
+/** The older set-up addresses: switch on, each redirects a person with no page to the door. */
+const OLD_SETUP = /^\/(start-organiser|account\/(new|p3\/start))\/?$/i;
+/** The organiser homes, which hand a person with no page on to it (the launch link's returnTo is /account/o). */
+const ORGANISER_HOMES = /^\/account\/(o|p3)\/?$/i;
 /**
  * Every address the front door's switch keeps free of dancer questions: the door itself, and (switch on) a sent page link
- * (/claim/<64 hex>) and a public page someone signs in to claim (?claim=1). The server asks no dancer profile for any of them.
+ * (/claim/<64 hex>), the older set-up addresses, and a public page someone signs in to claim (?claim=1). The server asks no dancer profile for any of them.
  */
 export const isOrganiserTakeoverReturnTo = (returnTo: string | null | undefined): boolean => {
   if (isOrganiserDoorReturnTo(returnTo)) return true;
   if (!flags.organiserDoor || !returnTo) return false;
   const [path, query = ''] = returnTo.split('#', 1)[0].split('?');
-  return /^\/claim\/[0-9a-f]{64}\/?$/.test(path) || (path.startsWith('/organisers/') && query.split('&').includes('claim=1'));
+  return OLD_SETUP.test(path) || ORGANISER_HOMES.test(path) || /^\/claim\/[0-9a-f]{64}\/?$/.test(path) || (path.startsWith('/organisers/') && query.split('&').includes('claim=1'));
 };
 
 /**
@@ -187,6 +191,8 @@ export const isDancerGatedPath = (pathname: string): boolean => {
   if (path === ACCOUNT_SETTINGS_PATH || path.startsWith(`${ACCOUNT_SETTINGS_PATH}/`) || path === ACCOUNT_DELETED_PATH) return false;
   // The sign-in landing only reads; each side it opens is gated where it lives.
   if (path === CONTINUE_AS_PATH || path === `${CONTINUE_AS_PATH}/`) return false;
+  // The front door on: the older set-up addresses only redirect to it, so they need no dancer profile.
+  if (flags.organiserDoor && OLD_SETUP.test(path)) return false;
   // /invite is NOT gated (W1, Option B): the invite page asks the dancer questions inline and never leaves.
   return isAccountPath(path) || isStartOrganiserPath(path);
 };

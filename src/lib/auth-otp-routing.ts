@@ -4,7 +4,8 @@ import { isDoorReturnTo } from "./doorLink";
 import { WHATSAPP_GET_LISTED_URL, dancerMessageUsUrl } from "@/lib/contactLinks";
 import { AREA_PATHS } from "@/lib/areaPaths";
 import { P3_START_PATH } from "@/lib/p3StartPath";
-import { appWelcomeHref, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, signInLanding, type SidesFacts, type SignInLanding } from "@/lib/accountRouting";
+import { flags } from "@/lib/featureFlags";
+import { ADD_EVENTS_PATH, appWelcomeHref, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, signInLanding, type SidesFacts, type SignInLanding } from "@/lib/accountRouting";
 
 // Shown when sign-in mode discovers the email has no account (Lever 2 walk B3).
 /**
@@ -187,7 +188,8 @@ export const SIGNED_IN_LANDING_PATH = "/account/continue";
 // P3_PATHS.start and ORGANISER_HOME_PATH in newOrganiserLanding.test.ts.
 export { P3_START_PATH };
 const R1_ORGANISER_HOME_PATH = "/account/o";
-export const newOrganiserLanding = (p3Live: boolean): string => (p3Live ? P3_START_PATH : R1_ORGANISER_HOME_PATH);
+// The front door on (flags.organiserDoor): the door, whether or not P3 is live.
+export const newOrganiserLanding = (p3Live: boolean): string => flags.organiserDoor ? ADD_EVENTS_PATH : (p3Live ? P3_START_PATH : R1_ORGANISER_HOME_PATH);
 
 // Owner decision 2026-10-30 (brief p3-landing-welcome): while P3 is live, R1's organiser home
 // (/account/o) hands a person with NO page -- waiting on an open access request or not -- to P3's
@@ -203,6 +205,16 @@ export const organiserHomeHandoff = (p3Live: boolean, organiserCount: number | n
 // With P3 off it is signInLanding exactly as before. The rule lives here, not in signInLanding:
 // lib/accountRouting is on /app's first load, this module is not.
 export const continueAsLanding = (f: SidesFacts, p3Live: boolean): SignInLanding => {
+  if (flags.organiserDoor) {
+    // Known to have no page: an organiser sign-up, or someone waiting on a request, opens the door with no dancer
+    // questions first. Pages not read yet, or a failed read: signInLanding below waits or falls back, never a guess.
+    const noPage = !f.deletion && Array.isArray(f.organisers) && f.organisers.length === 0;
+    if (noPage && !f.organiserIntent && f.openRequestCount === undefined) return { kind: 'wait' };
+    // No dancer row at all: an admin keeps the site home, as today (signInLanding).
+    const settled = f.dancer === 'no_profile' ? f.isAdmin === false : f.dancer !== 'loading';
+    if (noPage && settled && (f.organiserIntent || (f.openRequestCount ?? 0) > 0)) return { kind: 'go', to: ADD_EVENTS_PATH };
+    return signInLanding(f, null);
+  }
   // Owner decision 2026-10-30 (review r1 F2): an UNFINISHED dancer with no page who is waiting on an
   // open request finishes the dancer profile first, then lands on P3's Welcome (not the dancer app).
   const waiting = p3Live && !f.deletion && (f.dancer === 'complete' || (f.dancer === 'incomplete' && f.areaAllowed === true)) && f.areaAllowed !== undefined && Array.isArray(f.organisers) && f.organisers.length === 0;
@@ -210,6 +222,13 @@ export const continueAsLanding = (f: SidesFacts, p3Live: boolean): SignInLanding
   if (waiting && (f.openRequestCount ?? 0) > 0) return { kind: 'go', to: f.dancer === 'incomplete' ? appWelcomeHref(newOrganiserLanding(true)) : newOrganiserLanding(true) };
   return signInLanding({ ...f, newOrganiserTo: newOrganiserLanding(p3Live) }, null);
 };
+
+/**
+ * Does this sign-in end at the organiser front door? Then the callback asks no dancer questions first. True for the door's
+ * own addresses, and (switch on) for an organiser sign-up that carries no other task (an invite, a claim) to go back to.
+ */
+export const headsForOrganiserDoor = (returnTo: string | null, organiserSignup: boolean): boolean =>
+  isOrganiserTakeoverReturnTo(returnTo) || (flags.organiserDoor && organiserSignup && !(returnTo && isTaskReturnTo(returnTo)));
 
 export function normalizeLandingRole(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -225,6 +244,7 @@ export function landingPathAfterAuth(input: {
   isSignup?: boolean;
 }): string {
   const { organiserSelfServe, organiserP3 = false, role, isSignup = false } = input;
+  if (flags.organiserDoor && isSignup && role === "organiser") return ADD_EVENTS_PATH;
   if (!organiserSelfServe) {
     // /profile was unrouted 2026-09-12 (a 404 straight after sign-in); home, as for a dancer.
     return "/";
