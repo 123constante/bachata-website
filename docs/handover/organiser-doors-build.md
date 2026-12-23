@@ -11,7 +11,7 @@ The lead pastes the "PR body" block at the end of this file over the PR text (a 
    All go to the email step, keep every answer and both links, and return to the same step after the code.
 3. Emailed link. `/add-events` is a task address (`auth-otp-routing.ts`), and `AuthCallback.tsx` neither arms the finish-profile
    hop nor opens the dancer questions for it. Every other address is unchanged (tested).
-4. knip and hook lint fixed in the code. See "Checks" in the PR body for what is red on main too.
+4. knip, hook lint and three unit failures fixed. The `gate` check waits for the review bot's label, not for code. See "Checks" in the PR body for what is red on main too.
 5. `prototype/organiser-doors` removed from this branch. It stays on `claude/organiser-doors` (PR #3570). Nothing imported it.
 6. Walk of the 12 screens and the add-venue sheet at 390x844 and 320x568, held next to the drawn pictures.
 
@@ -24,6 +24,8 @@ The lead pastes the "PR body" block at the end of this file over the PR text (a 
 - Venue and "later" rows were 4px shorter than drawn.
 - The add-venue sheet's text buttons were 40px high and orange inside the door. Now 44px and the door's dark brown, only under `.org-door`.
 - "No venue called ..." stayed on screen after the new venue was added.
+
+tsc run on the final code: 0 errors in branch files.
 
 ## Left
 - Owner or lead: paste the PR body; walk it on a real phone with the switch on (live upload, live set-up call, the phone's own date and time pickers).
@@ -41,7 +43,7 @@ The lead pastes the "PR body" block at the end of this file over the PR text (a 
 - Upload buckets: logo in `avatars`, flyer in `events`. The page photo editor and the flyer editor use stores that need an existing page or event.
 - An expired sign-in answered with another code (`PGRST301`) is not read as signed out: the brief asks for exactly 401 with 42501. It shows the standard "Something went wrong" line, answers kept.
 - "Message us on WhatsApp" inside a red line is a real link.
-- `tests/e2e/walk-organiser-doors.spec.ts` (extra file) is the 390 and 320 test. It skips itself while the switch is off and is not in the CI list.
+- `tests/e2e/walk-organiser-doors.spec.ts` (extra file) is the 390 and 320 test. It is in the `test:e2e` list in `package.json` (extra file; every spec must be in a list), but it SKIPS itself in CI while the switch is off there. Setting `VITE_ENABLE_ORGANISER_DOOR` in `e2e-smoke.yml` turns it on.
 
 ## PR body (paste over the PR text)
 
@@ -53,7 +55,8 @@ Briefs: `docs/briefs/organiser-doors-build.md` (branch `brief/organiser-doors-bu
 - `src/modules/organiser/doors/`: page, 12 screens, scoped look, pure rules with ONE refusal table, the calls.
 - `VenueAddSheet` has a hold mode and `EmailCodeProof` an "already sent" option, both off by default.
 - The emailed sign-in link lands back on the door. A signed-out save, venue check or upload goes back to the email step with everything kept.
-- Extra files outside the job 1 list: `AuthCallback.tsx` and `auth-otp-routing.ts` (job 1B), `EmailCodeProof.tsx` (a reload on the code step must not send a second code), the walk spec.
+- Extra files outside the job 1 list: `AuthCallback.tsx` and `auth-otp-routing.ts` (job 1B), `EmailCodeProof.tsx` (a reload on the code step must not send a second code), the walk spec and its entry in `package.json` (it skips itself in CI while the switch is off there).
+- Two existing tests changed, on purpose: `Door.test.tsx` pins `EmailCodeProof.tsx` by checksum, re-pinned for the new option that is off by default; `consistency.matrix.test.tsx` bans short day and month names, and gets one named exception because the approved mockup draws "Tue 12 Jan" in the Date box.
 
 ### Coverage count
 Done sentences this job owns: **5 of 6 proved with a faked server (3, 4, 5, 9, 10); sentence 2 proved with a faked server only up to "You're live"**, because the live page and event need the live call.
@@ -87,7 +90,22 @@ Failure list: tested here are double tap, name taken, code email not arriving, u
 - Added: "Enter a valid email, like name@example.com." (the sign-in page's words), "Uploading..." (in the picture box), "Link copied" (on Share where the phone has no share sheet), "Loading" (screen readers only).
 
 ### Checks (run on this branch; CI results were not read by the worker)
-@@CHECKS@@
+| Job | Result here |
+|---|---|
+| Typecheck (`tsc --noEmit -p .`) | 0 errors |
+| Unit (offline suite, 41,943 tests) | first full run: 3 failures from this branch, fixed and re-run in their own files; 5 in `integrityCouldNotRun.test.ts` fail the same on main in this sandbox. The full suite was not run again after the fix |
+| Unit: hook lint | pass |
+| Knip | pass (557, baseline 557); was 3 over |
+| Integrity: file integrity, legacy tables, legacy RPCs, write doors, image widths, mojibake, entry points, going RPCs, P3 specs, dancer isolation | pass |
+| Integrity: `lint:architecture` | red on main too; this branch adds 4 lines that read `organiser_id` |
+| Integrity: `check:images` (strict) | red on main too, same `<img>` in `VenueAddSheet.tsx` |
+| Integrity: `check:p3-refusal-reasons` | cannot run, the same on main |
+| Typecheck job: `check:rpc-typing` | red on main too, same lines |
+| Typecheck job: `check:wallclock-brand` | red on main too, same two lines in `BachataWeekend.tsx` |
+| Perf: build | pass |
+| Perf: bundle budget, chunk cycles, lazy-route CSS, first-load requests | red or cannot measure, the same on main |
+| `gate` (review-label-gate) | needs the review bot's `review-passed` label on the head commit; no code change can turn it green |
+| E2E smoke | not run, except the new walk (20 tests, switch on: pass) |
 
 ## Verified on real data
 - Shapes surveyed: production, read-only, by job 1: the three functions exist with the contract's signatures; the set-up function carries every refusal reason and detail in the table test; the funnel list matches the pinned fixture. Job 1B ran no new production query; its fakes copy those shapes, including a long venue name, a venue without a neighbourhood, towns outside the UK, and the signed-out answer given in the brief (401 with 42501).
@@ -96,7 +114,7 @@ Failure list: tested here are double tap, name taken, code email not arriving, u
 
 ## Phone QA
 - Sizes checked: 390x844 and 320x568, Chromium with touch, faked server, switch on.
-- Walked: all 12 screens and the add-venue sheet, 31 states at each size, each measured for sideways spill and 44px controls, and held next to the drawn pictures 01-07 and 15-34 (table below).
+- Walked: all 12 screens and the add-venue sheet, 33 states at each size, each measured for sideways spill and 44px controls, and held next to the drawn pictures 01-07 and 15-34 (table below).
 - Not verified: a real iPhone or Android; the phone's own date, time and photo pickers; map pictures in the sheet (the sandbox blocks the map host).
 
 | Screen (drawn case) | 390x844 | 320 wide |

@@ -203,7 +203,8 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     // claim anyone removed tracking-widest from the claim-screen code box (codeProofPlain only)
     // several emails C1c (PR #3415): behind severalEmails, verify waits for the account swap before onProven
     // P542 (/start-organiser): opt-in autoSend/onAutoSent (the caller's button was already the tap), and one send at a time
-    expect(proof).toBe('8e4fe91436a9bc7e592118306d3e86f37cb4369ed57af98efab6eb768a2d127b');
+    // organiser front door (PR #3571): opt-in alreadySent (a reload shows the code box and sends no second code); off by default, old render untouched
+    expect(proof).toBe('7fac5fdef189a34ada6020dd178c7ebf2daadfa7b944ba101ff95e9ce89ef39a');
   });
 
   it('the sheet imports the shared component; no parallel copy is left', () => {
