@@ -1,8 +1,10 @@
 // What the server's answers to a take-over, a request to join and a sent link mean, in words and places. Pure and small on purpose:
 // the public claim card and the sent link read it too, without the door's own model.
 
-const FAIL = 'Something went wrong. Nothing was saved. Your answers are kept, tap again.';
+export const FAIL = 'Something went wrong. Nothing was saved. Your answers are kept, tap again.';
 export const SECOND_EMAIL = 'You signed in with a second email. Sign in with your main email, then try again.';
+/** The classes EmailCodeProof takes inside the front door's look (look.css). */
+export const DOOR_CODE_LOOK = { box: 'cp-box', text: 'cp-text', label: 'cp-label', input: 'cp-input', main: 'cp-main', resend: 'cp-resend', bad: 'cp-bad' };
 export const NOTE_MIN = 3;
 export const NOTE_TOO_SHORT = 'Add a few words about who you are (at least 3 characters).';
 export const LOOKED_AFTER = 'Someone already looks after this page. Message us on WhatsApp.';
@@ -41,6 +43,17 @@ const own = <V>(table: Readonly<Record<string, V>>, k: string): V | undefined =>
 /** The words for a refusal; anything unknown is the standard line. */
 export const accessLine = (reason: string): string => own(LINES, reason) ?? FAIL;
 export const isKnownAccessReason = (reason: string): boolean => own(LINES, reason) !== undefined;
+
+/** The owner's yes or no list: refusals of resolve_organiser_access_request_v1. */
+const OWNER_LINES: Readonly<Record<string, string>> = {
+  organiser_claimed_meanwhile: 'Someone else owns this page now. Decline this request.',
+  request_not_open: 'This one was already answered.',
+  unconfirmed_email: 'This person has not confirmed their email.',
+  team_full: 'This page\u2019s team is full.',
+  signin_doorway_read_only: SECOND_EMAIL,
+  signed_out: 'Your sign-in ended. Sign in again.',
+};
+export const ownerLine = (reason: string): string => own(OWNER_LINES, reason) ?? FAIL;
 
 /** The screen of the door a call was made on: who are you (09), has a manager (12), page is yours (14). */
 export type AskedFrom = 'who' | 'managed' | 'mine';

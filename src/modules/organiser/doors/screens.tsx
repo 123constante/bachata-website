@@ -8,6 +8,7 @@ import { FLYER_ACCEPT } from '@/modules/organiser/shared/flyerModel';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { ADD_EVENTS_PATH } from '@/lib/accountRouting';
+import { DOOR_CODE_LOOK } from './accessWords';
 import { PAY_CHIPS, WORDS, dateWords, percentOf, togglePay, venueLine, type Answers, type DoorStep, type DoorVenue, type Match, type NearVenue, type RefusalRow, type Slot, type Town } from './doorModel';
 
 interface VenueRow { id: string; name: string; line: string }
@@ -47,7 +48,6 @@ export interface P {
   later: { title: string; rows: readonly (readonly [title: string, sub: string, to: string])[]; open: (to: string) => void };
 }
 
-const plain = { box: 'cp-box', text: 'cp-text', label: 'cp-label', input: 'cp-input', main: 'cp-main', resend: 'cp-resend', bad: 'cp-bad' };
 
 export const Main = ({ onClick, busy, children }: { onClick: () => void; busy?: boolean; children: ReactNode }) => <button type="button" className="p3-ob-btn" aria-disabled={busy || undefined} onClick={busy ? undefined : onClick}>{children}</button>;
 export const Line = ({ onClick, busy, children }: { onClick: () => void; busy?: boolean; children: ReactNode }) => <button type="button" className="p3-ob-btn p3-ob-btn-line" aria-disabled={busy || undefined} onClick={busy ? undefined : onClick}>{children}</button>;
@@ -109,7 +109,7 @@ export function CodeStep({ p, id, email, code, returnTo, createUser = true, err 
       <T>Check your email</T>
       {/* A tap on Confirm leaves the cursor in the code box: after a wrong code the box still has its focus ring, as drawn, and the keyboard stays up. */}
       <div className="d-code" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
-        <EmailCodeProof email={email.trim()} createUser={createUser} autoSend={code.autoSend} alreadySent={code.sent} onAutoSent={code.onAutoSent} onSendFailed={code.onSend} look={plain} returnTo={returnTo} onProven={code.onProven} />
+        <EmailCodeProof email={email.trim()} createUser={createUser} autoSend={code.autoSend} alreadySent={code.sent} onAutoSent={code.onAutoSent} onSendFailed={code.onSend} look={DOOR_CODE_LOOK} returnTo={returnTo} onProven={code.onProven} />
       </div>
       {err && <Err>{err}</Err>}
       <ConsentLine lead="Entering the code confirms you agree to our" />
