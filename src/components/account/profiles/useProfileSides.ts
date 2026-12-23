@@ -23,7 +23,7 @@ const fact = <T, R>(q: { data: T | undefined; isError: boolean; isPending: boole
   q.data !== undefined ? pick(q.data) : q.isError || (q.isPending && q.isPaused) ? null : undefined;
 
 export type ProfileSidesResult = {
-  facts: SidesFacts;
+  facts: ContinueFacts;
   state: SidesState;
   /** Open organiser access requests: undefined loading, null failed. Not a side (lib/accountRouting). */
   openRequestCount: number | null | undefined;

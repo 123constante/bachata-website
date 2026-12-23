@@ -5,7 +5,7 @@ import { WHATSAPP_GET_LISTED_URL, dancerMessageUsUrl } from "@/lib/contactLinks"
 import { AREA_PATHS } from "@/lib/areaPaths";
 import { P3_START_PATH } from "@/lib/p3StartPath";
 import { flags } from "@/lib/featureFlags";
-import { ADD_EVENTS_PATH, appWelcomeHref, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, signInLanding, type SidesFacts, type SignInLanding } from "@/lib/accountRouting";
+import { ADD_EVENTS_PATH, appWelcomeHref, hasOrganiserIntent, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, signInLanding, type SidesFacts, type SignInLanding } from "@/lib/accountRouting";
 
 // Shown when sign-in mode discovers the email has no account (Lever 2 walk B3).
 /**
@@ -207,8 +207,11 @@ export const organiserHomeHandoff = (p3Live: boolean, organiserCount: number | n
 // Door on, only user_type "organiser" is organiser intent (review 3574 N2): a teacher, dj or vendor account takes the
 // switch-off path, old landing included.
 export type ContinueFacts = SidesFacts & { userType?: unknown };
+/** A teacher, dj or vendor account: organiser-type for the old routing, not for the door. */
+export const isOtherOrganiserRole = (userType: unknown): boolean =>
+  hasOrganiserIntent(userType) && (userType as string).trim().toLowerCase() !== "organiser";
 export const continueAsLanding = (f: ContinueFacts, p3Live: boolean): SignInLanding => {
-  const otherRole = !!f.organiserIntent && typeof f.userType === "string" && f.userType !== "organiser";
+  const otherRole = !!f.organiserIntent && isOtherOrganiserRole(f.userType);
   const landing = (live: boolean) => otherRole ? (live ? P3_START_PATH : R1_ORGANISER_HOME_PATH) : newOrganiserLanding(live);
   if (flags.organiserDoor && !otherRole) {
     // Known to have no page: an organiser sign-up, or someone waiting on a request, opens the door with no dancer

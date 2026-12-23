@@ -155,6 +155,13 @@ describe('/account/p3/start', () => {
     expect(at.textContent).toBe('/add-events?at=find&utm_source=x');
     expect(at.dataset.how).toBe('REPLACE');
   });
+  it.each(['teacher', 'dj', 'vendor'])('switch on, %s account with no page: the old screen', async (userType) => {
+    h.user = { id: 'u1', email: 'a@b.c', user_metadata: { user_type: userType } };
+    await open(true, START);
+    await screen.findByText('old welcome');
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByTestId('landed')).toBeNull();
+  });
   it.each(OLD.slice(1))('switch on, %s: never sent to set-up', async (_n, set, at) => {
     set(); await open(true, at);
     await screen.findByText('old welcome');
