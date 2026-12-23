@@ -27,7 +27,7 @@ const env = vi.hoisted(() => {
 });
 
 import { GlobalHeader } from '@/components/GlobalHeader';
-import { sanitizeEventReturnUrl } from '@/lib/authRouting';
+import { buildSignInHref, sanitizeEventReturnUrl } from '@/lib/authRouting';
 import { RESERVED_LABELS, parseEventHost } from '../../app/lib/eventSubdomain';
 
 afterEach(cleanup);
@@ -133,5 +133,24 @@ describe('header Sign in href', () => {
   });
   it('flag off, event subdomain: unchanged relative returnTo', () => {
     expect(hrefAt(false, SUB, ENTRY)).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent(ENTRY)}`);
+  });
+});
+
+describe('P590: a sign-in asked for on an event page comes back to that event', () => {
+  const returnTo = (href: string) => new URL(href, 'https://x.test').searchParams.get('returnTo');
+  const on = (host: string, hint: boolean) => {
+    flags.signinHint = hint;
+    vi.stubGlobal('location', { hostname: host, protocol: 'https:', origin: `https://${host}` });
+  };
+  afterEach(() => { flags.signinHint = false; });
+
+  it.each([
+    ['salsanight.bachatacalendar.co.uk', true, '/', 'https://salsanight.bachatacalendar.co.uk/'],
+    ['salsanight.bachatacalendar.co.uk', true, '/19-dec?x=1', 'https://salsanight.bachatacalendar.co.uk/19-dec?x=1'],
+    ['salsanight.bachatacalendar.co.uk', false, '/19-dec', '/19-dec'],
+    ['www.bachatacalendar.co.uk', true, '/event/abc', '/event/abc'],
+  ])('%s hint=%s %s', (host, hint, path, expected) => {
+    on(host, hint);
+    expect(returnTo(buildSignInHref(path, 'signup'))).toBe(expected);
   });
 });

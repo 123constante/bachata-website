@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { stashPendingReturnTo } from "@/lib/authRouting";
+import { buildSignInHref, stashPendingReturnTo } from "@/lib/authRouting";
 import { AUTH_ACTION_LABELS, DIALOG_CLOSE_44 } from "@/lib/auth-labels";
 import { POP_PX } from "@/components/authPromptSizes";
 
@@ -46,7 +46,7 @@ const AuthPromptModal = ({
 
     onBeforeNavigate?.();
     stashPendingReturnTo(returnTo);
-    navigate(`/auth?mode=${mode}&returnTo=${encodeURIComponent(returnTo)}`);
+    navigate(buildSignInHref(returnTo, mode));
     onOpenChange(false);
   };
 
