@@ -1,7 +1,7 @@
 import { Link, useSearchParams, useParams } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
 import { getListedTarget } from '@/lib/getListedTarget';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type AnchorHTMLAttributes } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Users, Search, X, CalendarDays, MapPin, Star, Building2, Music } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,7 +11,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { londonDaysBetweenKeys } from '@/lib/londonDate';
-import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { resolvePageCity } from '@/lib/pageCity';
 import { useCity } from '@/contexts/CityContext';
@@ -246,6 +245,12 @@ const formatLastSeen = (dateStr: string | undefined): string => {
     ? { month: 'long', year: 'numeric' }
     : { month: 'long' };
   return d.toLocaleDateString('en-GB', opts);
+};
+
+/** The page's three organiser buttons, one target (lib/getListedTarget). The desktop two stay on WhatsApp while the front door is off. */
+const ListedLink = ({ selfServe = false, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { selfServe?: boolean }) => {
+  const target = getListedTarget(selfServe);
+  return target.external ? <a href={target.href} target="_blank" rel="noopener noreferrer" {...rest} /> : <Link to={target.href} {...rest} />;
 };
 
 const Organisers = () => {
@@ -496,10 +501,7 @@ const Organisers = () => {
           </nav>
 
           <div style={{ padding: '14px 12px', borderTop: '1px solid rgba(255,255,255,.06)', flexShrink: 0 }}>
-            <a
-              href={WHATSAPP_GET_LISTED_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+            <ListedLink
               style={{
                 display: 'flex', alignItems: 'center', gap: 11,
                 background: '#1c1c23', border: '1px solid rgba(255,255,255,.07)',
@@ -519,11 +521,11 @@ const Organisers = () => {
             >
               <span style={{ fontSize: 18 }}>&#127914;</span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: '#f4f3f0' }}>List your night</div>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: '#f4f3f0' }}>{flags.organiserDoor ? 'Add your events' : 'List your night'}</div>
                 <div style={{ fontSize: 10.5, fontWeight: 500, color: '#6c6b72', marginTop: 1 }}>It&rsquo;s free</div>
               </div>
               <span style={{ fontSize: 13, color: D_GOLD }}>&rarr;</span>
-            </a>
+            </ListedLink>
           </div>
         </aside>
 
@@ -671,10 +673,7 @@ const Organisers = () => {
                   <div style={{ fontSize: 14, fontWeight: 700 }}>Are you an organiser?</div>
                   <div style={{ fontSize: 12, color: '#86858c', marginTop: 1 }}>Add your events in minutes</div>
                 </div>
-                <a
-                  href={WHATSAPP_GET_LISTED_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <ListedLink
                   style={{
                     flexShrink: 0, fontSize: 13, fontWeight: 700, color: '#1a1408',
                     background: D_GOLD, padding: '10px 20px', borderRadius: 10,
@@ -684,8 +683,8 @@ const Organisers = () => {
                   onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = '#e4ba5e'; }}
                   onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = D_GOLD; }}
                 >
-                  Join as an organiser
-                </a>
+                  {flags.organiserDoor ? 'Add your events' : 'Join as an organiser'}
+                </ListedLink>
               </div>
             )}
           </div>
@@ -818,14 +817,13 @@ const Organisers = () => {
                     Add your events in minutes
                   </div>
                 </div>
-                {(() => {
-                  const target = getListedTarget(flags.organiserSelfServe);
-                  const cls = "flex-none rounded-lg px-4 py-2 text-[12px] font-bold transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
-                  const style = { background: ACCENT, color: '#1a1408' };
-                  return target.external
-                    ? <a href={target.href} target="_blank" rel="noopener noreferrer" className={cls} style={style}>Join</a>
-                    : <Link to={target.href} className={cls} style={style}>Join</Link>;
-                })()}
+                <ListedLink
+                  selfServe={flags.organiserSelfServe}
+                  className="flex-none rounded-lg px-4 py-2 text-[12px] font-bold transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                  style={{ background: ACCENT, color: '#1a1408' }}
+                >
+                  {flags.organiserDoor ? 'Add your events' : 'Join'}
+                </ListedLink>
               </div>
             )}
           </section>

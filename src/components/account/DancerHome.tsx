@@ -16,6 +16,7 @@ import { danceRoleLabel } from "@/lib/auth-otp-routing";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { optimizedImageUrl, srcWidthFor } from "@/lib/imageCdn";
 import {
+  ADD_EVENTS_PATH,
   ACCOUNT_SETTINGS_LABEL,
   ACCOUNT_SETTINGS_PATH,
   HIDDEN_STATE_LINE,
@@ -344,7 +345,18 @@ export function DancerHome({ organiserSection, organiserCheckFailed, nowOrganise
         </Link>
       )}
 
-      {organiserSection === "onboarding" && (
+      {/* The front door on: one link to it, and only once we know there is no page (a failed check has its own line above). */}
+      {organiserSection === "onboarding" && flags.organiserDoor && !organiserCheckFailed && (
+        <Link to={ADD_EVENTS_PATH} className={`${CARD} flex min-h-[44px] items-center justify-between gap-[8px]`} data-testid="dancer-home-organise-door">
+          <span>
+            <span className="block text-[15px] font-semibold text-[var(--fg)]">I organise events</span>
+            <span className="block text-[13px] text-[var(--mut)]">Claim your organiser, ask to join one, or create one</span>
+          </span>
+          <ChevronDown className="h-[20px] w-[20px] shrink-0 -rotate-90 text-[var(--mut)]" aria-hidden="true" />
+        </Link>
+      )}
+
+      {organiserSection === "onboarding" && !flags.organiserDoor && (
       <section className={CARD} data-testid="dancer-home-organise">
         <button
           type="button"
