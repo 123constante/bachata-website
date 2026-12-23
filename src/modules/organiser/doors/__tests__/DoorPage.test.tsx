@@ -204,11 +204,6 @@ describe('the whole set-up', () => {
     expect(staleHome()).toEqual([]);
     tap(/Add a few words/); expect(screen.getByTestId('landed').textContent).toMatch(/^\/account\/p3/);
   });
-  it('34: Skip to my home leaves the later screen for the organiser home', async () => {
-    seed('mine'); open(); await screen.findByRole('button', { name: 'Go to my page' }); tap('Go to my page'); await title('Ritmo Leeds');
-    expect(staleHome()).toEqual([]);
-    tap('Skip to my home'); expect(screen.getByTestId('landed').textContent).toBe('/account/p3');
-  });
   it('towns: UK rows only; an unknown town gets the WhatsApp line', async () => {
     open(); await title('Name your page');
     type('Town or city', 'lee');
@@ -544,6 +539,11 @@ describe('is this you? (cases 08 to 14)', () => {
     expect(screen.getByText('Your page is live. These can wait.')).toBeTruthy();
     expect(calls('claim_organiser_v1')).toEqual([{ p_organiser_id: 'p1' }]);
     expect(stored()).toBeNull();
+  });
+  it('34: Skip to my home leaves the later screen for the organiser home', async () => {
+    await at('mine'); tap('Go to my page'); await title('Ritmo Leeds');
+    expect(staleHome()).toEqual([]);
+    tap('Skip to my home'); expect(screen.getByTestId('landed').textContent).toBe('/account/p3');
   });
   it.each([
     ['organiser_already_claimed', 'Is this you?'], ['email_mismatch', 'Who are you?'], ['no_contact_email', 'Who are you?'], ['mailbox_unproven', 'Check your email'],
