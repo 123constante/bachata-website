@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Chip, FIELD_CLASS, GhostButton } from '@/modules/organiser/ui';
 import { LIST_ITEM_MAX, LIST_MAX_ITEMS } from './fieldRegistry';
 import { charLength } from './roleModel';
-import { styleGroups } from './teachingStyles';
+import { ALSO_CALLED, styleGroups, tidyStyles } from './teachingStyles';
 
 // The teacher styles tick list. Shows only: what is ticked comes in, taps go out.
 
@@ -23,16 +23,17 @@ export function StyleTicks({ id, label, value, onChange, disabled, fromProfile, 
     setTextState(t);
     onPendingChange?.(t);
   };
+  const ticked = tidyStyles(value);
   const term = text.trim();
-  const full = value.length >= LIST_MAX_ITEMS;
-  const duplicate = term !== '' && value.some((v) => v.toLowerCase() === term.toLowerCase());
+  const full = ticked.length >= LIST_MAX_ITEMS;
+  const duplicate = term !== '' && ticked.some((v) => v.toLowerCase() === term.toLowerCase());
   const blocked = term === '' || full || duplicate || charLength(term) > LIST_ITEM_MAX;
   const add = () => {
     if (blocked) return;
-    onChange([...value, term]);
+    onChange([...ticked, term]);
     setText('');
   };
-  const toggle = (name: string) => onChange(value.includes(name) ? value.filter((v) => v !== name) : [...value, name]);
+  const toggle = (name: string) => onChange(ticked.includes(name) ? ticked.filter((v) => v !== name) : [...ticked, name]);
   return (
     <div className="space-y-[12px]" role="group" aria-label={label}>
       {fromProfile && (
@@ -40,15 +41,15 @@ export function StyleTicks({ id, label, value, onChange, disabled, fromProfile, 
           Ticked from your dancer profile. Untick any you do not teach, then save.
         </p>
       )}
-      {styleGroups(value).map((g) => (
+      {styleGroups(ticked).map((g) => (
         <div key={g.name} className="space-y-[6px]">
           <p className="text-[13px] text-[var(--mut)]">{g.name}</p>
           <div className="flex flex-wrap gap-[8px]">
             {g.options.map((name) => {
-              const on = value.includes(name);
+              const on = ticked.includes(name);
               return (
                 <Chip key={name} selected={on} disabled={disabled || (full && !on)} onToggle={() => toggle(name)}>
-                  {name}
+                  {ALSO_CALLED[name] ? `${name} (${ALSO_CALLED[name]})` : name}
                 </Chip>
               );
             })}
