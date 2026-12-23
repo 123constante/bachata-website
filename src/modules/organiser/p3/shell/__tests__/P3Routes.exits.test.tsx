@@ -54,7 +54,8 @@ describe('route matrix: each screen renders inside P3, one top bar, Back stays i
     ['an event’s Organisers', P3_PATHS.eventOrganisers(S), 'org-page-organisers', P3_PATHS.event(S)],
   ])('%s', async (_n, path, testId, back) => {
     const { container } = at(path);
-    const page = await screen.findByTestId(testId);
+    // The first row pays the cold lazy import of its screen; the 1s default ran out on a busy runner (P578).
+    const page = await screen.findByTestId(testId, undefined, { timeout: 10_000 });
     expect(screen.getByTestId('r4-shell').contains(page)).toBe(true);
     expect(container.querySelectorAll('header').length).toBe(1);
     expect(container.querySelectorAll('main').length).toBe(1);
