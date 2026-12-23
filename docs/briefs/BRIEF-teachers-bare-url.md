@@ -5,7 +5,7 @@ Size: 3 files, 80 lines
 Brief-version: 2
 
 ## What main lacks
-Bare /teachers never redirects to a city when VITE_ENABLE_PEOPLE_SSR is on (app/routes/list.teachers.tsx renders Teachers with no slug). PRs #1049 and #3250 did not cover this.
+- Bare /teachers never redirects to a city when VITE_ENABLE_PEOPLE_SSR is on (app/routes/list.teachers.tsx renders Teachers with no slug). PRs #1049 and #3250 did not cover this. -- app/routes/list.teachers.tsx
 Do NOT run `gh api` (it blocks on a permission prompt). Read this brief with `git fetch` + `git show FETCH_HEAD:<path>`.
 
 ## Bug (live, seen 2026-12-23 at 390x844)
