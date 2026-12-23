@@ -11,7 +11,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 const auth = vi.hoisted(() => ({ value: { user: null as unknown, isLoading: false, authStatus: 'ready' } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
-const flags = vi.hoisted(() => ({ organiserSelfServe: true, searchV5: true, rafflesPage: false, signinHint: false }));
+const flags = vi.hoisted(() => ({ organiserSelfServe: true, searchV5: true, rafflesPage: false, signinHint: false, eventSignupQuestions: false, dancerSignupPoster: false }));
 vi.mock('@/lib/featureFlags', () => ({ flags }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london' }) }));
 vi.mock('@/components/search/HeaderSearch', () => ({ HeaderSearch: () => null }));
@@ -27,7 +27,8 @@ const env = vi.hoisted(() => {
 });
 
 import { GlobalHeader } from '@/components/GlobalHeader';
-import { buildSignInHref, sanitizeEventReturnUrl } from '@/lib/authRouting';
+import { buildSignInHref, eventReturnFromBridge, sanitizeEventReturnUrl } from '@/lib/authRouting';
+import { finishProfileHref } from '@/lib/profileCompletion';
 import { RESERVED_LABELS, parseEventHost } from '../../app/lib/eventSubdomain';
 
 afterEach(cleanup);
@@ -152,5 +153,26 @@ describe('P590: a sign-in asked for on an event page comes back to that event', 
   ])('%s hint=%s %s', (host, hint, path, expected) => {
     on(host, hint);
     expect(returnTo(buildSignInHref(path, 'signup'))).toBe(expected);
+  });
+});
+
+describe('P629: finishing a profile asked for on an event page comes back to that event', () => {
+  const returnTo = (href: string) => new URL(href, 'https://x.test').searchParams.get('returnTo');
+  const on = (host: string, live: boolean) => {
+    flags.signinHint = flags.eventSignupQuestions = flags.dancerSignupPoster = live;
+    vi.stubGlobal('location', { hostname: host, protocol: 'https:', origin: `https://${host}` });
+  };
+  afterEach(() => { flags.signinHint = flags.eventSignupQuestions = flags.dancerSignupPoster = false; });
+
+  it.each(['/', '/19-dec?x=1'])('event address, path %s: the bridge back to the full address', (path) => {
+    on('salsanight.bachatacalendar.co.uk', true);
+    expect(eventReturnFromBridge(returnTo(finishProfileHref(path)))).toBe(`https://salsanight.bachatacalendar.co.uk${path}`);
+  });
+  it.each([
+    ['www.bachatacalendar.co.uk', true, '/event/abc'],
+    ['salsanight.bachatacalendar.co.uk', false, '/19-dec'],
+  ])('%s live=%s keeps the path', (host, live, path) => {
+    on(host, live);
+    expect(returnTo(finishProfileHref(path))).toBe(path);
   });
 });

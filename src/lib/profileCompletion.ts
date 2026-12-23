@@ -1,4 +1,10 @@
-import { photoOnly, publicPhotoDoor, sanitizeReturnTo } from "@/lib/authRouting";
+import {
+  eventReturnBridgeHref,
+  eventSignupQuestionsActive,
+  photoOnly,
+  publicPhotoDoor,
+  sanitizeReturnTo,
+} from "@/lib/authRouting";
 import { NO_PROFILE_MESSAGE, dancerMessageUsUrl } from "@/lib/contactLinks";
 import { isAccountPath } from "@/lib/accountRouting";
 
@@ -118,9 +124,17 @@ export const finishScreenNotice = (
 
 export const FINISH_PROFILE_PATH = "/finish-profile";
 
+/** P629: an event's own address forwards /finish-profile to www, so a way back asked for there rides
+ *  along as the /event-return bridge (a relative path, so /finish-profile and /app/welcome carry it).
+ *  Anywhere else, or with the bridge off, the path comes back unchanged. */
+const backFromWww = (path: string): string => {
+  if (!eventSignupQuestionsActive() || typeof window === "undefined") return path;
+  return eventReturnBridgeHref(`${window.location.origin}${path}`) ?? path;
+};
+
 export const finishProfileHref = (returnTo?: string | null): string => {
   const safe = sanitizeReturnTo(returnTo ?? null, { exclude: FINISH_PROFILE_PATH });
-  return safe ? `${FINISH_PROFILE_PATH}?returnTo=${encodeURIComponent(safe)}` : FINISH_PROFILE_PATH;
+  return safe ? `${FINISH_PROFILE_PATH}?returnTo=${encodeURIComponent(backFromWww(safe))}` : FINISH_PROFILE_PATH;
 };
 
 /** Where an unfinished dancer on a public page finishes: the photo screen when only the photo is missing and the dancer
