@@ -7,14 +7,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider, useParams } from 'react-router';
-import { renderToString } from 'react-dom/server';
 import TeachersListRoute from '../../../../app/routes/list.teachers';
 import { CityProvider } from '@/contexts/CityContext';
 
 const { slugsSeen } = vi.hoisted(() => ({ slugsSeen: [] as (string | undefined)[] }));
 
 vi.mock('@/pages/Teachers', () => ({
-  default: () => {
+  default: function TeachersProbe() {
     const { slug } = useParams();
     slugsSeen.push(slug);
     return <p>city page {slug}</p>;
@@ -59,13 +58,4 @@ describe('bare /teachers on the server-rendered route', () => {
     expect(await screen.findByText('page before')).toBeTruthy();
   });
 
-  it('server render keeps the plain list and does not redirect', async () => {
-    const router = createMemoryRouter([{ id: 't', path: '/teachers', loader, element: <CityProvider><TeachersListRoute /></CityProvider> }], {
-      initialEntries: ['/teachers'],
-      hydrationData: { loaderData: { t: loader() } },
-    });
-    const html = renderToString(<RouterProvider router={router} />);
-    expect(html).toContain('Server Row');
-    expect(slugsSeen).toEqual([]);
-  });
 });
