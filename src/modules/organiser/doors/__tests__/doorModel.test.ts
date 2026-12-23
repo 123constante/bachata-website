@@ -9,7 +9,7 @@ import {
 const FULL: Answers = {
   email: 'ana@example.com', name: 'Ritmo Leeds', townText: 'Leeds', town: { id: 'c-leeds', name: 'Leeds' }, photoUrl: 'https://img.example/logo.jpg',
   event: 'Bachata Tuesday', date: '2027-01-12', starts: '19:30', ends: '23:00', venueText: 'dock', venue: { id: 'v1', name: 'The Dock' }, flyerUrl: 'https://img.example/flyer.jpg',
-  pay: ['door'], link: '', price: '',
+  pay: ['door'], link: '', price: '', who: '',
 };
 const memory = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) } as unknown as Storage; };
 

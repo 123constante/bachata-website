@@ -12,7 +12,7 @@ import { londonTodayKey } from '@/lib/londonDate';
 import { finishProfileHref } from '@/lib/profileCompletion';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { isPlausibleEmail } from '../shared/emailShape';
-import { fetchOrganiserHome, organiserHomeQueryKey } from '../shared/selfServeApi';
+import { claimOrganiser, fetchClaimHints, fetchMyAccessRequests, fetchNameMatches, fetchOrganiserHome, organiserHomeQueryKey, requestOrganiserAccess } from '../shared/selfServeApi';
 import { isMailboxProvenToken } from '../shared/sessionProof';
 import { useVenueOptions } from '../shared/publicVenues';
 import { P3_PATHS } from '../p3/shell/paths';
@@ -21,18 +21,26 @@ import { shareText } from '../p3/dash/shareLinks';
 import './look.css';
 import { Screen, type P } from './screens';
 import { SignedOutError, reportDoorProblem, saveSetup, searchTowns, uploadPicture, venueCheck } from './doorApi';
+import { NOTE_MIN, accessLine, accessTurn, raisedReason, type AskedFrom } from './accessWords';
 import {
-  SETUP_STEPS, WORDS, checkStep, clearStored, doorStorage, firstProblem, isSetupStep, isUnknownRefusal, justProven, mustProveAgain, openStored, proveAgain, readStored, refusalRow, setupPayload, venueLine, writeStored,
-  type Answers, type DoorStep, type NearVenue, type Refusal, type RefusalRow, type SetupStep, type Stored,
+  SETUP_STEPS, WORDS, checkStep, clearStored, doorStorage, firstProblem, isSetupStep, isUnknownRefusal, justProven, matchScreen, mustProveAgain, notMeKey, openStored, proveAgain, readStored, refusalRow, setupPayload, venueLine, withOpenRequests, writeStored,
+  type Answers, type DoorStep, type KeptStep, type NearVenue, type Refusal, type RefusalRow, type SetupStep, type Stored,
 } from './doorModel';
 
-const BACK: Partial<Record<DoorStep, DoorStep>> = { wa: 'door', email: 'door', code: 'email', name: 'door', photo: 'name', event: 'photo', venue: 'event', flyer: 'venue', pay: 'flyer' };
+const BACK: Partial<Record<DoorStep, DoorStep>> = { wa: 'door', email: 'door', code: 'email', name: 'door', match: 'name', managed: 'name', who: 'match', photo: 'name', event: 'photo', venue: 'event', flyer: 'venue', pay: 'flyer' };
 /** Typing settles for a moment before a search goes out. */
 function useSettled(value: string, ms = 300): string {
   const [v, setV] = useState(value);
   useEffect(() => { const t = setTimeout(() => setV(value), ms); return () => clearTimeout(t); }, [value, ms]);
   return v;
 }
+
+/** The match check must never hold a new organiser up: past this it counts as failed, and they carry on. */
+const MATCH_WAIT_MS = 8000;
+const inTime = <T,>(work: Promise<T>): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([work, new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('too_slow')), MATCH_WAIT_MS); })]).finally(() => clearTimeout(timer));
+};
 
 export default function DoorPage() {
   const { user, session, authStatus } = useAuth();
@@ -94,7 +102,7 @@ export default function DoorPage() {
   }, [authReady, uid, email, provenAt, proven]);
   useEffect(() => { latest.current = st; if (st && !done) writeStored(store.current, st); }, [st, done]);
   /** Signed out, or the email is not proven: the email step, then back to `resume` with every answer kept. */
-  const toEmail = (resume: SetupStep) => {
+  const toEmail = (resume: KeptStep) => {
     setDir('back'); setProblems([]); setNear([]); setAdding(false);
     setSt((s) => (s ? proveAgain(s, resume, email, uid ? (user?.last_sign_in_at ?? '') : null) : s));
   };
@@ -107,6 +115,16 @@ export default function DoorPage() {
     clearStored(store.current);
     navigate(P3_PATHS.home, { replace: true });
   }, [hasPage, navigate]);
+
+  // A request that still waits for an answer: "We are checking" instead of the name step. Read once per sign-in; a failed read changes nothing.
+  const requests = useQuery({ queryKey: ['door-requests', uid], queryFn: fetchMyAccessRequests, enabled: !!uid && claimedFor === uid && !done, retry: false, networkMode: 'always', gcTime: 0 });
+  const [requestsFor, setRequestsFor] = useState<string | null>(null);
+  const waitingFor = requests.data?.filter((r) => r.status === 'open').map((r) => r.organiserId);
+  useEffect(() => {
+    if (!uid || requests.isPending || requestsFor === uid) return;
+    setSt((s) => (s ? withOpenRequests(s, waitingFor ?? null) : s));
+    setRequestsFor(uid);
+  }, [uid, requests.isPending, requestsFor, waitingFor]);
 
   const a = st?.a;
   const step: DoorStep = st?.step ?? 'door';
@@ -123,7 +141,7 @@ export default function DoorPage() {
   const venuesFailed = step === 'venue' && !a?.venue && venues.isError && !(venues.error instanceof SignedOutError);
   const options = useVenueOptions();
 
-  if (!st || !a || !authReady || (!!uid && !done && (claimedFor !== uid || home.isPending || hasPage))) return <div className="org-door"><Screen id="wait" p={WAIT} /></div>;
+  if (!st || !a || !authReady || (!!uid && !done && (claimedFor !== uid || home.isPending || hasPage || requestsFor !== uid))) return <div className="org-door"><Screen id="wait" p={WAIT} /></div>;
 
   const fire = (name: string) => {
     if (st.fired.includes(name) || counted.current.has(name)) return;
@@ -140,8 +158,60 @@ export default function DoorPage() {
     const next = { ...a, ...patch };
     setSt((s) => (s ? { ...s, a: { ...s.a, ...patch } } : s));
     // A line stays only while its mistake does: after an edit the phone's own check decides again.
-    if (problems.length) setProblems(isSetupStep(step) ? checkStep(step, next, { today, noTownHits, townsFailed, venuesFailed }) : []);
+    if (problems.length) setProblems(isSetupStep(step) ? checkStep(step, next, { today, noTownHits, townsFailed, venuesFailed }) : problems.filter((r) => r.reason === 'note_short' && next.who.trim().length < NOTE_MIN));
     setNear([]);
+  };
+  const goHome = () => {
+    clearStored(store.current);
+    void qc.invalidateQueries({ queryKey: organiserHomeQueryKey(uid ?? undefined) });
+    navigate(P3_PATHS.home, { replace: true });
+  };
+
+  /** Is there a page with this name already? No match, a failed or a slow check: on to the photo (the final save still refuses a taken name). */
+  const findMatch = async () => {
+    if (saving.current || !a.town) return;
+    saving.current = true; setBusy(true); setProblems([]);
+    let to: ReturnType<typeof matchScreen> | 'photo' | 'email' = 'photo';
+    let match: Stored['match'] = null;
+    try {
+      const found = (await inTime(fetchNameMatches(a.name.trim(), a.town.id))).find((m) => !st.notMe.includes(notMeKey(a.name, m.id)));
+      if (found) {
+        match = { id: found.id, name: found.name, city: found.city || a.town.name };
+        const hint = await inTime(fetchClaimHints([found.id])).then((h) => h.get(found.id), (e: unknown) => { if (raisedReason(e) === 'signed_out') throw e; return null; });
+        to = matchScreen(hint, found.claimed);
+      }
+    } catch (e) { to = raisedReason(e) === 'signed_out' ? 'email' : 'photo'; }
+    saving.current = false; setBusy(false);
+    // Back, or another name typed while it ran: this answer is about something else now.
+    const now = latest.current;
+    if (now?.step !== 'name' || now.a.name !== a.name || now.a.town?.id !== a.town.id) return;
+    if (to === 'home') goHome();
+    else if (to === 'email') toEmail('name');
+    else go(to, false, to === 'photo' ? {} : { match });
+  };
+  /** Send (09), Ask to join (12), Go to my page (14): one call at a time, and typed words stay whatever comes back. */
+  const ask = async (from: AskedFrom) => {
+    const m = st.match;
+    if (saving.current || !m) return;
+    if (from === 'who' && a.who.trim().length < NOTE_MIN) { setProblems([{ reason: 'note_short' }]); return; }
+    saving.current = true; setBusy(true); setProblems([]);
+    let refused: string | null = null;
+    try {
+      await (from === 'mine' ? claimOrganiser(m.id) : requestOrganiserAccess(m.id, from === 'who' ? a.who : ''));
+    } catch (e) { refused = raisedReason(e); }
+    saving.current = false; setBusy(false);
+    if (refused === null) {
+      if (from !== 'mine') { go('waiting'); return; }
+      clearStored(store.current);
+      setDone({ at: 'later', organiserId: m.id, slug: '', name: m.name });
+      void qc.invalidateQueries({ queryKey: organiserHomeQueryKey(uid ?? undefined) });
+      return;
+    }
+    if (latest.current?.step !== from) return;
+    const turn = accessTurn(from, refused);
+    if ('line' in turn) { if (!turn.known) reportDoorProblem(refused); setProblems([{ reason: refused }]); return; }
+    if (turn.to === 'email' || turn.to === 'code') { toEmail(from); if (turn.to === 'code') setSt((s) => (s ? { ...s, step: 'code' } : s)); return; }
+    go(turn.to);
   };
 
   /** Where a refusal leads: its step, with every answer kept. */
@@ -180,13 +250,17 @@ export default function DoorPage() {
   const next = () => {
     if (step === 'door') { go(uid ? 'name' : 'email'); return; }
     if (step === 'email') { if (isPlausibleEmail(a.email)) go('code'); else setProblems([{ reason: 'email_invalid' }]); return; }
-    if (!isSetupStep(step) || busy) return;
+    if (busy) return;
+    if (step === 'match') { go('who'); return; }
+    if (step === 'who' || step === 'managed' || step === 'mine') { void ask(step); return; }
+    if (!isSetupStep(step)) return;
     if (step === 'pay') { void save(a); return; }
     if (townsFailed) void towns.refetch();
     if (venuesFailed) void venues.refetch();
     const found = checkStep(step, a, { today, noTownHits, townsFailed, venuesFailed });
     if (found.length) { setProblems(found); return; }
     fire(`org_${step}`);
+    if (step === 'name') { void findMatch(); return; }
     go(SETUP_STEPS[SETUP_STEPS.indexOf(step) + 1]);
   };
   const pickPicture = async (file: File | undefined) => {
@@ -200,7 +274,8 @@ export default function DoorPage() {
   };
 
   // The lines of this step, each through the one table. The name step also keeps the "taken" line until the name is edited.
-  const rows: RefusalRow[] = problems.map((r) => refusalRow(r, a));
+  const asking = step === 'who' || step === 'managed' || step === 'mine';
+  const rows: RefusalRow[] = problems.map((r) => (asking ? { step: 'name', line: accessLine(r.reason) } : refusalRow(r, a)));
   if (step === 'name' && st.taken && st.taken === a.name.trim() && !rows.some((r) => r.line === WORDS.nameTaken)) rows.unshift({ step: 'name', slot: 'name', line: WORDS.nameTaken });
   if (noTownHits && !a.town && !rows.some((r) => r.slot === 'town')) rows.push(refusalRow({ reason: 'city_not_found' }, a));
   if (townsFailed && !rows.some((r) => r.slot === 'town')) rows.push(refusalRow({ reason: 'town_search_failed' }));
@@ -212,7 +287,13 @@ export default function DoorPage() {
   const p: P = {
     dir, a, set, rows, busy, today, next,
     back: () => { const to = BACK[step]; if (to) go(to === 'door' && step === 'name' && !uid ? 'code' : to, true); },
-    whatsapp: () => { window.open(WHATSAPP_GET_LISTED_URL, '_blank', 'noopener,noreferrer'); go('wa'); },
+    // "We are checking" stays where it is: the hand-off screen's Back would lose it.
+    whatsapp: () => { window.open(WHATSAPP_GET_LISTED_URL, '_blank', 'noopener,noreferrer'); if (step !== 'waiting') go('wa'); },
+    match: {
+      page: st.match,
+      notMe: () => { if (!busy) go('name', true, { notMe: st.match ? [...st.notMe, notMeKey(a.name, st.match.id)] : st.notMe }); },
+      helps: asking && problems.some((r) => r.reason === 'already_member'), home: goHome,
+    },
     signIn: () => go(uid ? 'name' : 'email'),
     code: {
       autoSend: st.sentTo !== a.email.trim().toLowerCase(), sent: st.sentTo === a.email.trim().toLowerCase(),
@@ -263,8 +344,8 @@ export default function DoorPage() {
 const nothing = () => {};
 /** The shell alone while the door does not know yet who is here: nothing on it answers a tap. */
 const WAIT: P = {
-  dir: 'fwd', a: { email: '', name: '', townText: '', town: null, photoUrl: '', event: '', date: '', starts: '', ends: '', venueText: '', venue: null, flyerUrl: '', pay: [], link: '', price: '' },
-  set: nothing, back: nothing, next: nothing, rows: [], busy: true, today: '', whatsapp: nothing, signIn: nothing,
+  dir: 'fwd', a: { email: '', name: '', townText: '', town: null, photoUrl: '', event: '', date: '', starts: '', ends: '', venueText: '', venue: null, flyerUrl: '', pay: [], link: '', price: '', who: '' },
+  set: nothing, back: nothing, next: nothing, rows: [], busy: true, today: '', whatsapp: nothing, signIn: nothing, match: { page: null, notMe: nothing, helps: false, home: nothing },
   code: { autoSend: false, sent: false, onAutoSent: nothing, onSend: nothing, onProven: nothing }, towns: [], pickTown: nothing, pickPicture: nothing,
   venue: { q: '', setQ: nothing, list: [], noMatch: false, adding: false, setAdding: nothing, pick: nothing, nearby: async () => [] },
   near: [], useNear: nothing, addMine: nothing, changeName: nothing,

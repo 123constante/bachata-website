@@ -70,7 +70,8 @@
 .org-door .d-when > input + input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .org-door .d-when:focus-within > .d-inp { outline: 2px solid #1d0a03; outline-offset: 2px; }
 /* Long names wrap inside their box; the small line under a name is one line, cut with an ellipsis. */
-.org-door .d-pick { overflow-wrap: anywhere; cursor: pointer; }
+.org-door .d-pick, .org-door .d-card, .org-door .p3-ob-t, .org-door .p3-ob-m { overflow-wrap: anywhere; }
+.org-door .d-pick { cursor: pointer; }
 .org-door .d-pick small { padding-top: 2.5px; line-height: 21.3px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .org-door .d-add, .org-door .d-chips button { cursor: pointer; }
 /* The add-venue sheet's text buttons are orange and 40px high elsewhere; here they take the door's one colour and 44px for a thumb. */

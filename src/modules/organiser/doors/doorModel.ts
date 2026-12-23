@@ -1,11 +1,36 @@
 // Organiser front door: pure logic only (no React, no network). The server's shape is docs/briefs/organiser-doors-build-contract.md.
 import { isRealDateKey, keyToUtcNoon, londonTodayKey } from '@/lib/londonDate';
+import { SECOND_EMAIL, isSignedOutAnswer } from './accessWords';
 
-export type DoorStep = 'door' | 'wa' | 'email' | 'code' | 'name' | 'photo' | 'event' | 'venue' | 'flyer' | 'pay' | 'live' | 'later';
+export { isSignedOutAnswer };
+/** After the name: "Is this you?" (08), who are you (09), we are checking (11), has a manager (12), this page is yours (14). */
+const MATCH_STEPS = ['match', 'who', 'waiting', 'managed', 'mine'] as const;
+type MatchStep = (typeof MATCH_STEPS)[number];
+export type DoorStep = 'door' | 'wa' | 'email' | 'code' | 'name' | MatchStep | 'photo' | 'event' | 'venue' | 'flyer' | 'pay' | 'live' | 'later';
+const isMatchStep = (s: unknown): s is MatchStep => (MATCH_STEPS as readonly unknown[]).includes(s);
 /** The six set-up steps, in order: a step's place is its share of the progress bar. */
 export const SETUP_STEPS = ['name', 'photo', 'event', 'venue', 'flyer', 'pay'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 export const isSetupStep = (s: unknown): s is SetupStep => (SETUP_STEPS as readonly unknown[]).includes(s);
+/** A step the door comes back to after the email is proven: a set-up step or one of the match screens. */
+export type KeptStep = SetupStep | MatchStep;
+const isKeptStep = (s: unknown): s is KeptStep => isSetupStep(s) || isMatchStep(s);
+/** The page that may already be this person's. */
+export interface Match { id: string; name: string; city: string }
+/** "No, mine is different" holds for that page and that name only. */
+export const notMeKey = (name: string, id: string): string => `${name.trim().toLowerCase()}|${id}`;
+/** Case 14, 12 or 08 for a page, from the claim rule's hint and whether the page has an owner; 'home' when it is theirs already. */
+export const matchScreen = (hint: string | null | undefined, claimed: boolean): 'home' | 'mine' | 'managed' | 'match' =>
+  hint === 'yours' ? 'home' : hint === 'email_matches' || hint === 'email_matches_unproven' ? 'mine' : hint === 'managed' || claimed ? 'managed' : 'match';
+/**
+ * A waiting request brings back "We are checking" in place of the name step or of the screens about that same page.
+ * `open` null: the list could not be read, so nothing changes. "We are checking" with nothing waiting any more goes back to the name.
+ */
+export function withOpenRequests(s: Stored, open: readonly string[] | null): Stored {
+  if (!open) return s;
+  if (open.length && (s.step === 'name' || s.step === 'waiting' || (isMatchStep(s.step) && !!s.match && open.includes(s.match.id)))) return { ...s, step: 'waiting' };
+  return s.step === 'waiting' ? { ...s, step: 'name' } : s;
+}
 export const percentOf = (s: DoorStep): number => (isSetupStep(s) ? Math.round(((SETUP_STEPS.indexOf(s) + 1) / 6) * 100) : 0);
 
 export type PayMethod = 'door' | 'ticket_link' | 'bank_transfer' | 'cash' | 'free';
@@ -26,8 +51,10 @@ export interface Answers {
   email: string; name: string; townText: string; town: Town | null; photoUrl: string;
   event: string; date: string; starts: string; ends: string; venueText: string; venue: DoorVenue | null; flyerUrl: string;
   pay: PayMethod[]; link: string; price: string;
+  /** "Who are you?": a few words for the person who answers the request. */
+  who: string;
 }
-export const EMPTY_ANSWERS: Answers = { email: '', name: '', townText: '', town: null, photoUrl: '', event: '', date: '', starts: '', ends: '', venueText: '', venue: null, flyerUrl: '', pay: [], link: '', price: '' };
+export const EMPTY_ANSWERS: Answers = { email: '', name: '', townText: '', town: null, photoUrl: '', event: '', date: '', starts: '', ends: '', venueText: '', venue: null, flyerUrl: '', pay: [], link: '', price: '', who: '' };
 
 const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
 const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
@@ -120,7 +147,7 @@ export const WORDS = {
   tooBig: 'That picture is too big. Choose one under 10 MB.',
   photoFailed: 'The photo did not upload. Check your connection and try again. Your other changes are kept.',
   flyerFailed: 'The photo did not upload. Check your connection and try again. Your text is kept.',
-  secondEmail: 'You signed in with a second email. Sign in with your main email, then try again.',
+  secondEmail: SECOND_EMAIL,
   nearby: 'Is it one of these?',
   /** Refusals another tap cannot change: the line must not promise that it will. */
   notMade: 'We could not make your page. Message us on WhatsApp.',
@@ -214,11 +241,7 @@ export function parseSetupAnswer(data: unknown): SetupAnswer {
   }
   return { kind: 'failed', code: 'unreadable_answer' };
 }
-/**
- * A signed-out caller never reaches the functions (EXECUTE is for signed-in people only): PostgREST answers HTTP 401 with
- * code 42501, "permission denied for function <name>". Exactly that pair is "signed out"; 42501 alone is a fault, not a sign-out.
- */
-export const isSignedOutAnswer = (status: number | undefined, code: string | null | undefined): boolean => status === 401 && code === '42501';
+
 /** A raised error: a sign-out and the one reason that also arrives raised are read here; anything else fails with a safe code. */
 export function parseSetupError(message: string | null | undefined, code?: string | null, status?: number): SetupAnswer {
   if (isSignedOutAnswer(status, code)) return { kind: 'refused', refusal: { reason: 'not_authenticated' }, venues: [] };
@@ -239,7 +262,10 @@ export interface Stored {
   /** The page name the server refused as taken. */
   taken: string;
   /** Where to return after the email is proven again (a save answered not_authenticated or email_not_proven). */
-  resume: SetupStep | null;
+  resume: KeptStep | null;
+  /** The page the name step found, and the pages this person said are not theirs (notMeKey). */
+  match: Match | null;
+  notMe: string[];
   /** Someone signed in must prove the email AGAIN: the sign-in time they had then ('' when unknown). Only a newer sign-in or a typed code ends it. */
   again: string | null;
 }
@@ -252,12 +278,12 @@ export function newSetupKey(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 /** A clean start: the door screen, or for someone already signed in the name step (no email to ask for). */
-export const freshStored = (uid: string | null = null): Stored => ({ v: 1, uid, step: uid ? 'name' : 'door', a: EMPTY_ANSWERS, key: newSetupKey(), sentTo: '', fired: [], taken: '', resume: null, again: null });
+export const freshStored = (uid: string | null = null): Stored => ({ v: 1, uid, step: uid ? 'name' : 'door', a: EMPTY_ANSWERS, key: newSetupKey(), sentTo: '', fired: [], taken: '', resume: null, match: null, notMe: [], again: null });
 /** localStorage, or null where the browser refuses it (the set-up then lasts one sitting). */
 export function doorStorage(): Storage | null {
   try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
 }
-const STEPS: readonly DoorStep[] = ['door', 'wa', 'email', 'code', ...SETUP_STEPS];
+const STEPS: readonly DoorStep[] = ['door', 'wa', 'email', 'code', ...SETUP_STEPS, ...MATCH_STEPS];
 /** Stored text is only trusted as far as its shape: anything odd becomes the empty answer. */
 function cleanAnswers(r: Record<string, unknown>): Answers {
   const t = r.town as Record<string, unknown> | null;
@@ -268,14 +294,18 @@ function cleanAnswers(r: Record<string, unknown>): Answers {
     photoUrl: str(r.photoUrl), event: str(r.event), date: str(r.date), starts: str(r.starts), ends: str(r.ends), venueText: str(r.venueText), flyerUrl: str(r.flyerUrl),
     venue: !v || !str(v.name) ? null : str(v.id) ? { id: str(v.id), name: str(v.name) } : num(v.lat) && num(v.lng)
       ? { id: null, name: str(v.name), lat: v.lat, lng: v.lng, address: str(v.address), postcode: str(v.postcode), city_name: str(v.city_name), ...(v.confirm_new === true ? { confirm_new: true } : {}) } : null,
-    pay: PAY_CHIPS.map(([, k]) => k).filter((k) => Array.isArray(r.pay) && r.pay.includes(k)), link: str(r.link), price: str(r.price),
+    pay: PAY_CHIPS.map(([, k]) => k).filter((k) => Array.isArray(r.pay) && r.pay.includes(k)), link: str(r.link), price: str(r.price), who: str(r.who),
   };
 }
 export function readStored(store: Storage | null): Stored | null {
   try {
     const s = JSON.parse(store?.getItem(DOOR_STORE_KEY) ?? 'null') as Partial<Stored> | null;
     if (!s || s.v !== 1 || !s.a || typeof s.a !== 'object' || typeof s.key !== 'string' || !s.key || !STEPS.includes(s.step as DoorStep)) return null;
-    return { v: 1, uid: typeof s.uid === 'string' ? s.uid : null, step: s.step as DoorStep, a: cleanAnswers(s.a as unknown as Record<string, unknown>), key: s.key, sentTo: str(s.sentTo), fired: Array.isArray(s.fired) ? s.fired.map(String) : [], taken: str(s.taken), resume: isSetupStep(s.resume) ? s.resume : null, again: typeof s.again === 'string' ? s.again : null };
+    const m = s.match as unknown as Record<string, unknown> | null | undefined;
+    const match = m && str(m.id) && str(m.name) ? { id: str(m.id), name: str(m.name), city: str(m.city) } : null;
+    // A match screen without its page has nothing to show or to ask about ("we are checking" needs none).
+    const kept = <T extends string | null | undefined>(x: T): T | 'name' => (isMatchStep(x) && x !== 'waiting' && !match ? 'name' : x);
+    return { v: 1, uid: typeof s.uid === 'string' ? s.uid : null, step: kept(s.step as DoorStep), match, notMe: Array.isArray(s.notMe) ? s.notMe.map(String) : [], a: cleanAnswers(s.a as unknown as Record<string, unknown>), key: s.key, sentTo: str(s.sentTo), fired: Array.isArray(s.fired) ? s.fired.map(String) : [], taken: str(s.taken), resume: isKeptStep(s.resume) ? kept(s.resume) : null, again: typeof s.again === 'string' ? s.again : null };
   } catch { return null; }
 }
 export function writeStored(store: Storage | null, s: Stored): void {
@@ -285,7 +315,7 @@ export function clearStored(store: Storage | null): void {
   try { store?.removeItem(DOOR_STORE_KEY); } catch { /* nothing to clear */ }
 }
 /** Back to the email step to prove the email again, then on to `resume`. Every answer and both uploaded links stay. */
-export const proveAgain = (s: Stored, resume: SetupStep, email?: string | null, signedInAt: string | null = null): Stored =>
+export const proveAgain = (s: Stored, resume: KeptStep, email?: string | null, signedInAt: string | null = null): Stored =>
   ({ ...s, step: 'email', resume, sentTo: '', again: signedInAt, a: { ...s.a, email: email || s.a.email } });
 /** Still waiting for that proof: the same sign-in as when it was asked for (a reload is no proof). */
 export const mustProveAgain = (s: Stored | null, signedInAt?: string | null): boolean => !!s && s.again !== null && (!signedInAt || signedInAt === s.again);
@@ -296,11 +326,11 @@ export const mustProveAgain = (s: Stored | null, signedInAt?: string | null): bo
 export function openStored(s: Stored | null, uid: string | null, email?: string | null, signedInAt?: string | null): Stored {
   if (!s || (uid && s.uid && s.uid !== uid)) return freshStored(uid);
   if (!uid) {
-    if (isSetupStep(s.step)) return { ...s, step: 'email', resume: s.step };
+    if (isKeptStep(s.step)) return { ...s, step: 'email', resume: s.step };
     return s.step === 'wa' || (s.step === 'code' && !s.a.email.trim()) ? { ...s, step: 'door' } : s;
   }
   if ((s.step === 'email' || s.step === 'code') && mustProveAgain(s, signedInAt)) return { ...s, uid };
-  const step: DoorStep = isSetupStep(s.step) ? s.step : (s.resume ?? 'name');
+  const step: DoorStep = isKeptStep(s.step) ? s.step : (s.resume ?? 'name');
   const fired = s.fired.includes('org_code') ? s.fired : [...s.fired, 'org_code'];
   return { ...s, uid, step, resume: null, again: null, ...(justProven(s, email) ? { sentTo: '', fired } : {}) };
 }

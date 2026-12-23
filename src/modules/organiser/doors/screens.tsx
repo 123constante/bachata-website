@@ -8,7 +8,7 @@ import { FLYER_ACCEPT } from '@/modules/organiser/shared/flyerModel';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { ADD_EVENTS_PATH } from '@/lib/accountRouting';
-import { PAY_CHIPS, WORDS, dateWords, percentOf, togglePay, venueLine, type Answers, type DoorStep, type DoorVenue, type NearVenue, type RefusalRow, type Slot, type Town } from './doorModel';
+import { PAY_CHIPS, WORDS, dateWords, percentOf, togglePay, venueLine, type Answers, type DoorStep, type DoorVenue, type Match, type NearVenue, type RefusalRow, type Slot, type Town } from './doorModel';
 
 interface VenueRow { id: string; name: string; line: string }
 export interface P {
@@ -27,6 +27,8 @@ export interface P {
   today: string;
   whatsapp: () => void;
   signIn: () => void;
+  /** The page the name step found. `helps`: the person already helps run it, so the way in is offered. */
+  match: { page: Match | null; notMe: () => void; helps: boolean; home: () => void };
   code: { autoSend: boolean; sent: boolean; onAutoSent: () => void; onSend: (failed: boolean) => void; onProven: () => void };
   towns: Town[];
   pickTown: (t: Town) => void;
@@ -149,6 +151,32 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
           {lines('town')}
         </Frame>
       );
+    case 'match':
+    case 'managed':
+      return (
+        <Frame p={p} id={id} back foot={<><Main busy={p.busy} onClick={p.next}>{id === 'match' ? 'Yes, this is me' : 'Ask to join'}</Main><Line busy={p.busy} onClick={p.match.notMe}>No, mine is different</Line></>}>
+          <T>Is this you?</T>
+          <M>{id === 'match' ? 'We already have a page with this name.' : 'Someone already manages this page. Ask to join and they can add you.'}</M>
+          <div className="d-card"><b>{p.match.page?.name}</b><span className="d-mut">{p.match.page?.city}</span></div>
+          {lines()}
+          {p.match.helps && <Lnk onClick={p.match.home}>Go to my page</Lnk>}
+        </Frame>
+      );
+    case 'who':
+      return (
+        <Frame p={p} id={id} back foot={<Main busy={p.busy} onClick={p.next}>Send</Main>}>
+          <T>Who are you?</T>
+          <M>This page lists a different email, so we check first.</M>
+          <Field label="A few words" value={a.who} maxLength={500} onChange={(who) => set({ who })} onEnter={p.next} placeholder="I run the Tuesday classes" />
+          {lines()}
+          {p.match.helps && <Lnk onClick={p.match.home}>Go to my page</Lnk>}
+          <M>If your email is already on the page, you skip this and go straight in.</M>
+        </Frame>
+      );
+    case 'waiting':
+      return <Frame p={p} id={id} foot={<Line onClick={p.whatsapp}>Message us on WhatsApp</Line>}><div className="d-tick">&hellip;</div><T>We are checking</T><M>We will email you when it is yes or no. Nothing else to do.</M></Frame>;
+    case 'mine':
+      return <Frame p={p} id={id} foot={<Main busy={p.busy} onClick={p.next}>Go to my page</Main>}><div className="d-tick">&#10003;</div><T>This page is yours</T><M>Your email matches the one on {p.match.page?.name}, so there is nothing to check.</M>{lines()}</Frame>;
     case 'photo':
       return (
         <Frame p={p} id={id} back foot={<PictureFoot p={p} has={!!a.photoUrl} choose="Choose a picture" change="Change picture" />}>

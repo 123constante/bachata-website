@@ -23,6 +23,7 @@ const h = vi.hoisted(() => {
 });
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc, functions: { invoke: h.invoke }, auth: { signInWithOtp: h.otp, verifyOtp: h.verify }, from: vi.fn() } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: useSyncExternalStore((l) => { h.listeners.add(l); return () => h.listeners.delete(l); }, () => h.user), session: h.session, authStatus: 'ready' }) }));
+vi.mock('@/lib/featureFlags', async (orig) => { const m = await orig<typeof import('@/lib/featureFlags')>(); return { ...m, flags: { ...m.flags, organiserDoor: true } }; });
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: h.track }));
 vi.mock('@/lib/termsConsent', async (orig) => ({ ...(await orig<typeof import('@/lib/termsConsent')>()), acceptTerms: h.terms }));
 vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: h.report }));
@@ -51,6 +52,10 @@ const signedOut = (fn: string): Reply => ({ data: null, error: { code: '42501', 
 let saves: (Reply | (() => Promise<Reply>))[];
 let venueReply: () => Reply;
 let owned: unknown[];
+/** The match check, the claim rule's hint, my requests, and the answers to a claim and a request. */
+let matches: Reply; let hint: string | null; let mine: unknown[];
+let claimReply: () => Reply | Promise<Reply>; let askReply: () => Reply | Promise<Reply>;
+const calls = (fn: string) => h.rpc.mock.calls.filter(([f]) => f === fn).map(([, args]) => args as Record<string, unknown>);
 /** What the sign-in claim (claim_my_organisers_v1) links. */
 let claimed: { organiser_id: string; name: string }[];
 /** A session token whose sign-in was an emailed code or link ('otp') or a password. */
@@ -78,9 +83,16 @@ beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
   for (const f of [h.rpc, h.invoke, h.otp, h.verify, h.track, h.terms, h.report]) f.mockReset();
   h.user = ANA; h.session = null; saves = [ok(LIVE)]; owned = []; claimed = [];
+  matches = ok({ ok: true, items: [] }); hint = 'email_differs'; mine = [];
+  claimReply = () => ok({ organiser_id: 'p1', already_claimed: false }); askReply = () => ok({ request_id: 'r1', status: 'open' });
   venueReply = () => ok({ ok: true, city_id: 'c-leeds', nearby: [], venues: [{ id: 'v1', name: 'The Dock', postcode: 'LS1 1AA', city_name: 'Leeds' }, { id: 'v2', name: 'Far Hall', postcode: 'M1 1AE', city_name: 'Manchester' }] });
   h.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
     if (fn === 'organiser_home_v1') return ok({ today: '', organisers: owned });
+    if (fn === 'organiser_name_matches_v1') return matches;
+    if (fn === 'organiser_claim_hints_v1') return ok(hint ? [{ organiser_id: 'p1', hint }] : []);
+    if (fn === 'list_organiser_access_requests_v1') return ok(mine);
+    if (fn === 'claim_organiser_v1') return claimReply();
+    if (fn === 'request_organiser_access_v1') return askReply();
     if (fn === 'claim_my_organisers_v1') { if (claimed.length) owned = [{ id: claimed[0].organiser_id }]; return ok({ status: 'ok', claimed }); }
     if (fn === 'search_cities_any_v1') {
       const all = [['c-leeds', 'Leeds', 'United Kingdom'], ['c-lee-us', 'Leesburg', 'United States'], ['c-leem', 'Leeming', 'United Kingdom']];
@@ -448,5 +460,110 @@ describe('uploads and resume', () => {
   it('no storage: the set-up still works for one sitting', async () => {
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
     open(); await title('Name your page'); type('Name', 'Ritmo'); expect(box('Name')).toBe('Ritmo'); spy.mockRestore();
+  });
+});
+
+describe('is this you? (cases 08 to 14)', () => {
+  const PAGE = { organiser_id: 'p1', display_name: 'Ritmo Leeds', city: 'Leeds', claimed: false, email_match: false };
+  const M = { id: 'p1', name: 'Ritmo Leeds', city: 'Leeds' };
+  const WHO = { who: 'I run the Tuesday classes' };
+  const raise = (message: string): Reply => ({ data: null, error: { message, code: 'P0001' }, status: 400 });
+  const found = (more = {}) => { matches = ok({ ok: true, items: [{ ...PAGE, ...more }, { ...PAGE, organiser_id: 'p2', display_name: 'Second' }] }); };
+  const fromName = async () => { seed('name'); open(); await title('Name your page'); tap('Next'); };
+  const at = async (step: 'match' | 'who' | 'managed' | 'mine', more: Partial<Stored> = {}, a: Partial<Answers> = WHO) => {
+    seed(step, a, { match: M, ...more }); open(); await title({ match: 'Is this you?', who: 'Who are you?', managed: 'Is this you?', mine: 'This page is yours' }[step]);
+  };
+
+  it.each([
+    ['email_matches', false, 'This page is yours'], ['email_matches_unproven', false, 'This page is yours'], ['managed', false, /./], ['email_differs', true, /./],
+    ['email_differs', false, /./], ['no_email', false, /./], [null, false, /./],
+  ])('hint %s, claimed %s', async (given, claimedPage, heading) => {
+    hint = given; found({ claimed: claimedPage }); await fromName();
+    if (heading === 'This page is yours') await title(heading);
+    else {
+      await title('Is this you?');
+      const managed = given === 'managed' || claimedPage;
+      expect(screen.getByRole('button', { name: managed ? 'Ask to join' : 'Yes, this is me' })).toBeTruthy();
+      expect(document.querySelector('.d-card')?.textContent).toBe('Ritmo LeedsLeeds');
+    }
+    expect(calls('organiser_name_matches_v1')).toEqual([{ p_name: 'Ritmo Leeds', p_city: 'c-leeds' }]);
+  });
+  it('hint yours: the organiser home', async () => { hint = 'yours'; found(); await fromName(); expect((await screen.findByTestId('landed')).textContent).toBe('/account/p3'); });
+  it.each([
+    ['no match', () => ok({ ok: true, items: [] })], ['flag off', () => refuse('flag_off')], ['a failed call', () => ({ data: null, error: { message: 'down' }, status: 500 })],
+  ])('%s: on to the photo step', async (_n, reply) => { matches = reply() as Reply; await fromName(); await title('Your logo or photo'); });
+  it('"No, mine is different": the name step, and that page is not asked about again for that name', async () => {
+    found(); matches = ok({ ok: true, items: [PAGE] }); await fromName(); await title('Is this you?');
+    tap('No, mine is different'); await title('Name your page'); expect(box('Name')).toBe('Ritmo Leeds');
+    tap('Next'); await title('Your logo or photo');
+    tap('Back'); await title('Name your page'); type('Name', 'Ritmo Leeds Salsa'); tap('Next'); await title('Is this you?');
+  });
+  it('08 to 09 to 11: a short note is refused, Send sends one call on a double tap, the words go along', async () => {
+    found(); await fromName(); await title('Is this you?'); tap('Yes, this is me'); await title('Who are you?');
+    type('A few words', ' a '); tap('Send');
+    expect(screen.getByRole('alert').textContent).toBe('Add a few words about who you are (at least 3 characters).');
+    type('A few words', WHO.who); expect(screen.queryByRole('alert')).toBeNull();
+    tap('Send'); tap('Send'); await title('We are checking');
+    expect(calls('request_organiser_access_v1')).toEqual([{ p_organiser_id: 'p1', p_message: WHO.who }]);
+    const wa = vi.spyOn(window, 'open').mockReturnValue(null);
+    tap('Message us on WhatsApp'); expect(wa).toHaveBeenCalledTimes(1); wa.mockRestore();
+    expect(screen.getByRole('heading', { name: 'We are checking' })).toBeTruthy();
+  });
+  it('12: Ask to join sends one call with no message; already asked is case 13', async () => {
+    await at('managed'); tap('Ask to join'); tap('Ask to join'); await title('We are checking');
+    expect(calls('request_organiser_access_v1')).toEqual([{ p_organiser_id: 'p1', p_message: undefined }]);
+    cleanup(); askReply = () => raise('request_already_open');
+    await at('managed'); tap('Ask to join');
+    expect((await screen.findByRole('alert')).textContent).toBe('You already asked. We will email you when there is an answer.');
+  });
+  it('09: already asked is "We are checking"', async () => { askReply = () => raise('request_already_open'); await at('who'); tap('Send'); await title('We are checking'); });
+  it.each([
+    ['already_member', 'You already help run this page.'], ['declined_recently', 'We said no to this not long ago. Message us on WhatsApp.'],
+    ['request_limit_reached', 'You have too many requests open. Message us on WhatsApp.'], ['not_live', 'This page is not open right now.'],
+    ['signin_doorway_read_only', 'You signed in with a second email. Sign in with your main email, then try again.'], ['TypeError: Failed to fetch', FAIL], ['brand_new', FAIL],
+  ])('Send refused %s: its line, the words kept, the button usable again', async (reason, line) => {
+    askReply = () => raise(reason); await at('who'); tap('Send');
+    expect((await screen.findByRole('alert')).textContent).toBe(line);
+    expect(box('A few words')).toBe(WHO.who); expect(stored()?.a.who).toBe(WHO.who);
+    expect(h.report).toHaveBeenCalledTimes(line === FAIL ? 1 : 0);
+    if (reason === 'already_member') { tap('Go to my page'); expect((await screen.findByTestId('landed')).textContent).toBe('/account/p3'); return; }
+    askReply = () => ok({ request_id: 'r1' }); tap('Send'); await title('We are checking');
+  });
+  it('14: Go to my page claims once, then the drawn next screen', async () => {
+    await at('mine'); tap('Go to my page'); tap('Go to my page'); await title('Ritmo Leeds');
+    expect(screen.getByText('Your page is live. These can wait.')).toBeTruthy();
+    expect(calls('claim_organiser_v1')).toEqual([{ p_organiser_id: 'p1' }]);
+    expect(stored()).toBeNull();
+  });
+  it.each([
+    ['organiser_already_claimed', 'Is this you?'], ['email_mismatch', 'Who are you?'], ['no_contact_email', 'Who are you?'], ['mailbox_unproven', 'Check your email'],
+    ['not_live', 'Your logo or photo'], ['organiser_not_found', 'Your logo or photo'],
+  ])('14 refused %s opens "%s"', async (reason, heading) => {
+    claimReply = () => raise(reason); await at('mine'); tap('Go to my page'); await title(heading);
+    if (reason === 'organiser_already_claimed') expect(screen.getByRole('button', { name: 'Ask to join' })).toBeTruthy();
+    if (reason === 'mailbox_unproven') {
+      await waitFor(() => expect(h.otp).toHaveBeenCalledTimes(1));
+      type('The code from your email', '123456'); fireEvent.click(await screen.findByTestId('email-code-verify')); await title('This page is yours');
+    }
+  });
+  it.each([['who', 'Send', 'request_organiser_access_v1'], ['managed', 'Ask to join', 'request_organiser_access_v1'], ['mine', 'Go to my page', 'claim_organiser_v1']] as const)('signed out on %s: the email step, then back with the words', async (step, button, fn) => {
+    askReply = claimReply = () => signedOut(fn); await at(step); tap(button); await title(/your email/);
+    expect(box('Your email')).toBe('ana@example.com');
+    expect([stored()?.resume, stored()?.a.who]).toEqual([step, WHO.who]);
+    tap('Email me a code'); await title('Check your email');
+    type('The code from your email', '123456'); fireEvent.click(await screen.findByTestId('email-code-verify'));
+    await screen.findByRole('button', { name: button });
+    if (step === 'who') expect(box('A few words')).toBe(WHO.who);
+  });
+  it('signed out on the match check: the email step, then the name step', async () => { matches = signedOut('organiser_name_matches_v1'); await fromName(); await title(/your email/); expect(stored()?.resume).toBe('name'); });
+  it('a reload on 08, 09, 12 and 14 returns there with the words', async () => {
+    for (const s of ['match', 'who', 'managed', 'mine'] as const) { await at(s); reload(); await waitFor(() => expect(stored()?.step).toBe(s)); expect(stored()?.a.who).toBe(WHO.who); cleanup(); }
+  });
+  it.each(['name', 'who', 'managed', 'waiting'] as const)('an open request brings back "We are checking" from %s', async (step) => {
+    mine = [{ request_id: 'r1', organiser_id: 'p1', status: 'open' }]; seed(step, WHO, { match: M }); open(); await title('We are checking');
+  });
+  it('an open request leaves a set-up under way alone; an answered one gives the name step back', async () => {
+    mine = [{ request_id: 'r1', organiser_id: 'p1', status: 'open' }]; seed('event'); open(); await title('Your first event'); cleanup();
+    mine = [{ request_id: 'r1', organiser_id: 'p1', status: 'declined' }]; seed('waiting'); open(); await title('Name your page');
   });
 });
