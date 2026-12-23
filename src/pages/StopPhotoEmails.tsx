@@ -45,7 +45,11 @@ export default function StopPhotoEmails() {
     setFailed(false);
     let next: Answer = "ask"; // anything but a clear answer: say so and keep the button
     try {
-      const { data, error } = await rpcLoose("photo_nudge_stop_v1", { p_token: token });
+      // A stalled connection must not leave "Stopping..." on screen: give up and keep the button.
+      const { data, error } = await Promise.race([
+        rpcLoose("photo_nudge_stop_v1", { p_token: token }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 15_000)),
+      ]);
       const reply = (error ? null : data) as { ok?: boolean; reason?: string } | null;
       if (reply?.ok === true) next = "done";
       else if (reply?.reason === "link_not_valid") next = "invalid";
