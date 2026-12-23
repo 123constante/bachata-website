@@ -375,7 +375,7 @@ export const flags = {
   dancerSignupPoster:  import.meta.env.VITE_ENABLE_DANCER_SIGNUP_POSTER === 'true',
   // P506: a dancer sign-up from an event page answers the profile questions (/app/welcome), then goes back to the event. Active only with dancerSignupPoster AND signinHint on. OFF = today exactly. Turn on with VITE_ENABLE_EVENT_SIGNUP_QUESTIONS=true (Vercel env). Remove by 2027-01-05.
   eventSignupQuestions: import.meta.env.VITE_ENABLE_EVENT_SIGNUP_QUESTIONS === 'true',
-  // Organiser front door (docs/briefs/organiser-doors-build): /add-events is the set-up (email code, six short screens, ONE final save) and /start-organiser and /account/new open it. OFF = today exactly: /add-events opens /start-organiser. Turn on with VITE_ENABLE_ORGANISER_DOOR=true (Vercel env). Remove by 2027-01-08.
+  // Organiser front door (docs/briefs/organiser-doors-build): /add-events is the set-up (email code, six short screens, ONE final save) and /start-organiser and /account/new open it. OFF = today exactly: /add-events opens /start-organiser. Turn on with VITE_ENABLE_ORGANISER_DOOR=true (Vercel env). Remove by 2027-01-06.
   organiserDoor:       import.meta.env.VITE_ENABLE_ORGANISER_DOOR === 'true',
 } as const;
 
