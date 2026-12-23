@@ -3,7 +3,9 @@
 Branch `claude/organiser-doors-build`. Briefs: `docs/briefs/organiser-doors-build.md`, `-build1b.md`, `-build2.md` (with its contract page) and `-build2b.md`, each on the `brief/...` branch of the same name.
 The switch `VITE_ENABLE_ORGANISER_DOOR` is off. The lead pastes the "PR body" block at the end over the PR text (a worker cannot edit it).
 
-Typecheck (`npm run typecheck`, fix batch 3): 9 errors, all in `doors/doorModel.ts` lines 130-132 (`DoorVenue` does not narrow with `strict` off), a file fix batch 3 did not touch. The earlier "0 errors" came from `tsc -p .`, which compiles nothing here. No CI job gates on it.
+Typecheck (fix batch 4, 906cd1c): `npm run typecheck` passes with 0 errors (9 in `doorModel.ts` before). `setupPayload` narrows the venue with `'lat' in v`; the payload is unchanged. Door unit tests 228 passed, eslint clean on the file. `tsc -p .` compiles nothing here, so it was not used.
+
+Gates (fix batch 4, on 906cd1c): `npm run test:unit` 42,080 passed, 17 failed, the same counts as on 800c04e: 12 in `*.contract.test.ts` files and 5 in `integrityCouldNotRun.test.ts`. Knip (557, baseline 557), dancer-area isolation and mojibake pass.
 
 Full `npm run test:unit` on 800c04e: 42,080 passed, 17 failed, none in branch files: 12 in four `*.contract.test.ts` files (the lineup one shows "Invalid API key" in this sandbox) and 5 in `integrityCouldNotRun.test.ts` (noted earlier as failing on main too).
 
@@ -121,7 +123,7 @@ Listed in the handover under "Words not in the mockup".
 
 | Job | Result here |
 |---|---|
-| Typecheck: `npm run typecheck` | 9 errors, all in `doors/doorModel.ts` (not gated in CI) |
+| Typecheck: `npm run typecheck` | pass, 0 errors (fix batch 4) |
 | Typecheck: `check:rpc-typing`, `check:wallclock-brand` | red, same lines on main |
 | Unit (offline suite, New York time) | 42,043 passed, 6 failed. 5 in `integrityCouldNotRun.test.ts` fail the same on main in this sandbox. 1 in `levelRetired.keeplist.test.tsx` passed when run again on its own |
 | Unit: edge timing, hook lint, dancer isolation | pass |
