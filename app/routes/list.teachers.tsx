@@ -1,7 +1,8 @@
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
-import { useLoaderData } from "react-router";
+import { useLoaderData, useParams } from "react-router";
 import Teachers from "@/pages/Teachers";
 import { buildSeoForRoute } from "@/lib/seo";
+import TeachersCityRedirect from "@/modules/teachers-directory/TeachersCityRedirect";
 import { DEFAULT_TEACHERS_SEO } from "@/modules/teachers-directory/teachersCity";
 import { stampSeoLanding } from "../cacheTags";
 import { cacheHeaders, taggedData } from "../detailLoader";
@@ -16,6 +17,8 @@ import { seoInputToMeta } from "../seoMeta";
 // VITE_ENABLE_PEOPLE_SSR. Server head matches the page's client useSeo for London.
 // Before hydration the server list carries real profile links; after hydration
 // the real client page replaces it.
+// Bare /teachers has no :slug: it redirects like the catchall route does, keeping the
+// server list on screen until the city page arrives. Never render <Teachers /> without one.
 export const meta: MetaFunction = () => seoInputToMeta(buildSeoForRoute("teachers", DEFAULT_TEACHERS_SEO));
 
 export const loader = withSsrLoaderTimeout("teachers-list-loader", async function loaderImpl(_args: LoaderFunctionArgs) {
@@ -30,9 +33,15 @@ export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
 export default function TeachersListRoute() {
   const { rows, otherRows } = useLoaderData() as { rows: PeopleRow[]; otherRows?: PeopleRow[] };
   const hydrated = useHydrated();
+  const { slug } = useParams();
   return (
     <InitialVisiblePageTransition>
-      {hydrated ? <Teachers /> : <ServerPeopleList heading="Bachata teachers in London" rows={rows} otherHeading="Other cities" otherRows={otherRows} />}
+      {hydrated && slug ? <Teachers /> : (
+        <>
+          <ServerPeopleList heading="Bachata teachers in London" rows={rows} otherHeading="Other cities" otherRows={otherRows} />
+          {hydrated && <TeachersCityRedirect />}
+        </>
+      )}
     </InitialVisiblePageTransition>
   );
 }
