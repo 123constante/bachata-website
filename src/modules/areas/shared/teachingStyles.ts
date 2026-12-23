@@ -11,7 +11,6 @@ const GROUPS: readonly { name: string; options: readonly string[] }[] = [
 /** The other name people use, shown in brackets on the tick. Never stored. */
 export const ALSO_CALLED: Record<string, string> = {
   'Dominican bachata': 'Traditional',
-  BachaZouk: 'Zoukchata',
 };
 
 const SAME_STYLE: Record<string, string> = {
