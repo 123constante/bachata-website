@@ -12,6 +12,8 @@
 //   write answerDoYou('dj')             -> account_role_intent roles / declined 'dj' (what _onboarding_missing_v1's dj_answer reads)
 //   write save_my_role_v1('dj') {genres} -> dj_role_details.genres (what dj_genres reads; same persona id)
 //   write organiser_profile_update_p5_v1 {bio} -> About; skip_organiser_about_v1 -> About skipped
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { answerDoYou, fetchMyRoleIntent, type RoleIntent } from '@/modules/areas/home/rolesApi';
 import { fetchMyRoleDetails, saveMyRole } from '@/modules/areas/shared/areaApi';
@@ -81,4 +83,17 @@ export const REAL_WRITES: PersonWrites = {
 };
 
 /** The query keys a person save makes stale (the dancer app, the profile gate, the role reads, the things-left count). */
-export const PERSON_STALE_KEYS: readonly (readonly string[])[] = [['my-dancer-edit'], ['profile-completion'], ['my-role-intent'], ['my-roles'], ['wizard-dancer'], ['p3-ob-status']];
+export const PERSON_STALE_KEYS: readonly (readonly string[])[] = [['my-dancer-edit'], ['profile-completion'], ['my-role-intent'], ['my-roles'], ['wizard-dancer'], ['p3-ob-status'], ['p3-ob', 'teacher']];
+
+/**
+ * The teacher row a person draft is seeded from, for both P3 routes. The draft is seeded once, so `row` is
+ * only ever a read made after this mount with none still in flight: an older cached row would pre-tick from
+ * the dancer profile and save over the stored styles. Once set it is kept, so a later refetch (or its
+ * failure) never swaps the screens out from under the person typing.
+ */
+export function useTeacherSeed(read: PersonReads['teacher'], uid: string | undefined) {
+  const q = useQuery({ queryKey: ['p3-ob', 'teacher', uid], queryFn: read, enabled: !!uid, retry: false, refetchOnMount: 'always' });
+  const [row, setRow] = useState<Record<string, unknown> | null>(null);
+  if (!row && q.isFetchedAfterMount && !q.isFetching && q.isSuccess) setRow(q.data);
+  return { row, error: row ? null : q.error, refetch: q.refetch };
+}

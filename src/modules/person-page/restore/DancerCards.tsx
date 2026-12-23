@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { flags } from '@/lib/featureFlags';
 import { yearsDancingTextFromYears } from '@/lib/yearsDancing';
 import { nationalityLabel } from '@/components/people/nationality';
+import { isBachataStyle } from '@/modules/areas/shared/teachingStyles';
 import type { DancerPublicViewModel } from '@/modules/profile/dancerPublicProfile';
 import { NO_EXTRAS, buildPublicDancerPage, type ContactLink, type PublicPageExtras } from '@/modules/dancer-app/public-page/model';
 import { Card, Row } from './Card';
@@ -18,7 +19,7 @@ export function cleanHref(raw: string | null | undefined): string | null {
 export type StyleFamily = { family: 'Bachata' | 'Salsa' | 'Other dances' | 'Skills'; names: string[] };
 
 const FAMILY_ORDER = ['Bachata', 'Salsa', 'Other dances', 'Skills'] as const;
-const BARE_BACHATA: Record<string, string | null> = { sensual: null, dominican: null, 'dominican bachata': 'Dominican', moderna: null, traditional: null, tradicional: 'Traditional', fusion: null, influence: null };
+const SHORT_NAME = new Map([['dominican bachata', 'Dominican'], ['tradicional', 'Traditional']]);
 const SKILL = /^(musicality|footwork|body movement)$|styling|shines|technique/;
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -36,7 +37,7 @@ export function styleFamilies(styles: readonly unknown[]): StyleFamily[] {
     let name = s;
     if (/^bachata(\s|$)/.test(k)) { family = 'Bachata'; name = s.slice(7).trim() || 'General'; }
     else if (/^salsa(\s|$)/.test(k)) { family = 'Salsa'; name = s.slice(5).trim() || 'General'; }
-    else if (Object.prototype.hasOwnProperty.call(BARE_BACHATA, k)) { family = 'Bachata'; name = BARE_BACHATA[k] ?? s; }
+    else if (isBachataStyle(k)) { family = 'Bachata'; name = SHORT_NAME.get(k) ?? s; }
     else if (SKILL.test(k)) family = 'Skills';
     name = cap(name);
     if (!out[family].some((n) => n.toLowerCase() === name.toLowerCase())) out[family].push(name);

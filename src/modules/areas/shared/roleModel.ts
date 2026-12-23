@@ -4,6 +4,7 @@
 // wizard steps alike.
 import { LIST_ITEM_MAX, LIST_MAX_ITEMS, ROLE_FIELDS, YEARS_MAX, YEARS_MIN, type Role, type RoleField } from './fieldRegistry';
 import type { RoleErrorCode } from './errorCopy';
+import { tidyStyles } from './teachingStyles';
 
 export type Details = Record<string, unknown>;
 /** Form value: years as typed text, lists as arrays, yes/no as boolean|null, text as a string. */
@@ -117,13 +118,19 @@ export function sameValue(a: unknown, b: unknown): boolean {
 
 /**
  * Diff-first: ONLY the keys whose sent value differs from what the server
- * holds. An untouched form returns {} and the caller sends nothing.
+ * holds. An untouched form returns {} and the caller sends nothing. Teaching
+ * styles are tidied on both sides: an old spelling alone is not a change, and
+ * a save stores the listed names.
  */
 export function diffPatch(role: Role, details: Details, draft: Draft): Record<string, unknown> {
   const patch: Record<string, unknown> = {};
   for (const f of ROLE_FIELDS[role]) {
-    const before = toServerValue(f, toDraftValue(f, details[f.key]));
-    const after = toServerValue(f, draft[f.key] ?? toDraftValue(f, undefined));
+    const sent = (v: DraftValue) => {
+      const out = toServerValue(f, v);
+      return f.key === 'teaching_styles' ? tidyStyles(out as string[]) : out;
+    };
+    const before = sent(toDraftValue(f, details[f.key]));
+    const after = sent(draft[f.key] ?? toDraftValue(f, undefined));
     if (!sameValue(before, after)) patch[f.key] = after;
   }
   return patch;

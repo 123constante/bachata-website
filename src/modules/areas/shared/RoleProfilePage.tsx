@@ -12,6 +12,7 @@ import { BlockedState, blockedCode, type BlockedPaths } from './BlockedState';
 import { ROLE_ERROR_COPY, roleErrorCode, roleErrorMessage, type RoleErrorCode } from './errorCopy';
 import { REQUIRED_HINT, ROLE_FIELDS, ROLE_NAME, ROLE_NOUN, ROLE_REQUIRED_LEAD, isGoLiveField, type Role } from './fieldRegistry';
 import { FieldInput } from './inputs';
+import { useSuggestedStyles } from '@/modules/areas/shared/useSuggestedStyles';
 import { MyDancersSeeLine } from './DancersSeeLine';
 import { flags } from '@/lib/featureFlags';
 import { useLeaveGuard } from './leaveGuard';
@@ -34,14 +35,24 @@ export interface RoleProfileFormProps {
 
 /** Every role field, grouped: a go-live key says it is needed, every other one is marked optional. Untouched = Save disabled, with the reason on screen. */
 export function RoleProfileForm({ role, details, saving, onSave, serverError }: RoleProfileFormProps) {
-  const [draft, setDraft] = useState<Draft>(() => toDraft(role, details));
+  const [typed, setDraft] = useState<Draft>(() => toDraft(role, details));
+  // A teacher with no saved styles starts ticked from the dancer profile. Stored only on Save.
+  const suggested = useSuggestedStyles();
+  // null until the first tick; then whether the pre-ticks were on screen at that moment.
+  const [touchedWith, setTouchedWith] = useState<boolean | null>(null);
+  const heldStyles = toDraft(role, details).teaching_styles;
+  const offered = role === 'teacher' && suggested.length > 0 && Array.isArray(heldStyles) && heldStyles.length === 0;
+  // Ticked before the dancer read arrived: nothing was pre-ticked, so no note.
+  const fromProfile = offered && touchedWith !== false;
+  const draft = useMemo<Draft>(() => (offered && touchedWith === null ? { ...typed, teaching_styles: [...suggested] } : typed), [typed, offered, touchedWith, suggested]);
   const [errors, setErrors] = useState<Record<string, RoleErrorCode>>({});
   const { shake, shakeProps } = useShake();
   // Text typed in a list box but not yet added counts as added (D27).
   const [pending, setPending] = useState<Record<string, string>>({});
   const patch = useMemo(() => diffPatch(role, details, withPendingDraft(role, draft, pending)), [role, details, draft, pending]);
   const dirty = Object.keys(patch).length > 0;
-  useLeaveGuard(dirty);
+  // Pre-ticks nobody touched are not the teacher's typing: leaving then gives no warning.
+  useLeaveGuard(Object.keys(diffPatch(role, details, withPendingDraft(role, typed, pending))).length > 0);
   const groups = useMemo(() => {
     const out: { name: string; fields: (typeof ROLE_FIELDS)[Role][number][] }[] = [];
     for (const f of ROLE_FIELDS[role]) {
@@ -83,7 +94,7 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
                 <Field
                   key={f.key}
                   label={needed ? f.label : `${f.label} (optional)`}
-                  htmlFor={f.kind === 'yesno' ? undefined : id}
+                  htmlFor={f.kind === 'yesno' || f.key === 'teaching_styles' ? undefined : id}
                   help={needed ? [REQUIRED_HINT, f.help].filter(Boolean).join(' ') : f.help}
                   error={errors[f.key] ? ROLE_ERROR_COPY[errors[f.key]] : null}
                   testId={`field-${f.key}`}
@@ -93,9 +104,11 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
                     id={id}
                     value={draft[f.key]}
                     disabled={saving}
+                    fromProfile={f.key === 'teaching_styles' && fromProfile}
                     describedBy={f.help ? `${id}-help` : undefined}
                     onPendingChange={(t) => setPending((p) => ({ ...p, [f.key]: t }))}
                     onChange={(v) => {
+                      if (f.key === 'teaching_styles') setTouchedWith((w) => w ?? offered);
                       setDraft((d) => ({ ...d, [f.key]: v }));
                       if (errors[f.key]) setErrors(({ [f.key]: _gone, ...rest }) => rest);
                     }}

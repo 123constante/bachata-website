@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { Chip, FIELD_CLASS, GhostButton } from '@/modules/organiser/ui';
 import { LIST_ITEM_MAX, LIST_MAX_ITEMS, YEARS_MAX, type RoleField } from './fieldRegistry';
 import { charLength, type DraftValue } from './roleModel';
+import { StyleTicks } from './StyleTicks';
 
 // One input per field kind, shared by the profile form and the wizard steps.
 
@@ -20,6 +21,8 @@ export interface FieldInputProps {
   disabled?: boolean;
   describedBy?: string;
   autoFocus?: boolean;
+  /** teaching_styles only: the ticks came from the dancer profile and are not saved yet. */
+  fromProfile?: boolean;
   /** List fields: the text typed but not yet added (D27), reported upward so Save and Continue include it. */
   onPendingChange?(text: string): void;
 }
@@ -104,9 +107,11 @@ function ListInput({ id, value, onChange, disabled, describedBy, label, autoFocu
   );
 }
 
-export function FieldInput({ field, id, value, onChange, disabled, describedBy, autoFocus, onPendingChange }: FieldInputProps) {
+export function FieldInput({ field, id, value, onChange, disabled, describedBy, autoFocus, onPendingChange, fromProfile }: FieldInputProps) {
   switch (field.kind) {
     case 'list':
+      if (field.key === 'teaching_styles')
+        return <StyleTicks id={id} label={field.label} value={Array.isArray(value) ? value : []} onChange={onChange} disabled={disabled} fromProfile={fromProfile} onPendingChange={onPendingChange} />;
       return <ListInput id={id} label={field.label} value={Array.isArray(value) ? value : []} onChange={onChange} disabled={disabled} describedBy={describedBy} autoFocus={autoFocus} onPendingChange={onPendingChange} />;
     case 'yesno':
       return <YesNoInput label={field.label} value={typeof value === 'boolean' ? value : null} onChange={onChange} disabled={disabled} />;

@@ -37,7 +37,7 @@ export const ROLE_NOUN: Record<Role, string> = { teacher: 'teacher', dj: 'DJ' };
 export const ROLE_FIELDS: Record<Role, readonly RoleField[]> = {
   teacher: [
     { key: 'years_teaching', label: 'Years teaching', question: 'How many years have you been teaching?', kind: 'years', group: 'About your teaching', help: 'A whole number from 0 to 80.' },
-    { key: 'teaching_styles', label: 'Styles you teach', question: 'Which styles do you teach?', kind: 'list', max: LIST_ITEM_MAX, group: 'About your teaching', help: 'For example Sensual, Dominican or Moderna.' },
+    { key: 'teaching_styles', label: 'Styles you teach', question: 'Which styles do you teach?', kind: 'list', max: LIST_ITEM_MAX, group: 'Styles' },
     { key: 'partner_role', label: 'Role you dance when teaching', question: 'Which role do you dance when you teach?', kind: 'text', max: 80, group: 'About your teaching', help: 'For example Leader, Follower or Both.' },
     { key: 'offers_private', label: 'Private lessons', question: 'Do you give private lessons?', kind: 'yesno', group: 'Private lessons' },
     { key: 'private_lesson_types', label: 'Kinds of private lesson', question: 'What kinds of private lesson do you give?', kind: 'list', max: LIST_ITEM_MAX, group: 'Private lessons', help: 'For example Couples, Solo or Wedding dance.' },

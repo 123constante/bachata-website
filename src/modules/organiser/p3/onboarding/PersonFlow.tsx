@@ -17,7 +17,7 @@ import { P3_PATHS } from '../shell/paths';
 import { BIO_LIMIT, BIO_SHORTEN_REASON, bioLength, limitBioInput } from '@/modules/profile/organiserHeroBio';
 import { Flag, ObSheet, ObShell, ObToast } from './ObShell';
 import { prefersReducedMotion, readObTheme } from './obEnv';
-import { PERSON_STALE_KEYS, REAL_READS, REAL_WRITES, type OrganiserBrief, type PersonReads, type PersonWrites } from './personApi';
+import { PERSON_STALE_KEYS, REAL_READS, REAL_WRITES, useTeacherSeed, type OrganiserBrief, type PersonReads, type PersonWrites } from './personApi';
 import {
   EMPTY_DRAFT,
   LANG_ALL,
@@ -69,16 +69,17 @@ export default function PersonFlow({ reads = REAL_READS, writes = REAL_WRITES }:
   const uid = user?.id;
   const dancer = useQuery({ queryKey: ['p3-ob', 'dancer', uid], queryFn: reads.dancer, enabled: !!uid, retry: false });
   const intent = useQuery({ queryKey: ['p3-ob', 'intent', uid], queryFn: reads.intent, enabled: !!uid, retry: false });
-  const teacher = useQuery({ queryKey: ['p3-ob', 'teacher', uid], queryFn: reads.teacher, enabled: !!uid, retry: false });
+  const teacher = useTeacherSeed(reads.teacher, uid);
   const organiser = useQuery({ queryKey: ['p3-ob', 'organiser', orgId], queryFn: () => reads.organiser(orgId as string), enabled: !!orgId, retry: false });
   const [theme] = useState(readObTheme);
   const exit = useCallback(() => navigate(P3_PATHS.you), [navigate]);
   const waitingOrg = !params.get('o') && home.isPending;
-  const all = [dancer, intent, teacher, ...(orgId ? [organiser] : [])];
+  const all = [dancer, intent, ...(orgId ? [organiser] : [])];
 
   if (!user) return null;
-  if (all.some((q) => q.isError)) {
-    if (personReadFail(all.map((q) => q.error)) === 'no_dancer') {
+  const errors = [teacher.error, ...all.map((q) => q.error)];
+  if (errors.some(Boolean)) {
+    if (personReadFail(errors) === 'no_dancer') {
       return (
         <ObShell screen="nodancer" dir="fwd" percent={0} onBack={exit} backLabel="Back" onEscape={exit} theme={theme} foot={<NoDancerFoot />}>
           <NoDancerBody />
@@ -87,13 +88,13 @@ export default function PersonFlow({ reads = REAL_READS, writes = REAL_WRITES }:
     }
     return (
       <ObShell screen="error" dir="fwd" percent={0} onBack={exit} backLabel="Back" onEscape={exit} theme={theme}
-        foot={<button type="button" className="p3-ob-btn" onClick={() => all.forEach((q) => void q.refetch())} data-testid="p3-ob-retry">Try again</button>}>
+        foot={<button type="button" className="p3-ob-btn" onClick={() => [teacher, ...all].forEach((q) => void q.refetch())} data-testid="p3-ob-retry">Try again</button>}>
         <h1 className="p3-ob-t" tabIndex={-1}>Your details</h1>
-        <p className="p3-ob-err" role="alert" data-testid="p3-ob-readfail">{readFailCopy(all.map((q) => q.error))}</p>
+        <p className="p3-ob-err" role="alert" data-testid="p3-ob-readfail">{readFailCopy(errors)}</p>
       </ObShell>
     );
   }
-  if (waitingOrg || all.some((q) => q.isPending)) {
+  if (waitingOrg || !teacher.row || all.some((q) => q.isPending)) {
     return (
       <ObShell screen="loading" dir="fwd" percent={0} onBack={exit} backLabel="Back" onEscape={exit} theme={theme}
         foot={<button type="button" className="p3-ob-btn" aria-disabled="true">Continue</button>}>
@@ -104,7 +105,7 @@ export default function PersonFlow({ reads = REAL_READS, writes = REAL_WRITES }:
       </ObShell>
     );
   }
-  const held = heldFrom({ dancer: dancer.data ?? null, intent: intent.data ?? null, teacher: teacher.data ?? null, bio: organiser.data?.bio ?? null });
+  const held = heldFrom({ dancer: dancer.data ?? null, intent: intent.data ?? null, teacher: teacher.row, bio: organiser.data?.bio ?? null });
   return (
     <PersonScreens
       held={held}
@@ -169,7 +170,8 @@ type Sheet = 'nat' | 'langs' | 'styles' | null;
 export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, onExit, onDone, initialStep, upload, percentOf = progressPercent, lastLabel = 'Done', fromReview = false }: PersonScreensProps) {
   const qc = useQueryClient();
   const [held, setHeld] = useState<PersonDraft>(heldIn);
-  const [d, setD] = useState<PersonDraft>({ ...EMPTY_DRAFT, ...heldIn });
+  // Pre-ticks go in the draft only: `held` stays empty, so Next saves them.
+  const [d, setD] = useState<PersonDraft>({ ...EMPTY_DRAFT, ...heldIn, styles: heldIn.styles.length ? heldIn.styles : heldIn.suggestedStyles ?? [] });
   const [step, setStep] = useState<PersonStep>(initialStep ?? 'name');
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [saving, setSaving] = useState(false);
@@ -339,7 +341,7 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
         <input className="p3-ob-inp p3-ob-years" type="text" inputMode="numeric" pattern="[0-9]*" placeholder="0 to 60" aria-labelledby="p3-ob-title" value={d.years} maxLength={2}
           onChange={(e) => set('years', e.target.value.replace(/[^0-9]/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') void continueStep(); }} data-testid="p3-ob-years" />
       )}
-      {step === 'about' && <AboutStep value={d.about} onChange={(v) => set('about', v)} starter={organiser ? starterSentence({ name: organiser.name, category: organiser.category, city: organiser.city, styles: d.teach === 'yes' ? d.styles : [] }) : ''} />}
+      {step === 'about' && <AboutStep value={d.about} onChange={(v) => set('about', v)} starter={organiser ? starterSentence({ name: organiser.name, category: organiser.category, city: organiser.city, styles: d.teach === 'yes' ? held.styles : [] }) : ''} />}
 
       {sheet === 'nat' && (
         <ObSheet title="All countries" onClose={() => setSheet(null)} theme={theme} testId="p3-ob-sheet-nat">

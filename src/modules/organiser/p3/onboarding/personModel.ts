@@ -7,6 +7,7 @@
 
 import { listFromText } from '@/modules/organiser/home/onboarding/golive/roleQuestion';
 import { LIST_ITEM_MAX, LIST_MAX_ITEMS, ROLE_FIELDS } from '@/modules/areas/shared/fieldRegistry';
+import { STYLE_NAMES, stylesFromDancer, tidyStyles } from '@/modules/areas/shared/teachingStyles';
 
 export type PersonStep = 'name' | 'photo' | 'role' | 'nat' | 'langs' | 'teach' | 'levels' | 'styles' | 'years' | 'about' | 'dj' | 'djgenres';
 
@@ -94,8 +95,9 @@ export const POPULAR_NATIONS: readonly (readonly [string, string])[] = [
 export const LANG_FEW: readonly string[] = ['English', 'Spanish', 'Portuguese', 'Italian', 'Polish', 'French'];
 export const LANG_ALL: readonly string[] = [...LANG_FEW, 'Romanian', 'German', 'Lithuanian', 'Greek', 'Hungarian', 'Russian', 'Ukrainian', 'Arabic', 'Turkish', 'Dutch', 'Hindi', 'Urdu', 'Punjabi', 'Bulgarian', 'Czech', 'Slovak', 'Swedish', 'Danish', 'Norwegian', 'Finnish', 'Japanese', 'Mandarin Chinese', 'Cantonese', 'Korean', 'Tagalog', 'Swahili', 'Yoruba', 'Hebrew', 'Persian', 'Welsh', 'Irish', 'British Sign Language'];
 
-export const STY_FEW: readonly string[] = ['Bachata sensual', 'Dominican bachata', 'Traditional', 'Moderna', 'Fusion', 'Salsa'];
-export const STY_ALL: readonly string[] = [...STY_FEW, 'Urban', 'Kizomba', 'Zouk', 'Footwork', 'Musicality', 'Body movement', 'Ladies styling', 'Men styling'];
+/** The teacher page's own list (teachingStyles.ts); the popular six are all on it. */
+export const STY_FEW: readonly string[] = ['Bachata sensual', 'Dominican bachata', 'Moderna', 'Fusion', 'Urban', 'Salsa'];
+export const STY_ALL: readonly string[] = STYLE_NAMES;
 
 const YEARS_MAX = 60;
 const ABOUT_MAX = 500;
@@ -142,6 +144,8 @@ export type PersonDraft = {
   teach: TeachAnswer;
   levels: string[];
   styles: string[];
+  /** From the dancer profile when no teaching style is stored: starts the draft ticked. Never what the server holds. */
+  suggestedStyles?: string[];
   years: string;
   about: string;
   /** Do you DJ? (account_role_intent 'dj', as teach is 'teacher'). */
@@ -186,7 +190,10 @@ export function heldFrom(reads: {
   const dj: TeachAnswer = !reads.intent ? null : reads.intent.declined.includes('dj') ? 'no' : reads.intent.roles.includes('dj') ? 'yes' : null;
   const t = reads.teacher ?? {};
   const years = typeof t.years_teaching === 'number' && Number.isInteger(t.years_teaching) ? String(t.years_teaching) : '';
+  const styles = tidyStyles(strList(t.teaching_styles));
+  const suggested = styles.length === 0 ? stylesFromDancer(strList(d.favorite_styles)) : [];
   return {
+    ...(suggested.length > 0 && { suggestedStyles: suggested }),
     first_name: str(d.first_name),
     avatar_url: str(d.avatar_url),
     dance_role: ROLE_OPTIONS.some((r) => r.value === d.dance_role) ? str(d.dance_role) : '',
@@ -195,7 +202,7 @@ export function heldFrom(reads: {
     teach,
     // Prod my_role_details_v1 does not return levels_taught yet (queued admin item), so this is [] today.
     levels: strList(t.levels_taught).filter((l) => LEVELS.some((x) => x.value === l)),
-    styles: strList(t.teaching_styles),
+    styles,
     years,
     about: reads.bio ?? '',
     dj,

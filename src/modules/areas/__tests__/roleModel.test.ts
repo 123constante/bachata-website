@@ -45,7 +45,7 @@ describe.each(['teacher', 'dj'] as Role[])('%s registry', (role) => {
 describe('diff-first: one changed key sends exactly that key', () => {
   const cases: [Role, string, unknown, unknown][] = [
     ['teacher', 'years_teaching', '7', 7],
-    ['teacher', 'teaching_styles', ['Sensual'], ['Sensual']],
+    ['teacher', 'teaching_styles', ['Sensual', ' Cha cha cha '], ['Bachata sensual', 'Cha cha cha']],
     ['teacher', 'offers_private', false, false],
     ['teacher', 'partner_role', '  Both  ', 'Both'],
     ['dj', 'dj_name', 'DJ Luna', 'DJ Luna'],
