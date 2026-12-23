@@ -126,11 +126,12 @@ export function setupPayload(a: Answers): Record<string, unknown> {
     name: a.name.trim(),
     city: a.town?.id ?? '',
     photo_url: a.photoUrl,
-    venue: !v ? null : v.id !== null ? { id: v.id } : {
+    // Narrow on 'lat': strict mode is off, so a test on `id` does not narrow the union. Only a new place carries lat.
+    venue: !v ? null : 'lat' in v ? {
       name: v.name, lat: v.lat, lng: v.lng,
       ...(v.address ? { address: v.address } : {}), ...(v.postcode ? { postcode: v.postcode } : {}), ...(v.city_name ? { city_name: v.city_name } : {}),
       ...(v.confirm_new ? { confirm_new: true } : {}),
-    },
+    } : { id: v.id },
     event: { name: a.event.trim(), date: a.date, start_time: a.starts, end_time: a.ends, flyer_url: a.flyerUrl },
     pay: {
       methods: a.pay,
