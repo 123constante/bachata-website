@@ -100,6 +100,15 @@ jobs:
         if: steps.changes.outputs.docs_only != 'true' && steps.nm.outputs.cache-hit != 'true'
         run: npm ci
 
+      # A changed file may keep the React hook lint problems it had, not gain one.
+      # HEAD^1 is the base side of the PR merge commit. One leg is enough. Lives here
+      # because typecheck.yml is switched off in GitHub, so a step there never runs.
+      - name: React hook lint (no new problems)
+        if: github.event_name == 'pull_request' && matrix.tz == 'America/New_York' && steps.changes.outputs.docs_only != 'true'
+        run: |
+          node scripts/check-hook-lint.mjs --self-test
+          node scripts/check-hook-lint.mjs HEAD^1
+
       # tests/integrityCouldNotRun.test.ts drives the guard's YAML phase for
       # real, so a runner without PyYAML reds two cases here as well. Same
       # reasoning as architecture-guard.yml: assert the dependency, do not
