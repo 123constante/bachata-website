@@ -356,8 +356,8 @@ export async function nextStage(page: Page, prev: string | null): Promise<string
   return (await handle.jsonValue()) as string;
 }
 
-async function photoStep(page: Page, shot: Shot) {
-  await page.getByTestId('onboarding-add-photo').click();
+export async function photoStep(page: Page, shot: Shot, fromCard = true) {
+  if (fromCard) await page.getByTestId('onboarding-add-photo').click();
   await expect(page).toHaveURL(/\/app\/me\/photo\?return=/);
   await expect(page.getByTestId('photo-pick')).toBeVisible();
   await shot('photo', `photo screen (pick), return=${new URL(page.url()).searchParams.get('return')}`);
@@ -381,7 +381,7 @@ async function photoStep(page: Page, shot: Shot) {
   await expect(page.getByTestId('photo-preview')).toBeVisible();
   await shot('photo-preview', 'photo screen: preview, "Use this photo"');
   await page.getByTestId('photo-use').click();
-  await expect(page).toHaveURL(/\/app\/welcome/);
+  if (fromCard) await expect(page).toHaveURL(/\/app\/welcome/);
 }
 
 /** Answers every card the server asks for, then presses the end button. Ends from the 'in' card or after the optional ones. */

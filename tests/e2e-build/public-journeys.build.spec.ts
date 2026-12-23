@@ -3,7 +3,7 @@ import { test, expect, devices, type Browser, type BrowserContext, type Page } f
 import AxeBuilder from '@axe-core/playwright';
 import { expectNoHorizontalScroll } from '../e2e/helpers/organiserFake';
 import { JOURNEYS, type Journey } from '../journeys/publicEntryJourneys';
-import { Backend, CODE, aboutInline, codeStep, isWelcome, onboarding, pathQuery, pressBack, signinForm, signupForm, trailOf, wire, nextStage, type Shot } from './helpers/journeyHarness';
+import { Backend, CODE, aboutInline, codeStep, isWelcome, onboarding, pathQuery, photoStep, pressBack, signinForm, signupForm, trailOf, wire, nextStage, type Shot } from './helpers/journeyHarness';
 
 // Every public way into an account (tests/journeys/publicEntryJourneys.ts, the SAME
 // rows the routing-model spec walks) driven through the real UI of the PRODUCTION
@@ -155,7 +155,16 @@ async function runRow(page: Page, context: BrowserContext, row: Journey, dir: st
   // end button reads "Next: join the team" and lands on the join step.
   const inline = incomplete && end.testId === 'invite-join' && backend.returning;
   if (inline) await aboutInline(page, shot);
-  if (incomplete && !inline) {
+  // Photo nudge J6 (website#3572): these sign up with only the photo missing, so /finish-profile opens the photo screen,
+  // never the questions, and the save goes straight to the row's END.
+  const photoDoor = row.id === 'team-invite-new' || row.id === 'deep-link-account-o-signed-out';
+  if (photoDoor) {
+    await page.waitForURL((u) => u.pathname === '/app/me/photo', { timeout: 30_000 });
+    // The organiser home answers at /account/o or /account/p3.
+    expect(new URL(page.url()).searchParams.get('return')).toBe(row.id === 'team-invite-new' ? row.end.path : '/account/p3');
+    await photoStep(page, shot, false);
+  }
+  if (incomplete && !inline && !photoDoor) {
     await page.waitForURL((u) => isWelcome(u), { timeout: 30_000 });
     await nextStage(page, null);
     const first = await page.locator('section[data-testid^="onboarding-"]').first().getAttribute('data-testid');
@@ -225,7 +234,8 @@ async function runRow(page: Page, context: BrowserContext, row: Journey, dir: st
 
   // The onward destination rode every onboarding hop (the owner's 2026-10-15 failure).
   const welcomes = trail.map((t) => new URL(t)).filter(isWelcome);
-  if (incomplete && !inline) expect(welcomes.length, 'onboarding ran').toBeGreaterThan(0);
+  if (incomplete && !inline && !photoDoor) expect(welcomes.length, 'onboarding ran').toBeGreaterThan(0);
+  if (photoDoor) expect(welcomes.length, 'only the photo was missing: no questions').toBe(0);
   if (inline) expect(welcomes.length, 'no onboarding hop: About you was inline on /invite').toBe(0);
   if (want === '/account/o') {
     for (const w of welcomes) expect(w.searchParams.get('returnTo'), `onboarding hop ${pathQuery(w)}`).toBe('/account/o');
