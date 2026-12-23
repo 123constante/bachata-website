@@ -31,7 +31,7 @@ claude/review-3573-r1.
 - No signal: teacher read fails = existing read-fail screen, no seed from an old row.
 - Reload or Back: fresh read before the draft is seeded.
 - Second save: unchanged list sends nothing.
-- Account type: n/a.
+- Account type: n/a because the fix only changes when the teacher row is read; every account reads its own row as before.
 - Off or not loaded: loading state until the fresh row arrives.
 
 ## Done sentences
