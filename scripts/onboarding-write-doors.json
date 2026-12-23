@@ -235,6 +235,10 @@
     {
       "name": "owner_add_date_v1",
       "reason": "IS an event write, but every write goes through gated doors: it calls series_command_p5 first in the same transaction (the onboarding gate refuses before anything is written), then organiser_set_occurrence_programme_v1 and occurrence_command_p5 (both gated) and ticket_night_price_set_v1 (a price, listed here). Body: admin 20270325130000_extra_date_set_programme_v1.sql. Re-check this entry whenever an admin migration redefines owner_add_date_v1."
+    },
+    {
+      "name": "owner_add_next_block_v1",
+      "reason": "IS an event write, but it writes nothing itself: its body has no INSERT, UPDATE or DELETE; it reads command_idempotency_p5 and event_audit_p5 (the replay check), then sends ONE series.add_block through series_command_p5 (gated) in the same transaction, so the onboarding gate refuses before anything is written. Body: admin 20270327160013_add_next_block_v1.sql; the live body was read on 2026-12-23 (no write statement, calls series_command_p5). Re-check this entry whenever an admin migration redefines owner_add_next_block_v1."
     }
   ]
 }
