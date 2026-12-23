@@ -51,3 +51,11 @@ feat(teacher styles): tick list on real data (P469)
     🤖 Generated with [Claude Code](https://claude.com/claude-code)
     
     https://claude.ai/code/session_01WoGkiD3Mzk9YwiDmeotHg7
+
+## Fix 2 (review r2, B1b): `/account/p3/start`
+
+- Done: both P3 routes seed from `useTeacherSeed` (`personApi.ts`); `['p3-ob','teacher']` added to `PERSON_STALE_KEYS`; `onboardingTeacherFresh.test.tsx` (3 of its 4 tests fail without the fix, the typing guard passes either way). Code commit 7204d45.
+- Checks, run in this sandbox (not CI): tsc run on 7204d45: 0 errors in branch files. Unit tests in 3 shards: 17 failures in 5 contract / integrity-guard files, the same count in those files on `origin/main` here; the rest pass. knip, dancer-area isolation, mojibake, integrity: pass.
+- Not verified: CI per job, Vercel preview, 390x844 / 320 browser walk (no screen change), real-data shape survey, live signed-in save.
+- Older, not changed: eslint reports 2 `react-hooks/refs` errors in `PersonFlow.tsx`'s photo code; a failed refetch of the dancer, intent or organiser read can still swap the screens for the error screen (review r2 F1).
+- Left: PR 3573 body and checks.
