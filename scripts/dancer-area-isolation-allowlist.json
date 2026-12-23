@@ -9,6 +9,7 @@
     "prototype/photo-nudge/"
   ],
   "seams": [
+    "scripts/check-hook-lint.mjs",
     "src/modules/event-page/bento/blocks/GoingProfilePrompt.tsx",
     "src/modules/going/goingIntent.ts",
     "src/modules/event-page/bento/blocks/__tests__/whosGoingBox.test.tsx",
