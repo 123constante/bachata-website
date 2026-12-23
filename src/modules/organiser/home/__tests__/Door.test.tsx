@@ -204,7 +204,8 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     // several emails C1c (PR #3415): behind severalEmails, verify waits for the account swap before onProven
     // P542 (/start-organiser): opt-in autoSend/onAutoSent (the caller's button was already the tap), and one send at a time
     // organiser front door (PR #3571): opt-in alreadySent (a reload shows the code box and sends no second code); off by default, old render untouched
-    expect(proof).toBe('7fac5fdef189a34ada6020dd178c7ebf2daadfa7b944ba101ff95e9ce89ef39a');
+    // same PR: ResendClock context, so a redrawn code box keeps its countdown (case 37); no provider, no change
+    expect(proof).toBe('e1fe6dbe8372c0f94b65a38fc3e8a36cd5091878901c42e4eace9d9f07751968');
   });
 
   it('the sheet imports the shared component; no parallel copy is left', () => {

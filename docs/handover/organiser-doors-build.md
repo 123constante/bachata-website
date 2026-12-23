@@ -3,7 +3,7 @@
 Branch `claude/organiser-doors-build`. Briefs: `docs/briefs/organiser-doors-build.md`, `-build1b.md`, `-build2.md` (with its contract page) and `-build2b.md`, each on the `brief/...` branch of the same name.
 The switch `VITE_ENABLE_ORGANISER_DOOR` is off. The lead pastes the "PR body" block at the end over the PR text (a worker cannot edit it).
 
-tsc run on 5b3fd07 (the last code commit): 0 errors in branch files (0 in the repo).
+Typecheck (`npm run typecheck`, fix batch 3): 9 errors, all in `doors/doorModel.ts` lines 130-132 (`DoorVenue` does not narrow with `strict` off), a file fix batch 3 did not touch. The earlier "0 errors" came from `tsc -p .`, which compiles nothing here. No CI job gates on it.
 
 ## Done in job 2B
 1. ESLint: no "setState in an effect" error is left in `src/modules/organiser/doors/`, and no disable comment was added. First-open state is now set while rendering; the sent link's answer is handled in a callback.
@@ -12,6 +12,7 @@ tsc run on 5b3fd07 (the last code commit): 0 errors in branch files (0 in the re
 4. Switch-off proof. A production build with the switch off (the env of `perf-budget.yml`) has no `ClaimDoor`, `DoorLook` or `DoorPage` chunk, and no built file holds `org-door`, `bc.organiser-door.v1` or `bc.claim-door.v1`. Checked by listing `build/client/assets` and searching `build/client`.
 5. CI job steps and the full unit suite: table in the PR body.
 6. Read-only production survey (counts only).
+7. Fix batch 3: case 37's Resend countdown runs on when the code box is drawn again (Back still starts it fresh; `Door.test.tsx` checksum re-pinned).
 
 ## Bugs the walk found
 - **The sent link could not be used.** `/claim/:token` sat inside the page-slide wrapper, which traps a full-screen frame: the door was drawn under the site header and its "Email me a code" button lay under the site footer, so a tap did nothing. With the switch on the route now has no wrapper, like `/add-events`. Unit tests could not see this.
@@ -33,7 +34,7 @@ tsc run on 5b3fd07 (the last code commit): 0 errors in branch files (0 in the re
 | 14 page is yours | matches | fits |
 | 35 sent link | matches; the line is "We set up your page for you." (brief) | fits |
 | 36 its code | matches; "Terms" is 6px to the right, the site's shared terms line | fits |
-| 37 someone looks after it | matches; "Message us on WhatsApp" is a link, and Resend shows no countdown because the box is drawn again | fits |
+| 37 someone looks after it | matches; "Message us on WhatsApp" is a link; Resend keeps counting down | fits |
 | 38 get paid | matches | fits |
 | 39 old link | matches | fits |
 | 40 wrong link | matches | fits |
@@ -118,7 +119,7 @@ Listed in the handover under "Words not in the mockup".
 
 | Job | Result here |
 |---|---|
-| Typecheck: `tsc --noEmit -p .` | 0 errors |
+| Typecheck: `npm run typecheck` | 9 errors, all in `doors/doorModel.ts` (not gated in CI) |
 | Typecheck: `check:rpc-typing`, `check:wallclock-brand` | red, same lines on main |
 | Unit (offline suite, New York time) | 42,043 passed, 6 failed. 5 in `integrityCouldNotRun.test.ts` fail the same on main in this sandbox. 1 in `levelRetired.keeplist.test.tsx` passed when run again on its own |
 | Unit: edge timing, hook lint, dancer isolation | pass |

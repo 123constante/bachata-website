@@ -14,6 +14,7 @@ import NotFound from '@/pages/NotFound';
 import { redeemClaimLink } from '../claim-link/claimLinkApi';
 import AboutYouScreen from '../claim-link/AboutYouScreen';
 import { CLAIM_TOKEN_RE, REFUSAL_SCREENS, type ClaimOutcome } from '../claim-link/claimLinkModel';
+import { ResendClock } from '../shared/components/EmailCodeProof';
 import { isPlausibleEmail } from '../shared/emailShape';
 import { ORGANISER_HOME_KEY } from '../shared/selfServeApi';
 import { P3_PATHS } from '../p3/shell/paths';
@@ -34,6 +35,11 @@ const readKept = (): { email: string; sentTo: string } => {
   } catch { return { email: '', sentTo: '' }; }
 };
 const same = (x: string) => x.trim().toLowerCase();
+/** When Resend opens again. It outlives the code box, which case 37 draws a second time. */
+const resendClock = () => {
+  let opensAt = 0;
+  return { secondsLeft: () => Math.max(0, Math.ceil((opensAt - Date.now()) / 1000)), start: (seconds: number) => { opensAt = Date.now() + seconds * 1000; } };
+};
 const whatsapp = () => { window.open(WHATSAPP_GET_LISTED_URL, '_blank', 'noopener,noreferrer'); };
 
 /** Case 38. Where the organiser comes back from Stripe is the hook's own rule. */
@@ -65,6 +71,7 @@ export default function ClaimDoor({ token }: { token: string }) {
   /** The code was typed here: case 37 then draws its line under the code box. */
   const [byCode, setByCode] = useState(false);
   const running = useRef(false);
+  const [clock, setClock] = useState(resendClock);
   useEffect(() => { try { sessionStorage.setItem(KEEP_KEY, JSON.stringify(kept)); } catch { /* this sitting still works */ } }, [kept]);
 
   const home = useCallback(() => navigate(P3_PATHS.home, { replace: true }), [navigate]);
@@ -100,12 +107,12 @@ export default function ClaimDoor({ token }: { token: string }) {
   }, [ready, user, take]);
   useSetupScreen(goodToken && step === 'about');
 
-  const back = () => { setDir('back'); setOutcome(null); setStep('email'); };
+  const back = () => { setClock(resendClock()); setDir('back'); setOutcome(null); setStep('email'); };
   const p = { dir, back };
   const draw = (body: React.ReactNode) => <div className="org-door">{body}</div>;
   const dead = (heading: string, body: string) => draw(<Frame p={p} id="deadlink" foot={<Main onClick={whatsapp}>Message us on WhatsApp</Main>}><T>{heading}</T><M>{body}</M></Frame>);
   const codeStep = (err?: string) => draw(
-    <CodeStep
+    <ResendClock.Provider value={clock}><CodeStep
       p={p} id="sentcode" email={kept.email} returnTo={`/claim/${token}`} createUser={!user} err={err}
       code={{
         autoSend: kept.sentTo !== same(kept.email), sent: kept.sentTo === same(kept.email),
@@ -113,7 +120,7 @@ export default function ClaimDoor({ token }: { token: string }) {
         onSend: (failed) => setKept((k) => ({ ...k, sentTo: failed ? '' : same(k.email) })),
         onProven: () => { setByCode(true); void acceptTerms(); redeem(kept.email); },
       }}
-    />,
+    /></ResendClock.Provider>,
   );
 
   if (!goodToken) return dead(REFUSAL_SCREENS.invalid.heading, 'Check you copied all of it.');

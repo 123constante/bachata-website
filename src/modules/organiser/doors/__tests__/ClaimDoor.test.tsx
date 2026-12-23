@@ -72,6 +72,21 @@ describe('signed out', () => {
     expect(screen.getByRole('heading', { name: 'Check your email' })).toBeTruthy();
     expect(h.otp).not.toHaveBeenCalled();
   });
+  it('37: the resend countdown runs on when the code box is drawn again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const wait = async (seconds: number) => { for (let i = 0; i < seconds; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000); }); };
+    try {
+      reply = no('already_owned'); open(); await title('Your page is ready');
+      fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'ana@example.com' } });
+      tap('Email me a code'); await screen.findByTestId('email-code-input');
+      await wait(5); await enterCode(); await screen.findByText(/Someone already looks after this page/);
+      const resend = screen.getByTestId('email-code-resend') as HTMLButtonElement;
+      expect(resend.disabled).toBe(true);
+      expect(resend.textContent).toMatch(/^Resend in 2[3-5]s$/);
+      await wait(26);
+      expect([resend.disabled, resend.textContent, h.otp.mock.calls.length]).toEqual([false, 'Resend', 1]);
+    } finally { vi.useRealTimers(); }
+  });
 });
 
 describe('signed in: the page is taken at once, and every answer has its screen', () => {

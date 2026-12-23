@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Loader2, MailCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { flags } from '@/lib/featureFlags';
@@ -25,6 +25,8 @@ export const EMAIL_CODE_PATTERN = /^\d{6,10}$/;
 export const EMAIL_CODE_MAX_LENGTH = 10;
 /** Seconds before another code can be requested; the mail provider rate-limits sends. */
 export const RESEND_COOLDOWN_SECONDS = 30;
+/** For a caller that draws the code box again (front door, case 37): it holds the time Resend opens, so the countdown runs on. */
+export const ResendClock = createContext<{ secondsLeft: () => number; start: (seconds: number) => void } | null>(null);
 
 /**
  * Opt-in look for the claim screen (plans/spec-claim code, proof, sendfail, badcode): px sizes, full-width code box,
@@ -54,7 +56,8 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
+  const clock = useContext(ResendClock);
+  const [cooldown, setCooldown] = useState(() => clock?.secondsLeft() ?? 0);
   const codeRef = useRef<HTMLInputElement>(null);
   // One send at a time: two taps can land before the button re-renders disabled.
   const sending = useRef(false);
@@ -93,6 +96,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     onSendFailed?.(false);
     setSent(true);
     setCooldown(RESEND_COOLDOWN_SECONDS);
+    clock?.start(RESEND_COOLDOWN_SECONDS);
   };
 
   // The caller's own button was already "Email me a code": send now, once. The caller then drops autoSend,
