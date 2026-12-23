@@ -69,7 +69,8 @@ export default function PersonFlow({ reads = REAL_READS, writes = REAL_WRITES }:
   const uid = user?.id;
   const dancer = useQuery({ queryKey: ['p3-ob', 'dancer', uid], queryFn: reads.dancer, enabled: !!uid, retry: false });
   const intent = useQuery({ queryKey: ['p3-ob', 'intent', uid], queryFn: reads.intent, enabled: !!uid, retry: false });
-  const teacher = useQuery({ queryKey: ['p3-ob', 'teacher', uid], queryFn: reads.teacher, enabled: !!uid, retry: false });
+  // The draft is seeded once, so never from a cached teacher row: pre-ticks would save over the stored styles.
+  const teacher = useQuery({ queryKey: ['p3-ob', 'teacher', uid], queryFn: reads.teacher, enabled: !!uid, retry: false, refetchOnMount: 'always' });
   const organiser = useQuery({ queryKey: ['p3-ob', 'organiser', orgId], queryFn: () => reads.organiser(orgId as string), enabled: !!orgId, retry: false });
   const [theme] = useState(readObTheme);
   const exit = useCallback(() => navigate(P3_PATHS.you), [navigate]);
@@ -93,7 +94,7 @@ export default function PersonFlow({ reads = REAL_READS, writes = REAL_WRITES }:
       </ObShell>
     );
   }
-  if (waitingOrg || all.some((q) => q.isPending)) {
+  if (waitingOrg || !teacher.isFetchedAfterMount || all.some((q) => q.isPending)) {
     return (
       <ObShell screen="loading" dir="fwd" percent={0} onBack={exit} backLabel="Back" onEscape={exit} theme={theme}
         foot={<button type="button" className="p3-ob-btn" aria-disabled="true">Continue</button>}>

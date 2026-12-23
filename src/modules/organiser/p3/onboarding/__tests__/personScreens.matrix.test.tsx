@@ -19,9 +19,13 @@ vi.mock('@/modules/organiser/wizard/wizardCountries', () => ({
   ]),
 }));
 
-import { PersonScreens } from '../PersonFlow';
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: { organisers: [] }, isPending: false }) }));
+
+import PersonFlow, { PersonScreens } from '../PersonFlow';
+import { MemoryRouter } from 'react-router-dom';
 import { AREA_CLOSED, EMPTY_DRAFT, NAT_FEW, PERSON_ORDER, STEP_COPY, nextStep, personPath, progressPercent, type PersonCommand, type PersonDraft, type PersonStep } from '../personModel';
-import type { OrganiserBrief, PersonWrites } from '../personApi';
+import type { OrganiserBrief, PersonReads, PersonWrites } from '../personApi';
 
 const FULL: PersonDraft = {
   first_name: 'Sam', avatar_url: 'https://img/a.jpg', dance_role: 'Follower', nationality: 'GB-SCT', languages: ['English'],
@@ -235,6 +239,53 @@ describe('answers send one command', () => {
     expect(cont().textContent).toBe('Done');
     await act(async () => { fireEvent.click(cont()); });
     expect(f.onDone).toHaveBeenCalled();
+  });
+});
+
+describe('a second visit seeds styles from a fresh teacher read, never the cached row', () => {
+  it.each(['saved in the flow', 'changed outside the flow'])('%s', async (how) => {
+    let stored: string[] = [];
+    const sent: PersonCommand[] = [];
+    const reads: PersonReads = {
+      dancer: async () => ({ first_name: 'Sam', avatar_url: 'https://img/a.jpg', dance_role: 'Follower', nationality: 'GB', languages: ['English'], favorite_styles: ['Sensual'] }),
+      intent: async () => ({ roles: ['teacher'], declined: [] }),
+      teacher: async () => ({ teaching_styles: stored, levels_taught: ['Advanced'] }),
+      organiser: async () => null,
+    };
+    const writes: PersonWrites = {
+      run: async (cmd) => {
+        sent.push(cmd);
+        if (cmd.kind === 'teacher' && cmd.patch.teaching_styles) stored = cmd.patch.teaching_styles as string[];
+      },
+      skipAbout: async () => {},
+    };
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+    const visit = async () => {
+      const view = render(<QueryClientProvider client={qc}><MemoryRouter><PersonFlow reads={reads} writes={writes} /></MemoryRouter></QueryClientProvider>);
+      await screen.findByTestId('p3-ob-name');
+      while (shownStep() !== 'styles') await act(async () => { fireEvent.click(cont()); });
+      return view;
+    };
+    const ticked = (s: string) => screen.queryByTestId(`p3-ob-styles-${s}`)?.getAttribute('aria-pressed') === 'true';
+
+    const first = await visit();
+    expect(ticked('Bachata sensual')).toBe(true);
+    if (how === 'saved in the flow') {
+      fireEvent.click(screen.getByTestId('p3-ob-styles-Bachata sensual'));
+      fireEvent.click(screen.getByTestId('p3-ob-styles-Urban'));
+      await act(async () => { fireEvent.click(cont()); });
+    } else {
+      stored = ['Urban'];
+    }
+    first.unmount();
+    sent.length = 0;
+
+    await visit();
+    expect(ticked('Urban')).toBe(true);
+    expect(ticked('Bachata sensual')).toBe(false);
+    await act(async () => { fireEvent.click(cont()); });
+    expect(sent).toEqual([]);
+    expect(stored).toEqual(['Urban']);
   });
 });
 
