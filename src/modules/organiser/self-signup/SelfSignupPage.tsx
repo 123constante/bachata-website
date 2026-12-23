@@ -18,6 +18,8 @@ import { searchCities, type CityResult } from '@/modules/organiser/home/onboardi
 import AboutYouScreen, { type SavedAboutYou } from '@/modules/organiser/claim-link/AboutYouScreen';
 import { markSentToFinish, resetStartOrganiserGate, wasSentToFinish } from './startOrganiserGate';
 import { flags } from '@/lib/featureFlags';
+import { acceptTerms, PRIVACY_PATH, TERMS_PATH } from '@/lib/termsConsent';
+
 import NotFound from '@/pages/NotFound';
 import SocialStep from './SocialStep';
 import { fetchFlagOn, fetchNameMatches, onboardOrganiser } from './selfSignupApi';
@@ -46,6 +48,33 @@ const MUTED = 'text-[14px] leading-[19.6px] text-muted-foreground';
 export { resetStartOrganiserGate };
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * startOrganiserTerms (P563): the email step shows the clickwrap line; tapping "Email me a code" marks that this
+ * browser showed it to this address (localStorage, so the emailed link opened in a new tab still counts). Once the
+ * email is proven (typed code, or the link back here signed in) the mark is spent and the consent recorded.
+ * No mark (signed in on arrival, another browser, another address, older than a day) = no record.
+ * acceptTerms never throws and is never awaited: it never holds the next step.
+ */
+const TERMS_SEEN_KEY = 'start_organiser_terms_seen_v1';
+const markTermsSeen = (email: string) => {
+  try { localStorage.setItem(TERMS_SEEN_KEY, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() })); } catch { /* no storage: no record */ }
+};
+/** How long the mark counts: a day, so a code sent again from the code step (which does not renew it) still records. */
+const TERMS_MARK_LIFETIME_MS = 24 * 60 * 60 * 1000;
+const recordStartOrganiserTerms = (provenEmail: string | null | undefined) => {
+  try {
+    const raw = localStorage.getItem(TERMS_SEEN_KEY);
+    if (!raw) return;
+    const seen = JSON.parse(raw) as { email?: unknown; at?: unknown } | null;
+    const fresh = typeof seen?.at === 'number' && Date.now() - seen.at < TERMS_MARK_LIFETIME_MS;
+    if (!fresh) { localStorage.removeItem(TERMS_SEEN_KEY); return; }
+    // Another account signed in here: the mark stays for the address it was shown to.
+    if (!provenEmail || seen?.email !== provenEmail.trim().toLowerCase()) return;
+    localStorage.removeItem(TERMS_SEEN_KEY);
+  } catch { return; }
+  void acceptTerms();
+};
 
 /** spec-rare-refusal.md: the server said profile_incomplete after the gate let them through. Never the generic failure. */
 function FinishFirst() {
@@ -161,6 +190,10 @@ function SignupFlow() {
   useEffect(() => {
     if (authStatus === 'ready' && user && (step === 'email' || step === 'code')) setStep('who');
   }, [authStatus, user, step]);
+  // startOrganiserTerms: signed in with this browser's mark (the emailed link, or the typed code): record once.
+  useEffect(() => {
+    if (authStatus === 'ready' && user) recordStartOrganiserTerms(user.email);
+  }, [authStatus, user]);
 
   useEffect(() => {
     if (step !== 'about') return;
@@ -344,7 +377,7 @@ function SignupFlow() {
     return shell(
       <>
         <h1 className="text-[22px] font-bold leading-tight">Check your email</h1>
-        <EmailCodeProof email={address} returnTo="/start-organiser" createUser autoSend={sendNow} onAutoSent={() => setSendNow(false)} onProven={() => setStep('who')} />
+        <EmailCodeProof email={address} returnTo="/start-organiser" createUser autoSend={sendNow} onAutoSent={() => setSendNow(false)} onProven={() => { recordStartOrganiserTerms(address); setStep('who'); }} />
         <button type="button" className={GHOST} key="back" onClick={() => setStep('email')} data-testid="signup-back">Back</button>
       </>,
       true,
@@ -355,7 +388,11 @@ function SignupFlow() {
     <>
       <h1 className="text-[22px] font-bold leading-tight">What&rsquo;s your email?</h1>
       <Input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="min-h-[48px] text-[16px]" aria-label="Your email" data-testid="signup-email" />
-      <button type="button" className={BTN} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} key="send" onClick={() => { setSendNow(true); setStep('code'); }} data-testid="signup-send">Email me a code</button>
+      <p className="text-[13px] leading-[18.2px] text-muted-foreground" data-testid="auth-consent">
+        By continuing you accept our <a href={TERMS_PATH} target="_blank" rel="noopener noreferrer" className="underline">Terms</a> and{' '}
+        <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer" className="underline">Privacy</a>.
+      </p>
+      <button type="button" className={BTN} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} key="send" onClick={() => { markTermsSeen(email); setSendNow(true); setStep('code'); }} data-testid="signup-send">Email me a code</button>
     </>,
   );
 }
