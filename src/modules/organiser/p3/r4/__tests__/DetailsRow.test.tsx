@@ -10,28 +10,17 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const own = vi.fn();
-const status = vi.fn();
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/modules/profile/organiserPublicProfile', () => ({
   ownOrganiserEntityQueryKey: (id: string | undefined) => ['own-organiser-entity', id],
   fetchOwnOrganiserEntity: (id: string) => own(id),
 }));
-vi.mock('../../onboarding/statusQuery', () => ({
-  onboardingStatusKey: (u: string | undefined) => ['p3-ob-status', 'all', u],
-  fetchOnboardingStatus: () => status(),
-}));
 
 import { DetailsRow, type DetailsPage } from '../DetailsRow';
-import { GRACE_HIDE_KEY } from '../../onboarding/graceModel';
-import { londonTodayKey } from '@/lib/londonDate';
 
 const ID = '33333333-3333-4333-8333-333333333333';
 const PAGE: NonNullable<DetailsPage> = { id: ID, slug: 'ritmo-latino', role: 'owner', lifecycle_status: 'live' };
 const EMPTY = { id: ID, name: 'Ritmo', avatar_url: null, bio: null, socials: null, city_id: null, instagram: null, website: null, organisation_category: null, founded_year: null };
 const FULL = { ...EMPTY, avatar_url: 'https://x/a.webp', bio: 'We dance.', instagram: 'https://instagram.com/ritmo', website: 'https://ritmo.co.uk', founded_year: 2015 };
-const DONE_STATUS = { complete: true, is_admin: false, person: { missing: [] }, organisers: [{ id: ID, complete: true, missing: [] }] };
-const LEFT_STATUS = { complete: false, is_admin: false, person: { missing: [] }, organisers: [{ id: ID, complete: false, missing: ['city', 'photo'] }] };
-
 function Where() {
   const l = useLocation();
   return <p data-testid="where">{l.pathname + l.hash}</p>;
@@ -59,9 +48,6 @@ async function expectNoRow() {
 
 beforeEach(() => {
   own.mockReset();
-  status.mockReset();
-  status.mockResolvedValue(DONE_STATUS);
-  window.localStorage.clear();
 });
 afterEach(cleanup);
 
@@ -97,7 +83,6 @@ describe('hidden', () => {
     ['the read fails', () => own.mockRejectedValue(new Error('boom')), PAGE, false],
     ['no row comes back', () => own.mockResolvedValue(null), PAGE, false],
     ['"N answers left" shows', () => own.mockResolvedValue(EMPTY), PAGE, true],
-    ['"N things left" shows', () => { own.mockResolvedValue(EMPTY); status.mockResolvedValue(LEFT_STATUS); }, PAGE, false],
     ['door role', () => own.mockResolvedValue(EMPTY), { ...PAGE, role: 'door' }, false],
     ['viewer role', () => own.mockResolvedValue(EMPTY), { ...PAGE, role: 'viewer' }, false],
     ['draft page', () => own.mockResolvedValue(EMPTY), { ...PAGE, lifecycle_status: 'draft' }, false],
@@ -121,21 +106,6 @@ describe('hidden', () => {
     own.mockReturnValue(new Promise(() => {}));
     setup();
     await expectNoRow();
-  });
-
-  it('a things-left banner hidden for today does not hold the row back', async () => {
-    window.localStorage.setItem(GRACE_HIDE_KEY, londonTodayKey());
-    own.mockResolvedValue(EMPTY);
-    status.mockResolvedValue(LEFT_STATUS);
-    setup();
-    expect(await row()).toBeTruthy();
-  });
-
-  it('a failed status read draws no banner, so the row shows', async () => {
-    own.mockResolvedValue(EMPTY);
-    status.mockRejectedValue(new Error('boom'));
-    setup();
-    expect(await row()).toBeTruthy();
   });
 });
 

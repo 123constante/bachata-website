@@ -60,6 +60,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; jobs: R4Jobs; waiting?: ReactNode }) {
   const navigate = useNavigate();
   const [said, setSaid] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [asking, setAsking] = useState<V2Draft | null>(null);
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const { today, page } = c;
@@ -224,13 +225,14 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
         {said && <span className="r4d2-said" role="status">{said}</span>}
         {showMore && (
           <R4HomeMore
+            open={moreOpen} onMoreToggle={() => setMoreOpen((o) => !o)}
             drafts={viewer ? null : drafts} events={events} profileLeft={viewer ? 0 : left} onProfile={viewer ? null : () => navigate(PROFILE_WIZARD_PATH)}
             onDelete={setAsking} onNew={viewer || hero.kind === 'add' ? null : goNew} onAllDrafts={() => navigate(`${P3_PATHS.events}?show=drafts`)}
           />
         )}
       </section>
-      {/* Rule 12: below the hero, outside More; never with "N answers left" (in More) on screen. */}
-      <DetailsRow page={page} answersShown={showMore && !viewer && left > 0} />
+      {/* Rule 12: below the hero, outside More; hidden only while "N answers left" is on screen (More open). */}
+      <DetailsRow page={page} answersShown={showMore && moreOpen && !viewer && left > 0} />
       {waiting && <div className="r4mh-waiting">{waiting}</div>}
       {asking && <DeleteDraftSheet id={asking.seriesId} name={asking.name} onClose={() => setAsking(null)} onDeleted={() => { setGone((g) => new Set(g).add(asking.seriesId)); setAsking(null); }} />}
     </div>
