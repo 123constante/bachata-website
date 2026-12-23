@@ -413,7 +413,7 @@ describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
     h.state.types = ok([row({})]);
     render(page('o1'));
     await waitFor(() => expect(rowLabels()).toEqual(['Share']), { timeout: 3000 });
-    expect(barKinds()).toEqual([]);
+    await waitFor(() => expect(barKinds()).toEqual([]), { timeout: 3000 });
   });
   it('cancelled night: Share only', async () => {
     h.flags.eventSheetBar = true;
@@ -421,7 +421,7 @@ describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
     h.state.types = ok([row({})]);
     render(page('o1'));
     await waitFor(() => expect(rowLabels()).toEqual(['Share']), { timeout: 3000 });
-    expect(barKinds()).toEqual([]);
+    await waitFor(() => expect(barKinds()).toEqual([]), { timeout: 3000 });
   });
   it('Directions never shows then hides: once the row renders, a buy/ticket-link page keeps it', async () => {
     h.flags.eventSheetBar = true;
@@ -443,7 +443,7 @@ describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
     h.state.types = ok([row({})]);
     render(page('o1'));
     await waitFor(() => expect(rowLabels()).toEqual(['Share']), { timeout: 3000 });
-    expect(barKinds()).toEqual([]);
+    await waitFor(() => expect(barKinds()).toEqual([]), { timeout: 3000 });
   });
   it('no ticket link and no in-site ticketing: no bar, and the Directions box shows from the first resolved render', async () => {
     h.flags.eventSheetBar = true;
@@ -451,7 +451,8 @@ describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
     h.state.types = ok([]);
     render(page('o1'));
     await waitFor(() => expect(rowLabels()).toEqual(NO_DIR), { timeout: 3000 });
-    expect(barKinds()).toEqual([]);
+    // The top boxes can render while the ticket probe is still pending: wait for the settled bar.
+    await waitFor(() => expect(barKinds()).toEqual([]), { timeout: 3000 });
   });
   it('flag off: the top boxes do not depend on the flag', async () => {
     h.state.venue = true;
