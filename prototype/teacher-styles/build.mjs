@@ -10,3 +10,6 @@ const read = (ext) => fs.readdirSync(dir).filter((f) => f.endsWith(ext)).map((f)
 const js = read('.js').replace(/<\/script/gi, '<\\/script');
 fs.writeFileSync(path.join(out, 'page.html'), `<title>Teacher styles tick list</title>\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<style>${read('.css')}</style>\n<div id="root"></div>\n<script type="module">${js}</script>\n`);
 console.log(fs.statSync(path.join(out, 'page.html')).size);
+// Printed so the page can be read back from the build machine's log.
+const { gzipSync } = await import('node:zlib');
+console.log('B64BEGIN\n' + gzipSync(fs.readFileSync(path.join(out, 'page.html'))).toString('base64') + '\nB64END');
