@@ -17,7 +17,7 @@ import { useP3Home } from '../data/useP3Data';
 import { P3_PATHS, p3StartReview } from '../shell/paths';
 import { ObSheet, ObShell, ObToast } from './ObShell';
 import { OB_THEME_KEY, prefersReducedMotion, readObTheme } from './obEnv';
-import { REAL_READS, REAL_WRITES, type PersonReads, type PersonWrites } from './personApi';
+import { REAL_READS, REAL_WRITES, useTeacherSeed, type PersonReads, type PersonWrites } from './personApi';
 import { NoDancerBody, NoDancerFoot, PersonScreens } from './PersonFlow';
 import { welcomeLine } from './graceModel';
 import { DJ_ORDER, PERSON_ORDER, heldFrom, isDjStep, personPath, personReadFail, teachRowPath, type PersonStep } from './personModel';
@@ -83,6 +83,11 @@ const PAGE_STEPS: readonly string[] = ['welcome', 'find', 'create-name', 'create
 const isPageStep = (s: string): s is PageStep => PAGE_STEPS.includes(s);
 /** The page screens that need the page's own reads (a page exists by then). */
 const DETAIL_STEPS: readonly PageStep[] = ['contact', 'contact-phone', 'whatsapp', 'cat', 'link', 'logo', 'name-page'];
+
+/** useTeacherSeed for the person stage, which sits behind this component's early returns. */
+function TeacherSeed({ read, uid, children }: { read: PersonReads['teacher']; uid: string; children: (teacher: ReturnType<typeof useTeacherSeed>) => ReactNode }) {
+  return <>{children(useTeacherSeed(read, uid))}</>;
+}
 
 type Stage =
   /** `review`: the step was opened from a Review row; it exits back to Review after its save (`entry` = the row's first step, `percent` = the bar Review showed). */
@@ -161,7 +166,6 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
   const reviewFresh = at !== 'review' || status.isFetchedAfterMount;
   const dancer = useQuery({ queryKey: ['p3-ob', 'dancer', uid], queryFn: personReads.dancer, enabled: !!uid, retry: false });
   const intent = useQuery({ queryKey: ['p3-ob', 'intent', uid], queryFn: personReads.intent, enabled: !!uid, retry: false });
-  const teacher = useQuery({ queryKey: ['p3-ob', 'teacher', uid], queryFn: personReads.teacher, enabled: !!uid, retry: false });
   const organiser = useQuery({ queryKey: ['p3-ob', 'organiser', orgId], queryFn: () => personReads.organiser(orgId as string), enabled: !!orgId, retry: false });
   // The DJ steps' one extra read (dj_role_details genres), only while on them.
   const djStage = stage.kind === 'person' && isDjStep(stage.step);
@@ -182,12 +186,8 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
     setD(draftFrom(h));
   }, [orgId, page.isSuccess, page.data, phone.isSuccess, phone.data, status.isSuccess, rs]);
 
-  const personHeld = useMemo(
-    () => (dancer.data && intent.data && teacher.data ? heldFrom({ dancer: dancer.data, intent: intent.data, teacher: teacher.data, bio: organiser.data?.bio ?? null, dj: dj.data ?? null }) : null),
-    [dancer.data, intent.data, teacher.data, organiser.data, dj.data],
-  );
   const [teachNow, setTeachNow] = useState<'yes' | 'no' | null>(null);
-  const teach = teachNow ?? personHeld?.teach ?? null;
+  const teach = teachNow ?? heldFrom({ dancer: null, intent: intent.data ?? null, teacher: null, bio: null }).teach;
   // The WhatsApp step counts on the % from the HELD number (set on arrival, updated when the phone screen's
   // Continue saves), never the live draft: typing a number must not move the bar backwards.
   const waPhone = !!(held && (e164Of(held.phone) ?? phoneE164(held.phone)));
@@ -251,24 +251,21 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
   };
 
   if (stage.kind === 'person') {
-    const personReads = [dancer, intent, teacher, ...(orgId ? [organiser] : []), ...(djStage ? [dj] : [])];
-    const personFailed = personReads.some((q) => q.isError);
-    // No dancer row: Retry cannot succeed, so the screen says so and offers the team's contact link.
-    if (personFailed && personReadFail(personReads.map((q) => q.error)) === 'no_dancer') {
-      return shell('person-nodancer', <NoDancerBody />, <NoDancerFoot />, 0, () => go({ kind: 'page', step: orgId ? 'logo' : 'welcome' }, 'back'));
-    }
-    if (personFailed) return failed('person', 'We couldn\u2019t load your details. Try again.', () => [dancer, intent, teacher, organiser, ...(djStage ? [dj] : [])].forEach((q) => void q.refetch()));
-    if (!personHeld || (orgId && organiser.isPending) || (djStage && dj.isPending)) return loading('person');
+    const others = [dancer, intent, ...(orgId ? [organiser] : []), ...(djStage ? [dj] : [])];
     const toReview = () => {
       void qc.invalidateQueries({ queryKey: ['p3-ob'] });
       void qc.invalidateQueries({ queryKey: ['p3-ob-status'] });
       go({ kind: 'review' }, 'back');
     };
-    return (
+    // Read here, not inside TeacherSeed: a query re-renders this component only for what its own render read.
+    const othersErrors = others.map((q) => q.error);
+    const othersReady = !!dancer.data && !!intent.data && !(orgId && organiser.isPending) && !(djStage && dj.isPending);
+    const seed = { dancer: dancer.data ?? null, intent: intent.data ?? null, bio: organiser.data?.bio ?? null, dj: dj.data ?? null };
+    const organiserBrief = orgId ? organiser.data ?? null : null;
+    const screens = (row: Record<string, unknown>) => (
       <PersonScreens
-        key={`person-${stage.step}`}
-        held={personHeld}
-        organiser={orgId ? organiser.data ?? null : null}
+        held={heldFrom({ ...seed, teacher: row })}
+        organiser={organiserBrief}
         userId={user.id}
         writes={{
           run: async (cmd, o) => {
@@ -299,6 +296,22 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
           go({ kind: 'review' });
         }}
       />
+    );
+    // Mounted afresh for each person stage, so a step reopened from Review reads the teacher row again.
+    return (
+      <TeacherSeed key={`person-${stage.step}`} read={personReads.teacher} uid={user.id}>
+        {(teacher) => {
+          const errors = [teacher.error, ...othersErrors];
+          const personFailed = errors.some(Boolean);
+          // No dancer row: Retry cannot succeed, so the screen says so and offers the team's contact link.
+          if (personFailed && personReadFail(errors) === 'no_dancer') {
+            return shell('person-nodancer', <NoDancerBody />, <NoDancerFoot />, 0, () => go({ kind: 'page', step: orgId ? 'logo' : 'welcome' }, 'back'));
+          }
+          if (personFailed) return failed('person', 'We couldn\u2019t load your details. Try again.', () => [teacher, ...others].forEach((q) => void q.refetch()));
+          if (!teacher.row || !othersReady) return loading('person');
+          return screens(teacher.row);
+        }}
+      </TeacherSeed>
     );
   }
 
