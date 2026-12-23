@@ -26,6 +26,8 @@ export const CHECKS = [
   'check_ambassador_review_gate_v1',
 ];
 
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
 export async function main(argv = [], deps = {}) {
   const {
     env = { ...readEnvFiles(process.cwd()), ...process.env },
@@ -74,7 +76,8 @@ export async function main(argv = [], deps = {}) {
     if (payload?.healthy === true) {
       out(`PASS: ${name}`);
     } else {
-      err(`FAIL: ${name} is not healthy:\n${JSON.stringify(payload, null, 2)}`);
+      // The repo is public, so is this log: the payload's sample_* rows carry account ids.
+      err(`FAIL: ${name} is not healthy:\n${String(JSON.stringify(payload, null, 2)).replace(UUID, '<id>')}`);
       violated = true;
     }
   }
@@ -113,7 +116,18 @@ async function selfTest(log) {
     if (got !== want) failed += 1;
     log(`${got === want ? 'ok  ' : 'FAIL'} ${name}${got === want ? '' : ` -- got ${got}`}`);
   }
-  log(failed === 0 ? `PASS self-test -- ${cases.length} cases.` : `FAIL self-test -- ${failed} of ${cases.length}.`);
+  let printed = '';
+  const id = '6b67c53a-bfac-4f94-8445-23fe1549c7fc';
+  await main([], {
+    env,
+    out: () => {},
+    err: (s) => { printed += s; },
+    fetchImpl: async () => reply({ healthy: false, sample_rows: [id] }),
+  });
+  const masked = printed.includes('<id>') && !printed.includes(id);
+  if (!masked) failed += 1;
+  log(`${masked ? 'ok  ' : 'FAIL'} account ids are masked in the printed payload`);
+  log(failed === 0 ? `PASS self-test -- ${cases.length + 1} cases.` : `FAIL self-test -- ${failed} of ${cases.length + 1}.`);
   return failed === 0;
 }
 
