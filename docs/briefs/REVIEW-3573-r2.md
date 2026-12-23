@@ -1,5 +1,7 @@
 # Short re-check r2: Website PR #3573 at head 8760a48d7
 
+Brief-version: 2
+
 Repo 123constante/bachata-website. Read-only. Branch draw/teacher-styles. This is a SHORT re-check of only the
 lines changed since review r1, because r1 blocked on one saving fault (B1). Nothing outside those lines is
 reviewed: anything else is a follow-up note. Block only if the changed lines break something.
@@ -26,3 +28,9 @@ Review doc docs/review/3573-r2.md on a branch named claude/review-3573-r2, first
 "# Review PR #3573 r2, head <full sha>", then heading lines
 `## Verdict: PASS` (or PASS WITH NITS or BLOCK) and `## Hard-tier: PASS|FAIL`.
 Never merge or approve; no code changes.
+
+## What main lacks
+- changes: a second sign-up visit never seeds styles from a cached teacher row -- grep: isFetchedAfterMount
+
+## Files
+docs/review/3573-r2.md
