@@ -16,7 +16,7 @@ const tap = (on: boolean) => `p3-btn${on ? '' : ' p3-btn-line'}`;
 const norm = (s: string) => s.toLowerCase();
 
 /** Hold mode (the organiser set-up, S19): the place is checked for a venue already nearby and handed back through onPickNew. Nothing is saved here. */
-export interface VenueHold { nearby: (lat: number, lng: number) => Promise<NearbyVenue[]> }
+interface VenueHold { nearby: (lat: number, lng: number) => Promise<NearbyVenue[]> }
 /** What onPickNew hands back in hold mode: the place itself (id ''), for the caller's own final save. `confirm_new`: the person said it is not one of the venues nearby. */
 export interface HeldVenue extends PickedVenue { lat: number; lng: number; address: string; postcode: string; confirm_new?: boolean }
 export const isHeldVenue = (v: PickedVenue): v is HeldVenue => typeof (v as HeldVenue).lat === 'number' && typeof (v as HeldVenue).lng === 'number';

@@ -52,6 +52,7 @@ export const LAZY_ONLY_ALLOWED = {
   SettingsSheet: 'organiser p3 settings sheet, opened on demand; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
   'dancer-app': 'dancer app shell, signed-in, lazy; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
   door: 'organiser p3 door.css, signed-in, lazy; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
+  DoorPage: 'src/modules/organiser/doors/look.css, the organiser front door /add-events, behind flags.organiserDoor; every rule sits under .org-door, which only that lazy page draws, so nothing paints before it',
   neon: 'dancer onboarding neon.css, signed-in, lazy; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
   p3: 'organiser p3 theme p3.css, signed-in, lazy; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
   theme: 'src/modules/organiser/theme.css, signed-in, lazy; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',

@@ -133,7 +133,7 @@ const TIMES = 'Add a start and end time.';
 const CHOOSE_VENUE = 'Choose a venue to carry on.';
 const CLOSED = 'New pages are closed right now. Message us on WhatsApp.';
 /** THE table: every refusal (answered by the server or found on the phone) -> its step and its words. Keys: reason, or reason:detail. */
-export const REFUSALS: Readonly<Record<string, RefusalRow>> = {
+const REFUSALS: Readonly<Record<string, RefusalRow>> = {
   name_taken: { step: 'pay', line: WORDS.nameTaken },
   name_invalid: { step: 'name', slot: 'name', line: ADD_NAME },
   'name_or_city_missing:name': { step: 'name', slot: 'name', line: ADD_NAME },
@@ -278,12 +278,15 @@ export const proveAgain = (s: Stored, resume: SetupStep, email?: string | null):
  * What the door opens with. Another account on the same phone starts clean; answers typed before the
  * sign-in become that person's. Signed out with a set-up under way: the email step, then back where they were.
  */
-export function openStored(s: Stored | null, uid: string | null): Stored {
+export function openStored(s: Stored | null, uid: string | null, email?: string | null): Stored {
   if (!s || (uid && s.uid && s.uid !== uid)) return freshStored(uid);
   if (!uid) {
     if (isSetupStep(s.step)) return { ...s, step: 'email', resume: s.step };
     return s.step === 'wa' || (s.step === 'code' && !s.a.email.trim()) ? { ...s, step: 'door' } : s;
   }
   const step: DoorStep = isSetupStep(s.step) ? s.step : (s.resume ?? 'name');
-  return { ...s, uid, step, resume: null };
+  const fired = s.fired.includes('org_code') ? s.fired : [...s.fired, 'org_code'];
+  return { ...s, uid, step, resume: null, ...(justProven(s, email) ? { sentTo: '', fired } : {}) };
 }
+/** This sign-in proved the email a code was sent to (typed code or emailed link): count it and record the consent shown with the code. */
+export const justProven = (s: Stored | null, email?: string | null): boolean => !!s?.sentTo && s.sentTo === (email ?? '').trim().toLowerCase();

@@ -10,7 +10,7 @@ import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { ADD_EVENTS_PATH } from '@/lib/accountRouting';
 import { PAY_CHIPS, WORDS, dateWords, percentOf, togglePay, venueLine, type Answers, type DoorStep, type DoorVenue, type NearVenue, type RefusalRow, type Slot, type Town } from './doorModel';
 
-export interface VenueRow { id: string; name: string; line: string }
+interface VenueRow { id: string; name: string; line: string }
 export interface P {
   dir: 'fwd' | 'back';
   a: Answers;
