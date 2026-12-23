@@ -5,6 +5,8 @@ The switch `VITE_ENABLE_ORGANISER_DOOR` is off. The lead pastes the "PR body" bl
 
 Typecheck (`npm run typecheck`, fix batch 3): 9 errors, all in `doors/doorModel.ts` lines 130-132 (`DoorVenue` does not narrow with `strict` off), a file fix batch 3 did not touch. The earlier "0 errors" came from `tsc -p .`, which compiles nothing here. No CI job gates on it.
 
+Full `npm run test:unit` on 800c04e: 42,080 passed, 17 failed, none in branch files: 12 in four `*.contract.test.ts` files (the lineup one shows "Invalid API key" in this sandbox) and 5 in `integrityCouldNotRun.test.ts` (noted earlier as failing on main too).
+
 ## Done in job 2B
 1. ESLint: no "setState in an effect" error is left in `src/modules/organiser/doors/`, and no disable comment was added. First-open state is now set while rendering; the sent link's answer is handled in a callback.
 2. knip: four unused exports dropped (557, baseline 557).
