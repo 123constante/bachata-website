@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { P3_PATHS } from '../shell/paths';
 import { D2_COPY, type V2Draft } from './r4HomeV2Model';
@@ -11,7 +10,7 @@ export interface R4MoreEvent { key: string; seriesId: string; name: string; day:
  * Your profile + Finish, "+ New event" (only when the hero is not "Add an event"). Closed by default.
  * `drafts` / `profileLeft` / `onNew` null = that part is not shown (a viewer gets Coming up only).
  */
-export function R4HomeMore({ drafts, events, profileLeft, onProfile, onDelete, onNew, onAllDrafts }: {
+export function R4HomeMore({ drafts, events, profileLeft, onProfile, onDelete, onNew, onAllDrafts, open, onMoreToggle }: {
   drafts: { shown: ReadonlyArray<V2Draft & { day: string | null }>; total: number } | null;
   events: readonly R4MoreEvent[];
   profileLeft: number;
@@ -19,13 +18,14 @@ export function R4HomeMore({ drafts, events, profileLeft, onProfile, onDelete, o
   onDelete: (d: V2Draft) => void;
   onNew: (() => void) | null;
   onAllDrafts: () => void;
+  open: boolean;
+  onMoreToggle: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const hasDrafts = !!drafts && drafts.total > 0;
   const hasProfile = profileLeft > 0 && !!onProfile;
   return (
     <>
-      <button type="button" className="r4d2-dmore" aria-expanded={open} aria-controls="r4d2-dmp" onClick={() => setOpen((o) => !o)} data-testid="r4-home-more">
+      <button type="button" className="r4d2-dmore" aria-expanded={open} aria-controls="r4d2-dmp" onClick={onMoreToggle} data-testid="r4-home-more">
         {D2_COPY.more} <span aria-hidden="true">{open ? '\u25B4' : '\u203A'}</span>
       </button>
       {open && (
