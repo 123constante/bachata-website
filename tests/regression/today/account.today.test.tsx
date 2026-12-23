@@ -106,6 +106,9 @@ const settle = async (shape: Shape, path: string) => {
     await waitFor(() => expect(here.startsWith('/finish-profile')).toBe(true));
   else await waitFor(() => expect(screen.queryByTestId('dancer-home') ?? screen.queryByTestId('org-page-home') ?? screen.queryByTestId('p3-landed')).not.toBeNull());
   await waitFor(() => expect(screen.queryByTestId('home-loading')).toBeNull());
+  // "no profile" first shows the empty aria-busy fallback while the poster screens' lazy chunk loads;
+  // on a slow runner 60ms was not enough and the snapshot was an empty tree (run 51199867410, P576).
+  await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull(), { timeout: 4000 });
   // /finish-profile first shows its "One moment" loading screen; snapshot the loaded one (run 51080371297)
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'One moment' })).toBeNull());
   await new Promise((r) => setTimeout(r, 60));
