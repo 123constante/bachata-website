@@ -45,7 +45,7 @@ export interface P {
   addMine: () => void;
   changeName: () => void;
   live: { shareWord: string; share: () => void; seePage: () => void; home: () => void };
-  later: { title: string; rows: readonly (readonly [title: string, sub: string, to: string])[]; open: (to: string) => void };
+  later: { title: string; rows: readonly (readonly [title: string, sub: string, to: string])[]; open: (to: string) => void; home: () => void };
 }
 
 
@@ -278,6 +278,7 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
           <T>{p.later.title}</T>
           <M>Your page is live. These can wait.</M>
           {p.later.rows.map(([t, s, to]) => <button key={t} type="button" className="d-pick" onClick={() => p.later.open(to)}><b>{t}</b><small>{s}</small></button>)}
+          <Line onClick={p.later.home}>Skip to my home</Line>
         </Frame>
       );
     default:

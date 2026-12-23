@@ -199,6 +199,10 @@ describe('the whole set-up', () => {
     tap('Go to my home'); await title('Ritmo Leeds');
     tap(/Add a few words/); expect(screen.getByTestId('landed').textContent).toMatch(/^\/account\/p3/);
   });
+  it('34: Skip to my home leaves the later screen for the organiser home', async () => {
+    await at('mine'); tap('Go to my page'); await title('Ritmo Leeds');
+    tap('Skip to my home'); expect(screen.getByTestId('landed').textContent).toBe('/account/p3');
+  });
   it('towns: UK rows only; an unknown town gets the WhatsApp line', async () => {
     open(); await title('Name your page');
     type('Town or city', 'lee');

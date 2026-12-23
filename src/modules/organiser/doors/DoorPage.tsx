@@ -334,7 +334,7 @@ export default function DoorPage() {
         ['Make your dancer profile', 'Your own face on the calendar', finishProfileHref(P3_PATHS.home)],
         ...(flags.organiserTicketing && done ? [['Sell tickets here', 'Set up payments', getPaidStartPath(done.organiserId)] as const] : []),
       ],
-      open: (to) => navigate(to),
+      open: (to) => navigate(to), home: goHome,
     },
   };
   return <div className="org-door"><Screen id={done ? done.at : step} p={p} /></div>;
@@ -348,5 +348,5 @@ const WAIT: P = {
   code: { autoSend: false, sent: false, onAutoSent: nothing, onSend: nothing, onProven: nothing }, towns: [], pickTown: nothing, pickPicture: nothing,
   venue: { q: '', setQ: nothing, list: [], noMatch: false, adding: false, setAdding: nothing, pick: nothing, nearby: async () => [] },
   near: [], useNear: nothing, addMine: nothing, changeName: nothing,
-  live: { shareWord: '', share: nothing, seePage: nothing, home: nothing }, later: { title: '', rows: [], open: nothing },
+  live: { shareWord: '', share: nothing, seePage: nothing, home: nothing }, later: { title: '', rows: [], open: nothing, home: nothing },
 };
