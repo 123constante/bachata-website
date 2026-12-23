@@ -1,0 +1,36 @@
+/* Prototype chrome only: the bar on top, the "not drawn yet" note and the event page's stand-in notes. The app's own look comes from the real files. */
+body{margin:0}
+#bar{position:sticky;top:0;z-index:80;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#f3f1ef;border-bottom:1px solid #d9d2c8;font:13px/1.2 system-ui,sans-serif;color:#1d0a03}
+#bar button{font:inherit;min-height:32px;padding:0 10px;border:1.5px solid #cfc7bb;border-radius:99px;background:#fff;color:#1d0a03}
+#bar button[aria-pressed="true"]{background:#1d0a03;border-color:#1d0a03;color:#fff}
+#bar i{flex-basis:100%;height:0}
+#stage{max-width:430px;margin:0 auto}
+body:has(.ev-page),.ev-page{background:hsl(var(--bento-surface,161 24% 9%))}
+.ev-page{padding-bottom:32px}
+.ev-note{margin:12px 0;padding:14px 12px;border:1.5px dashed rgba(216,204,176,.45);border-radius:14px;text-align:center;font:14px/1.4 system-ui,sans-serif;color:rgba(216,204,176,.8)}
+.todo{margin:24px 16px;padding:16px;border:2px dashed #151311;border-radius:8px;text-align:center;font-family:"Bricolage Grotesque",sans-serif;color:#151311}
+.todo b{display:block;font-size:20px;line-height:1.15}
+.todo p{margin:6px 0 14px;color:#6b6257}
+.todo button{min-height:46px;padding:0 22px;border-radius:23px;border:2px solid #151311;background:#fff;color:#151311;font:inherit;font-weight:800}
+/* Mockup only: the Screen/Case bar takes about 127px, so the full-height load-error screen gives it back. */
+.dancer-app .hep{min-height:calc(100dvh - var(--da-tabs-h, 90px) - env(safe-area-inset-bottom) - 127px)}
+/* Part 5: the two emails, drawn as a phone mail app shows them. */
+.mail{background:#fff;color:#111;min-height:100dvh;padding:16px 16px 32px;font:15px/1.4 Arial,Helvetica,sans-serif}
+.mail p{margin:0 0 16px}
+.mail .subj{font-weight:700;font-size:20px;line-height:1.25;margin-bottom:12px;color:#111}
+.mail .from{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+.mail .from small{display:block;color:#666;font-size:13px}
+.mail .av{flex:none;width:36px;height:36px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-weight:700}
+.mail .btn{display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:700}
+.mail .foot{color:#666;font-size:13px;margin-top:24px}
+.mail .foot a{color:#111;text-decoration:underline}
+.mail .cut{border:1.5px dashed #b9b0a0;border-radius:8px;padding:10px;color:#666;font-size:13px;text-align:center}
+.mail .new{background:#ffe08a;color:#151311;padding:6px 8px;border-radius:6px}
+body:has(.stopp){background:hsl(var(--background))}
+.stopp{min-height:80dvh;color:hsl(var(--foreground))}
+.stopp h1{color:hsl(var(--foreground))}
+.stopp>.ev-note{margin:0 0 12px;border-radius:0}
+.mail p{font-size:15px;line-height:1.4}
+.mail .btn{font-size:15px}
+.mail .foot{font-size:13px}
+.mail .cut{font-size:13px}
