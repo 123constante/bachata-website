@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ChangeEvent, ReactNode, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { showShellToast } from '../../shell/shellToast';
 
 import { validateImageFile } from '@/lib/upload-validation';
 import { APP_WELCOME_PATH } from '@/lib/accountRouting';
 import { photoUploadFailureMessage } from './uploadFailure';
+import { signUploadMessage } from '@/lib/uploadToR2';
+import { buildSignInHref } from '@/lib/authRouting';
+import { useAuth } from '@/hooks/useAuth';
+import { requiredDone } from '../../shell/focusChrome';
 import { DancerApiError } from '../../api/errors';
 import {
   OUTPUT_QUALITY,
@@ -20,7 +24,7 @@ import {
   type View,
 } from './cropModel';
 import { DecodeError, type DecodedPhoto } from './decodeImage';
-import { photoScreenDeps, returnPathFor } from './photoScreenDeps';
+import { backPathFor, photoScreenDeps, returnPathFor } from './photoScreenDeps';
 import { PhotoFlowError, replacePhoto } from './photoFlow';
 import { useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { Card, GhostButton, PrimaryButton } from '@/modules/organiser/ui';
@@ -71,6 +75,10 @@ const SPEC_SECOND: CSSProperties = { ...SPEC_BUTTON, border: '1px solid #777777'
 const SPEC_TITLE: CSSProperties = { margin: 0, fontSize: 18, lineHeight: '21px', fontWeight: 700, letterSpacing: 'normal' };
 /** Spec 1-6: the buttons sit inside the card, under its content. */
 const SPEC_ACTIONS: CSSProperties = { display: 'grid', gap: 14 };
+/** The session ended: at the upload (its 401 words) or at the save. The only way on is to sign in again. */
+const SIGNED_OUT = 'You are signed out. Sign in again to carry on.';
+const sessionEnded = (cause: unknown): boolean =>
+  (cause instanceof DancerApiError && cause.code === 'not_signed_in') || (cause instanceof Error && cause.message === signUploadMessage(401));
 const GUIDE_INK = 'var(--da-text)';
 
 const GuideOverlay = () => (
@@ -89,8 +97,9 @@ const PhotoScreen = () => {
   const returnTo = returnPathFor(params.get('return'));
   // Audit L11: reached with ?return= (setup, Edit) the shell's tabs may be hidden (sign-up focus mode),
   // so pick and crop carry their own way back. Without it, the tabs are the way back.
-  const hasReturn = params.get('return') !== null;
-  const backLabel = returnTo.split('?')[0] === APP_WELCOME_PATH ? 'Back to setup' : 'Back';
+  const hasReturn = params.get('return') !== null || params.get('back') !== null;
+  const backTo = backPathFor(params.get('back'), params.get('return'), !requiredDone(profileQuery.data));
+  const backLabel = backTo.split('?')[0] === APP_WELCOME_PATH ? 'Back to setup' : 'Back';
   // flags.dancerSignupPoster: only the sign-up walk (return starts with /app/welcome) gets the poster look. Off = main.
   const signup = flags.dancerSignupPoster && returnTo.startsWith(APP_WELCOME_PATH);
   const FACE_TONE = signup ? 'light' : FACE_TONE_BASE;
@@ -116,6 +125,16 @@ const PhotoScreen = () => {
     };
   }, [signup]);
   const [failure, setFailure] = useState<string | null>(null);
+  const signedOut = failure === SIGNED_OUT;
+  const { signOut } = useAuth();
+  const { pathname, search } = useLocation();
+  const [leaving, setLeaving] = useState(false);
+  // Sign out here first: while this browser still holds the dead session, /auth sends the person straight back.
+  const signInAgain = async () => {
+    setLeaving(true);
+    await signOut();
+    navigate(buildSignInHref(`${pathname}${search}`), { replace: true });
+  };
   const [blob, setBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
@@ -341,7 +360,9 @@ const PhotoScreen = () => {
       if (err instanceof PhotoFlowError && err.uploadedUrl) uploadedUrl.current = err.uploadedUrl;
       const cause = err instanceof PhotoFlowError ? err.cause : err;
       setFailure(
-        stage === 'save' && cause instanceof DancerApiError && !(signup && cause.code === 'unknown')
+        sessionEnded(cause)
+          ? SIGNED_OUT
+          : stage === 'save' && cause instanceof DancerApiError && cause.code !== 'unknown'
           ? cause.message
           : stage === 'save'
             ? 'Your photo uploaded but we could not save it to your profile. Check your connection and try again.'
@@ -360,7 +381,7 @@ const PhotoScreen = () => {
     if (!ok) setSending(false);
   };
 
-  const zoomUseOff = phase === 'zoom' && !sending && !canUse;
+  const zoomUseOff = phase === 'zoom' && !sending && (!canUse || signedOut);
   useEffect(() => {
     const use = zoomWrap.current?.querySelector<HTMLButtonElement>('[data-testid="zoom-confirm"] > button');
     if (!use) return;
@@ -371,7 +392,7 @@ const PhotoScreen = () => {
 
   const inputStyle = useMemo(() => ({ display: 'none' }) as const, []);
   const backLink = hasReturn ? (
-    <Link to={returnTo} replace className={LINK_GHOST} data-testid="photo-back">
+    <Link to={backTo} replace className={LINK_GHOST} data-testid="photo-back">
       {backLabel}
     </Link>
   ) : null;
@@ -448,7 +469,7 @@ const PhotoScreen = () => {
       {signup && phase !== 'pick' && <div className="photo-signup-top" />}
       {signup && phase === 'pick' && (
         <div className="photo-signup-top">
-          <Link to={returnTo} replace className="photo-signup-back" aria-label={backLabel} data-testid="photo-back">
+          <Link to={backTo} replace className="photo-signup-back" aria-label={backLabel} data-testid="photo-back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
           </Link>
           <span className="photo-signup-n" aria-label="Step 8 of 9">8 of 9</span>
@@ -662,6 +683,7 @@ const PhotoScreen = () => {
                 {failure}
               </p>
             )}
+            {signedOut && <GhostButton className="mt-[8px]" disabled={leaving} onClick={() => void signInAgain()} testId="photo-sign-in">Sign in again</GhostButton>}
             {!online && <p className={NOTE_MUTED}>Use this photo is off until you are back online.</p>}
             {profileQuery.isError && <p className={NOTE_MUTED}>Use this photo is off until your profile has loaded. Press Try again above.</p>}
             {/* Review 3367-r1 B2: no Back while Saving (the save would still land and redirect again). */}
@@ -715,9 +737,13 @@ const PhotoScreen = () => {
             )}
           </Card>
           <StickyActions testId="photo-actions">
-            <PrimaryButton disabled={!canUse || frozen} onClick={() => void save()} testId="photo-use">
-              {frozen ? <>Checking your photo&hellip;</> : phase === 'saving' ? 'Saving\u2026' : failure ? 'Try again' : 'Use this photo'}
-            </PrimaryButton>
+            {signedOut ? (
+              <PrimaryButton disabled={leaving} onClick={() => void signInAgain()} testId="photo-sign-in">Sign in again</PrimaryButton>
+            ) : (
+              <PrimaryButton disabled={!canUse || frozen} onClick={() => void save()} testId="photo-use">
+                {frozen ? <>Checking your photo&hellip;</> : phase === 'saving' ? 'Saving\u2026' : failure ? 'Try again' : 'Use this photo'}
+              </PrimaryButton>
+            )}
             {!signup && (
               <GhostButton disabled={phase === 'saving' || frozen} data-checking={frozen || undefined} onClick={startOver} testId="photo-another">
                 Take another

@@ -16,7 +16,7 @@
  * is on every page's first load, and already loads that module.
  */
 
-import { eventReturnFromBridge, eventSignupQuestionsActive, sanitizeReturnTo } from './authRouting';
+import { eventReturnFromBridge, eventSignupQuestionsActive, photoScreenHref, sanitizeReturnTo } from './authRouting';
 import { flags } from './featureFlags';
 import type { DeletionLanding } from './accountDeletion';
 import { ACCOUNT_HOME_PATH, isAccountPath } from './accountPaths';
@@ -306,6 +306,29 @@ export const appWelcomeHref = (returnTo: string | null | undefined): string => {
 /** Where onboarding ends: the onward destination, else the dancer Home. */
 export const onboardingEnd = (returnTo: string | null | undefined): string => onwardReturnTo(returnTo) ?? APP_HOME_PATH;
 
+/** Pages that send an unfinished dancer on by themselves, so Back must never open one: the old homes and "Continue as...". */
+const SENDS_ON: readonly string[] = [ACCOUNT_HOME_PATH, DANCER_HOME_PATH, CONTINUE_AS_PATH];
+/** Account pages no gate wraps, though isDancerGatedTarget counts all of /account: My tickets and the teacher / DJ areas
+ *  (lib/areaPaths AREA_PATHS, restated so this first-load module imports nothing new; a test pins them). */
+const OPEN_ACCOUNT = /^\/account\/(my-tickets|areas|t|dj)(\/|$)/;
+
+/** Would `target` send a dancer whose photo is missing straight back (a dancer-first gate, setup itself, an old home)? */
+export const sendsUnfinishedBack = (target: string): boolean => {
+  if (onwardReturnTo(target) === null) return true;
+  const path = decodeURIComponent(target.split(/[?#]/, 1)[0]).toLowerCase().replace(/\/+$/, '');
+  return SENDS_ON.includes(path) || (isDancerGatedTarget(target) && !OPEN_ACCOUNT.test(path));
+};
+
+/**
+ * The photo screen for a dancer missing ONLY the photo, wherever appWelcomeHref would open the questions. A save goes on to
+ * `returnTo` (Home when none). Back goes there too, or Home when that page would send them back or is a tab the photo unlocks.
+ */
+const photoSetupHref = (returnTo: string | null | undefined): string => {
+  const after = onboardingEnd(returnTo);
+  const inApp = after.toLowerCase().startsWith(`${DANCER_APP_PREFIX}/`);
+  return photoScreenHref(after, inApp || sendsUnfinishedBack(after) ? APP_HOME_PATH : after);
+};
+
 /** The end-of-onboarding button names where it goes; it never says Home when it does not go there. */
 export const onboardingEndLabel = (end: string): string => {
   const rawPath = end.split(/[?#]/, 1)[0];
@@ -331,6 +354,10 @@ export type SidesFacts = {
   dancer: DancerFactKind | 'loading';
   /** The dancer-area gate (useDancerArea): undefined while loading; a failed read is false (closed). */
   areaAllowed: boolean | undefined;
+  /** lib/authRouting photoOnly: the photo is the one answer missing. Only the Switch sheet's dancer link reads it. */
+  photoOnly?: boolean;
+  /** The page the Switch sheet is open on: the photo screen's Back. */
+  here?: string;
   /** The dancer's own name and photo when read (the dancer app's my-dancer-edit cache); null when unknown. */
   dancerFace?: { firstName: string | null; avatarUrl: string | null } | null;
   /**
@@ -370,7 +397,8 @@ export type SidesFacts = {
 
 export type ProfileSide =
   | { kind: 'organiser'; key: string; organiserId: string; name: string; avatarUrl: string | null; to: string }
-  | { kind: 'dancer'; key: 'dancer'; firstName: string | null; avatarUrl: string | null; to: string };
+  // `photoTo`: only the photo is missing. The Switch sheet's own link (switcherItems); sign-in keeps `to`.
+  | { kind: 'dancer'; key: 'dancer'; firstName: string | null; avatarUrl: string | null; to: string; photoTo?: string };
 
 export type SidesState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; sides: ProfileSide[] };
 
@@ -402,6 +430,8 @@ export const profileSides = (f: SidesFacts): SidesState => {
     to: many ? `${home}?o=${encodeURIComponent(o.id)}` : home,
   }));
   if (f.dancer === 'complete' || f.dancer === 'incomplete') {
+    const claimNext = f.dancer === 'incomplete' && f.areaAllowed && f.organiserIntent && f.organisers.length === 0;
+    const back = f.here && !sendsUnfinishedBack(f.here) ? f.here : APP_HOME_PATH;
     sides.push({
       kind: 'dancer',
       key: 'dancer',
@@ -409,9 +439,12 @@ export const profileSides = (f: SidesFacts): SidesState => {
       avatarUrl: f.dancerFace?.avatarUrl ?? null,
       // Organiser intent with nothing organised yet: the unfinished onboarding carries on to the organiser page.
       to:
-        f.dancer === 'incomplete' && f.areaAllowed && f.organiserIntent && f.organisers.length === 0
+        claimNext
           ? appWelcomeHref(f.newOrganiserTo ?? home)
           : dancerSidePath(f.dancer, f.areaAllowed),
+      ...(f.dancer === 'incomplete' && f.areaAllowed && f.photoOnly
+        ? { photoTo: photoScreenHref(claimNext ? (f.newOrganiserTo ?? home) : APP_HOME_PATH, back) }
+        : {}),
     });
   }
   return { status: 'ready', sides };
@@ -551,7 +584,7 @@ export const switcherItems = (sides: readonly ProfileSide[], where: SwitcherWher
     where.area !== 'organiser'
       ? null
       : (organisers.find((s) => s.kind === 'organiser' && s.organiserId === where.organiserId) ?? (organisers.length === 1 ? organisers[0] : null));
-  return sides.map((s) => ({ ...s, current: where.area === 'dancer' ? s.kind === 'dancer' : s === tickedOrganiser }));
+  return sides.map((s) => ({ ...s, to: s.kind === 'dancer' && s.photoTo ? s.photoTo : s.to, current: where.area === 'dancer' ? s.kind === 'dancer' : s === tickedOrganiser }));
 };
 
 /** The old dancer pages RedirectIfAllowed wraps: /account (resolve), /account/dancer, /finish-profile. */
@@ -564,6 +597,8 @@ export type OldDancerHomeFacts = {
   organiserCount: number | null | undefined;
   openRequestCount: number | null | undefined;
   profile: 'complete' | 'incomplete' | 'no_profile' | 'error' | 'loading' | 'signed_out' | null;
+  /** lib/authRouting photoOnly: an incomplete profile that lacks nothing but the photo. */
+  photoOnly?: boolean;
   /** /finish-profile's ?returnTo= (the gated page the person wanted): it rides on into onboarding. */
   returnTo?: string | null;
   /** Sign-up poster switch; omitted = flags.dancerSignupPoster. */
@@ -577,7 +612,7 @@ export type OldDancerHomeFacts = {
  * - /account and /finish-profile: only when /account would show the dancer home
  *   (accountHome), proven -- an organiser, an open request, an old organiser
  *   link, a loading or FAILED organiser read all stay on today's page;
- * - complete -> Home; incomplete -> onboarding; anything else stays (today's
+ * - complete -> Home; incomplete -> onboarding, or the photo screen when only the photo is missing; anything else stays (today's
  *   Finish screen has the message-us and Try-again paths);
  * - /finish-profile?returnTo=X: X is an explicit destination and always wins --
  *   incomplete -> onboarding carrying X (the organiser link's /account/o),
@@ -585,8 +620,9 @@ export type OldDancerHomeFacts = {
  */
 export const oldDancerHomeRedirect = (f: OldDancerHomeFacts): string | null => {
   if (!f.allowed) return null;
+  const setupHref = f.photoOnly ? photoSetupHref : appWelcomeHref;
   // flags.dancerSignupPoster: /finish-profile of an unfinished profile always goes to the questions, returnTo carried on.
-  if (f.view === 'finish' && f.profile === 'incomplete' && (f.poster ?? flags.dancerSignupPoster)) return appWelcomeHref(f.returnTo);
+  if (f.view === 'finish' && f.profile === 'incomplete' && (f.poster ?? flags.dancerSignupPoster)) return setupHref(f.returnTo);
   // An explicit returnTo wins before the home check: an organiser whose dancer
   // profile is unfinished is sent here by the /account/o gate (M35).
   const explicit = f.view === 'finish' && onwardReturnTo(f.returnTo) !== null;
@@ -597,6 +633,6 @@ export const oldDancerHomeRedirect = (f: OldDancerHomeFacts): string | null => {
   }
   const onward = f.view === 'finish' ? f.returnTo : null;
   if (f.profile === 'complete') return onboardingEnd(onward);
-  if (f.profile === 'incomplete') return appWelcomeHref(onward);
+  if (f.profile === 'incomplete') return setupHref(onward);
   return null;
 };

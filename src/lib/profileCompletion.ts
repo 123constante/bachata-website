@@ -1,4 +1,4 @@
-import { sanitizeReturnTo } from "@/lib/authRouting";
+import { photoOnly, publicPhotoDoor, sanitizeReturnTo } from "@/lib/authRouting";
 import { NO_PROFILE_MESSAGE, dancerMessageUsUrl } from "@/lib/contactLinks";
 import { isAccountPath } from "@/lib/accountRouting";
 
@@ -123,6 +123,10 @@ export const finishProfileHref = (returnTo?: string | null): string => {
   return safe ? `${FINISH_PROFILE_PATH}?returnTo=${encodeURIComponent(safe)}` : FINISH_PROFILE_PATH;
 };
 
+/** Where an unfinished dancer on a public page finishes: the photo screen when only the photo is missing, else the Finish screen. */
+export const finishDoorHref = (missing: readonly ProfileField[], returnTo?: string | null): string =>
+  (photoOnly(missing) ? publicPhotoDoor(returnTo) : null) ?? finishProfileHref(returnTo);
+
 export const NO_PROFILE_CONTACT_LABEL = "Message us on WhatsApp";
 // The dancer prefill (lib/contactLinks), never the organiser "list my events" one (audit H6).
 export const NO_PROFILE_CONTACT_URL = dancerMessageUsUrl(NO_PROFILE_MESSAGE);
@@ -137,7 +141,7 @@ const RATING_ALLOWED: RatingGate = { allowed: true, reason: "", linkLabel: "", h
 /** Rating tiles: disabled WITH a reason and a way forward whenever needsFinishing. */
 export const ratingGate = (c: ProfileCompletion, returnTo?: string): RatingGate => {
   if (c.status === "incomplete") {
-    return { allowed: false, reason: completenessFact(c).reason, linkLabel: "Finish your profile", href: finishProfileHref(returnTo), setUp: false };
+    return { allowed: false, reason: completenessFact(c).reason, linkLabel: "Finish your profile", href: finishDoorHref(c.missing, returnTo), setUp: false };
   }
   if (c.status === "no_profile") {
     return { allowed: false, reason: completenessFact(c).reason, linkLabel: "", href: "", setUp: true };

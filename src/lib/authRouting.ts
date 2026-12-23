@@ -128,6 +128,14 @@ export const photoDoorHref = (eventUrl: string): string | null => {
   return back ? photoScreenHref(back) : null;
 };
 
+/** The photo screen from a public page (festival tiles, the rating card): straight back to that page, over the bridge when
+ *  it sits on an event's own address. null = that address with the bridge off: the page keeps today's link. */
+export const publicPhotoDoor = (returnTo: string | null | undefined): string | null => {
+  const path = sanitizeReturnTo(returnTo ?? null) ?? '/app/home';
+  const full = typeof window === 'undefined' ? null : `${window.location.origin}${path}`;
+  return sanitizeEventReturnUrl(full) ? photoDoorHref(full as string) : photoScreenHref(path);
+};
+
 // The shared "sign in (or up), then come back here" URL. An unsafe returnTo
 // (off-site, or an auth page itself) is dropped, leaving plain /auth?mode=...
 export const buildSignInHref = (returnTo: string | null, mode: "signin" | "signup" = "signin"): string => {

@@ -18,7 +18,7 @@
  * were going, who sees "You went \u00b7 Undo" (past tense) and may take it back.
  */
 import { addDaysToKey, londonWallClockNowIso } from '@/lib/londonDate';
-import { finishProfileHref, listFieldLabels, type ProfileField } from '@/lib/profileCompletion';
+import { finishDoorHref, listFieldLabels, type ProfileField } from '@/lib/profileCompletion';
 import { GOING_COPY, nightLine, organiserNightText, unfinishedWords } from './goingCopy';
 
 /** "Add your dance role to say you're going." -- names every missing field (words: goingCopy). */
@@ -158,10 +158,10 @@ export type GoingViewer =
  * (lib/profileCompletion, the same one the rating gate uses), which edits the
  * four required fields and comes back to `returnTo`. Not the dancer app's own
  * edit screen: the going module sits outside src/modules/dancer-app and may not
- * import it (scripts/check-dancer-area-isolation.mjs rule (c)).
+ * import it (scripts/check-dancer-area-isolation.mjs rule (c)). Only the photo missing: the photo screen instead.
  */
-export const finishProfileLinkFor = (returnTo: string | null | undefined): string =>
-  finishProfileHref(returnTo ?? null);
+export const finishProfileLinkFor = (returnTo: string | null | undefined, missing: readonly ProfileField[] = []): string =>
+  finishDoorHref(missing, returnTo ?? null);
 
 // ---------------------------------------------------------------- the mapping
 
@@ -339,7 +339,7 @@ export const goingStateFor = (facts: GoingFacts): GoingView => {
     if (viewer.kind === 'unfinished') {
       const words = unfinishedText(viewer.missing);
       return view('profile_unfinished', false, words, control(false, GOING_COPY.go, 'none', false, words), {
-        to: finishProfileLinkFor(facts.returnTo),
+        to: finishProfileLinkFor(facts.returnTo, viewer.missing),
         label: GOING_COPY.finishLink,
         external: false,
       });

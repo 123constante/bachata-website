@@ -607,7 +607,8 @@
     "app/lib/eventRootForward.ts": "P506 event sign-up returns to the event",
     "scripts/flag-expiry.json": "P506 event sign-up returns to the event",
     "src/lib/authRouting.ts": "P506 event sign-up returns to the event",
-    "src/pages/EventReturn.tsx": "P506 event sign-up returns to the event"
+    "src/pages/EventReturn.tsx": "P506 event sign-up returns to the event",
+    "src/lib/profileCompletion.ts": "photo nudge web job 2 (website#3572): this door opens the photo screen when only the photo is missing"
   },
   "protected": [
     "src/pages/Account.tsx",

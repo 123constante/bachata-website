@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { SeriesLevel } from '@/hooks/useSeriesLevelRating';
-import { DANCER_WELCOME } from '../../shell/routes';
+import { useFinishHref } from '../../shell/profileSheet';
 import { MAX_WEEKS } from './RateList';
 
 type EventRow = { id: string; name: string };
@@ -26,6 +26,7 @@ type Props = {
 
 /** One unrated event at a time. The current event is tracked by id, so a re-sort never moves it. */
 export const RatePanel = ({ rows, mine, rowState, tap, weeks, showMore, more }: Props) => {
+  const finishHref = useFinishHref();
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const [curId, setCurId] = useState<string | null>(null);
   const [tapped, setTapped] = useState<{ id: string; level: SeriesLevel } | null>(null);
@@ -57,7 +58,7 @@ export const RatePanel = ({ rows, mine, rowState, tap, weeks, showMore, more }: 
   const heldMsg = heldNote && (
     <p className="rp-msg rl-msg" data-testid="rate-held">
       Finish your profile to rate. Your answer is saved and will be sent when you finish.{' '}
-      <Link to={DANCER_WELCOME} className="rp-link rl-link">Finish my profile</Link>
+      <Link to={finishHref} className="rp-link rl-link">Finish my profile</Link>
     </p>
   );
 

@@ -6,7 +6,7 @@ import { levelLabel } from '@/lib/levelRatingModel';
 import { clearPendingLevelRating, takePendingLevelRating } from '@/lib/pendingLevelRating';
 import { useAuth } from '@/hooks/useAuth';
 import { DANCER_RATE_ENABLED, holdRating } from './heldRatings';
-import { DANCER_WELCOME } from '../../shell/routes';
+import { useFinishHref } from '../../shell/profileSheet';
 
 /** The event page's own words for a vote the server refused for an incomplete profile. */
 const PROFILE_INCOMPLETE_COPY = 'Finish your profile to rate.';
@@ -19,6 +19,7 @@ const SAVE_FAILED = "Couldn't save your answer. Please try again.";
  * and replayed here once `profileComplete` is true.
  */
 export const LevelVote = ({ seriesId, profileComplete }: { seriesId: string; profileComplete: boolean }) => {
+  const finishHref = useFinishHref();
   const { user } = useAuth();
   const { summary, canRate, rate, isRating, profileIncomplete } = useSeriesLevelRating(seriesId);
   const [changing, setChanging] = useState(false);
@@ -92,7 +93,7 @@ export const LevelVote = ({ seriesId, profileComplete }: { seriesId: string; pro
       {profileIncomplete && (
         <p className="mb-0 mt-[6px] text-[13px]" data-testid="level-vote-held">
           {PROFILE_INCOMPLETE_COPY} Your answer is saved and will be sent when you finish.{' '}
-          <Link to={DANCER_WELCOME} className="font-bold text-[var(--gold-fg)]">
+          <Link to={finishHref} className="font-bold text-[var(--gold-fg)]">
             Finish my profile
           </Link>
         </p>

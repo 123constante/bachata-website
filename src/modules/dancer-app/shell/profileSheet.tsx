@@ -8,7 +8,7 @@ import { ROLE_CHIPS, ROLE_SOON, roleTarget, type RoleId } from '../screens/ticke
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import type { BuyerRole, MyDancerEdit } from '../api/types';
 import { RoleStep } from './roleStep';
-import { DANCER_HOME, DANCER_TICKETS } from './routes';
+import { DANCER_HOME, DANCER_TICKETS, DANCER_WELCOME } from './routes';
 import { PHOTO_PATH } from '../api/nextStep';
 import PhotoNudgeCard from '../screens/photo/PhotoNudgeCard';
 import { photoNudgeDue } from '../screens/photo/photoNudge';
@@ -29,6 +29,13 @@ export type ProfileSheetApi = { incomplete: boolean; viewOnly: boolean; person: 
 const ProfileSheetContext = createContext<ProfileSheetApi>({ incomplete: false, viewOnly: false, person: null, photoOnly: false, open: () => {}, openTab: () => {} });
 
 export const useProfileSheet = (): ProfileSheetApi => useContext(ProfileSheetContext);
+
+/** Where a "Finish my profile" link on an /app screen goes: the photo screen and back here when only the photo is missing, else the questions. */
+export const useFinishHref = (): string => {
+  const { photoOnly } = useProfileSheet();
+  const { pathname, search } = useLocation();
+  return photoOnly ? photoScreenHref(`${pathname}${search}`) : DANCER_WELCOME;
+};
 
 /**
  * `person` = the shell's own my_dancer_edit_v1 read (null while none). Buyer onboarding B (flag
