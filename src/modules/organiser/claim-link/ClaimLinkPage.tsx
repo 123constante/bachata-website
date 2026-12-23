@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { flags } from '@/lib/featureFlags';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { getPaidStartPath } from '@/modules/organiser/p3/tickets/paths';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { fetchOrganiserHome } from '@/modules/organiser/shared/selfServeApi';
@@ -23,8 +24,11 @@ const GHOST = 'inline-flex w-full min-h-[44px] items-center justify-center round
 
 type Step = 'email' | 'code' | 'working' | 'result' | 'about' | 'done';
 
-/** /claim/:token. Flag organiser_onboarding_v2 is a DB flag: the server answers feature_off, which shows the not-found page. */
-export default function ClaimLinkPage() {
+/** The front door's look and steps (flags.organiserDoor): its own chunk, loaded only while the switch is on. */
+const ClaimDoor = flags.organiserDoor ? lazyWithRetry(() => import('../doors/ClaimDoor')) : null;
+
+/** The token is in the address: never indexed, never sent on as a referrer. */
+function usePrivateAddress() {
   useNoindexMeta(true);
   useEffect(() => {
     const meta = document.createElement('meta');
@@ -33,6 +37,21 @@ export default function ClaimLinkPage() {
     document.head.appendChild(meta);
     return () => { meta.remove(); };
   }, []);
+}
+
+/** /claim/:token. Flag organiser_onboarding_v2 is a DB flag: the server answers feature_off, which shows the not-found page. */
+export default function ClaimLinkPage() {
+  return ClaimDoor ? <ClaimLinkDoor Door={ClaimDoor} /> : <ClaimLinkToday />;
+}
+
+function ClaimLinkDoor({ Door }: { Door: NonNullable<typeof ClaimDoor> }) {
+  usePrivateAddress();
+  const { token = '' } = useParams<{ token: string }>();
+  return <Suspense fallback={<div className="fixed inset-0 z-[70] bg-white"><span className="sr-only" role="status">Loading</span></div>}><Door key={token} token={token} /></Suspense>;
+}
+
+function ClaimLinkToday() {
+  usePrivateAddress();
   const { token = '' } = useParams<{ token: string }>();
   const { user, authStatus } = useAuth();
   const [email, setEmail] = useState('');

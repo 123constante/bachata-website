@@ -153,6 +153,28 @@ export const START_ORGANISER_PATH = '/start-organiser';
 const isStartOrganiserPath = (path: string): boolean => path === START_ORGANISER_PATH || path === `${START_ORGANISER_PATH}/`;
 
 /**
+ * The organiser front door (modules/organiser/doors, flags.organiserDoor): the set-up a new organiser answers
+ * before the page shows. NOT behind the dancer-profile gate and on no gated list here: a new organiser is
+ * never asked for dancer details first. While the switch is on, START_ORGANISER_PATH and /account/new open it.
+ */
+export const ADD_EVENTS_PATH = '/add-events';
+/** Is `returnTo` the front door (query and hash ignored)? The sign-in callback then lands on it as it is: no dancer questions first. */
+export const isOrganiserDoorReturnTo = (returnTo: string | null | undefined): boolean => {
+  const path = (returnTo ?? '').split('#', 1)[0].split('?', 1)[0].toLowerCase();
+  return path === ADD_EVENTS_PATH || path === `${ADD_EVENTS_PATH}/`;
+};
+/**
+ * Every address the front door's switch keeps free of dancer questions: the door itself, and (switch on) a sent page link
+ * (/claim/<64 hex>) and a public page someone signs in to claim (?claim=1). The server asks no dancer profile for any of them.
+ */
+export const isOrganiserTakeoverReturnTo = (returnTo: string | null | undefined): boolean => {
+  if (isOrganiserDoorReturnTo(returnTo)) return true;
+  if (!flags.organiserDoor || !returnTo) return false;
+  const [path, query = ''] = returnTo.split('#', 1)[0].split('?');
+  return /^\/claim\/[0-9a-f]{64}\/?$/.test(path) || (path.startsWith('/organisers/') && query.split('&').includes('claim=1'));
+};
+
+/**
  * The pages behind the gate: /account, /account/dancer, /account/o and
  * everything under it, the old /account/new|series|team links (they redirect
  * into /account/o) and /start-organiser. NOT /account/settings or /account/deleted, and NOT /account/attendance: a person's own nights
@@ -173,6 +195,7 @@ export const isDancerGatedPath = (pathname: string): boolean => {
  * Is `target` (a returnTo: path, query, hash) a gated destination? A gated page,
  * or a public organiser page carrying the "claim on return" intent (?claim=1,
  * modules/organiser/shared/publicClaim): that is a claim, i.e. organiser onboarding.
+ * With the front door on, that intent needs no dancer profile (the server has no such rule).
  */
 export const isDancerGatedTarget = (target: string): boolean => {
   const beforeHash = target.split('#', 1)[0];
@@ -185,7 +208,7 @@ export const isDancerGatedTarget = (target: string): boolean => {
   } catch {
     // An undecodable path is no route; judge it as written.
   }
-  return isDancerGatedPath(decoded) || query.split('&').includes('claim=1');
+  return isDancerGatedPath(decoded) || (!flags.organiserDoor && query.split('&').includes('claim=1'));
 };
 
 /**

@@ -12,6 +12,8 @@ export type ClaimOutcome =
   | { kind: 'success'; organiserId: string | null; aboutYouNeeded: boolean }
   | { kind: 'refused'; reason: ClaimRefusal }
   | { kind: 'signed_out' }
+  /** Front door only: a joined second sign-in email (raised signin_doorway_read_only). */
+  | { kind: 'second_email' }
   | { kind: 'failed' };
 
 /** Parse the RPC jsonb. Anything unrecognised is `failed` (a retry screen), never a guess at success. */

@@ -17,6 +17,16 @@ export const AUTH_FUNNEL_STEPS = [
   'claim',
   'join_redeem',
   'ticket_role',
+  // The organiser front door (modules/organiser/doors): one per set-up step, in order.
+  'org_email',
+  'org_code',
+  'org_name',
+  'org_photo',
+  'org_event',
+  'org_venue',
+  'org_flyer',
+  'org_pay',
+  'org_live',
 ] as const;
 export const AUTH_FUNNEL_OUTCOMES = ['ok', 'wrong', 'expired', 'timeout', 'fallback', 'refused', 'error'] as const;
 /** A landing state id, only valid with step 'landing'. */
