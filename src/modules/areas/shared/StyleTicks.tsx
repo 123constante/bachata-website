@@ -59,11 +59,16 @@ export function StyleTicks({ id, label, value, onChange, disabled, fromProfile, 
           </div>
         </div>
       ))}
+      <div className="space-y-[4px] border-t border-[var(--line)] pt-[12px]">
+        <p className="text-[14px] font-semibold">Add your own style</p>
+        <p className="text-[13px] text-[var(--mut)]">Not on the list? It is added under Other dances.</p>
+      </div>
       <div className="flex gap-[8px]">
         <input
           id={id}
           className={`${FIELD_CLASS} h-[48px] min-w-0 flex-1`}
-          placeholder="Not listed? Type it"
+          placeholder="Type a style name"
+          aria-label="Add your own style"
           value={text}
           maxLength={LIST_ITEM_MAX}
           disabled={disabled || full}
