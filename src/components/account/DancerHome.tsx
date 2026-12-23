@@ -35,6 +35,8 @@ import {
 } from "@/lib/profileCompletion";
 import SetupPromptCard from "@/modules/setup-profile/SetupPromptCard";
 import { ORGANISER_HOME_KEY, myAccessRequestsQueryKey, type MyAccessRequest } from "@/modules/organiser/shared/selfServeApi";
+import { declinedRequests } from "@/modules/organiser/shared/accessRequestModel";
+import { DeclinedRequestsCard } from "@/modules/organiser/shared/components/DeclinedRequestsCard";
 import { NationalityFlag } from "@/components/people/NationalityFlag";
 import { AccountAreasRow } from "@/modules/areas/home/AccountAreasRow";
 import { HideSurnameCard } from "./HideSurnameCard";
@@ -343,6 +345,11 @@ export function DancerHome({ organiserSection, organiserCheckFailed, nowOrganise
         >
           Back to your organiser home
         </Link>
+      )}
+
+      {/* The door reads only open requests, so the "no" is said here (review 3574 N1). */}
+      {organiserSection === "onboarding" && flags.organiserDoor && !organiserCheckFailed && (
+        <DeclinedRequestsCard declined={declinedRequests(requests)} />
       )}
 
       {/* The front door on: one link to it, and only once we know there is no page (a failed check has its own line above). */}

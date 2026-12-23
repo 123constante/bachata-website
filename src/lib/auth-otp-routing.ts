@@ -5,7 +5,7 @@ import { WHATSAPP_GET_LISTED_URL, dancerMessageUsUrl } from "@/lib/contactLinks"
 import { AREA_PATHS } from "@/lib/areaPaths";
 import { P3_START_PATH } from "@/lib/p3StartPath";
 import { flags } from "@/lib/featureFlags";
-import { ADD_EVENTS_PATH, appWelcomeHref, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, signInLanding, type SidesFacts, type SignInLanding } from "@/lib/accountRouting";
+import { ADD_EVENTS_PATH, appWelcomeHref, hasOrganiserIntent, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, signInLanding, type SidesFacts, type SignInLanding } from "@/lib/accountRouting";
 
 // Shown when sign-in mode discovers the email has no account (Lever 2 walk B3).
 /**
@@ -204,8 +204,16 @@ export const organiserHomeHandoff = (p3Live: boolean, organiserCount: number | n
 // with no page who is waiting on an open access request lands on P3's Welcome, not the dancer app.
 // With P3 off it is signInLanding exactly as before. The rule lives here, not in signInLanding:
 // lib/accountRouting is on /app's first load, this module is not.
-export const continueAsLanding = (f: SidesFacts, p3Live: boolean): SignInLanding => {
-  if (flags.organiserDoor) {
+// Door on, only user_type "organiser" is organiser intent (review 3574 N2): a teacher, dj or vendor account takes the
+// switch-off path, old landing included.
+export type ContinueFacts = SidesFacts & { userType?: unknown };
+/** A teacher, dj or vendor account: organiser-type for the old routing, not for the door. */
+export const isOtherOrganiserRole = (userType: unknown): boolean =>
+  hasOrganiserIntent(userType) && (userType as string).trim().toLowerCase() !== "organiser";
+export const continueAsLanding = (f: ContinueFacts, p3Live: boolean): SignInLanding => {
+  const otherRole = !!f.organiserIntent && isOtherOrganiserRole(f.userType);
+  const landing = (live: boolean) => otherRole ? (live ? P3_START_PATH : R1_ORGANISER_HOME_PATH) : newOrganiserLanding(live);
+  if (flags.organiserDoor && !otherRole) {
     // Known to have no page: an organiser sign-up, or someone waiting on a request, opens the door with no dancer
     // questions first. Pages not read yet, or a failed read: signInLanding below waits or falls back, never a guess.
     const noPage = !f.deletion && Array.isArray(f.organisers) && f.organisers.length === 0;
@@ -219,8 +227,8 @@ export const continueAsLanding = (f: SidesFacts, p3Live: boolean): SignInLanding
   // open request finishes the dancer profile first, then lands on P3's Welcome (not the dancer app).
   const waiting = p3Live && !f.deletion && (f.dancer === 'complete' || (f.dancer === 'incomplete' && f.areaAllowed === true)) && f.areaAllowed !== undefined && Array.isArray(f.organisers) && f.organisers.length === 0;
   if (waiting && f.openRequestCount === undefined) return { kind: 'wait' };
-  if (waiting && (f.openRequestCount ?? 0) > 0) return { kind: 'go', to: f.dancer === 'incomplete' ? appWelcomeHref(newOrganiserLanding(true)) : newOrganiserLanding(true) };
-  return signInLanding({ ...f, newOrganiserTo: newOrganiserLanding(p3Live) }, null);
+  if (waiting && (f.openRequestCount ?? 0) > 0) return { kind: 'go', to: f.dancer === 'incomplete' ? appWelcomeHref(landing(true)) : landing(true) };
+  return signInLanding({ ...f, newOrganiserTo: landing(p3Live) }, null);
 };
 
 /**
