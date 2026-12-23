@@ -3,7 +3,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { useAccountGate } from '@/lib/accountGate';
 import { photoOnly } from '@/lib/authRouting';
-import { hasOrganiserIntent, profileSides, type SidesFacts, type SidesState } from '@/lib/accountRouting';
+import { hasOrganiserIntent, profileSides, type SidesState } from '@/lib/accountRouting';
+import type { ContinueFacts } from '@/lib/auth-otp-routing';
 import { completenessFact } from '@/lib/profileCompletion';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { useDancerArea } from '@/modules/dancer-app/gate/useDancerArea';
@@ -62,7 +63,7 @@ export function useProfileSides(): ProfileSidesResult {
     enabled: enabled && kind === 'no_profile' && Array.isArray(organisers) && organisers.length === 0,
     staleTime: 5 * 60 * 1000,
   });
-  const facts: SidesFacts = {
+  const facts: ContinueFacts = {
     organisers,
     dancer: kind,
     photoOnly: completion.status === 'incomplete' && photoOnly(completion.missing),
@@ -72,6 +73,7 @@ export function useProfileSides(): ProfileSidesResult {
     dancerFace: face.data ? { firstName: face.data.first_name, avatarUrl: face.data.avatar_url } : null,
     // The sign-up's role (Auth.tsx writes user_type): an organiser-type sign-up keeps its intent past a closed tab.
     organiserIntent: hasOrganiserIntent(user?.user_metadata?.user_type),
+    userType: user?.user_metadata?.user_type,
     openRequestCount: fact(requests, (d) => d.filter((r) => r.status === 'open').length),
     isAdmin: fact(admin, (d) => d === true),
     deletion: gate.deletion ?? (gate.status === 'loading' ? 'loading' : null),

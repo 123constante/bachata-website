@@ -1,13 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { isDoorReturnTo } from "@/lib/doorLink";
 import {
   callbackErrorCopy,
+  continueAsLanding,
   isOtpSignupDisabledError,
   landingPathAfterAuth,
   SIGNED_IN_LANDING_PATH,
   normalizeLandingRole,
   shouldHonorReturnTo,
 } from "@/lib/auth-otp-routing";
+import type { SidesFacts } from "@/lib/accountRouting";
+
+const door = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/featureFlags", async (orig) => {
+  const m = await orig<typeof import("@/lib/featureFlags")>();
+  return { ...m, flags: { ...m.flags, get organiserDoor() { return door.on; } } };
+});
 
 describe("isOtpSignupDisabledError", () => {
   it("matches the GoTrue 422 otp_disabled code", () => {
@@ -181,5 +189,31 @@ describe("shouldHonorReturnTo: a door invite link (organiser R4 slice a)", () =>
   });
   it("the seat-only door screen comes back too (its AuthGuard sends people to sign in)", () => {
     expect(shouldHonorReturnTo({ returnTo: "/door/11111111-1111-4111-8111-111111111111", isSignupFlow: true, organiserSelfServe: false })).toBe(true);
+  });
+});
+
+// Review 3574 N2: with the front door on, only an "organiser" account is organiser intent.
+describe("continueAsLanding: account type, no page", () => {
+  afterEach(() => { door.on = false; });
+  const facts = (userType: string, dancer: SidesFacts["dancer"]) => ({
+    organisers: [], dancer, areaAllowed: true, dancerFace: null, organiserIntent: true, userType,
+    openRequestCount: 0, isAdmin: false, deletion: null,
+  });
+  const at = (on: boolean, userType: string, dancer: SidesFacts["dancer"], p3Live: boolean) => {
+    door.on = on;
+    return continueAsLanding(facts(userType, dancer), p3Live);
+  };
+  const cases = ["teacher", "dj", "vendor"].flatMap((role) =>
+    (["complete", "incomplete", "no_profile"] as const).flatMap((dancer) => [true, false].map((p3) => [role, dancer, p3] as const)));
+
+  it.each(cases)("%s, dancer %s, P3 %s: the door switch changes nothing but never picks the door", (role, dancer, p3) => {
+    const on = at(true, role, dancer, p3);
+    expect(JSON.stringify(on)).not.toContain("add-events");
+    expect(on).toEqual(at(false, role, dancer, p3));
+  });
+
+  it.each(["complete", "incomplete", "no_profile"] as const)("organiser, dancer %s: the door when on, not when off", (dancer) => {
+    expect(at(true, "organiser", dancer, true)).toEqual({ kind: "go", to: "/add-events" });
+    expect(JSON.stringify(at(false, "organiser", dancer, true))).not.toContain("add-events");
   });
 });

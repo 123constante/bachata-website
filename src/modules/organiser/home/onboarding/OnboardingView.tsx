@@ -5,10 +5,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Plus } from 'lucide-react';
 import { searchClaimableOrganisers, type ClaimCandidate, type MyAccessRequest } from '@/modules/organiser/shared/selfServeApi';
 import type { ClaimHint } from '@/modules/organiser/shared/claimHint';
-import { askAgainFrom, declinedRequests } from '@/modules/organiser/shared/accessRequestModel';
+import { declinedRequests } from '@/modules/organiser/shared/accessRequestModel';
 import { Card, ErrorState, GhostButton, PrimaryButton, SearchField, SheetLookProvider, SkeletonRows, useDebounced, type SheetLook } from '../../ui';
-import { askedOn, declinedNextLine, rowAction } from './onboardingModel';
+import { askedOn, rowAction } from './onboardingModel';
 import { askedToJoinDone, hintRowText } from './claimStates';
+import { DeclinedRequestsCard } from '../../shared/components/DeclinedRequestsCard';
 import { useOrgSurface } from '../../shell/surface';
 import { goDone } from '../../flows/doneState';
 import { OrganiserSheet, type DoorTask, type SheetTask } from './OrganiserSheet';
@@ -235,23 +236,7 @@ export function OnboardingView({ user, mailboxProven, myOrganiserIds, requests, 
         </Card>
       )}
 
-      {declined.length > 0 && (
-        <Card label="Request declined" testId="onboarding-declined">
-          {declined.map((r) => (
-            <div key={r.requestId} className="px-[16px] py-[12px]" data-testid="onboarding-declined-row">
-              <p className="text-[15px] text-[var(--fg)]">
-                {r.organiserName ?? 'An organiser'} said no on {askedOn(r.resolvedAt ?? r.createdAt)}.
-              </p>
-              {r.decisionNote ? (
-                <p className="text-[13px] text-[var(--mut)]">Their note: &ldquo;{r.decisionNote}&rdquo;</p>
-              ) : null}
-              <p className="text-[13px] text-[var(--mut)]" data-testid="declined-ask-again">
-                {declinedNextLine(askAgainFrom(r.resolvedAt, r.createdAt))}
-              </p>
-            </div>
-          ))}
-        </Card>
-      )}
+      <DeclinedRequestsCard declined={declined} />
 
       {firstRun && (
         <Link to="/" className="flex min-h-[44px] items-center justify-center text-[15px] font-semibold text-[var(--gold)]" data-testid="onboarding-browse">
