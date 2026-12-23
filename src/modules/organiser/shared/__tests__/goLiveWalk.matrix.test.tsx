@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), auth: {} } }));
 
@@ -24,6 +25,9 @@ import { RoleProfileForm } from '@/modules/areas/shared/RoleProfilePage';
 import { makeRoleWizardSteps } from '@/modules/areas/shared/roleWizard';
 
 afterEach(cleanup);
+
+/** The styles field reads the dancer profile, so the form needs the app's query provider. */
+const inApp = (ui: React.ReactElement) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 /** Every event code the server sends, with its section, in the server's order. */
 const SERVER_EVENT: readonly [code: string, section: string][] = [
@@ -121,7 +125,7 @@ describe('the role go-live keys are the server list, and real editor fields', ()
 
 describe.each(['teacher', 'dj'] as Role[])('%s details editor (finding 3)', (role) => {
   it('a go-live field never says optional and says the required words; the rest stay optional', () => {
-    render(<MemoryRouter><RoleProfileForm role={role} details={{}} saving={false} onSave={() => {}} serverError={null} /></MemoryRouter>);
+    inApp(<RoleProfileForm role={role} details={{}} saving={false} onSave={() => {}} serverError={null} />);
     expect(document.body.textContent).not.toMatch(/Every detail is optional/);
     for (const f of ROLE_FIELDS[role]) {
       const box = screen.getByTestId(`field-${f.key}`);
@@ -139,7 +143,7 @@ describe.each(['teacher', 'dj'] as Role[])('%s wizard step (finding 1)', (role) 
   const goLive = makeRoleWizardSteps(role).filter((s) => isRoleGoLiveField(role, s.field));
   it.each(goLive.map((s) => [s.field, s] as const))('%s asked as required: the required words, no Optional, a disabled Continue with its reason', (_f, s) => {
     const Step = s.Component;
-    render(<MemoryRouter><Step field={s.field} value={null} required saving={false} error={null} onAnswer={() => {}} /></MemoryRouter>);
+    inApp(<Step field={s.field} value={null} required saving={false} error={null} onAnswer={() => {}} />);
     expect(document.body.textContent).not.toMatch(/Optional/);
     expect(document.body.textContent).toContain(REQUIRED_HINT);
     const go = screen.getByTestId('step-continue');
