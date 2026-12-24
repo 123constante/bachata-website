@@ -157,8 +157,8 @@ describe('styles', () => {
     expect(options).toEqual(['All styles', 'Bachata sensual', 'Bachata', 'Cha cha cha']);
     fireEvent.click(screen.getByRole('button', { name: 'Cha cha cha' }));
     expect(london()).toEqual(['In\u00e9s X']);
-    // The pick filters this city only.
-    expect(sorted(other())).toEqual(['Carlos X', 'Dana X']);
+    // As drawn: Other cities carry no styles, so a pick hides them.
+    expect(other()).toEqual([]);
   });
 
   it('a failed styles read still shows the list, with no Dance style button and no error', async () => {
