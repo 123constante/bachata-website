@@ -47,7 +47,7 @@ import './nightBody.css';
 
 const visible = (rows: DraftSession[]) => rows.filter((r) => !r.removed).sort((a, b) => a.start.localeCompare(b.start));
 /** New look: the visible rows plus the skipped stored series sessions (an added one that is removed is gone). */
-export const shownRows = (rows: DraftSession[]) => rows.filter((r) => !r.removed || (!!r.original && typeof r.original.added_session_id !== 'string')).sort((a, b) => a.start.localeCompare(b.start));
+const shownRows = (rows: DraftSession[]) => rows.filter((r) => !r.removed || (!!r.original && typeof r.original.added_session_id !== 'string')).sort((a, b) => a.start.localeCompare(b.start));
 /** The event's own programme as rows (the go-live check reads these, not one date's). */
 export const seriesRows = (tree: PTree): DraftSession[] => allItems(tree).map((it) => ({
   key: it.key, original: it.raw as unknown as DraftSession['original'], type: it.type, title: it.title, start: it.start, end: it.end, levels: it.levels, removed: false,
