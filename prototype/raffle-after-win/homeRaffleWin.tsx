@@ -57,7 +57,7 @@ const NOTCH = { position: 'absolute' as const, top: -12, width: 22, height: 22, 
 const NO_STUB = { display: 'flex', alignItems: 'center', gap: 14, width: '100%', padding: '14px 16px', minHeight: 124, textAlign: 'left' as const };
 
 /** Golden Ticket: the five win states on the dancer home (the only layout since flag cleanup F1). */
-const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWinCard; fresh: boolean; onRetry: () => void; onShare?: () => void; onReload?: () => void }) => {
+const GoldenWin = ({ card, fresh, onRetry, onShare, onReload, canGiveBack }: { canGiveBack: boolean; card: RaffleWinCard; fresh: boolean; onRetry: () => void; onShare?: () => void; onReload?: () => void }) => {
   const look = flags.homeGoldenLook;
   const [badPoster, setBadPoster] = useState<string | null>(null);
   const profile = useMyDancerEdit({ staleTime: 60_000 }).data;
@@ -147,8 +147,8 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
         )}
       </div>
       {(won || card.attended || !!n) && shareBtn}
-      {/* NEW (raffle job 2): the winner can give the night up and pick again. Not after the door has scanned them. */}
-      {!!n && !card.attended && <button type="button" className="da-tap" data-testid="gt-cant-come" style={{ minHeight: 44, width: '100%', border: 0, background: 'none', color: 'inherit', font: 'inherit', fontWeight: 700, textDecoration: 'underline' }} onClick={() => window.dispatchEvent(new Event('proto:cant-come'))}>I can&rsquo;t come</button>}
+      {/* NEW (raffle job 2): the winner can give the night up and pick again. One swap per win; not after the night starts or a door scan. */}
+      {canGiveBack && !!n && !card.attended && <button type="button" className="da-tap" data-testid="gt-cant-come" style={{ minHeight: 44, width: '100%', border: 0, background: 'none', color: 'inherit', font: 'inherit', fontWeight: 700, textDecoration: 'underline' }} onClick={() => window.dispatchEvent(new Event('proto:cant-come'))}>I can&rsquo;t come</button>}
       {toast && <div role="status" data-testid="gt-toast" style={{ fontSize: 14, fontWeight: 600 }}>{toast}</div>}
     </section>
   );
@@ -158,7 +158,7 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
  * Dashboard ticket card for a raffle winner (lazy: mounted by HomeScreen, so it rides outside the
  * first load). Renders NOTHING when the signed-in user has no locked win. `onShare` is supplied by W6.
  */
-const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
+const HomeRaffleWin = ({ onShare, canGiveBack = true }: { onShare?: () => void; canGiveBack?: boolean }) => {
   const { user } = useAuth();
   const signedIn = !!user && !user.is_anonymous;
   const [fresh] = useState(takeFreshFlag);
@@ -197,7 +197,7 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
     );
   }
   if (!signedIn || !card) return null;
-  return <GoldenWin card={card} fresh={fresh} onRetry={() => setTick((t) => t + 1)} onShare={onShare} onReload={() => setTick((t) => t + 1)} />;
+  return <GoldenWin canGiveBack={canGiveBack} card={card} fresh={fresh} onRetry={() => setTick((t) => t + 1)} onShare={onShare} onReload={() => setTick((t) => t + 1)} />;
 };
 
 export default HomeRaffleWin;

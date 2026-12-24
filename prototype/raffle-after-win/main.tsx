@@ -20,7 +20,7 @@ import { RaffleEmail, type EmailKind } from './emails';
 import { OPEN_NIGHTS, state } from './fake';
 
 type Screen = 'home' | 'cant' | 'pick' | 'organiser' | 'email';
-const SCREENS: [Screen, string][] = [['home', 'Winner\u2019s home'], ['cant', 'I can\u2019t come'], ['pick', 'Pick a night'], ['organiser', 'Organiser'], ['email', 'Emails']];
+const SCREENS: [Screen, string][] = [['home', 'Winner\u2019s home'], ['cant', 'Giving back'], ['pick', 'Pick a night'], ['organiser', 'Organiser'], ['email', 'Emails']];
 const CASES: Record<Screen, [string, string][]> = {
   home: [['ticket', 'Has a ticket'], ['cancelled', 'Night cancelled'], ['gaveback', 'Gave it back'], ['new', 'Picked again']],
   cant: [['ask', 'Asks once'], ['failed', 'Save fails'], ['passed', 'Night passed'], ['scanned', 'Checked in'], ['off', 'Night cancelled']],
@@ -64,7 +64,7 @@ function App() {
         {screen === 'home' && (
           <AppWorld>
             {kase === 'ticket' || kase === 'new'
-              ? <HomeRaffleWin />
+              ? <HomeRaffleWin canGiveBack={kase !== 'new'} />
               : <PickAgainCard why={kase === 'cancelled' ? 'cancelled' : 'gave-back'} night={kase === 'cancelled' ? 'Tuesday 22 December' : 'Tuesday 5 January'} chooseBy="Monday 22 February" onChoose={() => go('pick')} />}
           </AppWorld>
         )}
