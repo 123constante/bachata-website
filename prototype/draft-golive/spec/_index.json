@@ -1,0 +1,18 @@
+[
+ {
+  "case": "weekly",
+  "elements": 69
+ },
+ {
+  "case": "oneoff",
+  "elements": 52
+ },
+ {
+  "case": "ready",
+  "elements": 68
+ },
+ {
+  "case": "tapped",
+  "elements": 71
+ }
+]
