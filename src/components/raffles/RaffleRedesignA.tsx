@@ -286,7 +286,7 @@ export const RaffleRedesignA = () => {
             <Link to="/terms">Rules</Link>
             <a href={`mailto:${ACCOUNT_CONTACT_EMAIL}`}>Contact</a>
           </nav>
-          <p className="rd-foot__info">Free to enter &middot; one phone number per night. We only use it to message winners.</p>
+          <p className="rd-foot__info">Free. Enter once and you&rsquo;re in every night until you win. We only use your number to message winners.</p>
         </footer>
 
         <div className="rd-bar" data-testid="raffles-sticky-bar">

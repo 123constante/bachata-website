@@ -25,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { triggerMicroConfetti } from '@/lib/confetti';
-import { getRaffleSessionId, markRafflePoolJoined } from '@/lib/raffleSession';
+import { clearRafflePoolJoined, getRaffleSessionId, markRafflePoolJoined } from '@/lib/raffleSession';
 import { sendWaConfirmation, pollWaVerifyStatus, sendPoolWaConfirm, pollPoolWaStatus } from '@/lib/raffleWaVerify';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { flags } from '@/lib/featureFlags';
@@ -61,7 +61,7 @@ type SubmitResponse =
   | { ok: false; reason: string };
 
 type PoolJoinResponse =
-  | { ok: true; pool_id?: string; already_in?: boolean }
+  | { ok: true; pool_id?: string; already_in?: boolean; wa_failed?: boolean }
   | { ok: false; reason: string };
 
 type Phase =
@@ -92,7 +92,9 @@ function messageForReason(reason: string): { text: string; toast: 'error' | 'suc
     case 'cutoff_passed':
       return { text: 'Entries have closed for this raffle', toast: 'error' };
     case 'rate_limited':
-      return { text: 'Too many entries from this device — try again in a few minutes.', toast: 'error' };
+      return { text: 'Too many entries on this wifi. Use mobile data, or try again in an hour.', toast: 'error' };
+    case 'rate_limited_number':
+      return { text: 'Too many tries with this number. Try again in 15 minutes.', toast: 'error' };
     case 'already_entered':
       return { text: "You've already entered this raffle 🎉", toast: 'success' };
     case 'already_won_this_event':
@@ -199,11 +201,25 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
     }
   };
 
+  // The ONE place the dialog says "this person is in". The pool's joined mark is saved here and
+  // never earlier, so a number WhatsApp cannot reach leaves Enter on offer after a reload.
+  const confirmEntered = () => {
+    if (flags.raffleV2) markRafflePoolJoined();
+    onSubmitted();
+  };
+
+  // WhatsApp cannot reach the number: back to the form (typed number kept), not in the draw.
+  const showWaFailed = () => {
+    if (flags.raffleV2) clearRafflePoolJoined();
+    setPhase('form');
+    setWaFailed(true);
+  };
+
   const celebrate = (kind: 'verified' | 'neutral') => {
     if (redesign) {
       // The redesign sheet shows its own "You're in!" card with a Done button; the page does the confetti.
       tryVibrate([100, 50, 100]);
-      onSubmitted();
+      confirmEntered();
       return;
     }
     tryVibrate([100, 50, 100]);
@@ -213,7 +229,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       colors: ['#B38A4E', '#F5D563', '#D8CCB0', '#ffd700', '#ff9500'],
     });
     toast.success(kind === 'verified' ? "You're in — check WhatsApp! 🎉" : "You're in! Good luck 🎉");
-    onSubmitted();
+    confirmEntered();
     window.setTimeout(() => onOpenChange(false), 2500);
   };
 
@@ -259,7 +275,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
             emoji: '🏆',
             testId: 'raffle-already-won',
           });
-          onSubmitted();
+          // Not onSubmitted(): a winner is no longer "in for every night".
           return;
         }
         setPhase('form');
@@ -270,8 +286,9 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         toast.error(messageForReason(poolReason).text);
         return;
       }
-      markRafflePoolJoined();
       if (joined.already_in) {
+        // Absent on an older server: treated as reachable.
+        if (joined.wa_failed === true) { showWaFailed(); return; }
         setPhase('ack');
         setAckState({
           title: "You're in!",
@@ -279,7 +296,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
           emoji: '🎉',
           testId: 'raffle-already-in',
         });
-        onSubmitted();
+        confirmEntered();
         return;
       }
       const poolId = joined.pool_id;
@@ -291,7 +308,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       setPhase('confirming');
       const sent = await sendPoolWaConfirm(poolId, sessionId);
       if (generation !== generationRef.current) return;
-      if (sent === 'failed') { setPhase('form'); setWaFailed(true); return; }
+      if (sent === 'failed') { showWaFailed(); return; }
       if (sent !== 'sent') {
         setNeutralVariant('no_claim');
         setPhase('success_neutral');
@@ -301,7 +318,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       const poolVerdict = await pollPoolWaStatus(poolId, sessionId);
       if (generation !== generationRef.current) return;
       if (poolVerdict === 'verified') { setPhase('success_verified'); celebrate('verified'); }
-      else if (poolVerdict === 'failed') { setPhase('form'); setWaFailed(true); }
+      else if (poolVerdict === 'failed') showWaFailed();
       else { setNeutralVariant('sent_unconfirmed'); setPhase('success_neutral'); celebrate('neutral'); }
       return;
     }
@@ -400,7 +417,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       // Closing while we wait on the webhook: optimistically count them in —
       // never trap the user in a modal. (A later failed verdict still excludes
       // the entry from draws server-side.)
-      onSubmitted();
+      confirmEntered();
     }
     onOpenChange(v);
   };
@@ -530,7 +547,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
               <div className="text-center text-[12px] leading-snug text-[#A59474] mt-1" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="px-4 pb-4 pt-2 space-y-3">
+          <form onSubmit={handleSubmit} className="min-w-0 px-4 pb-4 pt-2 space-y-3 [&_input]:min-w-0">
             {/* Honeypot — CSS-hidden off-screen, not display:none (bots fill display:none correctly). */}
             <div
               aria-hidden

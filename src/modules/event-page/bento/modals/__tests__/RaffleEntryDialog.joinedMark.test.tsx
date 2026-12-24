@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+// "Joined" is saved on the phone only once the person really is in the draw. Real dialog inside
+// both pages that open it (/raffles and the event tile); only the server and phone field are faked.
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { parseRaffleBoard } from '@/lib/raffleBoard';
+
+const h = vi.hoisted(() => ({
+  rpcLoose: vi.fn(), send: vi.fn(), poll: vi.fn(), toastError: vi.fn(), board: undefined as unknown,
+}));
+
+vi.mock('@/lib/featureFlags', () => ({ flags: { raffleV2: true, raffleRedesign: true } }));
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpcLoose(...a) }));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/lib/raffleWaVerify', () => ({
+  sendWaConfirmation: vi.fn(), pollWaVerifyStatus: vi.fn(),
+  sendPoolWaConfirm: () => h.send(), pollPoolWaStatus: () => h.poll(),
+}));
+vi.mock('sonner', () => ({ toast: { error: (m: string) => h.toastError(m), success: vi.fn() } }));
+vi.mock('@/lib/confetti', () => ({ triggerMicroConfetti: vi.fn() }));
+vi.mock('@/components/forms/PhoneInput', () => ({
+  PhoneInput: ({ value, onChange }: { value: string; onChange: (e: string, v: boolean) => void }) => (
+    <input data-testid="phone" value={value} onChange={(e) => onChange(e.target.value, true)} />
+  ),
+}));
+vi.mock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => ({ data: h.board, isError: false, isLoading: false, refetch: vi.fn() }) }));
+vi.mock('@/lib/raffleWinnersWall', () => ({ useWinnersStrip: () => ({ data: undefined }) }));
+vi.mock('@/hooks/useEventRaffleConfig', () => ({ useEventRaffleConfig: () => ({ config: null, loading: false, refresh: vi.fn() }) }));
+vi.mock('@/components/raffles/RaffleWinnersWall', () => ({ RaffleWinnersWall: () => null }));
+vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/lib/seo', () => ({ buildSeoForRoute: () => ({}), useSeo: () => {} }));
+vi.mock('@/modules/event-page/bento/BentoGrid', () => ({ BLOCK_COLORS: { raffle: 'x' }, BLOCK_TITLES: { raffle: 'Raffle' } }));
+vi.mock('@/modules/event-page/bento/BentoTile', () => ({ BentoTile: ({ children }: { children: React.ReactNode }) => <section>{children}</section> }));
+
+import { RaffleRedesignA } from '@/components/raffles/RaffleRedesignA';
+import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
+import { isRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
+
+const NUMBER = '+447700900123';
+const PAGES = [
+  { page: '/raffles', ui: <RaffleRedesignA />, enter: () => screen.queryByTestId('raffles-enter') },
+  { page: 'event tile', ui: <RaffleBlock eventId="e1" />, enter: () => screen.queryByLabelText('Pull the lever to enter the raffle') },
+];
+const reply = (data: unknown) => h.rpcLoose.mockResolvedValue({ data, error: null });
+
+beforeEach(() => {
+  cleanup();
+  window.localStorage.clear(); window.sessionStorage.clear();
+  h.rpcLoose.mockReset(); h.toastError.mockReset();
+  h.send.mockReset().mockResolvedValue('sent');
+  h.poll.mockReset().mockResolvedValue('verified');
+  h.board = parseRaffleBoard({ pool_count: 5, winners_this_month: 0, total_winners: 0, nights: [], winners: [] });
+});
+
+describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
+  const submit = async () => {
+    render(<MemoryRouter>{ui}</MemoryRouter>);
+    fireEvent.click(enter() as HTMLElement);
+    fireEvent.change(await screen.findByTestId('phone'), { target: { value: NUMBER } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enter the raffle' }));
+  };
+  const reload = () => { cleanup(); render(<MemoryRouter>{ui}</MemoryRouter>); };
+  const expectCannotReach = async () => {
+    expect(await screen.findByTestId('raffle-wa-failed')).toBeTruthy();
+    expect(((await screen.findByTestId('phone')) as HTMLInputElement).value).toBe(NUMBER);
+    expect(screen.queryByTestId('raffle-already-in')).toBeNull();
+    expect(screen.queryByTestId('raffle-done')).toBeNull();
+    expect(isRafflePoolJoined()).toBe(false);
+    reload();
+    expect(enter()).toBeTruthy();
+  };
+
+  it('failed number entered again: cannot reach, number kept, Enter still offered after a reload', async () => {
+    reply({ ok: true, already_in: true, pool_id: null, wa_failed: true });
+    await submit();
+    await expectCannotReach();
+  });
+
+  it.each([['on send', 'failed', 'verified'], ['on the delivery check', 'sent', 'failed']])('new number that fails %s is never saved as joined', async (_n, sent, verdict) => {
+    h.send.mockResolvedValue(sent); h.poll.mockResolvedValue(verdict);
+    reply({ ok: true, already_in: false, pool_id: 'p1' });
+    await submit();
+    await expectCannotReach();
+  });
+
+  it.each([['false', { wa_failed: false }], ['absent (older server)', {}]])('already in with wa_failed %s: You\'re in, saved', async (_n, extra) => {
+    reply({ ok: true, already_in: true, pool_id: null, ...extra });
+    await submit();
+    expect((await screen.findByTestId('raffle-already-in')).textContent).toContain("You're in!");
+    expect(isRafflePoolJoined()).toBe(true);
+    reload();
+    expect(enter()).toBeNull();
+  });
+
+  it.each([['verified', 'sent', 'verified'], ['sent, not confirmed', 'sent', 'timeout'], ['skipped', 'skipped', 'timeout']])('new number %s: saved', async (_n, sent, verdict) => {
+    h.send.mockResolvedValue(sent); h.poll.mockResolvedValue(verdict);
+    reply({ ok: true, already_in: false, pool_id: 'p1' });
+    await submit();
+    expect(await screen.findByTestId('raffle-done')).toBeTruthy();
+    expect(isRafflePoolJoined()).toBe(true);
+  });
+
+  it('not saved while confirming; closing then counts them in, as before', async () => {
+    h.poll.mockReturnValue(new Promise(() => {}));
+    reply({ ok: true, already_in: false, pool_id: 'p1' });
+    await submit();
+    await screen.findByText(/Sending your WhatsApp confirmation/);
+    expect(isRafflePoolJoined()).toBe(false);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await waitFor(() => expect(isRafflePoolJoined()).toBe(true));
+  });
+
+  it('a failed reply clears a mark saved meanwhile (another tab)', async () => {
+    h.rpcLoose.mockImplementation(async () => { markRafflePoolJoined(); return { data: { ok: true, already_in: true, wa_failed: true }, error: null }; });
+    await submit();
+    await screen.findByTestId('raffle-wa-failed');
+    expect(isRafflePoolJoined()).toBe(false);
+  });
+
+  it('a past winner sees You\'ve won!, not saved as in for every night', async () => {
+    reply({ ok: false, reason: 'already_won_this_event' });
+    await submit();
+    expect(await screen.findByTestId('raffle-already-won')).toBeTruthy();
+    expect(isRafflePoolJoined()).toBe(false);
+  });
+
+  it('no signal: message shown, number kept, not saved', async () => {
+    h.rpcLoose.mockResolvedValue({ data: null, error: { message: 'x' } });
+    await submit();
+    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('No internet. Check your connection and try again.'));
+    expect((screen.getByTestId('phone') as HTMLInputElement).value).toBe(NUMBER);
+    expect(isRafflePoolJoined()).toBe(false);
+  });
+});

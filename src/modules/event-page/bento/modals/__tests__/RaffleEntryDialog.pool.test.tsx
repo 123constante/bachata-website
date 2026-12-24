@@ -73,7 +73,8 @@ describe('flag ON -> raffle_join_pool_v1', () => {
     ['name_too_long', /too long/],
     ['phone_invalid', /valid phone/],
     ['consent_required', /privacy terms/],
-    ['rate_limited', /Too many entries/],
+    ['rate_limited', /^Too many entries on this wifi\. Use mobile data, or try again in an hour\.$/],
+    ['rate_limited_number', /^Too many tries with this number\. Try again in 15 minutes\.$/],
     ['removed', /can't enter/],
   ])('reason %s shows its message and leaves the key unset', async (reason, re) => {
     h.rpcLoose.mockResolvedValue({ data: { ok: false, reason }, error: null });

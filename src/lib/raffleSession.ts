@@ -60,7 +60,7 @@ export function markRafflePoolJoined(): void {
   try { window.sessionStorage.setItem(rafflePoolJoinedKey, '1'); } catch { /* no-op */ }
 }
 
-/** Forget the joined mark (account deleted): the server took the person out of the pool. */
+/** Forget the joined mark: account deleted, or WhatsApp cannot reach the number (not in the draw). */
 export function clearRafflePoolJoined(): void {
   if (typeof window === 'undefined') return;
   try { window.localStorage.removeItem(rafflePoolJoinedKey); } catch { /* no-op */ }
