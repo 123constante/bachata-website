@@ -379,6 +379,8 @@ export const flags = {
   organiserDoor:       import.meta.env.VITE_ENABLE_ORGANISER_DOOR === 'true',
   // Sign-in popups (docs/briefs/BRIEF-signin-popup-p2-box): "I'm going", the dance level, the festivals page and "who's coming" ask for the email and the code inside the popup. OFF = today exactly. Turn on with VITE_ENABLE_SIGNIN_POPUP=true (Vercel env). Remove by 2027-01-07.
   signinPopup:         import.meta.env.VITE_ENABLE_SIGNIN_POPUP === 'true',
+  // Sign-in doors (docs/briefs/BRIEF-signin-doors-p1): /auth and My tickets show one cream box (email, code, in), no sign-in / sign-up choice. OFF = today exactly. Turn on with VITE_ENABLE_SIGNIN_DOORS=true (Vercel env). Remove by 2027-01-07.
+  signinDoors:         import.meta.env.VITE_ENABLE_SIGNIN_DOORS === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

@@ -76,7 +76,8 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
   // Sign-up focus mode (lib/focusMode): logo + "Not now" only. The /app setup
   // screens are focus paths too, but the dancer-app shell draws those itself, so
   // here only the pre-account /auth paths matter (profileComplete is moot there).
-  const poster = flags.dancerSignupPoster;
+  // Sign-in doors: the cream /auth box draws its own logo strip, so no site header above it either.
+  const poster = flags.dancerSignupPoster || (flags.signinDoors && /^\/auth\/?$/i.test(pathname));
   const setupScreen = useIsSetupScreen();
   // Setup screens (profile-state driven, or /finish-profile) are focus mode, and always draw
   // FocusHeader + its spacer, also with the poster flag on.
