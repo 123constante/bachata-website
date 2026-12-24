@@ -2,6 +2,7 @@
 /**
  * Flag organiserExtraDate: while the removed-date check is pending, the page shows nothing about the
  * other night (title, sticky bar, group chat card). Once answered, a removed date gets its own screen.
+ * Also: raffle switch off (or not yet answered) means no bento raffle tile and no festival raffle band.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -16,14 +17,22 @@ const h = vi.hoisted(() => ({
   Null: () => null,
   rpc: vi.fn(),
   top: null as null | { venue: unknown },
+  raffle: 'on',
+  raffleCalls: [] as unknown[][],
+  raffleConfig: null as unknown,
 }));
+vi.mock('@/hooks/useRaffleSwitch', () => ({
+  useRaffleSwitch: (...args: unknown[]) => { h.raffleCalls.push(args); return h.raffle; },
+}));
+vi.mock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEntryDialog: h.Null }));
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: h.rpc } }));
 
 
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children?: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
-  BentoGrid: h.Null, BLOCK_COLORS: {}, BLOCK_TITLES: {},
+  BentoGrid: ({ hiddenBlocks }: { hiddenBlocks: Set<string> }) => (hiddenBlocks.has('raffle') ? null : <div data-testid="raffle-tile" />),
+  BLOCK_COLORS: {}, BLOCK_TITLES: {},
 }));
 vi.mock('@/modules/event-page/bento/blocks/MusicStylesRow', () => ({ MusicStylesRow: h.Null }));
 vi.mock('@/modules/event-page/sections/MoreEventsSection', () => ({ MoreEventsSection: h.Null }));
@@ -32,7 +41,7 @@ vi.mock('@/modules/event-page/bento/EventTopBoxes', () => ({ EventShareButton: h
 vi.mock('@/modules/event-page/useRecordEventView', () => ({ useRecordEventView: () => {} }));
 vi.mock('@/modules/event-page/hooks/useEventGuestList', () => ({ useEventGuestList: () => ({ data: null }) }));
 vi.mock('@/modules/event-page/hooks/useGuestListRealtime', () => ({ useGuestListRealtime: () => {} }));
-vi.mock('@/hooks/useEventRaffleConfig', () => ({ useEventRaffleConfig: () => ({ config: null }) }));
+vi.mock('@/hooks/useEventRaffleConfig', () => ({ useEventRaffleConfig: () => ({ config: h.raffleConfig }) }));
 vi.mock('@/modules/event-page/sections/EventScheduleGrid', () => ({
   useOccurrenceProgram: () => ({ data: [] }), useProgramItems: () => ({ data: [] }),
 }));
@@ -48,6 +57,7 @@ vi.mock('@/modules/event-page/useEventPage', async () => {
 });
 
 import { BentoPage } from '../BentoPage';
+import { FestivalRaffleSection } from '@/modules/event-page/sections/FestivalRaffleSection';
 import { asWallClock } from '@/lib/time/wallClock';
 
 const occ = {
@@ -71,7 +81,9 @@ h.snapshot = {
 };
 
 
-afterEach(() => { cleanup(); h.rpc.mockReset(); h.flag.organiserExtraDate = true; });
+afterEach(() => { cleanup(); h.rpc.mockReset(); h.flag.organiserExtraDate = true;
+  h.flag.raffleV2 = false; h.raffle = 'on'; h.raffleConfig = null; h.raffleCalls.length = 0;
+});
 const mount = (occurrenceId: string) =>
   render(
     <MemoryRouter>
@@ -107,5 +119,24 @@ describe('BentoPage while the removed-date check is pending (flag organiserExtra
     mount('gone');
     expect(await screen.findByRole('status')).toBeTruthy();
     expect(screen.queryByTestId('sticky')).toBeNull();
+  });
+});
+
+describe.each([
+  ['off', false], ['loading', false], ['on', true], ['error', true],
+])('raffle switch %s', (state, shown) => {
+  it.each([true, false])('bento tile (raffleV2 %s), asked for the night on screen', (v2) => {
+    h.flag.organiserExtraDate = false;
+    h.flag.raffleV2 = v2;
+    h.raffle = state;
+    mount('gone');
+    expect(screen.queryByTestId('raffle-tile') !== null).toBe(shown);
+    expect(h.raffleCalls.at(-1)).toEqual(['e1', 'occ-1']);
+  });
+  it('festival band', () => {
+    h.raffle = state;
+    h.raffleConfig = { enabled: true, total_winners: 0 };
+    render(<FestivalRaffleSection eventId="e1" />);
+    expect(screen.queryByRole('region', { name: 'Festival raffle' }) !== null).toBe(shown);
   });
 });

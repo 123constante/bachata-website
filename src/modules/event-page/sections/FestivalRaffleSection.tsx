@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useEventRaffleConfig } from '@/hooks/useEventRaffleConfig';
+import { useRaffleSwitch } from '@/hooks/useRaffleSwitch';
 import { getRaffleSessionId, raffleEnteredKey, tryVibrate } from '@/lib/raffleSession';
 import {
   countdownParts,
@@ -68,6 +69,7 @@ const REELS: string[][] = [
 export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
   const sessionId = typeof window !== 'undefined' ? getRaffleSessionId() : null;
   const { config, loading, refresh } = useEventRaffleConfig(eventId ?? null, sessionId);
+  const raffleSwitch = useRaffleSwitch(eventId ?? null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [hasEntered, setHasEntered] = useState<boolean>(() => readEntered(eventId));
   const [announce, setAnnounce] = useState('');
@@ -123,6 +125,7 @@ export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
 
   // Gate: render nothing until we know the raffle is enabled (avoids a flash of
   // empty band on non-raffle festivals).
+  if (raffleSwitch === 'loading' || raffleSwitch === 'off') return null;
   if (loading && !config) return null;
   if (!config || !config.enabled) return null;
 

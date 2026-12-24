@@ -55,6 +55,7 @@ import { formatWallClockLocalIntl, instantToDate, type Instant, type WallClock, 
 import type { CalendarEventInput } from '@/modules/event-page/bento/utils/ics';
 import { isPast } from '@/modules/event-page/bento/utils/pastEvent';
 import { useEventRaffleConfig } from '@/hooks/useEventRaffleConfig';
+import { useRaffleSwitch } from '@/hooks/useRaffleSwitch';
 import { getRaffleSessionId } from '@/lib/raffleSession';
 import { buildEventJsonLd } from '@/lib/buildEventJsonLd';
 import { buildJsonLdOffers } from './utils/ticketOfferUrl';
@@ -230,6 +231,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // so the bar's effect re-fires once per switch even when the new night's kind equals the old one.
   const barNight = occurrenceId ?? snapshot?.occurrenceId ?? null;
   const nightKey = `${eventId}|${barNight ?? ''}`;
+  // The night on screen: the snapshot's resolved one, which wins over a stale ?occurrenceId.
+  const raffleSwitch = useRaffleSwitch(eventId, snapshot?.occurrenceId ?? occurrenceId);
   const [primaryState, setPrimaryState] = useState<{ key: string; kind: PrimaryKind } | null>(null);
   const onPrimaryKind = useCallback(
     (k: PrimaryKind) =>
@@ -454,6 +457,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     // Raffle v2: the tile never hides on a missing config (the board decides its copy).
     if (!flags.raffleV2 && raffleConfig && !raffleConfig.enabled) hidden.add('raffle');
 
+    // Switch off (or not yet answered): no raffle box. A failed read leaves the rules around it.
+    if (raffleSwitch === 'loading' || raffleSwitch === 'off') hidden.add('raffle');
+
     // Raffle also hides on a cancelled occurrence — a cancelled date must not
     // advertise a prize draw or show a past winner (raffle audit #1).
     if (pageModel.schedule.isCancelled) hidden.add('raffle');
@@ -481,7 +487,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     if (!eventVideo) hidden.add('video');
 
     return hidden;
-  }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, snapshot, eventVideo]);
+  }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, raffleSwitch, snapshot, eventVideo]);
 
   if (state === 'ready' && removed.removedKey) {
     return (
