@@ -32,6 +32,8 @@ export interface SessionSheetProps {
   /** New look only (a later brief wires it): the rooms of this event. Absent: no Room chips. */
   rooms?: { options: string[]; value: string | null; onChange: (room: string) => void;
     /** Set when the save cannot change a room: the other chips are disabled and this reason is shown. */ fixedWhy?: string };
+  /** The save goes to the event, whose writer takes a class with no end time. One date's writer refuses a new empty end, so there the end stays required. */
+  endOptional?: boolean;
   onDone: (row: DraftSession) => void;
   onRemove: (row: DraftSession) => void;
   onClose: () => void;
@@ -70,14 +72,15 @@ export function lostOnTypeChange(row: Pick<DraftSession, 'people' | 'levels'>, t
   return lost;
 }
 
-/** The sheet's time check: empty, equal, or an end before the start from 06:00 on is a problem; before 06:00 is a night past midnight. */
-export function timesProblem(start: string, end: string): boolean {
-  if (!start || !end || start === end) return true;
+/** The sheet's time check: no start, equal, or an end before the start from 06:00 on is a problem; before 06:00 is a night past midnight. No end is one too unless `endOptional`. */
+export function timesProblem(start: string, end: string, endOptional = false): boolean {
+  if (!start || start === end) return true;
+  if (!end) return !endOptional;
   return end < start && end >= '06:00';
 }
 
 /** SH-SES: add, change or remove one class or party. Controlled: it hands the finished row back and saves nothing. */
-export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, rooms, onDone, onRemove, onClose }: SessionSheetProps) {
+export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, rooms, endOptional = false, onDone, onRemove, onClose }: SessionSheetProps) {
   const [d, setD] = useState<DraftSession>(() => row ?? { key: 'new', original: null, type: 'class', title: '', start: flags.organiserMatchEventPage ? '20:00' : '', end: flags.organiserMatchEventPage ? '21:00' : '', levels: [], removed: false, people: [] });
   const [tried, setTried] = useState(false);
   const [warnLose, setWarnLose] = useState(false);
@@ -94,12 +97,14 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
   // A skip saves the stored session as it is, so typed edits would be dropped: say so first, never silently.
   const edited = !!row && JSON.stringify([d.title, d.start, d.end, d.levels, d.people]) !== JSON.stringify([row.title, row.start, row.end, row.levels, row.people]);
   const skipTap = (n: NonNullable<SessionSheetProps['notRunning']>) => { if (n.running && edited && !warnLose) { setWarnLose(true); return; } n.onToggle(d); };
-  const err = tried && timesProblem(d.start, d.end);
+  // A stored class with no end keeps it when its times are not touched: every writer takes that back.
+  const badTimes = timesProblem(d.start, d.end, endOptional || (!!row && !row.end && d.start === row.start));
+  const err = tried && badTimes;
 
   const setType = (t: string) => { if (!locked) setD((r) => ({ ...r, type: t })); };
   const toggle = (l: string) => setD((r) => ({ ...r, levels: r.levels.includes(l) ? r.levels.filter((x) => x !== l) : [...r.levels, l] }));
   const done = () => {
-    if (timesProblem(d.start, d.end)) { setTried(true); return; }
+    if (badTimes) { setTried(true); return; }
     let out = d;
     const role = addRoleFor(d.type);
     for (let i = (out.people ?? []).length - 1; i >= 0; i -= 1) {
