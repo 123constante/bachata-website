@@ -25,6 +25,18 @@ try {
         process.exit(0);
     }
 
+    // Keep a hooks path the owner set on purpose (e.g. a no-push hooks folder).
+    let current = '';
+    try {
+        current = run('git config --local --get core.hooksPath'); // exits 1 when unset
+    } catch {
+        current = '';
+    }
+    if (current !== '' && current !== '.githooks') {
+        console.log(`install-hooks: kept existing core.hooksPath=${current} (not overwritten)`);
+        process.exit(0);
+    }
+
     run('git config --local core.hooksPath .githooks');
     console.log('✓ git hooks path set to .githooks (pre-commit will refuse null-byte corruption)');
 } catch (err) {

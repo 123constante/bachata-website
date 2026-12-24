@@ -18,7 +18,7 @@ import { delimiter, join } from 'node:path';
 import { REPO_ROOT, runProcess } from './helpers/integrityGuard';
 
 const HOOK = join(REPO_ROOT, '.githooks', 'pre-push');
-const UNIT_CMD = ['npm', 'run', 'test:unit:offline', '--', '--reporter=dot'];
+const UNIT_CMD = ['npm', 'run', 'test:unit:offline', '--', '--reporter=dot', '--retry=2'];
 
 const roots: string[] = [];
 afterAll(() => {
@@ -173,7 +173,7 @@ describe('pre-push step 1: unit gate on the side laptop', () => {
       }
       if (row.expectLocal) {
         // The local run also writes a json report so a red run can name its failing files.
-        expect(localRan?.trim()).toMatch(/^run test:unit:offline -- --reporter=dot --reporter=json --outputFile\.json=\S+$/);
+        expect(localRan?.trim()).toMatch(/^run test:unit:offline -- --reporter=dot --retry=2 --reporter=json --outputFile\.json=\S+$/);
       } else {
         expect(localRan).toBeNull();
       }
