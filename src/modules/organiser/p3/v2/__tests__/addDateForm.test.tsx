@@ -98,6 +98,13 @@ describe('add-date form', () => {
     show(wsOf(), { ...props(), onSaleTypes: [{ pricePence: 800 }] });
     expect(screen.getByTestId('adf-online')).toBeTruthy();
   });
+  it('a session with no end reads "till late"; with no times it reads "No time yet"', () => {
+    const items = [['late', '22:00:00'], ['open', null]].map(([id, start_time]) => ({ item: { id, type: 'party', title: id, start_time, end_time: null } }));
+    show({ ...wsOf(), program: [{ day: { id: 'd1' }, sections: [{ section: { id: 'sec', kind: 'party' }, items }] }] } as unknown as EventWorkspace);
+    const text = screen.getAllByTestId('adf-block').map((b) => b.textContent);
+    expect(text).toContain('late22:00 till late');
+    expect(text).toContain('openNo time yet');
+  });
   it('saves nothing until the button; double tap sends once; success closes via onAdded', async () => {
     let done: (v: unknown) => void = () => {};
     net.rpc.mockReturnValue(new Promise((r) => { done = r; }));

@@ -370,7 +370,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
             return (
               <button type="button" key={r.key} className={`${r.type === 'party' ? 'adf-block adf-party' : 'adf-block'} adf-tap${changed ? ' adf-changed' : ''}`} data-testid="adf-block" onClick={() => openTime(r)}>
                 <b>{r.title || (r.type === 'party' ? 'Bachata Party' : 'Bachata Class')}</b>
-                <small>{it.start && it.end ? `${r.start} to ${r.end}${changed ? ' \u00B7 changed' : ''}` : 'No time yet'}</small>
+                <small>{r.start ? `${r.start} ${r.end ? `to ${r.end}` : 'till late'}${changed ? ' \u00B7 changed' : ''}` : 'No time yet'}</small>
               </button>
             );
           })}

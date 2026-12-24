@@ -459,7 +459,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       {sheet === 'where' && flags.organiserMatchEventPage && <VenueFind mode={mode} dateWords={day} current={leftWords('where') ? null : s.default_venue_id ?? null} onSave={saveVenue} onClose={() => setSheet(null)} />}
       {sheet === 'where' && !flags.organiserMatchEventPage && <WhereSheet mode="usual" dateWords={day} current={s.default_venue_id ?? null} onSave={saveVenue} onClose={() => setSheet(null)} />}
       {sheet === 'about' && <AboutSheet mode="usual" dateWords={day} current={s.default_description ?? ''} usual={s.default_description} onSave={saveAbout} onClose={() => setSheet(null)}
-        facts={{ name, day, venue: venue?.name, music: ws.musicStyles ?? [], sessions: sortedRows.map((r) => `${r.title || r.type} ${r.start.slice(0, 5)}-${r.end.slice(0, 5)}`) }} />}
+        facts={{ name, day, venue: venue?.name, music: ws.musicStyles ?? [], sessions: sortedRows.map((r) => [r.title || r.type, [r.start.slice(0, 5), r.end.slice(0, 5)].filter(Boolean).join('-')].filter(Boolean).join(' ')) }} />}
       {sheet === 'name' && <NameSheet current={name} day={oneOff ? '' : day} onSave={saveName} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
