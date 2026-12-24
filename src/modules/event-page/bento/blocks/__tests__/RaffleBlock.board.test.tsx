@@ -147,17 +147,17 @@ describe('winner chips (flag on)', () => {
     show(nightWith([{ first_name: 'Ana', avatar_url: 'https://x.test/a.jpg', profile_slug: 'ana' }]));
     const chip = screen.getByTestId('raffle-winner-chip');
     expect(chip.getAttribute('href')).toBe('/dancers/ana');
-    expect(screen.queryByTestId('raffle-winner-photo')).toBeNull(); // Timeline look: name chips, no photo
+    expect(chip.querySelector('img')?.getAttribute('src')).toBe('https://x.test/a.jpg');
     expect(chip.textContent).toContain('Ana');
     expect(screen.getAllByText('Won this event')).toHaveLength(1);
     expect(screen.queryByTestId('raffle-see-who-won')).toBeNull();
   });
   it('3 winners: three chips; one without slug is not a link; no first name = no chip', () => {
     show(nightWith([
-      { first_name: 'Ana', avatar_url: null, profile_slug: 'ana' },
-      { first_name: 'Ben', avatar_url: null, profile_slug: null },
-      { first_name: null, avatar_url: null, profile_slug: 'ghost' },
-      { first_name: 'Cleo' },
+      { first_name: 'Ana', avatar_url: 'https://x.test/a.jpg', profile_slug: 'ana' },
+      { first_name: 'Ben', avatar_url: 'https://x.test/b.jpg', profile_slug: null },
+      { first_name: null, avatar_url: 'https://x.test/g.jpg', profile_slug: 'ghost' },
+      { first_name: 'Cleo', avatar_url: 'https://x.test/c.jpg' },
     ]));
     const chips = screen.getAllByTestId('raffle-winner-chip');
     expect(chips.map((c) => c.tagName)).toEqual(['A', 'SPAN', 'SPAN']);

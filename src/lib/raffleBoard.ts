@@ -232,6 +232,15 @@ export function boardForEvent(board: RaffleBoard, publicEventId: string, now: Da
     : { inRaffle: false, winnerFirstName: null, night: null };
 }
 
+/** The line on a box whose date is too far off for a winner to pick it. */
+export const FAR_DATE_LINE = 'Winners can pick this event once it is less than 60 days away.';
+
+/** True when the night's London date is more than 60 days after today's. */
+export const isFarNight = (start: string, now: Date = new Date()): boolean => {
+  const k = londonKeyOf(start);
+  return k !== null && k > addDaysToKey(londonDateKey(now), 60);
+};
+
 /** Winners the RPC defines for this raffle: nights carrying a winner_first_name. */
 export const nightsWithWinner = (board: RaffleBoard): RaffleNight[] =>
   board.nights.filter((n) => n.winnerFirstName !== null);

@@ -38,7 +38,8 @@ import { Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
-import { boardForEvent, multiWinnerOn, nightsWithWinner, recentWinnersForWall } from '@/lib/raffleBoard';
+import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
+import { boardForEvent, FAR_DATE_LINE, isFarNight, multiWinnerOn, nightsWithWinner, recentWinnersForWall } from '@/lib/raffleBoard';
 import { useWinnersStrip } from '@/lib/raffleWinnersWall';
 
 const GOLD = 'hsl(var(--bento-accent))';
@@ -439,7 +440,15 @@ const RaffleBlockLegacy = ({ eventId }: { eventId: string | null }) => {
 // board (raffle_public_board_v1) says whether THIS night is in the raffle and
 // whether it has a winner. Entry is the pool join (dialog without an event id).
 // ---------------------------------------------------------------------------
-type PastWinner = { firstName: string; profileSlug?: string | null };
+type PastWinner = { firstName: string; avatarUrl?: string | null; profileSlug?: string | null };
+
+/** A winner: small round photo and first name, linked when there is a public profile. */
+const WinnerChip = ({ w, testId }: { w: PastWinner; testId?: string }) => {
+  const inner = <><PersonAvatar photoUrl={w.avatarUrl} name={w.firstName} size={28} />{w.firstName}</>;
+  return w.profileSlug
+    ? <Link to={`/dancers/${w.profileSlug}`} data-testid={testId}>{inner}</Link>
+    : <span data-testid={testId}>{inner}</span>;
+};
 type RaffleBlockProps = {
   eventId: string | null;
   /** WhatsApp could not reach this phone's last number. Not sent by the app yet: only the drawing passes it. */
@@ -476,6 +485,8 @@ const RaffleBoardTile = ({ eventId, unreachable = false, pastWinners }: RaffleBl
   // Off, not read, or this event has no raffle: nothing about the raffle is shown (owner decision).
   if (!loaded) return null;
 
+  const farLine = state?.night && isFarNight(state.night.start) ? <p className="note" data-testid="far-date-line">{FAR_DATE_LINE}</p> : null;
+
   // A past date shows its own winners, never the next raffle: no way to enter, no recent winners.
   if (pastWinners) {
     return pastWinners.length === 0 ? null : (
@@ -486,9 +497,7 @@ const RaffleBoardTile = ({ eventId, unreachable = false, pastWinners }: RaffleBl
           <div data-testid="raffle-winner-strip">
             <p className="sub">Won this event</p>
             <div className="wchips">
-              {pastWinners.map((c, i) => (c.profileSlug
-                ? <Link key={i} to={`/dancers/${c.profileSlug}`}>{c.firstName}</Link>
-                : <span key={i}>{c.firstName}</span>))}
+              {pastWinners.map((c, i) => <WinnerChip key={i} w={c} />)}
             </div>
           </div>
         </div>
@@ -499,7 +508,7 @@ const RaffleBoardTile = ({ eventId, unreachable = false, pastWinners }: RaffleBl
 
   const bad = unreachable && !joined;
   const latest = strip ?? [];
-  const wonHere: { firstName: string; profileSlug?: string | null }[] = multiWinnerOn() ? chips : winnerName ? [{ firstName: winnerName }] : [];
+  const wonHere: PastWinner[] = multiWinnerOn() ? chips : winnerName ? [{ firstName: winnerName, avatarUrl: chips[0]?.avatarUrl }] : [];
   const chipId = multiWinnerOn() ? 'raffle-winner-chip' : undefined;
   const seeAll = latest.length > 0 || (anyWinner && flags.rafflesPage);
   const open = () => { tryVibrate([20, 40, 30]); setDialogOpen(true); };
@@ -533,9 +542,7 @@ const RaffleBoardTile = ({ eventId, unreachable = false, pastWinners }: RaffleBl
             <div data-testid="raffle-winner-strip">
               <p className="sub">Won this event</p>
               <div className="wchips">
-                {wonHere.map((c, i) => (c.profileSlug
-                  ? <Link key={i} to={`/dancers/${c.profileSlug}`} data-testid={chipId}>{c.firstName}</Link>
-                  : <span key={i} data-testid={chipId}>{c.firstName}</span>))}
+                {wonHere.map((c, i) => <WinnerChip key={i} w={c} testId={chipId} />)}
               </div>
             </div>
           )}
@@ -543,20 +550,19 @@ const RaffleBoardTile = ({ eventId, unreachable = false, pastWinners }: RaffleBl
             <div data-testid="raffle-winners-strip">
               <p className="sub">Recent winners</p>
               <div className="wchips">
-                {latest.map((w) => (w.profileSlug
-                  ? <Link key={w.winId} to={`/dancers/${w.profileSlug}`} data-testid="raffle-strip-chip">{w.firstName}</Link>
-                  : <span key={w.winId} data-testid="raffle-strip-chip">{w.firstName}</span>))}
+                {latest.map((w) => <WinnerChip key={w.winId} w={w} testId="raffle-strip-chip" />)}
               </div>
             </div>
           ) : wall.length > 0 ? (
             <div data-testid="raffle-winners-wall">
               <p className="sub">Recent winners</p>
               <div className="wchips">
-                {wall.map((w, i) => <span key={i} data-testid="raffle-wall-winner">{w.firstName}</span>)}
+                {wall.map((w, i) => <WinnerChip key={i} w={w} testId="raffle-wall-winner" />)}
               </div>
             </div>
           ) : null}
           {joined && (latest.length > 0 || wall.length > 0) && <p className="note">This could be you next.</p>}
+          {farLine}
           {seeAll && (
             <Link to="/raffles" className="lkr" data-testid={latest.length > 0 ? 'raffle-strip-see-all' : 'raffle-see-who-won'}>
               See who won <span aria-hidden="true">&rarr;</span>

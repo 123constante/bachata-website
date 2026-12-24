@@ -4,6 +4,23 @@ Brief: `docs/briefs/raffle-job3-draw-timeline.md` on `brief/draw/raffle-job3-tim
 Branch: `draw/raffle-job3-timeline`. This is a DRAWING for the owner to approve, not a release. No PR was opened: the brief says not to.
 No database change, no migration, no edge function change, no new flag.
 
+## Winner photos and the far-date line (brief `raffle-job3-draw-photos.md` v2, ticket dt_6b0189a9c6af)
+
+1. Winner photos are back on the event page box, the past-date box and the festival box: `PersonAvatar` plus first name, profile link kept where there was one. The festival reel shows the photo in place of the big initial. Made-up photos are drawn faces held in `data.ts` (no real person, no image host).
+2. A date more than 60 days away (London date) adds "Winners can pick this event once it is less than 60 days away." to the box (`far-date-line`). Cases `4-far-date`, `10-far-date`.
+
+Cases: 94 of 94 walked at 390x844 and 320x640, sideways spill 0, page errors 0 (`CASES 94 BAD 0`). Pictures re-committed for the cases that show a box; the others show unchanged screens.
+
+Winners without a photo: the screens do not filter them. The board (`raffle_public_board_v1`, read on prod) already drops them, which is today's rule. Two reads can still carry none, and would show the initial as main does: the "Recent winners" strip (`raffle_winners_wall_v1`) and `pastWinners` (not sent by the app yet). Say if those two should hide such a winner too.
+
+New server data: `avatarUrl` on each `pastWinners` entry. The far-date line needs none, but the live board lists only 60 days ahead, so it cannot show live until the server lists further dates.
+
+Files changed outside the brief's list: `src/lib/raffleBoard.ts` (the 60-day rule and line, shared by both boxes), `src/components/raffles/raffleTimeline.css` (chip and reel rules now match direct children only, so the avatar is not styled as a chip), `RaffleBlock.board.test.tsx` (it asserted "no photo" on a chip; it now asserts the photo, and its winners have photos), this report. `RaffleRedesignA.tsx` is in the list but not changed: neither change is about the raffles page. `main.tsx` unchanged.
+
+Code review (low, one round): nothing in this change. Two points on code already on the branch, not changed here: a failed background re-read of the board hides the box and an open entry screen (`RaffleBlock`, `FestivalRaffleSection`); under `ORGANISER_LOOK_NIGHT` a held winner also greys the "who can win" buttons (`RaffleParts.tsx`).
+
+Checks: raffle tests (`vitest run RaffleBlock FestivalRaffle raffleBoard`) 85 of 85; `npm run typecheck` 0 errors. Verified: pictures of the main box cases looked at, both sizes. Not verified: a photo that fails to load was not walked (the fallback is `PersonAvatar`'s own); full unit suite, e2e, pre-ship, Vercel preview, real data.
+
 ## Redraw: three changes (brief `raffle-job3-draw-pro.md`, sha 9c0e36d2, ticket dt_daadd9c0ccdb)
 
 1. No closed state in the v2 screens. Gone: cases `4-closed`, `8-closed`, `10-closed`, the festival box `closed` prop and the entry screen's "This raffle has closed.". `raffle_join_pool_v1` (read on prod) never answers that entry is closed.

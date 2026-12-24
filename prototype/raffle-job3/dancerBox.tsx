@@ -6,7 +6,7 @@ import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
 import { RaffleEntryDialog, type RafflePreview } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
 import { FestivalRaffleSection } from '@/modules/event-page/sections/FestivalRaffleSection';
 import '@/components/raffles/raffleTimeline.css';
-import { PARTY, qc, type Case } from './data';
+import { face, PARTY, qc, type Case } from './data';
 
 const EVENT = 'drawing-event';
 const FEST = 'drawing-festival';
@@ -27,7 +27,7 @@ const farDate = () => {
 };
 const PAST = 'Friday 18 December';
 const FEST_PAST = 'Saturday 7 to Sunday 8 March 2026';
-const names = (...n: string[]) => n.map((first_name) => ({ first_name }));
+const names = (...n: string[]) => n.map((first_name) => ({ first_name, avatar_url: face(first_name) }));
 const BOARDS = {
   open: [night()],
   won: [night({ winner_first_name: 'Ana', seats_left: 0, winners: names('Ana', 'Ben', 'Cleo') })],
@@ -35,7 +35,7 @@ const BOARDS = {
   far: [night({ start_local: soon(90) })],
   empty: [] as object[],
 };
-const STRIP = ['Ana', 'Ben', 'Cleo'].map((firstName, i) => ({ winId: `w${i}`, firstName, avatarUrl: null, profileSlug: null, nightTitle: PARTY, nightDate: '2026-12-18', wonAt: null }));
+const STRIP = ['Ana', 'Ben', 'Cleo'].map((firstName, i) => ({ winId: `w${i}`, firstName, avatarUrl: face(firstName), profileSlug: null, nightTitle: PARTY, nightDate: '2026-12-18', wonAt: null }));
 
 /** The page around the box: stand-ins for the parts of the page this job does not touch. */
 function Page({ fest = false, date, children }: { fest?: boolean; date?: string; children?: ReactNode }) {
@@ -57,7 +57,7 @@ function Box({ board, joined = false, winners = true, unreachable = false, date,
   // No board at all = the raffle could not be read: the made-up server address never answers.
   if (board) qc.setQueryData(['raffle-board'], parseRaffleBoard({ pool_count: 212, winners_this_month: 4, total_winners: 37, nights: BOARDS[board] }));
   qc.setQueryData(['raffle-winners-strip'], winners ? STRIP : []);
-  return <Page date={date}><RaffleBlock eventId={EVENT} unreachable={unreachable} pastWinners={past && names(...past).map((n) => ({ firstName: n.first_name }))} /></Page>;
+  return <Page date={date}><RaffleBlock eventId={EVENT} unreachable={unreachable} pastWinners={past?.map((n) => ({ firstName: n, avatarUrl: face(n) }))} /></Page>;
 }
 
 /** The real entry screen, opened in one of its real states. Cancel, Done and Got it go back to the event page. */
@@ -85,7 +85,7 @@ function Festival({ passes = 3, won = [], joined = false, sw = true, board = tru
   if (board) qc.setQueryData(['raffle-board'], parseRaffleBoard({ pool_count: 1284 + (joined ? 1 : 0), winners_this_month: 4, total_winners: 37, nights: [night({
     public_event_id: FEST, title: 'Made-up Bachata Festival', ...(far && { start_local: soon(90) }), winners_count: passes, seats_left: passes - won.length, winner_first_name: shown[0] ?? null, winners: names(...shown),
   })] }));
-  return <Page fest date={past ? FEST_PAST : far ? farDate() : undefined}><FestivalRaffleSection eventId={FEST} pastWinners={past} /></Page>;
+  return <Page fest date={past ? FEST_PAST : far ? farDate() : undefined}><FestivalRaffleSection eventId={FEST} pastWinners={past?.map((n) => ({ firstName: n, avatarUrl: face(n) }))} /></Page>;
 }
 const TEN = ['Maya', 'Leo', 'Aaliyah', 'Ben', 'Cleo', 'Dee', 'Eli', 'Fay', 'Gus', 'Hana'];
 

@@ -22,7 +22,7 @@
 .rtl-d .roles button[aria-pressed="true"]{background:#151311;color:#fffaf0}
 .rtl-d .spin{width:36px;height:36px;border-radius:50%;border:4px solid #e7dcc7;border-top-color:#e23a24;animation:rtl-dsp 1s linear infinite;margin:8px 0 14px}
 .rtl-d .wchips{display:flex;flex-wrap:wrap;gap:6px}
-.rtl-d .wchips span{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:2px solid #151311;border-radius:999px;font-size:14px;font-weight:700;background:#fffaf0}
+.rtl-d .wchips>span{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:2px solid #151311;border-radius:999px;font-size:14px;font-weight:700;background:#fffaf0}
 .rtl-d{padding-bottom:0}
 .rtl-d h1,.rtl-d h2{font-weight:800;text-transform:uppercase;letter-spacing:-.035em;line-height:.92}
 .rtl-d h1{font-size:52px}
@@ -40,7 +40,7 @@
 .rtl-d .quiet{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:56px;background:none;color:#151311;border:2px solid #151311;border-top:0;border-radius:0;font-size:17px;font-weight:800;padding:0 16px;text-align:left}
 .rtl-d .lkr{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;background:none;border:0;border-top:1px solid rgba(255,250,240,.35);padding:0;color:inherit;font-size:16px;font-weight:700;margin-top:14px}
 .rtl-d .sub{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin:18px 0 8px;opacity:.8}
-.rtl-d .blk .wchips span{background:none;border-color:#fffaf0;color:#fffaf0}
+.rtl-d .blk .wchips>span{background:none;border-color:#fffaf0;color:#fffaf0}
 .rtl-d label{display:block;font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin:22px 0 2px}
 .rtl-d input[type=tel]{border:0;border-bottom:4px solid #151311;border-radius:0;background:none;font-size:30px;font-weight:800;padding:0;min-height:60px}
 .rtl-d .warnl{color:#e23a24;font-weight:700;font-size:16px;margin-top:8px}
@@ -59,7 +59,7 @@
 .rtl-d .note{font-size:15px;margin-top:10px;opacity:.85}
 .rtl-d .won{font-size:18px;font-weight:800;margin-top:2px}
 .rtl-d .reels{display:flex;gap:8px;margin:6px 0 12px}
-.rtl-d .reels span{flex:1;height:64px;display:flex;align-items:center;justify-content:center;background:#fffaf0;color:#e23a24;font-size:36px;font-weight:800}
+.rtl-d .reels>span{flex:1;height:64px;display:flex;align-items:center;justify-content:center;background:#fffaf0;color:#e23a24;font-size:36px;font-weight:800}
 .rtl-d .blk .cnt{border-color:#fffaf0;margin:16px -16px}
 .rtl-d .blk .cnt div{border-color:#fffaf0}
 .rtl-d .cnt small{display:block;font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;opacity:.8;margin-top:2px}
@@ -67,7 +67,7 @@
 .rtl-d .go small{display:block;font-size:12px;letter-spacing:.08em;opacity:.9}
 /* festival box: one reel per free pass, at most 4 on a row */
 .rtl-d .reels.pass{display:grid}
-.rtl-d .reels span{min-width:0}
+.rtl-d .reels>span{min-width:0}
 .rtl-d .reels span.two{flex-direction:column;font-size:30px;line-height:1}
 .rtl-d .reels span.two em{font-style:normal;display:block;max-width:100%;padding:0 4px;margin-top:4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#151311;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rtl-d .reels span.open{background:none;border:2px dashed #fffaf0;color:#fffaf0}
@@ -135,7 +135,7 @@
 .rtl-d .blk .rtl-h1{margin-top:8px}
 .rtl-d .blk .lead:last-child{margin-bottom:0}
 .rtl-d a.lkr{color:inherit}
-.rtl-d .wchips a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:2px solid #fffaf0;border-radius:999px;font-size:14px;font-weight:700;color:#fffaf0}
+.rtl-d .wchips a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:2px solid #fffaf0;border-radius:999px;font-size:14px;font-weight:700;color:#fffaf0}
 .rtl-d .lbl{display:block;font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin:0 0 10px}
 .rtl-d .chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;margin:12px 0 0;font-size:15px;font-weight:500;letter-spacing:0;text-transform:none}
 .rtl-d .chk input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:#151311}

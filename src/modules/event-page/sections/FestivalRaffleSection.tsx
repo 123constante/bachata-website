@@ -16,7 +16,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
 import { useRaffleSwitch } from '@/hooks/useRaffleSwitch';
 import { flags } from '@/lib/featureFlags';
-import { boardForEvent } from '@/lib/raffleBoard';
+import { boardForEvent, FAR_DATE_LINE, isFarNight } from '@/lib/raffleBoard';
+import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { isRafflePoolJoined, markRafflePoolJoined, tryVibrate } from '@/lib/raffleSession';
 import { RaffleEntryDialog } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
 import { loadRaffleTimelineFonts } from '@/components/raffles/raffleTimelineFonts';
@@ -36,13 +37,17 @@ function namesLine(names: readonly string[]): string {
   return `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`;
 }
 
+type FestivalWinner = string | { firstName: string; avatarUrl?: string | null };
+
 export interface FestivalRaffleBoxProps {
   /** Free passes this festival gives (1 to 10). */
   passes: number;
   /** Passes nobody has won yet. */
   passesLeft: number;
-  /** First names of the winners the server lets the page show, oldest first. Never a surname. */
-  winners: readonly string[];
+  /** The winners the server lets the page show (first name and photo), oldest first. Never a surname. */
+  winners: readonly FestivalWinner[];
+  /** The festival is more than 60 days away. */
+  far?: boolean;
   /** Dancers in the one shared draw. */
   poolCount: number;
   /** This phone has entered the draw. */
@@ -53,14 +58,19 @@ export interface FestivalRaffleBoxProps {
 }
 
 /** The festival raffle box. Presentational: nothing is read or saved here. */
-export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, poolCount, joined, past = false, onEnter }: FestivalRaffleBoxProps) {
+export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, poolCount, joined, past = false, far = false, onEnter }: FestivalRaffleBoxProps) {
   const passes = Math.min(MAX_PASSES, Math.max(1, Math.floor(rawPasses) || 1));
   const left = Math.min(passes, Math.max(0, Math.floor(passesLeft) || 0));
   const won = passes - left;
   // A first name only: anything after the first space is dropped, so a surname can never show.
-  const names = winners.map((w) => w.trim().split(/\s+/)[0]).filter(Boolean).slice(0, won);
+  const people = winners
+    .map((w) => (typeof w === 'string' ? { firstName: w, avatarUrl: null } : w))
+    .map((w) => ({ name: w.firstName.trim().split(/\s+/)[0], photo: w.avatarUrl ?? null }))
+    .filter((w) => w.name)
+    .slice(0, won);
+  const names = people.map((w) => w.name);
   const allWon = left === 0;
-  const reels = Array.from({ length: passes }, (_, i) => (i < names.length ? { name: names[i] } : i < won ? { name: null } : null));
+  const reels = Array.from({ length: passes }, (_, i) => (i < people.length ? people[i] : i < won ? { name: null, photo: null } : null));
 
   const reelsLabel = allWon && names.length === won
     ? `${won === 1 ? 'Winner' : 'Winners'}: ${namesLine(names)}`
@@ -90,7 +100,7 @@ export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, pool
         </p>
         <div className="reels pass" role="img" aria-label={reelsLabel} style={{ gridTemplateColumns: `repeat(${Math.min(passes, REELS_PER_ROW)}, minmax(0, 1fr))` }} data-testid="festival-raffle-reels">
           {reels.map((r, i) => (r
-            ? <span key={i} className="two" data-reel="won">{r.name ? r.name.charAt(0).toUpperCase() : <>&#10003;</>}<em>{r.name ?? 'Won'}</em></span>
+            ? <span key={i} className="two" data-reel="won">{r.name ? <PersonAvatar photoUrl={r.photo} name={r.name} size={36} /> : <>&#10003;</>}<em>{r.name ?? 'Won'}</em></span>
             : <span key={i} className="two open" data-reel="open">?<em>Pass {i + 1}</em></span>))}
         </div>
         <p className="won" data-testid="festival-raffle-line">{wonLine}</p>
@@ -116,6 +126,7 @@ export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, pool
             <p className="note">Free to enter &middot; one entry per person &middot; just your phone</p>
           </>
         )}
+        {far && !past && <p className="note" data-testid="far-date-line">{FAR_DATE_LINE}</p>}
       </div>
     </section>
   );
@@ -123,7 +134,7 @@ export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, pool
 
 /** pastWinners: passed on a past date of a running festival (that date's winners; none = no box).
  *  Not sent by the app yet: only the drawing passes it. */
-export function FestivalRaffleSection({ eventId, pastWinners }: { eventId: string | null; pastWinners?: readonly string[] }) {
+export function FestivalRaffleSection({ eventId, pastWinners }: { eventId: string | null; pastWinners?: readonly FestivalWinner[] }) {
   const raffleSwitch = useRaffleSwitch(eventId ?? null);
   // The board is the raffle v2 read: with flags.raffleV2 off it is never called, and there is no box.
   const { data: board, isLoading, isError } = useRaffleBoard({ enabled: flags.raffleV2 });
@@ -165,7 +176,8 @@ export function FestivalRaffleSection({ eventId, pastWinners }: { eventId: strin
       <FestivalRaffleBox
         passes={passes}
         passesLeft={passesLeft}
-        winners={night.winnerChips.map((c) => c.firstName)}
+        winners={night.winnerChips}
+        far={isFarNight(night.start)}
         poolCount={board.poolCount}
         joined={joined}
         onEnter={handlePull}
