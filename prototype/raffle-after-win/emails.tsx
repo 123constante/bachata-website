@@ -25,7 +25,7 @@ export function RaffleEmail({ kind, onChoose, onCant, onDashboard }: { kind: Ema
   if (kind === 'daybefore') return (
     <Mail subject="Tomorrow: your free night at Tuesday Bachata Social">
       <p>Hi Ana,</p>
-      <p>Your free night is tomorrow, Tuesday 5 January, 8:00 pm at The Salsa Room, Soho.</p>
+      <p>Your free night is tomorrow, Tuesday 5 January at The Salsa Room, Soho.</p>
       <p><button type="button" className="btn" onClick={onDashboard}>Show my ticket</button></p>
       <p>Plans changed? <button type="button" className="lnk" onClick={onCant}>I can&rsquo;t come</button>. You can pick another night.</p>
     </Mail>
@@ -34,8 +34,11 @@ export function RaffleEmail({ kind, onChoose, onCant, onDashboard }: { kind: Ema
     <Mail subject="You are in: Sensual Sundays">
       <h1>You are in</h1>
       <p><b>Sensual Sundays</b><br />Sunday 10 Jan<br />Club Aquarium, Old Street</p>
-      <p className="cut">New QR code. Show this at the door.</p>
+      <p>Your free night is locked. Everything you need is in this email.</p>
+      <p className="cut"><svg width="132" height="132" viewBox="0 0 11 11" role="img" aria-label="made-up QR code"><path fill="#111" d="M0 0h3v3H0zM8 0h3v3H8zM0 8h3v3H0zM4 1h1v2H4zM6 0h1v4H6zM4 4h2v1H4zM1 4h2v2H1zM7 5h3v1H7zM4 6h1v3H4zM6 7h2v2H6zM9 8h2v1H9zM5 10h3v1H5zM9 10h1v1H9z" /></svg><br />Show this at the door.</p>
       <p><button type="button" className="btn" onClick={onDashboard}>Open in my dashboard</button></p>
+      <p>Add to calendar: open the attached bachata-night.ics file.</p>
+      <p className="foot">This code does not expire. It stops working if you give the night back or your organiser cancels it.</p>
     </Mail>
   );
 }

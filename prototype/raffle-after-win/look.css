@@ -49,3 +49,7 @@ body{margin:0}
 /* Mockup only: the organiser screen behind the sheet is white live. */
 body:has(.pst-sheet),body:has(.pst-sheet) #stage>*{background:#fff}
 .ev2-sheet.pst-sheet .came p{font-size:17px;line-height:22px;margin:0 0 10px}
+.came+.came{margin-top:10px}
+.came button:disabled{opacity:.45}
+.pa .pa-hi{margin:0;font-size:14px;font-weight:600;color:var(--b-mute,#6b5f57);text-align:left}
+.mail .cut svg{display:inline-block;margin-bottom:6px}

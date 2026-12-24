@@ -128,5 +128,75 @@
   "shows": [
    "You are in"
   ]
+ },
+ {
+  "name": "Two winners",
+  "taps": [
+   "[data-screen=organiser]",
+   "[data-case=two]"
+  ],
+  "shows": [
+   "Did Ana come?",
+   "Ben came.",
+   "Scanned at the door."
+  ]
+ },
+ {
+  "name": "Answered before",
+  "taps": [
+   "[data-screen=organiser]",
+   "[data-case=saved]"
+  ],
+  "shows": [
+   "Saved. You can change it.",
+   "details"
+  ]
+ },
+ {
+  "name": "View only",
+  "taps": [
+   "[data-screen=organiser]",
+   "[data-case=viewonly]"
+  ],
+  "shows": [
+   "View only: ask the owner."
+  ],
+  "gone": [
+   "Saved. You can change it."
+  ]
+ },
+ {
+  "name": "Night passed",
+  "taps": [
+   "[data-screen=cant]",
+   "[data-case=passed]"
+  ],
+  "shows": [
+   "That night has passed"
+  ],
+  "gone": [
+   "still free"
+  ]
+ },
+ {
+  "name": "Checked in",
+  "taps": [
+   "[data-screen=cant]",
+   "[data-case=scanned]"
+  ],
+  "shows": [
+   "already checked in"
+  ]
+ },
+ {
+  "name": "Cant come cancelled night",
+  "taps": [
+   "[data-screen=cant]",
+   "[data-case=off]"
+  ],
+  "shows": [
+   "is cancelled",
+   "Good morning, Ana"
+  ]
  }
 ]

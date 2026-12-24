@@ -1,5 +1,5 @@
 {
- "sha": "b0d1485daf035368d5c0df5b0fda1fc728aa064a586ed5667d7e6b0f27eb2f65",
+ "sha": "05159e73194b14021f99534a8e6494fb5c3057fc8420b3ca8b6c0937e6563c79",
  "ok": true,
  "shots": [
   "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\1.png",
@@ -14,7 +14,13 @@
   "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\10.png",
   "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\11.png",
   "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\12.png",
-  "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\13.png"
+  "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\13.png",
+  "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\14.png",
+  "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\15.png",
+  "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\16.png",
+  "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\17.png",
+  "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\18.png",
+  "C:\\dev\\fast-raffle-after-win\\prototype\\raffle-after-win\\page.shots\\19.png"
  ],
  "names": [
   "Ticket card",
@@ -29,6 +35,12 @@
   "Organiser cancelled",
   "Email cancelled",
   "Email day before",
-  "Email new ticket"
+  "Email new ticket",
+  "Two winners",
+  "Answered before",
+  "View only",
+  "Night passed",
+  "Checked in",
+  "Cant come cancelled night"
  ]
 }

@@ -15,7 +15,7 @@ import './fonts.css';
 import './look.css';
 import HomeRaffleWin from './homeRaffleWin';
 import { PastDateSheet } from './PastSheets';
-import { CantCome, PickAgainCard } from './raffleNightCards';
+import { CantCome, CantNotNow, PickAgainCard } from './raffleNightCards';
 import { RaffleEmail, type EmailKind } from './emails';
 import { OPEN_NIGHTS, state } from './fake';
 
@@ -23,9 +23,9 @@ type Screen = 'home' | 'cant' | 'pick' | 'organiser' | 'email';
 const SCREENS: [Screen, string][] = [['home', 'Winner\u2019s home'], ['cant', 'I can\u2019t come'], ['pick', 'Pick a night'], ['organiser', 'Organiser'], ['email', 'Emails']];
 const CASES: Record<Screen, [string, string][]> = {
   home: [['ticket', 'Has a ticket'], ['cancelled', 'Night cancelled'], ['gaveback', 'Gave it back'], ['new', 'Picked again']],
-  cant: [['ask', 'Asks once'], ['failed', 'Save fails']],
+  cant: [['ask', 'Asks once'], ['failed', 'Save fails'], ['passed', 'Night passed'], ['scanned', 'Checked in'], ['off', 'Night cancelled']],
   pick: [['pick', 'Open nights']],
-  organiser: [['past', 'Past night'], ['cancelled', 'Cancelled night']],
+  organiser: [['past', 'Past night'], ['two', 'Two winners'], ['saved', 'Answered before'], ['viewonly', 'View only'], ['cancelled', 'Cancelled night']],
   email: [['cancelled', 'Night cancelled'], ['daybefore', 'Day before'], ['newticket', 'New ticket']],
 };
 const FIRST = { startLocal: '2027-01-05T20:00', title: 'Tuesday Bachata Social', venue: 'The Salsa Room, Soho' };
@@ -68,7 +68,9 @@ function App() {
               : <PickAgainCard why={kase === 'cancelled' ? 'cancelled' : 'gave-back'} night={kase === 'cancelled' ? 'Tuesday 22 December' : 'Tuesday 5 January'} chooseBy="Monday 22 February" onChoose={() => go('pick')} />}
           </AppWorld>
         )}
-        {screen === 'cant' && <CantCome night="Tuesday 5 January" title="Tuesday Bachata Social" failed={kase === 'failed'} onYes={() => go(kase === 'failed' ? 'cant' : 'pick', kase === 'failed' ? 'failed' : 'pick')} onKeep={() => go('home', 'ticket')} />}
+        {(screen === 'cant' && (kase === 'passed' || kase === 'scanned')) && <CantNotNow why={kase} onBack={() => go('home', 'ticket')} />}
+        {screen === 'cant' && kase === 'off' && <AppWorld><PickAgainCard why="cancelled" night="Tuesday 5 January" chooseBy="Monday 22 February" onChoose={() => go('pick')} /></AppWorld>}
+        {screen === 'cant' && (kase === 'ask' || kase === 'failed') && <CantCome night="Tuesday 5 January" title="Tuesday Bachata Social" failed={kase === 'failed'} onYes={() => go(kase === 'failed' ? 'cant' : 'pick', kase === 'failed' ? 'failed' : 'pick')} onKeep={() => go('home', 'ticket')} />}
         {screen === 'pick' && <PickScreen daysLeft={60} nights={OPEN_NIGHTS} selection={selection} banner={null} onSelect={setSelection} onLock={() => go('home', 'new')} />}
         {screen === 'organiser' && (
           <EmberWorld>

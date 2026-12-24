@@ -36,6 +36,12 @@ export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void
   const retry = () => { if (count.isError) void count.refetch(); if (raffle.isError) void raffle.refetch(); };
   const sold = !cancelled && count.data && typeof count.data.ticketsSold === 'number' && count.data.ticketsSold > 0 ? count.data : null;
   const winner = !cancelled ? night?.winner?.firstName ?? null : null;
+  // NEW (raffle job 2): one row per winner. The kind of case is made up by the prototype.
+  const winners: WinnerAsk[] = !winner ? []
+    : d.seriesId === 'two' ? [{ name: 'Ana' }, { name: 'Ben', scanned: true }]
+    : d.seriesId === 'saved' ? [{ name: 'Ana', came: false }]
+    : [{ name: winner }];
+  const viewOnly = d.seriesId === 'viewonly';
   const to = occ ? P3_PATHS.eventNight(d.seriesId, occ) : '';
   return (
     <V2Sheet open title={title} onClose={onClose} closeWord="Close" className="pst-sheet">
@@ -55,8 +61,8 @@ export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void
           </div>
         )}
         {/* NEW (raffle job 2): did the winner turn up? Only an answer of "no answer" frees the winner. The answer can be changed. */}
-        {!loading && !failed && winner && <DidCome name={winner} />}
-        {!loading && !failed && <p className="pst-why" data-testid="pst-why">{cancelled ? 'This event was cancelled.' : <>This event is over, so it can&rsquo;t be changed.</>}</p>}
+        {!loading && !failed && winners.map((x) => <DidCome key={x.name} {...x} viewOnly={viewOnly} />)}
+        {!loading && !failed && <p className="pst-why" data-testid="pst-why">{cancelled ? 'This event was cancelled.' : winners.length ? <>This event is over, so its details can&rsquo;t be changed.</> : <>This event is over, so it can&rsquo;t be changed.</>}</p>}
       </div>
     </V2Sheet>
   );
@@ -100,16 +106,19 @@ export function PastEventsSheet({ seriesId, today, onPick, onClose }: { seriesId
 }
 
 /** NEW (raffle job 2). Real app: saved by a new organiser call; a failed save keeps the old answer and says so. */
-function DidCome({ name }: { name: string }) {
-  const [came, setCame] = useState<boolean | null>(null);
+function DidCome({ name, came: saved, scanned, viewOnly }: WinnerAsk & { viewOnly: boolean }) {
+  const [came, setCame] = useState<boolean | null>(saved ?? null);
+  if (scanned) return <div className="came" data-testid="pst-did-come"><p>{name} came.</p><small>Scanned at the door.</small></div>;
   return (
     <div className="came" data-testid="pst-did-come">
       <p>Did {name} come?</p>
       <div>
-        <button type="button" aria-pressed={came === true} onClick={() => setCame(true)}>Yes</button>
-        <button type="button" aria-pressed={came === false} onClick={() => setCame(false)}>No</button>
+        <button type="button" disabled={viewOnly} aria-pressed={came === true} onClick={() => setCame(true)}>Yes</button>
+        <button type="button" disabled={viewOnly} aria-pressed={came === false} onClick={() => setCame(false)}>No</button>
       </div>
-      {came !== null && <small role="status">Saved. You can change it.</small>}
+      {viewOnly ? <small>View only: ask the owner.</small> : came !== null && <small role="status">Saved. You can change it.</small>}
     </div>
   );
 }
+
+interface WinnerAsk { name: string; came?: boolean; scanned?: boolean }
