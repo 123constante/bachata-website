@@ -13,6 +13,7 @@ import { useVenueOptions } from '../../shared/publicVenues';
 import { londonTodayKey } from '@/lib/londonDate';
 import { parsePayment } from '@/lib/paymentMethods';
 import { flags } from '@/lib/featureFlags';
+import { supabase } from '@/integrations/supabase/client';
 import { useGatedCopy } from '../onboarding/gate';
 import { useSeriesTypes } from '../tickets/data';
 import { venueOverridePatch } from '../../dates/venueOverride';
@@ -59,14 +60,20 @@ const itemOfRow = (tree: PTree, r: DraftSession): PItem | null => {
   const id = r.original?.series_item_id ?? r.original?.id;
   return allItems(tree).find((it) => it.key === r.key || (typeof id === 'string' && it.raw.id === id)) ?? null;
 };
-/** A one-off draft shows the event's classes, then any that were saved on its date only. */
-const oneOffDraftRows = (tree: PTree, prog: Programme | undefined): DraftSession[] => shownRows([
-  ...seriesRows(tree).map((r) => ({ ...r, original: { ...r.original, series_item_id: r.original?.id } })),
-  ...(prog ? draftsOf(prog).filter((r) => addedIdOf(r) && !r.removed) : []),
-]);
+/** An event's class as its date stores it (the reader's session names no `id`), not as the event does. */
+const isDateRow = (r: DraftSession): boolean => typeof r.original?.series_item_id === 'string' && typeof r.original.id !== 'string';
+/** A one-off draft shows the event's classes (as its date stores them, when the date changed or skipped one), then any that were saved on its date only. */
+const oneOffDraftRows = (tree: PTree, prog: Programme | undefined, dateChanged: boolean): DraftSession[] => {
+  const dateRows = prog ? draftsOf(prog) : [];
+  const changedRows = dateChanged ? dateRows.filter((r) => isDateRow(r) && rowChanged(r, tree)) : [];
+  return shownRows([
+    ...seriesRows(tree).map((r) => changedRows.find((c) => c.original?.series_item_id === r.original?.id) ?? { ...r, original: { ...r.original, series_item_id: r.original?.id } }),
+    ...dateRows.filter((r) => addedIdOf(r) && !r.removed),
+  ]);
+};
 /** The class cards a view of a draft draws, in its order: the every tab, a one-off, or one night. */
 export const draftRows = (ws: EventWorkspace, view: 'every' | 'oneOff' | 'night', prog: Programme | undefined): DraftSession[] =>
-  view === 'every' ? shownRows(seriesRows(seriesTree(ws))) : view === 'oneOff' ? oneOffDraftRows(seriesTree(ws), prog) : prog ? shownRows(draftsOf(prog)) : [];
+  view === 'every' ? shownRows(seriesRows(seriesTree(ws))) : view === 'oneOff' ? oneOffDraftRows(seriesTree(ws), prog, ws.dates.some((d) => d.id === prog?.occurrenceId && d.session_overrides_count > 0)) : prog ? shownRows(draftsOf(prog)) : [];
 const DATE_ONLY = 'Open and save this class';
 /** The cards that stop go live, by index: no start time (on the date or on the event), an end equal to the start, or a class the event itself does not have. */
 export function badClassesOf(rows: readonly DraftSession[], tree: PTree, classMissing: boolean): BadClass[] {
@@ -95,7 +102,18 @@ export function programmeWith(tree: PTree, row: DraftSession): PTree {
   if (stored) return updateItem(tree, stored.key, fields(stored));
   const type = row.type ?? 'class';
   const added = addSession(tree, SECTION[type] ?? 'party', type);
-  return updateItem(added.tree, added.key, fields(allItems(added.tree).find((i) => i.key === added.key)!));
+  // A class moving from one date to the event brings its stored room with it.
+  const raw = addedIdOf(row) ? { room: row.original?.room ?? null, venue_room_id: row.original?.venue_room_id ?? null } : {};
+  return updateItem(added.tree, added.key, { ...fields(allItems(added.tree).find((i) => i.key === added.key)!), raw });
+}
+/** A date-only class with its stored room: the programme reader leaves the room out, the date's own view has it. Throws when it cannot be read. */
+async function withStoredRoom(dateId: string, row: DraftSession): Promise<DraftSession> {
+  const { data, error } = await supabase.rpc('event_view_p5', { p_target: { occurrence_id: dateId }, p_viewer: { role: 'organiser' } });
+  if (error) throw error;
+  const added = (data as { added_sessions?: Record<string, unknown>[] } | null)?.added_sessions;
+  const hit = Array.isArray(added) ? added.find((a) => a.added_session_id === addedIdOf(row)) : undefined;
+  if (!hit) throw new Error('room_unreadable');
+  return { ...row, original: { ...row.original, room: hit.room ?? null, venue_room_id: hit.venue_room_id ?? null } };
 }
 export const formOf = (r: DraftSession): SessForm => ({
   type: r.type, title: r.title, start: r.start.slice(0, 5), end: r.end.slice(0, 5), levels: r.levels, roomId: storedRoomId(r),
@@ -226,8 +244,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const rowToEvent = (r: DraftSession | null): boolean => {
     if (!draft) return false;
     if (!r) return oneOff || classMissing;
-    if (oneOff) return true;
     const it = itemOfRow(usualTree, r);
+    // What a one-off's date changed or skipped is stored on the date, and is saved there.
+    if (oneOff) return !isDateRow(r) || (!r.removed && !!it && (!it.start || it.start === it.end));
     return it ? !it.start || it.start === it.end : classMissing && !!addedIdOf(r);
   };
   const eventMode = oneOff ? 'oneOff' as const : 'usual' as const;
@@ -256,7 +275,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   };
   /** A draft's class saved to the event. One that was on this date only is then taken off the date, so it is not there twice. */
   const saveToEvent = async (next: PTree, movedId: string | null = null): Promise<boolean> => {
-    const bad = validateTree(next, usualTree)[0];
+    // The event takes a class with no end time; a start is still needed.
+    const openEnd = new Set(allItems(next).filter((it) => it.start && !it.end).map((it) => it.key));
+    const bad = validateTree(next, usualTree).find((p) => p.field !== 'times' || !openEnd.has(p.key));
     if (bad) { setProblem(bad.message); return false; }
     const command = programCommand(next, usualTree);
     if (!command) { setProblem(null); return true; }
@@ -280,7 +301,13 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   };
   const onDoneNow = async (row: DraftSession) => {
     const was = editing?.row;
-    if (rowToEvent(was ?? null)) { if (await saveToEvent(programmeWith(usualTree, row), was ? addedIdOf(was) : null)) setEditing(null); return; }
+    if (rowToEvent(was ?? null)) {
+      const movedId = was ? addedIdOf(was) : null;
+      let full = row;
+      if (movedId) { try { full = await withStoredRoom(date.id, row); } catch { setProblem('Not saved. Try again.'); return; } }
+      if (await saveToEvent(programmeWith(usualTree, full), movedId)) setEditing(null);
+      return;
+    }
     const next = was ? original.map((r) => (r.key === was.key ? row : r)) : [...original, row];
     if (JSON.stringify(buildPayload(next)) === JSON.stringify(buildPayload(original))) { setProblem(null); setEditing(null); return; }
     if (await save(next)) setEditing(null);
@@ -288,7 +315,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const onRemove = async (row: DraftSession) => {
     if (!row.original) { setEditing(null); return; }
     // A class the check refuses is on the event: taking it off one date would leave it there.
-    const item = oneDraft || rowToEvent(row) ? itemOfRow(usualTree, row) : null;
+    const item = (oneDraft && !isDateRow(row)) || rowToEvent(row) ? itemOfRow(usualTree, row) : null;
     if (item) { if (await saveToEvent(removeSession(usualTree, item.key))) setEditing(null); return; }
     if (await save(original.map((r) => (r.key === row.key ? { ...r, removed: true } : r)))) setEditing(null);
   };
@@ -447,8 +474,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       {editing && (
         <SessionSheetV2 row={editing.row} count={flags.organiserMatchEventPage ? running : rows.length} ctx={rowToEvent(editing.row) ? 'usual' : 'night'} dayLabel={flags.organiserMatchEventPage ? shortDay(date.occurrence_date) : long}
           invite={{ occurrenceId: date.id, eventName: s.name ?? 'the event', dateLabel: long, canForwardItem: flags.organiserTeachersForward && !oneOff && laterNights(ws.dates, date, today).length > 0 }}
-          notRunning={flags.organiserMatchEventPage && !oneDraft && editing.row?.original && !rowToEvent(editing.row) && !blocked ? { running: !editing.row.removed, dateLabel: shortDay(date.occurrence_date), onToggle: (r) => void toggleRunning(r) } : undefined}
+          notRunning={flags.organiserMatchEventPage && editing.row?.original && (!oneDraft || isDateRow(editing.row)) && !rowToEvent(editing.row) && !blocked ? { running: !editing.row.removed, dateLabel: shortDay(date.occurrence_date), onToggle: (r) => void toggleRunning(r) } : undefined}
           rooms={flags.organiserMatchEventPage && editing.row?.original && roomList.length ? { options: roomList.map((x) => x.name), value: roomOf(editing.row), onChange: () => undefined, fixedWhy: SES.roomKept } : undefined}
+          endOptional={rowToEvent(editing.row)}
           onDone={(r) => void onDone(r)} onRemove={(r) => void onRemove(r)} onClose={() => { setProblem(null); setEditing(null); }} />
       )}
       {editing && problem && createPortal(<p className="nb-fail" role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
@@ -460,7 +488,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       )}
       {sheet === 'about' && (
         <AboutSheet current={about ?? ''} usual={s.default_description} mode="night" dateWords={dateWords} changed={own.about} onSave={saveAbout} onBack={back('about', V2.nightAbout)} onClose={() => setSheet(null)}
-          facts={{ name: s.name ?? '', day: dateWords, start: dt?.start ?? undefined, end: dt?.end ?? undefined, venue: venues.data?.find((v) => v.id === venueId)?.name, music: ws.musicStyles ?? [], sessions: rows.filter((r) => !r.removed).map((r) => `${r.title || r.type} ${r.start.slice(0, 5)}-${r.end.slice(0, 5)}`) }} />
+          facts={{ name: s.name ?? '', day: dateWords, start: dt?.start ?? undefined, end: dt?.end ?? undefined, venue: venues.data?.find((v) => v.id === venueId)?.name, music: ws.musicStyles ?? [], sessions: rows.filter((r) => !r.removed).map((r) => `${r.title || r.type} ${r.start.slice(0, 5)}${r.end ? `-${r.end.slice(0, 5)}` : ''}`) }} />
       )}
       {sheet === 'flyer' && (
         <FlyerSheet seriesId={s.id} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} mode="night" dateWords={dateWords}

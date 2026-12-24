@@ -126,6 +126,13 @@ describe('SessionSheetV2', () => {
     expect(screen.getByText(V2.session.endsBefore)).toBeTruthy();
     expect(onDone).not.toHaveBeenCalled();
   });
+  it('Done: a stored class with no end can be renamed; a new empty end is still refused here', () => {
+    const { onDone } = open({ ...newSession('class'), title: 'Old', start: '19:00', end: '' });
+    set('Starts', '19:30'); fireEvent.click(btn('Done'));
+    expect(onDone).not.toHaveBeenCalled();
+    set('Starts', '19:00'); fireEvent.click(btn('Done'));
+    expect(onDone.mock.calls[0][0]).toMatchObject({ start: '19:00', end: '' });
+  });
   it('Done: end before 06:00 is allowed; title defaults to the type label', () => {
     const { onDone } = open(newSession('party'));
     set('Starts', '22:00'); set('Ends', '02:00'); fireEvent.click(btn('Done'));
@@ -169,6 +176,12 @@ describe('pure helpers and copy', () => {
     expect(timesProblem('19:00', '18:00')).toBe(true);
     expect(timesProblem('22:00', '02:00')).toBe(false);
     expect(timesProblem('19:00', '20:00')).toBe(false);
+    // No end: fine only where the writer takes it (endOptional); a start is always needed.
+    expect(timesProblem('19:00', '')).toBe(true);
+    expect(timesProblem('19:00', '', true)).toBe(false);
+    expect(timesProblem('', '', true)).toBe(true);
+    expect(timesProblem('19:00', '19:00', true)).toBe(true);
+    expect(timesProblem('19:00', '18:00', true)).toBe(true);
   });
   it('toast builders', () => {
     expect(V2.session.savedNight('Thursday 26 November')).toBe('Saved for Thursday 26 November only');
