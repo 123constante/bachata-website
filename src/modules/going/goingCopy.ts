@@ -34,7 +34,7 @@ export const GOING_COPY = {
   going: `You${RSQ}re going ${DOT} Undo`,
   /** Going, on a night that is over: past tense (un-going stays allowed). */
   wentUndo: `You went ${DOT} Undo`,
-  signIn: `Sign in to say you${RSQ}re going`,
+  signIn: `I${RSQ}m going`,
   saving: `Saving${ELLIPSIS}`,
   /** The sign-in prompt a signed-out / guest tap opens. */
   signInTitle: `Say you${RSQ}re going`,

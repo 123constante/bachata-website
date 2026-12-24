@@ -2,8 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { londonTodayKey } from '@/lib/londonDate';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '../../shared/selfServeApi';
-import { analyticsKey, fetchPageAnalytics, fetchShareCode, shareCodeKey } from './analyticsV2';
-import { RANGE_DAYS, fetchViewsStats, rangeFrom, viewsStatsKey, type StatsRange } from './stats';
+import { fetchShareCode, shareCodeKey } from './analyticsV2';
+import { RANGE_DAYS, fetchViewsStats, rangeFrom, viewsStatsKey } from './stats';
 
 /** organiser_home_v1, the SAME cache entry the R1 area fills (one read, one key). */
 export function useP3Home() {
@@ -33,20 +33,6 @@ function useP3Views() {
     queryKey: viewsStatsKey(user?.id, from, to),
     queryFn: () => fetchViewsStats(from, to),
     enabled: !!user?.id,
-    staleTime: 5 * 60_000,
-    placeholderData: keepPreviousData,
-  });
-}
-
-/** organiser_analytics_v2 for every series in the page scope, summed, for the chosen range. */
-function useP3Analytics(range: StatsRange, seriesIds: readonly string[]) {
-  const { user } = useAuth();
-  const to = londonTodayKey();
-  const from = rangeFrom(to, RANGE_DAYS[range]);
-  return useQuery({
-    queryKey: analyticsKey(user?.id, seriesIds, from, to),
-    queryFn: () => fetchPageAnalytics(seriesIds, from, to),
-    enabled: !!user?.id && seriesIds.length > 0,
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
   });
