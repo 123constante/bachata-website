@@ -99,7 +99,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
   const skipTap = (n: NonNullable<SessionSheetProps['notRunning']>) => { if (n.running && edited && !warnLose) { setWarnLose(true); return; } n.onToggle(d); };
   // Only a party may have no end. A stored row with no end keeps it while its type and start are not touched: every writer takes that back.
   const badTimes = timesProblem(d.start, d.end, (endOptional && d.type === 'party') || (!!row && !row.end && d.type === row.type && d.start === row.start));
-  const timesWords = !d.end && !(endOptional && d.type === 'party') ? V2.session.endMissing : V2.session.endsBefore;
+  const timesWords = !d.start ? V2.session.startMissing : !d.end && !(endOptional && d.type === 'party') ? V2.session.endMissing : V2.session.endsBefore;
   const err = tried && badTimes;
 
   const setType = (t: string) => { if (!locked) setD((r) => ({ ...r, type: t })); };

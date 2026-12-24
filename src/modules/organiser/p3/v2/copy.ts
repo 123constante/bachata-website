@@ -205,6 +205,7 @@ export const V2 = {
     starts: 'Starts',
     ends: 'Ends',
     endsBefore: 'Ends before it starts. Check the end time.',
+    startMissing: 'Add a start time.',
     endMissing: 'Add an end time.',
     level: 'Level',
     noneYet: 'None yet',
