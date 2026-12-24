@@ -181,19 +181,29 @@ async function fetchDancerProfiles(): Promise<Array<ProfileRow & PublicNameSourc
 // read omits the teacher links, all of them, and everything else still ships.
 const TEACHER_LISTS_TIMEOUT_MS = 4_000;
 
+// get_public_teachers_lists_batch_v1's limit per call.
+const TEACHER_CITIES_PER_CALL = 100;
+
 const readTeacherLists = withSsrLoaderTimeout(
   "sitemap-teacher-lists",
   async function (cities: CityRow[]): Promise<TeacherListRow[]> {
-    const results = await Promise.all([
-      ...cities.map((c) =>
-        db.rpc("get_public_teachers_list_v1", { p_city_slug: c.slug, p_limit: 200, p_offset: 0 }),
-      ),
+    const slugs = cities.map((c) => c.slug);
+    const chunks = Array.from({ length: Math.ceil(slugs.length / TEACHER_CITIES_PER_CALL) }, (_, i) =>
+      slugs.slice(i * TEACHER_CITIES_PER_CALL, (i + 1) * TEACHER_CITIES_PER_CALL),
+    );
+    const [others, ...lists] = await Promise.all([
       db.rpc(OTHER_CITIES_RPC, OTHER_CITIES_ARGS),
+      ...chunks.map((p_city_slugs) => db.rpc("get_public_teachers_lists_batch_v1", { p_city_slugs, p_limit: 200 })),
     ]);
-    return results.flatMap(({ data, error }) => {
+    const inCities = lists.flatMap(({ data, error }) => {
       if (error) throw error;
-      return (data ?? []) as TeacherListRow[];
+      return ((data ?? []) as Array<{ ok: boolean; data?: TeacherListRow[] | null; error?: unknown }>).flatMap((city) => {
+        if (!city.ok) throw city.error;
+        return city.data ?? [];
+      });
     });
+    if (others.error) throw others.error;
+    return [...inCities, ...((others.data ?? []) as TeacherListRow[])];
   },
   TEACHER_LISTS_TIMEOUT_MS,
 );

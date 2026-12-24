@@ -79,9 +79,9 @@ export async function loadAvatarUrls(ids: string[]): Promise<Record<string, stri
 export const pickerQueryKey = (role: PeopleRole, term: string) => ['organiser-people-picker', role, term] as const;
 
 export const browseQueryKey = (role: PeopleRole) => ['organiser-people-browse', role] as const;
-const BROWSE_MAX_PAGES = 10;
+const BROWSE_MAX_PAGES = 2;
 
-/** Everyone holding the role, no typing: pages of 20 until a short page (at most 10 pages), sorted by shown name. */
+/** Everyone holding the role, no typing: pages of 100 until a short page (at most 200 people), sorted by shown name. */
 export async function browsePickerRows(role: PeopleRole): Promise<PickerRow[]> {
   const all: PersonResult[] = [];
   for (let page = 0; page < BROWSE_MAX_PAGES; page += 1) {

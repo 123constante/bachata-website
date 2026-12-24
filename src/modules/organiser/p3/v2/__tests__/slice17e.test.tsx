@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 const h = vi.hoisted(() => ({
-  read: vi.fn(), set: vi.fn(), refetch: vi.fn(), stripeState: 'connected' as string,
+  read: vi.fn(), set: vi.fn(), batch: vi.fn(), refetch: vi.fn(), stripeState: 'connected' as string,
   types: { data: [] as unknown[] }, summary: { data: { ok: true, types: [] as unknown[] } as unknown },
   ws: null as unknown,
 }));
@@ -28,6 +28,14 @@ vi.mock('../../tickets/data', () => ({
   useStartOnboarding: () => ({ go: vi.fn(), busy: false, note: null, switchedOff: false }),
 }));
 vi.mock('../../screens/EventPage', () => ({ WorkspaceGate: ({ children }: { children: (w: unknown) => React.ReactNode }) => <>{children(h.ws)}</> }));
+// the batch function answers as the server does (all or nothing), each price through the same h.set
+vi.mock('@/integrations/supabase/client', async () => {
+  const { fakeBatchSave } = await import('@/lib/__tests__/helpers/fakeBatch');
+  return { supabase: { rpc: (fn: string, a: { p_occurrence_id: string; p_prices: { ticket_type_id: string; price_pence: number | null }[] }) => {
+    h.batch(fn);
+    return fakeBatchSave(a.p_prices, true, async (p: { ticket_type_id: string; price_pence: number | null }) => ({ data: await h.set(p.ticket_type_id, a.p_occurrence_id, p.price_pence) }));
+  } } };
+});
 vi.mock('../../../tickets/ticketsApi', async (orig) => {
   const m = (await orig()) as { parseNightPrices: (d: unknown) => unknown };
   return {
@@ -66,6 +74,7 @@ const toast = () => screen.queryByTestId('v2-toast')?.textContent ?? '';
 const sentCalls = () => h.set.mock.calls.map((c) => [...c]);
 
 beforeEach(() => {
+  h.batch.mockReset();
   h.read.mockReset().mockResolvedValue(readOk([nt('t1')]));
   h.set.mockReset().mockResolvedValue({ ok: true, reason: null });
   h.refetch.mockReset().mockResolvedValue({ data: null });
@@ -140,7 +149,7 @@ describe('1c Done', () => {
 });
 
 describe('1d partial failure', () => {
-  it('second of two fails: first is put back (null), line shown, sheet open', async () => {
+  it('second of two refused: one call saves neither, line shown, typed prices kept, sheet open', async () => {
     h.types.data = [ty('t1'), ty('t2')];
     h.read.mockResolvedValue(readOk([nt('t1'), nt('t2')]));
     h.set.mockImplementation(async (id: string, _o: string, p: number | null) => (id === 't2' && p === 1500 ? { ok: false, reason: 'x' } : { ok: true, reason: null }));
@@ -148,7 +157,9 @@ describe('1d partial failure', () => {
     await waitFor(() => expect(field('t1').readOnly).toBe(false));
     type('t1', '12'); type('t2', '15'); done();
     await waitFor(() => expect(screen.getByTestId('price-err').textContent).toBe('Not saved. Try again.'));
-    expect(sentCalls()).toEqual([['t1', 'n1', 1200], ['t2', 'n1', 1500], ['t1', 'n1', null]]);
+    expect(sentCalls()).toEqual([['t1', 'n1', 1200], ['t2', 'n1', 1500]]);
+    expect(h.batch.mock.calls).toEqual([['ticket_night_prices_set_batch_v1']]);
+    expect([field('t1').value, field('t2').value]).toEqual(['12', '15']);
     expect(onClose).not.toHaveBeenCalled();
     expect(toast()).toBe('');
   });

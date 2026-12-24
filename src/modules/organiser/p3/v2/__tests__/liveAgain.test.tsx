@@ -11,6 +11,7 @@ type Env = { target_id: string; expected_version?: number; idempotency_key: stri
 const h = vi.hoisted(() => ({
   reasons: {} as Record<string, string | null | 'pending' | 'fail'>,
   sent: [] as Env[],
+  calls: 0,
   // what the next occurrence command does: 'ok', 'fail' (throws), or 'hold' (waits for release)
   plan: [] as ('ok' | 'fail' | 'hold')[],
   release: () => {},
@@ -45,7 +46,21 @@ vi.mock('../../../shared/selfServeApi', async (orig) => ({
     if (r === 'fail') return Promise.reject(new Error('read failed'));
     return Promise.resolve({ cancellationReason: r ?? null });
   },
+  // one all-or-nothing call: a failure anywhere in it leaves every date as it was
+  runDateCommands: async (envs: Env[]) => {
+    h.calls += 1;
+    h.sent.push(...envs);
+    const out = [];
+    for (const env of envs) {
+      const next = h.plan.shift() ?? 'ok';
+      if (next === 'fail') throw new Error('Failed to fetch');
+      if (next === 'hold') await new Promise<void>((r) => { h.release = r; });
+      out.push({ ok: true, new_version: (env.expected_version ?? 0) + 1 });
+    }
+    return out;
+  },
   runOccurrenceCommand: (env: Env) => {
+    h.calls += 1;
     h.sent.push(env);
     const next = h.plan.shift() ?? 'ok';
     if (next === 'fail') return Promise.reject(new Error('Failed to fetch'));
@@ -83,7 +98,7 @@ const reasonsRead = async () => { await waitFor(() => expect(goBtn().textContent
 beforeEach(() => {
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   h.reasons = { p: 'Venue closed', a: 'Teacher away', b: 'Venue closed', c: 'Venue closed', d: 'Venue closed' };
-  h.sent = []; h.plan = [];
+  h.sent = []; h.plan = []; h.calls = 0;
 });
 afterEach(() => { cleanup(); });
 
@@ -197,7 +212,7 @@ describe('4. while saving', () => {
     expect((within(sheet()).getByText('Close') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(document.querySelector('.p3-scrim')!);
     expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(h.sent).toHaveLength(1);
+    expect(h.calls).toBe(1);
     await act(async () => { h.release(); });
     await screen.findByText('Event is live again');
     expect(backSent()).toEqual(['a', 'b', 'c', 'd']);
@@ -271,26 +286,26 @@ describe('7. a save that stops', () => {
     expect(box('Thursday 3 December').checked).toBe(false);
     expect(goBtn().textContent).toBe('Bring back 3 events');
   });
-  it('part-way: the sheet lists only the dates still cancelled, the retry sends the rest at their new versions, no Undo', async () => {
+  it('one date refused: none came back, every date stays listed, and the retry is one call with the same keys', async () => {
     h.plan = ['ok', 'ok', 'fail'];
     const view = render(wrap(ws(FOUR)));
     await tapLive();
     await reasonsRead();
     fireEvent.click(goBtn());
     const alert = await within(sheet()).findByRole('alert');
-    expect(alert.textContent).toContain('Brought back 2 of 4 events. 2 were not brought back');
-    const firstKeyC = h.sent[2].idempotency_key;
-    // the page refetches: a and b are live now (versions bumped), c and d still cancelled, c refetched at version 3
-    view.rerender(wrap(ws([night('p', '2026-11-19'), night('a', '2026-11-26', 'scheduled', 2), night('b', '2026-12-03', 'scheduled', 2), night('c', '2026-12-10', 'cancelled', 3), night('d', '2026-12-17')])));
-    await waitFor(() => expect(within(sheet()).getAllByRole('checkbox')).toHaveLength(2));
-    expect(within(sheet()).queryByText(/26 November/)).toBeNull();
+    expect(alert.textContent).not.toContain('Brought back');
+    expect(h.calls).toBe(1);
+    const first = h.sent.splice(0);
+    // the page refetches: nothing came back; c was changed elsewhere since and is at version 3
+    view.rerender(wrap(ws([night('p', '2026-11-19'), night('a', '2026-11-26'), night('b', '2026-12-03'), night('c', '2026-12-10', 'cancelled', 3), night('d', '2026-12-17')])));
+    expect(within(sheet()).getAllByRole('checkbox')).toHaveLength(4);
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(goBtn());
     await screen.findByText('Event is live again');
-    const retry = h.sent.slice(3);
-    expect(retry.map((e) => [e.target_id, e.expected_version])).toEqual([['c', 3], ['d', 1]]);
-    // the step that may have landed keeps its idempotency key (a replay, never a second write)
-    expect(retry[0].idempotency_key).toBe(firstKeyC);
+    expect(h.calls).toBe(2);
+    expect(h.sent.map((e) => [e.target_id, e.expected_version])).toEqual([['a', 1], ['b', 1], ['c', 3], ['d', 1]]);
+    // the call may have landed with its answer lost: every date keeps its idempotency key (a replay, never a second write)
+    expect(h.sent.map((e) => e.idempotency_key)).toEqual(first.map((e) => e.idempotency_key));
     expect(screen.queryByText('Undo')).toBeNull();
   });
 });

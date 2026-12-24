@@ -45,6 +45,18 @@
   },
   "not_event_writes": [
     {
+      "name": "organiser_set_occurrence_programmes_batch_v1",
+      "reason": "IS an event write, but it writes nothing itself: its body has no INSERT, UPDATE or DELETE; it calls organiser_set_occurrence_programme_v1 (gated) once per item in the same transaction, so the onboarding gate refuses each item before it is written. Body: admin PR 3705, read live 2026-12-24."
+    },
+    {
+      "name": "ticket_types_set_status_batch_v1",
+      "reason": "IS an event write, but it writes nothing itself: its body has no INSERT, UPDATE or DELETE; it calls ticket_type_set_status_v1 (gated) once per item in the same transaction, so the onboarding gate refuses each item before it is written. Body: admin PR 3705, read live 2026-12-24."
+    },
+    {
+      "name": "ticket_night_prices_set_batch_v1",
+      "reason": "IS an event write, but it writes nothing itself: its body has no INSERT, UPDATE or DELETE; it calls ticket_night_price_set_v1 (a price, listed here; its body carries the onboarding check too) once per item in the same transaction, so the onboarding gate refuses each item before it is written. Body: admin PR 3705, read live 2026-12-24."
+    },
+    {
       "name": "set_party_chat_muted_v1",
       "reason": "Party chat S7b (admin#2173): a member turns email and unread-count notifications on or off for ONE party chat they belong to; a personal notification preference, not an event edit. Member-only, refused with not_member for anyone else, inside the RPC."
     },

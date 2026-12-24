@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { batchLoader } from '@/lib/batchRpc';
 import { useAuth } from '@/hooks/useAuth';
 import { stashPendingLevelRating } from '@/lib/pendingLevelRating';
 
@@ -24,13 +25,23 @@ export type SeriesLevelSummary = {
 const seriesLevelQueryKey = (seriesId: string | null | undefined, userId?: string) =>
   ['series-level-summary', seriesId, userId ?? null] as const;
 
-const fetchSummary = async (seriesId: string): Promise<SeriesLevelSummary | null> => {
+const fetchOne = async (seriesId: string): Promise<unknown> => {
   const { data, error } = await supabase.rpc('series_level_summary_p5_v1', {
     p_series_id: seriesId,
   });
   if (error) throw error;
-  return (data as SeriesLevelSummary | null) ?? null;
+  return data;
 };
+
+/** Every summary asked for in the same tick (a list of rows) is one call. One alone uses the single function. */
+const loadSummary = batchLoader<string>(200, (ids) =>
+  ids.length === 1
+    ? fetchOne(ids[0]).then((data) => ({ data: [{ ok: true, data }], error: null }))
+    : supabase.rpc('series_level_summaries_batch_v1', { p_series_ids: ids }));
+
+/** The batch function is for signed-in people only; signed out, each id is read alone as before. */
+const fetchSummary = async (seriesId: string, signedIn: boolean): Promise<SeriesLevelSummary | null> =>
+  ((await (signedIn ? loadSummary(seriesId) : fetchOne(seriesId))) as SeriesLevelSummary | null) ?? null;
 
 /**
  * The message `rate_series_level_p5_v1` RAISEs when the caller's persona is not
@@ -61,7 +72,7 @@ export const useSeriesLevelRating = (seriesId: string | null | undefined) => {
 
   const query = useQuery({
     queryKey: key,
-    queryFn: () => fetchSummary(seriesId as string),
+    queryFn: () => fetchSummary(seriesId as string, Boolean(user?.id)),
     enabled: Boolean(seriesId),
     staleTime: 60_000,
     // The key carries the user id: keep the card on screen while auth resolves

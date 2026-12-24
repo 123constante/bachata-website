@@ -7,6 +7,17 @@ type BatchItem = { ok?: unknown; data?: unknown; error?: unknown };
 type Answer = { data: unknown; error: unknown };
 type Waiting = { key: unknown; resolve: (v: unknown) => void; reject: (e: unknown) => void };
 
+/** One item of a batch SAVE's answer. `saved` is false for an item that was fine but rolled back with the rest. */
+export interface BatchSaveItem { ok: boolean; saved: boolean; data: unknown; error: unknown }
+
+/** The `results` of a batch save, one per item sent and in that order. Throws when the answer does not match the ask. */
+export function readBatchSave(answer: unknown, sent: number): BatchSaveItem[] {
+  const results = (answer as { results?: unknown } | null)?.results;
+  if (!Array.isArray(results) || results.length !== sent) throw new Error('batch answer did not match the ask');
+  return results.map((r: { ok?: unknown; saved?: unknown; data?: unknown; error?: unknown } | null) => (
+    { ok: r?.ok === true, saved: r?.saved === true, data: r?.data ?? null, error: r?.error ?? null }));
+}
+
 /** `cap` is the server's per-call limit; `send` gets distinct keys and answers in the same order. */
 export function batchLoader<K>(cap: number, send: (keys: K[]) => PromiseLike<Answer>): (key: K) => Promise<unknown> {
   let queue: Waiting[] = [];

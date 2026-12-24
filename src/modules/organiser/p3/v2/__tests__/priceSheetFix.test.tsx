@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 const h = vi.hoisted(() => ({
-  read: vi.fn(), set: vi.fn(), refetch: vi.fn(), stripeState: 'connected' as string,
+  read: vi.fn(), set: vi.fn(), batch: vi.fn(), refetch: vi.fn(), stripeState: 'connected' as string,
   types: { data: [] as unknown[] }, summary: { data: { ok: true, types: [] as unknown[] } as unknown },
   ws: null as unknown,
 }));
@@ -28,6 +28,14 @@ vi.mock('../../tickets/data', () => ({
   useStartOnboarding: () => ({ go: vi.fn(), busy: false, note: null, switchedOff: false }),
 }));
 vi.mock('../../screens/EventPage', () => ({ WorkspaceGate: ({ children }: { children: (w: unknown) => React.ReactNode }) => <>{children(h.ws)}</> }));
+// the batch function answers as the server does (all or nothing), each price through the same h.set
+vi.mock('@/integrations/supabase/client', async () => {
+  const { fakeBatchSave } = await import('@/lib/__tests__/helpers/fakeBatch');
+  return { supabase: { rpc: (fn: string, a: { p_occurrence_id: string; p_prices: { ticket_type_id: string; price_pence: number | null }[] }) => {
+    h.batch(fn);
+    return fakeBatchSave(a.p_prices, true, async (p: { ticket_type_id: string; price_pence: number | null }) => ({ data: await h.set(p.ticket_type_id, a.p_occurrence_id, p.price_pence) }));
+  } } };
+});
 vi.mock('../../../tickets/ticketsApi', async (orig) => {
   const m = (await orig()) as { parseNightPrices: (d: unknown) => unknown };
   return {
@@ -65,6 +73,7 @@ const ok = { ok: true, reason: null };
 
 beforeEach(() => {
   h.read.mockReset().mockResolvedValue(readOk([nt('t1')]));
+  h.batch.mockReset();
   h.set.mockReset().mockResolvedValue(ok);
   h.refetch.mockReset().mockResolvedValue({ data: null });
   h.stripeState = 'connected'; h.types.data = [ty('t1')]; h.summary.data = { ok: true, types: [] };
@@ -82,13 +91,16 @@ const saveTwo = async () => {
 };
 
 describe('D1 undo rollback uses the price live just before the Undo', () => {
-  it('D1a save then Undo, second restore fails: first goes back to 1200 not 1000', async () => {
+  it('D1a save then Undo, second restore refused: one call, nothing restored, no put-back call', async () => {
     await saveTwo();
     h.set.mockImplementation(async (id: string, _o: string, p: number | null) => (id === 't2' && p === 800 ? { ok: false, reason: 'x' } : ok));
     fireEvent.click(screen.getByTestId('v2-toast-undo'));
-    await waitFor(() => expect(sentCalls()).toEqual([['t1', 'n1', 1000], ['t2', 'n1', 800], ['t1', 'n1', 1200]]));
+    await waitFor(() => expect(sentCalls()).toEqual([['t1', 'n1', 1000], ['t2', 'n1', 800]]));
+    await waitFor(() => expect(toast()).toBe("Couldn't undo. Reload and try again."));
+    expect(h.set).toHaveBeenCalledTimes(2);
+    expect(h.batch).toHaveBeenCalledTimes(2); // the save, the Undo
   });
-  it('D1b Back to usual Undo, second restore fails: first goes back to null', async () => {
+  it('D1b Back to usual Undo, second restore refused: one call, nothing restored, no put-back call', async () => {
     h.types.data = [ty('t1'), ty('t2')];
     h.read.mockResolvedValue(readOk([nt('t1', { night_price_pence: 1200 }), nt('t2', { night_price_pence: 900 })]));
     sheet();
@@ -96,7 +108,9 @@ describe('D1 undo rollback uses the price live just before the Undo', () => {
     await waitFor(() => expect(screen.getByTestId('v2-toast-undo')).toBeTruthy());
     h.set.mockReset().mockImplementation(async (id: string, _o: string, p: number | null) => (id === 't2' && p === 900 ? { ok: false, reason: 'x' } : ok));
     fireEvent.click(screen.getByTestId('v2-toast-undo'));
-    await waitFor(() => expect(sentCalls()).toEqual([['t1', 'n1', 1200], ['t2', 'n1', 900], ['t1', 'n1', null]]));
+    await waitFor(() => expect(sentCalls()).toEqual([['t1', 'n1', 1200], ['t2', 'n1', 900]]));
+    await waitFor(() => expect(toast()).toBe("Couldn't undo. Reload and try again."));
+    expect(h.set).toHaveBeenCalledTimes(2);
   });
   it('D1c Undo happy path writes the previous night prices (null when none)', async () => {
     h.types.data = [ty('t1'), ty('t2')];

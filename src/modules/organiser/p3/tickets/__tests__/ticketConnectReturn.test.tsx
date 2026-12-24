@@ -15,6 +15,8 @@ import { SHAPES } from './fixtures';
 
 vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-10-27' }));
 const api = vi.hoisted(() => ({ setTicketStatus: vi.fn(), upsertTicketType: vi.fn(), refundOrder: vi.fn(), startOnboarding: vi.fn() }));
+const batch = vi.hoisted(() => vi.fn());
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: batch } }));
 vi.mock('../data', async (orig) => ({ ...(await dataMock(orig as never)) }));
 vi.mock('../../../tickets/ticketsApi', async (orig) => ({ ...(await orig<typeof import('../../../tickets/ticketsApi')>()), ...api }));
 
@@ -140,12 +142,14 @@ describe('the sheet', () => {
 
   it('Put all on sale moves every paid draft, and only those', async () => {
     setup('connected', 'two_paid', 'owner');
-    api.setTicketStatus.mockResolvedValue({ ok: true });
+    batch.mockReset().mockResolvedValue({ data: { ok: true, undone: false, results: [{ id: 'a', ok: true, saved: true, data: { ok: true } }, { id: 'b', ok: true, saved: true, data: { ok: true } }] }, error: null });
     show(<TicketsEntry seriesId="ser-1" />, RETURN);
     await act(async () => {
       fireEvent.click(screen.getByTestId('tix-return-put_all_on_sale'));
     });
-    expect(api.setTicketStatus.mock.calls.map((c) => c[0]).sort()).toEqual(['a', 'b']);
+    // the page's other reads share this client, so count the status call by name
+    expect(batch.mock.calls.filter((c) => String(c[0]).startsWith('ticket_type'))).toEqual([['ticket_types_set_status_batch_v1', { p_ids: ['a', 'b'], p_status: 'on_sale', p_all_or_nothing: false }]]);
+    expect(api.setTicketStatus).not.toHaveBeenCalled();
   });
 
   it('an untouched sheet sends nothing', () => {

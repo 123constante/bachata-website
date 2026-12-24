@@ -141,7 +141,14 @@ describe('DJ browse (empty box lists DJs)', () => {
     expect(await screen.findByText('DJ 00')).toBeTruthy();
     expect(screen.getAllByRole('option')).toHaveLength(3);
     expect(screen.queryByText('No one found for that name.')).toBeNull();
-    expect(rpc.mock.calls[0][1]).toMatchObject({ p_query: '', p_role: 'djing', p_limit: 20, p_offset: 0 });
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_query: '', p_role: 'djing', p_limit: 100, p_offset: 0 });
+    expect(browseCalls()).toHaveLength(1);
+  });
+  it('41 DJs are one read', async () => {
+    rpc.mockResolvedValue({ data: dj(41), error: null });
+    open();
+    await screen.findByText('DJ 40');
+    expect(browseCalls()).toHaveLength(1);
   });
   it('a DJ already on the session is hidden', async () => {
     rpc.mockResolvedValue({ data: dj(3), error: null });
@@ -177,12 +184,12 @@ describe('DJ browse (empty box lists DJs)', () => {
     type('se');
     expect(await screen.findByText('Searched')).toBeTruthy();
   });
-  it('21+ DJs read a second page', async () => {
-    rpc.mockImplementation((_n: string, a: { p_offset: number }) => Promise.resolve({ data: a.p_offset === 0 ? dj(20) : dj(25).slice(20), error: null }));
+  it('100+ DJs read a second page', async () => {
+    rpc.mockImplementation((_n: string, a: { p_offset: number }) => Promise.resolve({ data: a.p_offset === 0 ? dj(100) : dj(105).slice(100), error: null }));
     open();
-    await screen.findByText('DJ 24');
-    expect(browseCalls().map((c) => c[1].p_offset)).toEqual([0, 20]);
-    expect(screen.getAllByRole('option')).toHaveLength(25);
+    await screen.findByText('DJ 104');
+    expect(browseCalls().map((c) => c[1].p_offset)).toEqual([0, 100]);
+    expect(screen.getAllByRole('option')).toHaveLength(105);
   });
   it.each([
     ['flag off', 'djing', false, 'match'],

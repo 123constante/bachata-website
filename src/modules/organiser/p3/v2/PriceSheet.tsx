@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchNightPrices, setNightPrice, ticketKeys } from '../../tickets/ticketsApi';
+import { fetchNightPrices, ticketKeys } from '../../tickets/ticketsApi';
+import { setNightPrices } from '../../tickets/ticketsBatch';
 import { V2Toast } from './V2Toast';
 import { UNDONE_TEXT, UNDO_FAILED_TEXT } from './saveNow';
 import { ownerPassesFromStored, PRICE_RE } from '../../shared/seriesCommands';
@@ -323,21 +324,16 @@ function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, l
       : { id: t.id, name: t.name, pence: t.pricePence, nightPence: null, canChange: false };
   });
   const refreshNight = () => { void qc.invalidateQueries({ queryKey: ticketKeys.all }); };
-  /** One at a time. On the first failure the ones already written go back; the reason becomes one plain line. */
+  /** One call, all or nothing. After a failure any that are in (or may be: the answer was lost) go back; the reason becomes one plain line. */
   const writeAll = async (changes: { id: string; pence: number | null; before: number | null }[]): Promise<Outcome> => {
-    const done: { id: string; before: number | null }[] = [];
-    for (const c of changes) {
-      let reason: string | null = 'unknown';
-      try { const r = await setNightPrice(c.id, date.id, c.pence); if (r.ok) reason = null; else reason = r.reason; } catch { reason = 'unknown'; }
-      if (reason !== null) {
-        for (const d of done.reverse()) { try { await setNightPrice(d.id, date.id, d.before); } catch { /* best effort; the read refetches below */ } }
-        refreshNight();
-        return { ok: false, error: nightPriceLine(reason) };
-      }
-      done.push({ id: c.id, before: c.before });
+    const items = await setNightPrices(date.id, changes);
+    const refused = items.find((i) => !i.ok);
+    if (refused) {
+      const undo = changes.filter((_, i) => items[i].saved || items[i].lost).map((c) => ({ id: c.id, pence: c.before }));
+      if (undo.length) await setNightPrices(date.id, undo); // best effort; the read refetches below
     }
     refreshNight();
-    return { ok: true, error: null };
+    return refused ? { ok: false, error: nightPriceLine(refused.reason) } : { ok: true, error: null };
   };
   const toastWithUndo = (text: string, restore: { id: string; pence: number | null; before: number | null }[]) => {
     showToast(text, () => {
