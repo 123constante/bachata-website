@@ -145,6 +145,7 @@ function ClaimScreen({ token }: { token: string }) {
 
   const { name, sub, meta } = claimCardLines(peek);
   const line = !signedOut ? 'This link works once.'
+    : flags.signinDoors ? 'Add your email. We send you a code. This link works once.'
     : peek.photoUrl ? 'Create an account to take over this page. This link works once.'
     : 'Create an account to take over this page. You can add your photo next. This link works once.';
   return (

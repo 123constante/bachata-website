@@ -33,6 +33,8 @@ const invalidate = vi.hoisted(() => vi.fn());
 const qc = vi.hoisted(() => ({ invalidateQueries: invalidate }));
 vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<typeof import('@tanstack/react-query')>()), useQueryClient: () => qc }));
 const REPLACE = { replace: true };
+vi.mock('@/components/auth/CardSignInDoor', () => ({ CardSignInDoor: () => <div>card-door</div> }));
+import { flags } from '@/lib/featureFlags';
 
 import ClaimPage from '../TeacherLinkClaimPage';
 import { claimCardLines } from '../ClaimAnyonePage';
@@ -86,6 +88,16 @@ describe('screens', () => {
     expect(await screen.findByTestId('claim-nophoto')).toBeTruthy();
     expect(screen.queryByTestId('claim-photo')).toBeNull();
     expect(screen.getByText('Create an account to take over this page. You can add your photo next. This link works once.')).toBeTruthy();
+  });
+  it('sign-in doors on: the signed-out line asks for an email, not a new account', async () => {
+    const f = flags as { signinDoors: boolean };
+    const was = f.signinDoors;
+    f.signinDoors = true;
+    try {
+      page();
+      expect(await screen.findByText('Add your email. We send you a code. This link works once.')).toBeTruthy();
+      expect(document.body.textContent).not.toMatch(/Create an account/);
+    } finally { f.signinDoors = was; }
   });
   it('wait: one moment while the peek loads', () => {
     api.peek.mockReturnValue(new Promise(() => {}));
