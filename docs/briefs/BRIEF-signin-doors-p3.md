@@ -18,7 +18,7 @@ Team invite (/invite/:token), claim link (/claim/:token), add-events and start-o
 - src/modules/organiser/self-signup/SelfSignupPage.tsx (start-organiser)
 - src/modules/organiser/shared/components/EmailCodeProof.tsx (cream only through a per-caller prop)
 - src/modules/going/goingCopy.ts, src/modules/event-page/bento/blocks/RsvpBlock.tsx
-- tests
+- a unit test file per door
 
 ## The box
 Render SignInPanel (place="inline") as the VIEW of each door's email and code steps, driven by the door's existing state and calls. SignInPanel only shows things. Do NOT use SignInDoor here: each door keeps its own send, verify, bind and error handling. 8 code boxes (OTP_CODE_LENGTH). Do not restyle SignInPanel; small additions only.
