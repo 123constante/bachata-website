@@ -136,11 +136,11 @@ describe('I can\u2019t come page', () => {
     page();
     expect(await screen.findByText(words)).toBeTruthy();
   });
-  it.each([
-    ['already given back', again('gave_back', '2027-01-05'), undefined],
-    ['an old link after a re-pick', locked({ occurrence_id: 'n2' }), undefined],
-    ['the server has no can_give_back', locked({ can_give_back: undefined }), undefined],
-  ])('%s: dashboard', async (_n: string, win: object) => {
+  it.each<[string, object]>([
+    ['already given back', again('gave_back', '2027-01-05')],
+    ['an old link after a re-pick', locked({ occurrence_id: 'n2' })],
+    ['the server has no can_give_back', locked({ can_give_back: undefined })],
+  ])('%s: dashboard', async (_n, win) => {
     rpc.mockResolvedValue(wins(win));
     page();
     expect((await screen.findByTestId('where')).textContent).toBe('/app/home');
