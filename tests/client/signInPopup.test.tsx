@@ -301,6 +301,7 @@ describe('night card', () => {
     ['no end', { ...N, endsAt: null, startsAt: '2027-01-08 20:30:00' }, '8:30pm \u00b7 12 going'],
     ['festival', { ...N, going: null, lastDay: '2027-01-10' }, '8 to 10 January'],
     ['over a month end', { ...N, startsAt: '2027-01-30', lastDay: '2027-02-01' }, '30 January to 1 February \u00b7 12 going'],
+    ['a weekend event with no last day given', { ...N, endsAt: '2027-01-10 15:00:00' }, '8 to 10 January \u00b7 12 going'],
     ['one-day festival', { ...N, lastDay: '2027-01-08' }, '8pm till 1am \u00b7 12 going'],
   ])('%s', (_n, night, line) => expect(nightCard(night)?.line).toBe(line));
   it('day and date as stored; no name or date, no card', () => {

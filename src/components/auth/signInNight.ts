@@ -23,12 +23,18 @@ const clock = (m: RegExpMatchArray | null | undefined): string | null => {
   return `${h % 12 || 12}${m[5] === '00' ? '' : `:${m[5]}`}${h < 12 ? 'am' : 'pm'}`;
 };
 
+const minutes = (m: RegExpMatchArray): number =>
+  Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] ?? 0), Number(m[5] ?? 0)) / 60_000;
+/** Longer than any one night: a weekend event, shown by its dates. */
+const WEEKEND_MINUTES = 20 * 60;
+
 export const nightCard = (n: SignInNight | null | undefined): SignInBoxProps['night'] => {
   const from = n?.startsAt?.match(STAMP);
   if (!n?.name || !from) return undefined;
-  const last = n.lastDay?.match(STAMP);
+  const until = n.endsAt?.match(STAMP);
+  const last = n.lastDay?.match(STAMP) ?? (until && minutes(until) - minutes(from) > WEEKEND_MINUTES ? until : null);
   const start = clock(from);
-  const end = clock(n.endsAt?.match(STAMP));
+  const end = clock(until);
   const [month, lastMonth] = [MONTHS[Number(from[2]) - 1], last && MONTHS[Number(last[2]) - 1]];
   // Several days: the dates say more than one night's times (the drawing's festival card).
   const when = last && last[0].slice(0, 10) > from[0].slice(0, 10)
