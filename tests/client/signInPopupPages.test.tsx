@@ -248,6 +248,15 @@ describe('dance level', () => {
     await waitFor(() => expect(callsOf('rate_series_level_p5_v1')).toEqual([['rate_series_level_p5_v1', { p_series_id: SERIES, p_level: 'strong' }]]));
   });
 
+  it('a session that shows up before any code is sent still saves the answer, once', async () => {
+    page(EVENT);
+    fireEvent.click(await screen.findByTestId('level-rating-mixed'));
+    await screen.findByLabelText('Your email');
+    act(() => signIn(KNOWN));
+    await waitFor(() => expect(callsOf('rate_series_level_p5_v1')).toEqual([['rate_series_level_p5_v1', { p_series_id: SERIES, p_level: 'mixed' }]]));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('closing forgets the answer', async () => {
     page(EVENT);
     fireEvent.click(await screen.findByTestId('level-rating-mixed'));

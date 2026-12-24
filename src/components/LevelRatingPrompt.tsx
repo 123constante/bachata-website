@@ -423,7 +423,12 @@ export const LevelRatingPrompt = ({ seriesId, compact = false, className, fallba
             onRemember={() => stashPendingLevelRating({ seriesId, level: tapped })}
             onClose={() => onSheetChange(false)}
             onSignedIn={(href) => navigate(href, { replace: true })}
-            onSignedInElsewhere={() => { setSheetOpen(false); setTapped(null); }}
+            onSignedInElsewhere={() => {
+              // Maybe no code was sent yet (the session was still loading at the tap): keep the answer for the effect above.
+              stashPendingLevelRating({ seriesId, level: tapped });
+              setSheetOpen(false);
+              setTapped(null);
+            }}
           />
         </Suspense>
       )}
