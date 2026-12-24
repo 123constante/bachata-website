@@ -1,6 +1,6 @@
 // The search bar of the phone Explore screen, with typed examples and a light round the border.
 // Shows only: every value and action comes in as a prop. This file moves into src/components/search.
-import { useEffect, useRef, useState, type InputHTMLAttributes, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type InputHTMLAttributes, type Ref } from 'react';
 import { Loader2, Search, X } from 'lucide-react';
 
 const PLAIN = 'Search events, venues, people...';
@@ -79,11 +79,7 @@ export function AttentionSearchInput({ value, inputRef, loading, onClear, lightD
     return () => { clearTimeout(timer); el.placeholder = PLAIN; };
   }, [idle, reduce]);
 
-  const setRefs = (el: HTMLInputElement | null) => {
-    own.current = el;
-    if (typeof inputRef === 'function') inputRef(el);
-    else if (inputRef) (inputRef as { current: HTMLInputElement | null }).current = el;
-  };
+  useImperativeHandle(inputRef, () => own.current as HTMLInputElement, []);
 
   const running = !lightDone && !focused && !reduce;
 
@@ -94,7 +90,7 @@ export function AttentionSearchInput({ value, inputRef, loading, onClear, lightD
         <Search className="h-[17px] w-[17px] shrink-0 text-[#ffa800]" aria-hidden="true" />
         <input
           {...input}
-          ref={setRefs}
+          ref={own}
           value={value}
           onFocus={(e) => { setFocused(true); onLightDone(); onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}
