@@ -52,8 +52,8 @@ function App() {
   };
   return (
     <QueryClientProvider client={new QueryClient()}>
-      <CityProvider>
-        <MemoryRouter>
+      <MemoryRouter>
+        <CityProvider>
           <div style={{ display: 'flex', overflowX: 'auto', whiteSpace: 'nowrap', gap: 6, padding: 8, background: '#fff' }}>
             {(Object.keys(CASES) as Case[]).map((k) => (
               <button key={k} type="button" aria-pressed={k === kind} onClick={() => { setSlug('london-gb'); setKind(k); }}
@@ -61,8 +61,8 @@ function App() {
             ))}
           </div>
           <Elsewhere key={kind}><TeachersScreen {...props} /></Elsewhere>
-        </MemoryRouter>
-      </CityProvider>
+        </CityProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }
