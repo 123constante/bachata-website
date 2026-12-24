@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
 import { useRaffleSwitch } from '@/hooks/useRaffleSwitch';
+import { flags } from '@/lib/featureFlags';
 import { boardForEvent } from '@/lib/raffleBoard';
 import { isRafflePoolJoined, markRafflePoolJoined, tryVibrate } from '@/lib/raffleSession';
 import { RaffleEntryDialog } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
@@ -125,7 +126,8 @@ export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, pool
 
 export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
   const raffleSwitch = useRaffleSwitch(eventId ?? null);
-  const { data: board, isLoading, isError } = useRaffleBoard();
+  // The board is the raffle v2 read: with flags.raffleV2 off it is never called, and there is no box.
+  const { data: board, isLoading, isError } = useRaffleBoard({ enabled: flags.raffleV2 });
   const night = useMemo(() => (board && eventId ? boardForEvent(board, eventId).night : null), [board, eventId]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [joined, setJoined] = useState<boolean>(() => isRafflePoolJoined());
@@ -148,7 +150,7 @@ export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
   }, []);
 
   // Nothing about the raffle until we know it is on: switched off, not read yet, or the festival is not in the draw.
-  if (raffleSwitch === 'loading' || raffleSwitch === 'off') return null;
+  if (!flags.raffleV2 || raffleSwitch === 'loading' || raffleSwitch === 'off') return null;
   if (!board || isLoading || isError || !night) return null;
 
   const passes = night.winnersCount ?? 1;

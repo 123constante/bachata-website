@@ -139,6 +139,7 @@ describe.each([
   });
   it('festival band', () => {
     h.raffle = state;
+    h.flag.raffleV2 = true; // the band reads the raffle v2 board, so it only shows with that flag on
     h.raffleConfig = { enabled: true, total_winners: 0 };
     render(<FestivalRaffleSection eventId="e1" />);
     expect(screen.queryByRole('region', { name: 'Festival raffle' }) !== null).toBe(shown);

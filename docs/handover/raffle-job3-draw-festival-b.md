@@ -59,6 +59,10 @@ Values the app cannot get today:
 
 Shapes seen in production (counts only): 17 festival series, each with exactly 1 date; 0 live festivals have the new raffle switch on today; 2 live festivals still have the old `has_raffle` on, and those will show no box with this drawing because the new switch is off.
 
+## One thing to decide before this ships
+
+The festival box now needs `VITE_ENABLE_RAFFLE_V2` on (the board is a raffle v2 read, and a guard test forbids calling it with the flag off). With that flag off the festival page shows NO raffle box, where today it shows the old one. Whether the flag is on in production could not be checked from here.
+
 ## Six situations
 
 - Signed out: the festival box and entry need no sign-in (no auth read in the box). Organiser screens keep `WorkspaceGate`, untouched.
@@ -74,14 +78,17 @@ Shapes seen in production (counts only): 17 festival series, each with exactly 1
 - `src/modules/event-page/utils/raffleCountdown.ts`: removed `formatDrawDate`. The festival box was its only user, and it printed a short month.
 - `src/modules/event-page/sections/__tests__/FestivalRaffleBox.test.tsx` (new): every box state as a table.
 - Tests changed on purpose, nothing deleted, skipped or loosened:
-  - `removedExtraDatePage.test.tsx`: the festival band now reads the raffle board, so the test gives it one. Same four switch rows, same expectations.
+  - `removedExtraDatePage.test.tsx`: the festival band now reads the raffle board, so the test gives it one and turns `raffleV2` on. Same four switch rows, same expectations.
   - `raffleSelling.test.tsx` and `pastSheets.test.tsx`: titles and rows pinned short dates ("Raffle, Fri 18 Dec", "Fri 4 Dec", "Fri 20"). They now pin the full words, per the owner's "Write them in full".
+  - `useRaffleBoard.test.ts`: the festival box joins the list of files allowed to read the raffle board. It reads it only with `flags.raffleV2` on, as that test demands.
+  - `eventDatesFixture.test.tsx`: the past date page title was pinned as "Fri 4 Dec"; now "Friday 4 December". This is the same page the raffle's past events open, so the organiser's events screen shows the full date there too.
   - `consistency.matrix.test.tsx`: the short-date exception the last round added for `R4RaffleV2.tsx` is removed. The file is back to exactly what `main` has.
 - `prototype/raffle-job3/walk.mjs`: lists short day or month names per case.
 
 ## Checks
 
-- Unit tests: see the last lines of this file.
+- `npm run test:unit` on the final code: 42852 passed, 19 failed on the first full run. 2 were this round's and are fixed (`useRaffleBoard.test.ts` flag guard, `eventDatesFixture.test.tsx` short date); those files then pass. The other 17 are the same ones the earlier report lists as failing on a clean `main` in this sandbox (live-database contract tests with the network blocked, and `integrityCouldNotRun`). The full suite was not run a second time after the 2 fixes; the 5 touched test files were (63 of 63 pass).
+- tsc run on the final commit: 0 errors in branch files.
 - `npm run typecheck` (`tsc -p tsconfig.app.json --noEmit`): 0 errors. `npx tsc --noEmit -p .` checks no files in this repo, as the earlier report says.
 - `node scripts/check-knip.mjs`: pass (557 findings, baseline 557).
 - `npm run check:mojibake`: pass.
