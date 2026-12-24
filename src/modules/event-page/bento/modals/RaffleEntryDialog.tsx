@@ -37,6 +37,8 @@ const RafflePhoneInput = lazyWithRetry(() => import('./RafflePhoneInput').then((
 // Redesign (/raffles) only: the same shared field, with a placeholder and an error line the dialog owns.
 const RedesignPhoneInput = lazyWithRetry(() => import('@/components/forms/PhoneInput').then((m) => ({ default: m.PhoneInput })));
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { loadRaffleTimelineFonts } from '@/components/raffles/raffleTimelineFonts';
+import '@/components/raffles/raffleTimeline.css';
 import { Sparkles } from 'lucide-react';
 
 type RoleChoice = 'Leader' | 'Follower' | 'Both';
@@ -54,7 +56,35 @@ interface RaffleEntryDialogProps {
   redesign?: boolean;
   /** Redesign only: the night the person picked, for the "You picked ..." line. */
   nightName?: string;
+  /** WhatsApp later said it could not reach this phone's last number. Not sent by the app yet: only the drawing passes it. */
+  unreachable?: boolean;
+  /** Drawing only: opens the screen already in one of its real states. The app never passes it. */
+  preview?: RafflePreview;
 }
+
+export interface RafflePreview {
+  state?: 'entering' | 'sending' | 'done' | 'slow' | 'already' | 'won' | 'closed' | 'wafail' | 'nophone' | 'badphone';
+  /** A refusal reason as the server sends it, or 'offline'. */
+  reason?: string;
+  phone?: string;
+}
+
+const UNREACHABLE = 'We could not send a WhatsApp to that number, so it is not in the draw.';
+const OFFLINE = 'No internet. Check your connection and try again.';
+const HEADSUP = 'Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!';
+const NO_PHONE = 'Add your mobile number to enter.';
+const BAD_PHONE = 'That does not look like a UK phone number. Try it like 07123 456789.';
+const ACK_IN = { title: 'You\u2019re in!', body: 'We\u2019ll message you on WhatsApp if you win. Good luck!', emoji: '\u{1F389}', testId: 'raffle-already-in' };
+const ACK_WON = { title: 'You\u2019ve won!', body: 'Check WhatsApp for your prize link.', emoji: '\u{1F3C6}', testId: 'raffle-already-won' };
+const ARROW = <span aria-hidden="true">&rarr;</span>;
+
+/** One copy of the words, for the event page box and the /raffles page. Sits inside a Timeline (.rtl-d) screen. */
+export const RaffleUnreachableNote = ({ onTry }: { onTry?: () => void }) => (
+  <div role="alert" data-testid="raffle-unreachable" className="band">
+    {UNREACHABLE}
+    {onTry && <button type="button" onClick={onTry}>Try another number {ARROW}</button>}
+  </div>
+);
 
 type SubmitResponse =
   | { ok: true; entry_id: string }
@@ -120,9 +150,12 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   onSubmitted,
   redesign = false,
   nightName,
+  unreachable = false,
+  preview,
 }) => {
-
-  const [phoneE164, setPhoneE164] = useState('');
+  const pv = preview?.state;
+  useEffect(() => { if (redesign) loadRaffleTimelineFonts(); }, [redesign]);
+  const [phoneE164, setPhoneE164] = useState(preview?.phone ?? '');
   const [phoneValid, setPhoneValid] = useState(false);
   const [consent, setConsent] = useState(false);
   // D5: unticked by default -- a pre-ticked box is not valid consent under UK
@@ -130,18 +163,21 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   // for THIS entry); this one asks to be messaged about future prizes/events.
   const [futurePrizesOptIn, setFuturePrizesOptIn] = useState(false);
   const [honeypot, setHoneypot] = useState('');
-  const [phase, setPhase] = useState<Phase>('form');
-  const [waFailed, setWaFailed] = useState(false);
-  const [neutralVariant, setNeutralVariant] = useState<'sent_unconfirmed' | 'no_claim'>('no_claim');
-  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>(pv === 'entering' ? 'submitting' : pv === 'sending' ? 'confirming' : pv === 'done' ? 'success_verified' : pv === 'slow' ? 'success_neutral' : pv === 'already' || pv === 'won' ? 'ack' : 'form');
+  const [waFailed, setWaFailed] = useState(pv === 'wafail');
+  const [neutralVariant, setNeutralVariant] = useState<'sent_unconfirmed' | 'no_claim'>(pv === 'slow' ? 'sent_unconfirmed' : 'no_claim');
+  const [phoneError, setPhoneError] = useState<string | null>(pv === 'nophone' ? NO_PHONE : pv === 'badphone' ? BAD_PHONE : null);
+  // Redesign: a refusal is said under the number, which stays typed. The old sheet keeps its toast.
+  const [formError, setFormError] = useState<string | null>(preview?.reason ? (preview.reason === 'offline' ? OFFLINE : messageForReason(preview.reason).text) : null);
+  const fail = (text: string) => { if (redesign) setFormError(text); else toast.error(text); };
   const [shaking, setShaking] = useState(false);
   // A closed raffle is said inside the sheet, not as a passing toast.
-  const [closedNote, setClosedNote] = useState(false);
+  const [closedNote, setClosedNote] = useState(pv === 'closed');
   const [roleTapped, setRoleTapped] = useState<RoleChoice | null>(null);
   const [roleError, setRoleError] = useState(false);
   const [roleSaved, setRoleSaved] = useState(false);
   const roleTapSeq = useRef(0);
-  const [ackState, setAckState] = useState<{ title: string; body: string; emoji: string; testId?: string } | null>(null);
+  const [ackState, setAckState] = useState<{ title: string; body: string; emoji: string; testId?: string } | null>(pv === 'already' ? ACK_IN : pv === 'won' ? ACK_WON : null);
 
   // Invalidates in-flight confirmation work when the dialog closes/reopens —
   // a stale poll must never flip state under a new attempt.
@@ -165,6 +201,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         setNeutralVariant('no_claim');
         setAckState(null);
         setPhoneError(null);
+        setFormError(null);
         setClosedNote(false);
         setRoleTapped(null);
         setRoleError(false);
@@ -237,9 +274,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
     e.preventDefault();
     if (!canSubmit) return;
     if (redesign && !phoneValid) {
-      setPhoneError(phoneE164
-        ? 'That does not look like a UK phone number. Try it like 07123 456789.'
-        : 'Add your mobile number to enter.');
+      setPhoneError(phoneE164 ? BAD_PHONE : NO_PHONE);
       setShaking(true);
       document.getElementById('raffle-phone')?.focus();
       return;
@@ -247,6 +282,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
 
     setPhase('submitting');
     setWaFailed(false);
+    setFormError(null);
     const sessionId = getRaffleSessionId();
     const generation = generationRef.current;
 
@@ -261,7 +297,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       if (generation !== generationRef.current) return;
       if (res.error) {
         setPhase('form');
-        toast.error('No internet. Check your connection and try again.');
+        fail(OFFLINE);
         return;
       }
       const joined = res.data as PoolJoinResponse;
@@ -269,12 +305,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         const poolReason = (joined as { reason?: string })?.reason ?? '';
         if (poolReason === 'already_won_this_event') {
           setPhase('ack');
-          setAckState({
-            title: "You've won!",
-            body: 'Check WhatsApp for your prize link.',
-            emoji: '🏆',
-            testId: 'raffle-already-won',
-          });
+          setAckState(ACK_WON);
           // Not onSubmitted(): a winner is no longer "in for every night".
           return;
         }
@@ -283,19 +314,14 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
           setClosedNote(true);
           return;
         }
-        toast.error(messageForReason(poolReason).text);
+        fail(messageForReason(poolReason).text);
         return;
       }
       if (joined.already_in) {
         // Absent on an older server: treated as reachable.
         if (joined.wa_failed === true) { showWaFailed(); return; }
         setPhase('ack');
-        setAckState({
-          title: "You're in!",
-          body: "We'll message you on WhatsApp if you win. Good luck!",
-          emoji: '🎉',
-          testId: 'raffle-already-in',
-        });
+        setAckState(ACK_IN);
         confirmEntered();
         return;
       }
@@ -343,7 +369,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
 
     if (error) {
       setPhase('form');
-      toast.error('Network error. Please check your connection and try again.');
+      fail('Network error. Please check your connection and try again.');
       return;
     }
 
@@ -377,7 +403,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       // Everything else stays as a plain error toast.
       setPhase('form');
       const { text: errText } = messageForReason(reason);
-      toast.error(errText);
+      fail(errText);
       return;
     }
 
@@ -428,6 +454,128 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
     }
     onOpenChange(v);
   };
+
+  if (redesign) {
+    const slow = phase === 'success_neutral' && neutralVariant === 'sent_unconfirmed';
+    const done = phase === 'success_verified' || phase === 'success_neutral';
+    const quiet = !waFailed && !closedNote && !formError && !phoneError;
+    return (
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="rtl-d rtl-full" data-testid="raffle-entry-screen">
+          <div className="hd">
+            <span data-testid="raffle-eyebrow">Free raffle</span>
+            {!done && phase !== 'ack' && (
+              <button type="button" disabled={phase === 'submitting'} onClick={() => handleOpenChange(false)}>Cancel</button>
+            )}
+          </div>
+          {phase === 'ack' && ackState ? (
+            <div data-testid={ackState.testId}>
+              <div className="blk">
+                <p className="ey">Free raffle</p>
+                <DialogTitle className="rtl-h1">{ackState.title}</DialogTitle>
+                <DialogDescription className="lead">{ackState.body}</DialogDescription>
+              </div>
+              <button type="button" className="go" onClick={() => onOpenChange(false)}>Got it {ARROW}</button>
+            </div>
+          ) : phase === 'confirming' ? (
+            <div className="in" role="status">
+              <div className="spin" aria-hidden="true" />
+              <DialogTitle className="rtl-h1 sm">Sending your WhatsApp confirmation&hellip;</DialogTitle>
+              <DialogDescription className="lead">Usually takes a few seconds.</DialogDescription>
+            </div>
+          ) : done ? (
+            <div data-testid="raffle-done">
+              <div className="blk">
+                <p className="ey">Free raffle</p>
+                <DialogTitle className="rtl-h1" data-testid="raffle-done-heading">You&rsquo;re in!</DialogTitle>
+                <DialogDescription className="lead" data-testid="raffle-done-text">
+                  {slow
+                    ? <>We&rsquo;ve sent you a WhatsApp confirmation &mdash; it may take a minute to arrive.</>
+                    : <>Your number is in the draw for every event. We&rsquo;ll WhatsApp you if you win.</>}
+                </DialogDescription>
+              </div>
+              {flags.raffleRoleTap && !slow ? (
+                <div className="in" data-testid="raffle-role-tap">
+                  <p className="lbl" data-testid="raffle-role-title">{roleTapped && roleSaved ? `Saved: ${roleTapped}` : 'Leader, Follower or Both?'}</p>
+                  <div className="roles">
+                    {ROLE_CHOICES.map((c) => (
+                      <button key={c} type="button" aria-pressed={roleTapped === c} onClick={() => void tapRole(c)}>{c}</button>
+                    ))}
+                  </div>
+                  {roleError && <p className="warnl" data-testid="raffle-role-help" role="alert">Could not save that. Tap again.</p>}
+                </div>
+              ) : (
+                <div className="in"><p className="tell" data-testid="raffle-winner-headsup">{HEADSUP}</p></div>
+              )}
+              <button type="button" className="go" onClick={() => onOpenChange(false)}>Done {ARROW}</button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate>
+              {/* Honeypot: hidden off-screen, not display:none (bots fill display:none correctly). */}
+              <div aria-hidden style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden' }}>
+                <label htmlFor="raffle-website-url">Website</label>
+                <input id="raffle-website-url" type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+              </div>
+              <div className="in">
+                <DialogTitle className="rtl-h1">Enter the raffle</DialogTitle>
+                <DialogDescription className="lead" data-testid="raffle-for-line">
+                  {nightName
+                    ? `You picked ${nightName}. Your entry covers every other event too.`
+                    : 'One entry puts you in the draw for every event.'}
+                </DialogDescription>
+                <label htmlFor="raffle-phone">Your mobile number</label>
+                <div className={shaking ? 'rtl-phone rd-shake' : 'rtl-phone'} onAnimationEnd={() => setShaking(false)}>
+                  <Suspense fallback={<div className="h-[60px]" aria-hidden="true" />}>
+                    <RedesignPhoneInput
+                      inputId="raffle-phone"
+                      tone="raffle"
+                      feedbackTestId="raffle-phone-feedback"
+                      allowLegacy={false}
+                      showConfirm={false}
+                      placeholder="07123 456789"
+                      error={phoneError}
+                      renderError={false}
+                      value={phoneE164}
+                      onChange={(e164, valid) => { setPhoneE164(e164); setPhoneValid(valid); setPhoneError(null); setFormError(null); }}
+                      disabled={phase !== 'form'}
+                    />
+                  </Suspense>
+                </div>
+                {phoneError ? <p id="raffle-phone-error" role="alert" className="warnl" data-testid="raffle-phone-error">{phoneError}</p> : null}
+                {waFailed && <p role="alert" className="warnl" data-testid="raffle-wa-failed">We cannot reach this number on WhatsApp. Check it, or use another number.</p>}
+                {closedNote && <p role="alert" className="warnl" data-testid="raffle-closed-note">This raffle has closed.</p>}
+                {formError && <p role="alert" className="warnl" data-testid="raffle-form-error">{formError}</p>}
+                {unreachable && quiet && <p role="alert" className="warnl" data-testid="raffle-unreachable-form">{UNREACHABLE} Try another number.</p>}
+                {!flags.raffleV2 && (
+                  <>
+                    <label className="chk">
+                      <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={phase !== 'form'} required />
+                      <span>I agree my phone number will be stored for raffle entry.</span>
+                    </label>
+                    <label className="chk">
+                      <input type="checkbox" data-testid="raffle-future-prizes-opt-in" checked={futurePrizesOptIn} onChange={(e) => setFuturePrizesOptIn(e.target.checked)} disabled={phase !== 'form'} />
+                      <span>Message me on WhatsApp about future prizes and events.</span>
+                    </label>
+                  </>
+                )}
+                <p className="tell" data-testid="raffle-winner-headsup">{HEADSUP}</p>
+              </div>
+              <button type="submit" className="go" disabled={!canSubmit}>
+                <span>{phase === 'submitting' ? <>Entering&hellip;</> : waFailed ? 'Enter' : 'Enter the raffle'}</span>{ARROW}
+              </button>
+              <div className="in">
+                <p className="fine" data-testid="raffle-note">Free &middot; one phone number covers every event</p>
+                <p className="fine" style={{ marginTop: 8 }}>
+                  By entering you agree we store your number for the raffle.{' '}
+                  <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>
+                </p>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

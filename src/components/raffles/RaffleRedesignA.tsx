@@ -1,6 +1,6 @@
 // =============================================================================
-// RaffleRedesignA — /raffles redesign part A (look C v6): hero, orbs, steps,
-// footer, sticky bar. Rendered only when flags.raffleV2 && flags.raffleRedesign
+// RaffleRedesignA — /raffles in the Timeline look (cream): heading, counters,
+// steps, footer, sticky bar. Rendered only when flags.raffleV2 && flags.raffleRedesign
 // (see pages/Raffles.tsx); flag off = today's board page, unchanged.
 // Part B (carousel, winners medals, entry sheet restyle) mounts at the
 // `data-slot="raffle-part-b"` element below. Entry flow = the existing
@@ -15,12 +15,14 @@ import { flags } from '@/lib/featureFlags';
 import { isRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
 import { ACCOUNT_CONTACT_EMAIL } from '@/lib/accountDeletionCopy';
 import { RaffleEntryDialog } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
+import { loadRaffleTimelineFonts } from './raffleTimelineFonts';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { buildSeoForRoute, useSeo } from '@/lib/seo';
 import { RaffleNightCarousel } from './RaffleNightCarousel';
 import { RaffleWinnersWall } from './RaffleWinnersWall';
 import './RaffleRedesignA.css';
+import './raffleTimeline.css';
 
 const STEPS = ['Pick a night', 'Add your phone', 'Win a free entry'];
 const fmtCount = (n: number): string => n.toLocaleString('en-GB');
@@ -114,28 +116,23 @@ const makeConfetti = (): Burster => {
 };
 
 const TrophyIcon = () => (
-  <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3a5 5 0 0 1-2.7 2.6V18h3v3H8v-3h3v-3.4A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z" /></svg>
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3a5 5 0 0 1-2.7 2.6V18h3v3H8v-3h3v-3.4A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z" /></svg>
 );
 
-/** One medal of "This week's winners". Flag on + public photo + profile slug: the photo fills the gold disc,
- *  a small trophy coin sits bottom-right, and photo + name are one link to the dancer profile. Otherwise (flag
- *  off, no photo, private profile, photo fails to load) the trophy disc exactly as before, not a link. */
+/** One row of "Winners" (Timeline look): the name, then "Won a free night". Flag on + public photo + profile slug:
+ *  the photo sits in the small square and photo + name are one link to the dancer profile. Otherwise (no photo,
+ *  private profile, photo fails to load) the trophy square, not a link. */
 const WinnerMedal = ({ w, photoOn }: { w: RaffleWinner; photoOn: boolean }) => {
   const [broken, setBroken] = useState(false);
   const name = w.lastInitial ? `${w.firstName} ${w.lastInitial}.` : w.firstName;
   const withPhoto = photoOn && !broken && !!w.avatarUrl && !!w.profileSlug;
-  const rest = (
-    <>
-      {w.nightTitle ? <span>{w.nightTitle}</span> : null}
-      <em>won a free entry</em>
-    </>
-  );
+  const won = <small>Won a free night</small>;
   if (!withPhoto) {
     return (
       <div className="rd-medal">
-        <span className="rd-medal__disc"><i /><TrophyIcon /></span>
-        <b>{name}</b>
-        {rest}
+        <span className="rd-medal__disc" aria-hidden="true"><TrophyIcon /></span>
+        <span className="wn">{name}</span>
+        {won}
       </div>
     );
   }
@@ -143,13 +140,11 @@ const WinnerMedal = ({ w, photoOn }: { w: RaffleWinner; photoOn: boolean }) => {
     <div className="rd-medal">
       <Link to={`/dancers/${w.profileSlug}`} className="rd-medal__link" data-testid="raffles-winner-link">
         <span className="rd-medal__disc rd-medal__disc--photo">
-          <i />
           <img src={w.avatarUrl} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} data-testid="raffles-winner-photo" />
-          <span className="rd-medal__coin"><TrophyIcon /></span>
         </span>
-        <b>{name}</b>
+        <span className="wn">{name}</span>
       </Link>
-      {rest}
+      {won}
     </div>
   );
 };
@@ -168,23 +163,20 @@ const WinnerItem = ({ n, children }: { n: number; children: React.ReactNode }) =
   return <li ref={ref} className={`rd-medal-li${seen ? ' seen' : ''}`} style={{ ['--n' as string]: n }}>{children}</li>;
 };
 
-// Deterministic embers (no Math.random: stable renders, no hydration drift).
-const EMBERS = Array.from({ length: 24 }, (_, i) => ({
-  left: (i * 37) % 100,
-  size: 2 + (i % 4),
-  dx: ((i * 13) % 80) - 40,
-  dur: 5 + (i % 6),
-  delay: -((i * 7) % 10),
-}));
+const UNREACHABLE = 'We could not send a WhatsApp to that number, so it is not in the draw.';
 
-export const RaffleRedesignA = () => {
+export const RaffleRedesignA = ({ unreachable = false }: {
+  /** WhatsApp later said it could not reach this phone's last number. Not sent by the app yet: only the drawing passes it. */
+  unreachable?: boolean;
+}) => {
   useSeo(buildSeoForRoute('raffles'));
+  useEffect(() => { loadRaffleTimelineFonts(); }, []);
 
   const { data: board, isLoading, isError, refetch } = useRaffleBoard();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogEventId, setDialogEventId] = useState<string | undefined>(undefined);
   const [dialogNight, setDialogNight] = useState<string | undefined>(undefined);
-  const [joined, setJoined] = useState<boolean>(() => isRafflePoolJoined());
+  const [joined, setJoined] = useState<boolean>(() => !unreachable && isRafflePoolJoined());
   const [party, setParty] = useState(false);
   // Pool count the board showed when this visit's entry went in: while the board still says that, show +1.
   const [entryBase, setEntryBase] = useState<number | null>(null);
@@ -228,46 +220,44 @@ export const RaffleRedesignA = () => {
   // Winners listed from the nights the board lists, never total_winners (counts ~766 attendance pairs on prod).
   const winnersListed = board ? winnersListedCount(board) : 0;
 
+  const enterAny = () => { setDialogEventId(undefined); setDialogNight(undefined); setDialogOpen(true); };
+  const counts: Array<[string, number | null, string]> = [
+    ['raffles-count-pool', poolShown, 'Entries'],
+    ['raffles-count-open', board ? openNights.length : null, 'Events open'],
+    ['raffles-count-winners', board ? (board.winnersEver ?? winnersListed) : null, 'Winners ever'],
+  ];
+
   return (
     <GlobalLayout breadcrumbs={buildBreadcrumbs('raffles')} showGradientBg={false}>
-      <div className={`rd-root${party ? ' rd-party' : ''}`} data-testid="raffles-redesign">
-        <header className="rd-hero">
-          <div className="rd-beam rd-beam-l" aria-hidden="true" />
-          <div className="rd-beam rd-beam-r" aria-hidden="true" />
-          <i className="rd-pool" aria-hidden="true" />
-          <i className="rd-bok" style={{ left: '12%', top: '20%' }} aria-hidden="true" />
-          <i className="rd-bok" style={{ right: '10%', top: '34%' }} aria-hidden="true" />
-          <i className="rd-bok" style={{ left: '20%', bottom: '30%' }} aria-hidden="true" />
-          <div className="rd-embers" aria-hidden="true">
-            {EMBERS.map((e, i) => (
-              <i key={i} style={{ left: `${e.left}%`, width: e.size, height: e.size, animationDuration: `${e.dur}s`, animationDelay: `${e.delay}s`, ['--dx' as string]: `${e.dx}px` }} />
-            ))}
+      <div className={`rtl-d rtl-raffles${party ? ' rd-party' : ''}`} data-testid="raffles-redesign">
+        {unreachable && !joined ? (
+          <div className="band" role="alert" data-testid="raffle-unreachable">
+            {UNREACHABLE}
+            <button type="button" className="arr" onClick={enterAny}>Try another number</button>
           </div>
-          <div className="rd-wrap">
-            <h1 className="rd-h1"><em>Win a free night</em></h1>
-          </div>
+        ) : null}
+        <header className="in">
+          <h1>Win a free night</h1>
         </header>
 
-        <div className="rd-wrap rd-under">
-          <div className="rd-orbs" data-testid="raffles-board-counters">
-            <div className="rd-orb" style={{ ['--n' as string]: 0 }}><CountUp index={0} testId="raffles-count-pool" value={poolShown} /><span>Entries</span></div>
-            <div className="rd-orb" style={{ ['--n' as string]: 1 }}><CountUp index={1} testId="raffles-count-open" value={board ? openNights.length : null} /><span>Events open</span></div>
-            <div className="rd-orb" style={{ ['--n' as string]: 2 }}><CountUp index={2} testId="raffles-count-winners" value={board ? (board.winnersEver ?? winnersListed) : null} /><span>Winners ever</span></div>
-          </div>
-          <ol className="rd-how">
-            {STEPS.map((t, i) => (<li key={t}><b>{i + 1}</b>{t}</li>))}
-          </ol>
+        <div className="cnt" data-testid="raffles-board-counters">
+          {counts.map(([testId, value, label], i) => (
+            <div key={testId}><CountUp index={i} testId={testId} value={value} />{label}</div>
+          ))}
         </div>
 
-        <div className="rd-wrap rd-main">
+        <div className="in">
+          <ol className="steps">
+            {STEPS.map((t, i) => (<li key={t}><i>{i + 1}</i>{t}</li>))}
+          </ol>
+
           {isError ? (
-            <div role="alert" data-testid="raffles-board-error" className="rd-state">
-              <p>We couldn&rsquo;t load the raffle board.</p>
-              <p>Check your connection, then try again.</p>
-              <button type="button" className="rd-bar-btn" onClick={() => void refetch()}>Try again</button>
+            <div role="alert" data-testid="raffles-board-error" className="rtl-state">
+              <p className="lead">We couldn&rsquo;t load the raffle board. Check your connection, then try again.</p>
+              <button type="button" className="quiet rtl-box arr" onClick={() => void refetch()}>Try again</button>
             </div>
           ) : isLoading || !board ? (
-            <div role="status" aria-busy="true" data-testid="raffles-board-loading" className="rd-state">Loading the raffle board&hellip;</div>
+            <div role="status" aria-busy="true" data-testid="raffles-board-loading" className="rtl-state"><p className="lead">Loading the raffle board&hellip;</p></div>
           ) : null}
           {board && openNights.length > 0 ? (
             <RaffleNightCarousel
@@ -277,29 +267,29 @@ export const RaffleRedesignA = () => {
               onBurst={(x, y) => getConfetti().burst(x, y, 18, 6)}
             />
           ) : null}
-          <div className="rd-slot" data-slot="raffle-part-b" />
           <RaffleWinnersWall medals={{ Item: WinnerItem, Medal: WinnerMedal }} />
+
+          <footer>
+            <p className="fine rtl-foot">Free. Enter once and you&rsquo;re in every night until you win. We only use your number to message winners.</p>
+            <nav aria-label="Footer" className="fine rtl-links">
+              <Link to="/terms">Rules</Link>
+              <span aria-hidden="true">&middot;</span>
+              <a href={`mailto:${ACCOUNT_CONTACT_EMAIL}`}>Contact</a>
+            </nav>
+          </footer>
         </div>
 
-        <footer className="rd-wrap rd-foot">
-          <nav aria-label="Footer">
-            <Link to="/terms">Rules</Link>
-            <a href={`mailto:${ACCOUNT_CONTACT_EMAIL}`}>Contact</a>
-          </nav>
-          <p className="rd-foot__info">Free. Enter once and you&rsquo;re in every night until you win. We only use your number to message winners.</p>
-        </footer>
-
-        <div className="rd-bar" data-testid="raffles-sticky-bar">
+        <div className="stick" data-testid="raffles-sticky-bar">
           {joined ? (
-            <div className="rd-bar-in rd-bar-in-done" role="status" data-testid="raffles-youre-in">
-              <span className="rd-bar-tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-              <p className="rd-bar-txt"><b>You&rsquo;re in for every night</b></p>
+            <div className="inl" role="status" data-testid="raffles-youre-in">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              You&rsquo;re in for every night
             </div>
           ) : (
-            <div className="rd-bar-in">
-              <p className="rd-bar-txt"><b>Free</b>One phone number</p>
-              <button type="button" className="rd-bar-btn" onClick={() => { setDialogEventId(undefined); setDialogNight(undefined); setDialogOpen(true); }} data-testid="raffles-enter">Enter the raffle</button>
-            </div>
+            <>
+              <div>Free &middot; One phone number</div>
+              <button type="button" className="go arr" onClick={enterAny} data-testid="raffles-enter">Enter the raffle</button>
+            </>
           )}
         </div>
       </div>

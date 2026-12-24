@@ -41,7 +41,10 @@ beforeEach(() => {
   h.dialogProps.length = 0;
   h.flag.raffleV2 = true;
   h.flag.rafflesPage = false;
-  const s = BOARD_SHAPES.find((x) => x.json !== null)!;
+  // An event that is in the raffle (the box is not shown otherwise); the Date is the fixture's week.
+  const s = BOARD_SHAPES.find((x) => x.tileInRaffle)!;
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
   h.board = { ...h.board, data: parseRaffleBoard(s.json), isError: false, isLoading: false };
 });
 
@@ -50,7 +53,7 @@ describe('RaffleBlock tile sheet', () => {
     mount();
     expect(screen.getByText('Win a free night')).toBeTruthy();
     expect(screen.getByText('Free to enter')).toBeTruthy();
-    expect(screen.getByLabelText('Pull the lever to enter the raffle')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enter the raffle' })).toBeTruthy();
     expect(screen.getByTestId('raffle-tap-line')).toBeTruthy();
     expect(h.dialogProps[h.dialogProps.length - 1]?.redesign).toBe(true);
   });

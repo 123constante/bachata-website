@@ -63,8 +63,8 @@ describe('raffle entry sheet v3 (flag on)', () => {
     h.rpcLoose.mockResolvedValue({ data: { ok: true, already_in: true, pool_id: 'p' }, error: null });
     await enter();
     const el = await screen.findByTestId('raffle-already-in');
-    expect(el.textContent).toContain("You're in!");
-    expect(el.textContent).toContain("We'll message you on WhatsApp if you win. Good luck!");
+    expect(el.textContent).toContain('You\u2019re in!');
+    expect(el.textContent).toContain('We\u2019ll message you on WhatsApp if you win. Good luck!');
     expect(el.textContent).not.toMatch(/already/i);
   });
 
@@ -79,7 +79,7 @@ describe('raffle entry sheet v3 (flag on)', () => {
     h.rpcLoose.mockResolvedValue({ data: { ok: false, reason: 'already_won_this_event' }, error: null });
     await enter();
     const el = await screen.findByTestId('raffle-already-won');
-    expect(el.textContent).toContain("You've won!");
+    expect(el.textContent).toContain('You\u2019ve won!');
     expect(el.textContent).toContain('Check WhatsApp for your prize link.');
     expect(el.textContent).not.toMatch(/next week/i);
   });

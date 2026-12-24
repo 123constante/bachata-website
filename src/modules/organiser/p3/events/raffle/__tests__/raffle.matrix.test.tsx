@@ -22,7 +22,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 });
 const read = (n: Record<string, unknown>, over: Record<string, unknown> = {}) => ({ ok: true, series_id: 's1', series_raffle_enabled: true, role: 'owner', can_edit: true, view_only_reason: null, nights: [n], ...over });
 
-const OPEN = /^Raffle openDancers enter once and are in for every night\. We pick one winner for this night\.Winner: not picked yetYou can close it until we pick a winner\.$/;
+const OPEN = /^Raffle openDancers enter once and are in for every event\. We pick one winner for this event\.Winner: not picked yetYou can close it until we pick a winner\.$/;
 
 const SHAPES: Array<{ name: string; data: unknown; chip: string; story: RegExp; button: string | null; enabled?: boolean; track: number }> = [
   { name: 'off, nobody', data: read(row()), chip: 'Raffle off', story: /Raffle off/, button: 'Open a raffle', enabled: true, track: -1 },
@@ -208,7 +208,7 @@ describe('series switch card', () => {
     expect(screen.getByTestId('raffle-series-switch').textContent).toMatch(/Raffle: On/);
   });
   it.each([
-    ['holds_locked_win', 'A winner has a place on a coming night, so you cannot switch it off. Message us.'],
+    ['holds_locked_win', 'A winner has a place on a coming event, so you cannot switch it off. Message us.'],
     ...['raffle_locked', 'view_only', 'not_authorised', 'not_found', 'enabled_required'].map((r) => [r, 'Could not change the raffle. Try again.']),
   ])('refused with %s: says so inline and stays On', async (reason, words) => {
     const sw = await card();
@@ -235,15 +235,15 @@ describe('model', () => {
     expect(closesAt(n({ cutoffTime: '18:30' }))).toBe('6:30pm');
     expect(closesAt(n({ cutoffTime: null }))).toBeNull();
   });
-  it('reopening names the close time, or "until the night ends"', () => {
-    expect(confirmOf('close', n()).body[1]).toContain('You can open it again until the night ends.');
+  it('reopening names the close time, or "until the event ends"', () => {
+    expect(confirmOf('close', n()).body[1]).toContain('You can open it again until the event ends.');
     expect(confirmOf('close', n({ cutoffTime: '22:00' })).body[1]).toContain('You can open it again until 10pm.');
-    expect(confirmOf('open', n({ cutoffTime: '22:00' })).body[1]).toBe('Dancers enter once and are in for every night.');
+    expect(confirmOf('open', n({ cutoffTime: '22:00' })).body[1]).toBe('Dancers enter once and are in for every event.');
   });
   it('says how many winners the night is set to', () => {
-    expect(story(n({ chip: 'open' })).body).toContain('We pick one winner for this night.');
-    expect(story(n({ chip: 'open', winnersCount: 1 })).body).toContain('We pick one winner for this night.');
-    expect(story(n({ chip: 'open', winnersCount: 3 })).body).toContain('We pick 3 winners for this night.');
+    expect(story(n({ chip: 'open' })).body).toContain('We pick one winner for this event.');
+    expect(story(n({ chip: 'open', winnersCount: 1 })).body).toContain('We pick one winner for this event.');
+    expect(story(n({ chip: 'open', winnersCount: 3 })).body).toContain('We pick 3 winners for this event.');
     expect(confirmOf('open', n({ winnersCount: 3 })).body[3]).toContain('We draw 3 winners and tell them.');
   });
   it('no words of any chip, gate, confirmation or refusal say "entered" or carry the count', () => {

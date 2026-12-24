@@ -7,13 +7,17 @@ import { raffleNightsQueryKey, setRaffleAudience, setRaffleNight, setRaffleNight
 import { FINAL_REFUSALS, TRACK, confirmOf, drawnLine, gate, refusedLine, stepOf, story, type RaffleNight, type RaffleRead } from './raffleModel';
 import { shortDay } from '../../v2/eventStatusModel';
 import { MessageUs, Track, rowFor, useRaffleNights } from './RaffleParts';
+import '../../r4/raffleTimeline.css';
 
 const TAP = { minHeight: 44, minWidth: 44 } as const;
 
 type Phase = { kind: 'view' } | { kind: 'confirm'; action: 'open' | 'close' } | { kind: 'busy' } | { kind: 'failed'; action: 'open' | 'close'; text: string; again: boolean } | { kind: 'message' };
 
-/** The Raffle sheet of one night (Option B): the 4-step track, the status story, the facts, and the ONE button. */
-export function RaffleSheet({ night, onClose }: { night: Night; onClose: () => void }) {
+/**
+ * The Raffle sheet of one night (Option B): the 4-step track, the status story, the facts, and the ONE button.
+ * direct: opened from the Raffle screen's own button, so it starts at the question and closes when answered.
+ */
+export function RaffleSheet({ night, onClose, direct = false }: { night: Night; onClose: () => void; direct?: boolean }) {
   const q = useRaffleNights(night.seriesId);
   const title = `Raffle, ${flags.organiserMatchSelling && night.date ? shortDay(night.date) : night.dayLabel}`;
   if (q.isPending) return <Sheet title={title} onClose={onClose}><p className="p3-note" data-testid="raffle-sheet-loading">Loading the raffle&hellip;</p></Sheet>;
@@ -27,13 +31,15 @@ export function RaffleSheet({ night, onClose }: { night: Night; onClose: () => v
   }
   const n = rowFor(q.data.read, night);
   if (!n) return <Sheet title={title} onClose={onClose}><p className="p3-note" data-testid="raffle-sheet-none">This night has no raffle information yet. Nothing has changed.</p></Sheet>;
-  return <RaffleBody night={night} n={n} read={q.data.read} title={title} onClose={onClose} />;
+  return <RaffleBody night={night} n={n} read={q.data.read} title={title} onClose={onClose} direct={direct} />;
 }
 
-function RaffleBody({ night, n, read, title, onClose }: { night: Night; n: RaffleNight; read: RaffleRead; title: string; onClose: () => void }) {
+function RaffleBody({ night, n, read, title, onClose, direct }: { night: Night; n: RaffleNight; read: RaffleRead; title: string; onClose: () => void; direct: boolean }) {
   const qc = useQueryClient();
-  const [phase, setPhase] = useState<Phase>({ kind: 'view' });
   const g = gate(n, read);
+  // The question first, when the Raffle screen's button opened this and the move is allowed.
+  const asked = direct && flags.organiserLookNight && g.enabled && (g.action === 'open' || g.action === 'close') ? g.action : null;
+  const [phase, setPhase] = useState<Phase>(asked ? { kind: 'confirm', action: asked } : { kind: 'view' });
   const s = story(n);
 
   const refresh = () => qc.invalidateQueries({ queryKey: raffleNightsQueryKey(night.seriesId) });
@@ -42,7 +48,7 @@ function RaffleBody({ night, n, read, title, onClose }: { night: Night; n: Raffl
     setPhase({ kind: 'busy' });
     try {
       const r = await setRaffleNight(n.occurrenceId, action === 'open');
-      if (r.kind === 'ok') { await refresh(); setPhase({ kind: 'view' }); return; }
+      if (r.kind === 'ok') { await refresh(); if (asked) onClose(); else setPhase({ kind: 'view' }); return; }
       void refresh();
       setPhase({ kind: 'failed', action, text: refusedLine(r.reason), again: !FINAL_REFUSALS.has(r.reason) });
     } catch {
@@ -54,6 +60,25 @@ function RaffleBody({ night, n, read, title, onClose }: { night: Night; n: Raffl
     const action = phase.kind === 'confirm' ? phase.action : g.action === 'close' ? 'close' : 'open';
     const c = confirmOf(action, n);
     const busy = phase.kind === 'busy';
+    if (flags.organiserLookNight) {
+      const keep = () => (asked ? onClose() : setPhase({ kind: 'view' }));
+      return (
+        <div className="rtl-ask">
+          <div className="scrim" onClick={busy ? undefined : keep} />
+          <div className="rtl-sheet" role="dialog" aria-modal="true" aria-label={c.title} data-testid="raffle-confirm">
+            <div className="rtl-o inner">
+              <div className="grab" />
+              <h3>{c.title}</h3>
+              {c.body.map((t) => <p key={t}>{t}</p>)}
+              <div className="btns">
+                <button type="button" className="quiet" disabled={busy} onClick={keep} data-testid="raffle-confirm-keep">{c.keep}</button>
+                <button type="button" className={c.danger ? 'go danger' : 'go'} disabled={busy} onClick={() => void send(action)} data-testid="raffle-confirm-go">{busy ? <>Working&hellip;</> : c.go}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <Sheet title={c.title} onClose={onClose} locked={busy}>
         <div className="p3-stack-s" data-testid="raffle-confirm">
@@ -62,6 +87,25 @@ function RaffleBody({ night, n, read, title, onClose }: { night: Night; n: Raffl
           <button type="button" className="p3-btn p3-btn-line" style={TAP} disabled={busy} onClick={() => setPhase({ kind: 'view' })} data-testid="raffle-confirm-keep">{c.keep}</button>
         </div>
       </Sheet>
+    );
+  }
+
+  if (asked && phase.kind === 'failed') {
+    return (
+      <div className="rtl-ask">
+        <div className="scrim" onClick={onClose} />
+        <div className="rtl-sheet" role="dialog" aria-modal="true" aria-label={confirmOf(phase.action, n).title} data-testid="raffle-confirm">
+          <div className="rtl-o inner">
+            <div className="grab" />
+            <h3>{confirmOf(phase.action, n).title}</h3>
+            <p className="erm" role="alert" data-testid="raffle-failed">{phase.text}</p>
+            <div className="btns">
+              <button type="button" className="quiet" onClick={onClose}>Close</button>
+              {phase.again && <button type="button" className="go" onClick={() => void send(phase.action)}>Try again</button>}
+            </div>
+          </div>
+        </div>
+      </div>
     );
   }
 

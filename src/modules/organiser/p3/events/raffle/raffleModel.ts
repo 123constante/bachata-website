@@ -189,8 +189,8 @@ export function story(n: RaffleNight): Story {
   switch (n.chip) {
     case 'draft': return { title: 'No raffle yet', body: 'Put the night live first. A raffle lives inside a live night.' };
     case 'cancelled': return { title: 'No raffle', body: flags.organiserMatchEventPage ? 'This date is cancelled, so it has no raffle.' : 'This night is cancelled, so it has no raffle.' };
-    case 'closed': return { title: 'Raffle off', body: 'Dancers see no raffle on this night. Open one and it shows on the night\u2019s event page straight away.' };
-    case 'open': return { title: 'Raffle open', body: `Dancers enter once and are in for every night. We pick ${winnersWord(n)} for this night.`, more: ['Winner: not picked yet', 'You can close it until we pick a winner.'] };
+    case 'closed': return { title: 'Raffle off', body: 'Dancers see no raffle on this event. Open one and it shows on the event\u2019s page straight away.' };
+    case 'open': return { title: 'Raffle open', body: `Dancers enter once and are in for every event. We pick ${winnersWord(n)} for this event.`, more: ['Winner: not picked yet', 'You can close it until we pick a winner.'] };
     case 'locked': return { title: 'Raffle locked', body: 'We have picked a winner, so you cannot close it here. To cancel, message us.' };
     case 'past':
       return n.entries > 0
@@ -230,10 +230,10 @@ export function confirmOf(action: 'open' | 'close', n: RaffleNight): Confirm {
   const close = closesAt(n);
   if (action === 'open') {
     return {
-      title: 'Open a raffle for this night?',
+      title: 'Open a raffle for this event?',
       body: [
-        'It shows on this night\u2019s event page straight away.',
-        'Dancers enter once and are in for every night.',
+        'It shows on this event\u2019s page straight away.',
+        'Dancers enter once and are in for every event.',
         'Once we pick a winner, you cannot close it here. To cancel after that, you message us.',
         `We draw ${winnersWord(n)} and tell them. You let them in free on the door.`,
       ],
@@ -242,7 +242,7 @@ export function confirmOf(action: 'open' | 'close', n: RaffleNight): Confirm {
   }
   return {
     title: 'Close the raffle?',
-    body: ['It comes off this night\u2019s event page now.', `We have not picked a winner, so nobody is told. You can open it again${close ? ` until ${close}` : ' until the night ends'}.`],
+    body: ['It comes off this event\u2019s page now.', `We have not picked a winner, so nobody is told. You can open it again${close ? ` until ${close}` : ' until the event ends'}.`],
     go: 'Close the raffle', keep: 'Keep it open', danger: true,
   };
 }
@@ -265,8 +265,9 @@ export function refusedLine(reason: string): string {
 }
 
 /** What a refused series switch says. Every refusal but a held win keeps the plain line. */
+export const SERIES_HELD = 'A winner has a place on a coming event, so you cannot switch it off.';
 export const seriesRefusedLine = (reason: string): string => (reason === 'holds_locked_win'
-  ? 'A winner has a place on a coming night, so you cannot switch it off. Message us.'
+  ? `${SERIES_HELD} Message us.`
   : 'Could not change the raffle. Try again.');
 
 /** Reasons that retrying cannot fix (the sheet refreshes the night instead of offering Try again). */

@@ -1,22 +1,17 @@
 // =============================================================================
-// FestivalRaffleSection -- festival-page-native raffle band ("Lucky Reels").
+// FestivalRaffleSection -- the raffle box on a festival page, in the Timeline
+// look (cream and black, big type; styles in components/raffles/raffleTimeline.css).
 //
-// The bento RaffleBlock is a square tile that looks alien inside the
-// cinematic-festival layout, so festival event pages rendered no raffle UI at
-// all ("latent"). This renders the SAME raffle -- same get_event_raffle config,
-// same RaffleEntryDialog submit flow -- but skinned in the page's black / gold /
-// Bebas-Neue language as a slot machine.
-//
-// All styling lives in CINEMATIC_CSS in FestivalDetail.tsx, scoped under
-// `.cinematic-festival .raffle-band ...`. This component only emits the markup
-// + wires the real data and the entry dialog.
+// Same raffle as before: same get_event_raffle config, same RaffleEntryDialog
+// submit flow. This component only emits the markup and wires the real data and
+// the entry screen.
 //
 // Time display: the close clock and draw date are shown AS-STORED (event
 // timezone) via raffleCountdown helpers, never browser-tz-converted. The
 // countdown duration is timezone-invariant.
 // =============================================================================
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useEventRaffleConfig } from '@/hooks/useEventRaffleConfig';
 import { useRaffleSwitch } from '@/hooks/useRaffleSwitch';
 import { getRaffleSessionId, raffleEnteredKey, tryVibrate } from '@/lib/raffleSession';
@@ -28,6 +23,8 @@ import {
   useRaffleNow,
 } from '@/modules/event-page/utils/raffleCountdown';
 import { RaffleEntryDialog } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
+import { loadRaffleTimelineFonts } from '@/components/raffles/raffleTimelineFonts';
+import '@/components/raffles/raffleTimeline.css';
 
 const pad = (n: number) => (n < 10 ? '0' : '') + n;
 
@@ -41,7 +38,7 @@ const readEntered = (eventId: string | null | undefined): boolean => {
   try { return window.sessionStorage.getItem(key) === '1'; } catch { return false; }
 };
 
-// Live "Closes in 16d 06h" label. Ticks via useRaffleNow (adaptive: 1s under
+// Live "16d 06h left" label. Ticks via useRaffleNow (adaptive: 1s under
 // 10 minutes, 30s otherwise). The countdown duration is timezone-invariant.
 function useCountdownLabel(cutoffAt: string | null, closed: boolean): string {
   const cutoffMs = useMemo(() => parseCutoffMs(cutoffAt), [cutoffAt]);
@@ -56,16 +53,6 @@ function useCountdownLabel(cutoffAt: string | null, closed: boolean): string {
   }, [cutoffMs, now, closed]);
 }
 
-// Each reel repeats its 3-symbol pattern 4x so the CSS translateY loop is
-// seamless. Symbols are JS escapes (ASCII source): gift, star, ticket. The
-// three reels are index rotations of one base set (no repeated literals).
-const REEL_SYMS = ['\u{1F381}', '\u{2605}', '\u{1F39F}\u{FE0F}'];
-const REELS: string[][] = [
-  REEL_SYMS,
-  [...REEL_SYMS.slice(1), ...REEL_SYMS.slice(0, 1)],
-  [...REEL_SYMS.slice(2), ...REEL_SYMS.slice(0, 2)],
-];
-
 export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
   const sessionId = typeof window !== 'undefined' ? getRaffleSessionId() : null;
   const { config, loading, refresh } = useEventRaffleConfig(eventId ?? null, sessionId);
@@ -75,6 +62,7 @@ export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
   const [announce, setAnnounce] = useState('');
 
   useEffect(() => { setHasEntered(readEntered(eventId)); }, [eventId]);
+  useEffect(() => { loadRaffleTimelineFonts(); }, []);
 
   const markEntered = useCallback(() => {
     if (typeof window === 'undefined' || !eventId) return;
@@ -85,46 +73,19 @@ export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
     void refresh();
   }, [eventId, refresh]);
 
-  const [spinPhase, setSpinPhase] = useState<'idle' | 'spinning' | 'landed'>('idle');
-  const spinTimers = useRef<number[]>([]);
-  const clearSpinTimers = useCallback(() => {
-    spinTimers.current.forEach((t) => window.clearTimeout(t));
-    spinTimers.current = [];
-  }, []);
-  useEffect(() => clearSpinTimers, [clearSpinTimers]);
-
-  // Pull the lever -> reels spin, land on the prize, a brief "you're in the
-  // draw" beat, then the entry form opens. Flavour only -- the winner is a
-  // random draw, this sequence decides nothing. Respects prefers-reduced-motion
-  // (opens at once); a second tap once landed skips straight to the form.
+  // The one entry control: opens the entry screen. The winner is a random draw; nothing here decides it.
   const handlePull = useCallback(() => {
-    if (spinPhase === 'spinning') return;
-    if (spinPhase === 'landed') {
-      clearSpinTimers();
-      setSpinPhase('idle');
-      setDialogOpen(true);
-      return;
-    }
     tryVibrate([20, 40, 30]);
     setAnnounce('Opening entry form.');
-    const reduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) { setDialogOpen(true); return; }
-    setSpinPhase('spinning');
-    spinTimers.current.push(window.setTimeout(() => setSpinPhase('landed'), 700));
-    spinTimers.current.push(window.setTimeout(() => {
-      setDialogOpen(true);
-      setSpinPhase('idle');
-    }, 1300));
-  }, [spinPhase, clearSpinTimers]);
+    setDialogOpen(true);
+  }, []);
 
   const closed = !!config?.cutoff_passed;
   const winner = config?.winner_display ?? null;
   const entered = hasEntered || !!config?.my_status?.entered;
   const cutoffLabel = useCountdownLabel(config?.cutoff_at ?? null, closed);
 
-  // Gate: render nothing until we know the raffle is enabled (avoids a flash of
-  // empty band on non-raffle festivals).
+  // Gate: nothing about the raffle until we know it is on (switch off, not read yet, or not enabled).
   if (raffleSwitch === 'loading' || raffleSwitch === 'off') return null;
   if (loading && !config) return null;
   if (!config || !config.enabled) return null;
@@ -136,124 +97,40 @@ export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
   const totalWinners = config.total_winners ?? 0;
 
   const isWinnerState = !!winner;
-  const isClosed = closed && !isWinnerState;
   const canEnter = !closed && !entered;
-  const machineDimmed = isWinnerState || isClosed;
-  const busy = spinPhase !== 'idle';
 
   return (
     <>
-      <section className={`raffle-band${machineDimmed ? ' is-dimmed' : ''}`} aria-label="Festival raffle">
-        <div className="rb-inner">
-          <div className="rb-tab">
-            <span className="rb-tab-ico" aria-hidden="true">{'\u{1F381}'}</span>
-            <span>Free Prize Draw</span>
-          </div>
-          <div className="rb-head">
-            <h2 className="rb-heading">
-              {isWinnerState
-                ? <>WE HAVE A <span className="gold">WINNER</span></>
-                : prizeText
-                  ? <>WIN <span className="gold">{prizeText}</span></>
-                  : <>WIN A <span className="gold">FREE PRIZE</span></>}
-            </h2>
-          </div>
-
-          <div className="rb-body">
-            {/* left -- the machine */}
-            <div className="rb-machine-col">
-              <div className="machine-wrap">
-                <div className="cabinet">
-                  <p className="marquee">Lucky Reels</p>
-                  <div className="bulbs"><i /><i /><i /><i /><i /><i /><i /></div>
-
-                  <div className="bezel">
-                    <div className={`reels${spinPhase === 'spinning' ? ' is-spinning' : spinPhase === 'landed' ? ' is-landed' : ''}`} aria-hidden="true">
-                      {REELS.map((syms, ri) => (
-                        <div className={`reel reel${ri + 1}`} key={ri}>
-                          <div className="strip">
-                            {[0, 1, 2, 3].map((rep) =>
-                              syms.map((s, si) => (
-                                <span className="sym" key={`${rep}-${si}`}>{s}</span>
-                              )),
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className={`reel-flash${spinPhase === 'landed' ? ' show' : ''}`} aria-hidden="true">
-                      <span>You&rsquo;re in!</span>
-                    </div>
-                  </div>
-
-                  <div className="winline">
-                    <span className="lamp" />
-                    <span className="label">
-                      {isWinnerState
-                        ? <>{'\u{1F389}'} <b>{winner!.first_name}</b> WON</>
-                        : <>WIN &#8212; <b>{prizeFull}</b></>}
-                    </span>
-                    <span className="lamp" />
-                  </div>
-                </div>
-
-                {canEnter && (
-                  <div className="lever-col">
-                    <button className={`lever${busy ? ' is-pulled' : ''}`} type="button" onClick={handlePull} aria-hidden="true" tabIndex={-1}>
-                      <span className="lever-track" />
-                      <span className="lever-arm" />
-                      <span className="lever-knob" />
-                      <span className="lever-hint">Pull</span>
-                    </button>
-                  </div>
-                )}
-              </div>
+      <section className="rtl-d rtl-part" aria-label="Festival raffle" data-testid="festival-raffle">
+        <div className="blk">
+          <p className="ey">Free Prize Draw</p>
+          <h2 className="rtl-h2" style={{ marginBottom: 14 }}>
+            {isWinnerState ? 'We have a winner' : prizeText ? `Win ${prizeText}` : 'Win a free prize'}
+          </h2>
+          <p className="sub" style={{ marginTop: 0 }}>Lucky Reels</p>
+          <div className="reels" aria-hidden="true"><span>7</span><span>7</span><span>7</span></div>
+          <p className="won">{isWinnerState ? `${winner!.first_name} won` : <>Win &mdash; {prizeFull}</>}</p>
+          {!isWinnerState && (
+            <div className="cnt">
+              <div><b>{totalWinners}</b>People contacted<small>{totalWinners === 0 ? 'Be the first' : 'All time'}</small></div>
+              <div><b className="sm">{closeClock}</b>{closed ? 'Closed' : 'Closes'}<small>{closed ? drawDate : cutoffLabel}</small></div>
+              <div><b className="sm">Free</b>Entry<small>no purchase</small></div>
             </div>
-
-            {/* right -- info + CTA */}
-            <div className="rb-info-col">
-              {!isWinnerState && (
-                <div className="rb-meta">
-                  <div className="meta-cell">
-                    <p className="k">People contacted</p>
-                    <div className="v gold">{totalWinners}</div>
-                    <p className="sub">{totalWinners === 0 ? 'Be the first' : 'All time'}</p>
-                  </div>
-                  <div className="meta-cell">
-                    <p className="k">Closes</p>
-                    <div className="v">{closeClock}</div>
-                    <p className="sub">{cutoffLabel}</p>
-                  </div>
-                  <div className="meta-cell">
-                    <p className="k">Entry</p>
-                    <div className="v">FREE</div>
-                    <p className="sub">no purchase</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="cta-row">
-                {canEnter ? (
-                  <>
-                    <button className={`pull-btn${busy ? ' is-busy' : ''}`} type="button" onClick={handlePull} aria-busy={busy}>
-                      <span className="lab-small">Enter Raffle</span>
-                      Pull To Enter
-                    </button>
-                    <p className="rb-trust">Free to enter &#183; one entry per person &#183; just your phone</p>
-                  </>
-                ) : isWinnerState ? (
-                  <p className="cta-foot">Winner drawn{drawDate ? ` ${drawDate}` : ''} &#8212; <b>thanks for playing.</b></p>
-                ) : entered ? (
-                  <div className="rb-chip" role="status">
-                    <span className="rb-chip-ico" aria-hidden="true" />
-                    You&rsquo;re in
-                  </div>
-                ) : (
-                  <p className="cta-foot rb-status"><b>Entries closed</b></p>
-                )}
-              </div>
-            </div>
-          </div>
+          )}
+          {canEnter ? (
+            <>
+              <button className="go" type="button" onClick={handlePull}>
+                <span><small>Enter Raffle</small>Pull to enter</span><span aria-hidden="true">&rarr;</span>
+              </button>
+              <p className="note">Free to enter &middot; one entry per person &middot; just your phone</p>
+            </>
+          ) : isWinnerState ? (
+            <p className="note">Winner drawn{drawDate ? ` ${drawDate}` : ''} &mdash; thanks for playing.</p>
+          ) : entered ? (
+            <p className="chip" role="status"><span aria-hidden="true">&#10003;</span> You&rsquo;re in</p>
+          ) : (
+            <p className="chip">Entries closed</p>
+          )}
         </div>
         <p className="sr-only" aria-live="polite">{announce}</p>
       </section>
@@ -265,6 +142,7 @@ export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
           eventId={eventId}
           consentVersion={config.consent_version ?? null}
           onSubmitted={markEntered}
+          redesign
         />
       )}
     </>

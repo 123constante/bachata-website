@@ -41,7 +41,7 @@ import { isRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
 const NUMBER = '+447700900123';
 const PAGES = [
   { page: '/raffles', ui: <RaffleRedesignA />, enter: () => screen.queryByTestId('raffles-enter') },
-  { page: 'event tile', ui: <RaffleBlock eventId="e1" />, enter: () => screen.queryByLabelText('Pull the lever to enter the raffle') },
+  { page: 'event tile', ui: <RaffleBlock eventId="e1" />, enter: () => screen.queryByTestId('raffle-enter') },
 ];
 const reply = (data: unknown) => h.rpcLoose.mockResolvedValue({ data, error: null });
 
@@ -89,7 +89,7 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
   it.each([['false', { wa_failed: false }], ['absent (older server)', {}]])('already in with wa_failed %s: You\'re in, saved', async (_n, extra) => {
     reply({ ok: true, already_in: true, pool_id: null, ...extra });
     await submit();
-    expect((await screen.findByTestId('raffle-already-in')).textContent).toContain("You're in!");
+    expect((await screen.findByTestId('raffle-already-in')).textContent).toContain('You\u2019re in!');
     expect(isRafflePoolJoined()).toBe(true);
     reload();
     expect(enter()).toBeNull();
@@ -144,7 +144,9 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
   it('no signal: message shown, number kept, not saved', async () => {
     h.rpcLoose.mockResolvedValue({ data: null, error: { message: 'x' } });
     await submit();
-    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('No internet. Check your connection and try again.'));
+    // Timeline look: the message sits under the number (role alert), not in a passing toast.
+    expect((await screen.findByTestId('raffle-form-error')).textContent).toBe('No internet. Check your connection and try again.');
+    expect(screen.getByTestId('raffle-form-error').getAttribute('role')).toBe('alert');
     expect((screen.getByTestId('phone') as HTMLInputElement).value).toBe(NUMBER);
     expect(isRafflePoolJoined()).toBe(false);
   });

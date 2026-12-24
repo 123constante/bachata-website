@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { V2Sheet } from '../v2/V2Sheet';
 import { LoadingShapes } from '../../ui/StateKit';
 import { P3_PATHS } from '../shell/paths';
 import { fetchNightCount } from '../dash/pastNights';
 import { fetchRaffleNights, raffleNightsQueryKey, saveWinnerCame } from '../events/raffle/raffleApi';
 import type { PastWinner, RaffleNight } from '../events/raffle/raffleModel';
+import { monthOf, winnersOf } from './R4RaffleV2';
 import './pastSheets.css';
+import './raffleTimeline.css';
 
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d) => d.slice(0, 3));
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m) => m.slice(0, 3));
@@ -19,10 +21,55 @@ function dateWords(iso: string): { dow: string; day: string; mon: string } | nul
   return { dow: DOW[dt.getUTCDay()], day: String(+m[3]), mon: MON[+m[2] - 1] };
 }
 
-export interface PastDate { seriesId: string; date: string; occ: string | null; cancelled?: boolean }
+export interface PastDate {
+  seriesId: string; date: string; occ: string | null; cancelled?: boolean;
+  /** The party is still running (it can end after midnight). Not sent by the app yet: only the drawing passes it. */
+  running?: boolean;
+}
 
-/** Frame ev-d-past-date: what a finished night did. Read only. */
-export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void }) {
+/** A full page over the screen in the Timeline look: back arrow, two-line title, Close. Escape closes; closing never saves. */
+function PastPage({ label, small, title, backLabel, onBack, onClose, children }: { label: string; small: string; title: string; backLabel: string; onBack: () => void; onClose: () => void; children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    root.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close.current(); } };
+    document.addEventListener('keydown', onKey, true);
+    return () => { document.removeEventListener('keydown', onKey, true); before?.focus?.(); };
+  }, []);
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <div className="rtl-o rtl-page" role="dialog" aria-modal="true" aria-label={label} ref={root} tabIndex={-1} data-testid="v2-sheet">
+      <header className="bar">
+        <button type="button" className="bk" aria-label={backLabel} onClick={onBack} data-testid="pst-back">&larr;</button>
+        <div><small>{small}</small><h1>{title}</h1></div>
+        <button type="button" className="cls" onClick={onClose} data-testid="v2-sheet-close">Close</button>
+      </header>
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
+function LoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" data-testid="pst-error">
+      <p className="pst-err" style={{ margin: '12px 0' }}>We could not load this.</p>
+      <button type="button" className="quiet pst-retry" onClick={onRetry} data-testid="pst-retry">Try again</button>
+    </div>
+  );
+}
+
+/** A finished event: what it sold, who won, and "Did they come?". */
+export function PastDateSheet({ d, onClose, onBack, name }: {
+  d: PastDate; onClose: () => void;
+  /** Back to the list of past events; absent, the arrow closes. */
+  onBack?: () => void;
+  /** The party's name for the title; absent, the title is the date. */
+  name?: string;
+}) {
   const w = dateWords(d.date);
   const title = w ? `${w.dow} ${w.day} ${w.mon}` : 'Past event';
   const occ = d.occ;
@@ -35,74 +82,99 @@ export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void
   const failed = reads && !loading && (count.isError || (raffle.isError && !raffle.data));
   const retry = () => { if (count.isError) void count.refetch(); if (raffle.isError) void raffle.refetch(); };
   const sold = !cancelled && count.data && typeof count.data.ticketsSold === 'number' && count.data.ticketsSold > 0 ? count.data : null;
-  const winner = !cancelled ? night?.winner?.firstName ?? night?.winners?.[0]?.name ?? null : null;
   // Did the winner turn up? Only no answer frees the winner. The answer can be changed.
   const winners = !cancelled && raffle.data?.kind === 'ok' ? night?.winners ?? [] : [];
+  // The tile: every winner that can be asked about (a missing name reads "Name not shown"), else the one name the read gives.
+  const names = cancelled || !night ? [] : winners.length ? winnersOf(night) : night.winner?.firstName ? [night.winner.firstName] : [];
   const viewOnly = raffle.data?.kind === 'ok' && !raffle.data.read.canEdit;
   const to = occ ? P3_PATHS.eventNight(d.seriesId, occ) : '';
+  const ready = !loading && !failed;
+  // Somebody won and did not come (or has no name): still say who won.
+  const story = winners.some((x) => x.name === null) ? 'Winner: name not shown.' : winners.some((x) => x.came === false && !x.scanned) ? `${names.join(', ')} won.` : null;
   return (
-    <V2Sheet open title={title} onClose={onClose} closeWord="Close" className="pst-sheet">
+    <PastPage label={title} small={name ? 'Past events' : 'Past event'} title={name ?? title} backLabel={onBack ? 'Back to past events' : 'Back'} onBack={onBack ?? onClose} onClose={onClose}>
       <div data-testid="pst-date">
-        {loading && <LoadingShapes layout="tiles" testId="pst-loading" />}
-        {failed && (
-          <div role="alert" data-testid="pst-error">
-            <p className="pst-err">We could not load this.</p>
-            <button type="button" className="pst-retry" onClick={retry} data-testid="pst-retry">Try again</button>
+        {loading && <div className="in"><LoadingShapes layout="tiles" testId="pst-loading" /></div>}
+        {failed && <div className="in"><LoadError onRetry={retry} /></div>}
+        {ready && (
+          <div className="pasthead">
+            <p className="big">{title}</p>
+            {(sold || names.length > 0) && (
+              <div className="tiles" data-testid="pst-tiles">
+                {sold && <Link to={to} className="tile" data-testid="pst-sold"><span><b>{sold.ticketsSold}</b>Sold</span></Link>}
+                {sold && <Link to={to} className="tile" data-testid="pst-came"><span><b>{sold.cameIn ?? 0}</b>Came in</span></Link>}
+                {names.length > 0 && <Link to={to} className="tile wide" data-testid="pst-winner"><span><b>{names.join(', ')}</b>Raffle winner</span></Link>}
+              </div>
+            )}
           </div>
         )}
-        {!loading && !failed && (sold || winner) && (
-          <div className="pst-tiles" data-testid="pst-tiles">
-            {sold && <Link to={to} className="pst-tile" data-testid="pst-sold"><b>{sold.ticketsSold}</b>Sold</Link>}
-            {sold && <Link to={to} className="pst-tile" data-testid="pst-came"><b>{sold.cameIn ?? 0}</b>Came in</Link>}
-            {winner && <Link to={to} className="pst-tile" data-testid="pst-winner"><b>{winner}</b>Raffle winner</Link>}
+        {ready && (
+          <div className="in">
+            {story && <p className="story" data-testid="pst-story">{story}</p>}
+            {d.running && winners.length > 0 && <p className="hint" style={{ margin: '0 0 4px' }} data-testid="pst-running">You can answer when the party has finished.</p>}
+            {occ && winners.map((x) => <DidCome key={x.winId} {...x} seriesId={d.seriesId} occ={occ} viewOnly={viewOnly} running={!!d.running} />)}
+            {!d.running && <p className="foot" style={winners.length ? undefined : { marginTop: 0, fontSize: 16 }} data-testid="pst-why">{cancelled ? 'This event was cancelled.' : winners.length ? <>This event is over, so its details can&rsquo;t be changed.</> : <>This event is over, so it can&rsquo;t be changed.</>}</p>}
           </div>
         )}
-        {!loading && !failed && occ && winners.map((x) => <DidCome key={x.winId} {...x} seriesId={d.seriesId} occ={occ} viewOnly={viewOnly} />)}
-        {!loading && !failed && <p className="pst-why" data-testid="pst-why">{cancelled ? 'This event was cancelled.' : winners.length ? <>This event is over, so its details can&rsquo;t be changed.</> : <>This event is over, so it can&rsquo;t be changed.</>}</p>}
       </div>
-    </V2Sheet>
+    </PastPage>
   );
 }
 
 const pastNightsOf = (nights: readonly RaffleNight[], today: string): RaffleNight[] =>
-  nights.filter((n) => n.date < today && n.chip !== 'cancelled').sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 12).reverse();
+  nights.filter((n) => n.date < today && n.chip !== 'cancelled').sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 12);
 
-/** Frame ev-d-past-events: the series' past nights as grey tiles, oldest first, scrolled to the newest. */
-export function PastEventsSheet({ seriesId, today, onPick, onClose }: { seriesId: string; today: string; onPick: (d: PastDate) => void; onClose: () => void }) {
+/** The party's past events, newest first, by month. Tap one to open it. */
+export function PastEventsSheet({ seriesId, today, onPick, onClose, name }: {
+  seriesId: string; today: string; onPick: (d: PastDate) => void; onClose: () => void;
+  /** The party's name for the small line over the title. */
+  name?: string;
+}) {
   const q = useQuery({ queryKey: raffleNightsQueryKey(seriesId), queryFn: () => fetchRaffleNights(seriesId), staleTime: 60_000, retry: 1 });
   const nights = q.data?.kind === 'ok' ? pastNightsOf(q.data.read.nights, today) : [];
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { const el = ref.current; if (el) el.scrollLeft = el.scrollWidth; }, [nights.length]);
+  const months: { m: string; rows: RaffleNight[] }[] = [];
+  for (const n of nights) {
+    const m = monthOf(n.date);
+    const last = months[months.length - 1];
+    if (last && last.m === m) last.rows.push(n); else months.push({ m, rows: [n] });
+  }
   return (
-    <V2Sheet open title="Past events" onClose={onClose} closeWord="Close" className="pst-sheet">
-      <div data-testid="pst-events">
-        {q.isPending && <LoadingShapes layout="tiles" testId="pst-loading" />}
-        {(q.isError || q.data?.kind === 'refused') && (
-          <div role="alert" data-testid="pst-error">
-            <p className="pst-err">We could not load this.</p>
-            <button type="button" className="pst-retry" onClick={() => void q.refetch()} data-testid="pst-retry">Try again</button>
-          </div>
-        )}
-        {!q.isPending && !q.isError && q.data?.kind !== 'refused' && nights.length === 0 && <p className="pst-why" data-testid="pst-none">No past events yet.</p>}
+    <PastPage label="Past events" small={name ?? ''} title="Past events" backLabel="Back to the raffle" onBack={onClose} onClose={onClose}>
+      <div className="in" style={{ paddingTop: 0 }} data-testid="pst-events">
+        {q.isPending && <div style={{ paddingTop: 16 }}><LoadingShapes layout="tiles" testId="pst-loading" /></div>}
+        {(q.isError || q.data?.kind === 'refused') && <LoadError onRetry={() => void q.refetch()} />}
+        {!q.isPending && !q.isError && q.data?.kind !== 'refused' && nights.length === 0 && <p className="plain" style={{ paddingTop: 16 }} data-testid="pst-none">No past events yet.</p>}
         {nights.length > 0 && (
-          <div className="pst-dates" ref={ref} data-testid="pst-dates">
-            {nights.map((n) => {
-              const w = dateWords(n.date);
-              return w ? (
-                <button key={n.occurrenceId} type="button" className="pst-old" data-testid="pst-old" data-date={n.date} onClick={() => onPick({ seriesId, date: n.date, occ: n.occurrenceId })}>
-                  {w.dow}<b>{w.day}</b>{w.mon}
-                </button>
-              ) : null;
-            })}
+          <div data-testid="pst-dates">
+            {months.map(({ m, rows }) => (
+              <div key={m}>
+                <h2 className="mh">{m}</h2>
+                <ol>
+                  {rows.map((n) => {
+                    const w = dateWords(n.date);
+                    const names = winnersOf(n);
+                    return w ? (
+                      <li key={n.occurrenceId}>
+                        <button type="button" className={`tlrow ${names.length ? 'k-w' : 'k-wait'}`} data-testid="pst-old" data-date={n.date} onClick={() => onPick({ seriesId, date: n.date, occ: n.occurrenceId })}>
+                          <i className="dot" />
+                          <span className="dt">{w.dow} {w.day}</span>
+                          <span className="tx go-in"><span>{names.length ? `${names.length > 1 ? 'Winners' : 'Winner'}: ${names.join(', ')}` : ''}</span><em aria-hidden="true">&rsaquo;</em></span>
+                        </button>
+                      </li>
+                    ) : null;
+                  })}
+                </ol>
+              </div>
+            ))}
           </div>
         )}
       </div>
-    </V2Sheet>
+    </PastPage>
   );
 }
 
 /** One winner's question. A failed save keeps the old answer and says so. */
-function DidCome({ winId, name, came: saved, scanned, seriesId, occ, viewOnly }: PastWinner & { seriesId: string; occ: string; viewOnly: boolean }) {
+function DidCome({ winId, name, came: saved, scanned, seriesId, occ, viewOnly, running }: PastWinner & { seriesId: string; occ: string; viewOnly: boolean; running: boolean }) {
   const qc = useQueryClient();
   const [mine, setMine] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -110,7 +182,7 @@ function DidCome({ winId, name, came: saved, scanned, seriesId, occ, viewOnly }:
   const inFlight = useRef(false);
   const came = mine ?? saved;
   const who = name ?? 'the winner';
-  if (scanned) return <div className="came" data-testid="pst-did-come"><p>{name ?? 'The winner'} came.</p><small>Scanned at the door.</small></div>;
+  if (scanned) return <div className="wrow" data-testid="pst-did-come"><p className="okm"><span>{name ?? 'The winner'} came.</span> <span>Scanned at the door.</span></p></div>;
   const answer = async (value: boolean) => {
     if (inFlight.current || value === came) return;
     inFlight.current = true; setBusy(true); setFailed(false);
@@ -124,15 +196,16 @@ function DidCome({ winId, name, came: saved, scanned, seriesId, occ, viewOnly }:
     inFlight.current = false; setBusy(false);
   };
   return (
-    <div className="came" data-testid="pst-did-come">
-      <p>Did {who} come?</p>
-      <div>
-        <button type="button" disabled={viewOnly || busy} aria-pressed={came === true} onClick={() => void answer(true)}>Yes</button>
-        <button type="button" disabled={viewOnly || busy} aria-pressed={came === false} onClick={() => void answer(false)}>No</button>
+    <div className="wrow" data-testid="pst-did-come">
+      <h4>Did {who} come?</h4>
+      <div className="yn">
+        <button type="button" disabled={viewOnly || running || busy} aria-pressed={came === true} onClick={() => void answer(true)}>Yes</button>
+        <button type="button" disabled={viewOnly || running || busy} aria-pressed={came === false} onClick={() => void answer(false)}>No</button>
       </div>
-      {viewOnly ? <small>View only: ask the owner.</small>
-        : failed ? <small role="alert">That did not save. Try again.</small>
-        : came !== null && <small role="status">Saved. You can change it.</small>}
+      {running ? null
+        : viewOnly ? <p className="vo">View only: ask the owner.</p>
+          : failed ? <p className="m erm" role="alert">That did not save. Try again.</p>
+            : came !== null && <p className="m okm" role="status">Saved. You can change it.</p>}
     </div>
   );
 }

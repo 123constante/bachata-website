@@ -34,7 +34,7 @@ describe('organiserMatchSelling', () => {
     serve(read(row()));
     wrap();
     const hero = await screen.findByTestId('raffle-hero');
-    expect(hero.textContent).toBe('Raffle openDancers enter once and are in for every night. We pick one winner for this night.Winner: not picked yetYou can close it until we pick a winner.');
+    expect(hero.textContent).toBe('Raffle openDancers enter once and are in for every event. We pick one winner for this event.Winner: not picked yetYou can close it until we pick a winner.');
     expect(screen.getByTestId('raffle-sheet').textContent).not.toMatch(/entered|12/);
     fireEvent.click(screen.getByText('Anyone'));
     expect(sets()).toHaveLength(0);

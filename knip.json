@@ -13,7 +13,8 @@
     "tests/setup-env.ts",
     "tests/e2e/harness/*.tsx",
     "tests/e2e/helpers/mockSupabaseServer.ts",
-    "tests/harness/going-p3/*.{ts,tsx,mjs}"
+    "tests/harness/going-p3/*.{ts,tsx,mjs}",
+    "prototype/raffle-job3/main.tsx"
   ],
   "project": [
     "app/**/*.{ts,tsx}",
@@ -23,6 +24,7 @@
     "scripts/**/*.{mjs,js,cjs,ts}",
     "bin/**/*.{mjs,js,cjs}",
     "tests/**/*.{ts,tsx,mjs,js}",
+    "prototype/raffle-job3/*.{ts,tsx}",
     "middleware.ts",
     "*.config.{ts,js}",
     "vite.*.ts"

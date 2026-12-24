@@ -46,20 +46,20 @@ describe('model', () => {
 });
 
 describe('Home', () => {
-  it('cancelled night: words, one heading, and Choose another night opens the pick path', async () => {
+  it('cancelled night: words, one heading, and Choose another event opens the pick path', async () => {
     rpc.mockResolvedValue(wins(again('cancelled', '2026-12-22')));
     home();
     expect((await screen.findByRole('heading')).textContent).toBe('Tuesday 22 December is cancelled');
     expect(screen.getByText('Your free night is safe. Pick another one.')).toBeTruthy();
     expect(screen.getByText('Choose by Monday 22 February')).toBeTruthy();
     expect(screen.getByTestId('has-win').textContent).toBe('true');
-    fireEvent.click(screen.getByText('Choose another night'));
+    fireEvent.click(screen.getByText('Choose another event'));
     expect(screen.getByTestId('where').textContent).toBe('/raffle/win/tok?again=1');
   });
   it('gave it back: words', async () => {
     rpc.mockResolvedValue(wins(again('gave_back', '2027-01-05')));
     home();
-    expect(await screen.findByText('Pick your new night')).toBeTruthy();
+    expect(await screen.findByText('Pick your new event')).toBeTruthy();
     expect(screen.getByText('You gave back Tuesday 5 January. Your free night is safe.')).toBeTruthy();
   });
   it('ticket: I can\u2019t come goes to the page with the win and night ids', async () => {
@@ -86,7 +86,7 @@ describe('I can\u2019t come page', () => {
     rpc.mockResolvedValue(wins(locked()));
     page();
     expect(await screen.findByText('Can\u2019t make Tuesday 5 January?')).toBeTruthy();
-    expect(screen.getByText('Your ticket for Tuesday Bachata Social stops working. You pick another night, still free.')).toBeTruthy();
+    expect(screen.getByText('Your ticket for Tuesday Bachata Social stops working. You pick another event, still free.')).toBeTruthy();
     expect(names()).toEqual(['raffle_my_wins_v1']);
   });
   it('sends once on a double tap with both ids, then opens the pick list', async () => {
@@ -123,7 +123,7 @@ describe('I can\u2019t come page', () => {
     rpc.mockImplementation(async (fn: string) => (fn === 'raffle_win_cant_come_v1' ? { data: null, error: { message: 'net' } } : wins(locked())));
     page();
     fireEvent.click(await screen.findByText('I can\u2019t come'));
-    expect((await screen.findByRole('alert')).textContent).toBe('That did not save. Your ticket still works. Try again.');
+    expect((await screen.findByRole('alert')).textContent).toBe('We could not check if that saved. Try again.');
     expect((screen.getByText('I can\u2019t come') as HTMLButtonElement).disabled).toBe(false);
   });
   it.each([
