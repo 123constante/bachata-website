@@ -451,7 +451,7 @@ describe('call sites (C1b)', () => {
   const fs = () => import('node:fs');
   it('switch OFF: neither call site imports the swap statically; the import sits inside the flag check', async () => {
     const { readFileSync } = await fs();
-    for (const f of ['src/pages/AuthCallback.tsx', 'src/components/MagicLinkConfirmation.tsx']) {
+    for (const f of ['src/pages/AuthCallback.tsx', 'src/hooks/useEmailCodeSignIn.ts']) {
       const src = readFileSync(f, 'utf8');
       expect(src).not.toMatch(/^import[^;]*accountSwap/m);
       expect(src).toMatch(/if \(flags\.severalEmails\) \{\s+(?:let after = null;\s+try \{\s+)?const \{ sessionAfterSwap \} = await import\(["']@\/lib\/accountSwap["']\);/);

@@ -1,0 +1,281 @@
+// The one copy of "send the sign-in code" and "check the code" (sign-in popups, PR 1 of 2).
+// It owns: the send, the code check, the 3-wrong-codes lock, run-out, the resend wait, the account
+// swap and the funnel counts. It never navigates, never decides what follows a good code
+// (`onVerified`) and holds no words and no markup: the screen maps `codeFault` to its own text.
+import { useEffect, useRef, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { trackAnalyticsEvent } from '@/lib/analytics';
+import {
+  OTP_LIFETIME_SECONDS,
+  OTP_RESEND_COOLDOWN_SECONDS,
+  isOtpRateLimitedError,
+  isOtpSignupDisabledError,
+  isSignupAllowlistRefusal,
+} from '@/lib/auth-otp-routing';
+import { buildSignInHref, sanitizeEventReturnUrl, sanitizeReturnTo } from '@/lib/authRouting';
+import { readRaw, rememberCodeStep, write } from '@/lib/codeStep';
+import { flags } from '@/lib/featureFlags';
+import { trackAuthStep } from '@/lib/trackAuthStep';
+
+/** Wrong codes accepted before the box stops and asks for a new code. */
+const MAX_WRONG_CODES = 3;
+
+/** What a resend did: sent, refused as too soon (wait out a fresh cooldown), or failed. */
+export type ResendOutcome = 'sent' | 'wait' | 'failed';
+
+/**
+ * What a send did. `no_account`: a sign-in (createUser false) for an unknown email.
+ * `signup_disabled`: the same refusal when the send may create the account.
+ */
+type SendResult = 'sent' | 'no_account' | 'invite_only' | 'rate_limited' | 'signup_disabled' | 'error';
+
+interface SendArgs {
+  /** Already normalised and checked by the caller, which also keeps the typed text. */
+  email: string;
+  createUser: boolean;
+  /** Metadata for a new account; left out on a resend. */
+  data?: Record<string, unknown>;
+}
+
+/** Why the last code was not accepted. `unchecked`: no verdict (no signal, rate limit), so no try is used up. */
+type CodeFault = { kind: 'wrong'; triesLeft: number } | { kind: 'locked' | 'expired' | 'unchecked' };
+
+interface Options {
+  /** Where the sign-in happens, for analytics. /auth is "auth_page". */
+  surface: string;
+  mode?: 'signin' | 'signup';
+  /** Where the person goes after signing in: a path on this site, or an event's own full address. */
+  returnTo?: string | null;
+  /**
+   * On an event's own address a path becomes that event's full address (authRouting's P590 rule), or the
+   * sign-in ends on the same path on www. /auth turns this off: it is handed the final value already.
+   */
+  fullReturnOnEventHost?: boolean;
+  /** The address the code box on screen is for. Left out by a caller that only sends. */
+  codeEmail?: string;
+  /** Runs once a session exists. The box stays busy until it settles; its failures are its own. */
+  onVerified?: () => void | Promise<void>;
+  /** Never send a code again that the server judged wrong (poster look). */
+  skipRefusedCode?: boolean;
+  /** Empty the box after any failed check (raffle look). Otherwise only a run-out code is cleared. */
+  clearCodeOnFault?: boolean;
+}
+
+const storedWrongCodes = (email?: string): number => {
+  const step = readRaw();
+  return step && step.email === email ? step.wrong : 0;
+};
+
+/** When the code on screen was sent: the stored step for this address, else now (it has just been sent). */
+const storedSentAt = (email?: string): number => {
+  const step = readRaw();
+  return step && step.email === email ? step.at : Date.now();
+};
+
+const storeWrongCodes = (email: string, wrong: number) => {
+  const step = readRaw();
+  if (step && step.email === email) write({ ...step, wrong });
+};
+
+/**
+ * F5: wrong vs run out, decided by the CLIENT clock against the code lifetime. The server's
+ * error shape cannot tell them apart (a wrong code is also "Token has expired or is invalid",
+ * often with code otp_expired), so inside the lifetime every refused code counts as a wrong try.
+ */
+const isCodeRunOut = (sentAt: number): boolean => Date.now() - sentAt >= OTP_LIFETIME_SECONDS * 1000;
+
+const safeReturn = (returnTo: string | null | undefined, fullOnEventHost: boolean): string | null => {
+  const path = sanitizeReturnTo(returnTo ?? null);
+  if (!path) return flags.signinHint ? sanitizeEventReturnUrl(returnTo ?? null) : null;
+  // buildSignInHref holds the one copy of the event-host rule.
+  return fullOnEventHost ? new URLSearchParams(buildSignInHref(path).split('?')[1]).get('returnTo') : path;
+};
+
+export function useEmailCodeSignIn({
+  surface,
+  mode = 'signin',
+  returnTo,
+  fullReturnOnEventHost = true,
+  codeEmail,
+  onVerified,
+  skipRefusedCode = false,
+  clearCodeOnFault = false,
+}: Options) {
+  const [code, setCode] = useState('');
+  const [codeFault, setCodeFault] = useState<CodeFault | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [wrongCodes, setWrongCodes] = useState(() => storedWrongCodes(codeEmail));
+  const [expired, setExpired] = useState(false);
+  // The last code the server judged wrong, and a 429 wait on "Send a new code".
+  const [refusedCode, setRefusedCode] = useState('');
+  const [tooSoon, setTooSoon] = useState(false);
+  const [countdown, setCountdown] = useState(OTP_RESEND_COOLDOWN_SECONDS);
+  const [isResending, setIsResending] = useState(false);
+  const verifying = useRef(false);
+  const resending = useRef(false);
+  const sending = useRef<{ email: string; result: Promise<SendResult> } | null>(null);
+  // The last code sent for checking: a kept wrong code is never sent again unchanged.
+  const lastTried = useRef('');
+  const sentAt = useRef(storedSentAt(codeEmail));
+
+  const locked = wrongCodes >= MAX_WRONG_CODES;
+  /** The box takes no more codes: only a new one helps, and asking for it does not wait. */
+  const dead = locked || expired;
+  const resting = countdown > 0 && !dead;
+
+  // Only the instance that shows a code box counts down.
+  const boxOpen = codeEmail !== undefined;
+  useEffect(() => {
+    if (!boxOpen || countdown <= 0) return;
+    const id = setInterval(() => setCountdown((c) => c - 1), 1000);
+    return () => clearInterval(id);
+  }, [boxOpen, countdown]);
+
+  // One address for both ways in: the emailed link opens it, and the caller goes to it after a typed code.
+  const callbackParams = new URLSearchParams({ mode });
+  const carried = safeReturn(returnTo, fullReturnOnEventHost);
+  if (carried) callbackParams.set('returnTo', carried);
+  const callbackHref = `/auth/callback?${callbackParams.toString()}`;
+
+  /** A new code is on its way: forget everything about the old one. */
+  const startFreshCode = () => {
+    sentAt.current = Date.now();
+    setCountdown(OTP_RESEND_COOLDOWN_SECONDS);
+    setTooSoon(false);
+    setRefusedCode('');
+    setCode('');
+    setCodeFault(null);
+    setExpired(false);
+    setWrongCodes(0);
+  };
+
+  const sendOnce = async ({ email, createUser, data }: SendArgs): Promise<SendResult> => {
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: createUser,
+          emailRedirectTo: new URL(callbackHref, window.location.origin).toString(),
+          data,
+        },
+      });
+      if (error) throw error;
+    } catch (error) {
+      const signupDisabled = isOtpSignupDisabledError(error);
+      const noAccount = signupDisabled && !createUser;
+      const inviteOnly = isSignupAllowlistRefusal(error, createUser);
+      // A sign-in for an email with no account is not a refusal (it moves on to "Create account"): "fallback".
+      trackAuthStep({ step: 'code_sent', outcome: noAccount ? 'fallback' : signupDisabled || inviteOnly ? 'refused' : 'error' });
+      if (noAccount) return 'no_account';
+      if (inviteOnly) return 'invite_only';
+      if (isOtpRateLimitedError(error)) return 'rate_limited';
+      return signupDisabled ? 'signup_disabled' : 'error';
+    }
+    trackAuthStep({ step: 'code_sent', outcome: 'ok' });
+    rememberCodeStep(email, mode);
+    try { localStorage.setItem('auth_last_email', email); } catch { /* the code is sent: a full store must not say otherwise */ }
+    startFreshCode();
+    return 'sent';
+  };
+
+  /** Never rejects. A second call for the same address while one is running joins it: one email. */
+  const send = (args: SendArgs): Promise<SendResult> => {
+    if (sending.current?.email === args.email) return sending.current.result;
+    const run = { email: args.email, result: sendOnce(args) };
+    sending.current = run;
+    void run.result.then(() => { if (sending.current === run) sending.current = null; });
+    return run.result;
+  };
+
+  /** `sendAgain` is the caller's own send (it owns the email and the words for a failure). */
+  const resend = async (sendAgain: () => Promise<ResendOutcome>): Promise<void> => {
+    if (resending.current || resting) return;
+    resending.current = true;
+    setIsResending(true);
+    try {
+      const outcome = await sendAgain();
+      // H7: only a send that landed, or a "too soon" refusal (wait it out), restarts the wait;
+      // a plain failure can be retried at once.
+      if (outcome === 'sent') startFreshCode();
+      if (outcome === 'wait') setCountdown(OTP_RESEND_COOLDOWN_SECONDS);
+      setTooSoon(outcome === 'wait');
+      // A send that landed started a fresh step (rememberCodeStep); a failed one keeps the count.
+      setWrongCodes(storedWrongCodes(codeEmail));
+    } finally {
+      resending.current = false;
+      setIsResending(false);
+    }
+  };
+
+  const verify = async (token: string): Promise<void> => {
+    if (!codeEmail || verifying.current || locked) return;
+    if (skipRefusedCode && token === refusedCode) return;
+    verifying.current = true;
+    lastTried.current = token;
+    setIsVerifying(true);
+    setCodeFault(null);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: codeEmail, token, type: 'email' });
+      if (error) throw error;
+      trackAnalyticsEvent('auth_code_verified', { source: surface, route: 'returning' });
+      trackAuthStep({ step: 'code_ok', outcome: 'ok' });
+      // The code is spent now: whatever the hand-over does must never reach the wrong-code path below.
+      try {
+        // Several emails C1b: wait for any move to the main account; null = stop (screen 16 shows).
+        if (flags.severalEmails) {
+          const { sessionAfterSwap } = await import('@/lib/accountSwap');
+          if (!(await sessionAfterSwap())) return;
+        }
+        await onVerified?.();
+      } catch {
+        /* the caller owns its own failures */
+      }
+    } catch (error) {
+      const { code: errorCode, message: rawMessage } = (error as { code?: unknown; message?: unknown } | null) ?? {};
+      const message = String(rawMessage || '').toLowerCase();
+      const isInvalid = message.includes('invalid') || message.includes('expired') || errorCode === 'otp_expired';
+      // Neither the message nor error.code tells wrong from run out (see isCodeRunOut): the send time does.
+      const isExpired = isInvalid && isCodeRunOut(sentAt.current);
+      trackAuthStep({ step: 'code_fail', outcome: !isInvalid ? 'error' : isExpired ? 'expired' : 'wrong' });
+      if (isExpired) {
+        setExpired(true);
+        setCodeFault({ kind: 'expired' });
+      } else if (isInvalid) {
+        const wrong = wrongCodes + 1;
+        setRefusedCode(token);
+        setWrongCodes(wrong);
+        storeWrongCodes(codeEmail, wrong);
+        setCodeFault(wrong >= MAX_WRONG_CODES ? { kind: 'locked' } : { kind: 'wrong', triesLeft: MAX_WRONG_CODES - wrong });
+      } else {
+        // Never judged wrong (network, 429): the same code may be sent again by paste or autofill.
+        lastTried.current = '';
+        setCodeFault({ kind: 'unchecked' });
+      }
+      // A wrong code keeps the typed digits, so one slip is one fix.
+      if (isExpired || clearCodeOnFault) setCode('');
+    } finally {
+      verifying.current = false;
+      setIsVerifying(false);
+    }
+  };
+
+  return {
+    callbackHref,
+    send,
+    resend,
+    isResending,
+    countdown,
+    resting,
+    /** Over as soon as the wait is. */
+    tooSoon: tooSoon && countdown > 0,
+    code,
+    setCode,
+    codeFault,
+    clearCodeFault: () => setCodeFault(null),
+    verify,
+    isVerifying,
+    locked,
+    expired,
+    lastTried,
+  };
+}
