@@ -174,7 +174,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
       <div data-testid="email-code-proof">
         <DoorPanel
           step={sent ? 'code' : 'email'} title={cream.title ?? 'Check your email'} hint={cream.hint ?? `To prove ${email} is yours, we\u2019ll email you a code.`} button="Email me a code"
-          email={email} fixedEmail onSend={() => void send()} onOtherEmail={cream.onOtherEmail} error={error}
+          email={email} fixedEmail onSend={() => void send()} onOtherEmail={verifying ? undefined : cream.onOtherEmail} error={error}
           digits={digits} onDigits={setDigits} onCode={(token) => void onCode(token)} retry={digits.every(Boolean)}
           busy={sent ? verifying : busy} wait={cooldown} resending={busy && !verifying} onResend={() => void send()}
         />

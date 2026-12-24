@@ -206,7 +206,7 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     // organiser front door (PR #3571): opt-in alreadySent (a reload shows the code box and sends no second code); off by default, old render untouched
     // same PR: ResendClock context, so a redrawn code box keeps its countdown (case 37); no provider, no change
     // sign-in doors 3: opt-in cream prop (the cream box, flag signinDoors); without it the words, calls and markup are untouched
-    expect(proof).toBe('27b7d8d500535614f62e474b4366b1339bc9f25facfa76999d2e4b881210de1a');
+    expect(proof).toBe('c934b0ef0b367858753481d38fdcc801b03620c05f670f360462df4d7b0aba4b');
   });
 
   it('the sheet imports the shared component; no parallel copy is left', () => {

@@ -100,6 +100,14 @@ describe.each(LOOKS)('claim link, %s look', (look, page) => {
     expect(h.redeem).not.toHaveBeenCalled();
     fireEvent.click(again); await waitFor(() => expect(h.redeem).toHaveBeenCalledTimes(1));
   });
+  it('while a code is being checked there is no way to another email', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    h.verify.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    open(page); fill(await toCode());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Use a different email' })).toBeNull());
+    answer({ error: { message: 'Token has expired or is invalid', status: 403 } });
+    expect(await screen.findByRole('button', { name: 'Use a different email' })).toBeTruthy();
+  });
   it('resend waits out the cooldown', async () => {
     open(page); await toCode();
     const resend = screen.getByRole('button', { name: /^Send again in (30|29)s$/ }) as HTMLButtonElement;

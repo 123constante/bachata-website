@@ -88,6 +88,13 @@ it('reload mid-code: the boxes, nothing re-sent; Send it again sends one, says s
   expect((screen.getByRole('button', { name: /^Send again in \d+s$/ }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Use a different email' })); expect((await field()).value).toBe(ME.email);
 });
+it('while a code is being checked there is no way to another email, so nobody is signed in as the one they left', async () => {
+  let answer: (v: unknown) => void = () => undefined;
+  h.verify.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+  mount(`?step=code&email=${encodeURIComponent(ME.email)}`); fill(await digit());
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Use a different email' })).toBeNull());
+  answer(NO_SIGNAL); await waitFor(() => expect(screen.getByTestId('join-step').getAttribute('data-stop')).toBe('network'));
+});
 it('switch off: today\'s email step', async () => {
   h.doors = false; mount(); expect(await screen.findByTestId('join-email-input', undefined, { timeout: 4000 })).toBeTruthy(); expect(screen.queryByTestId('signin-panel')).toBeNull();
 });

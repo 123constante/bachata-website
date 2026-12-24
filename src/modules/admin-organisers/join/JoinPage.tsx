@@ -517,7 +517,7 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
           {info && isPersonBound(info) && <PersonCard preview={info} />}
           {info?.emailHint && <Lead testId="join-email-hint">{JOIN_COPY.inviteSentTo(info.emailHint)}</Lead>}
           {flags.signinDoors
-            ? <DoorPanel step="email" title={JOIN_COPY.email.heading} hint={JOIN_COPY.email.hint} button={JOIN_COPY.email.button} email={typed} onEmail={setTyped} onSend={() => once(() => send(typed))} busy={busy} error={emailError} />
+            ? <DoorPanel step="email" title={JOIN_COPY.email.heading} hint={JOIN_COPY.email.hint} button={JOIN_COPY.email.button} email={typed} onEmail={setTyped} onSend={() => once(() => { setCodeError(null); return send(typed); })} busy={busy} error={emailError} />
             : <EmailStep initial="" busy={busy} error={emailError} onSend={(address) => void send(address)} />}
         </>
       );
@@ -531,7 +531,7 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
             step="code" title={JOIN_COPY.email.heading} email={email} onSend={() => undefined} error={codeError} note={codeNotice}
             digits={digits} onDigits={setDigits} onCode={(c) => once(() => verify(c))} retry={digits.every(Boolean)}
             busy={busy && !resending} wait={cooldown} resending={resending} onResend={() => once(() => resendCode(email))}
-            onOtherEmail={() => { setCodeError(null); setDigits(emptyDigits(OTP_CODE_LENGTH)); setTyped(email); clearStep(); }}
+            onOtherEmail={busy ? undefined : () => { setCodeError(null); setDigits(emptyDigits(OTP_CODE_LENGTH)); setTyped(email); clearStep(); }}
           />
         </>
       ) : (
