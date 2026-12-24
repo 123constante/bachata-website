@@ -126,6 +126,14 @@ describe('/city/<slug>/teachers head', () => {
     expect(html).not.toContain('London');
   });
 
+  it('a failed city list read: still indexed, empty list, short edge cache', async () => {
+    h.failList = 'manchester-gb';
+    const p = await page('manchester-gb');
+    expect(p.noindex).toBe(false);
+    expect(p.data.rows).toEqual([]);
+    expect(Object.values(p.headers)).toContain('60');
+  });
+
   it.each(['madrid-es', 'nowhere-xx'])('%s is noindex with a self canonical', async (slug) => {
     const p = await page(slug);
     expect(p.noindex).toBe(true);

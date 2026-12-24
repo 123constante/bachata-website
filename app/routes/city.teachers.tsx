@@ -65,8 +65,8 @@ const readSwitchedOnCity = withSsrLoaderTimeout(
   3_000,
 );
 
-// The server list for a city other than London. Never throws: a failed read is no rows.
-async function loadCityRows(slug: string): Promise<PeopleRow[]> {
+// The server list for a city other than London. Never throws: null when the read failed.
+async function loadCityRows(slug: string): Promise<PeopleRow[] | null> {
   try {
     const { data, error } = await supabase.rpc("get_public_teachers_list_v1", {
       p_city_slug: slug,
@@ -78,8 +78,9 @@ async function loadCityRows(slug: string): Promise<PeopleRow[]> {
       name: buildFullName(t.first_name ?? "", t.hide_surname ? null : t.surname),
       href: `/teachers/${t.entity_id}`,
     }));
-  } catch {
-    return [];
+  } catch (error) {
+    console.error("[city.teachers] city list read failed", error);
+    return null;
   }
 }
 
@@ -94,7 +95,13 @@ export const loader = withSsrLoaderTimeout("city-teachers-loader", async functio
   if (slug !== DEFAULT_TEACHERS_CITY.slug) {
     const city = await cityRead;
     if (city) {
-      return taggedData<LoaderData>({ city, rows: await loadCityRows(city.slug) }, stampSeoLanding());
+      const rows = await loadCityRows(city.slug);
+      // An empty list from a failed read must not sit at the edge for the usual hour.
+      return taggedData<LoaderData>(
+        { city, rows: rows ?? [] },
+        stampSeoLanding(),
+        rows ? undefined : { edgeTtlBoundSeconds: 60 },
+      );
     }
   }
   const [city, list] = await Promise.all([cityRead, listLoader(args)]);
