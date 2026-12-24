@@ -7,7 +7,11 @@ const chain: unknown = new Proxy(() => undefined, {
 });
 
 export const supabase = {
-  rpc: (fn: string, args?: unknown) => (JSON.stringify(args ?? '').includes('set_lifecycle') && window.setTimeout(() => window.dispatchEvent(new Event('proto-live')), 50), fn === 'series_command_p5' || fn === 'occurrence_command_p5' ? Promise.resolve({ data: { ok: true, new_version: 8 }, error: null }) : chain)),
+  rpc: (fn: string, args?: unknown) => {
+    if (fn !== 'series_command_p5' && fn !== 'occurrence_command_p5') return chain;
+    if (JSON.stringify(args ?? '').includes('set_lifecycle')) window.setTimeout(() => window.dispatchEvent(new Event('proto-live')), 50);
+    return Promise.resolve({ data: { ok: true, new_version: 8 }, error: null });
+  },
   from: () => chain,
   auth: {
     getSession: () => Promise.resolve({ data: { session: null }, error: null }),
