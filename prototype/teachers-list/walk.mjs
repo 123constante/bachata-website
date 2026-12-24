@@ -12,7 +12,8 @@ const errors = [];
 const shot = async (page, name) => console.log(`SHOT ${name} ${(await page.screenshot({ type: 'jpeg', quality: 55 })).toString('base64')}`);
 for (const [w, h] of [[390, 844], [320, 640]]) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
-  page.on('pageerror', (e) => errors.push(`${w}: ${e.message}`));
+  page.on('pageerror', (e) => console.log(`CASE error ${w}: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') console.log(`CASE console ${m.text().slice(0, 300)}`); });
   for (const c of ['ok', 'loading', 'failed', 'notlive', 'empty', 'othererr']) {
     await page.goto(`${pathToFileURL(html)}?case=${c}`);
     await page.waitForTimeout(c === 'ok' ? 6000 : 900);
