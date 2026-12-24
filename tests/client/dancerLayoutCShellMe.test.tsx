@@ -25,7 +25,7 @@ import { makeProfile } from '@/modules/dancer-app/api/fixtures';
 import { DANCER_APP_PATHS, LAYOUT_C_REDIRECTS, LAYOUT_C_TABS, shellTabs } from '@/modules/dancer-app/shell/routes';
 import { CATCHALL_CLIENT_PATHS } from '@/components/catchallClientPaths';
 import { ME_SETTINGS_ORDER, meSettingsRows } from '@/modules/dancer-app/screens/me/MeScreen';
-import { BECOME_ORGANISER_LABEL, BECOME_ORGANISER_BETA_NOTE } from '@/modules/dancer-app/screens/options/optionsModel';
+import { BECOME_ORGANISER_LABEL } from '@/modules/dancer-app/screens/options/optionsModel';
 
 const COMPLETE = makeProfile({ first_name: 'Ana', based_city_id: '00000000-0000-4000-8000-000000000001', dance_role: 'leader', bachata_level: 'intermediate' } as never);
 
@@ -110,7 +110,7 @@ describe('layout C Me', () => {
     expect(ME_SETTINGS_ORDER).toEqual(['account', 'areas', 'switch-organiser', 'feedback', 'help', 'install', 'terms', 'privacy']);
     const rows = meSettingsRows([]);
     expect(rows.map((r) => r.label)).toEqual(['Account settings', 'Your areas', BECOME_ORGANISER_LABEL, "Send feedback: what's missing?", 'Help and message us', "Add to my phone's home screen", 'Terms', 'Privacy policy']);
-    expect(rows[2].sublabel).toBe(BECOME_ORGANISER_BETA_NOTE);
+    expect(rows[2].sublabel).toBeUndefined();
     expect(meSettingsRows(['organising'])[2]).toMatchObject({ label: 'I run events', href: '/account/o' });
   });
 
