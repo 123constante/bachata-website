@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   calls: [] as string[],
   failOther: false,
   unknown: false,
+  failName: false,
   signedIn: false,
   styles: 'ok' as 'ok' | 'fail' | 'slow',
   trd: [] as { person_id: string; teaching_styles: string[] | null }[],
@@ -52,7 +53,7 @@ vi.mock('@/integrations/supabase/client', () => {
         }
         const isActive = filters.some(([k]) => k === 'is_active');
         const data = isActive ? cities : h.unknown ? [] : [{ slug: 'madrid-es', name: 'Madrid' }];
-        return Promise.resolve({ data, error: null }).then(resolve);
+        return Promise.resolve(!isActive && h.failName ? { data: null, error: { message: 'down' } } : { data, error: null }).then(resolve);
       },
     };
     return b;
@@ -118,6 +119,7 @@ beforeEach(() => {
   h.views.length = 0;
   h.failOther = false;
   h.unknown = false;
+  h.failName = false;
   h.signedIn = false;
   h.styles = 'ok';
   h.trd = [
@@ -242,6 +244,16 @@ describe('Other cities and cities that are not on', () => {
     expect(await screen.findByText('No teachers listed in that city yet. Know one?')).toBeTruthy();
     expect(sorted(london())).toEqual(ALL);
     expect(document.body.textContent).not.toContain('not switched on');
+  });
+
+  it('a failed city-name read offers Try again, not a wrong note', async () => {
+    h.failName = true;
+    renderAt('/city/madrid-es/teachers');
+    expect((await screen.findByRole('alert')).textContent).toContain('We could not load the teachers.');
+    expect(document.body.textContent).not.toContain('that city');
+    h.failName = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/Madrid is not switched on yet/)).toBeTruthy();
   });
 
   it('a failed Other cities read leaves London and retries only itself', async () => {

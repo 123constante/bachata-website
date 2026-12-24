@@ -74,7 +74,7 @@ const Teachers = () => {
   const offCityHasTeachers = view?.mode === 'inactive' && others.some((t) => t.citySlug === wantedSlug);
 
   let state: TeachersScreenProps['state'] = 'loading';
-  if ((!view && (citiesQuery.isError || requestedQuery.isError)) || (teachersQuery.isError && !teachersQuery.data)) state = 'failed';
+  if ((!view && citiesQuery.isError) || requestedQuery.isError || (teachersQuery.isError && !teachersQuery.data)) state = 'failed';
   else if (view && teachersQuery.data) {
     if (view.mode !== 'active') state = 'notlive';
     else state = teachers.length ? 'ok' : 'empty';
