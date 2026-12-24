@@ -117,7 +117,7 @@ describe('organiserMatchSelling', () => {
     const hero = await screen.findByTestId('raffle-hero');
     expect(hero.style.color).toBe('rgb(29, 10, 3)');
     const steps = screen.getAllByTestId('raffle-step');
-    expect(steps).toHaveLength(4);
+    expect(steps).toHaveLength(3);
     for (const li of steps) expect(li.style.textAlign).toBe('center');
     expect(steps[0].style.borderTop).toContain('rgb(29, 10, 3)');
     expect(steps[0].style.color).toBe('rgb(29, 10, 3)');
