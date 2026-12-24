@@ -48,6 +48,9 @@
 
 /* the one grid: 4 columns, no cards */
 .tcd .cm-grid{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tcd .cm-card{ display: flex; flex-direction: column; align-items: center; padding: 8px 3px 8px; min-width: 0;
+  background: none; border: 0; border-radius: 10px; text-align: center; }
+.tcd .cm-card:focus-visible{ outline: 2px solid #FFA600; outline-offset: 2px; }
 .tcd .cm-ph{ position: relative; width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; flex: none;
   background: radial-gradient(circle at 50% 30%, #2a1f08, #0d0a06); box-shadow: 0 0 16px rgba(255,166,0,.22);
   font-size: 26px; font-weight: 800; color: var(--gold); margin-bottom: 7px; }
@@ -76,6 +79,13 @@
   .tcd .cm-tw:nth-of-type(2){ animation-delay: -.7s; } .tcd .cm-tw:nth-of-type(3){ animation-delay: -1.4s; } .tcd .cm-tw:nth-of-type(4){ animation-delay: -1.9s; }
   .tcd .cm-ballwrap{ animation: cmBallBounce 2.8s ease-in-out infinite; }
   /* the ring spins only while its cell is on screen (is-visible set by an IntersectionObserver) */
+  .tcd .cm-card.is-visible .cm-ph::after{ animation: cmRdSpin 8s linear infinite; }
+  .tcd .cm-card:nth-child(4n+2).is-visible .cm-ph::after{ animation-delay: -1.2s; }
+  .tcd .cm-card:nth-child(4n+3).is-visible .cm-ph::after{ animation-delay: -2.5s; }
+  .tcd .cm-card:nth-child(4n).is-visible .cm-ph::after{ animation-delay: -3.7s; }
+  .tcd .cm-card.is-visible .cm-nm-dancer{ animation: cmNameShim 5s ease-in-out infinite; }
+  .tcd .cm-card:nth-child(3n+2).is-visible .cm-nm-dancer{ animation-delay: -1.7s; }
+  .tcd .cm-card:nth-child(3n).is-visible .cm-nm-dancer{ animation-delay: -3.3s; }
   .tcd .cm-fc{ animation: cmFcIn .5s cubic-bezier(.2,.8,.2,1) both; }
   .tcd .cm-fc:nth-child(2){ animation-delay: .12s; }
   .tcd .cm-fc:nth-child(3){ animation-delay: .24s; }
@@ -103,6 +113,7 @@
 /* the only change to the live top: the cap sits in the disco ball's 84px slot */
 .tcd .tc-cap{width:84px;height:84px;margin-top:12px;display:grid;place-items:center;font-size:66px;line-height:1;filter:drop-shadow(0 0 14px rgba(255,166,0,.5))}
 .tcd .cm-subt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcd .cm-card{cursor:pointer;font-family:inherit}
 /* the mockup redraws on every tap: card entry motion off so cards never show half faded */
 .tcd.cm-page .cm-fc{animation:none}.tcd.cm-page .cm-fx .cm-ph{animation:none}
 @media (prefers-reduced-motion:no-preference){.tcd.cm-page .cm-fc.t{animation:cmGlow 3.2s ease-in-out 1s infinite}}
@@ -141,6 +152,7 @@
 .tcd .tc-promo{margin-top:14px}
 .tcd .tc-promo.first{margin-top:0}
 .tcd .tc-strip{display:flex;gap:4px;overflow-x:auto;margin:0 -12px;padding:2px 12px 4px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:12px}
+.tcd .tc-strip .cm-card{flex:none;width:86px;scroll-snap-align:start}
 /* /impeccable 2026-12-24: names never cut; other-cities row fades to show it swipes */
 .tcd.cm-page .cm-nm{display:block;white-space:normal;overflow:visible;text-overflow:clip;-webkit-line-clamp:unset;overflow-wrap:normal;word-break:normal;hyphens:none}
 @media (max-width:340px){.tcd.cm-page .cm-nm{font-size:11px}}
@@ -167,6 +179,8 @@
 .tcd.cm-page .cm-h1{font-size:56px;line-height:.95;letter-spacing:-.04em;margin-top:4px}
 .tcd.cm-page button,.tcd.cm-page .cm-btn,.tcd.cm-page .cm-fbtn{transition:transform .12s cubic-bezier(.16,1,.3,1),background-color .2s,color .2s,border-color .2s}
 .tcd.cm-page .cm-btn:active,.tcd.cm-page .tc-chip:active,.tcd.cm-page .tc-link:active,.tcd.cm-page .cm-fc:active .cm-fbtn{transform:scale(.95)}
+.tcd.cm-page .cm-card .cm-ph{transition:transform .15s cubic-bezier(.16,1,.3,1)}
+.tcd.cm-page .cm-card:active .cm-ph{transform:scale(.92)}
 .tcd.cm-page .cm-fc{transition:transform .3s cubic-bezier(.16,1,.3,1),border-color .3s}
 .tcd.cm-page .cm-fc:not(.cur){transform:scale(.94)}
 .tcd.cm-page .cm-fc.cur{border-color:#FFA600}
@@ -222,6 +236,7 @@
 .tcd.cm-page .s6-a a.go{color:#FFA600}
 
 /* a single very long word wraps instead of running into the next face (320 wide) */
+.tcd .cm-card{min-width:0}
 .tcd.cm-page .cm-nm{max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word}
 
 /* one strip for the other directories */
