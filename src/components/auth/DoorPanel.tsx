@@ -16,8 +16,13 @@ export function DoorPanel(props: Props) {
   const boxes = useRef<Array<HTMLInputElement | null>>([]);
   const p = { ...REST, ...props };
   // The boxes are shut while a code is checked: once open again and empty (a wrong code), typing starts at the first one.
+  // A moment later, not at once: the invite's frame puts the focus on its heading when a step opens.
   const empty = p.step === 'code' && !p.busy && !p.digits.some(Boolean);
-  useEffect(() => { if (empty) boxes.current[0]?.focus(); }, [empty]);
+  useEffect(() => {
+    if (!empty) return;
+    const t = setTimeout(() => boxes.current[0]?.focus());
+    return () => clearTimeout(t);
+  }, [empty]);
   return (
     <Suspense fallback={<div className="min-h-[220px] rounded-[20px] bg-[#f3ecdc]"><span className="sr-only" role="status">Loading</span></div>}>
       <SignInPanel {...p} place="inline" boxes={boxes} />
