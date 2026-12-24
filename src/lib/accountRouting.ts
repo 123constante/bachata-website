@@ -667,3 +667,18 @@ export const oldDancerHomeRedirect = (f: OldDancerHomeFacts): string | null => {
   if (f.profile === 'incomplete') return setupHref(onward);
   return null;
 };
+
+/**
+ * How long the ACCOUNT screens keep the organiser page list (organiser_home_v1): 5 minutes once there
+ * is a page, else 60 s, and 60 s while an access request is open (an answer adds a page). Reads the
+ * requests from the cache, so it never asks for them. Organiser work screens keep the app default.
+ */
+export const accountPagesStaleTime = (
+  home: { organisers?: readonly unknown[] } | undefined,
+  qc: { getQueryData: (key: readonly unknown[]) => unknown },
+  userId: string | undefined,
+): number => {
+  const requests = qc.getQueryData(['my-access-requests', userId]); // selfServeApi myAccessRequestsQueryKey, spelled to keep that module off first load
+  const open = Array.isArray(requests) && requests.some((r: { status?: string }) => r.status === 'open');
+  return (home?.organisers?.length ?? 0) > 0 && !open ? 5 * 60_000 : 60_000;
+};

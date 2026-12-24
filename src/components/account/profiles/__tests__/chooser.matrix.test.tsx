@@ -34,7 +34,7 @@ vi.mock('@/modules/organiser/shared/selfServeApi', async (orig) => ({
 }));
 vi.mock('@/modules/areas/home/rolesApi', async (orig) => ({
   ...(await orig<object>()),
-  myRolesQueryKey: ['my-roles'],
+  myRolesQueryKey: () => ['my-roles'],
   fetchMyRoles: async () => (world.rolesFn ? world.rolesFn() : world.roles),
 }));
 vi.mock('@/components/account/profiles/signOutToHome', () => ({

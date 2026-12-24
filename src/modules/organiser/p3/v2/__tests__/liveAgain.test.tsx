@@ -344,7 +344,7 @@ describe('8. review 3556 r1', () => {
     expect(within(sheet()).getAllByText('Reason could not be read')).toHaveLength(4);
   });
   it('a stored reason being read again counts as reading, not as known', async () => {
-    for (const n of FOUR) qc.setQueryData(dateDetailQueryKey(n.id), { cancellationReason: 'Old reason' });
+    for (const n of FOUR) qc.setQueryData(dateDetailQueryKey(n.id, undefined), { cancellationReason: 'Old reason' });
     h.reasons = { p: 'pending', a: 'pending', b: 'pending', c: 'pending', d: 'pending' };
     render(wrap(ws(FOUR)));
     await tapLive();

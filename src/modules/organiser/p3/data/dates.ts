@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import { fullDate } from '../../shared/dateWords';
 import { weeklyRule, type DateDetail, type WorkspaceDate } from '../../shared/seriesModel';
 import {
@@ -365,8 +366,9 @@ export async function sendPlan(plan: DatePlan, keys: string[], seriesVersion: nu
 }
 
 export function useDateDetail(occurrenceId: string | null) {
+  const uid = useAuth().user?.id;
   return useQuery({
-    queryKey: dateDetailQueryKey(occurrenceId ?? undefined),
+    queryKey: dateDetailQueryKey(occurrenceId ?? undefined, uid),
     queryFn: () => fetchDateDetail(occurrenceId as string),
     enabled: !!occurrenceId,
     staleTime: 0,
@@ -375,6 +377,7 @@ export function useDateDetail(occurrenceId: string | null) {
 
 /** sendPlan through the P5 RPCs, then reload everything a date write touches. */
 export function useSendPlan(seriesId: string) {
+  const uid = useAuth().user?.id;
   const qc = useQueryClient();
   const run: DateRunner = {
     date: (id, version, command, key) => runOccurrenceCommand(envelope(id, version, command, key)),
@@ -389,9 +392,9 @@ export function useSendPlan(seriesId: string) {
       return await sendPlan(plan, keys, seriesVersion, run);
     } finally {
       void qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(seriesId) });
-      void qc.invalidateQueries({ queryKey: seriesWorkspaceQueryKey(seriesId) });
+      void qc.invalidateQueries({ queryKey: seriesWorkspaceQueryKey(seriesId, uid) });
       void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
-      if (plan.to === 'date') void qc.invalidateQueries({ queryKey: dateDetailQueryKey(plan.occurrenceId) });
+      if (plan.to === 'date') void qc.invalidateQueries({ queryKey: dateDetailQueryKey(plan.occurrenceId, uid) });
       invalidatePublicEventCaches(qc);
     }
   };

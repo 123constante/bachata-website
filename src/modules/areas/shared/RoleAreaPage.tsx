@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
@@ -68,13 +69,14 @@ function CompletenessMeter({ role, filled, total, percent, complete }: { role: R
  * areas offers (areaStatus / areaAction), never a details count or Edit (F1). A direct link lands somewhere that works.
  */
 function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'; status: ReturnType<typeof areaStatus>; writers: RoleWriters }) {
+  const uid = useAuth().user?.id;
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
   const action = areaAction(role, status);
   const done = () => {
     setAsking(false);
-    void qc.invalidateQueries({ queryKey: myRolesQueryKey });
-    void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey });
+    void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid) });
+    void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: ['my-profile-progress'] });
   };
   return (
@@ -90,11 +92,12 @@ function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'; statu
 
 /** The teacher / DJ dashboard: completeness + Edit details, then line-up appearances (teacherShare: number card + Tell my students first). */
 export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { role: Role; paths: RoleAreaPaths; writers?: RoleWriters }) {
+  const uid = useAuth().user?.id;
   const navigate = useNavigate();
-  const details = useQuery({ queryKey: roleDetailsQueryKey(role), queryFn: () => fetchMyRoleDetails(role) });
-  const lineup = useQuery({ queryKey: lineupQueryKey(role), queryFn: () => fetchMyLineup(role) });
+  const details = useQuery({ queryKey: roleDetailsQueryKey(role, uid), queryFn: () => fetchMyRoleDetails(role) });
+  const lineup = useQuery({ queryKey: lineupQueryKey(role, uid), queryFn: () => fetchMyLineup(role) });
   // The server's own "Complete" word, so the meter never contradicts the status (D118).
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
   // The same progress query Your areas reads: whether the role counts as added is areaStatus's call, not a copy of it.
   const progress = useProfileProgress(null);
   const row = roles.data?.find((r) => r.role === role);

@@ -3,6 +3,7 @@
 // role the person does not hold is added through the wizard's own "Do you
 // teach? / Do you DJ?" step, answered here and stored by the B-DB1 writers.
 import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, GraduationCap, Headphones, User, type LucideIcon } from 'lucide-react';
@@ -35,9 +36,10 @@ function ActionControl({ action, onAsk }: { action: AreaAction; onAsk: (role: 't
 export interface YourAreasPageProps { writers?: RoleWriters }
 
 export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreasPageProps) {
+  const uid = useAuth().user?.id;
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
   // The same progress query the wizard and Home read: the step counts and the No answers.
   const progress = useProfileProgress(null);
   // Switch on: the dancer row states the same "things left" as Me (the server strength), from Me's own cache entry.
@@ -47,8 +49,8 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
 
   const done = (role: 'teacher' | 'dj', yes: boolean) => {
     setAsking(null);
-    void qc.invalidateQueries({ queryKey: myRolesQueryKey });
-    void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey });
+    void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid) });
+    void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: ['my-profile-progress'] });
     if (yes) navigate(AREA_PATHS[role]);
   };

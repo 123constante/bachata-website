@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Plus } from 'lucide-react';
@@ -19,7 +20,8 @@ const TOAST_MS = 8000;
  * answers are loading, and none for a person who holds every role.
  */
 export function AddProfileCard({ userId, organiserPages, addPage }: { userId: string | undefined; organiserPages: number; addPage: string }) {
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
+  const uid = useAuth().user?.id;
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
   const progress = useProfileProgress(null);
   const requests = useQuery({ queryKey: myAccessRequestsQueryKey(userId), queryFn: fetchMyAccessRequests, enabled: !!userId });
   const [hidden, setHidden] = useState(() => readAddProfileHidden(userId));

@@ -71,7 +71,7 @@ export function venueFunction(name: string, body: unknown): Promise<{ data: unkn
  * Local answer to the venue calls: organiser_create_venue_v1 (a pin close to The Vaults Bar answers "nearby" (40 m); anything else is created),
  * resolve_city_id (nothing found, so the cities table is never read) and the night's set_override command, which is written into the cache.
  */
-export function venueRpc(fn: string, args: unknown, qc?: QueryClient | null, ctx?: Pick<AboutCtx, 'BF'>): { data: unknown; error: null } | null {
+export function venueRpc(fn: string, args: unknown, qc?: QueryClient | null, ctx?: Pick<AboutCtx, 'BF'> & { userId?: string }): { data: unknown; error: null } | null {
   if (fn === 'resolve_city_id') return { data: null, error: null };
   if (fn === 'occurrence_command_p5' && qc && ctx) {
     const e = (args as { p_envelope?: { target_id?: string; command?: { kind?: string; payload?: { venue_id?: string | null } } } })?.p_envelope;
@@ -79,8 +79,8 @@ export function venueRpc(fn: string, args: unknown, qc?: QueryClient | null, ctx
     if (e?.command?.kind === 'occurrence.set_override' && e.target_id && typeof venueId === 'string') {
       const old = qc.getQueryData<EventWorkspace>(eventWorkspaceQueryKey(ctx.BF));
       if (old) qc.setQueryData<EventWorkspace>(eventWorkspaceQueryKey(ctx.BF), { ...old, dates: old.dates.map((d) => (d.id === e.target_id ? { ...d, has_override: true, override_keys: ['venue_id'] } : d)) });
-      const det = qc.getQueryData<Record<string, unknown>>(dateDetailQueryKey(e.target_id));
-      if (det) qc.setQueryData(dateDetailQueryKey(e.target_id), { ...det, venueOverride: venueId, venueId });
+      const det = qc.getQueryData<Record<string, unknown>>(dateDetailQueryKey(e.target_id, ctx.userId));
+      if (det) qc.setQueryData(dateDetailQueryKey(e.target_id, ctx.userId), { ...det, venueOverride: venueId, venueId });
     }
     return { data: { ok: true, new_version: 8 }, error: null };
   }

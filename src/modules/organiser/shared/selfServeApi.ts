@@ -257,8 +257,8 @@ async function submitOrganiserProfile(organiserId: string): Promise<SubmittedOrg
 
 // ---- W4/W5: the series page and one date --------------------------------------
 
-export const seriesWorkspaceQueryKey = (seriesId: string | undefined) => ['series-workspace', seriesId] as const;
-export const dateDetailQueryKey = (occurrenceId: string | undefined) => ['date-detail', occurrenceId] as const;
+export const seriesWorkspaceQueryKey = (seriesId: string | undefined, userId: string | null | undefined) => ['series-workspace', seriesId, userId ?? null] as const;
+export const dateDetailQueryKey = (occurrenceId: string | undefined, userId: string | null | undefined) => ['date-detail', occurrenceId, userId ?? null] as const;
 
 /**
  * The series with its programme and its dates (the newest 100, by date).

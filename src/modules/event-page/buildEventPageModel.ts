@@ -275,6 +275,10 @@ const buildReadyPageModel = (snapshot: EventPageSnapshot, canEdit: boolean): Eve
   };
 };
 
+/** Not public yet: only its editors may see it. */
+export const isHiddenEvent = (event: Pick<EventPageSnapshot['event'], 'isPublished' | 'status'>): boolean =>
+  event.isPublished === false || event.status === 'draft';
+
 export const buildEventPageModel = ({ snapshot, canEdit, isLoading, hasError }: BuildEventPageModelArgs): EventPageModel => {
   if (isLoading) {
     return { ...EMPTY_PAGE_MODEL, page: { state: 'loading', canEdit, title: 'Loading event', message: null, ...NO_LIFECYCLE } };
@@ -295,7 +299,7 @@ export const buildEventPageModel = ({ snapshot, canEdit, isLoading, hasError }: 
   }
 
   const readyPageModel = buildReadyPageModel(snapshot, canEdit);
-  if ((snapshot.event.isPublished === false || snapshot.event.status === 'draft') && !canEdit) {
+  if (isHiddenEvent(snapshot.event) && !canEdit) {
     return {
       ...readyPageModel,
       // SPREAD, not a re-listing. This branch wants the READY lifecycle values

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { ORGANISER_HOME_KEY, runOccurrenceCommand, runSeriesCommand, seriesWorkspaceQueryKey, type CommandResponse } from '@/modules/organiser/shared/selfServeApi';
 import { envelope, type DateStep, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
@@ -37,10 +38,11 @@ export function useEventWorkspace(seriesId: string | undefined) {
  * removed_dates), so the next series command re-reads the version first.
  */
 function useReload(seriesId: string) {
+  const uid = useAuth().user?.id;
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({ queryKey: eventWorkspaceQueryKey(seriesId) });
-    void queryClient.invalidateQueries({ queryKey: seriesWorkspaceQueryKey(seriesId) });
+    void queryClient.invalidateQueries({ queryKey: seriesWorkspaceQueryKey(seriesId, uid) });
     void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
     void queryClient.invalidateQueries({ queryKey: goLiveCheckQueryKey(seriesId) });
     invalidatePublicEventCaches(queryClient);

@@ -71,13 +71,14 @@ const rolesSettled = <T,>(q: { data: T | undefined; isError: boolean; isFetching
 /** Flag on (P3 live): the teacher / DJ entries and the live-tonight facts join the landing. */
 const ContinueAsLive = () => {
   const { user } = useAuth();
+  const uid = user?.id;
   const { facts, state } = useProfileSides();
   const enabled = Boolean(user?.id);
   // Same keys and fetchers as useProfileSides / the switcher, so these are one cache entry each.
   const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled });
   // Slice 1b fix: one retry (a sign-in's first read can beat the session: not_signed_in), and the landing
   // waits while the read is fetching, so a failed first read never hides the teacher / DJ entry for good.
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles, enabled, retry: 1, retryDelay: 300 });
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles, enabled, retry: 1, retryDelay: 300 });
   const live = useMemo(() => liveTonightIds(home.data ?? (home.isError ? null : undefined)), [home.data, home.isError]);
   const areas = areaPagesOf(rolesSettled(roles));
   const landing = eventDayLanding({

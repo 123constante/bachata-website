@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -59,6 +60,7 @@ const dayMonth = (date: string) => {
  * a slot per tab that later slices fill. The picked night lives in `?night=`, the tab in `?tab=every`.
  */
 export function EditorV2({ ws }: { ws: EventWorkspace }) {
+  const uid = useAuth().user?.id;
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const openTickets = () => navigate(`${P3_PATHS.event(ws.series.id)}/tickets`);
@@ -122,7 +124,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     void qc.invalidateQueries({ queryKey: goLiveCheckQueryKey(ws.series.id) });
     if (!picked) return;
     void qc.invalidateQueries({ queryKey: occurrenceProgrammeQueryKey(picked.id) });
-    void qc.invalidateQueries({ queryKey: dateDetailQueryKey(picked.id) });
+    void qc.invalidateQueries({ queryKey: dateDetailQueryKey(picked.id, uid) });
   };
   const saveNow: OnSave = async (...args) => { const r = await saveOnly(...args); if (draft) recheck(); return r; };
   // Back from Tickets or Get paid: what was fixed there must not still be red here.

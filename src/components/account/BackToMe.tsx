@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { useAuth } from '@/hooks/useAuth';
-import { APP_ME_PATH, BACK_TO_ME_LABEL } from '@/lib/accountRouting';
+import { accountPagesStaleTime, APP_ME_PATH, BACK_TO_ME_LABEL } from '@/lib/accountRouting';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 
 /**
@@ -15,7 +15,8 @@ import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/s
 /** True only when the Back to Me link renders for this person (a dancer: read done, no organiser profile). */
 const useShowsBackToMe = (): boolean => {
   const { user } = useAuth();
-  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled: flags.dancerBackToMe && Boolean(user?.id) });
+  const queryClient = useQueryClient();
+  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled: flags.dancerBackToMe && Boolean(user?.id), staleTime: (q) => accountPagesStaleTime(q.state.data, queryClient, user?.id) });
   return Boolean(home.data) && home.data!.organisers.length === 0;
 };
 

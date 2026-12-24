@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AuthGuard } from "@/components/auth/AuthGuard";
@@ -11,7 +11,7 @@ import { PAGE_TITLE } from "@/modules/areas/shared/typeScale";
 import { useAuth } from "@/hooks/useAuth";
 import { useNoindexMeta } from "@/hooks/useNoindexMeta";
 import { buildBreadcrumbs } from "@/lib/breadcrumbs";
-import { accountHome, isLegacyAccountLink, ORGANISER_HOME_PATH } from "@/lib/accountRouting";
+import { accountPagesStaleTime, accountHome, isLegacyAccountLink, ORGANISER_HOME_PATH } from "@/lib/accountRouting";
 import { flags } from "@/lib/featureFlags";
 import { r1AreaRedirect } from "@/lib/organiserAreaHome";
 import { legacyAccountPath } from "@/modules/organiser/shell/legacyPaths";
@@ -52,10 +52,11 @@ const settled = <T, R>(q: { data: T | undefined; isError: boolean; isPending: bo
  */
 export const AccountScreen = ({ view = "resolve" }: { view?: "resolve" | "dancer" }) => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { search, hash } = useLocation();
   const legacyParams = view === "resolve" && isLegacyAccountLink(search, hash);
   const enabled = Boolean(user?.id) && !legacyParams;
-  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled });
+  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled, staleTime: (q) => accountPagesStaleTime(q.state.data, queryClient, user?.id) });
   const requests = useQuery({ queryKey: myAccessRequestsQueryKey(user?.id), queryFn: fetchMyAccessRequests, enabled });
 
   const organiserCount = settled(home, (d) => d.organisers.length);

@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 const m = vi.hoisted(() => ({ extras: vi.fn(), snap: { snapshot: null as unknown, answered: true }, row: { data: null, error: null } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isLoading: false }) }));
-vi.mock('@/modules/areas/home/rolesApi', () => ({ myRolesQueryKey: ['my-roles'], fetchMyRoles: vi.fn() }));
+vi.mock('@/modules/areas/home/rolesApi', () => ({ myRolesQueryKey: () => ['my-roles'], fetchMyRoles: vi.fn() }));
 vi.mock('@/modules/dancer-app/api/rpc', () => ({ fetchPublicExtras: m.extras }));
 vi.mock('@/modules/person-page/usePersonRoles', () => ({ usePersonSnapshot: () => m.snap }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));

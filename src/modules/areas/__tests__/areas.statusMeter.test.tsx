@@ -129,7 +129,7 @@ describe.each([['teacher', TeacherAreaPage], ['dj', DjAreaPage]] as const)('%s: 
     cleanup();
     const qc = mount(<Area />);
     // The details have answered; only my_roles_v1 is still out.
-    await waitFor(() => expect(qc.getQueryState(roleDetailsQueryKey(role))?.status).toBe('success'));
+    await waitFor(() => expect(qc.getQueryState(roleDetailsQueryKey(role, undefined))?.status).toBe('success'));
     await screen.findByLabelText(/Loading your/);
     expect(screen.queryByTestId('completeness-line')).toBeNull();
   });

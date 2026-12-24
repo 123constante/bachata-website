@@ -81,7 +81,7 @@ function applyState(qc: QueryClient, c: CancelCase, state: CancelRpcState, ctx: 
   qc.setQueryData<EventWorkspace>(eventWorkspaceQueryKey(sid), parseEventWorkspace(raw));
   dates.forEach((_, i) => {
     const id = `${sid}-${i}`;
-    qc.setQueryData<Record<string, unknown> | undefined>(dateDetailQueryKey(id), (old) => (old ? { ...old, cancelled: state.cancelled.has(id), cancellationReason: state.cancelled.has(id) ? state.reason : null } : old));
+    qc.setQueryData<Record<string, unknown> | undefined>(dateDetailQueryKey(id, ctx.userId), (old) => (old ? { ...old, cancelled: state.cancelled.has(id), cancellationReason: state.cancelled.has(id) ? state.reason : null } : old));
   });
   const home = qc.getQueryData<{ organisers: Array<{ series: Array<Record<string, unknown>> }> }>(organiserHomeQueryKey(ctx.userId));
   if (home) {
