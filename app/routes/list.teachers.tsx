@@ -1,7 +1,7 @@
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { useLoaderData, useParams } from "react-router";
 import Teachers from "@/pages/Teachers";
-import { buildSeoForRoute } from "@/lib/seo";
+import { teachersListSeo } from "@/modules/teachers-directory/teachersSeo";
 import TeachersCityRedirect from "@/modules/teachers-directory/TeachersCityRedirect";
 import { DEFAULT_TEACHERS_SEO } from "@/modules/teachers-directory/teachersCity";
 import { stampSeoLanding } from "../cacheTags";
@@ -19,7 +19,7 @@ import { seoInputToMeta } from "../seoMeta";
 // the real client page replaces it.
 // Bare /teachers has no :slug: it redirects like the catchall route does, keeping the
 // server list on screen until the city page arrives. Never render <Teachers /> without one.
-export const meta: MetaFunction = () => seoInputToMeta(buildSeoForRoute("teachers", DEFAULT_TEACHERS_SEO));
+export const meta: MetaFunction = () => seoInputToMeta(teachersListSeo(DEFAULT_TEACHERS_SEO));
 
 export const loader = withSsrLoaderTimeout("teachers-list-loader", async function loaderImpl(_args: LoaderFunctionArgs) {
   const [rows, otherRows] = await Promise.all([loadTeacherRows(), loadOtherCityTeacherRows()]);
@@ -38,7 +38,7 @@ export default function TeachersListRoute() {
     <InitialVisiblePageTransition>
       {hydrated && slug ? <Teachers /> : (
         <>
-          <ServerPeopleList heading="Bachata teachers in London" rows={rows} otherHeading="Other cities" otherRows={otherRows} />
+          <ServerPeopleList heading="Find Teachers in London" rows={rows} otherHeading="Other cities" otherRows={otherRows} />
           {hydrated && <TeachersCityRedirect />}
         </>
       )}

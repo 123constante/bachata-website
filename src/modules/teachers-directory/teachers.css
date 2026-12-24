@@ -253,3 +253,9 @@
 .tcd.cm-page .tc-shade{z-index:12}
 .tcd .tc-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;max-height:70vh;overflow-y:auto}
 .tcd.cm-page .cm-grid{scroll-margin-top:44px}
+
+/* The style list sits in the shared Sheet, outside the page wrapper: keep the drawn look. */
+.tc-layer.tcd.cm-page{display:contents}
+body:has(.tc-layer .tc-bar){padding-bottom:92px}
+.tc-sheethost.tcd.cm-page{min-height:0;padding:0;border:0;background:transparent;overflow:visible}
+.tc-sheethost.tcd.cm-page>button{color:var(--cream);z-index:1}

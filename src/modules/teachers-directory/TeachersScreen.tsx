@@ -1,9 +1,12 @@
 // Public Teachers list: the screen only. Everything it shows arrives as props; its state is what the
 // visitor has typed, picked or opened. Values live in teachers.css.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import './teachers.css';
 
 export type TeacherFace = { key: string; name: string; photo: string | null; styles: string[]; href: string };
@@ -32,7 +35,21 @@ export type TeachersScreenProps = {
   onPickCity: (slug: string) => void;
   onRetry: () => void;
   onRetryOther: () => void;
+  /** "You? Join free" shows to signed-out visitors only. */
+  showJoin?: boolean;
+  /** The asked city is switched off but has teachers under Other cities: this replaces the "no teachers" line. */
+  offNote?: string;
+  /** This history entry: coming Back to it restores the style, search and place. */
+  memoryKey?: string;
+  /** A new value (another city asked for) clears the style and search. */
+  resetKey?: string;
+  onOpenTeacher?: (key: string) => void;
 };
+
+// In memory only: Back finds it, a reload starts fresh.
+const places = new Map<string, { style: string | null; query: string; y: number }>();
+
+const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 const ICONS: Array<[string, string, string]> = [['8%', '12%', '\u2726'], ['20%', '46%', '\u2606'], ['74%', '18%', '\u266B'], ['86%', '56%', '\u2726']];
 const TWINKLES: Array<[string, string, string]> = [['24%', '18px', '\u2726'], ['70%', '10px', '\u2726'], ['16%', '70px', '\u2727'], ['78%', '64px', '\u2727']];
@@ -53,13 +70,13 @@ function Face({ name, photo }: { name: string; photo: string | null }) {
   );
 }
 
-function Cell({ name, photo, city, onOpen }: { name: string; photo: string | null; city?: string; onOpen: () => void }) {
+function Cell({ name, photo, city, href, onOpen }: { name: string; photo: string | null; city?: string; href: string; onOpen: () => void }) {
   return (
-    <button type="button" className="cm-card is-visible" onClick={onOpen}>
+    <Link to={href} className="cm-card is-visible" onClick={onOpen}>
       <Face name={name} photo={photo} />
       <span className="cm-nm">{name}</span>
       {city && <span className="cm-rl">{city}</span>}
-    </button>
+    </Link>
   );
 }
 
@@ -92,7 +109,8 @@ function CityWord({ city, others }: { city: string; others: string[] }) {
       };
     };
     timer = setTimeout(next, 900);
-    return () => { stopped = true; clearTimeout(timer); el.textContent = city; };
+    // A roll cut short (the city name arrived) must not leave the word faded out.
+    return () => { stopped = true; clearTimeout(timer); el.getAnimations?.().forEach((a) => a.cancel()); el.textContent = city; };
   }, [city, names]);
   return <span className="s5b-cw" ref={ref} />;
 }
@@ -109,6 +127,10 @@ function Directories({ cards }: { cards: DirectoryCard[] }) {
 }
 
 const Magnifier = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>;
+
+/** The page transition keeps a CSS filter on its box, which would pin "fixed" things to the page's
+ *  end instead of the screen's: the bar and the city sheet render on the body, in the same look. */
+const onScreenLayer = (children: ReactNode) => createPortal(<div className="tcd cm-page tc-layer">{children}</div>, document.body);
 
 /** The one bar along the bottom: the Dance style button on the left, Search on its own end. */
 function FindBar({ styles, style, query, onStyle, onQuery }: {
@@ -193,18 +215,18 @@ function FindBar({ styles, style, query, onStyle, onQuery }: {
           {style && <button type="button" className="tc-chip" aria-label="Clear style" onClick={() => onStyle(null)}>&times;</button>}
         </div>
       </div>
-      {picking && (
-        <div className="tc-shade" onClick={(e) => { if (e.target === e.currentTarget) setPicking(false); }}>
-          <div className="tc-sheet" role="dialog" aria-label="Which style?">
-            <h3>Which style?</h3>
+      <Sheet open={picking} onOpenChange={setPicking}>
+        <SheetContent side="bottom" aria-describedby={undefined} overlayClassName="bg-black/65" className="tcd cm-page tc-sheethost">
+          <div className="tc-sheet">
+            <SheetHeader className="space-y-0 text-left"><SheetTitle asChild><h3>Which style?</h3></SheetTitle></SheetHeader>
             <div className="tc-two">
               {[null, ...styles].map((s) => (
-                <button key={s ?? ''} type="button" className={style === s ? 'tc-chip on' : 'tc-chip'} onClick={() => { onStyle(s); setPicking(false); }}>{s ?? 'All styles'}</button>
+                <button key={s ?? ''} type="button" aria-pressed={style === s} className={style === s ? 'tc-chip on' : 'tc-chip'} onClick={() => { onStyle(s); setPicking(false); }}>{s ?? 'All styles'}</button>
               ))}
             </div>
           </div>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
       {open ? (
         <div className="sb sb-dock in" role="search" ref={dock}>
           <Magnifier />
@@ -232,17 +254,37 @@ function FindBar({ styles, style, query, onStyle, onQuery }: {
 
 export function TeachersScreen(p: TeachersScreenProps) {
   const navigate = useNavigate();
-  const [style, setStyle] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const saved = p.memoryKey ? places.get(p.memoryKey) : undefined;
+  const [style, setStyle] = useState<string | null>(saved?.style ?? null);
+  const [query, setQuery] = useState(saved?.query ?? '');
   const [sheet, setSheet] = useState(false);
   const [form, setForm] = useState(false);
 
-  useEffect(() => { setStyle(null); setQuery(''); setForm(false); }, [p.city, p.requestedCity]);
+  const resetKey = p.resetKey ?? `${p.city}|${p.requestedCity}`;
+  const lastReset = useRef(resetKey);
+  useEffect(() => {
+    if (lastReset.current === resetKey) return;
+    lastReset.current = resetKey;
+    setStyle(null); setQuery(''); setForm(false);
+  }, [resetKey]);
 
-  const match = (name: string, styles: string[]) => (!style || styles.includes(style)) && (!query || name.toLowerCase().includes(query.toLowerCase()));
+  // Back: once the list is drawn again, return to the same place in it.
+  const restoreY = useRef(saved?.y);
+  useEffect(() => {
+    const y = restoreY.current;
+    if (y === undefined || p.state === 'loading' || p.state === 'failed') return;
+    const frame = requestAnimationFrame(() => { restoreY.current = undefined; window.scrollTo(0, y); });
+    return () => cancelAnimationFrame(frame);
+  }, [p.state]);
+
+  // Read at the tap, before the next page scrolls to its top.
+  const remember = () => { if (p.memoryKey) places.set(p.memoryKey, { style, query, y: window.scrollY }); };
+
+  const named = (name: string) => !query || fold(name).includes(fold(query.trim()));
   const listed = p.state === 'ok';
-  const shown = p.teachers.filter((t) => match(t.name, t.styles));
-  const others = p.otherTeachers.filter((t) => match(t.name, []));
+  const shown = p.teachers.filter((t) => named(t.name) && (!style || t.styles.includes(style)));
+  // The style pick is for this city only; the name search covers both lists.
+  const others = p.otherTeachers.filter((t) => named(t.name));
   const styles = p.styleOrder.filter((s) => p.teachers.some((t) => t.styles.includes(s)));
   const canSearch = listed && !sheet;
   const asked = p.requestedCity ?? p.city;
@@ -256,8 +298,8 @@ export function TeachersScreen(p: TeachersScreenProps) {
 
   const grid = (list: TeacherFace[]) => {
     if (!list.length) return null;
-    const cells: ReactNode[] = list.map((t) => <Cell key={t.key} name={t.name} photo={t.photo} onOpen={() => navigate(t.href)} />);
-    cells.splice(Math.min(3, cells.length), 0, (
+    const cells: ReactNode[] = list.map((t) => <Cell key={t.key} name={t.name} photo={t.photo} href={t.href} onOpen={() => p.onOpenTeacher?.(t.key)} />);
+    if (p.showJoin ?? true) cells.splice(Math.min(3, cells.length), 0, (
       <Link key="you" to={p.joinHref} className="cm-card is-visible s1-you">
         <span className="cm-ph" aria-hidden="true">+</span><span className="cm-nm">You?</span><span className="cm-rl">Join free</span>
       </Link>
@@ -267,7 +309,7 @@ export function TeachersScreen(p: TeachersScreenProps) {
 
   const nobody = (
     <div className="cm-empty">
-      <p>No teachers listed in {asked} yet. Know one?</p>
+      <p>{p.offNote ?? <>No teachers listed in {asked} yet. Know one?</>}</p>
       {form ? p.listingForm : <button type="button" className="cm-btn cm-btn-or" style={{ width: '100%' }} onClick={() => setForm(true)}>Tell us</button>}
     </div>
   );
@@ -282,14 +324,14 @@ export function TeachersScreen(p: TeachersScreenProps) {
           <button type="button" className="cm-btn cm-btn-or" onClick={p.onRetryOther}>Try again</button>
         </div>
       ) : (
-        <div className="tc-strip">{others.map((t) => <Cell key={t.key} name={t.name} photo={t.photo} city={t.city} onOpen={() => navigate(t.href)} />)}</div>
+        <div className="tc-strip">{others.map((t) => <Cell key={t.key} name={t.name} photo={t.photo} city={t.city} href={t.href} onOpen={() => p.onOpenTeacher?.(t.key)} />)}</div>
       )}
     </>
   );
 
   // Questions and answers only from what is on the page; a question with no honest answer is not drawn.
   const qa: Array<[string, ReactNode]> = [];
-  const name = (t: TeacherFace) => <Link to={t.href}>{t.name}</Link>;
+  const name = (t: TeacherFace) => <Link to={t.href} onClick={() => p.onOpenTeacher?.(t.key)}>{t.name}</Link>;
   if (listed) {
     const first = p.teachers.slice(0, 6).map(name);
     const n = p.teachers.length;
@@ -310,7 +352,7 @@ export function TeachersScreen(p: TeachersScreenProps) {
       ...Array.from(new Set(p.otherTeachers.map((t) => t.city))).sort(),
     ];
     if (elsewhere.length) qa.push(['Where else can I find bachata teachers?', <>We also list teachers in {andList(elsewhere)}.</>]);
-    qa.push(['I teach. How do I get listed?', <>Sign in, open your teacher profile and pick your styles. <Link className="go" to={p.addStylesHref}>Add your styles</Link></>]);
+    qa.push(['I teach. How do I get listed?', <>Sign in, open your teacher profile, add a photo and your city, and pick your styles. <Link className="go" to={p.addStylesHref}>Add your styles</Link></>]);
   }
 
   let body: ReactNode;
@@ -328,9 +370,9 @@ export function TeachersScreen(p: TeachersScreenProps) {
       </div>
     );
   } else if (p.state === 'notlive') {
-    body = <>{nobody}<p className="tc-note" style={{ margin: '12px 0 0' }}>Showing teachers in {p.city} instead.</p>{grid(p.teachers)}{otherCities}</>;
+    body = <>{nobody}{!p.offNote && <p className="tc-note" style={{ margin: '12px 0 0' }}>Showing teachers in {p.city} instead.</p>}{grid(p.teachers)}{otherCities}</>;
   } else if (p.state === 'empty') {
-    body = <>{nobody}<button type="button" className="tc-chip" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setSheet(true)}>See another city</button></>;
+    body = <>{nobody}<button type="button" className="tc-chip" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setSheet(true)}>See another city</button>{otherCities}</>;
   } else {
     body = (
       <>
@@ -347,10 +389,20 @@ export function TeachersScreen(p: TeachersScreenProps) {
     );
   }
 
+  // The names on screen, with the same links as their faces.
+  const onScreen = p.state === 'ok' ? [...shown, ...others] : p.state === 'notlive' ? [...p.teachers, ...others] : [];
+
   return (
     <GlobalLayout showSubheader={false} gradientPalette="dj" breadcrumbs={buildBreadcrumbs('teachers')}>
       <div className="cm-page tcd">
-        <main className={canSearch ? 'cm-wrap has-fab' : 'cm-wrap'}>
+        <main className={canSearch ? 'cm-wrap has-fab' : 'cm-wrap'} onClickCapture={remember}>
+          {onScreen.length > 0 && (
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialiseJsonLd({
+              '@context': 'https://schema.org',
+              '@type': 'ItemList',
+              itemListElement: onScreen.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, url: `https://www.bachatacalendar.co.uk${t.href}` })),
+            }) }} />
+          )}
           <div className="cm-hero enter">
             {ICONS.map(([l, t, g]) => <span key={l + t} className="cm-ic" style={{ left: l, top: t }} aria-hidden="true">{g}</span>)}
             <div className="cm-ballwrap">
@@ -384,9 +436,9 @@ export function TeachersScreen(p: TeachersScreenProps) {
             <button type="button" onClick={() => navigate(p.addStylesHref)}>Do you teach? <b>Add your styles</b></button>
             <div className="tc-small"><button type="button" onClick={() => navigate(p.classesHref)}>Find classes in {p.city}</button></div>
           </div>
-          {canSearch && <FindBar styles={styles} style={style} query={query} onStyle={setStyle} onQuery={setQuery} />}
+          {canSearch && onScreenLayer(<FindBar styles={styles} style={style} query={query} onStyle={setStyle} onQuery={setQuery} />)}
         </main>
-        {sheet && (
+        {sheet && onScreenLayer(
           <div className="tc-shade" onClick={(e) => { if (e.target === e.currentTarget) setSheet(false); }}>
             <div className="tc-sheet">
               <h3>Choose a city</h3>

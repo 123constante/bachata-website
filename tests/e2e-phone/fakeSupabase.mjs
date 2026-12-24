@@ -260,6 +260,11 @@ export const TABLES = {
     { id: 'c1000000-0000-4000-8000-000000000003', name: 'Leeds', slug: 'leeds-gb', country_code: 'GB', is_active: true, timezone: 'Europe/London' },
     { id: 'c1000000-0000-4000-8000-000000000004', name: 'Madrid', slug: 'madrid-es', country_code: 'ES', is_active: false, timezone: 'Europe/Madrid' },
   ],
+  // Teachers list: prod shape (2026-12-24) is a minority with styles, one off-list name among them.
+  teacher_role_details: mixed(9).map((p, i) => ({
+    person_id: p.id,
+    teaching_styles: i === 0 ? ['Bachata sensual', 'Dominican bachata', 'Moderna', 'Fusion', 'Salsa', 'Body movement', 'Footwork', 'Ladies styling', 'Men styling', 'Musicality', 'Influence', 'Urban', 'Zouk'] : i % 2 ? ['Cha cha cha', 'Bachata'] : ['Salsa'],
+  })),
 };
 
 /** get_public_teachers_list_v1 rows per city slug: [person, city name]. */
