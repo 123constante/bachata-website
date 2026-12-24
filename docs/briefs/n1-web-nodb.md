@@ -1,5 +1,11 @@
 # n+1 job B: website repo, no database change
 
+Brief-version: 2
+
+## What main lacks
+- one organiser_unclaimed_teachers_v1 read for all teacher rows. -- grep: useUnclaimedTeacherIds
+- removal of the uncalled per-series analytics code. -- grep: analytics-v2-removed
+
 Owner asked to find and fix every n+1 query and chose "Build this: all of it". Nothing anyone sees changes: same data, same words, same errors, fewer round trips. One PR, push once, run your own targeted tests plus typecheck and lint before that push, no follow-up PR for your own mistakes. Never merge, approve or apply. Never use --no-verify. In the PR body give request counts before and after per place.
 
 Size: 6 files, 300 lines
