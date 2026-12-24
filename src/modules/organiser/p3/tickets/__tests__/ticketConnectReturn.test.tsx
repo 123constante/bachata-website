@@ -147,8 +147,8 @@ describe('the sheet', () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId('tix-return-put_all_on_sale'));
     });
-    expect(batch).toHaveBeenCalledTimes(1);
-    expect(batch).toHaveBeenCalledWith('ticket_types_set_status_batch_v1', { p_ids: ['a', 'b'], p_status: 'on_sale', p_all_or_nothing: false });
+    // the page's other reads share this client, so count the status call by name
+    expect(batch.mock.calls.filter((c) => String(c[0]).startsWith('ticket_type'))).toEqual([['ticket_types_set_status_batch_v1', { p_ids: ['a', 'b'], p_status: 'on_sale', p_all_or_nothing: false }]]);
     expect(api.setTicketStatus).not.toHaveBeenCalled();
   });
 
