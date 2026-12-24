@@ -24,11 +24,11 @@ vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEvent
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-12-24' }));
 import { EditorV2 } from '../EditorV2';
 
-type Opts = { format?: string; life?: string; dates?: string[]; rule?: boolean; start?: string | null; items?: boolean; venue?: string | null };
+type Opts = { format?: string; life?: string; dates?: string[]; rule?: boolean; start?: string | null; items?: boolean; two?: boolean; venue?: string | null };
 const item = (o: Opts) => ({ item: { id: 'i1', type: 'class', title: 'Improvers', start_time: o.start === undefined ? '20:00:00' : o.start, end_time: o.start === null ? null : '21:00:00', level_keys: [] }, people: [] });
 const wsOf = (o: Opts = {}) => parseEventWorkspace({
   series: {
-    program: o.items === false ? [] : [{ day: { id: 'd' }, sections: [{ section: { id: 'sc', kind: 'classes' }, items: [item(o)] }] }],
+    program: o.items === false ? [] : [{ day: { id: 'd' }, sections: [{ section: { id: 'sc', kind: 'classes' }, items: o.two ? [item(o), { item: { ...item({}).item, id: 'i2', title: 'Beginners' }, people: [] }] : [item(o)] }] }],
     series: { id: 's1', version: 7, format: o.format ?? 'recurring', name: 'Fridays', slug: 'x', lifecycle_status: o.life ?? 'draft', recurrence_rule: o.rule === false || o.format === 'one_off' ? null : { mode: 'weekly', interval: 1, weekdays: [5], end: { kind: 'none' } },
       default_start_date: '2026-12-18', created_at: '2026-12-01T10:00:00Z', removed_dates: [], default_venue_id: o.venue ?? null, default_music_styles: [] },
   },
@@ -128,6 +128,27 @@ describe('what a draft is missing is saved to the event the check reads', () => 
     await waitFor(() => expect(h.saveDate).toHaveBeenCalledTimes(1));
     expect(kinds()).toEqual(['series.set_program']);
     expect(h.saveDate.mock.calls[0][2]).toEqual([expect.objectContaining({ added_session_id: 'a1', removed: true })]);
+  });
+  it('weekly night: a class on the date only is saved to the event, then leaves the date', async () => {
+    h.prog = { sessions: [{ added_session_id: 'a1', type: 'class', title: 'Date class', start_time: '19:00:00', end_time: '20:00:00', level_keys: [] }] };
+    set('session'); show({ dates: ['2026-12-25'], items: false });
+    fireEvent.click(await screen.findByTestId('nn-block-0'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(h.saveDate).toHaveBeenCalledTimes(1));
+    expect(kinds()).toEqual(['series.set_program']);
+    expect(h.saveDate.mock.calls[0][2]).toEqual([expect.objectContaining({ added_session_id: 'a1', removed: true })]);
+  });
+  it('weekly night: Remove on a class with no start time takes it off the event, not one date', async () => {
+    // Two classes: the sheet never removes the last one.
+    h.prog = { sessions: [{ series_item_id: 'i1', type: 'class', title: 'Improvers', start_time: null, end_time: null, level_keys: [] }, { series_item_id: 'i2', type: 'class', title: 'Beginners', start_time: '20:00:00', end_time: '21:00:00', level_keys: [] }] };
+    set('session'); show({ start: null, two: true });
+    await waitFor(() => expect(red()).toEqual([expect.stringMatching(/^class:\d$/)]));
+    fireEvent.click(screen.getByTestId(red()[0]!.replace('class:', 'nn-block-')));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove this one' }));
+    await waitFor(() => expect(kinds()).toEqual(['series.set_program']));
+    expect(JSON.stringify(h.once.mock.calls[0][0].payload)).not.toContain('Improvers');
+    expect(JSON.stringify(h.once.mock.calls[0][0].payload)).toContain('Beginners');
+    expect(h.saveDate).not.toHaveBeenCalled();
   });
   it.each([['one_off', ['2026-12-31']], ['recurring', ['2026-12-25']]])('%s: the venue goes to the event', async (format, dates) => {
     set('venue'); show({ format, dates });
