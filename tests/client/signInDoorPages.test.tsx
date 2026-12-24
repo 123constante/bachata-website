@@ -171,12 +171,12 @@ describe('/auth, switch on', () => {
 });
 
 describe('My tickets, switch on', () => {
-  it('signed out: the box, one heading; a good code keeps it up and hands over with the return', async () => {
+  it('signed out: page heading, then the box; a good code keeps it up and hands over with the return', async () => {
     h.verify.mockImplementation(async () => { act(() => signIn(USER)); return { data: { user: USER }, error: null }; });
     open('/account/my-tickets');
     await send();
     await screen.findByText('Check your email');
-    expect(screen.getAllByRole('heading').map((x) => x.textContent)).toEqual(['Check your email']);
+    expect(screen.getAllByRole('heading').map((x) => x.textContent)).toEqual(['My tickets', 'Check your email']);
     type('12345678');
     await screen.findByText('Taking you back\u2026');
     await waitFor(() => expect(where()).toBe('/auth/callback?mode=signin&returnTo=%2Faccount%2Fmy-tickets'));
