@@ -73,7 +73,7 @@ describe('ev-d fixture cases', () => {
   });
   it('ev-d-date-saved shows the raffle tile with 12, not a dash', async () => {
     await walk('ev-d-date-saved');
-    await vi.waitFor(() => expect(document.body.textContent).toMatch(/12In the raffle/), { timeout: 4000 });
+    await vi.waitFor(() => expect(document.body.textContent).toMatch(/OnRaffle/), { timeout: 4000 });
   });
   it('ev-d-scope-sheet draws Marco once in the sheet and keeps Sofia Not claimed', async () => {
     await walk('ev-d-scope-sheet');

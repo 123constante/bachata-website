@@ -363,7 +363,7 @@ export function removeBlocked(message: string, today: IsoDate): string | null {
     const day = fullDate(sales[2], today);
     if (sales[1] === 'tickets') return `Tickets are sold for ${day}. Cancel that date first, then remove the event.`;
     if (sales[1] === 'guest_list') return `People are on the guest list for ${day}. Cancel that date first, then remove the event.`;
-    return `There are raffle entries for ${day}. You can remove the event after that date.`;
+    return `There is a raffle on ${day}. You can remove the event after that date.`;
   }
   if (/permission_denied:.*ending it needs an admin/.test(message)) {
     return 'This event has run before and is not live now, so only the Bachata Calendar team can remove it.';

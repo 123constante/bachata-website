@@ -209,7 +209,7 @@ describe('RemoveBlockedSheet', () => {
   });
   it.each([
     ['series_has_sales guest_list 2026-12-18', /guest list/],
-    ['series_has_sales raffle 2026-12-18', /raffle entries/],
+    ['series_has_sales raffle 2026-12-18', /There is a raffle on/],
     ['permission_denied: ending it needs an admin', /only the Bachata Calendar team/],
   ])('other refusal %s has no See buyers', (message, re) => {
     blocked(message);

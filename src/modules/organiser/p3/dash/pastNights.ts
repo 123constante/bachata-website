@@ -37,7 +37,8 @@ export async function fetchNightCount(seriesId: string, occurrenceId: string): P
 
 export function raffleWordsOf(n: RaffleNight): string | null {
   if (n.winner) return n.winner.firstName ? `Raffle winner: ${n.winner.firstName}` : 'Raffle winner drawn';
-  if (n.raffleOn && n.entries > 0) return `Raffle: ${n.entries.toLocaleString('en-GB')} ${n.entries === 1 ? 'entry' : 'entries'}`;
+  // Only a night that has ended: the list can include tonight, whose raffle is still running.
+  if (n.chip === 'past' && n.raffleOn && n.entries > 0) return 'Raffle closed';
   return null;
 }
 

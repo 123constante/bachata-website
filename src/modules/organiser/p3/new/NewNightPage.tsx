@@ -240,7 +240,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         </div>
         <div className="nn-tiles">
           <div className="nn-tile"><b>0</b>Guests</div>
-          <div className="nn-tile"><b>0</b>In the raffle</div>
+          <div className="nn-tile"><b>{live.raffle ? 'On' : 'Off'}</b>Raffle</div>
         </div>
         <button type="button" className="nn-row" onClick={open('name')} disabled={busy}><span className="nn-rt"><span className="nn-rl">Name</span><span className="nn-rv">{name || NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></button>
         <button type="button" className="nn-row" onClick={open('date')} disabled={busy}><span className="nn-rt"><span className="nn-rl">Date</span><span className="nn-rv">{dates.length ? fullDate(dates[0], today) : NONE}</span></span><span className="nn-chev" aria-hidden="true">&rsaquo;</span></button>

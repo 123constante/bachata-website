@@ -52,15 +52,13 @@ function GoingCard({ seriesId, seriesName, occurrenceId, shell = false }: { seri
   );
 }
 
-const entriesPill = (n: number): string => V2.raffleOn(n);
-
 /** Raffle row (N-36): one line, pill On / Off, opens today's RaffleSheet. Nothing while loading; no pill on error. */
 function RaffleRow({ night }: { night: Night }) {
   const q = useRaffleNights(night.seriesId);
   const [open, setOpen] = useState(false);
   if (q.isPending) return null;
   const n = q.isError || q.data.kind === 'refused' ? null : rowFor(q.data.read, night);
-  const pill = n ? (n.raffleOn ? { text: entriesPill(n.entries), off: false } : { text: V2.raffleOff, off: true }) : null;
+  const pill = n ? (n.raffleOn ? { text: V2.raffleOn, off: false } : { text: V2.raffleOff, off: true }) : null;
   return (
     <div className="fwrap">
       <button type="button" className="fbtn ln" data-testid="hub-raffle" onClick={() => setOpen(true)}>
@@ -100,7 +98,7 @@ function ShareSheet({ open, link, onClose, toast }: { open: boolean; link: strin
   );
 }
 
-/** Flag-on tiles: Sold / Guests / In the raffle. Numbers only when the read is trustworthy, else a dash. */
+/** Flag-on tiles: Sold / Guests / Raffle (On or Off, never a number). Numbers only when the read is trustworthy, else a dash. */
 function ShellTiles({ occurrenceId, raffleNight, ticketsSold, online, onOpenSold, shareLink, toast, oneOff }: { occurrenceId: string; oneOff: boolean; raffleNight: Night; ticketsSold: number; online: boolean; onOpenSold?: () => void; shareLink: string | null; toast: (text: string) => void }) {
   const gq = useGuestRead(occurrenceId);
   const rq = useRaffleNights(raffleNight.seriesId);
@@ -109,8 +107,7 @@ function ShellTiles({ occurrenceId, raffleNight, ticketsSold, online, onOpenSold
   const showGuests = !guestHidden(gq.data);
   const guestN = gq.data && gq.data.ok ? gq.data.counts.names : null;
   const r = rq.isPending || rq.isError || rq.data.kind === 'refused' ? null : rowFor(rq.data.read, raffleNight);
-  const raffleTop = r ? (r.raffleOn ? String(r.entries) : V2.raffleOff) : '\u2014';
-  const raffleLab = r && !r.raffleOn ? V2.raffle : V2.inTheRaffle;
+  const raffleTop = r ? (r.raffleOn ? V2.raffleOn : V2.raffleOff) : '\u2014';
   const tile = (testid: string, num: string, lab: string, onClick?: () => void) => (
     <button type="button" className="nh-tile" data-testid={testid} disabled={!onClick} onClick={onClick}>
       <span className="nh-num">{num}</span><span className="nh-lab">{lab}</span>
@@ -122,7 +119,7 @@ function ShellTiles({ occurrenceId, raffleNight, ticketsSold, online, onOpenSold
       <div className="nh-tiles" data-cols={cols} data-testid="hub-tiles">
         {online && tile('hub-sold', String(ticketsSold), V2.sold, onOpenSold)}
         {showGuests && tile('hub-guest', guestN === null ? '\u2014' : String(guestN), V2.guests, () => setGuestOpen(true))}
-        {tile('hub-raffle', raffleTop, raffleLab, () => setRaffleOpen(true))}
+        {tile('hub-raffle', raffleTop, V2.raffle, () => setRaffleOpen(true))}
       </div>
       {showGuests && <GuestSheet occurrenceId={occurrenceId} longDate={raffleNight.dayLabel} link={shareLink} toast={toast} seriesId={raffleNight.seriesId} weekly={!oneOff} open={guestOpen} onClose={() => setGuestOpen(false)} />}
       {raffleOpen && <RaffleSheet night={raffleNight} onClose={() => setRaffleOpen(false)} />}

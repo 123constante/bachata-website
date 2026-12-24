@@ -12,7 +12,7 @@ import { useEventChoice } from './EventChoice';
 import { nightsOfChoice } from './r4Nights';
 import { shortDay } from './r4EventsModel';
 import { R4RaffleBodyV2, R4RaffleFrameV2, R4RaffleNoteV2, R4RaffleRetryV2 } from './R4RaffleV2';
-import { RAFFLE_COPY, r4RaffleOf, type R4RaffleModel } from './r4RaffleModel';
+import { r4RaffleOf, type R4RaffleModel } from './r4RaffleModel';
 
 function Check() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>;
@@ -29,10 +29,9 @@ function Body({ m, onAction }: { m: Extract<R4RaffleModel, { kind: 'night' }>; o
           </li>
         ))}
       </ol>
-      {(m.entered !== null || m.winner !== null) && (
+      {m.winner !== null && (
         <div className="r4-tiles">
-          {m.entered !== null && <div className="r4-card r4-tile" data-testid="r4-raffle-entered"><div className="r4-label">Entered</div><div className="r4-num">{m.entered}</div></div>}
-          {m.winner !== null && <div className="r4-card r4-tile" data-testid="r4-raffle-winner"><div className="r4-label">Winner</div><div className="r4-num r4-num-name">{m.winner}</div></div>}
+          <div className="r4-card r4-tile" data-testid="r4-raffle-winner"><div className="r4-label">Winner</div><div className="r4-num r4-num-name">{m.winner}</div></div>
         </div>
       )}
       {m.locked && (
@@ -43,14 +42,9 @@ function Body({ m, onAction }: { m: Extract<R4RaffleModel, { kind: 'night' }>; o
       )}
       {m.story && (
         <div className="r4-card r4-callout" data-testid="r4-raffle-story">
-          <div className="r4-row-body"><span className="r4-row-t">{m.story.title}</span><span className="r4-row-line">{m.story.body}</span></div>
+          <div className="r4-row-body"><span className="r4-row-t">{m.story.title}</span>{[m.story.body, ...(m.story.more ?? [])].map((t) => <span key={t} className="r4-row-line">{t}</span>)}</div>
         </div>
       )}
-      {m.entered !== null && <p className="r4-sub" data-testid="r4-raffle-privacy">{RAFFLE_COPY.privacy}</p>}
-      <div className="r4-pick">
-        <button type="button" className="r4-btn r4-btn-42" disabled aria-describedby="r4-pick-help" data-testid="r4-raffle-pick">Pick the winner</button>
-        <p id="r4-pick-help" className="r4-hint r4-center" data-testid="r4-raffle-pick-why">{m.pickWhy}</p>
-      </div>
       {m.action && (
         <div>
           <button type="button" className="r4-btn r4-btn-42 r4-btn-quiet" disabled={!m.action.enabled} aria-describedby={m.action.why ? 'r4-raffle-why' : undefined}

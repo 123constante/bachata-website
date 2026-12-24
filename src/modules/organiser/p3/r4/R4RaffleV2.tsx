@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { P3_PATHS } from '../shell/paths';
-import { RAFFLE_COPY, type R4RaffleModel } from './r4RaffleModel';
+import type { R4RaffleModel } from './r4RaffleModel';
 
 /** Raffle, new look (flag organiserLookNight). Same model and words as R4Raffle; all styles inline, light only. */
 const CARD: CSSProperties = { background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: '22px 20px 20px', color: '#1d0a03' };
@@ -48,35 +48,26 @@ export function R4RaffleBodyV2({ m, onAction }: { m: Extract<R4RaffleModel, { ki
             </li>
           ))}
         </ol>
-        {m.entered !== null && (
-          <p style={{ margin: '20px 0 0', display: 'flex', alignItems: 'baseline', gap: 12 }} data-testid="r4-raffle-entered">
-            <span style={{ fontSize: 72, fontWeight: 700, lineHeight: 1 }}>{m.entered}</span>
-            <span style={{ fontSize: 17, color: '#5f5248' }}>entered</span>
-          </p>
+        {m.story && (
+          <div style={{ margin: '20px 0 0' }} data-testid="r4-raffle-story">
+            <p style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>{m.story.title}</p>
+            {[m.story.body, ...(m.story.more ?? [])].map((t) => <p key={t} style={NOTE}>{t}</p>)}
+          </div>
         )}
         {m.winner !== null && (
           <p style={{ margin: '16px 0 0', fontSize: 17, color: '#5f5248' }} data-testid="r4-raffle-winner">Winner <strong style={{ display: 'block', fontSize: 28, lineHeight: 1.15, color: '#1d0a03' }}>{m.winner}</strong></p>
         )}
-        {m.entered !== null && <p style={NOTE} data-testid="r4-raffle-privacy">{RAFFLE_COPY.privacy}</p>}
         {a && (
           <>
             <button type="button" style={{ ...BTN, ...(a.enabled ? null : OFF) }} disabled={!a.enabled} aria-describedby={a.why ? 'r4-raffle-why' : undefined} onClick={onAction} data-testid="r4-raffle-action" data-action={a.action}>{a.label}</button>
             {a.why && <p id="r4-raffle-why" style={NOTE}>{a.why}</p>}
           </>
         )}
-        <button type="button" style={{ ...QUIET, ...OFF }} disabled aria-describedby="r4-pick-help" data-testid="r4-raffle-pick">Pick the winner</button>
-        <p id="r4-pick-help" style={NOTE} data-testid="r4-raffle-pick-why">{m.pickWhy}</p>
       </section>
       {m.locked && (
         <section style={CARD} data-testid="r4-raffle-locked">
           <p style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>{m.locked.title}</p>
           <p style={NOTE}>{m.locked.body}</p>
-        </section>
-      )}
-      {m.story && (
-        <section style={CARD} data-testid="r4-raffle-story">
-          <p style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>{m.story.title}</p>
-          <p style={NOTE}>{m.story.body}</p>
         </section>
       )}
     </div>

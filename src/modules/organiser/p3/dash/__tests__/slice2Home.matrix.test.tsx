@@ -80,7 +80,8 @@ describe('slice 2: reads', () => {
   });
   it('raffle words', () => {
     expect(raffleWordsOf(rn('d', { winner: { firstName: 'Ana', drawnAt: null, entriesAtDraw: 3 } }))).toBe('Raffle winner: Ana');
-    expect(raffleWordsOf(rn('d', { raffleOn: true, entries: 1 }))).toBe('Raffle: 1 entry');
+    expect(raffleWordsOf(rn('d', { raffleOn: true, entries: 1 }))).toBe('Raffle closed');
+    expect(raffleWordsOf(rn('d', { raffleOn: true, entries: 9, chip: 'locked' }))).toBeNull(); // tonight, still running
     expect(raffleWordsOf(rn('d', { raffleOn: true, entries: 0 }))).toBeNull();
   });
 });

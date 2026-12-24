@@ -137,29 +137,30 @@ describe('R4GuestList flag OFF is the old DOM, ON is V2 with the same data', () 
   });
 });
 
-const night = (over: object = {}) => ({ kind: 'night', chip: 'open', steps: [{ word: 'Open', state: 'done' }, { word: 'Entries', state: 'now' }, { word: 'Closed', state: 'next' }, { word: 'Winner', state: 'next' }], entered: 7, winner: null, locked: null, story: null, pickWhy: 'Available when doors close.', action: { action: 'close', label: 'Close the raffle', enabled: true, why: null }, ...over });
+const night = (over: object = {}) => ({ kind: 'night', chip: 'open', steps: [{ word: 'Open', state: 'done' }, { word: 'Entries', state: 'now' }, { word: 'Closed', state: 'next' }, { word: 'Winner', state: 'next' }], winner: null, locked: null, story: { title: 'Raffle open', body: 'We pick one winner.', more: ['Winner: not picked yet', 'You can close it.'] }, action: { action: 'close', label: 'Close the raffle', enabled: true, why: null }, ...over });
 const setRaffle = (m: unknown) => { rq.v = { isPending: false, isError: false, data: { kind: 'ok', read: {} }, refetch: vi.fn() }; rf.of.mockReturnValue(m); choice.v = { today: '2026-12-01', rows: [{ id: 's1' }], page: null }; };
 
 describe('R4Raffle flag OFF old DOM, ON V2', () => {
-  it('OFF: no data-v2', () => { setRaffle(night()); wrap(<R4Raffle />); expect(document.querySelector('[data-v2]')).toBeNull(); expect(screen.getByTestId('r4-raffle-entered')).toBeTruthy(); });
-  it('ON: entered is the big number, the action is the one big button and opens the sheet, pick stays disabled with its reason', () => {
+  it('OFF: no data-v2', () => { setRaffle(night()); wrap(<R4Raffle />); expect(document.querySelector('[data-v2]')).toBeNull(); expect(screen.getByTestId('r4-raffle-story').textContent).toBe('Raffle openWe pick one winner.Winner: not picked yetYou can close it.'); expect(screen.queryByText('Pick the winner')).toBeNull(); });
+  it('ON: the story comes before the one big button, which opens the sheet; no count and no Pick the winner', () => {
     fl.organiserLookNight = true; setRaffle(night());
     wrap(<R4Raffle />);
     expect(v2('r4-raffle')).toBeTruthy();
-    expect(screen.getByTestId('r4-raffle-entered').textContent).toContain('7');
-    expect(screen.getByTestId('r4-raffle-privacy').textContent).toBe('You see how many entered, never who.');
-    expect((screen.getByTestId('r4-raffle-pick') as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId('r4-raffle-pick-why').textContent).toBe('Available when doors close.');
+    const s = screen.getByTestId('r4-raffle-story');
+    expect(s.textContent).toBe('Raffle openWe pick one winner.Winner: not picked yetYou can close it.');
+    expect(s.compareDocumentPosition(screen.getByTestId('r4-raffle-action')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('r4-raffle').textContent).not.toMatch(/entered/i);
+    expect(screen.queryByText('Pick the winner')).toBeNull();
     expect(screen.getByTestId('r4-raffle-back').getAttribute('href')).toBe(P3_PATHS.event('s1'));
     fireEvent.click(screen.getByTestId('r4-raffle-action'));
     expect(screen.getByTestId('raffle-sheet')).toBeTruthy();
   });
   it('ON: a disabled action keeps its reason; winner and locked keep their words', () => {
     fl.organiserLookNight = true;
-    setRaffle(night({ chip: 'drawn', winner: 'Maya', locked: { title: 'Locked: 3 people have entered', body: 'b' }, action: { action: 'message', label: 'Message us', enabled: false, why: 'Only owners.' } }));
+    setRaffle(night({ chip: 'drawn', winner: 'Maya', locked: { title: 'Raffle locked', body: 'b' }, action: { action: 'message', label: 'Message us', enabled: false, why: 'Only owners.' } }));
     wrap(<R4Raffle />);
     expect(screen.getByTestId('r4-raffle-winner').textContent).toContain('Maya');
-    expect(screen.getByTestId('r4-raffle-locked').textContent).toContain('Locked: 3 people have entered');
+    expect(screen.getByTestId('r4-raffle-locked').textContent).toContain('Raffle locked');
     expect((screen.getByTestId('r4-raffle-action') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('Only owners.')).toBeTruthy();
   });

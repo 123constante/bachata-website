@@ -110,9 +110,9 @@ test('raffle', async ({ page }) => {
   await page.getByTestId('raffle-row').click();
   await expect(page.getByTestId('r4-raffle-track')).toBeVisible({ timeout: 20_000 });
   await expectNoHorizontalScroll(page);
-  await expect(page.getByTestId('r4-raffle-pick')).toBeDisabled();
-  await expect(page.getByTestId('r4-raffle-pick-why')).toHaveText('Available when doors close.');
-  await expect(page.getByTestId('r4-raffle-locked')).toContainText('Locked: 23 people have entered');
+  await expect(page.getByText('Pick the winner')).toHaveCount(0);
+  await expect(page.getByTestId('r4-raffle')).not.toContainText('23');
+  await expect(page.getByTestId('r4-raffle-locked')).toContainText('We have picked a winner');
   await page.screenshot({ path: `${OUT}/raffle.png` });
 });
 

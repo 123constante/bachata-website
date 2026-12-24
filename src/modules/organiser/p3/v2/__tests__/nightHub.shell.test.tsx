@@ -43,7 +43,7 @@ describe('hub, flag on', () => {
     expect(screen.getByTestId('hub-tiles').getAttribute('data-cols')).toBe('3');
     expect(screen.getByTestId('hub-sold').textContent).toBe('4Sold');
     await waitFor(() => expect(screen.getByTestId('hub-guest').textContent).toBe('7Guests'));
-    await waitFor(() => expect(screen.getByTestId('hub-raffle').textContent).toBe('12In the raffle'));
+    await waitFor(() => expect(screen.getByTestId('hub-raffle').textContent).toBe('OnRaffle'));
     fireEvent.click(screen.getByTestId('hub-sold'));
     expect(onOpenSold).toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('hub-going'));
@@ -74,9 +74,9 @@ describe('hub, flag on', () => {
     cleanup();
     h.raffle.mockRejectedValue(new Error('x'));
     at();
-    expect(screen.getByTestId('hub-raffle').textContent).toBe('—In the raffle');
+    expect(screen.getByTestId('hub-raffle').textContent).toBe('—Raffle');
     await waitFor(() => expect(h.raffle).toHaveBeenCalled());
-    expect(screen.getByTestId('hub-raffle').textContent).toBe('—In the raffle');
+    expect(screen.getByTestId('hub-raffle').textContent).toBe('—Raffle');
   });
 });
 

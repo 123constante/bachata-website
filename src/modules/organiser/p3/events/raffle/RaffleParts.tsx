@@ -6,7 +6,7 @@ import { supportLinks } from '../../../shared/support';
 import type { Night } from '../eventsModel';
 import { useQueryClient } from '@tanstack/react-query';
 import { fetchRaffleNights, raffleNightsQueryKey, setRaffleAudience, setRaffleSeries } from './raffleApi';
-import { TRACK, chipWord, nightOnDate, stepOf, type RaffleAudience, type RaffleNight, type RaffleRead } from './raffleModel';
+import { TRACK, chipWord, nightOnDate, seriesRefusedLine, stepOf, type RaffleAudience, type RaffleNight, type RaffleRead } from './raffleModel';
 
 const TAP = { minHeight: 44, minWidth: 44 } as const;
 
@@ -68,7 +68,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
   const q = useRaffleNights(seriesId);
   const qc = useQueryClient();
   const [pending, setPending] = useState<boolean | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [audPending, setAudPending] = useState<RaffleAudience | null>(null);
   const [audError, setAudError] = useState(false);
   const gated = useGatedCopy();
@@ -83,12 +83,12 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
     if (disabled) return;
     const next = !on;
     setPending(next);
-    setError(false);
+    setError(null);
     try {
       if (!(await setRaffleSeries(seriesId, next))) throw new Error('refused');
       await qc.invalidateQueries({ queryKey: raffleNightsQueryKey(seriesId) });
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError(seriesRefusedLine(e instanceof Error ? e.message : ''));
     } finally {
       setPending(null);
     }
@@ -149,7 +149,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
         </div>
       )}
       {locked && <p className="p3-note" data-testid="raffle-series-locked">Locked. Message us to change this.</p>}
-      {error && <p className="p3-error" role="alert" data-testid="raffle-series-error">Could not change the raffle. Try again.</p>}
+      {error && <p className="p3-error" role="alert" data-testid="raffle-series-error">{error}</p>}
     </div>
   );
 }

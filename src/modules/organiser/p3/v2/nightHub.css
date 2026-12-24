@@ -1,4 +1,4 @@
-/* ev-shell W5b hub (flag organiserMatchEventPage): going row + Sold / Guests / In the raffle tiles. */
+/* ev-shell W5b hub (flag organiserMatchEventPage): going row + Sold / Guests / Raffle tiles. */
 .nh { font-family: 'Inter Variable', sans-serif; }
 .nh-going { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; border: 2px solid #e8e2dc; border-radius: 18px; padding: 10px 14px; min-height: 56px; background: #fff; font: inherit; text-align: left; cursor: pointer; color: #1d0a03; }
 .nh-going b { font-size: 15px; font-weight: 600; }
