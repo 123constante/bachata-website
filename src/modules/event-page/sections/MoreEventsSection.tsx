@@ -76,8 +76,8 @@ type Props = {
 // events with its next upcoming occurrence (M2: this replaced a direct
 // event_entities->events embed plus a calendar_occurrences lookup). The RPC applies
 // the organiser linkage, the is_active gate and the London-wall-clock "upcoming"
-// boundary server-side. Ranking stays here: 30-day view counts from event_views,
-// tie-broken by next-occurrence date ASC. Excludes the current event.
+// boundary server-side. Ordered by next-occurrence date ASC: event_views is
+// admin-only to select, so no popularity order here. Excludes the current event.
 type OrganiserOccurrenceRow = {
   event_id: string;
   slug: string | null;
@@ -105,23 +105,8 @@ const organiserEventsQuery = (organiserId: string | null, currentEventId: string
         .filter((e) => e.event_id !== currentEventId);
       if (events.length === 0) return [];
 
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      const { data: views } = await supabase
-        .from('event_views')
-        .select('event_id')
-        .in('event_id', events.map((e) => e.event_id))
-        .gte('viewed_at', thirtyDaysAgo);
-      const viewCount: Record<string, number> = {};
-      for (const v of ((views ?? []) as { event_id: string }[])) {
-        viewCount[v.event_id] = (viewCount[v.event_id] ?? 0) + 1;
-      }
-
       return events
-        .sort((a, b) => {
-          const diff = (viewCount[b.event_id] ?? 0) - (viewCount[a.event_id] ?? 0);
-          if (diff !== 0) return diff;
-          return a.next_start.localeCompare(b.next_start);
-        })
+        .sort((a, b) => a.next_start.localeCompare(b.next_start))
         .slice(0, 2)
         .map((e) => ({
           id: e.event_id,
@@ -181,11 +166,9 @@ const otherOrganisersQuery = (currentOrganiserId: string | null, citySlug: strin
     },
   });
 
-// "Don&rsquo;t miss this week in {City}" -- flagship-first ranking.
-// Candidates come from get_calendar_events_v2 (city, 7-day window), then
-// re-ranked by 30-day view counts from event_views (anon-readable).
-// events.attendance_count is dormant (all-zero), so view-count is the
-// only live popularity signal we have. Ties break by instance_date ASC.
+// "Don&rsquo;t miss this week in {City}" -- soonest first.
+// Candidates come from get_calendar_events_v2 (city, 7-day window), ordered by
+// instance_date ASC.
 const useThisWeekEvents = (citySlug: string | null, currentEventId: string | null) =>
   useQuery({
     queryKey: ['more-events:this-week-flagship', citySlug, currentEventId],
@@ -211,24 +194,8 @@ const useThisWeekEvents = (citySlug: string | null, currentEventId: string | nul
       const candidates = [...byEvent.values()];
       if (candidates.length === 0) return [];
 
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      const eventIds = Array.from(new Set(candidates.map((e) => e.event_id)));
-      const { data: views } = await supabase
-        .from('event_views')
-        .select('event_id')
-        .in('event_id', eventIds)
-        .gte('viewed_at', thirtyDaysAgo);
-      const viewCount: Record<string, number> = {};
-      for (const v of ((views ?? []) as { event_id: string }[])) {
-        viewCount[v.event_id] = (viewCount[v.event_id] ?? 0) + 1;
-      }
-
       return candidates
-        .sort((a, b) => {
-          const diff = (viewCount[b.event_id] ?? 0) - (viewCount[a.event_id] ?? 0);
-          if (diff !== 0) return diff;
-          return a.instance_date.localeCompare(b.instance_date);
-        })
+        .sort((a, b) => a.instance_date.localeCompare(b.instance_date))
         .slice(0, 8)
         .map((e) => ({
           id: e.event_id,
