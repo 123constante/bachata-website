@@ -64,17 +64,19 @@ const Teachers = () => {
   const listSlug = view?.listSlug ?? wantedSlug;
   const cityName = view?.cityName ?? DEFAULT_TEACHERS_CITY.name;
 
-  const teachersQuery = useQuery({ queryKey: ['teachers-directory-list', listSlug], queryFn: () => loadTeachers(listSlug), ...ONCE });
+  const teachersQuery = useQuery({ queryKey: ['teachers-directory-list', listSlug], queryFn: () => loadTeachers(listSlug), ...ONCE,
+    // A list whose styles did not arrive is read again on the next visit.
+    staleTime: (q) => (q.state.data?.stylesMissing ? 0 : Infinity) });
   const otherOn = !!view && view.listSlug === DEFAULT_TEACHERS_CITY.slug;
   const otherQuery = useQuery({ queryKey: ['teachers-directory-other-cities'], queryFn: loadOtherTeachers, enabled: otherOn, ...ONCE });
 
-  const teachers = teachersQuery.data ?? [];
+  const teachers = teachersQuery.data?.teachers ?? [];
   // The asked-for city first (the sort is stable, so the rest stay city then name).
   const others = otherOn ? [...(otherQuery.data ?? [])].sort((a, b) => Number(b.citySlug === wantedSlug) - Number(a.citySlug === wantedSlug)) : [];
   const offCityHasTeachers = view?.mode === 'inactive' && others.some((t) => t.citySlug === wantedSlug);
 
   let state: TeachersScreenProps['state'] = 'loading';
-  if ((!view && citiesQuery.isError) || requestedQuery.isError || (teachersQuery.isError && !teachersQuery.data)) state = 'failed';
+  if ((!view && citiesQuery.isError) || (requestedQuery.isError && requestedQuery.data === undefined) || (teachersQuery.isError && !teachersQuery.data)) state = 'failed';
   else if (view && teachersQuery.data) {
     if (view.mode !== 'active') state = 'notlive';
     else state = teachers.length ? 'ok' : 'empty';
@@ -86,7 +88,7 @@ const Teachers = () => {
   const cards: DirectoryCard[] = peopleChipRows('/teachers', { organisers: open })
     .filter((r) => CARD_IDS.includes(r.id))
     .map((r) => ({ id: r.id, title: r.label, href: r.href }));
-  const cities: CityChoice[] = citiesQuery.data ?? [];
+  const cities: CityChoice[] = citiesQuery.data ?? [DEFAULT_TEACHERS_CITY];
   const askedName = view && view.mode !== 'active' ? view.requestedName : null;
   const formCity = view ? (view.mode === 'unknown' ? null : view.requestedName) : null;
 

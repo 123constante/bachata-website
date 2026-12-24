@@ -145,6 +145,8 @@ export function RoleProfilePage({ role, areaPath, blocked }: { role: Role; areaP
     onSuccess: (res) => {
       qc.setQueryData<RoleDetails>(roleDetailsQueryKey(role), { role: res.role, personId: res.personId, details: res.details });
       setFormKey((k) => k + 1);
+      // The public Teachers list shows the styles and keeps its answer for the visit.
+      if (role === 'teacher') void qc.invalidateQueries({ queryKey: ['teachers-directory-list'] });
       announce(SAVED);
       setToast(true);
     },

@@ -15,11 +15,13 @@ const h = vi.hoisted(() => ({
   failName: false,
   signedIn: false,
   styles: 'ok' as 'ok' | 'fail' | 'slow',
+  failCities: false,
   trd: [] as { person_id: string; teaching_styles: string[] | null }[],
   other: [] as Record<string, unknown>[],
   views: [] as unknown[],
 }));
 
+vi.mock('@/modules/areas/shared/leaveGuard', async (orig) => ({ ...((await orig()) as object), useLeaveGuard: () => {} }));
 vi.mock('@/lib/seo', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/seo')>()), useSeo: vi.fn() }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: vi.fn() }));
@@ -52,6 +54,7 @@ vi.mock('@/integrations/supabase/client', () => {
           return Promise.resolve(h.styles === 'fail' ? { data: null, error: { message: 'down' } } : { data: h.trd, error: null }).then(resolve);
         }
         const isActive = filters.some(([k]) => k === 'is_active');
+        if (isActive && h.failCities) return Promise.resolve({ data: null, error: { message: 'down' } }).then(resolve);
         const data = isActive ? cities : h.unknown ? [] : [{ slug: 'madrid-es', name: 'Madrid' }];
         return Promise.resolve(!isActive && h.failName ? { data: null, error: { message: 'down' } } : { data, error: null }).then(resolve);
       },
@@ -63,6 +66,10 @@ vi.mock('@/integrations/supabase/client', () => {
       from: (table: string) => builder(table),
       rpc: async (name: string) => {
         h.calls.push(name);
+        const role = { role: 'teacher', person_id: 'l2', details: { years_teaching: 6, teaching_styles: [] } };
+        if (name === 'my_role_details_v1') return { data: role, error: null };
+        if (name === 'my_roles_v1') return { data: [{ role: 'teacher', active: true, complete: false }], error: null };
+        if (name === 'save_my_role_v1') return { data: { ...role, changed: true, changed_keys: ['teaching_styles'] }, error: null };
         if (name === 'get_public_teachers_list_v1') return { data: LONDON, error: null };
         if (name === 'get_public_teachers_other_cities_v1') {
           return h.failOther ? { data: null, error: { message: 'down' } } : { data: h.other, error: null };
@@ -74,6 +81,8 @@ vi.mock('@/integrations/supabase/client', () => {
 });
 
 import Teachers from '@/pages/Teachers';
+import TeacherProfilePage from '@/modules/areas/teacher/TeacherProfilePage';
+import { readFileSync } from 'node:fs';
 import ServerPeopleList from '../../../app/components/ServerPeopleList';
 import { loadOtherCityTeacherRows } from '../../../app/lib/peopleListRows.trade';
 import { loadTeachers, orderTeachers, STYLES_WAIT_MS } from '@/modules/teachers-directory/teachersList';
@@ -86,8 +95,8 @@ function Nav() {
   return null;
 }
 
-function renderAt(path: string) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderAt(path: string, qc = newClient()) {
   return render(
     <QueryClientProvider client={qc}>
       {/* A new history key per visit, as the browser gives: the screen's Back memory is keyed on it. */}
@@ -126,6 +135,7 @@ beforeEach(() => {
   h.failName = false;
   h.signedIn = false;
   h.styles = 'ok';
+  h.failCities = false;
   h.trd = [
     { person_id: 'l3', teaching_styles: ['Sensual', 'Cha cha cha'] },
     { person_id: 'l4', teaching_styles: ['Bachata'] },
@@ -167,7 +177,8 @@ describe('styles', () => {
     await vi.advanceTimersByTimeAsync(STYLES_WAIT_MS - 1);
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(done.mock.calls[0][0]).toHaveLength(4);
+    expect(done.mock.calls[0][0].teachers).toHaveLength(4);
+    expect(done.mock.calls[0][0].stylesMissing).toBe(true);
   });
 
   it('order: styles, then links or languages, then the rest; stable in a day, new the next', () => {
@@ -277,6 +288,76 @@ describe('Other cities and cities that are not on', () => {
     renderAt('/city/paris-fr/teachers');
     await waitFor(() => expect(london()).toHaveLength(4));
     expect(h.calls).not.toContain('get_public_teachers_other_cities_v1');
+  });
+});
+
+describe('nothing typed or saved is lost', () => {
+  it('a failed refetch of a loaded city name keeps the "Tell us" form and its text', async () => {
+    const qc = newClient();
+    renderAt('/city/madrid-es/teachers', qc);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tell us' }));
+    const field = screen.getAllByRole('textbox')[0] as HTMLInputElement;
+    fireEvent.change(field, { target: { value: 'Carla Ruiz' } });
+    h.failName = true;
+    const key = ['teachers-directory-city-name', 'madrid-es'];
+    await act(async () => {
+      await qc.refetchQueries({ queryKey: key });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(qc.getQueryState(key)!.status).toBe('error');
+    expect(screen.queryByText('We could not load the teachers.')).toBeNull();
+    expect(field.isConnected).toBe(true);
+    expect(field.value).toBe('Carla Ruiz');
+  });
+
+  it('a failed cities read still offers London in the city sheet', async () => {
+    h.failCities = true;
+    renderAt('/city/london-gb/teachers');
+    await waitFor(() => expect(london()).toHaveLength(4));
+    fireEvent.click(screen.getByRole('button', { name: /Change city$/ }));
+    expect([...document.querySelectorAll('.tc-row')].map((r) => r.textContent)).toEqual([expect.stringContaining('London')]);
+  });
+
+  it('a teacher save makes the list read again, so new styles show', async () => {
+    h.signedIn = true;
+    h.trd = [];
+    const qc = newClient();
+    const first = renderAt('/city/london-gb/teachers', qc);
+    await waitFor(() => expect(london()).toHaveLength(4));
+    expect(document.querySelector('.tc-style')).toBeNull();
+    first.unmount();
+    const edit = render(<QueryClientProvider client={qc}><MemoryRouter><TeacherProfilePage /></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Urban' }));
+    fireEvent.click(screen.getByTestId('save-details'));
+    await waitFor(() => expect(h.calls).toContain('save_my_role_v1'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    edit.unmount();
+    h.trd = [{ person_id: 'l2', teaching_styles: ['Urban'] }];
+    renderAt('/city/london-gb/teachers', qc);
+    await waitFor(() => expect(document.querySelector('.tc-style')).not.toBeNull());
+  });
+
+  it.each(['fail', 'slow'] as const)('a list whose styles read was "%s" is read again on the next visit', async (kind) => {
+    h.styles = kind;
+    const qc = newClient();
+    const first = renderAt('/city/london-gb/teachers', qc);
+    await waitFor(() => expect(london()).toHaveLength(4), { timeout: STYLES_WAIT_MS + 1000 });
+    first.unmount();
+    h.styles = 'ok';
+    renderAt('/city/london-gb/teachers', qc);
+    await waitFor(() => expect(document.querySelector('.tc-style')).not.toBeNull());
+  }, 10_000);
+
+  it('the typed-search pill: a 44px clear button and a padded magnifier', async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = readFileSync('src/modules/teachers-directory/teachers.css', 'utf8');
+    renderAt('/city/london-gb/teachers');
+    await waitFor(() => expect(london()).toHaveLength(4));
+    search('an');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Clear search' })).width).toBe('44px');
+    expect(getComputedStyle(screen.getByRole('button', { name: /now: an$/ })).paddingLeft).toBe('17px');
+    sheet.remove();
   });
 });
 

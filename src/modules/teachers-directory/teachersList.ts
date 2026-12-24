@@ -64,7 +64,8 @@ export function orderTeachers<T extends { key: string; styles: string[]; extra: 
   return [...list].sort((a, b) => group(a) - group(b) || dayRank(day, a.key) - dayRank(day, b.key));
 }
 
-export async function loadTeachers(citySlug: string): Promise<TeacherFace[]> {
+/** `stylesMissing`: the styles read failed or timed out, so the list is not worth keeping. */
+export async function loadTeachers(citySlug: string): Promise<{ teachers: TeacherFace[]; stylesMissing: boolean }> {
   const { data, error } = await supabase.rpc('get_public_teachers_list_v1', { p_city_slug: citySlug, p_limit: 200, p_offset: 0 });
   if (error) throw error;
   const rows = (data ?? []) as ListRow[];
@@ -77,7 +78,8 @@ export async function loadTeachers(citySlug: string): Promise<TeacherFace[]> {
     styles: styles?.get(r.entity_id) ?? [],
     extra: !!(r.instagram || r.website || r.languages?.length),
   }));
-  return orderTeachers(list, londonTodayKey()).map(({ extra: _extra, ...t }) => t);
+  const teachers = orderTeachers(list, londonTodayKey()).map(({ extra: _extra, ...t }) => t);
+  return { teachers, stylesMissing: rows.length > 0 && !styles };
 }
 
 export type OtherCityTeacher = OtherTeacher & { citySlug: string | null };
