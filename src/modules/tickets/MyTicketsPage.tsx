@@ -281,6 +281,7 @@ export default function MyTicketsPage() {
     <GlobalLayout breadcrumbs={buildBreadcrumbs('myTickets')}>
       {door ? (
         <div className="mx-auto w-full max-w-[430px] px-3 py-3" data-testid="my-tickets" data-state="signed_out">
+          <h1 className="mb-2 text-[17px] font-semibold" style={{ color: 'hsl(var(--bento-accent))' }}>My tickets</h1>
           <Suspense fallback={<div className="h-[260px] rounded-[20px] bg-[#f3ecdc]" aria-busy="true" />}>
             <SignInDoor place="inline" title="See your tickets" returnTo={MY_TICKETS_PATH} surface="my_tickets" onChecking={setSigningIn} />
           </Suspense>
