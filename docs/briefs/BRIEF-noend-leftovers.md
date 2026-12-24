@@ -10,8 +10,8 @@ A party saved with no end time never reads "22:00-" or "No time yet", and a bulk
 
 ## What main lacks
 - extends: in EveryBody.tsx the About sheet facts print "Party 22:00-" for a session with a start and no end; print "Party 22:00" (start alone), and no stray "-" when both are empty -- grep: facts={{
-- AddDateForm.tsx shows "No time yet" for a session with a start and no end; show the start followed by "till late" (same wording the editor already uses). Both empty still reads "No time yet" -- grep: No time yet
-- editorModel.ts GROUP_MAX.cancel 100 is estimated at 6 s of the 8 s limit; lower it to 60 -- grep: GROUP_MAX
+- extends: AddDateForm.tsx shows "No time yet" for a session with a start and no end; show the start followed by "till late" (same wording the editor already uses). Both empty still reads "No time yet" -- grep: No time yet
+- extends: editorModel.ts GROUP_MAX.cancel 100 is estimated at 6 s of the 8 s limit; lower it to 60 -- grep: cancel: 60
 
 ## Files
 - src/modules/organiser/p3/v2/EveryBody.tsx
