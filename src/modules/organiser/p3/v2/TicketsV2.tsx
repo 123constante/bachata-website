@@ -28,7 +28,7 @@ import { WaysInGuideView, guideInitialFrom, type GuideAnswers, type GuideResult 
 import { WaysInSummaryView, type SummaryTicket } from './WaysInSummary';
 import { SkipDoorSheet } from './SkipDoorSheet';
 import { useWaysInGuideSave } from './useWaysInGuideSave';
-import { dateDetailQueryKey, fetchDateDetail } from '../../shared/selfServeApi';
+import { dateDetailQueryKey, fetchDateDetailBatched } from '../../shared/selfServeApi';
 import { parsePayment, type PaymentMethod } from '../../events/paymentModel';
 import './v2.css';
 import '../tickets/look.css';
@@ -418,7 +418,7 @@ function TicketsLoaded({ ws }: { ws: EventWorkspace }) {
   const [guideErr, setGuideErr] = useState<string | null>(null);
   const [skipOpen, setSkipOpen] = useState(false);
   const saveGuide = useWaysInGuideSave({ ws, organiserId: orgId, ticketCount: rows.length, change, say, refresh });
-  const nights = useQueries({ queries: coming.map((d) => ({ queryKey: dateDetailQueryKey(d.id), queryFn: () => fetchDateDetail(d.id), enabled: rebuild && (skipOpen || (parsePayment(oldMethods).includes('door') && !oneOff && s.format !== 'festival')), staleTime: 30_000 })) });
+  const nights = useQueries({ queries: coming.map((d) => ({ queryKey: dateDetailQueryKey(d.id), queryFn: () => fetchDateDetailBatched(d.id), enabled: rebuild && (skipOpen || (parsePayment(oldMethods).includes('door') && !oneOff && s.format !== 'festival')), staleTime: 30_000 })) });
   const nightsFailed = rebuild && skipOpen && nights.some((q) => q.isError && !q.isFetching);
   useEffect(() => { if (nightsFailed) { setSkipOpen(false); say(V2.waysInSummary.nightsLoadFail); } }, [nightsFailed]); // eslint-disable-line react-hooks/exhaustive-deps
   const nothingSet = types.data !== undefined && rows.length === 0 && parsePayment(oldMethods).length === 0 && !oldUrl;

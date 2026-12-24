@@ -1,3 +1,4 @@
+import { batchLoader } from '@/lib/batchRpc';
 import { supabase } from '@/integrations/supabase/client';
 import { flags } from '@/lib/featureFlags';
 import { NOT_DEACTIVATED } from '@/lib/notDeactivatedFilter';
@@ -280,6 +281,14 @@ export async function fetchDateDetail(occurrenceId: string): Promise<DateDetail>
   return parseDateDetail(data);
 }
 
+const loadOrganiserEventView = batchLoader<{ occurrence_id: string }>(100, (targets) =>
+  (supabase as unknown as UntypedRpc).rpc('event_view_batch_p5', { p_targets: targets, p_viewer: { role: 'organiser' } }));
+
+/** fetchDateDetail for a list of dates: asked together, one call. */
+export async function fetchDateDetailBatched(occurrenceId: string): Promise<DateDetail> {
+  return parseDateDetail(await loadOrganiserEventView({ occurrence_id: occurrenceId }));
+}
+
 /** Ways in: hide (or show again) "Pay at the door" for one night. */
 export async function setNightNoDoor(occurrenceId: string, noDoor: boolean): Promise<void> {
   const { error } = await (supabase as unknown as UntypedRpc).rpc('organiser_set_night_no_door_v1', { p_occurrence_id: occurrenceId, p_no_door: noDoor });
@@ -377,6 +386,14 @@ export async function fetchOccurrenceProgramme(occurrenceId: string): Promise<Pr
   const { data, error } = await programmeRpc('organiser_get_occurrence_programme_v1', { p_occurrence_id: occurrenceId });
   if (error) throw error;
   return parseProgramme(data);
+}
+
+const loadProgramme = batchLoader<string>(200, (ids) =>
+  (supabase as unknown as UntypedRpc).rpc('organiser_occurrence_programmes_batch_v1', { p_occurrence_ids: ids }));
+
+/** fetchOccurrenceProgramme for a list of dates: asked together, one call. */
+export async function fetchOccurrenceProgrammeBatched(occurrenceId: string): Promise<Programme> {
+  return parseProgramme(await loadProgramme(occurrenceId));
 }
 
 /**

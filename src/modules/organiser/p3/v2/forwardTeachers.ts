@@ -1,7 +1,7 @@
 import {
   addPerson, buildPayload, validateProgramme, type DraftPerson, type DraftSession,
 } from '../../shared/programmeModel';
-import { fetchOccurrenceProgramme } from '../../shared/selfServeApi';
+import { fetchOccurrenceProgrammeBatched } from '../../shared/selfServeApi';
 import { fullDate } from '../../shared/dateWords';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { draftsOf } from '../data/sessions';
@@ -70,9 +70,13 @@ export interface ForwardResult {
 /** One programme step per later night that has the class (read fresh), with its Undo "before". */
 export async function buildForward(edited: DraftSession, laterDates: WorkspaceDate[]): Promise<ForwardResult> {
   const out: ForwardResult = { steps: [], before: [], changed: 0, skipped: 0 };
-  for (const d of laterDates) {
+  // All later dates are read in one call, then worked through in date order.
+  const reads = await Promise.allSettled(laterDates.map((d) => fetchOccurrenceProgrammeBatched(d.id)));
+  for (const [i, d] of laterDates.entries()) {
     try {
-      const prog = await fetchOccurrenceProgramme(d.id);
+      const read = reads[i];
+      if (read.status === 'rejected') { out.skipped += 1; continue; }
+      const prog = read.value;
       if (!prog.editable) { out.skipped += 1; continue; }
       const original = draftsOf(prog);
       const hit = matchClass(original, edited);

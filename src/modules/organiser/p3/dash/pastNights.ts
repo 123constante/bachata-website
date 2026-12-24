@@ -1,14 +1,15 @@
 import { useQueries } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { batchLoader } from '@/lib/batchRpc';
 import { parseDoorList, SignedOutError, type DoorList } from '../door/data';
-import { fetchRaffleNights, raffleNightsQueryKey } from '../events/raffle/raffleApi';
+import { fetchRaffleNightsBatched, raffleNightsQueryKey } from '../events/raffle/raffleApi';
 import type { RaffleNight, ReadResult } from '../events/raffle/raffleModel';
 import { dayWord } from '../model';
 import type { PastNight } from './dashModel';
 
 /**
- * Slice 2 reads for nights that have happened (read only, no new RPC):
+ * Slice 2 reads for nights that have happened (read only). Lists read through the batch forms of:
  * - organiser_raffle_nights_v1 lists EVERY night of a series with its occurrence id and raffle result;
  * - ticket_door_list_v3(series, occurrence) answers in_count (checked in = Who came) and total_count
  *   (tickets for that night) for a past occurrence too. A seat it refuses gives null, never 0.
@@ -32,6 +33,23 @@ export async function fetchDoorNight(seriesId: string, occurrenceId: string | nu
 
 export async function fetchNightCount(seriesId: string, occurrenceId: string): Promise<NightCount> {
   const d = await fetchDoorNight(seriesId, occurrenceId);
+  return d.result === 'ok' ? { cameIn: d.inCount, ticketsSold: d.totalCount } : { cameIn: null, ticketsSold: null };
+}
+
+const loadDoorCounts = batchLoader<{ event_series_id: string; occurrence_id: string }>(200, (nights) =>
+  (supabase as unknown as Rpc).rpc('ticket_door_counts_batch_v1', { p_nights: nights }));
+
+/** fetchNightCount for a list of nights: asked together, one call (counts only, no door rows). */
+export async function fetchNightCountBatched(seriesId: string, occurrenceId: string): Promise<NightCount> {
+  let data: unknown;
+  try {
+    data = await loadDoorCounts({ event_series_id: seriesId, occurrence_id: occurrenceId });
+  } catch (e) {
+    const err = e as { code?: string; message?: string } | null;
+    throw err?.code === '42501' ? new SignedOutError() : new Error(err?.message);
+  }
+  // The batch drops `rows`; the parser wants the list for an ok answer.
+  const d = parseDoorList({ rows: [], ...(data as object) });
   return d.result === 'ok' ? { cameIn: d.inCount, ticketsSold: d.totalCount } : { cameIn: null, ticketsSold: null };
 }
 
@@ -69,13 +87,13 @@ export function usePastNights(series: readonly { id: string; name: string }[], t
   const { user } = useAuth();
   const on = enabled && !!user?.id && !!today;
   const reads = useQueries({
-    queries: series.map((s) => ({ queryKey: raffleNightsQueryKey(s.id), queryFn: () => fetchRaffleNights(s.id), enabled: on, staleTime: 60_000 })),
+    queries: series.map((s) => ({ queryKey: raffleNightsQueryKey(s.id), queryFn: () => fetchRaffleNightsBatched(s.id), enabled: on, staleTime: 60_000 })),
   });
   const picked = pastOf(series.map((s, i) => ({ seriesId: s.id, name: s.name, read: reads[i]?.data })), today, cap, withToday);
   const counts = useQueries({
     queries: picked.map((p) => ({
       queryKey: ['p3-dash-night-count', user?.id ?? null, p.seriesId, p.night.occurrenceId] as const,
-      queryFn: () => fetchNightCount(p.seriesId, p.night.occurrenceId), enabled: on && !p.night.chip.includes('cancelled'), staleTime: 60_000, retry: 1,
+      queryFn: () => fetchNightCountBatched(p.seriesId, p.night.occurrenceId), enabled: on && !p.night.chip.includes('cancelled'), staleTime: 60_000, retry: 1,
     })),
   });
   const loading = on && (reads.some((r) => r.isPending) || counts.some((c, i) => c.isPending && picked[i].night.chip !== 'cancelled'));

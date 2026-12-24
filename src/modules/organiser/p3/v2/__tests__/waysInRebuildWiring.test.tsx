@@ -21,7 +21,7 @@ vi.mock('../../tickets/data', () => ({
 }));
 vi.mock('../../tickets/connectReturn', () => ({ returnKindOf: () => null, useConnectReturn: () => ({ phase: 'idle', again: vi.fn() }) }));
 vi.mock('../saveNow', async (orig) => ({ ...((await orig()) as object), useSaveNow: () => ({ saveNow: h.save, toast: null, onToastDone: vi.fn() }) }));
-vi.mock('../../../shared/selfServeApi', () => ({ dateDetailQueryKey: (id: string) => ['d', id], fetchDateDetail: (id: string) => h.fetch(id), setNightNoDoor: vi.fn() }));
+vi.mock('../../../shared/selfServeApi', () => ({ dateDetailQueryKey: (id: string) => ['d', id], fetchDateDetail: (id: string) => h.fetch(id), fetchDateDetailBatched: (id: string) => h.fetch(id), setNightNoDoor: vi.fn() }));
 vi.mock('../../../tickets/ticketsApi', async (orig) => ({
   ...((await orig()) as object), ticketKeys: { all: ['t'] },
   upsertTicketType: (a: unknown) => { h.log.push('upsert'); return h.upsert(a); },

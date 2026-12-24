@@ -39,6 +39,12 @@ vi.mock('../../../shared/selfServeApi', async (orig) => ({
     if (r === 'fail') return Promise.reject(new Error('read failed'));
     return Promise.resolve({ cancellationReason: r ?? null });
   },
+  fetchDateDetailBatched: (id: string) => {
+    const r = h.reasons[id];
+    if (r === 'pending') return new Promise(() => {});
+    if (r === 'fail') return Promise.reject(new Error('read failed'));
+    return Promise.resolve({ cancellationReason: r ?? null });
+  },
   runOccurrenceCommand: (env: Env) => {
     h.sent.push(env);
     const next = h.plan.shift() ?? 'ok';

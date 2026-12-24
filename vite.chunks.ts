@@ -348,6 +348,9 @@ export const LIB_EVENT_RULES_MODULES = [
   // One boolean read by the event page, festival hub and dancer app: alone it was
   // its own chunk and one more first-load request on /event and /app.
   "/src/lib/goingCheckin.ts",
+  // The batch loader (no imports): read by lazy routes on both sides of the app, so
+  // alone it was its own chunk and one more request on each of them.
+  "/src/lib/batchRpc.ts",
   // The page-city mapping (2026-10-26, Bristol polish): a pure leaf (it imports only
   // cityDisplayName) read by /parties, /classes, the home feed and the listing pages.
   // Alone it was a chunk of its own: +1 first-load request on /parties and /classes

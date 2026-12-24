@@ -31,7 +31,10 @@ vi.mock('@/hooks/useAuth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useAuth')>()),
   useAuth: () => ({ user: h.user, isLoading: false, authStatus: 'ready' }),
 }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a), auth: {} } }));
+vi.mock('@/integrations/supabase/client', async () => {
+  const { withBatches } = await import('../helpers/batchRpcFake');
+  return { supabase: { rpc: withBatches((...a: unknown[]) => h.rpc(...a)), auth: {} } };
+});
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/lib/festivalsList', async (orig) => ({
   ...(await orig<typeof import('@/lib/festivalsList')>()),

@@ -12,7 +12,7 @@ vi.mock('../../tickets/data', () => ({
   useSeriesTypes: () => ({ data: [], isSuccess: true, isError: false, refetch: () => {} }),
   useSummary: () => ({ data: { ok: true, types: [] }, isSuccess: true, isError: false, refetch: () => {} }),
 }));
-vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), fetchDateDetail: async () => ({ cancellationReason: 'Venue closed' }) }));
+vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), fetchDateDetail: async () => ({ cancellationReason: 'Venue closed' }), fetchDateDetailBatched: async () => ({ cancellationReason: 'Venue closed' }) }));
 import { EveryBody } from '../EveryBody';
 import { CancelEventSheetV2 } from '../StatusSheets';
 

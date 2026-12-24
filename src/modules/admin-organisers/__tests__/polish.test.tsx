@@ -22,12 +22,15 @@ vi.mock('@/components/layout/GlobalLayout', () => ({
   ),
 }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/integrations/supabase/client', async () => {
+  const { withBatches } = await import('../../../../tests/helpers/batchRpcFake');
+  return {
   supabase: {
-    rpc: (...a: unknown[]) => h.rpc(...a),
+    rpc: withBatches((...a: unknown[]) => h.rpc(...a)),
     from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: h.organisers, error: null }) }) }) }),
   },
-}));
+};
+});
 
 import AdminOrganisersPage from '../AdminOrganisersPage';
 import { ADMIN_COPY, lifecycleLabel, notLiveNote } from '../inviteModel';

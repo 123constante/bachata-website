@@ -1,3 +1,4 @@
+import { batchLoader } from '@/lib/batchRpc';
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { emitProfileView } from "@/lib/profileViewEmit";
@@ -18,6 +19,12 @@ import GlobalLayout from "@/components/layout/GlobalLayout";
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { buildMailtoHref, buildWhatsAppHref } from '@/lib/contactValidation';
 import { normaliseNationalityCode, smallPhotoNationalityProps } from '@/components/people/nationality';
+
+/** The batch RPC (types learn it on the next regeneration). */
+type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> };
+/** event_view_p5 as the public reads it, up to 100 events in one call. */
+const loadEventView = batchLoader<{ series_id: string }>(100, (targets) =>
+  (supabase as unknown as UntypedRpc).rpc('event_view_batch_p5', { p_targets: targets, p_viewer: { role: 'anon', shape: 'snapshot_compat' } }));
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200&auto=format&fit=crop&q=80";
 
 type EventLinkItem = {
@@ -101,10 +108,7 @@ const VendorDetail = () => {
       const p5Results = await Promise.all(
         eventIds.map(async (eventId) => {
           try {
-            const { data: p5Data } = await supabase.rpc('event_view_p5', {
-              p_target: { series_id: eventId },
-              p_viewer: { role: 'anon', shape: 'snapshot_compat' },
-            });
+            const p5Data = await loadEventView({ series_id: eventId });
             const eventName = (p5Data as any)?.event?.name as string | undefined;
             return {
               id: eventId,
