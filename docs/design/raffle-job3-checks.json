@@ -1,0 +1,988 @@
+[
+ {
+  "name": "1 list many",
+  "taps": [],
+  "shows": [
+   "January",
+   "Winners: Ana, Ben, Cleo",
+   "Winner: not picked yet",
+   "Show more",
+   "Who can win",
+   "Next event"
+  ],
+  "gone": []
+ },
+ {
+  "name": "1 show more",
+  "taps": [
+   "[data-more]"
+  ],
+  "shows": [
+   "March"
+  ],
+  "gone": [
+   "Show more"
+  ]
+ },
+ {
+  "name": "1 one",
+  "taps": [
+   "#st-one"
+  ],
+  "shows": [
+   "Winner: not picked yet",
+   "Raffle open"
+  ],
+  "gone": [
+   "Show more"
+  ]
+ },
+ {
+  "name": "1 cancelled",
+  "taps": [
+   "#st-cancelled"
+  ],
+  "shows": [
+   "Cancelled",
+   "Raffle off"
+  ],
+  "gone": []
+ },
+ {
+  "name": "1 none",
+  "taps": [
+   "#st-none"
+  ],
+  "shows": [
+   "There is no event coming up, so there is no raffle to show.",
+   "Past events"
+  ],
+  "gone": []
+ },
+ {
+  "name": "1 error",
+  "taps": [
+   "#st-error"
+  ],
+  "shows": [
+   "We couldn’t load the raffle. Nothing was changed.",
+   "Try again"
+  ],
+  "gone": []
+ },
+ {
+  "name": "1 tap Off asks",
+  "taps": [
+   ".seg2 button:nth-child(2)"
+  ],
+  "shows": [
+   "Turn off?",
+   "Keep it on",
+   "People are waiting to win. If you turn it off, they miss out."
+  ],
+  "gone": []
+ },
+ {
+  "name": "2 hand",
+  "taps": [
+   "#scr-2",
+   "#st-hand"
+  ],
+  "shows": [
+   "Set by hand, so they stay on: Fri 15 Jan, Fri 29 Jan."
+  ],
+  "gone": []
+ },
+ {
+  "name": "2 turned off",
+  "taps": [
+   "#scr-2",
+   "button.go.danger"
+  ],
+  "shows": [
+   "Raffle off"
+  ],
+  "gone": [
+   "Who can win",
+   "Turn off?"
+  ]
+ },
+ {
+  "name": "2 nothing: off at once",
+  "taps": [
+   "#scr-2",
+   "#st-nothing",
+   ".seg2 button:nth-child(2)"
+  ],
+  "shows": [
+   "Raffle off"
+  ],
+  "gone": [
+   "Turn off?"
+  ]
+ },
+ {
+  "name": "3 winner lock",
+  "taps": [
+   "#scr-3"
+  ],
+  "shows": [
+   "A winner has a place on a coming event, so you cannot switch it off.",
+   "Message us on WhatsApp"
+  ],
+  "gone": []
+ },
+ {
+  "name": "3 admin lock",
+  "taps": [
+   "#scr-3",
+   "#st-admin"
+  ],
+  "shows": [
+   "Bachata Calendar has locked this raffle. Message us to change it."
+  ],
+  "gone": []
+ },
+ {
+  "name": "3 owner",
+  "taps": [
+   "#scr-3",
+   "#st-owner"
+  ],
+  "shows": [
+   "Only an owner can switch this. Ask an owner."
+  ],
+  "gone": []
+ },
+ {
+  "name": "3 failed",
+  "taps": [
+   "#scr-3",
+   "#st-failed"
+  ],
+  "shows": [
+   "Could not change the raffle. Try again."
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 box",
+  "taps": [
+   "#scr-4"
+  ],
+  "shows": [
+   "Win a free night",
+   "Enter the raffle",
+   "Recent winners"
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 nobox",
+  "taps": [
+   "#scr-4",
+   "#st-nobox"
+  ],
+  "shows": [
+   "The other parts of the page"
+  ],
+  "gone": [
+   "Win a free night",
+   "Enter the raffle",
+   "Recent winners"
+  ]
+ },
+ {
+  "name": "4 fest",
+  "taps": [
+   "#scr-4",
+   "#st-fest"
+  ],
+  "shows": [
+   "Free Prize Draw",
+   "Lucky Reels",
+   "Pull to enter"
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 form",
+  "taps": [
+   "#scr-4",
+   "#st-form"
+  ],
+  "shows": [
+   "Your mobile number",
+   "Enter the raffle"
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 wafail",
+  "taps": [
+   "#scr-4",
+   "#st-wafail"
+  ],
+  "shows": [
+   "We cannot reach this number on WhatsApp. Check it, or use another number."
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 sending",
+  "taps": [
+   "#scr-4",
+   "#st-sending"
+  ],
+  "shows": [
+   "Sending your WhatsApp confirmation",
+   "Usually takes a few seconds."
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 done",
+  "taps": [
+   "#scr-4",
+   "#st-done"
+  ],
+  "shows": [
+   "You’re in!",
+   "Leader, Follower or Both?"
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 closed",
+  "taps": [
+   "#scr-4",
+   "#st-closed"
+  ],
+  "shows": [
+   "This raffle has closed."
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 bad",
+  "taps": [
+   "#scr-4",
+   "#st-bad"
+  ],
+  "shows": [
+   "it is not in the draw",
+   "Try another number"
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 badform via tap",
+  "taps": [
+   "#scr-4",
+   "#st-bad",
+   "[data-to='4/badform']"
+  ],
+  "shows": [
+   "Your mobile number",
+   "Try another number."
+  ],
+  "gone": []
+ },
+ {
+  "name": "4 raffles",
+  "taps": [
+   "#scr-4",
+   "#st-raffles"
+  ],
+  "shows": [
+   "it is not in the draw",
+   "Events open",
+   "Pick a night"
+  ],
+  "gone": []
+ },
+ {
+  "name": "5 ask",
+  "taps": [
+   "#scr-5"
+  ],
+  "shows": [
+   "Can’t make Fri 8 Jan?",
+   "I can’t come",
+   "Keep my event"
+  ],
+  "gone": []
+ },
+ {
+  "name": "5 unsure",
+  "taps": [
+   "#scr-5",
+   "#st-unsure"
+  ],
+  "shows": [
+   "We could not check if that saved. Try again."
+  ],
+  "gone": []
+ },
+ {
+  "name": "5 failed",
+  "taps": [
+   "#scr-5",
+   "#st-failed"
+  ],
+  "shows": [
+   "That did not save. Your ticket still works. Try again."
+  ],
+  "gone": []
+ },
+ {
+  "name": "5 saved",
+  "taps": [
+   "#scr-5",
+   "#st-saved"
+  ],
+  "shows": [
+   "Pick your new event",
+   "Your free night is safe.",
+   "Choose by"
+  ],
+  "gone": []
+ },
+ {
+  "name": "5 none",
+  "taps": [
+   "#scr-5",
+   "#st-none"
+  ],
+  "shows": [
+   "That night has passed",
+   "There is nothing to change."
+  ],
+  "gone": []
+ },
+ {
+  "name": "6 ask",
+  "taps": [
+   "#scr-6"
+  ],
+  "shows": [
+   "Did Ana come?",
+   "Sold",
+   "Came in",
+   "Raffle winner",
+   "Close",
+   "This event is over, so its details can’t be changed."
+  ],
+  "gone": []
+ },
+ {
+  "name": "6 many",
+  "taps": [
+   "#scr-6",
+   "#st-many"
+  ],
+  "shows": [
+   "Did Ben come?",
+   "Did Cleo come?"
+  ],
+  "gone": []
+ },
+ {
+  "name": "6 noshow",
+  "taps": [
+   "#scr-6",
+   "#st-noshow"
+  ],
+  "shows": [
+   "Ana won.",
+   "Saved. You can change it."
+  ],
+  "gone": [
+   "Nothing to do"
+  ]
+ },
+ {
+  "name": "6 running",
+  "taps": [
+   "#scr-6",
+   "#st-running"
+  ],
+  "shows": [
+   "You can answer when the party has finished."
+  ],
+  "gone": [
+   "This event is over"
+  ]
+ },
+ {
+  "name": "6 scanned",
+  "taps": [
+   "#scr-6",
+   "#st-scanned"
+  ],
+  "shows": [
+   "Ana came. Scanned at the door."
+  ],
+  "gone": []
+ },
+ {
+  "name": "6 failed",
+  "taps": [
+   "#scr-6",
+   "#st-failed"
+  ],
+  "shows": [
+   "That did not save. Try again."
+  ],
+  "gone": []
+ },
+ {
+  "name": "6 noname",
+  "taps": [
+   "#scr-6",
+   "#st-noname"
+  ],
+  "shows": [
+   "Name not shown",
+   "Did the winner come?"
+  ],
+  "gone": []
+ },
+ {
+  "name": "6 error",
+  "taps": [
+   "#scr-6",
+   "#st-error"
+  ],
+  "shows": [
+   "We could not load this.",
+   "Try again"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 1 next open",
+  "taps": [
+   "#st-nextopen"
+  ],
+  "shows": [
+   "Raffle open",
+   "We pick one winner for this event.",
+   "Close the raffle",
+   "You can close it until we pick a winner."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 1 next off",
+  "taps": [
+   "#st-nextoff"
+  ],
+  "shows": [
+   "Dancers see no raffle on this event.",
+   "Open a raffle"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 1 next locked",
+  "taps": [
+   "#st-nextlocked"
+  ],
+  "shows": [
+   "Raffle locked",
+   "This keeps it fair for everyone.",
+   "Message us to cancel"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 1 view only",
+  "taps": [
+   "#st-viewonly"
+  ],
+  "shows": [
+   "You can look but not change it: ask an owner."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 1 row tap",
+  "taps": [
+   ".tlrow"
+  ],
+  "shows": [
+   "Opens that date in the organiser’s events"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 2 saving",
+  "taps": [
+   "#scr-2",
+   "#st-saving"
+  ],
+  "shows": [
+   "Saving…"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 3 who set by us",
+  "taps": [
+   "#scr-3",
+   "#st-whoset"
+  ],
+  "shows": [
+   "Who can win (set by Bachata Calendar)"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 3 who failed",
+  "taps": [
+   "#scr-3",
+   "#st-whofail"
+  ],
+  "shows": [
+   "Could not change who can win. Try again."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 5 scanned",
+  "taps": [
+   "#scr-5",
+   "#st-scanned"
+  ],
+  "shows": [
+   "You are already checked in",
+   "There is nothing to change."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 5 used",
+  "taps": [
+   "#scr-5",
+   "#st-used"
+  ],
+  "shows": [
+   "You already gave a night back"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 5 cancelled",
+  "taps": [
+   "#scr-5",
+   "#st-cancelled"
+  ],
+  "shows": [
+   "Fri 8 Jan is cancelled",
+   "Your free night is safe. Pick another one.",
+   "Choose another event"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 6 view only",
+  "taps": [
+   "#scr-6",
+   "#st-viewonly"
+  ],
+  "shows": [
+   "View only: ask the owner."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 6 no winner",
+  "taps": [
+   "#scr-6",
+   "#st-nowinner"
+  ],
+  "shows": [
+   "This event is over, so it can’t be changed."
+  ],
+  "gone": [
+   "Did Ana come?"
+  ]
+ },
+ {
+  "name": "N 6 cancelled",
+  "taps": [
+   "#scr-6",
+   "#st-cancelled"
+  ],
+  "shows": [
+   "This event was cancelled."
+  ],
+  "gone": [
+   "Sold"
+  ]
+ },
+ {
+  "name": "N 6 list",
+  "taps": [
+   "#scr-6",
+   "#st-list"
+  ],
+  "shows": [
+   "Past events",
+   "December",
+   "Winner: Ana",
+   "Close"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 6 list via link",
+  "taps": [
+   ".linkrow"
+  ],
+  "shows": [
+   "December",
+   "Winners: Eli, Fay"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 6 list row opens date",
+  "taps": [
+   "#scr-6",
+   "#st-list",
+   ".tlrow"
+  ],
+  "shows": [
+   "Did Ana come?"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 6 empty list",
+  "taps": [
+   "#scr-6",
+   "#st-nolist"
+  ],
+  "shows": [
+   "No past events yet."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 7 in",
+  "taps": [
+   "#scr-7"
+  ],
+  "shows": [
+   "You’re in!",
+   "The more draws you’re in, the more chances you get.",
+   "This could be you next."
+  ],
+  "gone": [
+   "Enter the raffle"
+  ]
+ },
+ {
+  "name": "N 7 empty",
+  "taps": [
+   "#scr-7",
+   "#st-empty"
+  ],
+  "shows": [
+   "Enter and you will be in when one opens.",
+   "Enter the raffle"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 7 elsewhere",
+  "taps": [
+   "#scr-7",
+   "#st-elsewhere"
+  ],
+  "shows": [
+   "Win a free night elsewhere"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 7 won",
+  "taps": [
+   "#scr-7",
+   "#st-won"
+  ],
+  "shows": [
+   "Won this event",
+   "See who won"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 already",
+  "taps": [
+   "#scr-8"
+  ],
+  "shows": [
+   "You’re in!",
+   "We’ll message you on WhatsApp if you win. Good luck!",
+   "Got it"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 won",
+  "taps": [
+   "#scr-8",
+   "#st-won"
+  ],
+  "shows": [
+   "You’ve won!",
+   "Check WhatsApp for your prize link."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 closed",
+  "taps": [
+   "#scr-8",
+   "#st-closed"
+  ],
+  "shows": [
+   "This raffle has closed.",
+   "Your mobile number"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 wifi",
+  "taps": [
+   "#scr-8",
+   "#st-wifi"
+  ],
+  "shows": [
+   "Too many entries on this wifi. Use mobile data, or try again in an hour."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 number",
+  "taps": [
+   "#scr-8",
+   "#st-number"
+  ],
+  "shows": [
+   "Too many tries with this number. Try again in 15 minutes."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 bad phone",
+  "taps": [
+   "#scr-8",
+   "#st-badphone"
+  ],
+  "shows": [
+   "That does not look like a UK phone number. Try it like 07123 456789."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 no phone",
+  "taps": [
+   "#scr-8",
+   "#st-nophone"
+  ],
+  "shows": [
+   "Add your mobile number to enter."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 offline",
+  "taps": [
+   "#scr-8",
+   "#st-offline"
+  ],
+  "shows": [
+   "No internet. Check your connection and try again."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 failed",
+  "taps": [
+   "#scr-8",
+   "#st-failed"
+  ],
+  "shows": [
+   "Could not submit entry. Please try again."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 entering",
+  "taps": [
+   "#scr-8",
+   "#st-entering"
+  ],
+  "shows": [
+   "Entering…"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 8 slow",
+  "taps": [
+   "#scr-8",
+   "#st-slow"
+  ],
+  "shows": [
+   "it may take a minute to arrive."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 9 open",
+  "taps": [
+   "#scr-9"
+  ],
+  "shows": [
+   "Pick a night",
+   "1 of 3",
+   "Winners",
+   "Won a free night",
+   "Rules"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 9 next night",
+  "taps": [
+   "#scr-9",
+   "#car-next"
+  ],
+  "shows": [
+   "2 of 3",
+   "Made-up Salsa Sundays"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 9 in",
+  "taps": [
+   "#scr-9",
+   "#st-in"
+  ],
+  "shows": [
+   "You’re in for every night"
+  ],
+  "gone": [
+   "Enter the raffle"
+  ]
+ },
+ {
+  "name": "N 9 no winners",
+  "taps": [
+   "#scr-9",
+   "#st-nowinners"
+  ],
+  "shows": [
+   "No winners yet. Enter and you could be first."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 10 open",
+  "taps": [
+   "#scr-10"
+  ],
+  "shows": [
+   "Win a free prize",
+   "People contacted",
+   "no purchase",
+   "Free to enter · one entry per person · just your phone"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 10 in",
+  "taps": [
+   "#scr-10",
+   "#st-in"
+  ],
+  "shows": [
+   "You’re in"
+  ],
+  "gone": [
+   "Pull to enter"
+  ]
+ },
+ {
+  "name": "N 10 closed",
+  "taps": [
+   "#scr-10",
+   "#st-closed"
+  ],
+  "shows": [
+   "Entries closed"
+  ],
+  "gone": [
+   "Pull to enter"
+  ]
+ },
+ {
+  "name": "N 10 winner",
+  "taps": [
+   "#scr-10",
+   "#st-winner"
+  ],
+  "shows": [
+   "We have a winner",
+   "Ana won",
+   "thanks for playing."
+  ],
+  "gone": [
+   "People contacted"
+  ]
+ },
+ {
+  "name": "N 11 admin on",
+  "taps": [
+   "#scr-11"
+  ],
+  "shows": [
+   "Fri 22 Jan: raffle is off",
+   "Use main switch",
+   "Organiser cannot change it."
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 11 admin asks",
+  "taps": [
+   "#scr-11",
+   "#st-ask"
+  ],
+  "shows": [
+   "Turn off?",
+   "Keep it on"
+  ],
+  "gone": []
+ },
+ {
+  "name": "N 11 admin off",
+  "taps": [
+   "#scr-11",
+   "#st-ask",
+   "button.go.danger"
+  ],
+  "shows": [
+   "Fri 15 Jan: raffle is on"
+  ],
+  "gone": [
+   "Turn off?"
+  ]
+ }
+]
