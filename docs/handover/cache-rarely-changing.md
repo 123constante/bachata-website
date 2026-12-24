@@ -26,3 +26,11 @@ dancer-app files. Until then those screens behave as before; the clearing in Par
 ## Known limits
 - Page-scoped organiser keys (e.g. org-event-workspace, occurrence-programme, organiser-team) carry the page
   or event id, not the user id. They are dropped when the person changes.
+
+## State when this worker stopped
+- **The PR is NOT open.** `gh pr create` is refused in this sandbox (GraphQL blocked) and the task forbids `gh api`.
+  Open it from `claude/cache-rarely-changing` with the text in `cache-rarely-changing-PR-BODY.md` (both PR-body
+  checks pass on it), title "Clear personal data when the signed-in person changes, keep settled answers 5 minutes".
+- tsc run on a313ba7a4: 0 errors in branch files (tsconfig.app.json too).
+- Not verified: CI, the preview deployment, the P3 walk suite, a real signed-in account.
+- The repo's git hooks are not executable in this sandbox, so they did not run on push; the gates were run by hand.
