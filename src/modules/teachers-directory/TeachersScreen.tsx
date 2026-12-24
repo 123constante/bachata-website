@@ -192,7 +192,7 @@ function FindBar({ styles, style, query, onStyle, onQuery }: {
   // A picked style can leave the visitor below the shorter list: bring them back up to it.
   useEffect(() => {
     const grid = document.querySelector('.tcd .cm-grid');
-    if (style && grid && grid.getBoundingClientRect().top < 100) grid.scrollIntoView({ block: 'start' });
+    if (style && grid && grid.getBoundingClientRect().top < (parseFloat(getComputedStyle(grid).scrollMarginTop) || 104) - 4) grid.scrollIntoView({ block: 'start' });
   }, [style]);
 
   useEffect(() => {
@@ -314,7 +314,7 @@ export function TeachersScreen(p: TeachersScreenProps) {
     </div>
   );
 
-  const otherCities = (p.otherFailed || others.length > 0) && (
+  const otherCities = !style && (p.otherFailed || others.length > 0) && (
     <>
       <div className="tc-sep" />
       <div className="tc-hrow"><h2 className="tc-h2">Other cities</h2></div>
