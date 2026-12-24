@@ -196,9 +196,7 @@ describe('G1: one date reads the same on Home, One event, Details and Team: full
     const TIER_CARDS = 'p3/v2/EarlyBirds.tsx';
     // The front door's closed Date box reads "Tue 12 Jan" on purpose (frozen mockup organiser-doors, case 19).
     const DOOR_DATE = 'doors/doorModel.ts';
-    // The raffle Timeline look prints "Fri 15 Jan" short on purpose (look file docs/design/raffle-job3-timeline.md).
-    const RAFFLE_TIMELINE = 'p3/r4/R4RaffleV2.tsx';
-    const hits = ALL.filter(({ file }) => file !== ENDED_LIST && file !== TIER_CARDS && file !== DOOR_DATE && file !== RAFFLE_TIMELINE).filter(({ file, src }) => /weekday: *'(short|narrow)'|'(Mon|Tue|Wed|Thu|Fri|Sat|Sun)'|'(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)'/.test(stripComments(src))
+    const hits = ALL.filter(({ file }) => file !== ENDED_LIST && file !== TIER_CARDS && file !== DOOR_DATE).filter(({ file, src }) => /weekday: *'(short|narrow)'|'(Mon|Tue|Wed|Thu|Fri|Sat|Sun)'|'(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)'/.test(stripComments(src))
       || (file !== CHIP_BOX && /month: *'(short|narrow)'/.test(stripComments(src))))
       .map((f) => f.file);
     expect(hits).toEqual([]);

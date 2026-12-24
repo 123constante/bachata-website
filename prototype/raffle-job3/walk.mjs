@@ -37,10 +37,12 @@ const worker = async () => {
     await page.waitForTimeout(3500); // the case taps its own controls, then settles
     const spill = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     const words = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').length);
+    // Owner rule: day and month names are written in full. Any short one on the page is listed.
+    const short = await page.evaluate(() => [...new Set(document.body.innerText.match(/\b(Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b\.?(?= \d|,| to )|\d (Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b/g) ?? [])]);
     // 390: the whole page with the real header and footer. 320: what the phone shows first.
     await page.screenshot({ path: path.join(shots, `${w}-${c}.jpg`), type: 'jpeg', quality: 45, fullPage: w === 390 });
-    if (spill > 0 || errors.length) bad++;
-    lines.push(`CASE ${w} ${c} spill=${spill} errors=${JSON.stringify(errors)} chars=${words}`);
+    if (spill > 0 || errors.length || short.length) bad++;
+    lines.push(`CASE ${w} ${c} spill=${spill} errors=${JSON.stringify(errors)} short=${JSON.stringify(short)} chars=${words}`);
     await page.close();
   }
 };

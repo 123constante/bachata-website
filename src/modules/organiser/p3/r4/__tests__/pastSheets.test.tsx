@@ -33,7 +33,7 @@ describe('past date sheet', () => {
       await waitFor(() => expect(screen.getByTestId('pst-why')).toBeTruthy());
       for (const t of ['pst-sold', 'pst-came', 'pst-winner']) expect(!!screen.queryByTestId(t)).toBe(c.tiles.includes(t));
       expect(screen.getByTestId('pst-why').textContent).toBe('This event is over, so it can’t be changed.');
-      expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Fri 4 Dec');
+      expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Friday 4 December');
       if (c.tiles.length) expect(screen.getByTestId(c.tiles[0]).getAttribute('href')).toMatch(/occ-2026-12-04/);
     });
   }
@@ -84,7 +84,7 @@ describe('past events sheet', () => {
   it('row reads weekday and day, under its month', async () => {
     h.raffle.mockResolvedValue(read([night('2026-11-20')]));
     wrap(<PastEventsSheet seriesId="s1" today={today} onPick={() => {}} onClose={() => {}} />);
-    await waitFor(() => expect(screen.getByTestId('pst-old').querySelector('.dt')?.textContent).toBe('Fri 20'));
+    await waitFor(() => expect(screen.getByTestId('pst-old').querySelector('.dt')?.textContent).toBe('Friday 20'));
     expect(screen.getByRole('heading', { name: 'November' })).toBeTruthy();
   });
   it('30 nights: the newest 12 are kept', async () => {

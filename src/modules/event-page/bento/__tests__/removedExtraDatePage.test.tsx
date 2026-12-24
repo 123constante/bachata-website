@@ -42,6 +42,10 @@ vi.mock('@/modules/event-page/useRecordEventView', () => ({ useRecordEventView: 
 vi.mock('@/modules/event-page/hooks/useEventGuestList', () => ({ useEventGuestList: () => ({ data: null }) }));
 vi.mock('@/modules/event-page/hooks/useGuestListRealtime', () => ({ useGuestListRealtime: () => {} }));
 vi.mock('@/hooks/useEventRaffleConfig', () => ({ useEventRaffleConfig: () => ({ config: h.raffleConfig }) }));
+// The festival band now reads the public raffle board (one reel per free pass): a board with the festival's own date.
+vi.mock('@/hooks/useRaffleBoard', () => ({
+  useRaffleBoard: () => ({ data: { poolCount: 9, winnersThisMonth: 0, totalWinners: 0, winnersEver: null, entriesEver: null, nights: [{ occurrenceId: 'o1', publicEventId: 'e1', title: 'Fest', start: '2999-01-01T20:00:00Z', venue: null, winnerFirstName: null, winnersCount: 3, seatsLeft: 3, winnerNames: [], winnerChips: [] }] }, isLoading: false, isError: false }),
+}));
 vi.mock('@/modules/event-page/sections/EventScheduleGrid', () => ({
   useOccurrenceProgram: () => ({ data: [] }), useProgramItems: () => ({ data: [] }),
 }));

@@ -5,7 +5,7 @@ import type { Night } from '../eventsModel';
 import { flags } from '@/lib/featureFlags';
 import { raffleNightsQueryKey, setRaffleAudience, setRaffleNight, setRaffleNightRole, setRaffleNightWinners, type ChoiceResult } from './raffleApi';
 import { FINAL_REFUSALS, TRACK, confirmOf, drawnLine, gate, refusedLine, stepOf, story, type RaffleNight, type RaffleRead } from './raffleModel';
-import { shortDay } from '../../v2/eventStatusModel';
+import { dayFull } from '../../r4/R4RaffleV2';
 import { MessageUs, Track, rowFor, useRaffleNights } from './RaffleParts';
 import '../../r4/raffleTimeline.css';
 
@@ -19,7 +19,8 @@ type Phase = { kind: 'view' } | { kind: 'confirm'; action: 'open' | 'close' } | 
  */
 export function RaffleSheet({ night, onClose, direct = false }: { night: Night; onClose: () => void; direct?: boolean }) {
   const q = useRaffleNights(night.seriesId);
-  const title = `Raffle, ${flags.organiserMatchSelling && night.date ? shortDay(night.date) : night.dayLabel}`;
+  // The date is always written in full ("Friday 18 December"), never a short day or month.
+  const title = `Raffle, ${night.date ? dayFull(night.date) : night.dayLabel}`;
   if (q.isPending) return <Sheet title={title} onClose={onClose}><p className="p3-note" data-testid="raffle-sheet-loading">Loading the raffle&hellip;</p></Sheet>;
   if (q.isError || q.data.kind === 'refused') {
     return (

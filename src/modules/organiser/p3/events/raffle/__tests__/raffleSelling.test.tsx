@@ -124,11 +124,12 @@ describe('organiserMatchSelling', () => {
     expect((screen.getByTestId('raffle-button') as HTMLButtonElement).style.background).toBe('rgb(29, 10, 3)');
     expect(screen.getByText('Anyone').style.background).toBe('rgb(29, 10, 3)');
   });
-  it('fix-d: matched title uses the short day (Fri 18 Dec); flag off keeps the long label', async () => {
+  // Owner 2026-12-24: raffle screens write dates in full. Was 'Raffle, Fri 18 Dec' with the flag on.
+  it('fix-d: the title writes the date in full with the flag on or off', async () => {
     const long = { ...night, dayLabel: 'Friday 18 December' } as Night;
     serve(read(row()));
     const { unmount } = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><RaffleSheet night={long} onClose={() => {}} /></MemoryRouter></QueryClientProvider>);
-    await screen.findByText('Raffle, Fri 18 Dec');
+    await screen.findByText('Raffle, Friday 18 December');
     unmount();
     h.on = false;
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><RaffleSheet night={long} onClose={() => {}} /></MemoryRouter></QueryClientProvider>);

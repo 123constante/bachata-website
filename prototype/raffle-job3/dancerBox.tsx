@@ -4,7 +4,7 @@ import { parseRaffleBoard } from '@/lib/raffleBoard';
 import { clearRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
 import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
 import { RaffleEntryDialog, type RafflePreview } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
-import { FestivalRaffleSection } from '@/modules/event-page/sections/FestivalRaffleSection';
+import { FestivalRaffleBox, FestivalRaffleSection } from '@/modules/event-page/sections/FestivalRaffleSection';
 import '@/components/raffles/raffleTimeline.css';
 import { PARTY, qc, type Case } from './data';
 
@@ -34,7 +34,7 @@ function Page({ fest = false, children }: { fest?: boolean; children?: ReactNode
   return (
     <div className="rtl-d" style={{ minHeight: 0 }} data-testid="drawing-page">
       <div className="in">
-        <p className="evt">{fest ? 'Sat 6 to Sun 7 Mar' : 'Fri 8 Jan'}</p>
+        <p className="evt">{fest ? 'Saturday 6 to Sunday 7 March' : 'Friday 8 January'}</p>
         <p className="evn">{fest ? 'Made-up Bachata Festival' : PARTY}</p>
         <div className="ph">The top of the {fest ? 'festival' : 'event'} page, as it is today</div>
       </div>
@@ -61,24 +61,27 @@ function Entry({ preview, unreachable = false }: { preview?: RafflePreview; unre
   return (
     <>
       <Page><RaffleBlock eventId={EVENT} unreachable={unreachable} /></Page>
-      <RaffleEntryDialog open={open} onOpenChange={setOpen} consentVersion={null} onSubmitted={() => {}} redesign nightName="Fri 8 Jan" unreachable={unreachable} preview={preview} />
+      <RaffleEntryDialog open={open} onOpenChange={setOpen} consentVersion={null} onSubmitted={() => {}} redesign nightName="Friday 8 January" unreachable={unreachable} preview={preview} />
     </>
   );
 }
 
-function Festival({ over = {} }: { over?: Record<string, unknown> }) {
-  const config = {
-    enabled: true, entry_count: 40, total_winners: 12, prize_text: null, draw_date: '2027-03-07', cutoff_at: soon(3), cutoff_offset_minutes: 120,
-    cutoff_time: '18:00', cutoff_passed: false, consent_version: 'v1', winner_display: null, my_status: null, ...over,
-  };
-  qc.setQueryData(['raffle-switch', FEST, null], true);
-  // The festival box reads its raffle straight from the server, so the drawing answers that one read here.
-  const real = window.fetch.bind(window);
-  window.fetch = async (url, init) => (String(url).includes('get_event_raffle')
-    ? new Response(JSON.stringify(config), { headers: { 'content-type': 'application/json' } })
-    : real(url, init));
+type FestOver = { passes?: number; won?: (string | null)[]; joined?: boolean; sw?: boolean | null; board?: boolean };
+/** The real festival box. Its two reads are answered with made-up data: the on/off switch and the public raffle board. */
+function Festival({ passes = 3, won = [], joined = false, sw = true, board = true }: FestOver) {
+  if (joined) markRafflePoolJoined(); else clearRafflePoolJoined();
+  // sw null = the switch read fails; board false = the board was never read (the made-up server address never answers).
+  if (sw !== null) qc.setQueryData(['raffle-switch', FEST, null], sw);
+  // The board only names a winner who has a real first name and a photo: null here is a pass won by someone it does not name.
+  const shown = won.filter((n): n is string => n !== null);
+  if (board) qc.setQueryData(['raffle-board'], parseRaffleBoard({ pool_count: 1284 + (joined ? 1 : 0), winners_this_month: 4, total_winners: 37, nights: [night({
+    public_event_id: FEST, title: 'Made-up Bachata Festival', winners_count: passes, seats_left: passes - won.length, winner_first_name: shown[0] ?? null, winners: names(...shown),
+  })] }));
   return <Page fest><FestivalRaffleSection eventId={FEST} /></Page>;
 }
+/** A state the app cannot read today (entries closed, no winner yet): the box drawn straight from made-up facts. */
+const FestivalClosed = () => <Page fest><FestivalRaffleBox passes={3} passesLeft={3} winners={[]} poolCount={1284} joined={false} closed onEnter={() => {}} /></Page>;
+const TEN = ['Maya', 'Leo', 'Aaliyah', 'Ben', 'Cleo', 'Dee', 'Eli', 'Fay', 'Gus', 'Hana'];
 
 const ev = (label: string, el: () => ReactNode): Case => ({ label, path: EVENT_PATH, el });
 const fe = (label: string, el: () => ReactNode): Case => ({ label, path: FEST_PATH, el });
@@ -110,8 +113,17 @@ export const CASES: Record<string, Case> = {
   '8-failed': form('Dancer. Entry screen: did not send', { reason: 'unknown', phone: NUMBER }),
   '8-entering': form('Dancer. Entry screen: entering, the button waits', { state: 'entering', phone: NUMBER }),
   '8-slow': form('Dancer. Entry screen: they are in, WhatsApp is slow', { state: 'slow', phone: NUMBER }),
-  '10-enter': fe('Dancer. Festival box: open', () => <Festival />),
-  '10-in': fe('Dancer. Festival box: entered', () => <Festival over={{ my_status: { entered: true, status: 'eligible', alternate_event: null } }} />),
-  '10-closed': fe('Dancer. Festival box: closed', () => <Festival over={{ cutoff_passed: true, cutoff_at: '2027-03-06T18:00:00+00:00' }} />),
-  '10-winner': fe('Dancer. Festival box: winner picked', () => <Festival over={{ cutoff_passed: true, winner_display: { first_name: 'Ana', drawn_at: '2027-03-07T18:00:00+00:00' } }} />),
+  '10-enter': fe('Dancer. Festival box: open, no pass won yet', () => <Festival />),
+  '10-some': fe('Dancer. Festival box: one pass won, two still to win', () => <Festival won={['Maya']} />),
+  '10-in': fe('Dancer. Festival box: you are in', () => <Festival won={['Maya']} joined />),
+  '10-winner': fe('Dancer. Festival box: every pass has a winner', () => <Festival won={['Maya', 'Leo', 'Aaliyah']} />),
+  '10-one': fe('Dancer. Festival box: 1 pass', () => <Festival passes={1} />),
+  '10-onewon': fe('Dancer. Festival box: 1 pass, won', () => <Festival passes={1} won={['Maya']} />),
+  '10-ten': fe('Dancer. Festival box: 10 passes, 4 won (4 reels a row)', () => <Festival passes={10} won={TEN.slice(0, 4)} />),
+  '10-tenwon': fe('Dancer. Festival box: 10 passes, all won', () => <Festival passes={10} won={TEN} />),
+  '10-long': fe('Dancer. Festival box: very long first names', () => <Festival won={['Wolfeschlegelsteinhausen', 'Maximiliana-Alexandrina']} />),
+  '10-noname': fe('Dancer. Festival box: a winner the page cannot name (no photo or no real first name)', () => <Festival won={['Maya', null]} />),
+  '10-closed': fe('Dancer. Festival box: entries closed, no winner yet (the app cannot read this today)', () => <FestivalClosed />),
+  '10-off': fe('Dancer. Festival page: raffle off, so no box at all', () => <Festival sw={false} />),
+  '10-unread': fe('Dancer. Festival page: raffle not read, so no box at all', () => <Festival board={false} />),
 };

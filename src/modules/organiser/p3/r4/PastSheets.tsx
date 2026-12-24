@@ -11,9 +11,9 @@ import { monthOf, winnersOf } from './R4RaffleV2';
 import './pastSheets.css';
 import './raffleTimeline.css';
 
-const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d) => d.slice(0, 3));
-const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m) => m.slice(0, 3));
-/** Weekday, day and month words from the date itself (YYYY-MM-DD). */
+const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Weekday, day and month words from the date itself (YYYY-MM-DD), always written in full. */
 function dateWords(iso: string): { dow: string; day: string; mon: string } | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return null;

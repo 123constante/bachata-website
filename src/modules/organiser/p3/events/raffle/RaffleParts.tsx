@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { londonTodayKey } from '@/lib/londonDate';
-import { dayShort } from '../../r4/R4RaffleV2';
+import { dayFull } from '../../r4/R4RaffleV2';
 import { useGatedCopy } from '../../onboarding/gate';
 import { supportLinks } from '../../../shared/support';
 import type { Night } from '../eventsModel';
@@ -75,7 +75,7 @@ export function TurnOffAsk({ waiting, stayOn, onKeep, onOff }: { waiting: boolea
           <div className="grab" />
           <h3>Turn off?</h3>
           {waiting && <p>People are waiting to win. If you turn it off, they miss out.</p>}
-          {stayOn.length > 0 && <p className="hand" data-testid="raffle-series-stay-on">Set by hand, so they stay on: {stayOn.map(dayShort).join(', ')}.</p>}
+          {stayOn.length > 0 && <p className="hand" data-testid="raffle-series-stay-on">Set by hand, so they stay on: {stayOn.map(dayFull).join(', ')}.</p>}
           <div className="btns">
             <button type="button" className="quiet" onClick={onKeep}>Keep it on</button>
             <button type="button" className="go danger" onClick={onOff}>Turn off</button>
@@ -106,8 +106,9 @@ function useSeriesSwitch(seriesId: string, stayOn: readonly string[], asks: bool
   const coming = read.nights.filter((n) => n.date >= today && n.chip !== 'cancelled');
   // A winner already holds a place on a coming event: the server refuses to switch off, so say so before the tap.
   const held = asks && read.seriesEnabled && coming.some((n) => n.locked);
-  // Somebody would lose out: people have entered a coming event, or one already has its winner.
-  const waiting = coming.some((n) => !stayOn.includes(n.date) && n.raffleOn && (n.entries > 0 || !!n.winner || !!n.winners?.length));
+  // Ask whenever a coming event (not cancelled) has the raffle on: everyone in the draw could win there.
+  // (Entries on a date are only attendance plus wins, so they say nothing about who is waiting.)
+  const waiting = coming.some((n) => n.raffleOn);
   const disabled = locked || held || !read.canEdit || ownerOnly || pending !== null;
   const flip = async (sure = false) => {
     if (disabled) return;

@@ -45,10 +45,10 @@ const raffles = (label: string, o: Parameters<typeof seed>[0] & { unreachable?: 
   el: () => { seed(o); return <><RaffleRedesignA unreachable={o.unreachable} />{o.tap ? <Tap sel={o.tap} /> : null}</>; },
 });
 
-const NIGHT = 'Fri 8 Jan';
+const NIGHT = 'Friday 8 January';
 const no = () => {};
 const cant = (label: string, el: () => ReactNode): Case => ({ label, path: '/dashboard/cant-come', el });
-const pick = (why: 'cancelled' | 'gave-back') => <PickAgainCard why={why} night={NIGHT} chooseBy="Fri 5 Feb" hi="Hi Ana" onChoose={no} />;
+const pick = (why: 'cancelled' | 'gave-back') => <PickAgainCard why={why} night={NIGHT} chooseBy="Friday 5 February" hi="Hi Ana" onChoose={no} />;
 
 export const CASES: Record<string, Case> = {
   '4-raffles': raffles('Raffles page: number not reached', { unreachable: true }),

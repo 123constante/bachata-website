@@ -6,16 +6,16 @@ import { RAFFLE_COPY, type R4RaffleModel } from './r4RaffleModel';
 import './raffleTimeline.css';
 
 /** Raffle, Timeline look (flag organiserLookNight). Presentational: every fact comes in as a prop. Light only. */
-const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const parts = (date: string) => {
   const [y, m, d] = date.split('-').map(Number);
   return { dow: DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? '', day: d, month: MONTHS[m - 1] ?? '' };
 };
-/** "Fri 15 Jan" from an ISO date key (calendar day, no time zone). */
-export function dayShort(date: string): string {
+/** "Friday 15 January" from an ISO date key (calendar day, no time zone). Always written in full. */
+export function dayFull(date: string): string {
   const p = parts(date);
-  return `${p.dow} ${p.day} ${p.month.slice(0, 3)}`;
+  return `${p.dow} ${p.day} ${p.month}`;
 }
 export const monthOf = (date: string): string => parts(date).month;
 /** Every winner's name on a date; a winner without a name reads "Name not shown". */
@@ -90,7 +90,7 @@ export function R4RaffleNights({ seriesId, nights = [], today, handSet = [] }: {
                 <li key={n.occurrenceId} data-date={n.date}>
                   <Link to={P3_PATHS.eventNight(seriesId, n.occurrenceId)} className={`tlrow k-${k}${g === 'Off' ? ' wd' : ''}`}>
                     <i className="dot" />
-                    <span className="dt">{g === 'Off' ? dayShort(n.date) : `${p.dow} ${p.day}`}</span>
+                    <span className="dt">{g === 'Off' ? dayFull(n.date) : `${p.dow} ${p.day}`}</span>
                     <span className="tx">{lineOf(n, k)}{handSet.includes(n.date) ? ' (set by hand)' : ''}</span>
                   </Link>
                 </li>
@@ -117,7 +117,7 @@ export function R4RaffleBodyV2({ m, date, names, onAction }: {
   return (
     <section className="nx" data-testid="r4-raffle-next">
       <p className="lbl">Next event</p>
-      {date && <p className="big" data-testid="r4-raffle-when">{dayShort(date)}</p>}
+      {date && <p className="big" data-testid="r4-raffle-when">{dayFull(date)}</p>}
       <ol className="trk" aria-label="Raffle steps" data-testid="r4-raffle-track">
         {m.steps.map((s) => (
           <li key={s.word} className={s.state} aria-current={s.state === 'now' ? 'step' : undefined} data-state={s.state}>

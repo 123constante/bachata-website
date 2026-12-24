@@ -5,7 +5,7 @@ import type { Night } from '@/modules/organiser/p3/events/eventsModel';
 import { TurnOffAsk } from '@/modules/organiser/p3/events/raffle/RaffleParts';
 import { PastDateSheet } from '@/modules/organiser/p3/r4/PastSheets';
 import { R4RafflePage } from '@/modules/organiser/p3/r4/R4Raffle';
-import { dayShort } from '@/modules/organiser/p3/r4/R4RaffleV2';
+import { dayFull } from '@/modules/organiser/p3/r4/R4RaffleV2';
 import { londonTodayKey } from '@/lib/londonDate';
 import { PARTY, SERIES, qc, type Case } from './data';
 
@@ -89,7 +89,7 @@ function Page({ nights, o = {} }: { nights: Row[]; o?: Opt }) {
   });
   const today = londonTodayKey();
   const next = nights.map((n) => String(n.date)).filter((d) => d >= today).sort()[0] ?? null;
-  const n: Night | null = next ? ({ key: next, seriesId: SERIES, name: PARTY, date: next, dayLabel: dayShort(next), sub: '', canEdit: true, canDelete: false, moreDates: 0, openId: SERIES } as unknown as Night) : null;
+  const n: Night | null = next ? ({ key: next, seriesId: SERIES, name: PARTY, date: next, dayLabel: dayFull(next), sub: '', canEdit: true, canDelete: false, moreDates: 0, openId: SERIES } as unknown as Night) : null;
   if (!ready) return null;
   return <Shell><R4RafflePage id={SERIES} name={PARTY} night={n} today={today} stayOn={o.hand ? HAND : undefined} runningOcc={o.running} />{o.taps && <Tap ids={o.taps} />}</Shell>;
 }
@@ -110,7 +110,7 @@ function AdminStandIn({ start }: { start: 'on' | 'ask' }) {
           <button type="button" aria-pressed={!on} onClick={() => { if (on) setAsk(true); }}>Off</button>
         </div>
         <div style={{ marginTop: 18 }}>
-          {lines.map(([d, w]) => <div className="adl" key={d}><span>{dayShort(d)}: raffle is {w}</span><button type="button" className="sm">Use main switch</button></div>)}
+          {lines.map(([d, w]) => <div className="adl" key={d}><span>{dayFull(d)}: raffle is {w}</span><button type="button" className="sm">Use main switch</button></div>)}
           <div className="adl"><span><b>Lock</b><small>Organiser cannot change it.</small></span>
             <button type="button" className="togb" role="switch" aria-checked={lock} aria-label="Lock" onClick={() => setLock(!lock)}><span className="tog"><i /></span></button>
           </div>
@@ -145,8 +145,9 @@ const setup: Record<string, Case> = {
   'sheet-open': page('Open a raffle for this event? (the open/close sheet)', () => [off(WEEKS[0]), ...WEEKS.slice(1).map((d) => night(d))], { taps: ['[data-testid="r4-raffle-action"]'] }),
   '2-ask': page('Turning it off: it asks first', MANY, { taps: [OFF] }),
   '2-hand': page('Turning it off: some events set by hand', MANY, { hand: true, taps: [OFF] }),
-  '2-nothing': page('Nobody entered yet: off at once, no question', () => WEEKS.map((d) => night(d, { entries_count: 0 })), { taps: [OFF] }),
-  '2-saving': page('Saving', () => WEEKS.map((d) => night(d, { entries_count: 0 })), { set: { seriesSet: 'never' }, taps: [OFF] }),
+  '2-nothing': page('Nobody entered yet: it still asks, because a coming event has the raffle on', () => WEEKS.map((d) => night(d, { entries_count: 0 })), { taps: [OFF] }),
+  '2-nocoming': page('No coming event with the raffle on: off at once, no question', () => [...PAST(), ...WEEKS.slice(0, 3).map(off), night(WEEKS[3], { chip: 'cancelled', can_set: false })], { taps: [OFF] }),
+  '2-saving': page('Saving', () => WEEKS.map((d) => night(d, { entries_count: 0 })), { set: { seriesSet: 'never' }, taps: [OFF, SURE] }),
   '2-off': page('After Turn off: off', MANY, { taps: [OFF, SURE] }),
   '2-offhand': page('After Turn off: the two set by hand stay on', MANY, { hand: true, taps: [OFF, SURE] }),
   '3-winner': page('Cannot turn off: a winner has a place', () => [won(WEEKS[0], ['Ana'], { chip: 'locked', locked: true }), ...WEEKS.slice(1).map((d) => night(d))]),

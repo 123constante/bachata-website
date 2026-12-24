@@ -65,6 +65,14 @@
 .rtl-d .cnt small{display:block;font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;opacity:.8;margin-top:2px}
 .rtl-d .cnt b.sm{font-size:22px;letter-spacing:-.02em;padding:4px 0}
 .rtl-d .go small{display:block;font-size:12px;letter-spacing:.08em;opacity:.9}
+/* festival box: one reel per free pass, at most 4 on a row */
+.rtl-d .reels.pass{display:grid}
+.rtl-d .reels span{min-width:0}
+.rtl-d .reels span.two{flex-direction:column;font-size:30px;line-height:1}
+.rtl-d .reels span.two em{font-style:normal;display:block;max-width:100%;padding:0 4px;margin-top:4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#151311;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtl-d .reels span.open{background:none;border:2px dashed #fffaf0;color:#fffaf0}
+.rtl-d .reels span.open em{color:#fffaf0}
+.rtl-d .cnt div{overflow-wrap:anywhere}
 .rtl-d .h2s{font-size:34px;margin:28px 0 12px}
 .rtl-d .car{border:2px solid #151311;background:#fffaf0}
 .rtl-d .car .art{height:140px;display:flex;align-items:center;justify-content:center;border-bottom:2px solid #151311;color:#6b6257;font-size:14px;background:#e7dcc7}

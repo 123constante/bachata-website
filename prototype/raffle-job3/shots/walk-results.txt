@@ -1,165 +1,185 @@
-CASE 320 1-cancelled spill=0 errors=[] chars=846
-CASE 320 1-error spill=0 errors=[] chars=482
-CASE 320 1-many spill=0 errors=[] chars=969
-CASE 320 1-more spill=0 errors=[] chars=1052
-CASE 320 1-nextlocked spill=0 errors=[] chars=1085
-CASE 320 1-nextoff spill=0 errors=[] chars=1072
-CASE 320 1-nextopen spill=0 errors=[] chars=1127
-CASE 320 1-none spill=0 errors=[] chars=706
-CASE 320 1-one spill=0 errors=[] chars=898
-CASE 320 1-viewonly spill=0 errors=[] chars=1152
-CASE 320 10-closed spill=0 errors=[] chars=691
-CASE 320 10-enter spill=0 errors=[] chars=760
-CASE 320 10-in spill=0 errors=[] chars=688
-CASE 320 10-winner spill=0 errors=[] chars=636
-CASE 320 11-ask spill=0 errors=[] chars=616
-CASE 320 11-off spill=0 errors=[] chars=564
-CASE 320 11-on spill=0 errors=[] chars=524
-CASE 320 2-ask spill=0 errors=[] chars=1061
-CASE 320 2-hand spill=0 errors=[] chars=1143
-CASE 320 2-nothing spill=0 errors=[] chars=869
-CASE 320 2-off spill=0 errors=[] chars=900
-CASE 320 2-offhand spill=0 errors=[] chars=952
-CASE 320 2-saving spill=0 errors=[] chars=944
-CASE 320 3-admin spill=0 errors=[] chars=1012
-CASE 320 3-failed spill=0 errors=[] chars=1009
-CASE 320 3-owner spill=0 errors=[] chars=948
-CASE 320 3-whofail spill=0 errors=[] chars=1010
-CASE 320 3-whoset spill=0 errors=[] chars=995
-CASE 320 3-winner spill=0 errors=[] chars=1129
-CASE 320 4-bad spill=0 errors=[] chars=693
-CASE 320 4-badform spill=0 errors=[] chars=1123
-CASE 320 4-box spill=0 errors=[] chars=645
-CASE 320 4-closed spill=0 errors=[] chars=1008
-CASE 320 4-done spill=0 errors=[] chars=809
-CASE 320 4-fest spill=0 errors=[] chars=760
-CASE 320 4-form spill=0 errors=[] chars=984
-CASE 320 4-nobox spill=0 errors=[] chars=528
-CASE 320 4-raffles spill=0 errors=[] chars=675
-CASE 320 4-sending spill=0 errors=[] chars=729
-CASE 320 4-wafail spill=0 errors=[] chars=1047
-CASE 320 5-ask spill=0 errors=[] chars=534
-CASE 320 5-cancelled spill=0 errors=[] chars=508
-CASE 320 5-failed spill=0 errors=[] chars=589
-CASE 320 5-none spill=0 errors=[] chars=463
-CASE 320 5-saved spill=0 errors=[] chars=512
-CASE 320 5-scanned spill=0 errors=[] chars=468
-CASE 320 5-unsure spill=0 errors=[] chars=579
-CASE 320 5-used spill=0 errors=[] chars=471
-CASE 320 6-ask spill=0 errors=[] chars=1135
-CASE 320 6-cancelled spill=0 errors=[] chars=475
-CASE 320 6-error spill=0 errors=[] chars=1047
-CASE 320 6-failed spill=0 errors=[] chars=1165
-CASE 320 6-list spill=0 errors=[] chars=1139
-CASE 320 6-many spill=0 errors=[] chars=1261
-CASE 320 6-nolist spill=0 errors=[] chars=1033
-CASE 320 6-noname spill=0 errors=[] chars=1177
-CASE 320 6-noshow spill=0 errors=[] chars=1170
-CASE 320 6-nowinner spill=0 errors=[] chars=1087
-CASE 320 6-running spill=0 errors=[] chars=1126
-CASE 320 6-scanned spill=0 errors=[] chars=1145
-CASE 320 6-viewonly spill=0 errors=[] chars=1140
-CASE 320 7-elsewhere spill=0 errors=[] chars=528
-CASE 320 7-empty spill=0 errors=[] chars=652
-CASE 320 7-in spill=0 errors=[] chars=674
-CASE 320 7-won spill=0 errors=[] chars=645
-CASE 320 8-already spill=0 errors=[] chars=742
-CASE 320 8-badphone spill=0 errors=[] chars=1053
-CASE 320 8-closed spill=0 errors=[] chars=1008
-CASE 320 8-entering spill=0 errors=[] chars=977
-CASE 320 8-failed spill=0 errors=[] chars=1026
-CASE 320 8-nophone spill=0 errors=[] chars=1017
-CASE 320 8-number spill=0 errors=[] chars=1042
-CASE 320 8-offline spill=0 errors=[] chars=1034
-CASE 320 8-slow spill=0 errors=[] chars=832
-CASE 320 8-wifi spill=0 errors=[] chars=1057
-CASE 320 8-won spill=0 errors=[] chars=726
-CASE 320 9-in spill=0 errors=[] chars=582
-CASE 320 9-next spill=0 errors=[] chars=585
-CASE 320 9-nowinners spill=0 errors=[] chars=537
-CASE 320 9-open spill=0 errors=[] chars=585
-CASE 320 sheet-close spill=0 errors=[] chars=1303
-CASE 320 sheet-open spill=0 errors=[] chars=1373
-CASE 390 1-cancelled spill=0 errors=[] chars=846
-CASE 390 1-error spill=0 errors=[] chars=482
-CASE 390 1-many spill=0 errors=[] chars=969
-CASE 390 1-more spill=0 errors=[] chars=1052
-CASE 390 1-nextlocked spill=0 errors=[] chars=1085
-CASE 390 1-nextoff spill=0 errors=[] chars=1072
-CASE 390 1-nextopen spill=0 errors=[] chars=1127
-CASE 390 1-none spill=0 errors=[] chars=706
-CASE 390 1-one spill=0 errors=[] chars=898
-CASE 390 1-viewonly spill=0 errors=[] chars=1152
-CASE 390 10-closed spill=0 errors=[] chars=691
-CASE 390 10-enter spill=0 errors=[] chars=760
-CASE 390 10-in spill=0 errors=[] chars=688
-CASE 390 10-winner spill=0 errors=[] chars=636
-CASE 390 11-ask spill=0 errors=[] chars=616
-CASE 390 11-off spill=0 errors=[] chars=564
-CASE 390 11-on spill=0 errors=[] chars=524
-CASE 390 2-ask spill=0 errors=[] chars=1061
-CASE 390 2-hand spill=0 errors=[] chars=1143
-CASE 390 2-nothing spill=0 errors=[] chars=869
-CASE 390 2-off spill=0 errors=[] chars=900
-CASE 390 2-offhand spill=0 errors=[] chars=952
-CASE 390 2-saving spill=0 errors=[] chars=944
-CASE 390 3-admin spill=0 errors=[] chars=1012
-CASE 390 3-failed spill=0 errors=[] chars=1009
-CASE 390 3-owner spill=0 errors=[] chars=948
-CASE 390 3-whofail spill=0 errors=[] chars=1010
-CASE 390 3-whoset spill=0 errors=[] chars=995
-CASE 390 3-winner spill=0 errors=[] chars=1129
-CASE 390 4-bad spill=0 errors=[] chars=693
-CASE 390 4-badform spill=0 errors=[] chars=1123
-CASE 390 4-box spill=0 errors=[] chars=645
-CASE 390 4-closed spill=0 errors=[] chars=1008
-CASE 390 4-done spill=0 errors=[] chars=809
-CASE 390 4-fest spill=0 errors=[] chars=760
-CASE 390 4-form spill=0 errors=[] chars=984
-CASE 390 4-nobox spill=0 errors=[] chars=528
-CASE 390 4-raffles spill=0 errors=[] chars=675
-CASE 390 4-sending spill=0 errors=[] chars=729
-CASE 390 4-wafail spill=0 errors=[] chars=1047
-CASE 390 5-ask spill=0 errors=[] chars=534
-CASE 390 5-cancelled spill=0 errors=[] chars=508
-CASE 390 5-failed spill=0 errors=[] chars=589
-CASE 390 5-none spill=0 errors=[] chars=463
-CASE 390 5-saved spill=0 errors=[] chars=512
-CASE 390 5-scanned spill=0 errors=[] chars=468
-CASE 390 5-unsure spill=0 errors=[] chars=579
-CASE 390 5-used spill=0 errors=[] chars=471
-CASE 390 6-ask spill=0 errors=[] chars=1135
-CASE 390 6-cancelled spill=0 errors=[] chars=475
-CASE 390 6-error spill=0 errors=[] chars=1047
-CASE 390 6-failed spill=0 errors=[] chars=1165
-CASE 390 6-list spill=0 errors=[] chars=1139
-CASE 390 6-many spill=0 errors=[] chars=1261
-CASE 390 6-nolist spill=0 errors=[] chars=1033
-CASE 390 6-noname spill=0 errors=[] chars=1177
-CASE 390 6-noshow spill=0 errors=[] chars=1170
-CASE 390 6-nowinner spill=0 errors=[] chars=1087
-CASE 390 6-running spill=0 errors=[] chars=1126
-CASE 390 6-scanned spill=0 errors=[] chars=1145
-CASE 390 6-viewonly spill=0 errors=[] chars=1140
-CASE 390 7-elsewhere spill=0 errors=[] chars=528
-CASE 390 7-empty spill=0 errors=[] chars=652
-CASE 390 7-in spill=0 errors=[] chars=674
-CASE 390 7-won spill=0 errors=[] chars=645
-CASE 390 8-already spill=0 errors=[] chars=742
-CASE 390 8-badphone spill=0 errors=[] chars=1053
-CASE 390 8-closed spill=0 errors=[] chars=1008
-CASE 390 8-entering spill=0 errors=[] chars=977
-CASE 390 8-failed spill=0 errors=[] chars=1026
-CASE 390 8-nophone spill=0 errors=[] chars=1017
-CASE 390 8-number spill=0 errors=[] chars=1042
-CASE 390 8-offline spill=0 errors=[] chars=1034
-CASE 390 8-slow spill=0 errors=[] chars=832
-CASE 390 8-wifi spill=0 errors=[] chars=1057
-CASE 390 8-won spill=0 errors=[] chars=726
-CASE 390 9-in spill=0 errors=[] chars=582
-CASE 390 9-next spill=0 errors=[] chars=585
-CASE 390 9-nowinners spill=0 errors=[] chars=537
-CASE 390 9-open spill=0 errors=[] chars=585
-CASE 390 sheet-close spill=0 errors=[] chars=1303
-CASE 390 sheet-open spill=0 errors=[] chars=1373
-CASES 82 BAD 0
+CASE 320 1-cancelled spill=0 errors=[] short=[] chars=876
+CASE 320 1-error spill=0 errors=[] short=[] chars=501
+CASE 320 1-many spill=0 errors=[] short=[] chars=1000
+CASE 320 1-more spill=0 errors=[] short=[] chars=1092
+CASE 320 1-nextlocked spill=0 errors=[] short=[] chars=1116
+CASE 320 1-nextoff spill=0 errors=[] short=[] chars=1103
+CASE 320 1-nextopen spill=0 errors=[] short=[] chars=1158
+CASE 320 1-none spill=0 errors=[] short=[] chars=706
+CASE 320 1-one spill=0 errors=[] short=[] chars=908
+CASE 320 1-viewonly spill=0 errors=[] short=[] chars=1183
+CASE 320 10-closed spill=0 errors=[] short=[] chars=739
+CASE 320 10-enter spill=0 errors=[] short=[] chars=831
+CASE 320 10-in spill=0 errors=[] short=[] chars=791
+CASE 320 10-long spill=0 errors=[] short=[] chars=891
+CASE 320 10-noname spill=0 errors=[] short=[] chars=812
+CASE 320 10-off spill=0 errors=[] short=[] chars=540
+CASE 320 10-one spill=0 errors=[] short=[] chars=801
+CASE 320 10-onewon spill=0 errors=[] short=[] chars=637
+CASE 320 10-some spill=0 errors=[] short=[] chars=825
+CASE 320 10-ten spill=0 errors=[] short=[] chars=895
+CASE 320 10-tenwon spill=0 errors=[] short=[] chars=734
+CASE 320 10-unread spill=0 errors=[] short=[] chars=540
+CASE 320 10-winner spill=0 errors=[] short=[] chars=681
+CASE 320 11-ask spill=0 errors=[] short=[] chars=623
+CASE 320 11-off spill=0 errors=[] short=[] chars=578
+CASE 320 11-on spill=0 errors=[] short=[] chars=531
+CASE 320 2-ask spill=0 errors=[] short=[] chars=1092
+CASE 320 2-hand spill=0 errors=[] short=[] chars=1188
+CASE 320 2-nocoming spill=0 errors=[] short=[] chars=805
+CASE 320 2-nothing spill=0 errors=[] short=[] chars=1250
+CASE 320 2-off spill=0 errors=[] short=[] chars=966
+CASE 320 2-offhand spill=0 errors=[] short=[] chars=1010
+CASE 320 2-saving spill=0 errors=[] short=[] chars=975
+CASE 320 3-admin spill=0 errors=[] short=[] chars=1043
+CASE 320 3-failed spill=0 errors=[] short=[] chars=1040
+CASE 320 3-owner spill=0 errors=[] short=[] chars=979
+CASE 320 3-whofail spill=0 errors=[] short=[] chars=1041
+CASE 320 3-whoset spill=0 errors=[] short=[] chars=1026
+CASE 320 3-winner spill=0 errors=[] short=[] chars=1160
+CASE 320 4-bad spill=0 errors=[] short=[] chars=700
+CASE 320 4-badform spill=0 errors=[] short=[] chars=1137
+CASE 320 4-box spill=0 errors=[] short=[] chars=652
+CASE 320 4-closed spill=0 errors=[] short=[] chars=1022
+CASE 320 4-done spill=0 errors=[] short=[] chars=816
+CASE 320 4-fest spill=0 errors=[] short=[] chars=831
+CASE 320 4-form spill=0 errors=[] short=[] chars=998
+CASE 320 4-nobox spill=0 errors=[] short=[] chars=535
+CASE 320 4-raffles spill=0 errors=[] short=[] chars=675
+CASE 320 4-sending spill=0 errors=[] short=[] chars=736
+CASE 320 4-wafail spill=0 errors=[] short=[] chars=1061
+CASE 320 5-ask spill=0 errors=[] short=[] chars=541
+CASE 320 5-cancelled spill=0 errors=[] short=[] chars=523
+CASE 320 5-failed spill=0 errors=[] short=[] chars=596
+CASE 320 5-none spill=0 errors=[] short=[] chars=463
+CASE 320 5-saved spill=0 errors=[] short=[] chars=527
+CASE 320 5-scanned spill=0 errors=[] short=[] chars=468
+CASE 320 5-unsure spill=0 errors=[] short=[] chars=586
+CASE 320 5-used spill=0 errors=[] short=[] chars=471
+CASE 320 6-ask spill=0 errors=[] short=[] chars=1174
+CASE 320 6-cancelled spill=0 errors=[] short=[] chars=483
+CASE 320 6-error spill=0 errors=[] short=[] chars=1078
+CASE 320 6-failed spill=0 errors=[] short=[] chars=1204
+CASE 320 6-list spill=0 errors=[] short=[] chars=1188
+CASE 320 6-many spill=0 errors=[] short=[] chars=1300
+CASE 320 6-nolist spill=0 errors=[] short=[] chars=1064
+CASE 320 6-noname spill=0 errors=[] short=[] chars=1216
+CASE 320 6-noshow spill=0 errors=[] short=[] chars=1209
+CASE 320 6-nowinner spill=0 errors=[] short=[] chars=1126
+CASE 320 6-running spill=0 errors=[] short=[] chars=1165
+CASE 320 6-scanned spill=0 errors=[] short=[] chars=1184
+CASE 320 6-viewonly spill=0 errors=[] short=[] chars=1179
+CASE 320 7-elsewhere spill=0 errors=[] short=[] chars=535
+CASE 320 7-empty spill=0 errors=[] short=[] chars=659
+CASE 320 7-in spill=0 errors=[] short=[] chars=681
+CASE 320 7-won spill=0 errors=[] short=[] chars=652
+CASE 320 8-already spill=0 errors=[] short=[] chars=749
+CASE 320 8-badphone spill=0 errors=[] short=[] chars=1067
+CASE 320 8-closed spill=0 errors=[] short=[] chars=1022
+CASE 320 8-entering spill=0 errors=[] short=[] chars=991
+CASE 320 8-failed spill=0 errors=[] short=[] chars=1040
+CASE 320 8-nophone spill=0 errors=[] short=[] chars=1031
+CASE 320 8-number spill=0 errors=[] short=[] chars=1056
+CASE 320 8-offline spill=0 errors=[] short=[] chars=1048
+CASE 320 8-slow spill=0 errors=[] short=[] chars=839
+CASE 320 8-wifi spill=0 errors=[] short=[] chars=1071
+CASE 320 8-won spill=0 errors=[] short=[] chars=733
+CASE 320 9-in spill=0 errors=[] short=[] chars=582
+CASE 320 9-next spill=0 errors=[] short=[] chars=585
+CASE 320 9-nowinners spill=0 errors=[] short=[] chars=537
+CASE 320 9-open spill=0 errors=[] short=[] chars=585
+CASE 320 sheet-close spill=0 errors=[] short=[] chars=1334
+CASE 320 sheet-open spill=0 errors=[] short=[] chars=1404
+CASE 390 1-cancelled spill=0 errors=[] short=[] chars=876
+CASE 390 1-error spill=0 errors=[] short=[] chars=501
+CASE 390 1-many spill=0 errors=[] short=[] chars=1000
+CASE 390 1-more spill=0 errors=[] short=[] chars=1092
+CASE 390 1-nextlocked spill=0 errors=[] short=[] chars=1116
+CASE 390 1-nextoff spill=0 errors=[] short=[] chars=1103
+CASE 390 1-nextopen spill=0 errors=[] short=[] chars=1158
+CASE 390 1-none spill=0 errors=[] short=[] chars=706
+CASE 390 1-one spill=0 errors=[] short=[] chars=908
+CASE 390 1-viewonly spill=0 errors=[] short=[] chars=1183
+CASE 390 10-closed spill=0 errors=[] short=[] chars=739
+CASE 390 10-enter spill=0 errors=[] short=[] chars=831
+CASE 390 10-in spill=0 errors=[] short=[] chars=791
+CASE 390 10-long spill=0 errors=[] short=[] chars=891
+CASE 390 10-noname spill=0 errors=[] short=[] chars=812
+CASE 390 10-off spill=0 errors=[] short=[] chars=540
+CASE 390 10-one spill=0 errors=[] short=[] chars=801
+CASE 390 10-onewon spill=0 errors=[] short=[] chars=637
+CASE 390 10-some spill=0 errors=[] short=[] chars=825
+CASE 390 10-ten spill=0 errors=[] short=[] chars=895
+CASE 390 10-tenwon spill=0 errors=[] short=[] chars=734
+CASE 390 10-unread spill=0 errors=[] short=[] chars=540
+CASE 390 10-winner spill=0 errors=[] short=[] chars=681
+CASE 390 11-ask spill=0 errors=[] short=[] chars=623
+CASE 390 11-off spill=0 errors=[] short=[] chars=578
+CASE 390 11-on spill=0 errors=[] short=[] chars=531
+CASE 390 2-ask spill=0 errors=[] short=[] chars=1092
+CASE 390 2-hand spill=0 errors=[] short=[] chars=1188
+CASE 390 2-nocoming spill=0 errors=[] short=[] chars=805
+CASE 390 2-nothing spill=0 errors=[] short=[] chars=1250
+CASE 390 2-off spill=0 errors=[] short=[] chars=966
+CASE 390 2-offhand spill=0 errors=[] short=[] chars=1010
+CASE 390 2-saving spill=0 errors=[] short=[] chars=975
+CASE 390 3-admin spill=0 errors=[] short=[] chars=1043
+CASE 390 3-failed spill=0 errors=[] short=[] chars=1040
+CASE 390 3-owner spill=0 errors=[] short=[] chars=979
+CASE 390 3-whofail spill=0 errors=[] short=[] chars=1041
+CASE 390 3-whoset spill=0 errors=[] short=[] chars=1026
+CASE 390 3-winner spill=0 errors=[] short=[] chars=1160
+CASE 390 4-bad spill=0 errors=[] short=[] chars=700
+CASE 390 4-badform spill=0 errors=[] short=[] chars=1137
+CASE 390 4-box spill=0 errors=[] short=[] chars=652
+CASE 390 4-closed spill=0 errors=[] short=[] chars=1022
+CASE 390 4-done spill=0 errors=[] short=[] chars=816
+CASE 390 4-fest spill=0 errors=[] short=[] chars=831
+CASE 390 4-form spill=0 errors=[] short=[] chars=998
+CASE 390 4-nobox spill=0 errors=[] short=[] chars=535
+CASE 390 4-raffles spill=0 errors=[] short=[] chars=675
+CASE 390 4-sending spill=0 errors=[] short=[] chars=736
+CASE 390 4-wafail spill=0 errors=[] short=[] chars=1061
+CASE 390 5-ask spill=0 errors=[] short=[] chars=541
+CASE 390 5-cancelled spill=0 errors=[] short=[] chars=523
+CASE 390 5-failed spill=0 errors=[] short=[] chars=596
+CASE 390 5-none spill=0 errors=[] short=[] chars=463
+CASE 390 5-saved spill=0 errors=[] short=[] chars=527
+CASE 390 5-scanned spill=0 errors=[] short=[] chars=468
+CASE 390 5-unsure spill=0 errors=[] short=[] chars=586
+CASE 390 5-used spill=0 errors=[] short=[] chars=471
+CASE 390 6-ask spill=0 errors=[] short=[] chars=1174
+CASE 390 6-cancelled spill=0 errors=[] short=[] chars=483
+CASE 390 6-error spill=0 errors=[] short=[] chars=1078
+CASE 390 6-failed spill=0 errors=[] short=[] chars=1204
+CASE 390 6-list spill=0 errors=[] short=[] chars=1188
+CASE 390 6-many spill=0 errors=[] short=[] chars=1300
+CASE 390 6-nolist spill=0 errors=[] short=[] chars=1064
+CASE 390 6-noname spill=0 errors=[] short=[] chars=1216
+CASE 390 6-noshow spill=0 errors=[] short=[] chars=1209
+CASE 390 6-nowinner spill=0 errors=[] short=[] chars=1126
+CASE 390 6-running spill=0 errors=[] short=[] chars=1165
+CASE 390 6-scanned spill=0 errors=[] short=[] chars=1184
+CASE 390 6-viewonly spill=0 errors=[] short=[] chars=1179
+CASE 390 7-elsewhere spill=0 errors=[] short=[] chars=535
+CASE 390 7-empty spill=0 errors=[] short=[] chars=659
+CASE 390 7-in spill=0 errors=[] short=[] chars=681
+CASE 390 7-won spill=0 errors=[] short=[] chars=652
+CASE 390 8-already spill=0 errors=[] short=[] chars=749
+CASE 390 8-badphone spill=0 errors=[] short=[] chars=1067
+CASE 390 8-closed spill=0 errors=[] short=[] chars=1022
+CASE 390 8-entering spill=0 errors=[] short=[] chars=991
+CASE 390 8-failed spill=0 errors=[] short=[] chars=1040
+CASE 390 8-nophone spill=0 errors=[] short=[] chars=1031
+CASE 390 8-number spill=0 errors=[] short=[] chars=1056
+CASE 390 8-offline spill=0 errors=[] short=[] chars=1048
+CASE 390 8-slow spill=0 errors=[] short=[] chars=839
+CASE 390 8-wifi spill=0 errors=[] short=[] chars=1071
+CASE 390 8-won spill=0 errors=[] short=[] chars=733
+CASE 390 9-in spill=0 errors=[] short=[] chars=582
+CASE 390 9-next spill=0 errors=[] short=[] chars=585
+CASE 390 9-nowinners spill=0 errors=[] short=[] chars=537
+CASE 390 9-open spill=0 errors=[] short=[] chars=585
+CASE 390 sheet-close spill=0 errors=[] short=[] chars=1334
+CASE 390 sheet-open spill=0 errors=[] short=[] chars=1404
+CASES 92 BAD 0
