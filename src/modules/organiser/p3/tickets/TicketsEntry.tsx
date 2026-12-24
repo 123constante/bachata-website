@@ -300,6 +300,9 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
         setMoveError((m) => with_(m, t.id, why));
       });
       if (items.some((i) => i.ok)) await refresh();
+    } catch (e) {
+      // the save itself never throws; this keeps a row error if the re-read after it does, as before the batch
+      moved.forEach((t) => setMoveError((m) => with_(m, t.id, gated(e, () => reasonMessage(null)))));
     } finally {
       setMoving((s) => {
         const n = new Set(s);
