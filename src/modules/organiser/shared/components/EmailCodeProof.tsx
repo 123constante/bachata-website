@@ -76,7 +76,8 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
   const sending = useRef(false);
   const autoSent = useRef(false);
   /** When the code went; unknown (alreadySent) counts from now. Only the cream box reads it. */
-  const sentAt = useRef(Date.now());
+  const [mountedAt] = useState(() => Date.now());
+  const sentAt = useRef(mountedAt);
   const codeId = useId();
 
   useEffect(() => {
