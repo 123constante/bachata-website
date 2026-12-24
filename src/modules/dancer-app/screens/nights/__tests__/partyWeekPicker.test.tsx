@@ -21,16 +21,19 @@ const h = vi.hoisted(() => ({
 /** Each list is a queue; the last entry repeats. */
 const next = (q: unknown[]) => (q.length > 1 ? q.shift() : q[0]);
 const reply = (v: unknown): Reply => (v instanceof Error ? { data: null, error: { message: v.message } } : { data: v, error: null });
-vi.mock('@/integrations/supabase/rpcLoose', () => ({
-  rpcLoose: async (fn: string, args?: Record<string, unknown>) => {
+vi.mock('@/integrations/supabase/rpcLoose', async () => {
+  const { withBatches } = await import('../../../../../../tests/helpers/batchRpcFake');
+  return {
+  rpcLoose: withBatches(async (fn: string, args?: Record<string, unknown>) => {
     h.calls.push({ fn, args });
     if (fn === 'get_party_week_v1') return reply(await next(h.week));
     if (fn === 'register_party_interest_v1') { if (h.hold) await h.hold; const v = next(h.join); if (v === 'THROW') throw new Error('network down'); return reply(v); }
     if (fn === 'leave_party_date_v1') { if (h.hold) await h.hold; return reply(next(h.leave)); }
     if (fn === 'get_party_chat_unread_v1') return reply(h.unread[args?.p_chat_id as string] ?? { ok: true, muted: false, unread: 0 });
     return { data: null, error: { message: `unexpected ${fn}` } };
-  },
-}));
+  }),
+  };
+});
 vi.mock('@/integrations/supabase/getSupabase', () => ({
   getSupabase: async () => ({
     from: () => ({ select: () => ({ eq: () => ({ order: async () => { h.calls.push({ fn: 'cities' }); if (h.citiesHold) await h.citiesHold; const v = next(h.cities); return v instanceof Error ? { data: null, error: { message: 'x' } } : { data: v, error: null }; } }) }) }),

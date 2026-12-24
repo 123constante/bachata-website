@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { dateParts } from './nightsDates';
-import { UNREAD_KEY, fetchActiveCities, fetchPartyUnread } from './partyChatApi';
+import { UNREAD_KEY, fetchActiveCities, fetchPartyUnreadBatched } from './partyChatApi';
 import { DANCER_GROUP_BOX_ENABLED, NIGHTS_POSTER_CARD_ENABLED, PARTY_WEEK_ENABLED, defaultDay, fetchPartyWeek, joinPartyDate, leavePartyDate, weekMoved } from './partyWeekApi';
 import type { PartyDay, PartyWeek } from './partyWeekApi';
 import { DANCER_RATE_ENABLED } from './heldRatings';
@@ -125,7 +125,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
   const unread = useQueries({
     queries: openDays.map((d) => ({
       queryKey: [...UNREAD_KEY, d.chatId],
-      queryFn: () => fetchPartyUnread(d.chatId as string),
+      queryFn: () => fetchPartyUnreadBatched(d.chatId as string),
       retry: false,
       staleTime: 0,
     })),
