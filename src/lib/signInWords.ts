@@ -1,0 +1,40 @@
+// What the sign-in popup (SignInPopup) and the on-page box (SignInDoor) share: the words for each failure,
+// the clean-up of a typed address, and "one send at a time". No React.
+import type { SendResult, useEmailCodeSignIn } from '@/hooks/useEmailCodeSignIn';
+import { SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE } from '@/lib/auth-otp-routing';
+
+export const BAD_EMAIL = 'Enter a valid email, like name@example.com.';
+const NO_SIGNAL = 'No signal. Your email is kept. Try again when you\u2019re back online.';
+const LOCKED = 'Too many tries. Send a new code to carry on.';
+const SEND_FAILED = 'We couldn\u2019t send the email. Try again.';
+const SEND_ERRORS: Partial<Record<SendResult, string>> = {
+  rate_limited: 'Too many emails. Wait a minute, then try again.',
+  blocked_domain: 'Sign-up with this email provider is not accepted. Please use another email.',
+  invite_only: `${SIGNUP_INVITE_ONLY_TITLE}. ${SIGNUP_INVITE_ONLY_DESCRIPTION}`,
+  signup_disabled: 'We can\u2019t create new accounts right now.',
+  no_account: 'No account for this email yet.',
+};
+const FAULTS = {
+  locked: LOCKED,
+  expired: 'This code has run out. Codes last a few minutes.',
+  unchecked: 'We could not check that code. Please try again.',
+};
+const wrongText = (left: number) => `That code is not right. Check the latest email. ${left} ${left === 1 ? 'try' : 'tries'} left.`;
+
+export const sendWords = (result: SendResult): string =>
+  SEND_ERRORS[result] ?? (navigator.onLine === false ? NO_SIGNAL : SEND_FAILED);
+
+export const faultWords = ({ codeFault, locked }: Pick<ReturnType<typeof useEmailCodeSignIn>, 'codeFault' | 'locked'>): string | null =>
+  !codeFault ? (locked ? LOCKED : null) : codeFault.kind === 'wrong' ? wrongText(codeFault.triesLeft) : FAULTS[codeFault.kind];
+
+/** As /auth cleans a typed address. */
+export const cleanEmail = (v: string) => v.trim().toLowerCase().replace(/^mailto:/, '').replace(/^<+|>+$/g, '').replace(/\s+/g, '');
+
+/** One send at a time on this page: a box closed mid-send and opened at another door waits for the first. */
+let running: Promise<unknown> | null = null;
+export const holdSend = (send: Promise<unknown>) => {
+  running = send;
+  void send.then(() => { if (running === send) running = null; });
+};
+/** The send still running, if any: `while (sendRunning()) await sendRunning();` starts at once when there is none. */
+export const sendRunning = () => running;

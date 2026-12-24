@@ -1,5 +1,5 @@
 import { RequestAccess } from "@/components/auth/RequestAccess";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, Calendar, Check, GraduationCap, Mail, Music, Sparkles, User } from "lucide-react";
@@ -52,6 +52,8 @@ import { acceptTerms, hasAcceptedTerms, PRIVACY_PATH, TERMS_PATH } from "@/lib/t
 import { TermsAcceptCard } from "@/components/auth/TermsAcceptCard";
 import { forgetCodeStep, readCodeStep } from "@/lib/codeStep";
 import { posterSigninIntro } from "@/lib/posterSigninIntro";
+import { signInDoorTitle } from "@/lib/signInDoorTitle";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import MagicLinkConfirmation, { PosterFrame, sendingLabel, useStillSending } from "@/components/MagicLinkConfirmation";
 import { useEmailCodeSignIn, type ResendOutcome } from "@/hooks/useEmailCodeSignIn";
 import { readLastAuthEmail } from "@/lib/lastAuthEmail";
@@ -73,6 +75,9 @@ import { CLAIM_ANYONE_ENABLED } from "@/modules/teacher-claim/claimAnyoneFlag";
 import { peekClaimLink } from "@/modules/teacher-claim/claimAnyoneApi";
 import { firstNameProblem } from "@/modules/dancer-app/firstNameRule";
 import { isTeacherRoleSignupOn } from "@/modules/areas/teacherProfileCheck/flag";
+
+// Sign-in doors (flag): the one cream box. Lazy, so today's /auth never fetches it while the switch is off.
+const SignInDoor = lazyWithRetry(() => import("@/components/auth/SignInDoor"));
 
 // The roles a ?userType= link (or a stored older choice) may name. Only the four
 // "What do you do?" choices are offered on screen (SIGNUP_ROLE_OPTIONS).
@@ -194,15 +199,19 @@ const AuthContent = () => {
   // link's returnTo, or the signed-in landing. Never once an e-mail was sent or a
   // send is running: the code step hands over to /auth/callback itself.
   const { user: signedInUser, isLoading: authLoading } = useAuth();
+  // Sign-in doors: only the box's own code check holds this back (it leaves through /auth/callback itself).
+  const [doorChecking, setDoorChecking] = useState(false);
+  const handingOver = flags.signinDoors ? doorChecking : magicLinkSent || isSubmitting;
   useEffect(() => {
     // An anonymous session (dev auth bypass) is not a sign-in: keep the form, like every other signed-in check.
-    if (authLoading || !signedInUser || signedInUser.is_anonymous || magicLinkSent || isSubmitting) return;
+    if (authLoading || !signedInUser || signedInUser.is_anonymous || handingOver) return;
+    if (flags.signinDoors) forgetCodeStep();
     if (eventReturnUrl) {
       leaveForEvent(eventReturnUrl, navigate);
       return;
     }
     navigate(returnTo, { replace: true });
-  }, [authLoading, signedInUser, magicLinkSent, isSubmitting, navigate, returnTo, eventReturnUrl]);
+  }, [authLoading, signedInUser, handingOver, navigate, returnTo, eventReturnUrl]);
 
   const [stepDirection, setStepDirection] = useState(1);
   const [step2Touched, setStep2Touched] = useState(false);
@@ -563,6 +572,35 @@ const AuthContent = () => {
   const focusLogo = mode === "signup" && !raffleClaim ? (
     <img src={authLogo} alt="Bachata Calendar" loading="eager" className="mx-auto mb-3 w-14 h-14 object-contain" />
   ) : null;
+
+  if (flags.signinDoors) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#f3ecdc]" aria-busy="true" />}>
+        <SignInDoor
+          place="page"
+          title={signInDoorTitle(explicitReturnTo)}
+          notice={callbackNotice}
+          returnTo={carriedReturnTo}
+          surface="auth_page"
+          mode={mode}
+          // As the poster screen below: only a sign-up address or a ?userType= link names a role.
+          signUpRole={mode === "signup" || validRole ? { role: selectedRole ?? signupUserType(rolesDraft), roles: rolesDraft } : null}
+          hold={rolesHeld}
+          prefill={!raffleClaim}
+          inviteHelp={(address) => (
+            <>
+              <a href={SIGNUP_HELP_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center justify-center text-[13px] font-semibold text-[#161412] underline underline-offset-2">
+                Message us on WhatsApp
+              </a>
+              <RequestAccess initialEmail={address} />
+            </>
+          )}
+          onSent={() => trackAnalyticsEvent("auth_viewed", { mode: mode === "signup" ? "signup" : "signin", source: "magic_link_sent" })}
+          onChecking={setDoorChecking}
+        />
+      </Suspense>
+    );
+  }
 
   if (needsAccept) {
     return (
