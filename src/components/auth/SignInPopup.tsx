@@ -51,6 +51,11 @@ const cleanEmail = (v: string) => v.trim().toLowerCase().replace(/^mailto:/, '')
 
 /** One popup send at a time on this page: a box closed mid-send and opened at another door waits for the first. */
 let running: Promise<unknown> | null = null;
+/** Outside the component: a render-scoped function may not write module state. */
+const holdSend = (send: Promise<unknown>) => {
+  running = send;
+  void send.then(() => { if (running === send) running = null; });
+};
 
 export type SignInPopupProps = {
   door: keyof typeof DOORS;
@@ -133,8 +138,7 @@ const SignInPopup = ({ door, answer, night, returnTo, onRemember, onClose, onSig
   const deliver = (address: string): Promise<SendResult> => {
     trackAnalyticsEvent('auth_code_send_clicked', { source: surface, route: 'unknown' });
     const result = auth.send({ email: address, createUser: true });
-    running = result;
-    void result.then(() => { if (running === result) running = null; });
+    holdSend(result);
     return result;
   };
   const sendWords = (result: SendResult): string =>
