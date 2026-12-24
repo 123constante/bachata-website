@@ -307,7 +307,11 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       }
       setPhase('confirming');
       const sent = await sendPoolWaConfirm(poolId, sessionId);
-      if (generation !== generationRef.current) return;
+      if (generation !== generationRef.current) {
+        // Closed while confirming: they were counted in. A later "failed" takes the mark back.
+        if (sent === 'failed' || (sent === 'sent' && (await pollPoolWaStatus(poolId, sessionId)) === 'failed')) clearRafflePoolJoined();
+        return;
+      }
       if (sent === 'failed') { showWaFailed(); return; }
       if (sent !== 'sent') {
         setNeutralVariant('no_claim');
@@ -316,7 +320,10 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         return;
       }
       const poolVerdict = await pollPoolWaStatus(poolId, sessionId);
-      if (generation !== generationRef.current) return;
+      if (generation !== generationRef.current) {
+        if (poolVerdict === 'failed') clearRafflePoolJoined();
+        return;
+      }
       if (poolVerdict === 'verified') { setPhase('success_verified'); celebrate('verified'); }
       else if (poolVerdict === 'failed') showWaFailed();
       else { setNeutralVariant('sent_unconfirmed'); setPhase('success_neutral'); celebrate('neutral'); }
@@ -569,8 +576,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 data-testid="raffle-wa-failed"
                 className="rounded-md border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-[12px] leading-snug text-rose-200"
               >
-                That number doesn't seem to have WhatsApp. Check it and try again —
-                winners can only be contacted on WhatsApp.
+                We cannot reach this number on WhatsApp. Check it, or use another number.
               </div>
             )}
 
@@ -636,7 +642,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                   disabled={!canSubmit}
                   className={redesign ? 'rd-sheet-go w-full disabled:opacity-50 disabled:cursor-not-allowed' : 'w-full bg-[#B38A4E] hover:bg-[#c99a54] text-[#1A2E2A] font-semibold disabled:opacity-50 disabled:cursor-not-allowed'}
                 >
-                  {phase === 'submitting' ? 'Entering…' : waFailed ? 'Try again' : redesign ? 'Enter the raffle' : 'Enter raffle'}
+                  {phase === 'submitting' ? 'Entering…' : waFailed ? 'Enter' : redesign ? 'Enter the raffle' : 'Enter raffle'}
                 </Button>
                 {redesign ? <p className="rd-sheet__note" data-testid="raffle-note">Free &middot; one phone number covers every night</p> : null}
                 <p className="text-center text-[11px] leading-snug text-[#A59474]">
@@ -700,7 +706,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 disabled={!canSubmit}
                 className="bg-[#B38A4E] hover:bg-[#c99a54] text-[#1A2E2A] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {phase === 'submitting' ? 'Entering…' : waFailed ? 'Try again' : 'Enter raffle'}
+                {phase === 'submitting' ? 'Entering…' : waFailed ? 'Enter' : 'Enter raffle'}
               </Button>
             </div>
               </>

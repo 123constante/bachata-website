@@ -63,7 +63,8 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
   };
   const reload = () => { cleanup(); render(<MemoryRouter>{ui}</MemoryRouter>); };
   const expectCannotReach = async () => {
-    expect(await screen.findByTestId('raffle-wa-failed')).toBeTruthy();
+    expect((await screen.findByTestId('raffle-wa-failed')).textContent).toBe('We cannot reach this number on WhatsApp. Check it, or use another number.');
+    expect(screen.getByRole('button', { name: 'Enter' })).toBeTruthy();
     expect(((await screen.findByTestId('phone')) as HTMLInputElement).value).toBe(NUMBER);
     expect(screen.queryByTestId('raffle-already-in')).toBeNull();
     expect(screen.queryByTestId('raffle-done')).toBeNull();
@@ -110,6 +111,20 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
     expect(isRafflePoolJoined()).toBe(false);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     await waitFor(() => expect(isRafflePoolJoined()).toBe(true));
+  });
+
+  it.each(['send', 'poll'])('closed while confirming, %s then fails: not saved, Enter offered after a reload', async (step) => {
+    let fail: (v: string) => void = () => {};
+    (step === 'send' ? h.send : h.poll).mockReturnValue(new Promise((r) => { fail = r; }));
+    reply({ ok: true, already_in: false, pool_id: 'p1' });
+    await submit();
+    await screen.findByText(/Sending your WhatsApp confirmation/);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await waitFor(() => expect(isRafflePoolJoined()).toBe(true));
+    fail('failed');
+    await waitFor(() => expect(isRafflePoolJoined()).toBe(false));
+    reload();
+    expect(enter()).toBeTruthy();
   });
 
   it('a failed reply clears a mark saved meanwhile (another tab)', async () => {
