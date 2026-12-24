@@ -148,10 +148,12 @@ export const clearPreviousPersonStorage = (swapped: boolean): void => {
 /**
  * First elements of the query keys whose answer is the same for every visitor. Anything NOT here counts
  * as personal and is dropped when the signed-in person changes, so a new key is safe by default: add one
- * only when a signed-out visitor gets the identical answer. (In this module because useAuth is on every
+ * only when a signed-out visitor gets the identical answer: a definer RPC without auth.uid(), or a table
+ * whose rows are the same for everyone. 'dancer-profile' (and 'person-snapshot', built from it) is NOT
+ * here: row-level security also hands a person their own archived row, under the same key. (In this module because useAuth is on every
  * page's first load, and one more module is one more request.)
  */
-const PUBLIC_QUERY_ROOTS: ReadonlySet<string> = new Set([
+export const PUBLIC_QUERY_ROOTS: ReadonlySet<string> = new Set([
   'event-page-snapshot', 'festival-detail', 'festival-event', 'festival-snapshot', 'festival-hub-night',
   'festival-events-live-v2', 'festival-venue-gallery', 'entity-resolve',
   'event-program-items', 'event-program-sections', 'occurrence-program', 'occurrence-override-program',
@@ -164,6 +166,13 @@ const PUBLIC_QUERY_ROOTS: ReadonlySet<string> = new Set([
   'city-canonical', 'city-country-code', 'city-details', 'facility-options',
   'popular-searches', 'public-search', 'public-search-full', 'search-discovery-rows',
   'open-raffles', 'raffle-stats', 'raffle-board', 'raffle-switch', 'raffle-winners-strip', 'raffle-winners-wall',
+  'dj-profile', 'teacher-profile', 'public-dancer-extras', 'hub-dancer-extras', 'restore-dancer-extras',
+  'people-badges', 'profile-program-appearances', 'public-ticket-types', 'search-results',
+  'more-events:organiser-flagship-v2', 'more-events:this-week-flagship', 'removed-extra-date',
+  'organiser-full-profile', 'organiser-public-contact', 'organiser-public-team', 'organiser-public-team-flags',
+  'organiser-picker-teacher-list', 'ambassador-link-public', 'ambassador-link-city',
+  'city-search', 'city-search-any', 'org-city-search', 'p3-ob-city', 'door-towns', 'dancer4-city-chips',
+  'dancer4-city-search', 'party-cities', 'party-week-cities', 'cancellation-reasons',
 ]);
 
 export const isPublicQueryKey = (queryKey: readonly unknown[]): boolean =>

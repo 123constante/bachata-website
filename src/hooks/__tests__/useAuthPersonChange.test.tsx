@@ -24,6 +24,7 @@ vi.mock('@/integrations/supabase/getSupabase', () => ({
   }),
 }));
 
+import { PUBLIC_QUERY_ROOTS } from '@/lib/personScopedStorage';
 import { AuthProvider, useAuth } from '../useAuth';
 
 const A: Session = { access_token: 'a', user: { id: 'user-a' } };
@@ -114,6 +115,67 @@ describe('the signed-in person changes', () => {
     await emit('SIGNED_OUT', null);
     expect(qc.getQueryData(['organiser-home', 'user-b'])).toBeUndefined();
   });
+});
+
+// Written out, not read from the list: a root taken off it by mistake must fail here.
+const MUST_SURVIVE = [
+  'dj-profile', 'teacher-profile', 'public-dancer-extras', 'hub-dancer-extras', 'restore-dancer-extras',
+  'people-badges', 'profile-program-appearances', 'public-ticket-types', 'search-results',
+  'more-events:organiser-flagship-v2', 'more-events:this-week-flagship', 'removed-extra-date',
+  'organiser-full-profile', 'organiser-public-contact', 'organiser-public-team', 'organiser-public-team-flags',
+  'organiser-picker-teacher-list', 'ambassador-link-public', 'ambassador-link-city', 'cancellation-reasons',
+  'city-search', 'city-search-any', 'org-city-search', 'p3-ob-city', 'door-towns',
+  'dancer4-city-chips', 'dancer4-city-search', 'party-cities', 'party-week-cities',
+];
+// Look public, but the answer can differ by viewer (the reason is beside each).
+const NEAR_PUBLIC: [string, string][] = [
+  ['dancer-profile', 'row-level security also gives a person their own archived row'],
+  ['person-snapshot', 'built from dancer-profile'],
+  ['community-profiles', 'the RPC runs with the viewer rights, no visibility filter'],
+  ['more-events:other-organisers', 'direct organiser_profiles read, no live filter'],
+  ['org-organiser-pages', 'direct organiser_profiles read, no live filter'],
+  ['claimable-organisers', 'carries the viewer\'s own claim hints'],
+  ['event-guest-list', 'holds the name the viewer just added'],
+  ['organiser-venue-options', 'signed-in read, public list as fallback'],
+  ['p3-venue-rooms', 'an admin reads more rows'],
+  ['invite-preview', 'an invite sent to one person'],
+  ['invite-join-preview', 'an invite sent to one person'],
+  ['dancer4-prefill-city', 'the key is the person\'s own city'],
+  ['setup-profile-name', 'the person\'s own row'],
+  ['own-organiser-entity', 'the owner\'s draft page'],
+  ['organiser-ownership', 'mine or not'],
+  ['organiser-contact-settings', 'owner-only contact details'],
+];
+const LEAVING: [string, string, Session][] = [['session expiry', 'SIGNED_OUT', null], ['account swap', 'SIGNED_IN', B]];
+
+describe.each(LEAVING)('query roots on %s', (_n, event, next) => {
+  it.each([...new Set([...PUBLIC_QUERY_ROOTS, ...MUST_SURVIVE])])('%s is kept', async (root) => {
+    await start(A);
+    qc.setQueryData([root, 'x'], 'public');
+    await emit(event, next);
+    expect(qc.getQueryData([root, 'x'])).toBe('public');
+  });
+  it.each(NEAR_PUBLIC)('%s is dropped: %s', async (root) => {
+    await start(A);
+    qc.setQueryData([root, 'x'], 'of A');
+    await emit(event, next);
+    expect(qc.getQueryCache().find({ queryKey: [root, 'x'], exact: true })).toBeUndefined();
+  });
+});
+
+it('no signal: an open public page still shows its answer after the session ends', async () => {
+  const read = vi.fn(async () => { throw new Error('offline'); });
+  const Page = () => {
+    useAuth();
+    return <p data-testid="page">{useQuery({ queryKey: ['teacher-profile', 't'], queryFn: read }).data ?? 'skeleton'}</p>;
+  };
+  h.session = A;
+  qc.setQueryData(['teacher-profile', 't'], 'Teacher T');
+  render(<QueryClientProvider client={qc}><AuthProvider><Who /><Page /></AuthProvider></QueryClientProvider>);
+  await waitFor(() => expect(screen.getByTestId('who').textContent).toMatch(/^ready:user-a/));
+  await emit('SIGNED_OUT', null);
+  await waitFor(() => expect(read).toHaveBeenCalled());
+  expect(screen.getByTestId('page').textContent).toBe('Teacher T');
 });
 
 describe('nothing is cleared when nobody left', () => {
