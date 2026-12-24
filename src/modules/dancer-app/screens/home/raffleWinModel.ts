@@ -12,6 +12,23 @@ export type RaffleWinCard = {
   attended: boolean;
   /** null = the night is not known: "Your night is locked." */
   night: { title: string; dateLine: string; venue: string | null; posterUrl: string | null; timeLine: string; dateKey: string } | null;
+  /** Set only when the server says this win may be given back ("I can't come"): the two ids the page needs. */
+  giveBack?: { winId: string; occurrenceId: string };
+};
+
+/** A win with no night any more (cancelled, or given back): the dashboard offers another. */
+export type PickAgain = { why: 'cancelled' | 'gave-back'; night: string; chooseBy: string; pickPath: string };
+
+/** One win as the give-back page needs it. canGiveBack undefined = the server does not send the field yet. */
+export type MyWin = {
+  state: string;
+  occurrenceId: string | null;
+  attended: boolean;
+  canGiveBack: boolean | undefined;
+  nightStarted: boolean;
+  nightCancelled: boolean;
+  night: RaffleWinCard['night'];
+  pickAgain: PickAgain | null;
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -44,6 +61,55 @@ function parseNight(raw: unknown): RaffleWinCard['night'] {
   return { title: str(raw.title) ?? 'Bachata night', dateLine, venue: str(raw.venue_name), posterUrl: str(raw.poster_url), timeLine, dateKey: (startLocal ?? '').slice(0, 10) };
 }
 
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** 'YYYY-MM-DD' -> 'Tuesday 22 December' ('' when unreadable). */
+export function longDate(key: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(key);
+  return m ? `${DAYS[weekdayOfKey(m[0])]} ${+m[3]} ${LONG_MONTHS[+m[2] - 1]}` : '';
+}
+
+const rowsOf = (data: unknown): Record<string, unknown>[] => {
+  const rows = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.wins) ? data.wins : [];
+  return rows.filter(isObj).map((r) => (isObj(r.win) ? { ...r, ...r.win } : r));
+};
+
+function readPickAgain(raw: unknown): PickAgain | null {
+  if (!isObj(raw)) return null;
+  const why = raw.reason === 'cancelled' ? 'cancelled' : raw.reason === 'gave_back' ? 'gave-back' : null;
+  const night = longDate(str(raw.old_night) ?? '');
+  const pickPath = str(raw.pick_path);
+  // A path on this site only: never a full or protocol-relative address.
+  if (!why || !night || !pickPath || !/^\/(?![/\\])/.test(pickPath)) return null;
+  return { why, night, chooseBy: longDate(str(raw.choose_by) ?? ''), pickPath };
+}
+
+/** The newest win waiting for another night, or null (also when the server sends no pick_again yet). */
+export function parsePickAgain(data: unknown): PickAgain | null {
+  for (const win of rowsOf(data)) {
+    const p = readPickAgain(win.pick_again);
+    if (p) return p;
+  }
+  return null;
+}
+
+/** The win with this id among the signed-in person's wins, or null. */
+export function findWin(data: unknown, winId: string): MyWin | null {
+  const win = rowsOf(data).find((w) => str(w.id) === winId);
+  if (!win) return null;
+  const night = isObj(win.night) ? win.night : null;
+  return {
+    state: str(win.state) ?? '',
+    occurrenceId: str(win.occurrence_id) ?? (night ? str(night.occurrence_id) : null),
+    attended: win.attended === true || str(win.state) === 'attended',
+    canGiveBack: typeof win.can_give_back === 'boolean' ? win.can_give_back : undefined,
+    nightStarted: win.night_started === true,
+    nightCancelled: win.night_cancelled === true,
+    night: parseNight(night),
+    pickAgain: readPickAgain(win.pick_again),
+  };
+}
+
 /** The win to show: a locked win with a QR token. Anything else (no wins, error shape) = no card. */
 export function parseMyWins(data: unknown, fix = false, todayKey = ''): RaffleWinCard | null {
   const rows = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.wins) ? data.wins : [];
@@ -65,7 +131,10 @@ export function parseMyWins(data: unknown, fix = false, todayKey = ''): RaffleWi
     }
     if (!qrToken) continue;
     if (fix && attended) { fallback ??= { qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win) }; continue; }
-    return { qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win) };
+    const winId = str(win.id);
+    const occurrenceId = str(win.occurrence_id) ?? (isObj(win.night) ? str(win.night.occurrence_id) : null);
+    const giveBack = !attended && win.can_give_back === true && win.night_started !== true && winId && occurrenceId ? { giveBack: { winId, occurrenceId } } : {};
+    return { qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win), ...giveBack };
   }
   return fallback;
 }

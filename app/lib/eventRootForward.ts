@@ -19,7 +19,7 @@ const SITE_SEGMENTS = [
   "bachata-london-thursday", "bachata-london-friday", "bachata-london-saturday",
   "bachata-london-sunday", "bachata-this-weekend-london", "sitemap.xml", "advertising-stop",
   // client routes (src/components/AnimatedRoutes.tsx and other route tables)
-  "account", "add-events", "all-profiles", "ambassador", "auth", "bachata-london", "choreography", "cities",
+  "account", "add-events", "all-profiles", "ambassador", "auth", "bachata-london", "choreography", "cities", "dashboard",
   "dancers", "discounts", "djs", "event-return", "finish-profile", "home", "invite", "organisers",
   "practice-partners", "privacy", "profile", "raffles", "search", "start-organiser", "stop-photo-emails",
   "teachers", "terms", "tonight", "vendors", "venues", "videographers",

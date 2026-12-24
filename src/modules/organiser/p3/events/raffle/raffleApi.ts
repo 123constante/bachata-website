@@ -84,3 +84,10 @@ export async function setRaffleNightWinners(occurrenceId: string, count: number)
   if (error) return refusal(error.message);
   return choice(data);
 }
+
+/** "Did they come?" on a past night. Only 'saved' is success; anything else, or an error, throws. */
+export async function saveWinnerCame(winId: string, occurrenceId: string, came: boolean): Promise<void> {
+  const { data, error } = await rpc('raffle_organiser_came_v1', { p_win_id: winId, p_occurrence_id: occurrenceId, p_came: came });
+  if (error) throw new Error(error.message);
+  if ((data as { status?: unknown } | null)?.status !== 'saved') throw new Error('raffle came: not saved');
+}

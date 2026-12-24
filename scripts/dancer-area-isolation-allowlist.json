@@ -9,6 +9,12 @@
     "prototype/photo-nudge/"
   ],
   "seams": [
+    "src/modules/organiser/p3/events/raffle/raffleApi.ts",
+    "src/modules/organiser/p3/events/raffle/raffleModel.ts",
+    "src/modules/organiser/p3/r4/PastSheets.tsx",
+    "src/modules/organiser/p3/r4/__tests__/pastSheetsCame.test.tsx",
+    "src/modules/organiser/p3/r4/pastSheets.css",
+    "src/modules/raffle-win/__tests__/pickAgain.test.tsx",
     "scripts/check-hook-lint.mjs",
     "src/modules/event-page/bento/blocks/GoingProfilePrompt.tsx",
     "src/modules/going/goingIntent.ts",
@@ -335,6 +341,12 @@
     "src/components/profile/__tests__/ProfileCompletionChrome.test.tsx"
   ],
   "seamNotes": {
+    "src/modules/organiser/p3/events/raffle/raffleApi.ts": "Raffle after a win (owner 'build this' 2026-12-24): one branch holds the dancer and organiser halves.",
+    "src/modules/organiser/p3/events/raffle/raffleModel.ts": "Raffle after a win (owner 'build this' 2026-12-24): one branch holds the dancer and organiser halves.",
+    "src/modules/organiser/p3/r4/PastSheets.tsx": "Raffle after a win (owner 'build this' 2026-12-24): one branch holds the dancer and organiser halves.",
+    "src/modules/organiser/p3/r4/__tests__/pastSheetsCame.test.tsx": "Raffle after a win (owner 'build this' 2026-12-24): one branch holds the dancer and organiser halves.",
+    "src/modules/organiser/p3/r4/pastSheets.css": "Raffle after a win (owner 'build this' 2026-12-24): one branch holds the dancer and organiser halves.",
+    "src/modules/raffle-win/__tests__/pickAgain.test.tsx": "Raffle after a win (owner 'build this' 2026-12-24): one branch holds the dancer and organiser halves.",
     "src/modules/event-page/bento/blocks/GoingProfilePrompt.tsx": "photo nudge (2026-12-23): the pop-up's photo ask runs a callback on its button and on closing.",
     "src/modules/going/goingIntent.ts": "photo nudge (2026-12-23): the 'I'm going' tap of a signed-in dancer missing only the photo is kept 2 hours, tied to that account.",
     "src/hooks/useSeriesLevelRating.ts": "P509 offline rating tap: one fix across the shared hook, LevelRatingPrompt (and its test) and the dancer-app LevelVote.",

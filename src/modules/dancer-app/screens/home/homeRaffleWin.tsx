@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Calendar, Check, Lock, MapPin } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { Card } from '@/modules/organiser/ui';
 import { useAuth } from '@/hooks/useAuth';
@@ -9,7 +10,8 @@ import { londonDaysBetweenKeys, londonTodayKey } from '@/lib/londonDate';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 
 import { doorUrl } from '../../../raffle-win/model';
-import { parseMyWins, takeFreshFlag, type RaffleWinCard } from './raffleWinModel';
+import { parseMyWins, parsePickAgain, takeFreshFlag, type PickAgain, type RaffleWinCard } from './raffleWinModel';
+import { PickAgainCard } from './raffleNightCards';
 import RaffleDoorView from './RaffleDoorView';
 
 const svgP = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
@@ -56,6 +58,18 @@ const NOTCH_LOOK = { background: 'var(--da-bg)', border: '1px solid var(--line)'
 const NOTCH = { position: 'absolute' as const, top: -12, width: 22, height: 22, borderRadius: '50%', background: 'var(--da-bg)', border: '1px solid var(--da-border)' };
 const NO_STUB = { display: 'flex', alignItems: 'center', gap: 14, width: '100%', padding: '14px 16px', minHeight: 124, textAlign: 'left' as const };
 
+const greeting = (): string => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+};
+
+/** The win has no night any more: offer another. */
+const PickWin = ({ pick }: { pick: PickAgain }) => {
+  const navigate = useNavigate();
+  const first = useMyDancerEdit({ staleTime: 60_000 }).data?.first_name?.trim() || 'there';
+  return <PickAgainCard why={pick.why} night={pick.night} chooseBy={pick.chooseBy} hi={`${greeting()}, ${first}`} onChoose={() => navigate(pick.pickPath)} />;
+};
+
 /** Golden Ticket: the five win states on the dancer home (the only layout since flag cleanup F1). */
 const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWinCard; fresh: boolean; onRetry: () => void; onShare?: () => void; onReload?: () => void }) => {
   const look = flags.homeGoldenLook;
@@ -76,8 +90,7 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
       setToast('Link copied. Send it to a friend!');
     } catch { /* cancelled or blocked: nothing to say */ }
   };
-  const h = new Date().getHours();
-  const hi = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const hi = greeting();
   const days = n?.dateKey ? londonDaysBetweenKeys(londonTodayKey(), n.dateKey) : null;
   const when = days === null ? '' : days <= 0 ? 'is tonight' : days === 1 ? 'is tomorrow' : `is in ${days} days`;
   const won = fresh && !card.attended && !!n;
@@ -147,6 +160,9 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
         )}
       </div>
       {(won || card.attended || !!n) && shareBtn}
+      {card.giveBack && !!n && (
+        <Link to={`/dashboard/cant-come?win=${encodeURIComponent(card.giveBack.winId)}&night=${encodeURIComponent(card.giveBack.occurrenceId)}`} className="da-tap" data-testid="gt-cant-come" style={{ minHeight: 44, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'inherit', fontWeight: 700, textDecoration: 'underline' }}>I can&rsquo;t come</Link>
+      )}
       {toast && <div role="status" data-testid="gt-toast" style={{ fontSize: 14, fontWeight: 600 }}>{toast}</div>}
     </section>
   );
@@ -154,7 +170,7 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
 
 /**
  * Dashboard ticket card for a raffle winner (lazy: mounted by HomeScreen, so it rides outside the
- * first load). Renders NOTHING when the signed-in user has no locked win. `onShare` is supplied by W6.
+ * first load). Renders NOTHING when the signed-in user has no locked win and none waiting for another night. `onShare` is supplied by W6.
  */
 const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
   const { user } = useAuth();
@@ -162,28 +178,29 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
   const [fresh] = useState(takeFreshFlag);
   // Plain effect, not react-query: Home renders in tests and shells without a QueryClientProvider.
   const [card, setCard] = useState<RaffleWinCard | null>(null);
+  const [pick, setPick] = useState<PickAgain | null>(null);
   const [tick, setTick] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const userId = user?.id;
   useEffect(() => {
-    if (!signedIn) { setCard(null); return; }
+    if (!signedIn) { setCard(null); setPick(null); return; }
     let live = true;
     void (async () => {
       try {
         const { data, error } = await rpcLoose('raffle_my_wins_v1');
-        if (live) { setCard(error ? null : parseMyWins(data, true, londonTodayKey())); setLoadFailed(!!error); }
+        if (live) { setCard(error ? null : parseMyWins(data, true, londonTodayKey())); setPick(error ? null : parsePickAgain(data)); setLoadFailed(!!error); }
       } catch {
-        if (live) { setCard(null); setLoadFailed(true); }
+        if (live) { setCard(null); setPick(null); setLoadFailed(true); }
       }
     })();
     return () => { live = false; };
   }, [signedIn, userId, tick]);
   const hasCard = !!card;
-  const shown = hasCard && signedIn;
+  const shown = (hasCard || !!pick) && signedIn;
   useEffect(() => { setWinShown(shown); return () => setWinShown(false); }, [shown]);
   useEffect(() => { if (fresh && hasCard) fireConfetti(); }, [fresh, hasCard]);
 
-  if (signedIn && !card && loadFailed) {
+  if (signedIn && !card && !pick && loadFailed) {
     return (
       <section data-testid="raffle-win-load-failed">
         <div role="alert" style={{ margin: '18px 12px', border: '2px solid var(--b-ink, var(--da-border))', borderRadius: 14, padding: 14, background: 'var(--b-stub, transparent)', fontWeight: 600 }}>
@@ -194,7 +211,8 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
       </section>
     );
   }
-  if (!signedIn || !card) return null;
+  if (!signedIn) return null;
+  if (!card) return pick ? <PickWin pick={pick} /> : null;
   return <GoldenWin card={card} fresh={fresh} onRetry={() => setTick((t) => t + 1)} onShare={onShare} onReload={() => setTick((t) => t + 1)} />;
 };
 

@@ -16,3 +16,13 @@
 .pst-old { flex: none; width: 103.8px; padding: 10px 0; border: 2px solid #e8e2dc; border-radius: 16px; background: #f7f4f1; color: #6b5f57; text-align: center; font: 600 15px/20.25px "Inter Variable", system-ui, sans-serif; cursor: pointer; }
 .pst-old b { display: block; color: #6b5f57; font: 900 34px/37.4px "Inter Variable", system-ui, sans-serif; }
 .ev2-sheet.pst-sheet [data-testid="pst-date"] { display: flex; flex-direction: column; gap: 10px; }
+/* Did the winner come? (raffle job 2) */
+.came{border:2px solid #e8e2dc;border-radius:18px;padding:14px;text-align:center;font:700 17px/22px "Inter Variable",system-ui,sans-serif;color:#1d0a03}
+.came p{margin:0 0 10px}
+.came div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.came button{min-height:48px;border:2px solid #e8e2dc;border-radius:14px;background:#fff;color:#1d0a03;font:inherit}
+.came button[aria-pressed="true"]{background:#1d0a03;border-color:#1d0a03;color:#fff}
+.came small{display:block;margin-top:8px;font-weight:600;font-size:13px;color:#6b5f57}
+.ev2-sheet.pst-sheet .came p{font-size:17px;line-height:22px;margin:0 0 10px}
+.came+.came{margin-top:10px}
+.came button:disabled{opacity:.45}

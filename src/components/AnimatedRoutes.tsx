@@ -41,6 +41,8 @@ const VendorDetail = lazyWithRetry(() => import("../pages/VendorDetail"));
 const Raffles = lazyWithRetry(() => import("../pages/Raffles"));
 const Auth = lazyWithRetry(() => import("../pages/Auth"));
 const RaffleWin = lazyWithRetry(() => import("../pages/RaffleWin"));
+// "I can't come" (raffle after a win): its own lazy chunk.
+const RaffleCantCome = lazyWithRetry(() => import("@/modules/dancer-app/screens/home/RaffleCantCome"));
 const ClassJoinPage = lazyWithRetry(() => import("@/modules/class-join/ClassJoinPage"));
 const TeacherClaimPage = lazyWithRetry(() => import("@/modules/class-join/TeacherClaimPage"));
 // The organiser area (/account/o). Its AuthGuard lives inside this chunk; the
@@ -175,6 +177,9 @@ export const AnimatedRoutes = () => {
                 : <Navigate to="/" replace />
             } />
             <Route path="/raffle/win/:token" element={<PageTransition><RaffleWin /></PageTransition>} />
+            {/* Raffle email links. /app/home asks a signed-out visitor to sign in itself. */}
+            <Route path="/dashboard" element={<Navigate to="/app/home" replace />} />
+            <Route path="/dashboard/cant-come" element={<PageTransition><RaffleCantCome /></PageTransition>} />
             {flags.organiserClassInvites && <Route path="/join/class/:token" element={<PageTransition><ClassJoinPage /></PageTransition>} />}
             {flags.organiserClassInvites && <Route path="/claim/teacher/:token" element={<PageTransition><TeacherClaimPage /></PageTransition>} />}
             <Route path="/videographers" element={<PageTransition><Videographers /></PageTransition>} />

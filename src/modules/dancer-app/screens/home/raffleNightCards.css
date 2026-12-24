@@ -1,0 +1,17 @@
+/* Raffle after a win: the pick-again card and the give-back screens (approved mockup). px only. */
+.pa{margin:18px 12px;display:grid;gap:12px}
+.pa h1{margin:0;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:28px;line-height:1.15;color:var(--b-ink,var(--da-text))}
+.pa-box{border:2px solid var(--b-ink,var(--da-border));border-radius:22px;padding:18px 16px;display:grid;gap:12px;background:var(--b-stub,transparent);color:var(--b-ink,var(--da-text))}
+.pa-box p{margin:0;font-size:16px;font-weight:600}
+.pa-box button{min-height:52px;border:2px solid var(--b-ink,transparent);border-radius:16px;background:var(--b-red,#e23a24);color:#fff;font-weight:800;font-size:16px}
+.pa-box small{text-align:center;font-size:14px}
+.cc{display:flex;flex-direction:column;min-height:calc(100svh - 106px - env(safe-area-inset-bottom));padding:24px 20px;background:#150a1c;color:#f7ecd9;text-align:center;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.cc-mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px}
+.cc h1{margin:0;font-size:34px;font-weight:800;line-height:1.05}
+.cc p{margin:0;max-width:300px;font-size:16px;line-height:1.4;color:rgba(247,236,217,.75)}
+.cc .cc-err{color:#ffc27a;font-weight:700}
+.cc-yes{height:56px;border:0;border-radius:18px;background:#ec3458;color:#fff;font:700 17px "Bricolage Grotesque",system-ui,sans-serif}
+.cc-keep{height:48px;margin-top:8px;border:0;background:none;color:#f7ecd9;text-decoration:underline;font:600 16px "Bricolage Grotesque",system-ui,sans-serif}
+.pa .pa-hi{margin:0;font-size:14px;font-weight:600;color:var(--b-mute,#6b5f57);text-align:left}
+.cc button:disabled{opacity:.6}
+@media (min-width:768px){.cc{min-height:calc(100svh - var(--app-header-h,60px) - env(safe-area-inset-bottom))}}
