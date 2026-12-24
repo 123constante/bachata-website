@@ -11,7 +11,13 @@ import { fetchOrganiserDirectoryHiddenIds, withoutHiddenOrganisers } from "@/lib
 import { withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
 import { eventSubdomainOrigin, isSubdomainLabel } from "../lib/eventSubdomain";
 import { organiserSubdomainLinksEnabled, organiserSubdomainOrigin } from "../lib/organiserSubdomain";
-import { teachersSitemapPaths, type CityRow } from "@/modules/teachers-directory/teachersCity";
+import {
+  teacherListSitemapPaths,
+  teachersSitemapPaths,
+  type CityRow,
+  type TeacherListRow,
+} from "@/modules/teachers-directory/teachersCity";
+import { OTHER_CITIES_ARGS, OTHER_CITIES_RPC } from "@/modules/teachers-directory/otherCities";
 
 // Live /sitemap.xml resource route (loader-only, no component) - replaces the
 // dead build-time scripts/generate-sitemap.mjs, which `react-router build`
@@ -141,7 +147,7 @@ async function fetchVenues(): Promise<UrlRow[]> {
   );
 }
 
-// dancer_profiles: feed /dancers/:id (public) and /teachers/:id (flag-gated).
+// dancer_profiles: feeds /dancers/:id, and the slug and lastmod of /teachers/:id.
 //
 // The name columns are selected so a profile with NO resolvable name can be left
 // out. Those pages are not broken -- they render, and they deliberately emit
@@ -154,9 +160,6 @@ async function fetchVenues(): Promise<UrlRow[]> {
 // mismatch either submits a URL the route 404s, or silently drops one it still
 // serves. 0 rows are is_active = false today, so this is a latent mismatch
 // being closed, not a live one being repaired.
-// Returns the name columns too, not a bare ProfileRow: /teachers URLs are derived
-// from these same rows but resolve their name from a NARROWER basis (below), and
-// that comparison needs the fields to survive the return type.
 async function fetchDancerProfiles(): Promise<Array<ProfileRow & PublicNameSource & { avatar_url?: string | null }>> {
   const { data, error } = await db
     .from("dancer_profiles")
@@ -172,11 +175,36 @@ async function fetchDancerProfiles(): Promise<Array<ProfileRow & PublicNameSourc
   return named.filter((d) => resolvePublicName(d) !== null);
 }
 
-// teacher_profiles: which dancer_profiles ids also have a teacher role.
-async function fetchTeacherProfileIds(): Promise<Set<string>> {
-  const { data, error } = await db.from("teacher_profiles").select("id").limit(500);
-  if (error) throw error;
-  return new Set(((data ?? []) as Array<{ id: string }>).map((t) => t.id));
+// Teacher pages: the public list reads (every switched-on city, plus "other cities")
+// are the set of people /teachers/:id renders; get_public_teacher_detail_v1 has the same
+// gates. Unlike every fetcher above, this one never fails the sitemap: a failed or slow
+// read omits the teacher links, all of them, and everything else still ships.
+const TEACHER_LISTS_TIMEOUT_MS = 4_000;
+
+const readTeacherLists = withSsrLoaderTimeout(
+  "sitemap-teacher-lists",
+  async function (cities: CityRow[]): Promise<TeacherListRow[]> {
+    const results = await Promise.all([
+      ...cities.map((c) =>
+        db.rpc("get_public_teachers_list_v1", { p_city_slug: c.slug, p_limit: 200, p_offset: 0 }),
+      ),
+      db.rpc(OTHER_CITIES_RPC, OTHER_CITIES_ARGS),
+    ]);
+    return results.flatMap(({ data, error }) => {
+      if (error) throw error;
+      return (data ?? []) as TeacherListRow[];
+    });
+  },
+  TEACHER_LISTS_TIMEOUT_MS,
+);
+
+async function fetchTeacherRows(cities: CityRow[]): Promise<TeacherListRow[]> {
+  try {
+    return await readTeacherLists(cities);
+  } catch (error) {
+    console.error("[sitemap] teacher lists failed; teacher links omitted", error);
+    return [];
+  }
 }
 
 // organiser_profiles: /organisers/:id pages.
@@ -233,51 +261,37 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
     if (flags.organisersDirectory) staticRoutes.push({ path: "/organisers", changefreq: "weekly", priority: "0.7" });
     if (flags.rafflesPage) staticRoutes.push({ path: "/raffles", changefreq: "weekly", priority: "0.5" });
 
-    const [events, venueUrls, dancerRows, organiserUrls, teacherIds, activeCities] = await Promise.all([
+    const citiesRead = fetchActiveCities();
+    const [events, venueUrls, dancerRows, organiserUrls, teacherRows, activeCities] = await Promise.all([
       fetchEvents(),
       fetchVenues(),
       fetchDancerProfiles(),
       flags.organiserDetail ? fetchOrganiserProfiles() : Promise.resolve([] as UrlRow[]),
-      flags.teacherDetail ? fetchTeacherProfileIds() : Promise.resolve(new Set<string>()),
-      fetchActiveCities(),
+      flags.teacherDetail ? citiesRead.then(fetchTeacherRows) : Promise.resolve([] as TeacherListRow[]),
+      citiesRead,
     ]);
     for (const path of teachersSitemapPaths(activeCities)) {
       staticRoutes.push({ path, changefreq: "weekly", priority: "0.7" });
     }
 
     // Thin profiles (no photo) render noindex, so they stay out of the sitemap.
-    // dancerRows is NOT filtered: teacher URLs derive from it.
+    // dancerRows is NOT filtered: teacher URLs take slug and lastmod from it.
     const dancerUrls: UrlRow[] = dancerRows.filter((d) => !isThinDancerProfile(d)).map((d) => ({
       loc: `${BASE_URL}/dancers/${d.slug || d.id}`,
       lastmod: toDate(d.updated_at),
       changefreq: "weekly",
       priority: "0.6",
     }));
-    // The name filter is NARROWER here than for /dancers, and deliberately so.
-    // fetchDancerProfiles keeps a row whose only name is display_name, which is
-    // right for /dancers/:id -- its loader selects display_name and renders it.
-    // app/routes/teachers.tsx cannot: it names the page from
-    // get_public_teacher_detail_v1, whose result set has no display_name column
-    // (first_name/surname only), so resolvePublicName returns null there and
-    // buildSeoForRoute noindexes the page. Submitting such a URL would be the
-    // inverse of this branch's bug -- a sitemap entry Google reports as
-    // "Submitted URL marked noindex" -- so the sitemap must resolve the teacher
-    // name on the SAME basis the teacher route has available.
-    //
-    // Zero impact today: teacher_profiles has 0 rows (measured 2026-09-02), so
-    // teacherIds is empty and no /teachers URL is emitted at all; the flag is off
-    // in prod besides. This closes the trap before teachers are seeded, rather
-    // than after. If the RPC ever returns display_name, widen this back to plain
-    // resolvePublicName(d) and delete this note.
-    const teacherUrls: UrlRow[] = dancerRows
-      .filter((d) => teacherIds.has(d.id))
-      .filter((d) => resolvePublicName({ first_name: d.first_name, surname: d.surname }) !== null)
-      .map((d) => ({
-        loc: `${BASE_URL}/teachers/${d.slug || d.id}`,
-        lastmod: toDate(d.updated_at),
-        changefreq: "weekly",
-        priority: "0.6",
-      }));
+    const dancerById = new Map(dancerRows.map((d) => [d.id, d]));
+    const teacherUrls: UrlRow[] = teacherListSitemapPaths(
+      teacherRows,
+      new Map(dancerRows.map((d) => [d.id, d.slug])),
+    ).map(({ id, path }) => ({
+      loc: `${BASE_URL}${path}`,
+      lastmod: toDate(dancerById.get(id)?.updated_at),
+      changefreq: "weekly",
+      priority: "0.6",
+    }));
 
     xml = [
       '<?xml version="1.0" encoding="UTF-8"?>',

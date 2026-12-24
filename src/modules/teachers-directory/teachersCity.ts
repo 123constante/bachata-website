@@ -9,6 +9,7 @@
  * for -- never a blank page (owner decision, brief teachers-directory-city).
  */
 import { buildSeoForRoute } from '@/lib/seo/buildSeoForRoute';
+import { resolvePublicName } from '@/lib/publicName';
 import { DEFAULT_TEACHERS_CITY, teachersPath } from './teachersRedirect';
 
 export { DEFAULT_TEACHERS_CITY, teachersPath, teachersRedirectTarget } from './teachersRedirect';
@@ -106,4 +107,32 @@ export function teachersCityCopy(view: TeachersCityView, teacherCount: number | 
 /** Sitemap: one directory URL per ACTIVE city. */
 export function teachersSitemapPaths(activeCities: readonly CityRow[]): string[] {
   return [...activeCities].sort((a, b) => a.slug.localeCompare(b.slug)).map((c) => teachersPath(c.slug));
+}
+
+/** Server meta input for a switched-on city's /city/<slug>/teachers page. */
+export function cityTeachersMeta(city: CityRow) {
+  return {
+    ...buildSeoForRoute('teachers', { cityDisplay: city.name, entitySlug: city.slug, canonicalPath: teachersPath(city.slug) }),
+    description: `See who teaches bachata in ${city.name}, and pick yours.`,
+  };
+}
+
+/** A row of get_public_teachers_list_v1 or get_public_teachers_other_cities_v1. */
+export type TeacherListRow = { entity_id: string; first_name: string | null; surname: string | null };
+
+/**
+ * Sitemap: one /teachers/<slug or id> per listed person, once each. The name test is the
+ * teacher route's own (first_name/surname through resolvePublicName); a person failing it
+ * renders noindex there, so is never submitted.
+ */
+export function teacherListSitemapPaths(
+  rows: readonly TeacherListRow[],
+  slugById: ReadonlyMap<string, string | null>,
+): { id: string; path: string }[] {
+  const out = new Map<string, string>();
+  for (const r of rows) {
+    if (resolvePublicName({ first_name: r.first_name, surname: r.surname }) === null) continue;
+    out.set(r.entity_id, `/teachers/${slugById.get(r.entity_id) || r.entity_id}`);
+  }
+  return [...out].map(([id, path]) => ({ id, path }));
 }
