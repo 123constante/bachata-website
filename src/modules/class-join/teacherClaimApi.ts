@@ -44,6 +44,6 @@ export async function redeemTeacherClaim(token: string): Promise<ClaimRedeemed> 
   };
 }
 
-const claimReturnTo = (token: string): string => `/claim/teacher/${token}`;
+export const claimReturnTo = (token: string): string => `/claim/teacher/${token}`;
 export const claimAuthHref = (token: string, mode: 'signup' | 'signin'): string =>
   `/auth?mode=${mode}&returnTo=${encodeURIComponent(claimReturnTo(token))}`;

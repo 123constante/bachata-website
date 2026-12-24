@@ -6,8 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SignInPanel } from '@/components/auth/SignInPanel';
 import { useEmailCodeSignIn, type SendResult } from '@/hooks/useEmailCodeSignIn';
-import { OTP_CODE_LENGTH, PENDING_ROLE_INTENT_KEY, isFirstSignIn } from '@/lib/auth-otp-routing';
-import { forgetCodeStep, readCodeStep, write } from '@/lib/codeStep';
+import { OTP_CODE_LENGTH, PENDING_ROLE_INTENT_KEY, SIGNUP_HELP_WHATSAPP_URL, isFirstSignIn } from '@/lib/auth-otp-routing';
+import { forgetCodeStep, readCodeStep, rememberCodeStep, write } from '@/lib/codeStep';
 import { isValidEmail } from '@/lib/contactValidation';
 import { readLastAuthEmail } from '@/lib/lastAuthEmail';
 import { BAD_EMAIL, cleanEmail, faultWords, holdSend, sendRunning, sendWords } from '@/lib/signInWords';
@@ -37,17 +37,33 @@ export type SignInDoorProps = {
   hold?: boolean;
   /** Start with the last email used on this device. */
   prefill?: boolean;
-  /** Shown under the invite-only refusal. */
+  /** Shown under the invite-only refusal; left out on an inline box = the WhatsApp link its words point to. */
   inviteHelp?: (email: string) => ReactNode;
   onSent?: () => void;
   onChecking?: (checking: boolean) => void;
 };
 
+/** The saved code step's name. An inline box is one door of many: its step also carries which address it returns to, or
+ *  the next door would open on this one's code, with this one's roles stored. A hash, so no link token is kept here. */
+const stepName = (place: 'page' | 'inline', mode: string, returnTo?: string | null): string => {
+  if (place === 'page') return mode;
+  let hash = 5381;
+  for (const ch of returnTo ?? '') hash = (hash * 33 + ch.charCodeAt(0)) >>> 0;
+  return `${mode}:${hash.toString(36)}`;
+};
+
+const MESSAGE_US = (
+  <a href={SIGNUP_HELP_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center justify-center text-[13px] font-semibold text-[#161412] underline underline-offset-2">
+    Message us on WhatsApp
+  </a>
+);
+
 const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, notice, returnTo, surface, mode = 'signin', createUser = true, signUpRole, hold = false, prefill = true, inviteHelp, onSent, onChecking }: SignInDoorProps) => {
   const navigate = useNavigate();
+  const step = stepName(place, mode, returnTo);
   const [email, setEmail] = useState(() => (prefill ? readLastAuthEmail() : ''));
   // A reload within 10 minutes of the send opens the code step again, with nothing re-sent.
-  const [codeEmail, setCodeEmail] = useState(() => readCodeStep(mode)?.email);
+  const [codeEmail, setCodeEmail] = useState(() => readCodeStep(step)?.email);
   const [digits, setDigits] = useState(() => emptyDigits(OTP_CODE_LENGTH));
   const [failed, setFailed] = useState<SendResult | 'bad_email' | null>(null);
   const [sending, setSending] = useState(false);
@@ -93,8 +109,11 @@ const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, n
     const send = auth.send({ email: address, createUser });
     holdSend(send);
     const result = await send;
-    if (result === 'sent') onSent?.();
-    else setFailed(result);
+    if (result === 'sent') {
+      // The hook saved the step under the plain mode.
+      if (step !== mode) rememberCodeStep(address, step);
+      onSent?.();
+    } else setFailed(result);
     return result;
   };
 
@@ -112,7 +131,7 @@ const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, n
       if (gone.current) return;
       if (leftStep.current?.email === address) write(leftStep.current);
       leftStep.current = null;
-      if (readCodeStep(mode)?.email === address) return setCodeEmail(address);
+      if (readCodeStep(step)?.email === address) return setCodeEmail(address);
       try {
         if (signUpRole) {
           localStorage.setItem('pending_profile_role', signUpRole.role);
@@ -191,7 +210,7 @@ const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, n
       boxes={boxes}
       busy={sending || waiting || auth.isVerifying}
       error={error}
-      errorHelp={failed === 'invite_only' ? inviteHelp?.(cleanEmail(email)) : undefined}
+      errorHelp={failed === 'invite_only' ? inviteHelp?.(cleanEmail(email)) ?? (place === 'inline' ? MESSAGE_US : undefined) : undefined}
       wait={auth.resting ? auth.countdown : 0}
       onResend={onResend}
       locked={locked}
@@ -199,7 +218,7 @@ const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, n
       resending={auth.isResending}
       questionsNext={finishing === 'new'}
       onOtherEmail={() => {
-        leftStep.current = readCodeStep(mode);
+        leftStep.current = readCodeStep(step);
         toEmailStep();
       }}
     />

@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
 import { useAuth } from '@/hooks/useAuth';
+import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
 import { useSeo } from '@/lib/seo/useSeo';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { DEFAULT_SIGNUP_ROLES, withClaimRoles } from '@/lib/auth-otp-routing';
 import { EmailCodeProof, codeProofPlain } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { teacherLinkReturnTo, type RedeemStatus } from './teacherAdminClaimApi';
 import { areaForRoles, peekClaimLink, redeemClaimLink, type ClaimPeek, type ClaimRole } from './claimAnyoneApi';
@@ -39,7 +42,11 @@ export function claimCardLines(p: Pick<ClaimPeek, 'displayName' | 'djName' | 'ro
 }
 
 function ClaimScreen({ token }: { token: string }) {
+  // Sign-in doors (flag): the email box signed out, kept up while its own code signs in (it leaves through /auth/callback).
+  const [signingIn, setSigningIn] = useState(false);
   const { user, authStatus } = useAuth();
+  const signedOut = !user || signingIn;
+  const resolving = authStatus === 'resolving' && !signingIn;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // After a claim: clear cached reads (the claim can merge profiles), and replace so Back does not redeem again.
@@ -66,7 +73,7 @@ function ClaimScreen({ token }: { token: string }) {
   }, [token]);
 
   // Own used link: the database answers already_linked + ok for the owner, so send them to their area.
-  const usedByMe = peek?.status === 'used' && !!user;
+  const usedByMe = peek?.status === 'used' && !signedOut;
   useEffect(() => {
     if (!usedByMe) return;
     redeemClaimLink(token)
@@ -94,7 +101,7 @@ function ClaimScreen({ token }: { token: string }) {
 
   // Setup states: "Is this you?" and the email-code proof (new claim, or the owner's own used link). Not loading, failed or dead-link states.
   useSetupScreen(
-    !failed && !!peek && authStatus !== 'resolving'
+    !failed && !!peek && !resolving
       && (usedByMe ? mine === 'unproven' : peek.status === 'open' && (!outcome || outcome === 'email_unproven')),
   );
 
@@ -120,7 +127,7 @@ function ClaimScreen({ token }: { token: string }) {
   if (failed) {
     return <><h1 className={H1}>Something went wrong</h1><p className={MUT}>Check your connection and open the link again.</p></>;
   }
-  if (!peek || authStatus === 'resolving') return wait;
+  if (!peek || resolving) return wait;
   if (usedByMe && mine === 'error') {
     return (
       <>
@@ -137,7 +144,7 @@ function ClaimScreen({ token }: { token: string }) {
   if (outcome) return dead(OUTCOME[outcome] ?? DEAD_LINK);
 
   const { name, sub, meta } = claimCardLines(peek);
-  const line = user ? 'This link works once.'
+  const line = !signedOut ? 'This link works once.'
     : peek.photoUrl ? 'Create an account to take over this page. This link works once.'
     : 'Create an account to take over this page. You can add your photo next. This link works once.';
   return (
@@ -153,8 +160,12 @@ function ClaimScreen({ token }: { token: string }) {
       </div>
       <p className={MUT}>{line}</p>
       {error && <p role="alert" className={BAD}>{error}</p>}
-      {user ? (
+      {!signedOut ? (
         <button type="button" className={BTN} disabled={busy} onClick={() => void redeem()}>This is me</button>
+      ) : flags.signinDoors ? (
+        // The roles /auth?mode=signup stores for a new account from this link: Dancer plus the profile's own.
+        <CardSignInDoor returnTo={teacherLinkReturnTo(token)} surface="claim_anyone" mode="signup" onChecking={setSigningIn}
+          signUpRole={{ role: 'dancer', roles: withClaimRoles(DEFAULT_SIGNUP_ROLES, peek.roles) }} />
       ) : (
         <>
           <Link to={authHref('signup')} className={BTN}>Create account</Link>

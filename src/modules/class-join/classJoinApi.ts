@@ -77,6 +77,6 @@ export function longDay(iso: string | null): string {
   return `${f({ weekday: 'long' })} ${f({ day: 'numeric' })} ${f({ month: 'long' })}`;
 }
 
-const joinReturnTo = (token: string): string => `/join/class/${token}`;
+export const joinReturnTo = (token: string): string => `/join/class/${token}`;
 export const joinAuthHref = (token: string, mode: 'signup' | 'signin'): string =>
   `/auth?mode=${mode}&returnTo=${encodeURIComponent(joinReturnTo(token))}`;

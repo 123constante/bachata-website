@@ -63,6 +63,9 @@ export const DOOR_JOIN_COPY = {
   title: 'Door invite',
   signedOut: 'Sign in to open the door for this night.',
   signedOutWhy: 'This link gives you the door screen for one night: Scan and Search, names only. After you sign in you come straight back here.',
+  // Sign-in doors (flag): the email box on the page.
+  emailTitle: 'Open the door for this night.',
+  emailWhy: 'This link gives you the door screen for one night: Scan and Search, names only. Add your email and you stay on this page.',
   signIn: 'Sign in',
   checking: 'Checking your sign-in\u2026',
   accepting: 'Opening the door\u2026',
