@@ -152,6 +152,20 @@ describe('going intent (brief job C)', () => {
     expect(readGoingIntent()).toBeNull();
   });
 
+  it('4b. a page that remounts while the profile check is in flight still saves', async () => {
+    let answer: (c: unknown) => void = () => undefined;
+    h.completion.mockReturnValue(new Promise((r) => { answer = r; }));
+    writeGoingIntent({ eventId: 'e', occurrenceId: A });
+    const first = openPage({ occ: A });
+    await waitFor(() => expect(h.completion).toHaveBeenCalled());
+    openPage({ occ: A });
+    await settle();
+    first.unmount();
+    await act(async () => answer(COMPLETE));
+    await waitFor(() => expect(sets()).toHaveLength(1));
+    expect(readGoingIntent()).toBeNull();
+  });
+
   it('5. no profile after sign-in: kept (2 hours, first account only), saved once the profile is complete', async () => {
     h.completion.mockResolvedValue(NO_PROFILE);
     const t0 = Date.now();
