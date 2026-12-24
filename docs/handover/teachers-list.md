@@ -18,18 +18,28 @@ The live /teachers page is now the drawn screen (draw/teachers-list), fed with r
 
 Tests changed on purpose: the two page test files and the phone spec asserted the old screen; the teachers entry left the nationality-flag surface matrix (no flags now); "cities read fails" now keeps the London list (brief).
 
+## Review fixes (round 1)
+- A failed refetch of an already loaded city name no longer drops the "Tell us" form and its text.
+- Clear-search x is 44px wide again and the magnifier keeps its 17px left padding.
+- A teacher save invalidates the list; a list whose styles read failed or timed out is read again on the next visit (`loadTeachers` now returns `{ teachers, stylesMissing }`, so the slow-read test reads `.teachers`).
+- A failed cities read still offers London in the city sheet.
+
 ## CI steps run locally
+Run on the review-fix code (4c75188, main merged in).
+
 | Step | Result |
 |---|---|
-| tsc | 0 errors on 32bfeac |
-| unit (full, before two small fixes) | 17 fail / 42500 pass: contract tests with no Supabase key, and network-dependent integrity tests |
-| teachers + flag tests after merging main | 346 pass |
+| typecheck (`npm run typecheck`; bare `tsc -p .` compiles nothing and is blocked here) | 0 errors |
+| unit (full) | 17 fail / 42527 pass: the same 5 contract and network test files as before |
+| new review-fix tests on the unfixed code | 7 fail (6 new, 1 changed), all pass with the fix |
 | phone walk, teachers spec (390x844 and 360x640) | 16 pass |
-| knip, dancer-area isolation, mojibake, legacy tables/RPCs, integrity, plan hygiene | pass |
-| lint chain | 7 links red, all 7 red on main |
+| knip, dancer-area isolation, mojibake, legacy tables/RPCs, integrity, plan hygiene, eslint on touched files | pass |
+| lint chain | 7 of 40 links red, as many as before; no teachers file named |
 | build | pass |
-| check:images, wallclock-brand, rpc-typing | red; no teachers file named |
-| bundle budget, first-load requests, chunk cycles, lazy-route CSS, doc weight | do not pass locally (see Not verified) |
+| after merging main again | typecheck 0; teachers + areas 572 pass, 1 flaky (areas.teacherStyles wizard step, then 39/39 three times alone) |
+| real browser, typed-search pill (both phone sizes) | clear button 44x56, magnifier padding 17px |
+| check:images (strict), rpc-typing, wallclock-brand, lint:architecture | red; no teachers file named |
+| bundle budget, first-load requests, chunk cycles, lazy-route CSS, doc weight | not re-run (see Not verified) |
 
 ## Verified on real data
 - Shapes surveyed: London 51 (9 with styles, 43 with links or languages, 0 without photo, 0 surname-hidden), Other cities 33, active cities 2, 34 style rows with 15 spellings including "Cha cha cha"; public read on teacher_role_details confirmed.
