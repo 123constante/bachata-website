@@ -10,14 +10,13 @@ import { trackAnalyticsEvent } from '@/lib/analytics';
 import {
   OTP_CODE_LENGTH,
   PENDING_ROLE_INTENT_KEY,
-  SIGNUP_INVITE_ONLY_DESCRIPTION,
-  SIGNUP_INVITE_ONLY_TITLE,
   isFirstSignIn,
 } from '@/lib/auth-otp-routing';
 import { forgetCodeStep, readCodeStep } from '@/lib/codeStep';
 import { isValidEmail } from '@/lib/contactValidation';
 import { flags } from '@/lib/featureFlags';
 import { readLastAuthEmail } from '@/lib/lastAuthEmail';
+import { BAD_EMAIL, cleanEmail, faultWords, holdSend, sendRunning, sendWords } from '@/lib/signInWords';
 import { acceptTerms } from '@/lib/termsConsent';
 import { emptyDigits } from '@/modules/tickets/CodeBoxes';
 
@@ -28,34 +27,6 @@ const DOORS = {
   level: { surface: 'popup_level', title: 'Save your answer', reason: 'Your answer is kept for you.' },
   who: { surface: 'popup_who', title: 'See who\u2019s coming', reason: NAME_SHOWS },
 } as const;
-
-const BAD_EMAIL = 'Enter a valid email, like name@example.com.';
-const NO_SIGNAL = 'No signal. Your email is kept. Try again when you\u2019re back online.';
-const LOCKED = 'Too many tries. Send a new code to carry on.';
-const SEND_FAILED = 'We couldn\u2019t send the email. Try again.';
-const SEND_ERRORS: Partial<Record<SendResult, string>> = {
-  rate_limited: 'Too many emails. Wait a minute, then try again.',
-  blocked_domain: 'Sign-up with this email provider is not accepted. Please use another email.',
-  invite_only: `${SIGNUP_INVITE_ONLY_TITLE}. ${SIGNUP_INVITE_ONLY_DESCRIPTION}`,
-  signup_disabled: 'We can\u2019t create new accounts right now.',
-};
-const FAULTS = {
-  locked: LOCKED,
-  expired: 'This code has run out. Codes last a few minutes.',
-  unchecked: 'We could not check that code. Please try again.',
-};
-const wrongText = (left: number) => `That code is not right. Check the latest email. ${left} ${left === 1 ? 'try' : 'tries'} left.`;
-
-/** As /auth cleans a typed address. */
-const cleanEmail = (v: string) => v.trim().toLowerCase().replace(/^mailto:/, '').replace(/^<+|>+$/g, '').replace(/\s+/g, '');
-
-/** One popup send at a time on this page: a box closed mid-send and opened at another door waits for the first. */
-let running: Promise<unknown> | null = null;
-/** Outside the component: a render-scoped function may not write module state. */
-const holdSend = (send: Promise<unknown>) => {
-  running = send;
-  void send.then(() => { if (running === send) running = null; });
-};
 
 export type SignInPopupProps = {
   door: keyof typeof DOORS;
@@ -141,8 +112,6 @@ const SignInPopup = ({ door, answer, night, returnTo, onRemember, onClose, onSig
     holdSend(result);
     return result;
   };
-  const sendWords = (result: SendResult): string =>
-    SEND_ERRORS[result] ?? (navigator.onLine === false ? NO_SIGNAL : SEND_FAILED);
 
   const onSend = async () => {
     if (sendingNow.current) return;
@@ -152,7 +121,7 @@ const SignInPopup = ({ door, answer, night, returnTo, onRemember, onClose, onSig
     setSending(true);
     setSendError(null);
     try {
-      while (running) await running;
+      while (sendRunning()) await sendRunning();
       if (closed.current) return;
       onRemember?.();
       // A code went to this address minutes ago (reload, Back, closed box): its code box, no second email.
@@ -175,7 +144,7 @@ const SignInPopup = ({ door, answer, night, returnTo, onRemember, onClose, onSig
     if (!codeEmail || auth.resting) return;
     setSendError(null);
     void auth.resend(async () => {
-      while (running) await running;
+      while (sendRunning()) await sendRunning();
       const result = await deliver(codeEmail);
       if (result === 'sent') setDigits(emptyDigits(OTP_CODE_LENGTH));
       else setSendError(sendWords(result));
@@ -199,7 +168,6 @@ const SignInPopup = ({ door, answer, night, returnTo, onRemember, onClose, onSig
     setDigits(emptyDigits(OTP_CODE_LENGTH));
   };
 
-  const faultText = !codeFault ? (locked ? LOCKED : null) : codeFault.kind === 'wrong' ? wrongText(codeFault.triesLeft) : FAULTS[codeFault.kind];
   return (
     <SignInBox
       open
@@ -221,7 +189,7 @@ const SignInPopup = ({ door, answer, night, returnTo, onRemember, onClose, onSig
       onCode={(c) => void onCode(c)}
       boxes={boxes}
       busy={sending || auth.isVerifying}
-      error={sendError ?? (codeEmail ? faultText : null)}
+      error={sendError ?? (codeEmail ? faultWords(auth) : null)}
       wait={auth.resting ? auth.countdown : 0}
       onResend={onResend}
       locked={locked}

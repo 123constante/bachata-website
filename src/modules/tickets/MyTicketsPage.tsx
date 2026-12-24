@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
@@ -30,6 +30,7 @@ import {
 import QrCode from './TicketQrCode';
 import { useQuery } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { fetchMyDancerEdit } from '@/modules/dancer-app/api/rpc';
 import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
 import { DancerApiError } from '@/modules/dancer-app/api/errors';
@@ -45,6 +46,8 @@ import '@/modules/dancer-app/screens/tickets/tickets.css';
  * the QR to show at the door. The qr_token never leaves this component: not logged, not in a
  * URL, not sent to analytics.
  */
+
+const SignInDoor = lazyWithRetry(() => import('@/components/auth/SignInDoor'));
 
 const surface = {
   background: 'hsl(var(--bento-surface-raised))',
@@ -271,9 +274,20 @@ export default function MyTicketsPage() {
     else setAttempt((n) => n + 1);
   }, [authStatus, retryAuth]);
   const authReady = authStatus === 'resolving' ? 'resolving' : authStatus === 'unavailable' ? 'unavailable' : uid ? 'signed_in' : 'signed_out';
+  // Sign-in doors (flag): the email box here, kept up while its own code signs in (it leaves through /auth/callback).
+  const [signingIn, setSigningIn] = useState(false);
+  const door = flags.signinDoors && (authReady === 'signed_out' || signingIn);
   return (
     <GlobalLayout breadcrumbs={buildBreadcrumbs('myTickets')}>
-      <MyTicketsView result={result} authReady={authReady} onRetry={onRetry} today={today} />
+      {door ? (
+        <div className="mx-auto w-full max-w-[430px] px-3 py-3" data-testid="my-tickets" data-state="signed_out">
+          <Suspense fallback={<div className="h-[260px] rounded-[20px] bg-[#f3ecdc]" aria-busy="true" />}>
+            <SignInDoor place="inline" title="See your tickets" returnTo={MY_TICKETS_PATH} surface="my_tickets" onChecking={setSigningIn} />
+          </Suspense>
+        </div>
+      ) : (
+        <MyTicketsView result={result} authReady={authReady} onRetry={onRetry} today={today} />
+      )}
     </GlobalLayout>
   );
 }
