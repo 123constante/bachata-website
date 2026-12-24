@@ -86,7 +86,7 @@ export function SignInPanel(p: SignInPanelProps) {
               onChange={(e) => p.onEmail(e.target.value)} className={`${FIELD} read-only:opacity-50`} />
             {p.error && <p role="alert" className={BAD}>{p.error}</p>}
             {/* Its own (portaled) form still bubbles here through React: stop it sending the email again. */}
-            {p.errorHelp && <div onSubmit={(e) => e.stopPropagation()}>{p.errorHelp}</div>}
+            {p.errorHelp && <div className="flex flex-col gap-[10px]" onSubmit={(e) => e.stopPropagation()}>{p.errorHelp}</div>}
             <Button type="submit" className={GOLD} disabled={p.busy}>{p.busy ? 'Sending…' : p.button ?? 'Send my code'}</Button>
             {p.reason && <p className="mx-auto text-center text-[12px] font-semibold text-[#161412]">{p.reason}</p>}
             {p.consent !== false && <div className="text-center [&>p]:text-[#6b675f]"><ConsentLine lead="By continuing you agree to our" /></div>}
