@@ -48,6 +48,9 @@ export const GOING_COPY = {
   beFirst: `Be the first ${MDASH} tap I${RSQ}m going and your first name shows here.`,
   signedOut: `It${RSQ}s free: sign in, finish your dancer profile, and your first name shows here.`,
   anonymous: `You${RSQ}re browsing as a guest. Sign in with a free account to say you${RSQ}re going.`,
+  /** The same two with the switch signinDoors on (goingState picks: this file has no imports). */
+  signedOutDoors: `It${RSQ}s free: add your email, finish your dancer profile, and your first name shows here.`,
+  anonymousDoors: `You${RSQ}re browsing as a guest. Add your email to say you${RSQ}re going.`,
   noProfile: `Your account has no dancer profile yet, so you can${RSQ}t say you${RSQ}re going.`,
   unfinishedGeneral: `Finish your dancer profile to say you${RSQ}re going.`,
   finishLink: 'Finish your profile',

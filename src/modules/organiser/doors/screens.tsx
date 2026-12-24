@@ -5,6 +5,8 @@ import { ObShell } from '@/modules/organiser/p3/onboarding/ObShell';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { VenueAddSheet, isHeldVenue } from '@/modules/organiser/shared/VenueAddSheet';
 import { FLYER_ACCEPT } from '@/modules/organiser/shared/flyerModel';
+import { DoorPanel } from '@/components/auth/DoorPanel';
+import { flags } from '@/lib/featureFlags';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { ADD_EVENTS_PATH } from '@/lib/accountRouting';
@@ -106,10 +108,10 @@ export function Frame({ p, id, back, foot, children }: { p: Pick<P, 'dir' | 'bac
 export function CodeStep({ p, id, email, code, returnTo, createUser = true, err }: { p: Parameters<typeof Frame>[0]['p']; id: string; email: string; code: P['code']; returnTo: string; createUser?: boolean; err?: string }) {
   return (
     <Frame p={p} id={id} back>
-      <T>Check your email</T>
+      {!flags.signinDoors && <T>Check your email</T>}
       {/* A tap on Confirm leaves the cursor in the code box: after a wrong code the box still has its focus ring, as drawn, and the keyboard stays up. */}
       <div className="d-code" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
-        <EmailCodeProof email={email.trim()} createUser={createUser} autoSend={code.autoSend} alreadySent={code.sent} onAutoSent={code.onAutoSent} onSendFailed={code.onSend} look={DOOR_CODE_LOOK} returnTo={returnTo} onProven={code.onProven} />
+        <EmailCodeProof email={email.trim()} createUser={createUser} autoSend={code.autoSend} alreadySent={code.sent} onAutoSent={code.onAutoSent} onSendFailed={code.onSend} look={DOOR_CODE_LOOK} cream={flags.signinDoors ? (createUser ? { title: 'What\u2019s your email?', onOtherEmail: p.back } : {}) : undefined} returnTo={returnTo} onProven={code.onProven} />
       </div>
       {err && <Err>{err}</Err>}
       <ConsentLine lead="Entering the code confirms you agree to our" />
@@ -135,6 +137,13 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
     case 'wa':
       return <Frame p={p} id={id} back><T>WhatsApp opens</T><M>You chat with us. We can set it all up and send you one link.</M></Frame>;
     case 'email':
+      if (flags.signinDoors) {
+        return (
+          <Frame p={p} id={id} back>
+            <DoorPanel step="email" title="What&rsquo;s your email?" hint="We send you a code. No password." button="Email me a code" email={a.email} onEmail={(email) => set({ email })} onSend={p.next} busy={false} error={rows.find((r) => r.line)?.line ?? null} />
+          </Frame>
+        );
+      }
       return (
         <Frame p={p} id={id} back foot={<Main onClick={p.next}>Email me a code</Main>}>
           <T>What&rsquo;s your email?</T>

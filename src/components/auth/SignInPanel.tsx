@@ -41,7 +41,12 @@ export type SignInPanelProps = {
   resending?: boolean;
   /** First sign-in: the profile questions come next, so say so. */
   questionsNext?: boolean;
-  onOtherEmail(): void;
+  /** Left out: this door has no other email to offer here, so no link. */
+  onOtherEmail?(): void;
+  /** The email step is only a send again to this address: the field is read-only. */
+  fixedEmail?: boolean;
+  /** Replaces the quiet line under the boxes (a new code went out). */
+  note?: string | null;
 };
 
 // By URL, not an import: a module shared with the app shell becomes one more first-load request on every page.
@@ -82,12 +87,13 @@ export function SignInPanel(p: SignInPanelProps) {
           <form className="flex flex-col gap-[10px]" noValidate onSubmit={(e) => { e.preventDefault(); p.onSend(); }}>
             {/* Read-only, not disabled, while sending: a disabled field drops the keyboard, and Enter then does nothing after a failed send. */}
             {p.notice && <p role="alert" className={BAD}>{p.notice}</p>}
-            <Input type="email" inputMode="email" autoComplete="email" aria-label="Your email" placeholder="you@example.com" value={p.email} readOnly={p.busy}
+            <Input type="email" inputMode="email" autoComplete="email" aria-label="Your email" placeholder="you@example.com" value={p.email} readOnly={p.busy || p.fixedEmail}
               onChange={(e) => p.onEmail(e.target.value)} className={`${FIELD} read-only:opacity-50`} />
             {p.error && <p role="alert" className={BAD}>{p.error}</p>}
             {/* Its own (portaled) form still bubbles here through React: stop it sending the email again. */}
             {p.errorHelp && <div className="flex flex-col gap-[10px]" onSubmit={(e) => e.stopPropagation()}>{p.errorHelp}</div>}
             <Button type="submit" className={GOLD} disabled={p.busy}>{p.busy ? 'Sending…' : p.button ?? 'Send my code'}</Button>
+            {p.fixedEmail && p.onOtherEmail && !p.busy && <button type="button" className={QUIET} onClick={p.onOtherEmail}>Use a different email</button>}
             {p.reason && <p className="mx-auto text-center text-[12px] font-semibold text-[#161412]">{p.reason}</p>}
             {p.consent !== false && <div className="text-center [&>p]:text-[#6b675f]"><ConsentLine lead="By continuing you agree to our" /></div>}
           </form>
@@ -99,10 +105,10 @@ export function SignInPanel(p: SignInPanelProps) {
             {p.error && <p role="alert" className={BAD}>{p.error}</p>}
             {p.locked && <Button type="button" className={GOLD} disabled={p.resending} onClick={p.onResend}>{p.resending ? 'Sending…' : 'Send a new code'}</Button>}
             {!p.locked && p.retry && <Button type="button" className={GOLD} disabled={p.busy} onClick={() => p.onCode(p.digits.join(''))}>{p.busy ? 'Checking…' : 'Try again'}</Button>}
-            {!p.locked && <p role="status" className="text-center text-[13px] text-[#6b675f]">{p.busy ? 'Checking code…' : 'Use the code to stay on this page. Can’t see it? Check spam.'}</p>}
+            {!p.locked && <p role="status" className="text-center text-[13px] text-[#6b675f]">{p.busy ? 'Checking code…' : p.note ?? 'Use the code to stay on this page. Can’t see it? Check spam.'}</p>}
             <div className="flex flex-wrap justify-center gap-x-[8px]">
               {!p.locked && <button type="button" className={QUIET} disabled={p.wait > 0 || p.busy || p.resending} onClick={p.onResend}>{p.resending ? 'Sending a new code…' : p.wait > 0 ? `Send again in ${p.wait}s` : 'Send it again'}</button>}
-              <button type="button" className={QUIET} onClick={p.onOtherEmail}>Use a different email</button>
+              {p.onOtherEmail && <button type="button" className={QUIET} onClick={p.onOtherEmail}>Use a different email</button>}
             </div>
           </div>
         )}

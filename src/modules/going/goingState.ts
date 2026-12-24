@@ -17,6 +17,7 @@
  * is a record ("Who went"): its button is off, except for someone who said they
  * were going, who sees "You went \u00b7 Undo" (past tense) and may take it back.
  */
+import { flags } from '@/lib/featureFlags';
 import { addDaysToKey, londonWallClockNowIso } from '@/lib/londonDate';
 import { finishDoorHref, listFieldLabels, type ProfileField } from '@/lib/profileCompletion';
 import { GOING_COPY, nightLine, organiserNightText, unfinishedWords } from './goingCopy';
@@ -307,10 +308,10 @@ export const goingStateFor = (facts: GoingFacts): GoingView => {
       return view('loading', false, null, control(false, GOING_COPY.go, 'none', false, GOING_COPY.loading));
     }
     if (viewer.kind === 'signed_out') {
-      return view('signed_out', false, GOING_COPY.signedOut, control(true, GOING_COPY.signIn, 'sign_in', false));
+      return view('signed_out', false, flags.signinDoors ? GOING_COPY.signedOutDoors : GOING_COPY.signedOut, control(true, GOING_COPY.signIn, 'sign_in', false));
     }
     if (viewer.kind === 'anonymous') {
-      return view('anonymous', false, GOING_COPY.anonymous, control(true, GOING_COPY.signIn, 'sign_in', false));
+      return view('anonymous', false, flags.signinDoors ? GOING_COPY.anonymousDoors : GOING_COPY.anonymous, control(true, GOING_COPY.signIn, 'sign_in', false));
     }
     if (facts.going === null && !pending) {
       return view('loading', false, null, control(false, GOING_COPY.go, 'none', false, GOING_COPY.loading));
