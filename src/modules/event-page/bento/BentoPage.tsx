@@ -136,6 +136,7 @@ if (typeof document !== 'undefined') {
 
 type RsvpSlotProps = {
   publicEventId: string | null;
+  eventName: string | null;
   occurrenceId: string | null;
   occurrence: EventPageSnapshotOccurrence | null;
   seriesLifecycle: string | null;
@@ -147,6 +148,7 @@ type RsvpSlotProps = {
 // src/modules/going (get_nights_going_v1 / set_my_going_v1), not the snapshot.
 const RsvpSlot = memo(function RsvpSlot({
   publicEventId,
+  eventName,
   occurrenceId,
   occurrence,
   seriesLifecycle,
@@ -155,6 +157,7 @@ const RsvpSlot = memo(function RsvpSlot({
     <Suspense fallback={<RsvpBlockPlaceholder />}>
       <RsvpBlock
         publicEventId={publicEventId}
+        eventName={eventName}
         occurrenceId={occurrenceId}
         occurrence={occurrence}
         seriesLifecycle={seriesLifecycle}
@@ -972,6 +975,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         {GOING_CHECKIN_ENABLED && state === 'ready' && snapshot?.eventId && snapshot.occurrenceId && (
           <RsvpSlot
             publicEventId={snapshot.eventId}
+            eventName={snapshot.event.name}
             occurrenceId={snapshot.occurrenceId}
             occurrence={occurrence}
             seriesLifecycle={snapshot.event.lifecycleStatus}

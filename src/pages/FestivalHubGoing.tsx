@@ -1,11 +1,14 @@
+import { flags } from '@/lib/featureFlags';
 import {
   GOING_COPY,
   GoingButton,
   GoingPeople,
   goingNightStatus,
+  useGoingViewer,
   useNightGoing,
   type GoingTheme,
 } from '@/modules/going';
+import { useGoingIntentAutoSave } from '@/modules/going/goingIntent';
 import type { FestivalNight } from '@/pages/festivalHubNights';
 
 // The going colours on the hub: its own existing shadcn tokens (src/index.css), no new colours.
@@ -44,14 +47,24 @@ export type FestivalGoingProps = {
   ready: boolean;
   /** null until mounted (server render and hydration agree: nothing is "ended"). */
   now: Date | null;
-  onSignIn: () => void;
+  /** The tapped festival's going count, null when it is not known. */
+  onSignIn: (going: number | null) => void;
+  /** signinPopup: a sign-in box is open, so a remembered tap waits. */
+  signingIn?: boolean;
+};
+
+/** signinPopup: back from the sign-in, the remembered tap on THIS festival is saved once (as on the event page). */
+const SaveRememberedTap = (props: Parameters<typeof useGoingIntentAutoSave>[0]) => {
+  useGoingIntentAutoSave(props);
+  return null;
 };
 
 /**
  * One festival card's going: the count, up to 8 people and the "I'm going"
  * button for its ONE night. Words, rules and states are the going module's.
  */
-export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, batchIds, ready, now, onSignIn }: FestivalGoingProps) => {
+export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, batchIds, ready, now, onSignIn, signingIn = false }: FestivalGoingProps) => {
+  const viewer = useGoingViewer();
   const status = goingNightStatus(
     {
       startsAtLocal: night?.startsAtLocal ?? null,
@@ -66,6 +79,7 @@ export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, ba
     night: status,
     batchIds,
     enabled: ready && now !== null && Boolean(night),
+    viewer,
   });
   const retry = (onRetry: () => void) => (
     <p className="mb-3 flex items-center gap-2 text-[12px] text-muted-foreground" data-testid="festival-going-error">
@@ -99,7 +113,8 @@ export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, ba
           />
         )}
       </div>
-      <GoingButton view={going.view} onTap={going.tap} onSignIn={onSignIn} theme={HUB_GOING_THEME} testId="festival-going-button" onRetry={going.mineError ? going.retryMine : undefined} />
+      {flags.signinPopup && <SaveRememberedTap occurrenceId={signingIn ? null : night.occurrenceId} night={status} viewer={viewer} view={going.view} mineError={going.mineError} tap={going.tap} />}
+      <GoingButton view={going.view} onTap={going.tap} onSignIn={() => onSignIn(going.countKnown ? going.count : null)} theme={HUB_GOING_THEME} testId="festival-going-button" onRetry={going.mineError ? going.retryMine : undefined} />
     </div>
   );
 };

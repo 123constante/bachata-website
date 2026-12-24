@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState, type CSSProperties } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { flags } from '@/lib/featureFlags';
 import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { photoDoorHref, photoOnly } from '@/lib/authRouting';
@@ -185,9 +186,14 @@ const AuthPromptModal = lazyWithRetry(() =>
   import('@/components/AuthPromptModal').then((m) => ({ default: m.AuthPromptModal })),
 );
 
+// signinPopup: the email and the code inside the popup, loaded on the tap.
+const SignInPopup = lazyWithRetry(() => import('@/components/auth/SignInPopup'));
+
 type RsvpBlockProps = {
   /** snapshot.eventId -- event_series_p5.public_event_id (telemetry only). */
   publicEventId: string | null;
+  /** For the sign-in popup's night card. */
+  eventName?: string | null;
   /** snapshot.occurrenceId -- the P5 night this page is showing. Going is for this ONE night. */
   occurrenceId: string | null;
   occurrence: EventPageSnapshotOccurrence | null;
@@ -246,8 +252,9 @@ const BoxSkeleton = () => (
 );
 
 /** The "Who's going" / "Who went" box (owner mockup v11). No untick: once going, a flat label. */
-const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecycle }: RsvpBlockProps) => {
+const RsvpBlockInner = ({ publicEventId, eventName, occurrenceId, occurrence, seriesLifecycle }: RsvpBlockProps) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const returnTo = `${location.pathname}${location.search}`;
   const viewer = useGoingViewer();
   const { user } = useAuth();
@@ -257,6 +264,8 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
   const [authOpen, setAuthOpen] = useState(false);
   const [authMounted, setAuthMounted] = useState(false);
   const [sheet, setSheet] = useState(false);
+  // signinPopup: the open sign-in box. It stays through the code and the hand-over, whatever the viewer becomes meanwhile.
+  const [signInDoor, setSignInDoor] = useState<'going' | 'who' | null>(null);
   // The clock is read after mount, and again on every tap (the end-of-night re-check).
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => setNow(new Date()), [occurrence]);
@@ -266,7 +275,8 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
   const night = goingNightStatus(nightFacts, now);
   const going = useNightGoing({ occurrenceId, night, enabled: now !== null, viewer, faces: true });
   // After sign-in from this box: the remembered tap, saved once through the same hook.
-  useGoingIntentAutoSave({ occurrenceId, night, viewer, view: going.view, mineError: going.mineError, tap: going.tap });
+  // Held while the sign-in box is open: the session shows up before the sign-in (an account swap, the claims) is over.
+  useGoingIntentAutoSave({ occurrenceId: signInDoor ? null : occurrenceId, night, viewer, view: going.view, mineError: going.mineError, tap: going.tap });
 
   if (!occurrenceId) return null;
 
@@ -306,6 +316,7 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
             )}
             {box.action?.kind === 'ask' && (
               <button type="button" className={GO_CLASS} style={GO_STYLE} data-testid="rsvp-going" onClick={() => {
+                  if (flags.signinPopup && box.action?.kind === 'ask' && box.action.popup === 'auth') return setSignInDoor('going');
                   setAuthMounted(true);
                   setAuthOpen(true);
                 }}>
@@ -321,7 +332,20 @@ const RsvpBlockInner = ({ publicEventId, occurrenceId, occurrence, seriesLifecyc
       {photoTo && nudge.show && !box.skeleton && <PhotoNudgeCard to={photoTo} onNotNow={nudge.notNow} onGo={() => clearGoingIntent()} flush />}
       {sheet && (
         <Suspense fallback={null}>
-          <GoingSheet occurrenceId={occurrenceId} publicEventId={publicEventId} total={going.count} past={box.past} nightDate={line} signedIn={signedIn} faces={going.faces} returnTo={returnTo} onClose={() => setSheet(false)} />
+          <GoingSheet occurrenceId={occurrenceId} publicEventId={publicEventId} total={going.count} past={box.past} nightDate={line} signedIn={signedIn} faces={going.faces} returnTo={returnTo} onEmailSignIn={flags.signinPopup ? () => setSignInDoor('who') : undefined} onClose={() => setSheet(false)} />
+        </Suspense>
+      )}
+      {signInDoor && (
+        <Suspense fallback={null}>
+          <SignInPopup
+            door={signInDoor}
+            night={{ name: eventName, startsAt, endsAt: nightFacts.endsAtLocal, going: going.countKnown ? going.count : null }}
+            returnTo={returnTo}
+            onRemember={signInDoor === 'going' ? () => writeGoingIntent({ eventId: publicEventId, occurrenceId }) : undefined}
+            onClose={() => { clearGoingIntent(); setSignInDoor(null); }}
+            onSignedIn={(href) => navigate(href, { replace: true })}
+            onSignedInElsewhere={() => setSignInDoor(null)}
+          />
         </Suspense>
       )}
       {authMounted && box.action?.kind === 'ask' && box.action.popup === 'auth' && (

@@ -1,7 +1,8 @@
 import { Suspense, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import {
   LEVEL_OPTIONS,
@@ -25,6 +26,8 @@ const SetupPromptCard = lazyWithRetry(() => import('@/modules/setup-profile/Setu
 
 // Dialog + auth routing load on the first signed-out tap, not with the page.
 const SignInSheet = lazyWithRetry(() => import('@/components/LevelRatingSignInSheet'));
+// signinPopup: the email and the code inside the popup, instead of the sheet above.
+const SignInPopup = lazyWithRetry(() => import('@/components/auth/SignInPopup'));
 
 // Sign-in returns to the page AT this card, not the top of the page.
 export const LEVEL_RATING_ANCHOR = 'level-rating';
@@ -119,6 +122,7 @@ export const LevelRatingPrompt = ({ seriesId, compact = false, className, fallba
   const profileGate = useContext(ProfileGateContext);
   const gateId = useId();
   const location = useLocation();
+  const navigate = useNavigate();
   const [tapped, setTapped] = useState<SeriesLevel | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [changing, setChanging] = useState(false);
@@ -150,14 +154,16 @@ export const LevelRatingPrompt = ({ seriesId, compact = false, className, fallba
     profileGate && profileGate !== 'loading' ? profileGate.gateFor(to) : null;
   const gateOpen = gateFor('')?.allowed ?? true;
   const gateKnown = profileGate !== 'loading' && !(profileGate && profileGate.status === 'loading');
+  // signinPopup: held while the box is open. The session shows up before the sign-in (an account swap, the claims) is over.
+  const signingIn = flags.signinPopup && sheetOpen;
   useEffect(() => {
-    if (!seriesId || !canRate || !gateKnown || !gateOpen) return;
+    if (!seriesId || !canRate || !gateKnown || !gateOpen || signingIn) return;
     // Offline the send would fail and the stash would be gone: leave it for the next visit.
     if (navigator.onLine === false) return;
     const pending = takePendingLevelRating(seriesId);
     if (pending) void submit(pending);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seriesId, canRate, gateKnown, gateOpen]);
+  }, [seriesId, canRate, gateKnown, gateOpen, signingIn]);
 
   // Back from sign-in with #level-rating: bring the card into view once it exists.
   useEffect(() => {
@@ -168,8 +174,9 @@ export const LevelRatingPrompt = ({ seriesId, compact = false, className, fallba
 
   // Signed in while the sheet is open (auth finished resolving, or another tab
   // signed in): the vote is sent by the effect above, so the sheet has no job left.
+  // The sign-in popup sees this itself and says when it is done.
   useEffect(() => {
-    if (canRate) {
+    if (canRate && !flags.signinPopup) {
       setSheetOpen(false);
       setTapped(null);
     }
@@ -193,7 +200,8 @@ export const LevelRatingPrompt = ({ seriesId, compact = false, className, fallba
     if (isRating || blocked) return;
     if (!canRate) {
       setTapped(level);
-      stashPendingLevelRating({ seriesId, level });
+      // The popup keeps the answer when the code is sent.
+      if (!flags.signinPopup) stashPendingLevelRating({ seriesId, level });
       setSheetOpen(true);
       return;
     }
@@ -406,7 +414,20 @@ export const LevelRatingPrompt = ({ seriesId, compact = false, className, fallba
         </button>
       )}
 
-      {sheetOpen && (
+      {signingIn && tapped && (
+        <Suspense fallback={null}>
+          <SignInPopup
+            door="level"
+            answer={levelLabel(tapped)}
+            returnTo={returnTo}
+            onRemember={() => stashPendingLevelRating({ seriesId, level: tapped })}
+            onClose={() => onSheetChange(false)}
+            onSignedIn={(href) => navigate(href, { replace: true })}
+            onSignedInElsewhere={() => { setSheetOpen(false); setTapped(null); }}
+          />
+        </Suspense>
+      )}
+      {sheetOpen && !flags.signinPopup && (
         <Suspense fallback={null}>
           <SignInSheet open={sheetOpen} onOpenChange={onSheetChange} tappedLabel={tapped ? levelLabel(tapped) : null} returnTo={returnTo} />
         </Suspense>

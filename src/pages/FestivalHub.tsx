@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useEffect, type MouseEvent } from "react";
+import { Suspense, useCallback, useMemo, useState, useEffect, type MouseEvent } from "react";
 import { PageErrorBoundary } from "@/components/ErrorBoundary";
 import { motion } from "framer-motion";
 import { Users, Home, Car, Heart, ChevronRight, Plane, Music, Star } from "lucide-react";
@@ -14,10 +14,15 @@ import { AuthPromptModal } from "@/components/AuthPromptModal";
 import { GOING_CHECKIN_ENABLED } from "@/lib/goingCheckin";
 import { festivalCountLabel } from "@/pages/festivalCountLabel";
 import { GOING_COPY } from "@/modules/going/goingCopy";
-import { fetchFestivalNight, festivalNightQueryKey } from "@/pages/festivalHubNights";
+import { clearGoingIntent, writeGoingIntent } from "@/modules/going/goingIntent";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import { fetchFestivalNight, festivalNightQueryKey, type FestivalNight } from "@/pages/festivalHubNights";
 import { FestivalGoing } from "@/pages/FestivalHubGoing";
 import { flags } from "@/lib/featureFlags";
 import { FestivalGridCard } from "@/pages/FestivalGridCard";
+
+// signinPopup: the email and the code inside the popup, loaded on the tap.
+const SignInPopup = lazyWithRetry(() => import("@/components/auth/SignInPopup"));
 
 // Small flyer under the days countdown. No flyer uploaded: a tile with the festival initial.
 const FestivalFlyer = ({ name, posterUrl }: { name: string | null; posterUrl: string | null }) => {
@@ -55,6 +60,10 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
   // live is a census, not a rule of thumb -- see BentoPage.tsx (arc W22).
   const navigate = useNavigate();
   const [showAuthModal, setShowAuthModal] = useState(false);
+  // signinPopup: which festival was tapped, for its card and the remembered tap.
+  const [signIn, setSignIn] = useState<{ festival: FestivalListItem; night: FestivalNight; going: number | null } | null>(null);
+  const askSignIn = (festival: FestivalListItem, night: FestivalNight | null | undefined, going: number | null) =>
+    (flags.signinPopup && night ? setSignIn({ festival, night, going }) : setShowAuthModal(true));
   const [, setTick] = useState(0);
   // The countdown is time-derived (getCountdown reads `now`), so its text differs
   // between the build-time prerender and the client's first render → React #425
@@ -184,7 +193,8 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                         batchIds={nightIds}
                         ready={nightsReady}
                         now={now}
-                        onSignIn={() => setShowAuthModal(true)}
+                        onSignIn={(going) => askSignIn(festival, nightQuery?.data, going)}
+                        signingIn={signIn !== null}
                       />
                     )}
                   </FestivalGridCard>
@@ -260,7 +270,8 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                         batchIds={nightIds}
                         ready={nightsReady}
                         now={now}
-                        onSignIn={() => setShowAuthModal(true)}
+                        onSignIn={(going) => askSignIn(festival, nightQuery?.data, going)}
+                        signingIn={signIn !== null}
                       />
                     )}
                     {/* Crew Finder Stats: the counts were never stored, so the pills showed no
@@ -319,6 +330,19 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
         description={GOING_COPY.signInBody}
         returnTo="/festivals"
       />
+      {signIn && (
+        <Suspense fallback={null}>
+          <SignInPopup
+            door="fest"
+            night={{ name: signIn.festival.name, startsAt: signIn.night.startsAtLocal, endsAt: signIn.night.endsAtLocal, lastDay: signIn.festival.end_date, going: signIn.going }}
+            returnTo="/festivals"
+            onRemember={() => writeGoingIntent({ eventId: signIn.festival.id, occurrenceId: signIn.night.occurrenceId })}
+            onClose={() => { clearGoingIntent(); setSignIn(null); }}
+            onSignedIn={(href) => navigate(href, { replace: true })}
+            onSignedInElsewhere={() => setSignIn(null)}
+          />
+        </Suspense>
+      )}
     </GlobalLayout>
   );
 };
