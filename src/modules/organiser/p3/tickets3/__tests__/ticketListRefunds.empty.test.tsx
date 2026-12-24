@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a), auth: {} } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 import { TicketListRefunds } from '../TicketListRefunds';
+import { withBatches } from '../../../../../../tests/helpers/batchRpcFake';
 
 /** Prod shape of organiser_night_refund_summary_v1. */
 const OK = (orders: number) => ({ ok: true, night_cancelled: true, orders_to_refund: orders, pence_to_refund: orders * 1000, free_orders_to_end: 0, orders: [] });
@@ -19,7 +20,7 @@ const answers: Record<string, () => Promise<unknown>> = {
   error: async () => ({ data: null, error: new Error('x') }),
 };
 function draw(kind: keyof typeof answers) {
-  h.rpc.mockReset().mockImplementation(answers[kind]);
+  h.rpc.mockReset().mockImplementation(withBatches(answers[kind]));
   const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
   render(<QueryClientProvider client={client}>
     <TicketListRefunds seriesId="s1" nights={[{ occurrenceId: 'c1', date: '2026-12-19' }]} today="2026-12-14" onOpen={() => {}} empty={<p data-testid="empty-stub" />} />

@@ -1,14 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import { fetchNightRefundSummary, refundKeys } from '../door/refundData';
+import { fetchNightRefundSummary, fetchNightRefundSummaryBatched, refundKeys } from '../door/refundData';
 import { REFUND_COPY, refundBlockOf } from '../r4/r4RefundModel';
 import { R4NightRefund } from '../r4/R4NightRefund';
 import { fullDate } from '../../shared/dateWords';
 
 /*
  * docs/briefs/refunds-on-list.md (flag organiserRefundOnList): under the ticket cards, one row per cancelled date
- * that still has paid orders to refund. Same read and same react-query key as R4NightRefund, so opening a date reuses
+ * that still has paid orders to refund. Same answer (read in one batch) and same react-query key as R4NightRefund, so opening a date reuses
  * the answer and a refund there (which re-reads it) takes the row away here. Who may see money is the server's call.
  */
 
@@ -35,7 +35,7 @@ export function TicketListRefunds({ seriesId, nights, today, onOpen, empty }: {
   const qs = useQueries({
     queries: nights.map((n) => ({
       queryKey: refundKeys.night(user?.id, seriesId, n.occurrenceId),
-      queryFn: () => fetchNightRefundSummary(seriesId, n.occurrenceId),
+      queryFn: () => fetchNightRefundSummaryBatched(seriesId, n.occurrenceId),
       enabled: !!user?.id,
       retry: 1,
     })),
