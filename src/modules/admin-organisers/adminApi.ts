@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { batchLoader } from '@/lib/batchRpc';
 import { parseInvites, type InviteRow, type MemberRole } from './inviteModel';
 import {
   parseAccessRequests,
@@ -55,18 +56,18 @@ export async function fetchAdminOrganisers(): Promise<AdminOrganiser[]> {
   return (data ?? []).map((r) => ({ id: r.id, name: r.name ?? 'Unnamed organiser', lifecycle: r.lifecycle_status ?? 'unknown' }));
 }
 
-/** organiser_ownership_v1(...).is_managed. Only live organisers can be managed. */
+const loadOwnership = batchLoader<string>(200, (ids) => rpc('admin_organiser_ownership_batch_v1', { p_organiser_ids: ids }));
+const loadInvites = batchLoader<string>(200, (ids) => rpc('admin_organiser_invites_batch_v1', { p_organiser_ids: ids }));
+
+/** organiser_ownership_v1(...).is_managed. Only live organisers can be managed. Rows asked together share one call. */
 export async function fetchIsManaged(organiserId: string): Promise<boolean> {
-  const { data, error } = await rpc('organiser_ownership_v1', { p_organiser_id: organiserId });
-  if (error) throw error;
+  const data = await loadOwnership(organiserId);
   return (data as { is_managed?: unknown } | null)?.is_managed === true;
 }
 
-/** Per organiser, lazily: never for all of them at once. */
+/** Per organiser, lazily: only the rows asked for, in one call. */
 export async function fetchOrganiserInvites(organiserId: string): Promise<InviteRow[]> {
-  const { data, error } = await rpc('admin_list_organiser_invites_v1', { p_organiser_id: organiserId });
-  if (error) throw error;
-  return parseInvites(data);
+  return parseInvites(await loadInvites(organiserId));
 }
 
 export interface IssueInviteArgs {

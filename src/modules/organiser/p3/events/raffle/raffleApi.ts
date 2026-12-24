@@ -5,6 +5,7 @@
 // imported by a bulk, agent, effect or script path. raffleHardStop.test.ts pins that.
 
 import { supabase } from '@/integrations/supabase/client';
+import { batchLoader } from '@/lib/batchRpc';
 import { parseRead, parseSet, type ReadResult, type SetResult } from './raffleModel';
 
 type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
@@ -16,6 +17,17 @@ export async function fetchRaffleNights(seriesId: string): Promise<ReadResult> {
   const { data, error } = await rpc('organiser_raffle_nights_v1', { p_series_id: seriesId });
   if (error) throw new Error(error.message);
   return parseRead(data);
+}
+
+const loadNights = batchLoader<string>(50, (ids) => rpc('organiser_raffle_nights_batch_v1', { p_series_ids: ids }));
+
+/** The same read for a list of series: asked together, one call. */
+export async function fetchRaffleNightsBatched(seriesId: string): Promise<ReadResult> {
+  try {
+    return parseRead(await loadNights(seriesId));
+  } catch (e) {
+    throw new Error((e as { message?: string } | null)?.message);
+  }
 }
 
 /** Open (true) or close (false) one night. A thrown error means the answer is unknown: the sheet says Nothing changed and offers Try again. */

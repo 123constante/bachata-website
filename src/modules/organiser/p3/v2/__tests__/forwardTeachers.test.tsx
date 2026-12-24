@@ -10,6 +10,7 @@ const flag = vi.hoisted(() => ({ on: true }));
 vi.mock('../../../shared/selfServeApi', async (orig) => ({
   ...(await orig<typeof import('../../../shared/selfServeApi')>()),
   fetchOccurrenceProgramme: fetchProg,
+  fetchOccurrenceProgrammeBatched: fetchProg,
 }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();

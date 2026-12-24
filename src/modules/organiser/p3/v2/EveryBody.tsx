@@ -48,7 +48,7 @@ import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
 import { StatusSheet, CancelEventSheetV2, type TodayAnswer } from './StatusSheets';
 import { cancelCommand, uncancelCommand } from '../../shared/seriesCommands';
 import { upcomingOf, organisersPayload } from './editorModel';
-import { dateDetailQueryKey, fetchDateDetail } from '../../shared/selfServeApi';
+import { dateDetailQueryKey, fetchDateDetail, fetchDateDetailBatched } from '../../shared/selfServeApi';
 import { formOf, nightPerson, teachingIds, useInviteTags, withInvited } from './NightBody';
 import { SavedNote } from './NightChanged';
 import { SES } from './copySession';
@@ -122,7 +122,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
   /** "Which events?" is open: the coming dates still cancelled (today counts), each with its own cancel reason. */
   const [pick, setPick] = useState<{ busy: boolean; error: string | null; partial: boolean } | null>(null);
   const pickNights = pick ? comingNights.filter((x) => x.lifecycle_status === 'cancelled') : [];
-  const pickReasons = useQueries({ queries: pickNights.map((x) => ({ queryKey: dateDetailQueryKey(x.id), queryFn: () => fetchDateDetail(x.id) })) });
+  const pickReasons = useQueries({ queries: pickNights.map((x) => ({ queryKey: dateDetailQueryKey(x.id), queryFn: () => fetchDateDetailBatched(x.id) })) });
   const pickRows: LiveAgainRow[] = pickNights.map((x, i) => {
     const q = pickReasons[i];
     // a re-read counts as reading (the stored reason may be old); a paused one (no signal) as unread, so the button is never stuck

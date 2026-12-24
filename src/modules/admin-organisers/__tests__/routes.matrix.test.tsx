@@ -28,12 +28,15 @@ vi.mock('@/components/auth/AuthGuard', async () => {
   const { Navigate } = await import('react-router-dom');
   return { AuthGuard: ({ children }: { children: ReactNode }) => (h.auth.user ? <>{children}</> : <Navigate to="/auth?mode=signin&returnTo=%2Fadmin%2Forganisers" replace />) };
 });
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/integrations/supabase/client', async () => {
+  const { withBatches } = await import('../../../../tests/helpers/batchRpcFake');
+  return {
   supabase: {
-    rpc: (...a: unknown[]) => h.rpc(...a),
+    rpc: withBatches((...a: unknown[]) => h.rpc(...a)),
     from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: h.organisers, error: null }) }) }) }),
   },
-}));
+};
+});
 
 import AdminOrganisersPage from '../AdminOrganisersPage';
 

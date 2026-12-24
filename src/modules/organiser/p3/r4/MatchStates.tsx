@@ -6,10 +6,12 @@ import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
 import { lifecycleCommand, newIdempotencyKey, type OwnerCommand } from '../../shared/seriesCommands';
 import { resumeOrLive } from '../../shared/resumeRun';
 import { commandErrorMessage, selfServeErrorCopy } from '../../shared/selfServeErrors';
-import { eventWorkspaceQueryKey, fetchEventWorkspace, useEventWorkspace, useSendOnce } from '../../shared/runCommands';
+import { eventWorkspaceQueryKey, useEventWorkspace, useSendOnce } from '../../shared/runCommands';
 import { ownerWeeklyRule } from '../../shared/eventState';
 import { dayChangeCommand } from '../../events/eventModel';
 import { londonTodayKey } from '@/lib/londonDate';
+import { batchLoader } from '@/lib/batchRpc';
+import { supabase } from '@/integrations/supabase/client';
 
 /*
  * My events, new blocks behind flag organiserMatchEventPage: Paused, Live again, Finished, Removed.
@@ -128,12 +130,22 @@ function lastNightOf(s: { format: string | null; recurrence_rule: unknown; lifec
   return last < today ? null : { until, last, weekday };
 }
 
-/** Ids of the listed series that should carry the note, read from each series' workspace (the home read has no repeat rule). Off = none read. */
+type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> };
+const loadRepeatRule = batchLoader<string>(200, (ids) =>
+  (supabase as unknown as UntypedRpc).rpc('organiser_series_repeat_rules_batch_v1', { p_series_ids: ids }));
+
+/** Under the workspace key, so every save that reloads the workspace reloads this too. */
+export const repeatRuleQueryKey = (seriesId: string) => [...eventWorkspaceQueryKey(seriesId), 'repeat-rule'] as const;
+
+/**
+ * Ids of the listed series that should carry the note (the home read has no repeat rule). Off = none read.
+ * The ids are the home list's live weekly series, so format and state are already known here.
+ */
 export function useEndingSeries(ids: string[], on: boolean): ReadonlySet<string> {
   const today = londonTodayKey();
-  const reads = useQueries({ queries: ids.map((id) => ({ queryKey: eventWorkspaceQueryKey(id), queryFn: () => fetchEventWorkspace(id), enabled: on })) });
+  const reads = useQueries({ queries: ids.map((id) => ({ queryKey: repeatRuleQueryKey(id), queryFn: () => loadRepeatRule(id) as Promise<{ recurrence_rule?: unknown }>, enabled: on })) });
   // `enabled: false` still returns a warm cache (the event page fills the same key), so "off" must be said here too.
-  return useMemo(() => new Set(on ? ids.filter((id, i) => { const s = reads[i]?.data?.series; return !!s && !!lastNightOf(s, today); }) : []), [ids, on, reads, today]);
+  return useMemo(() => new Set(on ? ids.filter((id, i) => { const r = reads[i]?.data; return !!r && !!lastNightOf({ format: 'recurring', lifecycle_status: 'live', recurrence_rule: r.recurrence_rule }, today); }) : []), [ids, on, reads, today]);
 }
 
 /**

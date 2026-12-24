@@ -29,9 +29,13 @@ vi.mock('@/hooks/useAuth', async (orig) => {
     useAuth: () => ({ user: useSyncExternalStore((fn) => { h.listeners.add(fn); return () => h.listeners.delete(fn); }, () => h.user), isLoading: false, authStatus: 'ready' }),
   };
 });
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { rpc: h.rpc, auth: { signInWithOtp: h.send, verifyOtp: h.verify, onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } },
-}));
+vi.mock('@/integrations/supabase/client', async () => {
+  const { withBatches } = await import('../helpers/batchRpcFake');
+  return {
+  supabase: { rpc: withBatches((...a: unknown[]) => (h.rpc as (...x: unknown[]) => unknown)(...a)), auth: { signInWithOtp: h.send, verifyOtp: h.verify, onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } },
+};
+});
+
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.rpc }));
 vi.mock('@/lib/accountSwap', () => ({ sessionAfterSwap: h.swap }));
 vi.mock('@/lib/termsConsent', async (orig) => ({ ...(await orig<object>()), acceptTerms: h.accept }));
