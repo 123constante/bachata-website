@@ -15,11 +15,11 @@ vi.mock('../../../dates/peoplePicker', async (orig) => ({
 const person = (id: string, name: string, role: string, origin: 'stored' | 'added' = 'added'): DraftPerson => ({ id, name, role, origin, removed: false });
 const stored = (over: Partial<DraftSession> = {}): DraftSession => ({ key: 's1', original: { id: 's1' }, type: 'class', title: 'Salsa', start: '19:00', end: '20:00', levels: ['beginner'], removed: false, people: [], ...over });
 
-function open(row: DraftSession | null, extra: { count?: number } = {}) {
+function open(row: DraftSession | null, extra: { count?: number; endOptional?: boolean } = {}) {
   const onDone = vi.fn(); const onRemove = vi.fn(); const onClose = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <SessionSheetV2 row={row} count={extra.count ?? 2} ctx="night" dayLabel="Thursday 26 November" onDone={onDone} onRemove={onRemove} onClose={onClose} />
+      <SessionSheetV2 row={row} count={extra.count ?? 2} ctx="night" dayLabel="Thursday 26 November" endOptional={extra.endOptional} onDone={onDone} onRemove={onRemove} onClose={onClose} />
     </QueryClientProvider>,
   );
   return { onDone, onRemove, onClose };
@@ -119,7 +119,7 @@ describe('SessionSheetV2', () => {
   it('Done: error for empty, equal and end before start; stays open', () => {
     const { onDone } = open(newSession('class'));
     fireEvent.click(btn('Done'));
-    expect(screen.getByText(V2.session.endsBefore)).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('Add an end time.');
     set('Starts', '19:00'); set('Ends', '19:00'); fireEvent.click(btn('Done'));
     expect(screen.getByText(V2.session.endsBefore)).toBeTruthy();
     set('Ends', '18:00'); fireEvent.click(btn('Done'));
@@ -132,6 +132,39 @@ describe('SessionSheetV2', () => {
     expect(onDone).not.toHaveBeenCalled();
     set('Starts', '19:00'); fireEvent.click(btn('Done'));
     expect(onDone.mock.calls[0][0]).toMatchObject({ start: '19:00', end: '' });
+  });
+  it.each(['class', 'masterclass', 'performance'])('a new %s with no end is refused even where the event takes one', (type) => {
+    const { onDone } = open({ ...newSession(type), start: '19:00', end: '20:00' }, { endOptional: true });
+    set('Ends', ''); fireEvent.click(btn('Done'));
+    expect(screen.getByRole('alert').textContent).toBe('Add an end time.');
+    expect(onDone).not.toHaveBeenCalled();
+  });
+  it('the type switch applies the right rule at once, both ways', () => {
+    const { onDone } = open(null, { endOptional: true });
+    set('Starts', '22:00'); fireEvent.click(btn('Done'));
+    expect(screen.getByRole('alert').textContent).toBe('Add an end time.');
+    fireEvent.click(btn('Party'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(btn('Class'));
+    expect(screen.getByRole('alert').textContent).toBe('Add an end time.');
+    fireEvent.click(btn('Done'));
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(btn('Party')); fireEvent.click(btn('Done'));
+    expect(onDone.mock.calls[0][0]).toMatchObject({ type: 'party', start: '22:00', end: '' });
+  });
+  it('a stored class with no end can be renamed; changing its start asks for an end', () => {
+    const { onDone } = open(stored({ end: '' }), { endOptional: true });
+    set('Title', 'New name'); set('Starts', '19:30'); fireEvent.click(btn('Done'));
+    expect(screen.getByRole('alert').textContent).toBe('Add an end time.');
+    expect(onDone).not.toHaveBeenCalled();
+    set('Starts', '19:00'); fireEvent.click(btn('Done'));
+    expect(onDone.mock.calls[0][0]).toMatchObject({ title: 'New name', start: '19:00', end: '' });
+  });
+  it('a kept row with no end loses the exception when its type changes', () => {
+    const { onDone } = open({ ...newSession('party'), title: 'Late', start: '22:00', end: '' }, { endOptional: true });
+    fireEvent.click(btn('Class')); fireEvent.click(btn('Done'));
+    expect(screen.getByRole('alert').textContent).toBe('Add an end time.');
+    expect(onDone).not.toHaveBeenCalled();
   });
   it('Done: end before 06:00 is allowed; title defaults to the type label', () => {
     const { onDone } = open(newSession('party'));

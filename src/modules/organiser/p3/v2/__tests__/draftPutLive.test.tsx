@@ -25,8 +25,8 @@ vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), lo
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (fn: string, args: unknown) => (fn === 'event_view_p5' ? h.view(args) : Promise.resolve({ data: [], error: null })), from: () => { const q: Record<string, unknown> = {}; for (const k of ['select', 'eq', 'is', 'in']) q[k] = () => q; q.order = async () => ({ data: [], error: null }); return q; } } }));
 import { EditorV2 } from '../EditorV2';
 
-type Opts = { format?: string; life?: string; dates?: string[]; rule?: boolean; start?: string | null; items?: boolean; two?: boolean; venue?: string | null; end?: string | null; overrides?: number };
-const item = (o: Opts) => ({ item: { id: 'i1', type: 'class', title: 'Improvers', start_time: o.start === undefined ? '20:00:00' : o.start, end_time: o.start === null || o.end === null ? null : '21:00:00', level_keys: [] }, people: [] });
+type Opts = { format?: string; life?: string; dates?: string[]; rule?: boolean; start?: string | null; items?: boolean; two?: boolean; type?: string; venue?: string | null; end?: string | null; overrides?: number };
+const item = (o: Opts) => ({ item: { id: 'i1', type: o.type ?? 'class', title: 'Improvers', start_time: o.start === undefined ? '20:00:00' : o.start, end_time: o.start === null || o.end === null ? null : '21:00:00', level_keys: [] }, people: [] });
 const wsOf = (o: Opts = {}) => parseEventWorkspace({
   series: {
     program: o.items === false ? [] : [{ day: { id: 'd' }, sections: [{ section: { id: 'sc', kind: 'classes' }, items: o.two ? [item(o), { item: { ...item({}).item, id: 'i2', title: 'Beginners' }, people: [] }] : [item(o)] }] }],
@@ -173,12 +173,30 @@ describe('what a draft is missing is saved to the event the check reads', () => 
   });
 });
 
-describe('a class with no end time on a draft', () => {
+describe('no end time on a draft: parties only', () => {
   const field = (id: string) => document.querySelector(id) as HTMLInputElement;
   const items = () => h.once.mock.calls[0][0].payload.days[0].sections[0].items;
   const ONE: Opts = { format: 'one_off', dates: ['2026-12-31'] };
-  it('clearing the end saves null to the event', async () => {
+  it('clearing the end of a class is refused, and nothing is sent', async () => {
     set(); show(ONE);
+    fireEvent.click(await screen.findByTestId('nn-block-0'));
+    fireEvent.change(field('#ses-end'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert').textContent).toBe('Add an end time.');
+    expect(h.once).not.toHaveBeenCalled();
+    expect(h.saveDate).not.toHaveBeenCalled();
+  });
+  it('a stored class with no end does not block a save of another class', async () => {
+    set(); show({ ...ONE, end: null, two: true });
+    fireEvent.click((await screen.findByText('Beginners')).closest('button')!);
+    fireEvent.change(field('#ses-title'), { target: { value: 'Beginners plus' } });
+    fireEvent.change(field('#ses-end'), { target: { value: '21:30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(h.once).toHaveBeenCalledTimes(1));
+    expect(items()).toEqual([expect.objectContaining({ id: 'i1', end_time: null }), expect.objectContaining({ id: 'i2', title: 'Beginners plus', end_time: '21:30' })]);
+  });
+  it('clearing the end of a party saves null to the event', async () => {
+    set(); show({ ...ONE, type: 'party' });
     fireEvent.click(await screen.findByTestId('nn-block-0'));
     fireEvent.change(field('#ses-end'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
