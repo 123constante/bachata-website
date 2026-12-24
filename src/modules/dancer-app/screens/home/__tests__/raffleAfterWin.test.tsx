@@ -52,7 +52,8 @@ describe('Home', () => {
     expect((await screen.findByRole('heading')).textContent).toBe('Tuesday 22 December is cancelled');
     expect(screen.getByText('Your free night is safe. Pick another one.')).toBeTruthy();
     expect(screen.getByText('Choose by Monday 22 February')).toBeTruthy();
-    expect(screen.getByTestId('has-win').textContent).toBe('true');
+    // the flag is set in an effect, one render after the heading
+    await waitFor(() => expect(screen.getByTestId('has-win').textContent).toBe('true'));
     fireEvent.click(screen.getByText('Choose another night'));
     expect(screen.getByTestId('where').textContent).toBe('/raffle/win/tok?again=1');
   });
