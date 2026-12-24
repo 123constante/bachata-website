@@ -31,7 +31,7 @@ describe('FestivalRaffleBox: a reel per free pass', () => {
     ['1 pass', { passes: 1, passesLeft: 1 }, [], 1, 'This could be yours', true],
     ['10 passes, 4 won', { passes: 10, passesLeft: 6, winners: ['Maya', 'Leo', 'Aaliyah', 'Ben'] }, ['MMaya', 'LLeo', 'AAaliyah', 'BBen'], 6, 'Maya, Leo, Aaliyah and 1 more won', true],
     ['a winner the board does not name', { passesLeft: 1, winners: ['Maya'] }, ['MMaya', '\u2713Won'], 1, '2 of 3 passes won', true],
-    ['entries closed, no winner yet', { closed: true }, [], 3, 'Winners are picked soon', false],
+    ['a past date with winners', { past: true, passes: 2, passesLeft: 0, winners: ['Maya', 'Leo'] }, ['MMaya', 'LLeo'], 0, 'Maya and Leo won', false],
   ] as const)('%s', (_n, over, won, open, line, enter) => {
     const got = box(over as Partial<FestivalRaffleBoxProps>);
     expect(got.won).toEqual(won);

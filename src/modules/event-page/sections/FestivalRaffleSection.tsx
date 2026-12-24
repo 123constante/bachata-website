@@ -47,20 +47,19 @@ export interface FestivalRaffleBoxProps {
   poolCount: number;
   /** This phone has entered the draw. */
   joined: boolean;
-  /** Entries are closed and a pass is still left. The app cannot read this today: only the drawing passes it. */
-  closed?: boolean;
+  /** A past date of a running event: `winners` are that date's winners. No counts and no way to enter. */
+  past?: boolean;
   onEnter: () => void;
 }
 
 /** The festival raffle box. Presentational: nothing is read or saved here. */
-export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, poolCount, joined, closed = false, onEnter }: FestivalRaffleBoxProps) {
+export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, poolCount, joined, past = false, onEnter }: FestivalRaffleBoxProps) {
   const passes = Math.min(MAX_PASSES, Math.max(1, Math.floor(rawPasses) || 1));
   const left = Math.min(passes, Math.max(0, Math.floor(passesLeft) || 0));
   const won = passes - left;
   // A first name only: anything after the first space is dropped, so a surname can never show.
   const names = winners.map((w) => w.trim().split(/\s+/)[0]).filter(Boolean).slice(0, won);
   const allWon = left === 0;
-  const open = !allWon && !closed;
   const reels = Array.from({ length: passes }, (_, i) => (i < names.length ? { name: names[i] } : i < won ? { name: null } : null));
 
   const reelsLabel = allWon && names.length === won
@@ -70,7 +69,7 @@ export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, pool
       : `${passes} free ${passWord(passes)}, ${won} won, ${left} still to win`;
 
   const wonLine = won === 0
-    ? closed ? 'Winners are picked soon' : passes === 1 ? 'This could be yours' : 'One of these could be yours'
+    ? passes === 1 ? 'This could be yours' : 'One of these could be yours'
     : names.length < won
       ? `${won} of ${passes} ${passWord(passes)} won`
       : allWon || won > 1
@@ -84,10 +83,10 @@ export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, pool
       <div className="blk">
         <p className="ey">Free Prize Draw</p>
         <h2 className="rtl-h2" style={{ marginBottom: 14 }}>
-          {allWon ? (passes === 1 ? 'Pass won' : 'All passes won') : closed ? 'Entries closed' : 'Win a free pass'}
+          {past ? (passes === 1 ? 'Winner' : 'Winners') : allWon ? (passes === 1 ? 'Pass won' : 'All passes won') : 'Win a free pass'}
         </h2>
         <p className="sub" style={{ marginTop: 0 }}>
-          Lucky Reels{open && <> &middot; {left} {passWord(left)} to win</>}
+          Lucky Reels{!allWon && <> &middot; {left} {passWord(left)} to win</>}
         </p>
         <div className="reels pass" role="img" aria-label={reelsLabel} style={{ gridTemplateColumns: `repeat(${Math.min(passes, REELS_PER_ROW)}, minmax(0, 1fr))` }} data-testid="festival-raffle-reels">
           {reels.map((r, i) => (r
@@ -102,15 +101,13 @@ export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, pool
             <div><b className="sm">Free</b>Entry<small>no purchase</small></div>
           </div>
         )}
-        {allWon ? (
+        {past ? null : allWon ? (
           <p className="note">{goneLine} &mdash; thanks for playing.</p>
         ) : joined ? (
           <>
             <p className="chip" role="status"><span aria-hidden="true">&#10003;</span> You&rsquo;re in</p>
             <p className="note">If you win, we message you on WhatsApp.</p>
           </>
-        ) : closed ? (
-          <p className="chip">Entries closed</p>
         ) : (
           <>
             <button className="go" type="button" onClick={onEnter} data-testid="festival-raffle-enter">
@@ -124,7 +121,9 @@ export function FestivalRaffleBox({ passes: rawPasses, passesLeft, winners, pool
   );
 }
 
-export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
+/** pastWinners: passed on a past date of a running festival (that date's winners; none = no box).
+ *  Not sent by the app yet: only the drawing passes it. */
+export function FestivalRaffleSection({ eventId, pastWinners }: { eventId: string | null; pastWinners?: readonly string[] }) {
   const raffleSwitch = useRaffleSwitch(eventId ?? null);
   // The board is the raffle v2 read: with flags.raffleV2 off it is never called, and there is no box.
   const { data: board, isLoading, isError } = useRaffleBoard({ enabled: flags.raffleV2 });
@@ -151,6 +150,11 @@ export function FestivalRaffleSection({ eventId }: { eventId: string | null }) {
 
   // Nothing about the raffle until we know it is on: switched off, not read yet, or the festival is not in the draw.
   if (!flags.raffleV2 || raffleSwitch === 'loading' || raffleSwitch === 'off') return null;
+  if (pastWinners) {
+    return pastWinners.length === 0 ? null : (
+      <FestivalRaffleBox passes={pastWinners.length} passesLeft={0} winners={pastWinners} poolCount={0} joined={false} past onEnter={handlePull} />
+    );
+  }
   if (!board || isLoading || isError || !night) return null;
 
   const passes = night.winnersCount ?? 1;

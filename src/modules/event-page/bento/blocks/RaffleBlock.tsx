@@ -439,7 +439,16 @@ const RaffleBlockLegacy = ({ eventId }: { eventId: string | null }) => {
 // board (raffle_public_board_v1) says whether THIS night is in the raffle and
 // whether it has a winner. Entry is the pool join (dialog without an event id).
 // ---------------------------------------------------------------------------
-const RaffleBoardTile = ({ eventId, unreachable = false }: { eventId: string | null; unreachable?: boolean }) => {
+type PastWinner = { firstName: string; profileSlug?: string | null };
+type RaffleBlockProps = {
+  eventId: string | null;
+  /** WhatsApp could not reach this phone's last number. Not sent by the app yet: only the drawing passes it. */
+  unreachable?: boolean;
+  /** Passed on a past date of a running event: that date's winners (none = no box). Not sent by the app yet. */
+  pastWinners?: readonly PastWinner[];
+};
+
+const RaffleBoardTile = ({ eventId, unreachable = false, pastWinners }: RaffleBlockProps) => {
   const { data: board, isLoading, isError } = useRaffleBoard();
   const state = useMemo(
     () => (board && eventId ? boardForEvent(board, eventId) : null),
@@ -465,7 +474,28 @@ const RaffleBoardTile = ({ eventId, unreachable = false }: { eventId: string | n
   const wall = useMemo(() => (joined && board ? recentWinnersForWall(board) : []), [joined, board]);
 
   // Off, not read, or this event has no raffle: nothing about the raffle is shown (owner decision).
-  if (!loaded || elsewhere) return null;
+  if (!loaded) return null;
+
+  // A past date shows its own winners, never the next raffle: no way to enter, no recent winners.
+  if (pastWinners) {
+    return pastWinners.length === 0 ? null : (
+      <section className="rtl-d rtl-part" aria-label="Raffle" data-testid="raffle-box">
+        <div className="blk">
+          <p className="ey">Win a free night</p>
+          <h2 className="rtl-h2">{pastWinners.length === 1 ? 'Winner' : 'Winners'}</h2>
+          <div data-testid="raffle-winner-strip">
+            <p className="sub">Won this event</p>
+            <div className="wchips">
+              {pastWinners.map((c, i) => (c.profileSlug
+                ? <Link key={i} to={`/dancers/${c.profileSlug}`}>{c.firstName}</Link>
+                : <span key={i}>{c.firstName}</span>))}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (elsewhere) return null;
 
   const bad = unreachable && !joined;
   const latest = strip ?? [];
@@ -546,6 +576,5 @@ const RaffleBoardTile = ({ eventId, unreachable = false }: { eventId: string | n
   );
 };
 
-/** unreachable: WhatsApp could not reach this phone's last number. Not sent by the app yet: only the drawing passes it. */
-export const RaffleBlock = ({ eventId, unreachable }: { eventId: string | null; unreachable?: boolean }) =>
-  flags.raffleV2 ? <RaffleBoardTile eventId={eventId} unreachable={unreachable} /> : <RaffleBlockLegacy eventId={eventId} />;
+export const RaffleBlock = (props: RaffleBlockProps) =>
+  flags.raffleV2 ? <RaffleBoardTile {...props} /> : <RaffleBlockLegacy eventId={props.eventId} />;

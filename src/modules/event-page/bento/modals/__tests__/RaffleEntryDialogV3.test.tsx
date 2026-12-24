@@ -84,11 +84,11 @@ describe('raffle entry sheet v3 (flag on)', () => {
     expect(el.textContent).not.toMatch(/next week/i);
   });
 
-  it('closed raffle says This raffle has closed. inside the sheet', async () => {
+  it('never says entries are closed: an old cutoff reply reads as did not send', async () => {
     h.rpcLoose.mockResolvedValue({ data: { ok: false, reason: 'cutoff_passed' }, error: null });
     await enter();
-    await waitFor(() => expect(screen.getByTestId('raffle-closed-note').textContent).toBe('This raffle has closed.'));
-    expect(h.toastError).not.toHaveBeenCalledWith('This raffle has closed.');
+    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('Could not submit entry. Please try again.'));
+    expect(document.body.textContent).not.toMatch(/closed/i);
   });
 
   it('sends the same args as before (no new params)', async () => {

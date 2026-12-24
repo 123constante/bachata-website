@@ -63,7 +63,7 @@ interface RaffleEntryDialogProps {
 }
 
 export interface RafflePreview {
-  state?: 'entering' | 'sending' | 'done' | 'slow' | 'already' | 'won' | 'closed' | 'wafail' | 'nophone' | 'badphone';
+  state?: 'entering' | 'sending' | 'done' | 'slow' | 'already' | 'won' | 'wafail' | 'nophone' | 'badphone';
   /** A refusal reason as the server sends it, or 'offline'. */
   reason?: string;
   phone?: string;
@@ -171,8 +171,6 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   const [formError, setFormError] = useState<string | null>(preview?.reason ? (preview.reason === 'offline' ? OFFLINE : messageForReason(preview.reason).text) : null);
   const fail = (text: string) => { if (redesign) setFormError(text); else toast.error(text); };
   const [shaking, setShaking] = useState(false);
-  // A closed raffle is said inside the sheet, not as a passing toast.
-  const [closedNote, setClosedNote] = useState(pv === 'closed');
   const [roleTapped, setRoleTapped] = useState<RoleChoice | null>(null);
   const [roleError, setRoleError] = useState(false);
   const [roleSaved, setRoleSaved] = useState(false);
@@ -202,7 +200,6 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         setAckState(null);
         setPhoneError(null);
         setFormError(null);
-        setClosedNote(false);
         setRoleTapped(null);
         setRoleError(false);
       }, 200);
@@ -211,8 +208,8 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   }, [open]);
 
   const canSubmit = useMemo(
-    () => phase === 'form' && !closedNote && (redesign || phoneValid) && (flags.raffleV2 || consent),
-    [phase, phoneValid, consent, redesign, closedNote],
+    () => phase === 'form' && (redesign || phoneValid) && (flags.raffleV2 || consent),
+    [phase, phoneValid, consent, redesign],
   );
 
   const redesignDone = redesign && (phase === 'success_verified' || phase === 'success_neutral');
@@ -310,11 +307,8 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
           return;
         }
         setPhase('form');
-        if (poolReason === 'cutoff_passed' || poolReason === 'raffle_closed') {
-          setClosedNote(true);
-          return;
-        }
-        fail(messageForReason(poolReason).text);
+        // Nothing closes the pool: 'cutoff_passed' (old per-event wording) is never shown here.
+        fail(messageForReason(poolReason === 'cutoff_passed' ? '' : poolReason).text);
         return;
       }
       if (joined.already_in) {
@@ -458,7 +452,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   if (redesign) {
     const slow = phase === 'success_neutral' && neutralVariant === 'sent_unconfirmed';
     const done = phase === 'success_verified' || phase === 'success_neutral';
-    const quiet = !waFailed && !closedNote && !formError && !phoneError;
+    const quiet = !waFailed && !formError && !phoneError;
     return (
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="rtl-d rtl-full" data-testid="raffle-entry-screen">
@@ -543,7 +537,6 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 </div>
                 {phoneError ? <p id="raffle-phone-error" role="alert" className="warnl" data-testid="raffle-phone-error">{phoneError}</p> : null}
                 {waFailed && <p role="alert" className="warnl" data-testid="raffle-wa-failed">We cannot reach this number on WhatsApp. Check it, or use another number.</p>}
-                {closedNote && <p role="alert" className="warnl" data-testid="raffle-closed-note">This raffle has closed.</p>}
                 {formError && <p role="alert" className="warnl" data-testid="raffle-form-error">{formError}</p>}
                 {unreachable && quiet && <p role="alert" className="warnl" data-testid="raffle-unreachable-form">{UNREACHABLE} Try another number.</p>}
                 {!flags.raffleV2 && (
@@ -781,9 +774,6 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
 
             {flags.raffleV2 ? (
               <div className="space-y-2 pt-1">
-                {closedNote && (
-                  <p role="alert" className="rd-sheet__err" data-testid="raffle-closed-note">This raffle has closed.</p>
-                )}
                 <p className="text-left text-[12px] leading-snug text-[#A59474]" data-testid="raffle-winner-headsup">Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!</p>
                 <Button
                   type="submit"

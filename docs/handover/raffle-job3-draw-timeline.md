@@ -4,6 +4,25 @@ Brief: `docs/briefs/raffle-job3-draw-timeline.md` on `brief/draw/raffle-job3-tim
 Branch: `draw/raffle-job3-timeline`. This is a DRAWING for the owner to approve, not a release. No PR was opened: the brief says not to.
 No database change, no migration, no edge function change, no new flag.
 
+## Redraw: three changes (brief `raffle-job3-draw-pro.md`, sha 9c0e36d2, ticket dt_daadd9c0ccdb)
+
+1. No closed state in the v2 screens. Gone: cases `4-closed`, `8-closed`, `10-closed`, the festival box `closed` prop and the entry screen's "This raffle has closed.". `raffle_join_pool_v1` (read on prod) never answers that entry is closed.
+2. Past date of a running event: event box and festival box show that date's winners, no way to enter, no next raffle. No winner = no box. Cases `4-past-date-winner`, `4-past-date-nowinner`, `10-past-date-winner`.
+3. Far date: cases `4-far-date`, `10-far-date` (90 days away; the date is on the page, in full, with the year when it is next year). The box itself carries no date, as in the approved look. The screens had no date limit, so no screen change.
+
+Still says "Entries closed": the OLD bento tile in `RaffleBlock.tsx` (only with the raffle v2 flag off), and the old per-event reply "Entries have closed for this raffle" it can show. That tile does close entry at its cutoff, so the brief's "nothing in the app closes entry" does not hold for it. Left unchanged.
+
+Cases: 94 of 94 walked at 390x844 and 320x640, sideways spill 0, page errors 0 (`CASES 94 BAD 0`). Only the new pictures, the index and `walk-results.txt` were re-committed; other pictures are unchanged screens.
+
+Needs new server data (not sent by the app yet):
+- `pastWinners` on `RaffleBlock` and `FestivalRaffleSection`. `raffle_public_board_v1` drops winners older than 7 days, and the event page does not pass the date's winners to the box. Pass an empty list for "no winner".
+- Far dates: the board lists dates only up to 60 days ahead (`_raffle_public_board_live_v1`), so the live box stays hidden beyond that until the server changes.
+- Not drawn: the box picks the event's earliest coming date on the board, not the date being viewed.
+
+Files changed outside the brief's list: none of screen code. Tests: `RaffleEntryDialogV3.test.tsx` (the closed-note test now asserts the ordinary "did not send" words, never "closed", because the state was removed), `FestivalRaffleBox.test.tsx` (the closed row became a past-date row, same reason), `RaffleBlock.board.test.tsx` (two past-date tests added). This report.
+
+Checks: see the end of this file. The sections below describe the first drawing; counts and closed cases there are superseded.
+
 ## How to look at it
 
 - Pictures: `prototype/raffle-job3/shots/`. `390-<case>.jpg` is the whole page with the real site header and footer; `320-<case>.jpg` is what a small phone shows first. `390-index.jpg` is the index page.

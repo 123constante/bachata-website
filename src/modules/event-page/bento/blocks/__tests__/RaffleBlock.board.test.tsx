@@ -87,6 +87,22 @@ describe('RaffleBlock board tile: shape x screen', () => {
   });
 });
 
+describe('a past date of a running event', () => {
+  const past = (pastWinners: { firstName: string }[]) => {
+    h.board = { ...h.board, data: parseRaffleBoard(BOARD_SHAPES[1].json), isError: false, isLoading: false };
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
+    return render(<MemoryRouter><RaffleBlock eventId={EVENT_ID} pastWinners={pastWinners} /></MemoryRouter>);
+  };
+  it('shows that date\u2019s winner and no way to enter', () => {
+    past([{ firstName: 'Ana' }]);
+    expect(screen.getByTestId('raffle-winner-strip').textContent).toContain('Ana');
+    expect(screen.queryByTestId('raffle-enter')).toBeNull();
+  });
+  it('no winner that date: no box', () => {
+    expect(past([]).container.textContent).toBe('');
+  });
+});
+
 describe("You're in x key", () => {
   it('key set -> persistent You are in, no lever', () => {
     window.sessionStorage.setItem(rafflePoolJoinedKey, '1');
