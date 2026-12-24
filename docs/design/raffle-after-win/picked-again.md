@@ -1,0 +1,43 @@
+# Spec: raffle-after-win/picked-again (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.ember-world.dancer-app @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- div.da-content @ 0,0,390,753.9: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); pad 12px 12px 106px; display block; align start
+- section.hgl @ 12,12,366,558.3: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); gap 12px; display grid; align start
+- p "Good morning , Ana" @ 12,12,366,22.8: font 14px/22.75px w600 ls normal; color rgb(107, 98, 87); display block; align start
+- h1 "Your free night is in 17 days" @ 12,48.8,366,29.9: font 26px/29.9px w800 ls -1.04px; color rgb(21, 19, 17); margin 2px 0px 14px; display block; align start
+- div @ 12,104.6,366,401.6: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); bg rgb(39, 32, 28); border 1px solid rgb(61, 50, 44); radius 22px; display block; align start
+- div @ 13,105.6,364,170: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); bg rgb(0, 0, 0); display block; align start
+- img @ -7,85.6,404,210: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); display block; align start
+- img @ 13,105.6,364,170: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); display block; align start
+- span "FREE ENTRY" @ 25,117.6,95.9,30: font 12px/18px w800 ls 0.24px; color rgb(58, 37, 0); bg rgb(242, 181, 68); radius 14px; pad 6px 10px; gap 6px; display flex; align start
+- div @ 13,275.6,364,103.6: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); pad 14px 16px 12px; display block; align start
+- b "Sensual Sundays" @ 29,289.6,332,24.1: font 21px/24.15px w800 ls normal; color rgb(247, 238, 231); display block; align start
+- p @ 29,317.8,332,22.8: font 14px/22.75px w400 ls normal; color rgb(187, 169, 158); margin 4px 0px 0px; gap 8px; display flex; align start
+- svg @ 29,321.2,16,16: font 14px/22.75px w400 ls normal; color rgb(187, 169, 158); display block; align start
+- rect @ 31,323.8,12,12: font 14px/22.75px w400 ls normal; color rgb(187, 169, 158); display inline; align start
+- span "Sunday 10 Jan , 6:00 pm" @ 53,317.8,153.7,22.8: font 14px/22.75px w400 ls normal; color rgb(187, 169, 158); display block; align start
+- p @ 29,344.5,332,22.8: font 14px/22.75px w400 ls normal; color rgb(187, 169, 158); margin 4px 0px 0px; gap 8px; display flex; align start
+- svg @ 29,347.9,16,16: font 14px/22.75px w400 ls normal; color rgb(187, 169, 158); display block; align start
+- path @ 31.7,349.2,10.7,13.3: font 14px/22.75px w400 ls normal; color rgb(187, 169, 158); display inline; align start
+- circle @ 35,352.6,4,4: font 14px/22.75px w400 ls normal; color rgb(187, 169, 158); display inline; align start
+- span "Club Aquarium, Old Street" @ 53,344.5,170.9,22.8: font 14px/22.75px w400 ls normal; color rgb(187, 169, 158); display block; align start
+- div @ 27,379.3,336,2: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); border 2px dashed rgb(61, 50, 44); margin 0px 14px; display block; align start
+- span @ 1,369.3,22,22: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); bg rgb(32, 34, 38); border 1px solid rgb(61, 50, 44); radius 50%; display block; align start
+- span @ 367,369.3,22,22: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); bg rgb(32, 34, 38); border 1px solid rgb(61, 50, 44); radius 50%; display block; align start
+- button.da-tap @ 13,381.3,364,124: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); radius 10px; pad 14px 16px; gap 14px; display flex; align left
+- span @ 29,397.3,92,92: font 13.572px/0px w400 ls normal; color rgb(247, 238, 231); display block; align left
+- svg @ 29,397.3,92,92: font 13.572px/0px w400 ls normal; color rgb(247, 238, 231); radius 6.179px; display block; align left
+- rect @ 29,397.3,92,92: font 13.572px/0px w400 ls normal; color rgb(247, 238, 231); display inline; align left
+- path @ 38,406.3,74,74: font 13.572px/0px w400 ls normal; color rgb(247, 238, 231); display inline; align left
+- span @ 135,401.1,193.3,84.4: font 13.572px/20.358px w400 ls normal; color rgb(247, 238, 231); display block; align left
+- b "Tap to show at the door" @ 135,401.1,193.3,20.4: font 17px/20.4px w700 ls normal; color rgb(247, 238, 231); display block; align left
+- span "Opens big and bright" @ 135,423.5,128.9,16: font 13px/19.5px w400 ls normal; color rgb(187, 169, 158); display inline; align left
+- span "Make it big" @ 135,450,116.4,35.5: font 13px/19.5px w800 ls normal; color rgb(42, 15, 10); bg rgb(255, 111, 94); radius 14px; pad 8px 12px; margin 8px 0px 0px; gap 6px; display inline-flex; align left
+- svg @ 147,459.7,16,16: font 13px/19.5px w800 ls normal; color rgb(42, 15, 10); display block; align left
+- path @ 149.7,462.4,10.7,10.7: font 13px/19.5px w800 ls normal; color rgb(42, 15, 10); display inline; align left
+- button.da-tap "Tell a friend" @ 12,518.3,366,52: font 16px/24px w800 ls normal; color rgb(247, 238, 231); bg rgb(39, 32, 28); border 1px solid rgb(61, 50, 44); radius 16px; gap 6px; display flex; align center
+- svg @ 136.3,534.3,20,20: font 16px/24px w800 ls normal; color rgb(247, 238, 231); display block; align center
+- path @ 140.5,537.6,11.7,13.3: font 16px/24px w800 ls normal; color rgb(247, 238, 231); display inline; align center
+- p.rest "The rest of Home sits here, as today" @ 24,584.3,342,49.6: font 14px/19.6px w400 ls normal; color rgb(107, 98, 87); border 1px dashed rgb(185, 176, 160); radius 14px; pad 14px 12px; margin 14px 12px; display block; align center
