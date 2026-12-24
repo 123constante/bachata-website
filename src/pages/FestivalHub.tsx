@@ -10,6 +10,7 @@ import GlobalLayout from "@/components/layout/GlobalLayout";
 import { useListImpressions } from '@/lib/listImpressions';
 import { FESTIVALS_LIST_QUERY_KEY, fetchPublicFestivalsList, filterUpcomingFestivals, type FestivalListItem } from "@/lib/festivalsList";
 import { useLondonToday } from "@/hooks/useLondonToday";
+import { londonDayRangeUtc } from "@/lib/londonDate";
 import { AuthPromptModal } from "@/components/AuthPromptModal";
 import { GOING_CHECKIN_ENABLED } from "@/lib/goingCheckin";
 import { festivalCountLabel } from "@/pages/festivalCountLabel";
@@ -207,7 +208,8 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
           {festivals.map((festival, index) => {
             const nightQuery = nightQueries[index];
             const startDateRaw = festival.date || festival.start_time;
-            const startDate = startDateRaw ? new Date(startDateRaw) : null;
+            // A date key is a London calendar day: it starts at London midnight, not UTC midnight.
+            const startDate = festival.date ? londonDayRangeUtc(festival.date).start : startDateRaw ? new Date(startDateRaw) : null;
             const dateLabel = startDate
               ? startDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Europe/London' })
               : 'Date TBA';

@@ -7,7 +7,7 @@ export function safeExternalHref(raw: string | null | undefined): string | undef
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
   try {
-    const url = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    const url = new URL(/^https?:/i.test(trimmed) ? trimmed : `https://${trimmed}`);
     if (url.protocol === 'http:' || url.protocol === 'https:') {
       return url.href;
     }

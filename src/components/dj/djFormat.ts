@@ -25,5 +25,5 @@ export const instagramUrl = (raw: string | null | undefined): string | null => {
 /** A bare domain gets https:// (as the contact panel has always done); blank = null. */
 export const normalizeUrl = (raw: string | null | undefined) => {
   if (!raw?.trim()) return null;
-  return raw.trim().startsWith('http') ? raw.trim() : `https://${raw.trim()}`;
+  return /^https?:/i.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`;
 };
