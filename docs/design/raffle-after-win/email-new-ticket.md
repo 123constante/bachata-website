@@ -1,0 +1,22 @@
+# Spec: raffle-after-win/email-new-ticket (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.mail @ 0,0,390,844: font 15px/21px w400 ls normal; color rgb(17, 17, 17); bg rgb(255, 255, 255); pad 16px 16px 32px; display block; align start
+- p.subj "You are in: Sensual Sundays" @ 16,16,358,25: font 20px/25px w700 ls normal; color rgb(17, 17, 17); margin 0px 0px 12px; display block; align start
+- div.from @ 16,53,358,39.2: font 15px/21px w400 ls normal; color rgb(17, 17, 17); margin 0px 0px 18px; gap 10px; display flex; align start
+- span.av "B" @ 16,54.6,36,36: font 15px/21px w700 ls normal; color rgb(255, 255, 255); bg rgb(17, 17, 17); radius 50%; display grid; align start
+- span @ 62,53,126.7,39.2: font 15px/21px w400 ls normal; color rgb(17, 17, 17); display block; align start
+- b "Bachata Calendar" @ 62,55,126.7,17: font 15px/21px w700 ls normal; color rgb(17, 17, 17); display inline; align start
+- small "to ana@example.com" @ 62,74,126.7,18.2: font 13px/18.2px w400 ls normal; color rgb(102, 102, 102); display block; align start
+- h1 "You are in" @ 16,110.2,358,26.4: font 24px/26.4px w900 ls -0.96px; color rgb(17, 17, 17); margin 0px 0px 8px; display block; align start
+- p "Sunday 10 Jan Club Aquarium, Old Street" @ 16,144.6,358,63: font 15px/21px w400 ls normal; color rgb(17, 17, 17); margin 0px 0px 16px; display block; align start
+- b "Sensual Sundays" @ 16,146.6,124.2,17: font 15px/21px w700 ls normal; color rgb(17, 17, 17); display inline; align start
+- p "Your free night is locked. Everything you need is in this em" @ 16,223.6,358,42: font 15px/21px w400 ls normal; color rgb(17, 17, 17); margin 0px 0px 16px; display block; align start
+- p.cut "Show this at the door." @ 16,281.6,358,178.2: font 13px/18.2px w400 ls normal; color rgb(102, 102, 102); border 1px dashed rgb(185, 176, 160); radius 8px; pad 10px; margin 0px 0px 16px; display block; align center
+- svg @ 129,292.6,132,132: font 13px/18.2px w400 ls normal; color rgb(102, 102, 102); margin 0px 0px 6px; display inline-block; align center
+- path @ 129,292.6,132,132: font 13px/18.2px w400 ls normal; color rgb(102, 102, 102); display inline; align center
+- p @ 16,475.8,358,45: font 15px/21px w400 ls normal; color rgb(17, 17, 17); margin 0px 0px 16px; display block; align start
+- button.btn "Open in my dashboard" @ 16,475.8,202.5,45: font 15px/21px w700 ls normal; color rgb(255, 255, 255); bg rgb(17, 17, 17); radius 6px; pad 12px 20px; display inline-block; align center
+- p "Add to calendar: open the attached bachata-night.ics file." @ 16,536.8,358,42: font 15px/21px w400 ls normal; color rgb(17, 17, 17); margin 0px 0px 16px; display block; align start
+- p.foot "This code does not expire. It stops working if you give the " @ 16,602.8,358,36.4: font 13px/18.2px w400 ls normal; color rgb(102, 102, 102); margin 24px 0px 16px; display block; align start
