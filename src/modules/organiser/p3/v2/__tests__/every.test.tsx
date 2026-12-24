@@ -12,6 +12,11 @@ vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data:
 vi.mock('../../../events/media', () => ({ uploadEventPicture: (...a: unknown[]) => net.upload(...a) }));
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async (ids: string[]) => ids.map((i) => ({ id: i, name: `Org ${i}` })) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+const about = vi.hoisted(() => ({ facts: undefined as { sessions?: string[] } | undefined }));
+vi.mock('../AboutSheet', async (orig) => {
+  const m = await orig<typeof import('../AboutSheet')>();
+  return { ...m, AboutSheet: (p: Parameters<typeof m.AboutSheet>[0]) => { about.facts = p.facts; return <m.AboutSheet {...p} />; } };
+});
 import { EveryBody } from '../EveryBody';
 
 const ws = (over: Record<string, unknown> = {}, series: Record<string, unknown> = {}) => ({
@@ -56,6 +61,12 @@ describe('Every tab body', () => {
     expect(screen.getByTestId('row-organisers').textContent).toContain('None yet');
     expect(screen.getByTestId('row-about').textContent).toContain('No description');
     expect(screen.getByTestId('row-repeats').textContent).toContain('ends after');
+  });
+  it('About facts never carry a stray dash for a missing end or time', () => {
+    const items = [['late', 'Party', '22:00', null], ['open', 'Class', null, null]].map(([id, title, start_time, end_time]) => ({ item: { id, type: 'party', title, start_time, end_time } }));
+    mount(ws({ program: [{ day: { id: 'd1' }, sections: [{ section: { id: 's1', kind: 'party' }, items }] }] }));
+    fireEvent.click(screen.getByTestId('row-about').querySelector('button') ?? screen.getByTestId('row-about'));
+    expect([...(about.facts?.sessions ?? [])].sort()).toEqual(['Class', 'Party 22:00']);
   });
   it('pending rows do nothing on tap', () => {
     mount();

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
+import { groupFrom,
   changeList, dateTagOf, eventChanges, isV2Format, lastDateProblem, nightFieldState, nightSessionsOff,
   removeOrganiser, removeSessionWarning, runPlan, sessionEnds, summaryOf, upcomingOf, writePlan, type EditorDraft, type WriteStep,
 } from '../editorModel';
@@ -122,5 +122,13 @@ describe('dates and night rows', () => {
     expect(nightFieldState('title', ['title'], undefined)).toBe('changed');
     expect(nightFieldState('title', ['title'], { title: null })).toBe('usual');
     expect(nightFieldState('title', [], { title: 'x' })).toBe('changed');
+  });
+});
+
+describe('bulk cancel batch', () => {
+  it('sends at most 60 date cancels in one call', () => {
+    const steps = Array.from({ length: 70 }, (_, i) => ({ target: 'occurrence', id: `o${i}`, command: { kind: 'occurrence.cancel' } })) as unknown as Parameters<typeof groupFrom>[0];
+    expect(groupFrom(steps, 0)).toHaveLength(60);
+    expect(groupFrom(steps, 60)).toHaveLength(10);
   });
 });

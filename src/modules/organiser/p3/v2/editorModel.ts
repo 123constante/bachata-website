@@ -136,7 +136,7 @@ export type StepSend = (step: WriteStep, seriesVersion: number | null, occurrenc
 type GroupSend = (steps: readonly WriteStep[], occurrenceVersions: readonly (number | null)[]) => Promise<readonly Awaited<ReturnType<StepSend>>[]>;
 
 /** The server's per-call limits: programmes, and date commands (of which the editor batches the cancel / bring back). */
-const GROUP_MAX = { programme: 60, cancel: 100 } as const;
+const GROUP_MAX = { programme: 60, cancel: 60 } as const;
 const groupKind = (s: WriteStep): keyof typeof GROUP_MAX | null =>
   (s.target === 'programme' ? 'programme' : s.target === 'occurrence' && s.command?.kind === 'occurrence.cancel' ? 'cancel' : null);
 
