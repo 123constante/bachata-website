@@ -5,7 +5,7 @@ import { Bell } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
-import { useSeriesLevelRating } from '@/hooks/useSeriesLevelRating';
+import { useFirstUnrated } from '@/hooks/useSeriesLevelRating';
 import { fetchMyTickets } from '@/modules/tickets/myTicketsApi';
 import type { MyTicket } from '@/modules/tickets/myTicketsModel';
 import { useMyNights } from '../screens/nights/useMyNights';
@@ -18,21 +18,6 @@ import {
 
 // The QR body is the Nights sheet's own (reused, nothing new asked); lazy, like on the Nights screen.
 const NightQrBody = lazyWithRetry(() => import('../screens/nights/NightTicketQr').then((m) => ({ default: m.NightQrBody })));
-
-/**
- * The RateNudge walk, as a probe: the most recent candidate night whose series is not rated yet
- * (and can be rated), one useSeriesLevelRating at a time -- the same walk Home does. Renders nothing.
- */
-const RateProbe = ({ candidates, index, onResolve }: { candidates: readonly Night[]; index: number; onResolve: (n: Night | null | 'loading') => void }) => {
-  const night = candidates[index];
-  const { summary, isLoading, canRate } = useSeriesLevelRating(night?.seriesId);
-  const settled = !night ? null : isLoading ? 'loading' : !summary || summary.my_level || !canRate ? undefined : night;
-  useEffect(() => {
-    if (settled !== undefined) onResolve(settled);
-  }, [settled, onResolve]);
-  if (night && settled === undefined) return <RateProbe candidates={candidates} index={index + 1} onResolve={onResolve} />;
-  return null;
-};
 
 const Tile = ({ kind }: { kind: BellAlert['kind'] }) => (
   <span aria-hidden="true" className={`${kind === 'rate' ? 'da-tone-rose' : 'da-tone-violet'} grid h-[36px] w-[36px] shrink-0 place-items-center rounded-[12px]`}>
@@ -119,18 +104,11 @@ const DancerBell = () => {
     },
   });
   const candidates = useMemo(() => nudgeCandidates(my.nights.past, my.todayKey), [my.nights.past, my.todayKey]);
-  const candidateKey = candidates.map((c) => c.occurrenceId).join(',');
-  // The probe's answer is stored WITH the candidate list it answered for, so an early answer can
-  // never be overwritten by a reset effect (a child effect runs before its parent's).
-  const [resolved, setResolved] = useState<{ key: string; night: Night | null } | null>(null);
-  const rateNight: Night | null | 'loading' =
-    candidates.length === 0 ? null : resolved && resolved.key === candidateKey ? resolved.night : 'loading';
-  const onResolve = useCallback(
-    (n: Night | null | 'loading') => {
-      if (n !== 'loading') setResolved({ key: candidateKey, night: n });
-    },
-    [candidateKey],
-  );
+  // The same pick (and the same one read) as Home's RateNudge: the most recent candidate night not rated yet.
+  const unrated = useFirstUnrated(candidates.map((c) => c.seriesId));
+  const rateNight: Night | null | 'loading' = unrated.isLoading
+    ? 'loading'
+    : (unrated.seriesId && candidates.find((c) => c.seriesId === unrated.seriesId)) || null;
 
   const now = new Date();
   const loading = my.isLoading || (ticketsOn && tq.isLoading) || (partyOn && pq.isLoading) || rateNight === 'loading';
@@ -202,7 +180,6 @@ const DancerBell = () => {
 
   return (
     <div ref={wrap} style={{ position: 'relative' }} data-testid="dancer-bell">
-      {candidates.length > 0 && <RateProbe key={candidateKey} candidates={candidates} index={0} onResolve={onResolve} />}
       <button
         ref={button}
         type="button"

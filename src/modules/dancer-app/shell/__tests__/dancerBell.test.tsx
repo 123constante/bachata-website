@@ -30,7 +30,9 @@ vi.mock('@/lib/featureFlags', async (importOriginal) => ({
 vi.mock('../../screens/nights/useMyNights', () => ({
   useMyNights: () => ({ on: true, isLoading: false, isError: false, retry: () => {}, todayKey: '2026-11-22', nights: h.nights, goingCount: 0 }),
 }));
-vi.mock('@/hooks/useSeriesLevelRating', () => ({ useSeriesLevelRating: () => h.rating }));
+vi.mock('@/hooks/useSeriesLevelRating', () => ({
+  useFirstUnrated: (ids: (string | null)[]) => ({ seriesId: h.rating.canRate && !h.rating.summary.my_level ? ids[0] ?? null : null, isLoading: h.rating.isLoading }),
+}));
 vi.mock('@/modules/tickets/myTicketsApi', () => ({
   fetchMyTickets: async () => ({ kind: 'ok', reply: { tickets: h.tickets } }),
 }));

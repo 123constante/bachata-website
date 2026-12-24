@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { useAuth } from '@/hooks/useAuth';
-import { LEVEL_OPTIONS, isProfileIncompleteError, type SeriesLevel } from '@/hooks/useSeriesLevelRating';
+import { LEVEL_OPTIONS, MY_LEVELS_KEY, isProfileIncompleteError, type SeriesLevel } from '@/hooks/useSeriesLevelRating';
 import { addDaysToKey, londonDayRangeUtc, londonTodayKey } from '@/lib/londonDate';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { useViewOnly } from '../../gate/viewOnly';
@@ -186,6 +186,7 @@ export const RateList = ({ hasPast, onSeePast }: Props) => {
         setMine((p) => ({ ...p, [seriesId]: level }));
         setRow({ saving: false, msg: 'saved' });
         void qc.invalidateQueries({ queryKey: ['series-level-summary', seriesId] });
+        void qc.invalidateQueries({ queryKey: MY_LEVELS_KEY });
       } else if (isProfileIncompleteError(error)) hold();
       else if ((error.message ?? '').includes(OWN_EVENT)) setRow({ saving: false, msg: 'own' });
       else setRow({ saving: false, msg: 'fail' });

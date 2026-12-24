@@ -32,6 +32,7 @@ h.rpc = async (fn: string, args?: Record<string, unknown>) => {
   if (fn === 'series_level_summary_p5_v1') {
     return { data: { series_id: String(args?.p_series_id), vote_count: 0, threshold: 7, counts: null, derived_level: null, my_level: null }, error: null };
   }
+  if (fn === 'series_my_levels_p5_v1') return { data: { ok: true, levels: Object.fromEntries((args?.p_series_ids as string[]).map((id) => [id, null])) }, error: null };
   return { data: null, error: { message: `unexpected rpc ${fn}` } };
 };
 h.from = (table: string) => ({

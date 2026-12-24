@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { batchLoader } from '@/lib/batchRpc';
 import { useAuth } from '@/hooks/useAuth';
 import { stashPendingLevelRating } from '@/lib/pendingLevelRating';
@@ -42,6 +43,43 @@ const loadSummary = batchLoader<string>(200, (ids) =>
 /** The batch function is for signed-in people only; signed out, each id is read alone as before. */
 const fetchSummary = async (seriesId: string, signedIn: boolean): Promise<SeriesLevelSummary | null> =>
   ((await (signedIn ? loadSummary(seriesId) : fetchOne(seriesId))) as SeriesLevelSummary | null) ?? null;
+
+/** My own level per series (series_my_levels_p5_v1). A save of a rating drops this key too. */
+export const MY_LEVELS_KEY = ['series-my-levels'] as const;
+
+const MY_LEVELS_MAX = 200;
+
+/** Series id -> my level (null = not rated). A series that is not public is left out. */
+const fetchMyLevels = async (ids: readonly string[]): Promise<Record<string, unknown>> => {
+  const out: Record<string, unknown> = {};
+  for (let i = 0; i < ids.length; i += MY_LEVELS_MAX) {
+    const { data, error } = await rpcLoose('series_my_levels_p5_v1', { p_series_ids: ids.slice(i, i + MY_LEVELS_MAX) });
+    if (error) throw error;
+    const body = data as { ok?: boolean; levels?: Record<string, unknown> } | null;
+    if (body?.ok !== true || !body.levels) throw new Error('levels_failed');
+    Object.assign(out, body.levels);
+  }
+  return out;
+};
+
+/**
+ * The first of `seriesIds` this person can rate and has not: one read for all of them. null when there is none, when
+ * they cannot rate (signed out, guest) and when the read failed.
+ */
+export const useFirstUnrated = (seriesIds: readonly (string | null | undefined)[]): { seriesId: string | null; isLoading: boolean } => {
+  const { user } = useAuth();
+  const canRate = Boolean(user?.id) && !user?.is_anonymous;
+  const joined = [...new Set(seriesIds.filter((id): id is string => Boolean(id)))].join(',');
+  const ids = useMemo(() => (joined ? joined.split(',') : []), [joined]);
+  const query = useQuery({
+    queryKey: [...MY_LEVELS_KEY, user?.id ?? null, joined],
+    queryFn: () => fetchMyLevels(ids),
+    enabled: canRate && ids.length > 0,
+    staleTime: 60_000,
+  });
+  const levels = query.data;
+  return { seriesId: (canRate && levels && ids.find((id) => id in levels && !levels[id])) || null, isLoading: query.isLoading };
+};
 
 /**
  * The message `rate_series_level_p5_v1` RAISEs when the caller's persona is not
@@ -97,9 +135,11 @@ export const useSeriesLevelRating = (seriesId: string | null | undefined) => {
       if (error) throw error;
       return level;
     },
-    onSuccess: () =>
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: MY_LEVELS_KEY, refetchType: 'all' });
       // Returned so mutateAsync settles after the fresh summary is in, not before.
-      queryClient.invalidateQueries({ queryKey: ['series-level-summary', seriesId] }),
+      return queryClient.invalidateQueries({ queryKey: ['series-level-summary', seriesId] });
+    },
   });
 
   /**
