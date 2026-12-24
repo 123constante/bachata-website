@@ -54,7 +54,16 @@ interface RaffleEntryDialogProps {
   redesign?: boolean;
   /** Redesign only: the night the person picked, for the "You picked ..." line. */
   nightName?: string;
+  /** WhatsApp later said it could not reach this phone's last number. Not sent by the app yet: only the drawing passes it. */
+  unreachable?: boolean;
 }
+
+/** One copy of the words, for this sheet and the /raffles page. */
+export const RaffleUnreachableNote = () => (
+  <div role="alert" data-testid="raffle-unreachable" className="rounded-md border border-rose-500/40 bg-rose-950 px-3 py-2 text-left text-[14px] leading-snug text-rose-200">
+    We could not send a WhatsApp to that number, so it is not in the draw. Try another number.
+  </div>
+);
 
 type SubmitResponse =
   | { ok: true; entry_id: string }
@@ -120,6 +129,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   onSubmitted,
   redesign = false,
   nightName,
+  unreachable = false,
 }) => {
 
   const [phoneE164, setPhoneE164] = useState('');
@@ -570,6 +580,8 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 onChange={(e) => setHoneypot(e.target.value)}
               />
             </div>
+
+            {unreachable && !waFailed && <RaffleUnreachableNote />}
 
             {waFailed && (
               <div

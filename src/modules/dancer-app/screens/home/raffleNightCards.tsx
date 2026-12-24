@@ -19,14 +19,14 @@ export function PickAgainCard({ why, night, chooseBy, hi, onChoose }: { why: 'ca
 }
 
 /** "I can't come", from the email link or the card. Asks once; nothing changes until a button is tapped. */
-export function CantCome({ night, title, failed, busy, onYes, onKeep }: { night: string; title: string; failed?: boolean; busy?: boolean; onYes: () => void; onKeep: () => void }) {
+export function CantCome({ night, title, failed, busy, onYes, onKeep }: { night: string; title: string; failed?: boolean | 'unsure'; busy?: boolean; onYes: () => void; onKeep: () => void }) {
   useEffect(() => { loadGigPosterFonts(); }, []);
   return (
     <main className="cc" data-testid="win-cant-come">
       <div className="cc-mid">
         <h1>Can&rsquo;t make {night}?</h1>
         <p>Your ticket for {title} stops working. You pick another night, still free.</p>
-        {failed && <p role="alert" className="cc-err">That did not save. Your ticket still works. Try again.</p>}
+        {failed && <p role="alert" className="cc-err">{failed === 'unsure' ? 'We could not check if that saved. Try again.' : 'That did not save. Your ticket still works. Try again.'}</p>}
       </div>
       <button type="button" className="cc-yes" disabled={busy} onClick={onYes}>I can&rsquo;t come</button>
       <button type="button" className="cc-keep" disabled={busy} onClick={onKeep}>Keep my night</button>

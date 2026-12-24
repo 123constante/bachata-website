@@ -11,7 +11,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useEventChoice } from './EventChoice';
 import { nightsOfChoice } from './r4Nights';
 import { shortDay } from './r4EventsModel';
-import { R4RaffleBodyV2, R4RaffleFrameV2, R4RaffleNoteV2, R4RaffleRetryV2 } from './R4RaffleV2';
+import { R4RaffleBodyV2, R4RaffleFrameV2, R4RaffleNights, R4RaffleNoteV2, R4RaffleRetryV2 } from './R4RaffleV2';
 import { r4RaffleOf, type R4RaffleModel } from './r4RaffleModel';
 
 function Check() {
@@ -69,6 +69,7 @@ function Live({ night }: { night: Night }) {
     return (
       <>
         <R4RaffleBodyV2 m={w} onAction={() => setSheet(true)} />
+        <R4RaffleNights nights={q.data.read.nights} today={londonTodayKey()} v2 />
         {sheet && <RaffleSheet night={night} onClose={() => setSheet(false)} />}
       </>
     );
@@ -89,6 +90,7 @@ function Live({ night }: { night: Night }) {
   return (
     <>
       <Body m={m} onAction={() => setSheet(true)} />
+      <R4RaffleNights nights={q.data.read.nights} today={londonTodayKey()} v2={false} />
       {/* Opening or closing stays a hard stop: the confirmation lives in RaffleSheet, the only caller of the write. */}
       {sheet && <RaffleSheet night={night} onClose={() => setSheet(false)} />}
     </>

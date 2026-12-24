@@ -19,7 +19,11 @@ function dateWords(iso: string): { dow: string; day: string; mon: string } | nul
   return { dow: DOW[dt.getUTCDay()], day: String(+m[3]), mon: MON[+m[2] - 1] };
 }
 
-export interface PastDate { seriesId: string; date: string; occ: string | null; cancelled?: boolean }
+export interface PastDate {
+  seriesId: string; date: string; occ: string | null; cancelled?: boolean;
+  /** The party is still running (it can end after midnight). Not sent by the app yet: only the drawing passes it. */
+  running?: boolean;
+}
 
 /** Frame ev-d-past-date: what a finished night did. Read only. */
 export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void }) {
@@ -57,8 +61,8 @@ export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void
             {winner && <Link to={to} className="pst-tile" data-testid="pst-winner"><b>{winner}</b>Raffle winner</Link>}
           </div>
         )}
-        {!loading && !failed && occ && winners.map((x) => <DidCome key={x.winId} {...x} seriesId={d.seriesId} occ={occ} viewOnly={viewOnly} />)}
-        {!loading && !failed && <p className="pst-why" data-testid="pst-why">{cancelled ? 'This event was cancelled.' : winners.length ? <>This event is over, so its details can&rsquo;t be changed.</> : <>This event is over, so it can&rsquo;t be changed.</>}</p>}
+        {!loading && !failed && occ && winners.map((x) => <DidCome key={x.winId} {...x} seriesId={d.seriesId} occ={occ} viewOnly={viewOnly} running={!!d.running} />)}
+        {!loading && !failed && !d.running && <p className="pst-why" data-testid="pst-why">{cancelled ? 'This event was cancelled.' : winners.length ? <>This event is over, so its details can&rsquo;t be changed.</> : <>This event is over, so it can&rsquo;t be changed.</>}</p>}
       </div>
     </V2Sheet>
   );
@@ -102,7 +106,7 @@ export function PastEventsSheet({ seriesId, today, onPick, onClose }: { seriesId
 }
 
 /** One winner's question. A failed save keeps the old answer and says so. */
-function DidCome({ winId, name, came: saved, scanned, seriesId, occ, viewOnly }: PastWinner & { seriesId: string; occ: string; viewOnly: boolean }) {
+function DidCome({ winId, name, came: saved, scanned, seriesId, occ, viewOnly, running }: PastWinner & { seriesId: string; occ: string; viewOnly: boolean; running: boolean }) {
   const qc = useQueryClient();
   const [mine, setMine] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -127,10 +131,11 @@ function DidCome({ winId, name, came: saved, scanned, seriesId, occ, viewOnly }:
     <div className="came" data-testid="pst-did-come">
       <p>Did {who} come?</p>
       <div>
-        <button type="button" disabled={viewOnly || busy} aria-pressed={came === true} onClick={() => void answer(true)}>Yes</button>
-        <button type="button" disabled={viewOnly || busy} aria-pressed={came === false} onClick={() => void answer(false)}>No</button>
+        <button type="button" disabled={viewOnly || running || busy} aria-pressed={came === true} onClick={() => void answer(true)}>Yes</button>
+        <button type="button" disabled={viewOnly || running || busy} aria-pressed={came === false} onClick={() => void answer(false)}>No</button>
       </div>
-      {viewOnly ? <small>View only: ask the owner.</small>
+      {running ? <small>You can answer when the party has finished.</small>
+        : viewOnly ? <small>View only: ask the owner.</small>
         : failed ? <small role="alert">That did not save. Try again.</small>
         : came !== null && <small role="status">Saved. You can change it.</small>}
     </div>

@@ -193,6 +193,11 @@ export function story(n: RaffleNight): Story {
     case 'open': return { title: 'Raffle open', body: `Dancers enter once and are in for every night. We pick ${winnersWord(n)} for this night.`, more: ['Winner: not picked yet', 'You can close it until we pick a winner.'] };
     case 'locked': return { title: 'Raffle locked', body: 'We have picked a winner, so you cannot close it here. To cancel, message us.' };
     case 'past':
+      // Somebody won (came or not): say who.
+      if (n.winner || n.winners?.length) {
+        const names = (n.winners?.map((w) => w.name) ?? [n.winner?.firstName]).filter(Boolean).join(', ');
+        return { title: 'Raffle closed', body: names ? `${names} won.` : 'Winner: name not shown.' };
+      }
       return n.entries > 0
         ? { title: 'Raffle closed', body: 'Nothing to do.' }
         : { title: 'No winner this night', body: 'We did not pick a winner for it. Nothing to do.' };

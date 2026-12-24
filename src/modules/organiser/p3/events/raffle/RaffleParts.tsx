@@ -1,12 +1,14 @@
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
+import { londonTodayKey } from '@/lib/londonDate';
+import { shortDay } from '../../r4/r4EventsModel';
 import { useGatedCopy } from '../../onboarding/gate';
 import { supportLinks } from '../../../shared/support';
 import type { Night } from '../eventsModel';
 import { useQueryClient } from '@tanstack/react-query';
 import { fetchRaffleNights, raffleNightsQueryKey, setRaffleAudience, setRaffleSeries } from './raffleApi';
-import { TRACK, chipWord, nightOnDate, seriesRefusedLine, stepOf, type RaffleAudience, type RaffleNight, type RaffleRead } from './raffleModel';
+import { TRACK, chipWord, nightOnDate, refusedLine, seriesRefusedLine, stepOf, type RaffleAudience, type RaffleNight, type RaffleRead } from './raffleModel';
 
 const TAP = { minHeight: 44, minWidth: 44 } as const;
 
@@ -64,13 +66,18 @@ export function useRaffleNights(seriesId: string) {
 }
 
 /** Top card of the Raffle page: one switch for the whole series. Optimistic; reverts with an inline error on failure. */
-export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
+export function SeriesSwitchCard({ seriesId, stayOn = [] }: {
+  seriesId: string;
+  /** Dates switched on by hand, which the series switch leaves on. The read does not say this yet: only the drawing passes it. */
+  stayOn?: string[];
+}) {
   const q = useRaffleNights(seriesId);
   const qc = useQueryClient();
   const [pending, setPending] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [audPending, setAudPending] = useState<RaffleAudience | null>(null);
   const [audError, setAudError] = useState(false);
+  const [ask, setAsk] = useState(false);
   const gated = useGatedCopy();
   if (q.isPending || q.isError || q.data.kind === 'refused') return null;
   const read = q.data.read;
@@ -78,10 +85,17 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
   const locked = read.adminLocked;
   // organiser_raffle_series_set_v1 only lets an owner or admin through: a manager/contributor would just get an error.
   const ownerOnly = flags.organiserTeamGuardsA && read.role !== null && read.role !== 'owner' && read.role !== 'admin';
-  const disabled = locked || !read.canEdit || ownerOnly || pending !== null;
-  const flip = async () => {
+  const today = londonTodayKey();
+  const coming = read.nights.filter((n) => n.date >= today && n.chip !== 'cancelled');
+  // A winner already holds a place on a coming night: the server refuses to switch off, so say so before the tap.
+  const held = on && coming.some((n) => n.locked || n.chip === 'locked' || n.chip === 'drawn');
+  const waiting = coming.some((n) => n.raffleOn && n.entries > 0 && !stayOn.includes(n.date));
+  const disabled = locked || held || !read.canEdit || ownerOnly || pending !== null;
+  const flip = async (sure = false) => {
     if (disabled) return;
     const next = !on;
+    if (!next && !sure && (waiting || stayOn.length > 0)) { setAsk(true); return; }
+    setAsk(false);
     setPending(next);
     setError(null);
     try {
@@ -126,7 +140,20 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
           </span>
         </button>
       </div>
-      {locked && flags.organiserMatchEventPage && <p className="p3-note" data-testid="raffle-series-locked-note">Switched off by Bachata Calendar. Message us to change this.</p>}
+      {ask && on && (
+        <div role="alertdialog" aria-label="Turn off?" data-testid="raffle-series-ask" style={{ border: '1px solid #d0d5dd', borderRadius: 8, padding: 12, margin: '8px 0' }}>
+          <strong className="p3-row-t">Turn off?</strong>
+          {waiting && <p className="p3-note">People are waiting to win. If you turn it off, they miss out.</p>}
+          {stayOn.length > 0 && <p className="p3-note" data-testid="raffle-series-stay-on">Set by hand, so they stay on: {stayOn.map(shortDay).join(', ')}.</p>}
+          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+            <button type="button" className="p3-btn p3-btn-line" style={{ ...TAP, flex: 1 }} onClick={() => void flip(true)}>Turn off</button>
+            <button type="button" className="p3-btn p3-btn-line" style={{ ...TAP, flex: 1 }} onClick={() => setAsk(false)}>Keep it on</button>
+          </div>
+        </div>
+      )}
+      {held && !locked && <p className="p3-note" data-testid="raffle-series-held">{seriesRefusedLine('holds_locked_win')}</p>}
+      {locked && on && flags.organiserMatchEventPage && <p className="p3-note" data-testid="raffle-series-locked-on">{refusedLine('raffle_locked').replace(' Nothing was changed.', '')}</p>}
+      {locked && !on && flags.organiserMatchEventPage && <p className="p3-note" data-testid="raffle-series-locked-note">Switched off by Bachata Calendar. Message us to change this.</p>}
       <p className="p3-note" data-testid="raffle-series-hint">Default for every night. Nights you set by hand stay as they are.</p>
       {ownerOnly && <p className="p3-note" data-testid="raffle-series-owner-only">Only an owner can switch this. Ask an owner.</p>}
       {on && (
@@ -148,7 +175,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
           {audError && <p className="p3-error" role="alert" data-testid="raffle-audience-error">Could not change who can win. Try again.</p>}
         </div>
       )}
-      {locked && <p className="p3-note" data-testid="raffle-series-locked">Locked. Message us to change this.</p>}
+      {locked && !(on && flags.organiserMatchEventPage) && <p className="p3-note" data-testid="raffle-series-locked">Locked. Message us to change this.</p>}
       {error && <p className="p3-error" role="alert" data-testid="raffle-series-error">{error}</p>}
     </div>
   );

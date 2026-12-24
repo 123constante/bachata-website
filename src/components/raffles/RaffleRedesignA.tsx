@@ -14,7 +14,7 @@ import { openUpcomingNights, nextNightPerEvent, winnersListedCount, type RaffleW
 import { flags } from '@/lib/featureFlags';
 import { isRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
 import { ACCOUNT_CONTACT_EMAIL } from '@/lib/accountDeletionCopy';
-import { RaffleEntryDialog } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
+import { RaffleEntryDialog, RaffleUnreachableNote } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { buildSeoForRoute, useSeo } from '@/lib/seo';
@@ -177,14 +177,15 @@ const EMBERS = Array.from({ length: 24 }, (_, i) => ({
   delay: -((i * 7) % 10),
 }));
 
-export const RaffleRedesignA = () => {
+export const RaffleRedesignA = ({ unreachable = false }: { unreachable?: boolean }) => {
   useSeo(buildSeoForRoute('raffles'));
 
   const { data: board, isLoading, isError, refetch } = useRaffleBoard();
-  const [dialogOpen, setDialogOpen] = useState(false);
+  // An unreachable number opens the sheet, so the number box is ready.
+  const [dialogOpen, setDialogOpen] = useState(unreachable);
   const [dialogEventId, setDialogEventId] = useState<string | undefined>(undefined);
   const [dialogNight, setDialogNight] = useState<string | undefined>(undefined);
-  const [joined, setJoined] = useState<boolean>(() => isRafflePoolJoined());
+  const [joined, setJoined] = useState<boolean>(() => !unreachable && isRafflePoolJoined());
   const [party, setParty] = useState(false);
   // Pool count the board showed when this visit's entry went in: while the board still says that, show +1.
   const [entryBase, setEntryBase] = useState<number | null>(null);
@@ -249,6 +250,7 @@ export const RaffleRedesignA = () => {
         </header>
 
         <div className="rd-wrap rd-under">
+          {unreachable && !joined ? <RaffleUnreachableNote /> : null}
           <div className="rd-orbs" data-testid="raffles-board-counters">
             <div className="rd-orb" style={{ ['--n' as string]: 0 }}><CountUp index={0} testId="raffles-count-pool" value={poolShown} /><span>Entries</span></div>
             <div className="rd-orb" style={{ ['--n' as string]: 1 }}><CountUp index={1} testId="raffles-count-open" value={board ? openNights.length : null} /><span>Events open</span></div>
@@ -303,7 +305,7 @@ export const RaffleRedesignA = () => {
           )}
         </div>
       </div>
-      <RaffleEntryDialog open={dialogOpen} onOpenChange={setDialogOpen} eventId={dialogEventId} consentVersion={null} onSubmitted={onSubmitted} nightName={dialogNight} redesign />
+      <RaffleEntryDialog open={dialogOpen} onOpenChange={setDialogOpen} eventId={dialogEventId} consentVersion={null} onSubmitted={onSubmitted} nightName={dialogNight} redesign unreachable={unreachable && !joined} />
     </GlobalLayout>
   );
 };

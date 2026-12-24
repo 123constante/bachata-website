@@ -123,7 +123,7 @@ describe('I can\u2019t come page', () => {
     rpc.mockImplementation(async (fn: string) => (fn === 'raffle_win_cant_come_v1' ? { data: null, error: { message: 'net' } } : wins(locked())));
     page();
     fireEvent.click(await screen.findByText('I can\u2019t come'));
-    expect((await screen.findByRole('alert')).textContent).toBe('That did not save. Your ticket still works. Try again.');
+    expect((await screen.findByRole('alert')).textContent).toBe('We could not check if that saved. Try again.');
     expect((screen.getByText('I can\u2019t come') as HTMLButtonElement).disabled).toBe(false);
   });
   it.each([

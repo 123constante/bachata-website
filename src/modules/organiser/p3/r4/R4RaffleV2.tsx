@@ -1,7 +1,9 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { P3_PATHS } from '../shell/paths';
-import type { R4RaffleModel } from './r4RaffleModel';
+import type { RaffleNight } from '../events/raffle/raffleModel';
+import { shortDay } from './r4EventsModel';
+import { RAFFLE_COPY, type R4RaffleModel } from './r4RaffleModel';
 
 /** Raffle, new look (flag organiserLookNight). Same model and words as R4Raffle; all styles inline, light only. */
 const CARD: CSSProperties = { background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: '22px 20px 20px', color: '#1d0a03' };
@@ -33,6 +35,34 @@ export function R4RaffleNoteV2({ testId, children, alert = false }: { testId: st
 
 export function R4RaffleRetryV2({ onRetry }: { onRetry: () => void }) {
   return <button type="button" style={{ ...QUIET, marginTop: 8 }} onClick={onRetry}>Try again</button>;
+}
+
+const winnersOf = (n: RaffleNight): string[] =>
+  (n.winners?.map((w) => w.name) ?? (n.winner ? [n.winner.firstName] : [])).map((x) => x ?? RAFFLE_COPY.noName);
+
+/** Coming nights, raffle on first, each with its date and every winner's name. No entrant count. Past nights stay in Past events. */
+export function R4RaffleNights({ nights = [], today, v2 }: { nights: readonly RaffleNight[]; today: string; v2: boolean }) {
+  const [shown, setShown] = useState(8);
+  const on = (n: RaffleNight) => n.raffleOn && n.chip !== 'cancelled';
+  const list = nights.filter((n) => n.date >= today).sort((a, b) => Number(on(b)) - Number(on(a)) || a.date.localeCompare(b.date));
+  if (list.length === 0) return null;
+  return (
+    <section style={v2 ? { ...CARD, padding: '6px 20px' } : undefined} className={v2 ? undefined : 'r4-card'} data-testid="r4-raffle-nights">
+      <ul aria-label="Raffle nights" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+        {list.slice(0, shown).map((n, i) => {
+          const names = winnersOf(n);
+          const line = n.chip === 'cancelled' ? 'Cancelled' : names.length ? `${names.length > 1 ? 'Winners' : 'Winner'}: ${names.join(', ')}` : n.raffleOn ? 'Winner: not picked yet' : 'Raffle off';
+          return (
+            <li key={n.occurrenceId} data-date={n.date} style={{ padding: '12px 0', borderTop: i ? '1px solid #e4dbd2' : 0, overflowWrap: 'anywhere' }}>
+              <span style={{ display: 'block', fontSize: 17, fontWeight: 600 }}>{shortDay(n.date)}</span>
+              <span style={{ display: 'block', fontSize: 15, opacity: 0.75 }}>{line}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {list.length > shown && <button type="button" style={{ ...LINK, color: v2 ? LINK.color : 'inherit', textDecoration: 'underline' }} onClick={() => setShown(shown + 8)}>Show more</button>}
+    </section>
+  );
 }
 
 export function R4RaffleBodyV2({ m, onAction }: { m: Extract<R4RaffleModel, { kind: 'night' }>; onAction: () => void }) {
