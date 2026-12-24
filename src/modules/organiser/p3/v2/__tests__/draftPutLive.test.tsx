@@ -30,7 +30,7 @@ const wsOf = (o: Opts = {}) => parseEventWorkspace({
   series: {
     program: o.items === false ? [] : [{ day: { id: 'd' }, sections: [{ section: { id: 'sc', kind: 'classes' }, items: [item(o)] }] }],
     series: { id: 's1', version: 7, format: o.format ?? 'recurring', name: 'Fridays', slug: 'x', lifecycle_status: o.life ?? 'draft', recurrence_rule: o.rule === false || o.format === 'one_off' ? null : { mode: 'weekly', interval: 1, weekdays: [5], end: { kind: 'none' } },
-      default_start_date: '2026-12-18', created_at: '2026-12-01T10:00:00Z', organiser_ids: ['org'], removed_dates: [], default_venue_id: o.venue ?? null, default_music_styles: [] },
+      default_start_date: '2026-12-18', created_at: '2026-12-01T10:00:00Z', removed_dates: [], default_venue_id: o.venue ?? null, default_music_styles: [] },
   },
   occurrences: (o.dates ?? ['2026-12-18', '2026-12-25', '2027-01-01']).map((d, i) => ({ id: `o${i}`, occurrence_date: d, lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 })),
 });

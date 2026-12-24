@@ -143,7 +143,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const leftWords = (key: PlaceKey) => left.places.find((p) => p.key === key)?.words;
   const parts = useMarkedParts({ ...PARTS, 'nb-chip-tickets': leftWords('pay') ? 'pay' : 'tickets' });
   /** The bar stays for one more step after the event goes live, to say so. */
-  const wasDraft = useRef(draft);
+  const [wasDraft] = useState(draft);
   /** The six sheets this tab owns, by go-live target. Returns false for any other target. */
   const openLocalFix = (t: string): boolean => {
     if (t === 'where' || t === 'about' || t === 'flyer' || t === 'name' || t === 'orgs') { setSheet(t); return true; }
@@ -436,7 +436,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       </div>
       </>}
       {goLiveFixOn() && inRouter && <FixParamOpener open={(t) => { openLocalFix(t); }} />}
-      {(draft || wasDraft.current) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
+      {(draft || wasDraft) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
       {!draft && newStatus && s.lifecycle_status === 'live' && !cancelled && (
         <EventStatus ws={ws} weekly day={day} saveNow={saveNow} busy={busy} onEnd={endDo} onCancelAll={cancelEventDo} cancellable={cancellableNights.length}
           sold={{ state: soldState, count: soldCount, retry: retrySold }} onOpenTickets={onOpenTickets} />

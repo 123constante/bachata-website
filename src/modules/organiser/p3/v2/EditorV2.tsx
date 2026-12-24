@@ -106,7 +106,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const typesQ = useSeriesTypes(orgId, ws.series.id, true);
   const summaryQ = useSummary(orgId, true);
   const weekly = ws.series.format !== 'one_off';
-  const wasDraft = useRef(draft);
+  const [wasDraft] = useState(draft);
   const coming = upcomingOf(ws.dates, today);
   const chips = coming.slice(0, UPCOMING_PAGE);
   const nightId = params.get('night');
@@ -338,7 +338,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         )}
         {!every && picked && !shell && hubEl}
         {boxes && <EveryBody oneOff onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day="" saveNow={saveNow} busy={busy} />}
-        {(weekly || shell) && !every && !boxes && (draft || wasDraft.current) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
+        {(weekly || shell) && !every && !boxes && (draft || wasDraft) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
         {!weekly && !every && !shell && <OneOffBody ws={ws} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} />}
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
       </div>
