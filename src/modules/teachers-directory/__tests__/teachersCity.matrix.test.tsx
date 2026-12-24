@@ -105,17 +105,18 @@ describe('teachersCity mapping (pure)', () => {
 
 const h = vi.hoisted(() => ({
   rpcCalls: [] as Record<string, unknown>[],
-  seo: [] as { title: string; canonical?: string }[],
+  seo: [] as { title: string; description: string; canonical?: string }[],
   failTeachers: false,
   failCities: false,
 }));
 
 vi.mock('@/lib/seo', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/seo')>()),
-  useSeo: (input: { title: string; canonical?: string }) => { h.seo.push(input); },
+  useSeo: (input: { title: string; description: string; canonical?: string }) => { h.seo.push(input); },
 }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: vi.fn() }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isLoading: false }) }));
 vi.mock('@/lib/profileViewEmit', () => ({ emitProfileView: vi.fn() }));
 vi.mock('@/components/layout/GlobalLayout', () => ({
   default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -127,6 +128,7 @@ vi.mock('@/integrations/supabase/client', () => {
     const b: Record<string, unknown> = {
       select: () => b,
       order: () => b,
+      in: () => b,
       limit: () => b,
       eq: (k: string, v: unknown) => { filters.push([k, v]); return b; },
       then: (resolve: (v: unknown) => unknown) => {
@@ -171,11 +173,12 @@ function Where() {
   return <output data-testid="where">{loc.pathname}</output>;
 }
 
+let visits = 0;
 function renderAt(path: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[{ pathname: path, key: `visit${++visits}` }]}>
         <Routes>
           <Route path="/teachers" element={<TeachersCityRedirect />} />
           <Route path="/city/:slug/teachers" element={<><Teachers /><Where /></>} />
@@ -185,7 +188,11 @@ function renderAt(path: string) {
   );
 }
 
-const cardCount = () => screen.queryAllByTestId('teacher-card').length;
+const cardCount = () => document.querySelectorAll('.cm-grid a.cm-card:not(.s1-you)').length;
+const switcher = () => screen.getByRole('button', { name: /Change city$/ });
+const shownCity = () => switcher().getAttribute('aria-label');
+const at = (name: string) => `Teachers in ${name}. Change city`;
+const citySheet = () => document.querySelector('.tc-sheet') as HTMLElement;
 
 beforeEach(() => {
   installJsdomPolyfills();
@@ -200,23 +207,17 @@ afterEach(cleanup);
 describe('Teachers page, city x shape', () => {
   it.each(SHAPES)('$name', async (s) => {
     renderAt(`/city/${s.slug}/teachers`);
-    await waitFor(() => expect(screen.getByTestId('teachers-city-heading').textContent).toBe(s.heading));
+    const shown = s.heading.replace('Bachata Teachers in ', '');
+    await waitFor(() => expect(shownCity()).toBe(at(shown)));
     await waitFor(() => expect(cardCount()).toBe(s.cards));
     // The list is narrowed on the SERVER: p_city_slug is never null. It is fetched in
     // parallel with the cities read on the URL's slug, so an active city costs ONE call
     // and a fallback a second one, for London.
     const slugs = h.rpcCalls.map((a) => a.p_city_slug);
     expect(slugs).toEqual(s.mode === 'active' ? [s.listSlug] : [s.slug.toLowerCase(), s.listSlug]);
-    const note = screen.queryByTestId('teachers-city-note');
     if (s.note) {
-      // The page swaps an inactive city's two lines for one (Other cities).
-      if (s.mode === 'inactive') {
-        expect(note?.textContent).toContain(offCityNote('Madrid'));
-        expect(note?.textContent).not.toContain(s.fallbackLine);
-      } else {
-        expect(note?.textContent).toContain(s.note);
-        if (s.fallbackLine) expect(note?.textContent).toContain(s.fallbackLine);
-      }
+      expect(screen.getByText(s.note)).toBeTruthy();
+      if (s.fallbackLine) expect(screen.getByText(s.fallbackLine)).toBeTruthy();
       // A real action: "Tell us" opens the listing request form.
       fireEvent.click(screen.getByRole('button', { name: TELL_US_LABEL }));
       expect(await screen.findByRole('button', { name: /submit|send/i })).toBeTruthy();
@@ -225,42 +226,46 @@ describe('Teachers page, city x shape', () => {
       expect(screen.queryByText('Event link')).toBeNull();
       expect(screen.getByTestId('listing-form-heading').textContent).toMatch(/^Know a teacher/);
     } else {
-      expect(note).toBeNull();
+      expect(screen.queryByRole('button', { name: TELL_US_LABEL })).toBeNull();
     }
     if (s.cards === 0) expect(screen.getByRole('button', { name: /See another city/ })).toBeTruthy();
     const last = h.seo[h.seo.length - 1];
     expect(last.title).toBe(s.heading);
+    expect(last.description).toBe(`See who teaches bachata in ${shown}, and pick yours.`);
     expect(last.canonical).toBe(`https://www.bachatacalendar.co.uk${s.canonical}`);
-    // No client-side City filter tab any more.
-    expect(screen.queryByRole('button', { name: /City$/ })).toBeNull();
   });
 
   it('the switcher lists only ACTIVE cities and navigates to the picked one', async () => {
     renderAt('/city/london-gb/teachers');
     await waitFor(() => expect(cardCount()).toBe(46));
-    fireEvent.click(screen.getByTestId('teachers-city-switcher'));
-    const sheet = await screen.findByTestId('teachers-city-sheet');
-    const names = [...sheet.querySelectorAll('li button')].map((b) => b.textContent);
+    fireEvent.click(switcher());
+    const names = [...citySheet().querySelectorAll('.tc-row')].map((b) => b.textContent?.replace(/^\u2713\s+/, ''));
     expect(names).toEqual(['London', 'Manchester', 'Leeds']);
-    expect(names).not.toContain('Madrid');
     fireEvent.click(screen.getByRole('button', { name: 'Manchester' }));
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/city/manchester-gb/teachers'));
-    await waitFor(() => expect(screen.getByTestId('teachers-city-heading').textContent).toBe('Bachata Teachers in Manchester'));
+    await waitFor(() => expect(shownCity()).toBe(at('Manchester')));
   });
 
   it('a teachers read error says what to do and retries', async () => {
     h.failTeachers = true;
     renderAt('/city/london-gb/teachers');
-    expect((await screen.findByTestId('teachers-load-error')).textContent).toMatch(/try again/i);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/could not load the teachers.*try again/i);
     h.failTeachers = false;
     fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
     await waitFor(() => expect(cardCount()).toBe(46));
   });
 
-  it('a cities read error is an error state, never a blank page', async () => {
+  it('a cities read error never blocks the London list', async () => {
     h.failCities = true;
     renderAt('/city/london-gb/teachers');
-    expect(await screen.findByTestId('teachers-load-error')).toBeTruthy();
+    await waitFor(() => expect(cardCount()).toBe(46));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a cities read error on another city is an error state, never a blank page', async () => {
+    h.failCities = true;
+    renderAt('/city/manchester-gb/teachers');
+    expect(await screen.findByRole('alert')).toBeTruthy();
   });
 
   it.each([
@@ -277,35 +282,31 @@ describe('Teachers page, city x shape', () => {
 // mounted across the switch here (one <Route> element), which is the shape in
 // which state used to leak.
 describe('state resets when the city changes', () => {
-  const pick = async (name: string) => {
-    fireEvent.click(screen.getByTestId('teachers-city-switcher'));
-    await screen.findByTestId('teachers-city-sheet');
+  const pick = (name: string) => {
+    fireEvent.click(switcher());
     fireEvent.click(screen.getByRole('button', { name }));
   };
 
   it('N1: "Tell us" opened on an inactive city is closed after switching city', async () => {
     renderAt('/city/madrid-es/teachers');
-    await waitFor(() => expect(screen.getByTestId('teachers-city-note').textContent).toContain('Madrid'));
+    await waitFor(() => expect(screen.getByText('No teachers listed in Madrid yet. Know one?')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: TELL_US_LABEL }));
     expect(await screen.findByRole('button', { name: /submit|send/i })).toBeTruthy();
-    await pick('Leeds');
-    await waitFor(() => expect(screen.getByTestId('teachers-city-heading').textContent).toBe('Bachata Teachers in Leeds'));
-    // Leeds (active, 0) also shows the note: it must open CLOSED.
-    await waitFor(() => expect(screen.getByTestId('teachers-city-note').textContent).toContain('Leeds'));
+    pick('Leeds');
+    await waitFor(() => expect(screen.getByText('No teachers listed in Leeds yet. Know one?')).toBeTruthy());
     expect(screen.getByRole('button', { name: TELL_US_LABEL })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /submit|send/i })).toBeNull();
   });
 
-  it('N2: a Name filter set in London is cleared when switching to Manchester', async () => {
+  it('N2: a name search set in London is cleared when switching to Manchester', async () => {
     renderAt('/city/london-gb/teachers');
     await waitFor(() => expect(cardCount()).toBe(46));
-    fireEvent.click(screen.getByRole('button', { name: /Name$/ }));
-    fireEvent.change(await screen.findByPlaceholderText('Search by name...'), { target: { value: 'zzz' } });
-    await waitFor(() => expect(screen.getByText('No teachers match your filters.')).toBeTruthy());
-    await pick('Manchester');
-    await waitFor(() => expect(screen.getByTestId('teachers-city-heading').textContent).toBe('Bachata Teachers in Manchester'));
+    fireEvent.click(screen.getByRole('button', { name: 'Search by name' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search by name' }), { target: { value: 'zzz' } });
+    await waitFor(() => expect(screen.getByText(/No London teacher called/)).toBeTruthy());
+    pick('Manchester');
+    await waitFor(() => expect(shownCity()).toBe(at('Manchester')));
     await waitFor(() => expect(cardCount()).toBe(5));
-    expect(screen.queryByText('No teachers match your filters.')).toBeNull();
-    await waitFor(() => expect(screen.queryByPlaceholderText('Search by name...')).toBeNull());
+    expect(screen.queryByText(/teacher called/)).toBeNull();
   });
 });

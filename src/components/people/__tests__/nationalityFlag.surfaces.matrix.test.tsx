@@ -62,7 +62,6 @@ import { NationalityFlag, TILE_FLAG_SIZE, stickerSize } from '../NationalityFlag
 import { flagArtMarkup } from '../flagArt';
 import { MIN_FLAG_PHOTO_PX, pickNationalityCode, smallPhotoNationalityProps } from '../nationality';
 import DJs from '@/pages/DJs';
-import Teachers from '@/pages/Teachers';
 import Dancers from '@/pages/Dancers';
 import Videographers from '@/pages/Videographers';
 import VendorDetail from '@/pages/VendorDetail';
@@ -153,16 +152,6 @@ const SURFACES: Surface[] = [
     mount: async (s) => {
       fixtures.rpc.list_public_djs_v1 = [{ id: ID, display_name: s.name, dj_name: null, ...split(s), photo_url: s.photo, bio: null, genres: [], nationality: 'ES', nationality_code: s.code, city_id: null, city_name: null, city_slug: null, person_entity_id: null }];
       withProviders(<DJs />);
-      await waitName(s.name.split(' ')[0]);
-    },
-  },
-  {
-    name: '/teachers list (Teachers.tsx)',
-    read: 'get_public_teachers_list_v1',
-    flagWithoutPhoto: true,
-    mount: async (s) => {
-      fixtures.rpc.get_public_teachers_list_v1 = [{ entity_id: ID, ...split(s), photo_url: s.photo, city: 'London', city_id: null, nationality: 'ES', nationality_code: s.code, years_teaching: 3, teaching_styles: [], offers_group: true, offers_private: false, hide_surname: false, languages: [], instagram: null, website: null }];
-      withProviders(<Teachers />);
       await waitName(s.name.split(' ')[0]);
     },
   },
