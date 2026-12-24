@@ -1,4 +1,3 @@
-import { batchLoader } from '@/lib/batchRpc';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
 
@@ -39,29 +38,15 @@ export const joinParty = async (cityId: string): Promise<{ ok: boolean; error: s
 export const UNREAD_KEY = ['party-unread'] as const;
 export type PartyUnread = { muted: boolean; unread: number };
 
-const parsePartyUnread = (data: unknown): PartyUnread | null => {
-  const d = (data ?? {}) as Record<string, unknown>;
-  if (d.ok !== true || typeof d.muted !== 'boolean') return null;
-  const n = typeof d.unread === 'number' && Number.isFinite(d.unread) ? Math.max(0, Math.min(99, Math.floor(d.unread))) : 0;
-  return { muted: d.muted, unread: d.muted ? 0 : n };
-};
-
 /** get_party_chat_unread_v1; null on any failure or not_member (no badge, no Muted line). */
 export const fetchPartyUnread = async (chatId: string): Promise<PartyUnread | null> => {
   try {
     const { data, error } = await rpcLoose('get_party_chat_unread_v1', { p_chat_id: chatId });
-    return error ? null : parsePartyUnread(data);
-  } catch {
-    return null;
-  }
-};
-
-const loadUnread = batchLoader<string>(200, (ids) => rpcLoose('get_party_chat_unread_batch_v1', { p_chat_ids: ids }));
-
-/** fetchPartyUnread for a list of chats: asked together, one call. */
-export const fetchPartyUnreadBatched = async (chatId: string): Promise<PartyUnread | null> => {
-  try {
-    return parsePartyUnread(await loadUnread(chatId));
+    if (error) return null;
+    const d = (data ?? {}) as Record<string, unknown>;
+    if (d.ok !== true || typeof d.muted !== 'boolean') return null;
+    const n = typeof d.unread === 'number' && Number.isFinite(d.unread) ? Math.max(0, Math.min(99, Math.floor(d.unread))) : 0;
+    return { muted: d.muted, unread: d.muted ? 0 : n };
   } catch {
     return null;
   }
