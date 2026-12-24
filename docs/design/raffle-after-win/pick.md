@@ -1,0 +1,45 @@
+# Spec: raffle-after-win/pick (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,531.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div @ 0,0,390,531.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.min-h-full.flex-col.gap-3.px-5.pb-6.pt-2.text-[#f7ecd9] @ 0,0,390,531.4: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); pad 6.786px 16.965px 20.358px; gap 10.179px; display flex; align start
+- h1.text-[24px].font-extrabold.leading-tight "Pick your night" @ 17,6.8,356.1,30: font 24px/30px w800 ls -0.96px; color rgb(247, 236, 217); display block; align start
+- p.text-[13.5px].opacity-70 "Any night in the next 2 months" @ 17,47,356.1,21.9: font 13.5px/21.9375px w400 ls normal; color rgb(247, 236, 217); display block; align start; opacity 0.7
+- div.flex.justify-center @ 17,79.1,356.1,34.8: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display flex; align start
+- p.self-center.rounded-full.px-[14px].py-[6px].text-[14px].font-bold.bg-[#2a2033].text-[#f7ecd9] "60 days left" @ 140.8,79.1,108.4,34.8: font 14px/22.75px w700 ls normal; color rgb(247, 236, 217); bg rgb(42, 32, 51); radius 9999px; pad 6px 14px; display block; align start
+- label.flex.h-[46px].items-center.gap-[10px].rounded-[14px].border-[1.5px].border-white/15.bg-white/10.px-[14px] @ 17,124,356.1,46: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); bg rgba(255, 255, 255, 0.1); border 1px solid rgba(255, 255, 255, 0.15); radius 14px; pad 0px 14px; gap 10px; display flex; align start
+- svg @ 32,138,18,18: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display block; align start; opacity 0.7
+- circle @ 34.2,140.2,12,12: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display inline; align start
+- path @ 44.5,150.5,3.2,3.2: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display inline; align start
+- input.min-w-0.flex-1.border-0.bg-transparent.text-[16px].outline-none @ 60,135,298.1,24: font 16px/24px w400 ls normal; color rgb(247, 236, 217); display block; align start
+- div.flex.flex-col.gap-2 @ 17,180.2,356.1,223.6: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); gap 6.786px; display flex; align start
+- div.rounded-[18px].border-[1.5px].border-white/15.bg-white/10 @ 17,180.2,356.1,70: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); bg rgba(255, 255, 255, 0.1); border 1px solid rgba(255, 255, 255, 0.15); radius 18px; display block; align start
+- button.flex.min-h-[62px].w-full.items-center.gap-3.py-[9px].pl-[10px].pr-[10px].text-left @ 18,181.2,354.1,68: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); pad 9px 10px; gap 10.179px; display flex; align left
+- img.h-[50px].w-[40px].flex-none.rounded-[8px].object-cover @ 28,190.2,40,50: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); radius 8px; display block; align left
+- span.flex.min-w-0.flex-1.flex-col.gap-[2px] @ 78.1,193.8,245.8,42.8: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); gap 2px; display flex; align left
+- strong.text-[17px].font-extrabold.leading-tight.break-words "Tuesday Bachata Social" @ 78.1,193.8,245.8,21.3: font 17px/21.25px w800 ls normal; color rgb(247, 236, 217); display block; align left
+- small.text-[13px].opacity-70 "The Salsa Room, Soho" @ 78.1,217,245.8,19.5: font 13px/19.5px w400 ls normal; color rgb(247, 236, 217); display block; align left; opacity 0.7
+- span.grid.h-[28px].w-[28px].flex-none.place-items-center.rounded-full.opacity-70 @ 334,201.2,28,28: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); radius 9999px; display grid; align left; opacity 0.7
+- svg @ 338,205.2,20,20: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display block; align left
+- path @ 343,212.7,10,5: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display inline; align left
+- div.rounded-[18px].border-[1.5px].border-white/15.bg-white/10 @ 17,256.9,356.1,70: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); bg rgba(255, 255, 255, 0.1); border 1px solid rgba(255, 255, 255, 0.15); radius 18px; display block; align start
+- button.flex.min-h-[62px].w-full.items-center.gap-3.py-[9px].pl-[10px].pr-[10px].text-left @ 18,257.9,354.1,68: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); pad 9px 10px; gap 10.179px; display flex; align left
+- img.h-[50px].w-[40px].flex-none.rounded-[8px].object-cover @ 28,266.9,40,50: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); radius 8px; display block; align left
+- span.flex.min-w-0.flex-1.flex-col.gap-[2px] @ 78.1,270.6,245.8,42.8: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); gap 2px; display flex; align left
+- strong.text-[17px].font-extrabold.leading-tight.break-words "Sensual Sundays" @ 78.1,270.6,245.8,21.3: font 17px/21.25px w800 ls normal; color rgb(247, 236, 217); display block; align left
+- small.text-[13px].opacity-70 "Club Aquarium, Old Street" @ 78.1,293.8,245.8,19.5: font 13px/19.5px w400 ls normal; color rgb(247, 236, 217); display block; align left; opacity 0.7
+- span.grid.h-[28px].w-[28px].flex-none.place-items-center.rounded-full.opacity-70 @ 334,277.9,28,28: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); radius 9999px; display grid; align left; opacity 0.7
+- svg @ 338,281.9,20,20: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display block; align left
+- path @ 343,289.4,10,5: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display inline; align left
+- div.rounded-[18px].border-[1.5px].border-white/15.bg-white/10 @ 17,333.7,356.1,70: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); bg rgba(255, 255, 255, 0.1); border 1px solid rgba(255, 255, 255, 0.15); radius 18px; display block; align start
+- button.flex.min-h-[62px].w-full.items-center.gap-3.py-[9px].pl-[10px].pr-[10px].text-left @ 18,334.7,354.1,68: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); pad 9px 10px; gap 10.179px; display flex; align left
+- img.h-[50px].w-[40px].flex-none.rounded-[8px].object-cover @ 28,343.7,40,50: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); radius 8px; display block; align left
+- span.flex.min-w-0.flex-1.flex-col.gap-[2px] @ 78.1,347.3,245.8,42.8: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); gap 2px; display flex; align left
+- strong.text-[17px].font-extrabold.leading-tight.break-words "Friday Fiesta" @ 78.1,347.3,245.8,21.3: font 17px/21.25px w800 ls normal; color rgb(247, 236, 217); display block; align left
+- small.text-[13px].opacity-70 "La Pista, Camden" @ 78.1,370.6,245.8,19.5: font 13px/19.5px w400 ls normal; color rgb(247, 236, 217); display block; align left; opacity 0.7
+- span.grid.h-[28px].w-[28px].flex-none.place-items-center.rounded-full.opacity-70 @ 334,354.7,28,28: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); radius 9999px; display grid; align left; opacity 0.7
+- svg @ 338,358.7,20,20: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display block; align left
+- path @ 343,366.2,10,5: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); display inline; align left
+- div.mt-auto.flex.flex-col.gap-[10px].pt-3 @ 17,413.9,356.1,97.2: font 13.572px/20.358px w400 ls normal; color rgb(247, 236, 217); pad 10.179px 0px 0px; gap 10px; display flex; align start
+- div.min-h-[20px].text-center.text-[14px].font-semibold.opacity-70 "Tap an event, then choose a date" @ 17,424.1,356.1,21: font 14px/21px w600 ls normal; color rgb(247, 236, 217); display block; align center; opacity 0.7
+- button.h-[56px].w-full.rounded-[18px].text-[17px].font-bold.bg-[#321c3f].text-white/40 "Lock this night" @ 17,455.1,356.1,56: font 17px/25.5px w700 ls normal; color rgba(255, 255, 255, 0.4); bg rgb(50, 28, 63); radius 18px; display block; align center
