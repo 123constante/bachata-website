@@ -147,8 +147,7 @@ describe('wizard step', () => {
     const step = teacherWizardSteps.find((s) => s.field === 'teaching_styles')!;
     const onAnswer = vi.fn();
     wrap(<step.Component field={step.field} value={[]} required={false} saving={false} error={null} onAnswer={onAnswer} onSkip={vi.fn()} />);
-    await settle();
-    expect(ticks()).toEqual(PRE);
+    await waitFor(() => expect(ticks()).toEqual(PRE));
     fireEvent.click(screen.getByTestId('step-continue'));
     expect(onAnswer).toHaveBeenCalledWith(['Bachata sensual', 'Dominican bachata', 'Salsa']);
   });

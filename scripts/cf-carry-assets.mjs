@@ -10,8 +10,9 @@
 // Every build publishes `cf-assets.json` ({ version: 1, files: { "<name>":
 // "<ISO time it was last part of a live build>" } }, one entry per file under
 // /assets/). This reads the live manifest from --from, downloads each file the
-// new build lacks that was live within the last 7 days into <dir>/assets, and
-// writes the new manifest into <dir>. A missing manifest (404, first run) is
+// new build lacks that was live within the last 7 days into <dir>/assets (24 at a
+// time; a network error, 429 or 5xx is tried 3 times), and writes the new
+// manifest into <dir>. A missing manifest (404, first run) is
 // fine; any other download or parse failure exits non-zero.
 //
 // Exit codes: 0 done, 1 a download / manifest failed, 2 bad arguments or no build.
@@ -21,6 +22,10 @@ import { isEntryPoint } from './lib/entry-point.mjs';
 
 export const MANIFEST = 'cf-assets.json';
 export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// 30,000 files one at a time took 20 minutes of a 30 minute job.
+export const CONCURRENCY = 24;
+const TRIES = 3;
+const TIMEOUT_MS = 30_000;
 // Plain file names only: no slash, no backslash, no "..", no leading dot.
 const SAFE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
@@ -74,16 +79,48 @@ async function fetchManifest(origin, doFetch) {
   return parseManifest(await res.text());
 }
 
-async function download(origin, name, doFetch) {
-  const res = await doFetch(new URL(`/assets/${name}`, origin).href, { redirect: 'manual' });
-  if (res.status !== 200) throw new Error(`${name}: HTTP ${res.status}`);
+async function downloadOnce(origin, name, doFetch) {
+  const res = await doFetch(new URL(`/assets/${name}`, origin).href, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (res.status !== 200) {
+    const e = new Error(`${name}: HTTP ${res.status}`);
+    e.final = res.status !== 429 && res.status < 500;
+    throw e;
+  }
   const type = (res.headers.get('content-type') ?? '').toLowerCase();
-  if (type.includes('text/html') && !name.endsWith('.html')) throw new Error(`${name}: got an HTML page`);
+  if (type.includes('text/html') && !name.endsWith('.html')) throw Object.assign(new Error(`${name}: got an HTML page`), { final: true });
   return Buffer.from(await res.arrayBuffer());
 }
 
+async function download(origin, name, doFetch, retryMs) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await downloadOnce(origin, name, doFetch);
+    } catch (e) {
+      if (e.final || attempt >= TRIES) throw e;
+      await new Promise((r) => setTimeout(r, retryMs * attempt));
+    }
+  }
+}
+
+/** Runs `work` over `items`, CONCURRENCY at a time; the first failure stops the rest. */
+async function pool(items, work) {
+  let next = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < items.length) {
+      try {
+        await work(items[next++]);
+      } catch (e) {
+        failed = true;
+        throw e;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
+}
+
 /** Returns an exit code. */
-export async function main(argv, { fetch: doFetch = fetch, now = Date.now(), log = console.log, err = console.error } = {}) {
+export async function main(argv, { fetch: doFetch = fetch, now = Date.now(), log = console.log, err = console.error, retryMs = 1000 } = {}) {
   let from = null;
   let dir = 'build/client';
   for (let i = 0; i < argv.length; i++) {
@@ -110,10 +147,9 @@ export async function main(argv, { fetch: doFetch = fetch, now = Date.now(), log
     if (live === null) log(`[cf-carry] no ${MANIFEST} at ${from} (first run): nothing to carry`);
     else oldFiles = live;
     carried = planCarry(oldFiles, newNames, now);
-    for (const name of carried) {
-      const bytes = await download(from, name, doFetch);
-      writeFileSync(path.join(dir, 'assets', name), bytes);
-    }
+    await pool(carried, async (name) => {
+      writeFileSync(path.join(dir, 'assets', name), await download(from, name, doFetch, retryMs));
+    });
   } catch (e) {
     err(`[cf-carry] FAILED: ${e instanceof Error ? e.message : String(e)}`);
     return 1;
