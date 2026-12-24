@@ -63,6 +63,10 @@ describe('past night', () => {
     expect(screen.getByText('Scanned at the door.')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Yes' })).toHaveLength(1);
   });
+  it('no-show winner is only in winners[]: the tile still shows', async () => {
+    show(read({ winner: null, winners: [ana] }));
+    expect((await screen.findByTestId('pst-winner')).textContent).toBe('AnaRaffle winner');
+  });
   it('view only: greyed with the reason', async () => {
     show(read({ winner: ana }, false));
     expect(await screen.findByText('View only: ask the owner.')).toBeTruthy();

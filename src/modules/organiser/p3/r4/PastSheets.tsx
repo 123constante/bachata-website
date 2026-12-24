@@ -32,10 +32,10 @@ export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void
   const night = raffle.data?.kind === 'ok' ? raffle.data.read.nights.find((n) => n.occurrenceId === occ) : undefined;
   const cancelled = !!d.cancelled || night?.chip === 'cancelled';
   const loading = reads && (count.isPending || raffle.isPending);
-  const failed = reads && !loading && (count.isError || raffle.isError);
+  const failed = reads && !loading && (count.isError || (raffle.isError && !raffle.data));
   const retry = () => { if (count.isError) void count.refetch(); if (raffle.isError) void raffle.refetch(); };
   const sold = !cancelled && count.data && typeof count.data.ticketsSold === 'number' && count.data.ticketsSold > 0 ? count.data : null;
-  const winner = !cancelled ? night?.winner?.firstName ?? null : null;
+  const winner = !cancelled ? night?.winner?.firstName ?? night?.winners?.[0]?.name ?? null : null;
   // Did the winner turn up? Only no answer frees the winner. The answer can be changed.
   const winners = !cancelled && raffle.data?.kind === 'ok' ? night?.winners ?? [] : [];
   const viewOnly = raffle.data?.kind === 'ok' && !raffle.data.read.canEdit;
