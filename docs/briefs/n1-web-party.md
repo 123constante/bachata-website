@@ -3,7 +3,7 @@
 Brief-version: 2
 
 ## What main lacks
-- changes: party week picker reads every open chat's unread count in one call -- src/modules/dancer-app/screens/nights/partyChatApi.ts
+- extends: party week picker reads every open chat's unread count in one call -- src/modules/dancer-app/screens/nights/partyChatApi.ts
 
 ## Files
 src/modules/dancer-app/screens/nights/PartyWeekPicker.tsx
