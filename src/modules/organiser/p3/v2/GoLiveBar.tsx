@@ -15,7 +15,6 @@ import { flags } from '@/lib/featureFlags';
 import { FD } from './FirstDateSheet';
 import { commandErrorMessage } from '../../shared/selfServeErrors';
 import './firstDate.css';
-export const WAYS_IN_REASON = 'Pick a way in: online ticket, door, link or free.';
 
 export const DRAFT_PILL = 'Draft';
 export const DRAFT_NOTE = 'Not live yet. Dancers can\u2019t see this event.';

@@ -5,10 +5,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
+const run = vi.hoisted(() => vi.fn(async () => 8));
 const check = vi.hoisted(() => ({ value: { data: undefined, isError: false } as { data?: unknown; isError: boolean } }));
 vi.mock('../../../shared/goLiveCheck', async (orig) => ({ ...((await orig()) as object), useGoLiveCheck: () => check.value }));
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn(), useRunCommands: () => vi.fn() }));
-vi.mock('../../screens/Toast', () => ({ useToast: () => ({ run: vi.fn(), show: vi.fn(), node: null }) }));
+vi.mock('../../screens/Toast', () => ({ useToast: () => ({ run, show: vi.fn(), node: null }) }));
 vi.mock('../../screens/StatusSheet', () => ({ StatusSheet: () => <div data-testid="status-sheet" /> }));
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
@@ -19,7 +20,6 @@ vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: asyn
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
 import { EditorV2 } from '../EditorV2';
-import { COVER_REASON } from '../GoLiveBar';
 
 const date = (id: string, d: string) => ({ id, occurrence_date: d, lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 });
 const ws = (life: string, format = 'recurring') => ({
@@ -30,18 +30,17 @@ const at = (w: EventWorkspace, url: string) => render(<QueryClientProvider clien
 afterEach(() => { cleanup(); check.value = { data: undefined, isError: false }; });
 
 describe('This night tab go-live bar', () => {
-  it('draft weekly, night tab: one bar, greyed with first reason', () => {
+  it('draft weekly, night tab: one bar that counts what is left', () => {
     check.value = { data: { ready: false, eventMissing: [{ code: 'no_flyer', section: 'cover' }], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false };
     at(ws('draft'), '/e');
     expect(screen.getAllByTestId('golive-bar')).toHaveLength(1);
-    expect((screen.getByTestId('golive-btn') as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId('golive-reason').textContent).toBe(COVER_REASON);
+    expect(screen.getByTestId('golive-btn').textContent).toBe('Put it live \u00B7 1 thing left');
   });
-  it('draft weekly, night tab, ready: opens the status sheet', () => {
+  it('draft weekly, night tab, ready: one tap sends the live command, no second sheet', () => {
     check.value = { data: { ready: true, eventMissing: [], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false };
     at(ws('draft'), '/e');
     fireEvent.click(screen.getByTestId('golive-btn'));
-    expect(screen.getByTestId('status-sheet')).toBeTruthy();
+    expect(run).toHaveBeenCalledWith([{ kind: 'series.set_lifecycle', payload: { to: 'live' } }], 7);
   });
   it('draft weekly, Every tab: still exactly one bar', () => {
     at(ws('draft'), '/e?tab=every');

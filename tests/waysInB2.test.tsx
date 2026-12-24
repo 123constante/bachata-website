@@ -24,7 +24,7 @@ vi.mock('@/modules/organiser/shared/publicVenues', () => ({ useVenueOptions: () 
 vi.mock('@/modules/organiser/p3/tickets/data', () => ({ useSeriesTypes: () => ({ data: h.types }), useSummary: () => ({ data: undefined }), useStripe: () => ({ state: 'connected', query: { refetch: vi.fn() } }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
 import { waysInLabel } from '@/modules/organiser/p3/v2/Facts';
-import { GoLiveBar, WAYS_IN_REASON } from '@/modules/organiser/p3/v2/GoLiveBar';
+import { EditorV2 } from '@/modules/organiser/p3/v2/EditorV2';
 import { NightCard } from '@/modules/organiser/p3/v2/NightCard';
 
 const L = (onSaleTypes: { pricePence: number }[], paymentMethods: string | null = null, link: string | null = null) => waysInLabel({ onSaleTypes, paymentMethods, link });
@@ -57,19 +57,17 @@ const ws = (over = {}) => ({
 const wrap = (n: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>{n}</MemoryRouter></QueryClientProvider>);
 afterEach(() => { cleanup(); h.on = true; h.types = []; h.nav.mockClear(); h.check = { data: undefined, isError: false }; });
 
-describe('GoLiveBar no_payment', () => {
+describe('draft with no way to pay', () => {
   const noPay = () => { h.check = { data: { ready: false, eventMissing: [{ code: 'no_payment', section: 'payment' }], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false }; };
-  it('flag on: new reason, tap navigates to /tickets', () => {
-    noPay(); wrap(<GoLiveBar ws={ws()} />);
-    expect(screen.getByTestId('golive-fix').textContent).toBe(WAYS_IN_REASON);
-    fireEvent.click(screen.getByTestId('golive-fix'));
+  it('ways in on: the tap goes to /tickets', () => {
+    noPay(); wrap(<EditorV2 ws={ws()} />);
+    fireEvent.click(screen.getByTestId('golive-btn'));
     expect(h.nav).toHaveBeenCalledWith(expect.stringMatching(/\/events\/s1\/tickets$/));
     expect(screen.queryByTestId('howtopay')).toBeNull();
   });
-  it('flag off: old reason, tap opens HowToPaySheet', () => {
-    h.on = false; noPay(); wrap(<GoLiveBar ws={ws()} />);
-    expect(screen.getByTestId('golive-fix').textContent).not.toBe(WAYS_IN_REASON);
-    fireEvent.click(screen.getByTestId('golive-fix'));
+  it('ways in off: the tap opens HowToPaySheet', () => {
+    h.on = false; noPay(); wrap(<EditorV2 ws={ws()} />);
+    fireEvent.click(screen.getByTestId('golive-btn'));
     expect(screen.getByTestId('howtopay')).toBeTruthy();
     expect(h.nav).not.toHaveBeenCalled();
   });

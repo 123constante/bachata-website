@@ -17,7 +17,12 @@ vi.mock('../../screens/Toast', async () => {
 vi.mock('../../screens/StatusSheet', () => ({ StatusSheet: () => <div data-testid="status-sheet" /> }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
 import { MemoryRouter } from "react-router-dom";
+import { useState } from 'react';
 import { GoLiveBar } from '../GoLiveBar';
+import { HowToPaySheet } from '../HowToPaySheet';
+import { useRunCommands } from '../../../shared/runCommands';
+import { LeftProvider } from '../leftMarks';
+import { whatsLeft } from '../whatsLeft';
 import { GO_LIVE_V2_FIX, goLiveFixOn, v2FixFor } from '../goLiveFixV2';
 import { GO_LIVE_BLOCKERS, GO_LIVE_SECTIONS } from '../../../shared/goLiveKeys';
 import { goLiveFixHref } from '../../../shared/goLiveCheck';
@@ -30,7 +35,15 @@ const first = (code: string, section: string) => {
   check.value = { data: { ready: false, eventMissing: [{ code, section }], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false };
 };
 const client = new QueryClient();
-const bar = (w: EventWorkspace, onFix?: (t: never) => void) => render(<MemoryRouter><QueryClientProvider client={client}><GoLiveBar ws={w} onFix={onFix} /></QueryClientProvider></MemoryRouter>);
+/** The page around the bar: it owns the How dancers pay sheet, as EditorV2 does. */
+function Page({ w, onFix }: { w: EventWorkspace; onFix?: (t: never) => void }) {
+  const [pay, setPay] = useState(false);
+  const run = useRunCommands('s1');
+  const missing = (check.value.data as { eventMissing: { code: string; section: string }[] } | undefined)?.eventMissing ?? [];
+  const tap = (t: string) => { if (t === 'pay') { setPay(true); return true; } return onFix ? (onFix(t as never), true) : false; };
+  return <LeftProvider value={{ places: whatsLeft(missing, [], null), autoFrom: null }}><GoLiveBar ws={w} onFix={tap} />{pay && <HowToPaySheet ws={w} send={run} onClose={() => setPay(false)} />}</LeftProvider>;
+}
+const bar = (w: EventWorkspace, onFix?: (t: never) => void) => render(<MemoryRouter><QueryClientProvider client={client}><Page w={w} onFix={onFix} /></QueryClientProvider></MemoryRouter>);
 
 beforeEach(() => { sent.run.mockResolvedValue({ new_version: 8 }); });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.clearAllMocks(); check.value = { data: undefined, isError: false }; });
@@ -45,7 +58,7 @@ describe('How dancers pay', () => {
   it('no_payment: tap opens the sheet; Cash + Save sends one upsert', async () => {
     first('no_payment', 'payment');
     bar(ws());
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     expect(screen.getByTestId('howpay-sheet')).toBeTruthy();
     fireEvent.click(screen.getByText('Cash'));
     fireEvent.click(screen.getByTestId('howpay-save'));
@@ -58,7 +71,7 @@ describe('How dancers pay', () => {
   it('untouched Save sends nothing and closes', async () => {
     first('no_payment', 'payment');
     bar(ws({ payment_methods: 'door' }));
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     fireEvent.click(screen.getByTestId('howpay-save'));
     await waitFor(() => expect(screen.queryByTestId('howpay-sheet')).toBeNull());
     expect(sent.run).not.toHaveBeenCalled();
@@ -66,7 +79,7 @@ describe('How dancers pay', () => {
   it('empty pick shows Pick at least one and sends nothing', () => {
     first('no_payment', 'payment');
     bar(ws());
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     fireEvent.click(screen.getByTestId('howpay-save'));
     expect(screen.getByTestId('howpay-err').textContent).toBe('Pick at least one.');
     expect(sent.run).not.toHaveBeenCalled();
@@ -75,7 +88,7 @@ describe('How dancers pay', () => {
     sent.run.mockRejectedValue(new Error('boom'));
     first('no_payment', 'payment');
     bar(ws());
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     fireEvent.click(screen.getByText('Cash'));
     fireEvent.click(screen.getByTestId('howpay-save'));
     await waitFor(() => expect(screen.getByTestId('howpay-err').textContent).toBe('Not saved. Try again.'));
@@ -84,25 +97,25 @@ describe('How dancers pay', () => {
   it('festival shows only Ticket link', () => {
     first('no_payment', 'payment');
     bar(ws({ format: 'festival' }));
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     const chips = screen.getAllByTestId('howpay-chip');
     expect(chips.map((c) => c.textContent)).toEqual(['Ticket link']);
   });
   it('every-night line shows on a weekly event, not a one-off', () => {
     first('no_payment', 'payment');
     bar(ws());
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     expect(screen.queryByText('Every night of this event.')).toBeTruthy();
     cleanup();
     bar(ws({ format: 'one_off' }));
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     expect(screen.queryByText('Every night of this event.')).toBeNull();
   });
   it('a successful command invalidates the go-live check', async () => {
     const spy = vi.spyOn(client, 'invalidateQueries');
     first('no_payment', 'payment');
     bar(ws());
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     fireEvent.click(screen.getByText('Cash'));
     fireEvent.click(screen.getByTestId('howpay-save'));
     await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['series-go-live-check', 's1'] }));
@@ -113,28 +126,24 @@ describe('other blockers', () => {
   it('venue first, no onFix: navigates to the old fix screen', () => {
     first('venue', 'venue');
     bar(ws());
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     expect(nav).toHaveBeenCalledWith(goLiveFixHref('venue', 's1'));
   });
   it('venue first, with onFix: called with where, no navigation', () => {
     first('venue', 'venue');
     const onFix = vi.fn();
     bar(ws(), onFix);
-    fireEvent.click(screen.getByTestId('golive-fix'));
+    fireEvent.click(screen.getByTestId('golive-btn'));
     expect(onFix).toHaveBeenCalledWith('where');
     expect(nav).not.toHaveBeenCalled();
   });
-  it('checking and error lines stay plain text', () => {
+  it('checking: grey, with a line that says so', () => {
     bar(ws());
-    expect(screen.queryByTestId('golive-fix')).toBeNull();
-    expect(screen.getByTestId('golive-reason')).toBeTruthy();
+    expect((screen.getByTestId('golive-btn') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('golive-reason').textContent).toContain('Checking what is left');
   });
-  it('flag false: plain text, no golive-fix', () => {
+  it('flag false reads as off', () => {
     vi.stubEnv('VITE_ENABLE_GOLIVE_FIX', 'false');
     expect(goLiveFixOn()).toBe(false);
-    first('no_payment', 'payment');
-    bar(ws());
-    expect(screen.queryByTestId('golive-fix')).toBeNull();
-    expect(screen.getByTestId('golive-reason').textContent).toBe('Say how dancers pay');
   });
 });

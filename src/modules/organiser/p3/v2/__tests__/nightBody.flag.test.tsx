@@ -114,12 +114,14 @@ describe('NightBody saves (flag on)', () => {
 
 describe('one-off draft go-live fix taps (flag on)', () => {
   const Probe = () => { const l = useLocation(); return <i data-testid="loc">{l.pathname + l.search}</i>; };
-  it.each([['venue', 'venue'], ['name', 'basics'], ['organiser', 'organisers'], ['description', 'about'], ['cover', 'cover'], ['session', 'programme']])('%s: the tap goes somewhere or opens a sheet', async (code, section) => {
+  it.each([['venue', 'venue'], ['name', 'basics'], ['organiser', 'organisers'], ['cover', 'cover'], ['session', 'programme']])('%s: its place on the page is red and opens a sheet here', async (code, section) => {
     hoisted.on = true; hoisted.missing = [{ code, section }];
     const w = { series: { id: 's1', format: 'one_off', name: '', lifecycle_status: 'draft', slug: 'x' }, dates: [date] } as unknown as EventWorkspace;
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/e']}><Probe /><EditorV2 ws={w} /></MemoryRouter></QueryClientProvider>);
-    fireEvent.click(await screen.findByTestId('golive-fix'));
-    await waitFor(() => expect(screen.getByTestId('loc').textContent).not.toBe('/e'));
-    expect(screen.getByTestId('loc').textContent).not.toContain('tab=every');
+    const place = await waitFor(() => { const el = document.querySelector<HTMLButtonElement>('[data-left]'); expect(el && !el.disabled).toBe(true); return el!; });
+    expect(document.querySelectorAll('[data-left]')).toHaveLength(1);
+    fireEvent.click(place);
+    expect(await screen.findByTestId('v2-sheet')).toBeTruthy();
+    expect(screen.getByTestId('loc').textContent).toBe('/e');
   });
 });

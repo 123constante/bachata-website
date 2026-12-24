@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { parseEventWorkspace } from '../../../events/eventModel';
+
+const h = vi.hoisted(() => ({ check: {} as Record<string, unknown>, run: vi.fn(), once: vi.fn(), saveDate: vi.fn(), occ: vi.fn(), prog: {} as Record<string, unknown>, detail: {} as Record<string, unknown> }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' || k === 'waysInV2' ? true : t[k as string]) }) };
+});
+vi.mock('../../../shared/goLiveCheck', async (orig) => ({ ...((await orig()) as object), useGoLiveCheck: () => h.check }));
+vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => h.once, useRunCommands: () => vi.fn() }));
+vi.mock('../../screens/Toast', () => ({ useToast: () => ({ run: h.run, show: vi.fn(), node: null }) }));
+vi.mock('../../../shared/selfServeApi', async (orig) => ({
+  ...((await orig()) as object), runOccurrenceCommand: h.occ, saveOccurrenceProgramme: h.saveDate,
+  fetchDateDetail: async () => h.detail, fetchOccurrenceProgramme: async () => h.prog,
+}));
+vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v9', name: 'Salsa Bar', neighbourhood: null, city_name: null, address: null, postcode: null }], isPending: false, isLoading: false }) }));
+vi.mock('../../../shared/venueAdd', async (orig) => ({ ...((await orig()) as object), lookupSearch: async () => ({ ok: true, value: [] }) }));
+vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [], useSeriesRole: () => ({ role: 'owner', loading: false, myPages: [] }) }));
+vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
+vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-12-24' }));
+import { EditorV2 } from '../EditorV2';
+
+type Opts = { format?: string; life?: string; dates?: string[]; rule?: boolean; start?: string | null; items?: boolean; venue?: string | null };
+const item = (o: Opts) => ({ item: { id: 'i1', type: 'class', title: 'Improvers', start_time: o.start === undefined ? '20:00:00' : o.start, end_time: o.start === null ? null : '21:00:00', level_keys: [] }, people: [] });
+const wsOf = (o: Opts = {}) => parseEventWorkspace({
+  series: {
+    program: o.items === false ? [] : [{ day: { id: 'd' }, sections: [{ section: { id: 'sc', kind: 'classes' }, items: [item(o)] }] }],
+    series: { id: 's1', version: 7, format: o.format ?? 'recurring', name: 'Fridays', slug: 'x', lifecycle_status: o.life ?? 'draft', recurrence_rule: o.rule === false || o.format === 'one_off' ? null : { mode: 'weekly', interval: 1, weekdays: [5], end: { kind: 'none' } },
+      default_start_date: '2026-12-18', created_at: '2026-12-01T10:00:00Z', organiser_ids: ['org'], removed_dates: [], default_venue_id: o.venue ?? null, default_music_styles: [] },
+  },
+  occurrences: (o.dates ?? ['2026-12-18', '2026-12-25', '2027-01-01']).map((d, i) => ({ id: `o${i}`, occurrence_date: d, lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 })),
+});
+const set = (...codes: string[]) => { h.check = { data: { ready: codes.length === 0, eventMissing: codes.map((code) => ({ code, section: 'nowhere' })), recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false, refetch: vi.fn() }; };
+const show = (o: Opts = {}, url = '/e') => {
+  const start = o.start === undefined ? '20:00:00' : o.start;
+  h.prog = { occurrenceId: 'o', seriesId: 's1', occurrenceDate: null, version: 3, editable: true, notEditableReason: null, sessionPeople: [], sessions: o.items === false ? [] : [{ series_item_id: 'i1', type: 'class', title: 'Improvers', start_time: start, end_time: start && '21:00:00', level_keys: [] }], ...h.prog };
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const ui = (x: Opts) => <QueryClientProvider client={qc}><MemoryRouter initialEntries={[url]}><EditorV2 ws={wsOf(x)} /></MemoryRouter></QueryClientProvider>;
+  const r = render(ui(o));
+  return { again: (x: Opts) => r.rerender(ui(x)) };
+};
+const red = () => [...document.querySelectorAll('[data-left]')].map((e) => e.getAttribute('data-left'));
+const btn = () => screen.getByTestId('golive-btn') as HTMLButtonElement;
+beforeEach(() => { h.prog = {}; h.detail = { venueOverride: null, venueId: null }; h.run.mockResolvedValue(8); h.once.mockResolvedValue({ new_version: 8 }); h.saveDate.mockResolvedValue({ changed: true, version: 4, sessions: [] }); h.occ.mockResolvedValue({ new_version: 2 }); });
+afterEach(() => { cleanup(); vi.resetAllMocks(); });
+
+describe('the number equals the red places', () => {
+  const ALL = ['venue', 'cover', 'name', 'organiser', 'no_payment', 'first_date_past', 'brand_new'];
+  it.each([
+    ['weekly, every view', {}, '/e?tab=every', ['venue', 'cover', 'name', 'organiser', 'no_payment', 'brand_new'], 6],
+    ['weekly, no rule and all passed', { rule: false, dates: ['2026-12-18'] }, '/e?tab=every', ALL, 7],
+    ['one-off, passed', { format: 'one_off', dates: ['2026-12-18'] }, '/e', ALL, 7],
+    ['one-off, no date', { format: 'one_off', dates: [], items: false }, '/e', ['venue', 'upcoming_date', 'session', 'cover', 'name', 'organiser', 'no_payment'], 7],
+    ['weekly, one night', {}, '/e', ['venue', 'cover', 'no_payment', 'brand_new'], 4],
+  ] as [string, Opts, string, string[], number][])('%s', async (_n, o, url, codes, n) => {
+    set(...codes); show(o, url);
+    await waitFor(() => expect(red()).toHaveLength(n));
+    expect(btn().textContent).toBe(`Put it live \u00B7 ${n} things left`);
+  });
+});
+
+describe('put it live', () => {
+  it('passed dates: says from when, and one tap sends restart and live in ONE run; a second tap sends nothing', async () => {
+    set('first_date_past'); show();
+    expect(btn().textContent).toBe('Put it live');
+    expect(screen.getByTestId('golive-reason').textContent).toBe('Goes live from Friday 25 December');
+    fireEvent.click(btn()); fireEvent.click(btn());
+    await act(async () => undefined);
+    fireEvent.click(btn());
+    expect(h.run.mock.calls).toEqual([[[{ kind: 'series.restart_from', payload: { date: '2026-12-25' } }, { kind: 'series.set_lifecycle', payload: { to: 'live' } }], 7]]);
+  });
+  it('after it is live the page says so', async () => {
+    set(); const { again } = show();
+    fireEvent.click(btn()); await act(async () => undefined);
+    again({ life: 'live' });
+    expect(screen.getByTestId('live-note')).toBeTruthy();
+    expect(red()).toEqual([]);
+  });
+  it('a refused date: plain words, checked again, and the date turns red with its own sheet', async () => {
+    h.run.mockRejectedValue({ code: 'P0001', message: 'invalid_payload: date_not_on_rule' });
+    set('first_date_past'); show();
+    fireEvent.click(btn());
+    await waitFor(() => expect(red()).toEqual(['dates']));
+    expect(screen.getByRole('alert').textContent).toBe('Pick one of this event\u2019s usual days.');
+    expect((h.check as { refetch: unknown }).refetch).toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('evs-left-date'));
+    fireEvent.change(screen.getByTestId('fd-date'), { target: { value: '2027-01-01' } });
+    h.once.mockRejectedValue({ code: 'P0001', message: 'invalid_transition: series_has_sales 2026-12-18' });
+    fireEvent.click(screen.getByTestId('fd-done'));
+    await waitFor(() => expect(screen.getByTestId('fd-error').textContent).toContain('has a ticket or a booking on it'));
+    expect((screen.getByTestId('fd-date') as HTMLInputElement).value).toBe('2027-01-01');
+  });
+  it('could not check: says so, and a tap checks again and sends nothing', () => {
+    h.check = { data: undefined, isError: true, refetch: vi.fn() }; show();
+    expect(screen.getByTestId('golive-reason').textContent).toBe('Could not check what is left. Try again.');
+    fireEvent.click(btn());
+    expect(h.check.refetch).toHaveBeenCalledTimes(1);
+    expect(h.run).not.toHaveBeenCalled();
+  });
+  it('checking: grey, no number', () => { h.check = { data: undefined, isError: false }; show(); expect(btn().disabled).toBe(true); expect(screen.getByTestId('golive-reason').textContent).toContain('Checking what is left'); });
+  it('a live event shows none of this', () => { h.check = { data: undefined, isError: false }; show({ life: 'live' }); expect(screen.queryByTestId('golive-bar')).toBeNull(); expect(screen.queryByTestId('live-note')).toBeNull(); });
+});
+
+describe('what a draft is missing is saved to the event the check reads', () => {
+  const kinds = () => h.once.mock.calls.map((c) => c[0].kind);
+  it.each([['one-off', { format: 'one_off', dates: ['2026-12-31'], start: null }, '/e'], ['weekly, one night', { start: null }, '/e'], ['weekly, every view', { start: null }, '/e?tab=every']] as [string, Opts, string][])('%s: a class with no start time is on the page in red, and its save goes to the event', async (_n, o, url) => {
+    set('session'); show(o, url);
+    await waitFor(() => expect(red()).toEqual(['class:0']));
+    expect(screen.getByText('Add a start time')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('nn-block-0'));
+    fireEvent.change(document.querySelector('#ses-start')!, { target: { value: '20:00' } });
+    fireEvent.change(document.querySelector('#ses-end')!, { target: { value: '21:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(kinds()).toEqual(['series.set_program']));
+    expect(JSON.stringify(h.once.mock.calls[0][0].payload)).toContain('20:00');
+    expect(h.saveDate).not.toHaveBeenCalled();
+  });
+  it('one-off: a class that is on the date only is red, moves to the event, then leaves the date', async () => {
+    h.prog = { sessions: [{ added_session_id: 'a1', type: 'class', title: 'Date class', start_time: '19:00:00', end_time: '20:00:00', level_keys: [] }] };
+    set('session'); show({ format: 'one_off', dates: ['2026-12-31'], items: false });
+    fireEvent.click(await screen.findByTestId('nn-block-0'));
+    expect(red()).toEqual(['class:0']);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(h.saveDate).toHaveBeenCalledTimes(1));
+    expect(kinds()).toEqual(['series.set_program']);
+    expect(h.saveDate.mock.calls[0][2]).toEqual([expect.objectContaining({ added_session_id: 'a1', removed: true })]);
+  });
+  it.each([['one_off', ['2026-12-31']], ['recurring', ['2026-12-25']]])('%s: the venue goes to the event', async (format, dates) => {
+    set('venue'); show({ format, dates });
+    fireEvent.click(screen.getByTestId('nb-chip-venue'));
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'salsa' } });
+    fireEvent.click(screen.getByTestId('vf-go'));
+    fireEvent.click(await screen.findByTestId('vf-row'));
+    await waitFor(() => expect(h.once.mock.calls[0]?.[0]).toMatchObject({ kind: 'series.upsert', payload: { default_venue_id: 'v9' } }));
+    expect(h.occ).not.toHaveBeenCalled();
+  });
+  it('a refused class save keeps the sheet and what was typed', async () => {
+    h.once.mockRejectedValue({ code: 'P0001', message: 'boom' });
+    set('session'); show({ format: 'one_off', dates: ['2026-12-31'], start: null });
+    fireEvent.click(await screen.findByTestId('nn-block-0'));
+    fireEvent.change(document.querySelector('#ses-start')!, { target: { value: '20:00' } });
+    fireEvent.change(document.querySelector('#ses-end')!, { target: { value: '21:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByTestId('nb-fail');
+    expect((document.querySelector('#ses-start') as HTMLInputElement).value).toBe('20:00');
+  });
+});
