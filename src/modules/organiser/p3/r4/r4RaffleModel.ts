@@ -1,7 +1,7 @@
 import { TRACK, gate, stepOf, story, type Gate, type Story, type RaffleNight, type RaffleRead } from '../events/raffle/raffleModel';
 
 /**
- * Board R4Raffle: the Open / Entries / Closed / Winner track, the status story, the Winner tile and the Locked
+ * Board R4Raffle: the Open / Closed / Winner track, the status story, the Winner tile and the Locked
  * card. No number of people is ever shown: a dancer enters once, for every night. Every fact comes from raffleModel (organiser_raffle_nights_v1,
  * behind ORGANISER_RAFFLE_LIVE); nothing is drawn without a read. The Website never draws: the draw is ours.
  */

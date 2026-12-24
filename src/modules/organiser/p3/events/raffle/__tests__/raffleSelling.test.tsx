@@ -81,12 +81,12 @@ describe('organiserMatchSelling', () => {
     expect((await screen.findByTestId('raffle-off-why')).textContent).toBe('Switched off by Bachata Calendar. Message us to change this.');
     expect((screen.getByTestId('raffle-off-switch') as HTMLButtonElement).disabled).toBe(true);
   });
-  it('entries in (chip locked): choices stay editable, steps on Entries, no story card', async () => {
+  it('entries in (chip locked): choices stay editable, steps on Winner, no story card', async () => {
     serve(read(row({ chip: 'locked', locked: true })));
     wrap();
     await screen.findByTestId('raffle-winners');
     expect(screen.queryByTestId('raffle-story')).toBeNull();
-    expect(screen.getByTestId('raffle-track').getAttribute('data-step')).toBe('1');
+    expect(screen.getByTestId('raffle-track').getAttribute('data-step')).toBe('2');
     expect((screen.getByText('Leaders') as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByText('Leaders'));
     await waitFor(() => expect(h.rpc).toHaveBeenCalledWith('organiser_raffle_night_role_set_v1', { p_occurrence_id: 'o1', p_role: 'leader' }));

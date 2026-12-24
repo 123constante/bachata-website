@@ -137,7 +137,7 @@ describe('R4GuestList flag OFF is the old DOM, ON is V2 with the same data', () 
   });
 });
 
-const night = (over: object = {}) => ({ kind: 'night', chip: 'open', steps: [{ word: 'Open', state: 'done' }, { word: 'Entries', state: 'now' }, { word: 'Closed', state: 'next' }, { word: 'Winner', state: 'next' }], winner: null, locked: null, story: { title: 'Raffle open', body: 'We pick one winner.', more: ['Winner: not picked yet', 'You can close it.'] }, action: { action: 'close', label: 'Close the raffle', enabled: true, why: null }, ...over });
+const night = (over: object = {}) => ({ kind: 'night', chip: 'open', steps: [{ word: 'Open', state: 'done' }, { word: 'Closed', state: 'now' }, { word: 'Winner', state: 'next' }], winner: null, locked: null, story: { title: 'Raffle open', body: 'We pick one winner.', more: ['Winner: not picked yet', 'You can close it.'] }, action: { action: 'close', label: 'Close the raffle', enabled: true, why: null }, ...over });
 const setRaffle = (m: unknown) => { rq.v = { isPending: false, isError: false, data: { kind: 'ok', read: {} }, refetch: vi.fn() }; rf.of.mockReturnValue(m); choice.v = { today: '2026-12-01', rows: [{ id: 's1' }], page: null }; };
 
 describe('R4Raffle flag OFF old DOM, ON V2', () => {

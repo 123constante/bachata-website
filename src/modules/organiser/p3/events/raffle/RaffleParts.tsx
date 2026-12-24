@@ -23,7 +23,7 @@ export function MessageUs({ topic }: { topic: string }) {
   );
 }
 
-/** The 4-step track: Open, Entries, Closed, Winner. step -1 = none is current. */
+/** The 3-step track: Open, Closed, Winner. step -1 = none is current. */
 export function Track({ step }: { step: number }) {
   return (
     <ol className="p3-note" style={{ display: 'flex', gap: 6, listStyle: 'none', padding: 0, margin: 0 }} aria-label="Where the raffle is" data-testid="raffle-track" data-step={step}>

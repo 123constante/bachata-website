@@ -14,17 +14,17 @@ describe('R4 Raffle: every chip the read returns (organiser_raffle_nights_v1, ad
     // [case, night, read, steps now index, locked, story title, action]
     ['raffle off (closed), owner', night({}), owner, -1, false, 'Raffle off', 'open'],
     ['open', night({ chip: 'open', raffleOn: true }), owner, 0, false, 'Raffle open', 'close'],
-    ['locked, count 23', night({ chip: 'locked', raffleOn: true, entries: 23, locked: true }), owner, 1, true, null, 'message'],
-    ['past, count 9 (no-show or backfilled)', night({ chip: 'past', raffleOn: true, entries: 9 }), owner, 2, false, 'Raffle closed', null],
+    ['locked, count 23', night({ chip: 'locked', raffleOn: true, entries: 23, locked: true }), owner, 2, true, null, 'message'],
+    ['past, count 9 (no-show or backfilled)', night({ chip: 'past', raffleOn: true, entries: 9 }), owner, 1, false, 'Raffle closed', null],
     ['past, count 0', night({ chip: 'past', entries: 0 }), owner, -1, false, 'No winner this night', null],
-    ['drawn', night({ chip: 'drawn', entries: 12, winner: { firstName: 'Ana', drawnAt: null, entriesAtDraw: 11 } }), owner, 3, false, null, null],
+    ['drawn', night({ chip: 'drawn', entries: 12, winner: { firstName: 'Ana', drawnAt: null, entriesAtDraw: 11 } }), owner, 2, false, null, null],
     ['draft night', night({ chip: 'draft' }), owner, -1, false, 'No raffle yet', null],
     ['cancelled night', night({ chip: 'cancelled' }), owner, -1, false, 'No raffle', null],
     ['closed, view only', night({}), viewer, -1, false, 'Raffle off', 'open'],
   ] as const)('%s', (_c, n, read, now, locked, storyTitle, action) => {
     const m = r4RaffleOf(true, n, read);
     if (m.kind !== 'night') throw new Error('expected a night');
-    expect(m.steps.map((s) => s.word)).toEqual(['Open', 'Entries', 'Closed', 'Winner']);
+    expect(m.steps.map((s) => s.word)).toEqual(['Open', 'Closed', 'Winner']);
     expect(m.steps.findIndex((s) => s.state === 'now')).toBe(now);
     expect(m.steps.slice(0, Math.max(now, 0)).every((s) => s.state === 'done')).toBe(true);
     expect(!!m.locked).toBe(locked);

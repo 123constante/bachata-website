@@ -120,17 +120,17 @@ export function nightOnDate(read: RaffleRead, date: string | null): RaffleNight 
   return hits.find((n) => n.chip !== 'cancelled') ?? hits[0] ?? null;
 }
 
-// ---- The 4-step track ---------------------------------------------------------------------------------------
+// ---- The 3-step track ---------------------------------------------------------------------------------------
 
-export const TRACK = ['Open', 'Entries', 'Closed', 'Winner'] as const;
+export const TRACK = ['Open', 'Closed', 'Winner'] as const;
 
 /** Which step of the track is current: -1 = none (no raffle on this night). */
 export function stepOf(n: RaffleNight): number {
   switch (n.chip) {
     case 'open': return 0;
-    case 'locked': return 1;
-    case 'past': return n.entries > 0 ? 2 : -1;
-    case 'drawn': return 3;
+    case 'locked': return 2;
+    case 'past': return n.entries > 0 ? 1 : -1;
+    case 'drawn': return 2;
     default: return -1;
   }
 }
@@ -245,7 +245,7 @@ export function refusedLine(reason: string): string {
     case 'draft': return 'Put the night live first. Nothing was changed.';
     case 'view_only': return 'Only an owner or manager can do this: ask an owner. Nothing was changed.';
     case 'permission_denied': return 'Only an owner can change this. Ask an owner. Nothing was changed.';
-    case 'raffle_locked': return 'We have picked a winner, so this can no longer be changed. Nothing was changed.';
+    case 'raffle_locked': return 'Bachata Calendar has locked this raffle. Message us to change it. Nothing was changed.';
     case 'night_past': return 'This night has passed. Nothing was changed.';
     case 'invalid_role': return 'That choice is not allowed. Nothing was changed.';
     case 'not_authorised': return 'You no longer have access to this night. Nothing was changed.';
