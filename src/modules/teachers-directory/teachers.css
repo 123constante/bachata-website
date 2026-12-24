@@ -260,3 +260,7 @@
 .tcd.cm-page .s6-a{font-size:12px;line-height:26px;color:var(--muted)}
 .tcd.cm-page .s6-a a{padding:15px 0;color:#fff;font-weight:700;text-decoration:underline;text-decoration-color:var(--ring);text-decoration-thickness:1px;text-underline-offset:4px;white-space:nowrap}
 .tcd.cm-page .s6-a a.go{color:#FFA600}
+
+/* a single very long word wraps instead of running into the next face (320 wide) */
+.tcd .cm-card{min-width:0}
+.tcd .cm-nm{max-width:100%;overflow-wrap:anywhere}
