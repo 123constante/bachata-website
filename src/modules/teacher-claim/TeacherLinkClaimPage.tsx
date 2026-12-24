@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
 import { useAuth } from '@/hooks/useAuth';
+import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
 import { useSeo } from '@/lib/seo/useSeo';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { DEFAULT_SIGNUP_ROLES, withTeacherRole } from '@/lib/auth-otp-routing';
 import { TEACHER_CLAIM_SIGNUP_ENABLED } from './claimSignupFlag';
 import { CLAIM_ANYONE_ENABLED } from './claimAnyoneFlag';
 import ClaimAnyonePage from './ClaimAnyonePage';
@@ -34,7 +37,11 @@ function TeacherOnlyClaimPage() {
   useNoindexMeta(true);
   useSeo({ title: 'Claim your profile', description: 'Make your teacher profile yours on Bachata Calendar.' });
   const { token = '' } = useParams<{ token: string }>();
+  // Sign-in doors (flag): the email box signed out, kept up while its own code signs in (it leaves through /auth/callback).
+  const [signingIn, setSigningIn] = useState(false);
   const { user, authStatus } = useAuth();
+  const signedOut = !user || signingIn;
+  const resolving = authStatus === 'resolving' && !signingIn;
   const navigate = useNavigate();
   const [peek, setPeek] = useState<PeekAnswer | null>(null);
   const [failed, setFailed] = useState(false);
@@ -49,7 +56,7 @@ function TeacherOnlyClaimPage() {
   }, [token]);
 
   // A signed-in owner tapping their own used link: the database answers already_linked + ok, so send them on.
-  const usedByMe = peek?.status === 'used' && !!user;
+  const usedByMe = peek?.status === 'used' && !signedOut;
   useEffect(() => {
     if (!usedByMe) return;
     let live = true;
@@ -67,14 +74,14 @@ function TeacherOnlyClaimPage() {
   };
 
   // Setup states: "Is this you?" and the email-code proof. Not loading, failed or dead-link states.
-  useSetupScreen(!failed && !!peek && authStatus !== 'resolving' && peek.status === 'open' && (!outcome || outcome === 'email_unproven'));
+  useSetupScreen(!failed && !!peek && !resolving && peek.status === 'open' && (!outcome || outcome === 'email_unproven'));
 
   const signup = TEACHER_CLAIM_SIGNUP_ENABLED;
   const authHref = (mode: 'signup' | 'signin') => `/auth?mode=${mode}&returnTo=${encodeURIComponent(teacherLinkReturnTo(token))}`;
   let body: JSX.Element;
   if (failed) {
     body = <><h1 className="text-[22px] font-bold">Something went wrong</h1><p className="text-[14px] text-muted-foreground">Check your connection and open the link again.</p></>;
-  } else if (!peek || authStatus === 'resolving') {
+  } else if (!peek || resolving) {
     body = <p className="text-[14px] text-muted-foreground" role="status">One moment&hellip;</p>;
   } else if (peek.status !== 'open' || (outcome && outcome !== 'email_unproven')) {
     const msg = (outcome && OUTCOME_COPY[outcome]) || DEAD;
@@ -90,7 +97,7 @@ function TeacherOnlyClaimPage() {
   } else {
     body = (
       <>
-        {signup && !user ? (
+        {signup && signedOut ? (
           // Mockup D card (switch ON, signed out). No city yet (older peek answer): just "Teacher".
           <>
             <h1 className="-mx-4 -mt-3 border-b border-border px-[14px] py-[10px] text-[13px] font-bold">Is this you?</h1>
@@ -108,10 +115,14 @@ function TeacherOnlyClaimPage() {
             <p className="text-[18px] font-semibold" data-testid="claim-name">{peek.displayName ?? 'This teacher'}</p>
           </>
         )}
-        <p className="text-[14px] text-muted-foreground">{signup && !user ? 'Create an account to take over this page. You can add your photo next.' : 'Sign in with your email. We send you a code. This link works once.'}</p>
+        <p className="text-[14px] text-muted-foreground">{signedOut && flags.signinDoors ? 'Add your email. We send you a code. This link works once.' : signup && !user ? 'Create an account to take over this page. You can add your photo next.' : 'Sign in with your email. We send you a code. This link works once.'}</p>
         {error && <p role="alert" className="text-[14px] text-destructive">{error}</p>}
-        {user ? (
+        {!signedOut ? (
           <button type="button" className={BTN} disabled={busy} onClick={() => void redeem()}>This is me</button>
+        ) : flags.signinDoors ? (
+          // The roles /auth?mode=signup stores for a new account from this link.
+          <CardSignInDoor returnTo={teacherLinkReturnTo(token)} surface="teacher_link_claim" mode="signup" onChecking={setSigningIn}
+            signUpRole={{ role: 'dancer', roles: signup ? withTeacherRole(DEFAULT_SIGNUP_ROLES) : DEFAULT_SIGNUP_ROLES }} />
         ) : signup ? (
           <>
             <Link to={authHref('signup')} className={BTN}>Create account</Link>

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
 import { useAuth } from '@/hooks/useAuth';
+import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
 import { toDancerError } from '@/modules/dancer-app/api/errors';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
@@ -8,7 +10,7 @@ import { fetchMyDancerEdit, saveMyDancerProfile } from '@/modules/dancer-app/api
 import { saveMyRole } from '@/modules/areas/shared/areaApi';
 import { roleErrorMessage } from '@/modules/areas/shared/errorCopy';
 import {
-  codeOf, ensureMyProfile, firstName, joinAuthHref, longDay, peekClassInvite, redeemClassInvite, splitName,
+  codeOf, ensureMyProfile, firstName, joinAuthHref, joinReturnTo, longDay, peekClassInvite, redeemClassInvite, splitName,
   type Peek, type Redeemed,
 } from './classJoinApi';
 
@@ -25,7 +27,10 @@ type Step = 'loading' | 'retry' | 'claimed' | 'closed' | 'open' | 'details' | 's
 
 export default function ClassJoinPage() {
   const { token = '' } = useParams();
-  const { user, isLoading: authLoading } = useAuth();
+  // Sign-in doors (flag): the email box signed out, kept up while its own code signs in (it leaves through /auth/callback).
+  const [signingIn, setSigningIn] = useState(false);
+  const { user, isLoading } = useAuth();
+  const authLoading = isLoading && !signingIn;
   const [step, setStep] = useState<Step>('loading');
   const [peek, setPeek] = useState<Peek | null>(null);
   const [done, setDone] = useState<Redeemed | null>(null);
@@ -193,8 +198,10 @@ export default function ClassJoinPage() {
           You&rsquo;re teaching {peek?.classTitle ?? 'a class'} at {peek?.eventName ?? 'the event'} on {longDay(peek?.nightDate ?? null)}{peek?.forward ? ' and the weeks after' : ''}
         </p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {user ? (
+        {user && !signingIn ? (
           <button type="button" className={PRIMARY} disabled={busy} onClick={onShow}>Show me on the class</button>
+        ) : flags.signinDoors ? (
+          <CardSignInDoor returnTo={joinReturnTo(token)} surface="class_invite" mode="signup" onChecking={setSigningIn} />
         ) : (
           <>
             <Link to={joinAuthHref(token, 'signup')} className={PRIMARY}>Join and show on the class</Link>

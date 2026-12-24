@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
 import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildSignInHref } from '@/lib/authRouting';
+import { flags } from '@/lib/featureFlags';
 import { acceptDoorSeat } from './doorJoinApi';
 import { DOOR_JOIN_COPY as C, DOOR_PATHS, DOOR_TOKEN_RE, joinStepOf, type JoinIn } from './doorJoinModel';
 
@@ -27,9 +29,12 @@ export default function DoorJoinPage({ accept = acceptDoorSeat }: { accept?: typ
   }, []);
   const { token = '' } = useParams<{ token: string }>();
   const navigate = useNavigate();
+  // Sign-in doors (flag): while the box's own code signs in, this is still the signed-out screen, so the link is not
+  // accepted here and again on the way back from /auth/callback (it works once).
+  const [signingIn, setSigningIn] = useState(false);
   const { user, authStatus } = useAuth();
   const tokenValid = DOOR_TOKEN_RE.test(token);
-  const auth: JoinIn['auth'] = authStatus === 'resolving' ? 'resolving' : user ? 'signed_in' : 'signed_out';
+  const auth: JoinIn['auth'] = signingIn ? 'signed_out' : authStatus === 'resolving' ? 'resolving' : user ? 'signed_in' : 'signed_out';
   const [res, setRes] = useState<Accept>('idle');
   const ran = useRef(false);
 
@@ -66,9 +71,11 @@ export default function DoorJoinPage({ accept = acceptDoorSeat }: { accept?: typ
         <p role="status" aria-busy="true" style={{ fontSize: 15 }} data-testid="door-join-busy">{step === 'checking' ? C.checking : C.accepting}</p>
       ) : step === 'signed_out' ? (
         <>
-          <p style={{ fontSize: 17, fontWeight: 500, margin: '0 0 8px' }} data-testid="door-join-msg">{C.signedOut}</p>
-          <p style={{ fontSize: 15, margin: '0 0 20px', color: '#57534e' }}>{C.signedOutWhy}</p>
-          <Link style={BTN} to={buildSignInHref(here)} data-testid="door-join-signin">{C.signIn}</Link>
+          <p style={{ fontSize: 17, fontWeight: 500, margin: '0 0 8px' }} data-testid="door-join-msg">{flags.signinDoors ? C.emailTitle : C.signedOut}</p>
+          <p style={{ fontSize: 15, margin: '0 0 20px', color: '#57534e' }}>{flags.signinDoors ? C.emailWhy : C.signedOutWhy}</p>
+          {flags.signinDoors
+            ? <CardSignInDoor returnTo={here} surface="door_invite" mode="signin" signUpRole={null} onChecking={setSigningIn} />
+            : <Link style={BTN} to={buildSignInHref(here)} data-testid="door-join-signin">{C.signIn}</Link>}
         </>
       ) : step === 'ok' && seriesId ? (
         <>

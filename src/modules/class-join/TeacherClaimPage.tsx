@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
 import { useAuth } from '@/hooks/useAuth';
+import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
 import { firstName, longDay } from './classJoinApi';
 import {
-  claimAuthHref, peekTeacherClaim, redeemTeacherClaim,
+  claimAuthHref, claimReturnTo, peekTeacherClaim, redeemTeacherClaim,
   type ClaimPeek, type ClaimRedeemStatus,
 } from './teacherClaimApi';
 
@@ -19,7 +21,10 @@ const stepOfRedeem = (s: ClaimRedeemStatus): Step => (s === 'linked' ? 'linked' 
 
 export default function TeacherClaimPage() {
   const { token = '' } = useParams();
-  const { user, isLoading: authLoading } = useAuth();
+  // Sign-in doors (flag): the email box signed out, kept up while its own code signs in (it leaves through /auth/callback).
+  const [signingIn, setSigningIn] = useState(false);
+  const { user, isLoading } = useAuth();
+  const authLoading = isLoading && !signingIn;
   const [step, setStep] = useState<Step>('loading');
   const [peek, setPeek] = useState<ClaimPeek | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -97,8 +102,10 @@ export default function TeacherClaimPage() {
           You&rsquo;re teaching at {peek?.eventName ?? 'the event'} on {longDay(peek?.nightDate ?? null)}. This is your teacher profile on Bachata Calendar.
         </p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {user ? (
+        {user && !signingIn ? (
           <button type="button" className={PRIMARY} disabled={busy} onClick={onClaim}>Claim my profile</button>
+        ) : flags.signinDoors ? (
+          <CardSignInDoor returnTo={claimReturnTo(token)} surface="teacher_claim" mode="signup" onChecking={setSigningIn} />
         ) : (
           <>
             <Link to={claimAuthHref(token, 'signup')} className={PRIMARY}>Create an account to claim it</Link>

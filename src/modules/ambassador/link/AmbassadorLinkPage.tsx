@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
 import { buildSignInHref } from '@/lib/authRouting';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
@@ -55,13 +57,17 @@ export default function AmbassadorLinkPage() {
     mutation.mutate();
   };
 
-  const viewer: Viewer = isLoading ? 'resolving' : !user?.id ? 'signed-out' : user.is_anonymous ? 'anonymous' : 'signed-in';
+  // Sign-in doors (flag): who was looking when the box's own code check began, kept until it ends (it leaves through /auth/callback).
+  const [checkingAs, setCheckingAs] = useState<Viewer | null>(null);
+  const viewer: Viewer = checkingAs ?? (isLoading ? 'resolving' : !user?.id ? 'signed-out' : user.is_anonymous ? 'anonymous' : 'signed-in');
+  const returnTo = `/join/a/${encodeURIComponent(code)}`;
   const lookupState: LookupState = !plausible ? { status: 'not_found' } : lookup.isPending ? 'loading' : lookup.isError ? 'error' : lookup.data;
   const view = landingView({
     viewer,
     lookup: lookupState,
     join,
-    returnTo: `/join/a/${encodeURIComponent(code)}`,
+    returnTo,
+    emailBox: flags.signinDoors,
     signInHref: (r, mode) => buildSignInHref(r, mode),
     contactHref: dancerMessageUsUrl(CONTACT_MESSAGE + (typeof window !== 'undefined' ? window.location.href : '')),
   });
@@ -80,6 +86,10 @@ export default function AmbassadorLinkPage() {
         <h1 className="m-0 text-[20px] font-semibold leading-tight" data-testid="link-heading">{view.heading}</h1>
         {view.body && <p className="m-0 text-[14px] text-muted-foreground" data-testid="link-body">{view.body}</p>}
         {view.notice && <p role="status" className="m-0 rounded-[10px] border border-border p-3 text-[14px]" data-testid="link-notice">{view.notice}</p>}
+        {flags.signinDoors && view.kind === 'signed-out' && (
+          // 'signin': this address is no task path, so a sign-up callback could send a returning organiser elsewhere.
+          <CardSignInDoor returnTo={returnTo} surface="ambassador_link" mode="signin" onChecking={(on) => setCheckingAs(on ? viewer : null)} />
+        )}
         {view.actions.length > 0 && (
           <div className="flex flex-col gap-2">
             {view.actions.map((a, i) => <ActionButton key={`${a.kind}-${i}`} action={a} onJoin={onJoin} onRetry={() => lookup.refetch()} />)}

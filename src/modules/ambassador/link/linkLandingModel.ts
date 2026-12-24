@@ -59,6 +59,8 @@ export const COPY = {
   signUp: 'Create account',
   signedOutBody: (city: string) => `Sign in or create a free account, then join ${city}. You come straight back here.`,
   anonymous: (city: string) => `You are browsing as a guest. Sign in or create an account to join ${city}.`,
+  emailBody: (city: string) => `Add your email, then join ${city}. You stay on this page.`,
+  emailAnonymous: (city: string) => `You are browsing as a guest. Add your email to join ${city}.`,
   inviteBody: (city: string) => `Tap Join to accept the invite to ${city}.`,
   join: (city: string) => `Join ${city}`,
   joining: 'Joining…',
@@ -119,8 +121,8 @@ export function isPlausibleCode(code: string): boolean {
   return c.length > 0 && c.length <= LINK_CODE_MAX;
 }
 
-export function landingView(args: { viewer: Viewer; lookup: LookupState; join: JoinState; returnTo: string; signInHref: (returnTo: string, mode: 'signin' | 'signup') => string; contactHref: string }): LandingView {
-  const { viewer, lookup, join, returnTo, signInHref, contactHref } = args;
+export function landingView(args: { viewer: Viewer; lookup: LookupState; join: JoinState; returnTo: string; /** Sign-in doors: the page shows the email box, so no buttons here. */ emailBox?: boolean; signInHref: (returnTo: string, mode: 'signin' | 'signup') => string; contactHref: string }): LandingView {
+  const { viewer, lookup, join, returnTo, emailBox = false, signInHref, contactHref } = args;
   const base = { notice: null as string | null, city: null as string | null };
 
   if (join.kind === 'done') {
@@ -156,10 +158,10 @@ export function landingView(args: { viewer: Viewer; lookup: LookupState; join: J
       ...base,
       kind: 'signed-out',
       heading,
-      body: COPY.signedOutBody(city),
-      notice: viewer === 'anonymous' || refusedAuth ? COPY.anonymous(city) : null,
+      body: emailBox ? COPY.emailBody(city) : COPY.signedOutBody(city),
+      notice: viewer === 'anonymous' || refusedAuth ? (emailBox ? COPY.emailAnonymous(city) : COPY.anonymous(city)) : null,
       city,
-      actions: [
+      actions: emailBox ? [] : [
         { kind: 'link', label: COPY.signUp, href: signInHref(returnTo, 'signup'), primary: true },
         { kind: 'link', label: COPY.signIn, href: signInHref(returnTo, 'signin'), primary: false },
       ],
