@@ -89,7 +89,7 @@ describe.each(LOOKS)('claim link, %s look', (look, page) => {
     open(page); const first = await toCode();
     h.verify.mockResolvedValueOnce({ error: { message: 'Token has expired or is invalid', status: 403 } });
     fill(first);
-    expect((await screen.findByRole('alert')).textContent).toMatch(/^That code did not work/);
+    expect((await screen.findByRole('alert')).textContent).toBe('That code is not right. Check the latest email.');
     expect((await digit()).value).toBe('');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     h.verify.mockResolvedValueOnce({ error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } });
@@ -99,6 +99,11 @@ describe.each(LOOKS)('claim link, %s look', (look, page) => {
     expect((await digit()).value).toBe('1');
     expect(h.redeem).not.toHaveBeenCalled();
     fireEvent.click(again); await waitFor(() => expect(h.redeem).toHaveBeenCalledTimes(1));
+  });
+  it('a code refused an hour after it was sent has run out', async () => {
+    open(page); const first = await toCode(); h.verify.mockResolvedValueOnce({ error: { message: 'Token has expired or is invalid', status: 403 } });
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61 * 60_000);
+    try { fill(first); expect((await screen.findByRole('alert')).textContent).toBe('This code has run out. Codes last a few minutes.'); } finally { later.mockRestore(); }
   });
   it('while a code is being checked there is no way to another email', async () => {
     let answer: (v: unknown) => void = () => undefined;

@@ -106,6 +106,7 @@ export function Frame({ p, id, back, foot, children }: { p: Pick<P, 'dir' | 'bac
 
 /** The code step, shared by the door (04, 05) and the sent link (36, 37). `err`: a line under the box, as drawn in 37. */
 export function CodeStep({ p, id, email, code, returnTo, createUser = true, err }: { p: Parameters<typeof Frame>[0]['p']; id: string; email: string; code: P['code']; returnTo: string; createUser?: boolean; err?: string }) {
+  const terms = <ConsentLine lead="Entering the code confirms you agree to our" />;
   return (
     <Frame p={p} id={id} back>
       {!flags.signinDoors && <T>Check your email</T>}
@@ -114,7 +115,8 @@ export function CodeStep({ p, id, email, code, returnTo, createUser = true, err 
         <EmailCodeProof email={email.trim()} createUser={createUser} autoSend={code.autoSend} alreadySent={code.sent} onAutoSent={code.onAutoSent} onSendFailed={code.onSend} look={DOOR_CODE_LOOK} cream={flags.signinDoors ? (createUser ? { title: 'What\u2019s your email?', onOtherEmail: p.back } : {}) : undefined} returnTo={returnTo} onProven={code.onProven} />
       </div>
       {err && <Err>{err}</Err>}
-      <ConsentLine lead="Entering the code confirms you agree to our" />
+      {/* On the white page the site's pale grey is hard to read: the terms colour of SignInPanel. */}
+      {flags.signinDoors ? <div className="[&>p]:text-[#6b675f]">{terms}</div> : terms}
     </Frame>
   );
 }

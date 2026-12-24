@@ -76,6 +76,12 @@ it('no signal: the email, then the code, are kept and can be tried again; anothe
   fireEvent.click(screen.getByRole('button', { name: 'Use a different email' }));
   expect((await field()).value).toBe('ana@example.com');
 });
+it('a wrong code: the cream box\u2019s words, and empty boxes', async () => {
+  h.verify.mockResolvedValueOnce({ error: { message: 'Token has expired or is invalid', status: 403 } }); open();
+  fireEvent.change(await toCode(), { target: { value: '12345678' } });
+  expect((await screen.findByRole('alert')).textContent).toBe('That code is not right. Check the latest email.');
+  expect((await digit()).value).toBe(''); expect(h.terms).not.toHaveBeenCalled();
+});
 it('switch off: today\'s field and button', async () => {
   h.flags.signinDoors = false; open();
   expect(await screen.findByTestId('signup-email')).toBeTruthy(); expect(screen.queryByTestId('signin-panel')).toBeNull();

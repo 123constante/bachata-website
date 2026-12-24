@@ -5,6 +5,7 @@ import { flags } from '@/lib/featureFlags';
 import { ORG_PATHS } from '../../shell/paths';
 import { DoorPanel } from '@/components/auth/DoorPanel';
 import { classifyVerifyError } from '@/lib/codeStep';
+import { signinDoorsWrongCode } from '@/lib/signInWords';
 import { emptyDigits } from '@/modules/tickets/CodeBoxes';
 import { OTP_CODE_LENGTH, OTP_RATE_LIMITED_MESSAGE, ROLE_INTENT_META_KEY, SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE, isSignupAllowlistRefusal } from '@/lib/auth-otp-routing';
 import { Button } from '@/components/ui/button';
@@ -74,6 +75,9 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
   // One send at a time: two taps can land before the button re-renders disabled.
   const sending = useRef(false);
   const autoSent = useRef(false);
+  /** When the code went; unknown (alreadySent) counts from now. Only the cream box reads it. */
+  const [mountedAt] = useState(() => Date.now());
+  const sentAt = useRef(mountedAt);
   const codeId = useId();
 
   useEffect(() => {
@@ -107,6 +111,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     }
     onSendFailed?.(false);
     setSent(true);
+    sentAt.current = Date.now();
     setDigits(emptyDigits(OTP_CODE_LENGTH));
     setCooldown(RESEND_COOLDOWN_SECONDS);
     clock?.start(RESEND_COOLDOWN_SECONDS);
@@ -141,7 +146,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
       // The cream box checks by itself on the last digit: a wrong code empties it, an unchecked one stays to be tried again.
       const why = cream ? classifyVerifyError(verifyError) : 'wrong_code';
       if (why === 'wrong_code') setDigits(emptyDigits(OTP_CODE_LENGTH));
-      setError(why === 'rate_limited' ? OTP_RATE_LIMITED_MESSAGE : why === 'network' ? 'We could not check that code. Please try again.' : 'That code did not work. Check it against the latest email, or send a new code.');
+      setError(why === 'rate_limited' ? OTP_RATE_LIMITED_MESSAGE : why === 'network' ? 'We could not check that code. Please try again.' : cream ? signinDoorsWrongCode(sentAt.current) : 'That code did not work. Check it against the latest email, or send a new code.');
       return false;
     }
     if (flags.severalEmails) {

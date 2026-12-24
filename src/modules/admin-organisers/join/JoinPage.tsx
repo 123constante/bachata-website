@@ -25,6 +25,7 @@ import { JOIN_COPY } from './joinCopy';
 import { attemptRedeem, bindInviteEmail, joinPreviewQueryKey, recordJoinRoles, reportJoinFailure, sendJoinCode, stripToken, verifyJoinCode } from './joinApi';
 import { afterProfileRefusal, checkTypedEmail, claimNextStep, classifySendError, codeStepFromSearch, codeStepSearch, deriveJoinStep, forgetUnmatched, inviteKind, recallUnmatched, rememberUnmatched, isPersonBound, joinProgress, recallClaimConfirmed, redeemAction, rememberClaimConfirmed, searchAfterCodeStep, seatCanSetUpPayments, showClaimFirst, wantsGetPaid, type JoinRedeemOutcome, type JoinPreview, type JoinStop } from './joinModel';
 import { classifyVerifyError } from '@/lib/codeStep';
+import { signinDoorsWrongCode } from '@/lib/signInWords';
 import type { MemberRole } from '../inviteModel';
 import { buildSignInHref } from '@/lib/authRouting';
 import { BTN, Checking, CodeStep, DeadScreen, DoneScreen, GHOST, doneTarget, EmailStep, ErrorLine, Heading, JoinStepScreen, Lead, NoProfileScreen, PersonCard, Progress, StepFrame, StopScreen, Strip, WrongAccountScreen } from './JoinScreens';
@@ -352,7 +353,9 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
       const why = classifyVerifyError(error);
       if (why === 'wrong_code') {
         setDigits(emptyDigits(OTP_CODE_LENGTH));
-        return setCodeError(JOIN_COPY.code.wrong);
+        // After a reload the send time is not known: the code counts as wrong, not run out.
+        const sentAt = cooldownUntil ? cooldownUntil - OTP_RESEND_COOLDOWN_SECONDS * 1000 : Date.now();
+        return setCodeError(flags.signinDoors ? signinDoorsWrongCode(sentAt) : JOIN_COPY.code.wrong);
       }
       if (why === 'rate_limited') return setCodeError(JOIN_COPY.code.rateLimited);
       return fail('verify', { kind: 'network', from: 'verify' });
@@ -475,9 +478,10 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
 
   // Claim-first: the organisation BEFORE the email or the About questions (never over a stop, a dead link or Join).
   if (info && open && showClaimFirst({ enabled: claimFirst, step, confirmed: claimConfirmed })) {
+    // Same page and same step as the screen that follows, so nothing else resets the scroll: start that one at its top.
     return (
       <StepFrame step={step}>
-        <ClaimScreen preview={info} onConfirm={() => { rememberClaimConfirmed(token); setClaimConfirmed(true); }} />
+        <ClaimScreen preview={info} onConfirm={() => { rememberClaimConfirmed(token); setClaimConfirmed(true); window.scrollTo(0, 0); }} />
       </StepFrame>
     );
   }
