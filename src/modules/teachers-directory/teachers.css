@@ -166,7 +166,7 @@
 .tcd .tc-small i{width:3px;height:3px;border-radius:50%;background:var(--muted);opacity:.6}
 .tcd .tc-shade{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end}
 .tcd .tc-sheet{width:100%;background:var(--ink-2);border-radius:16px 16px 0 0;padding:16px;border-top:1px solid var(--ring)}
-.tcd .tc-sheet h3{margin:0 0 4px;color:#fff;font-size:16px}
+.tcd .tc-sheet h3{margin:0 0 4px;color:#fff;font-size:16px;font-weight:400;line-height:inherit;letter-spacing:normal}
 .tcd .tc-row{display:flex;width:100%;min-height:48px;align-items:center;background:none;border:0;border-top:1px solid var(--line);color:var(--cream);font-size:15px;text-align:left}
 .tcd .tc-row.on{color:#FFA600;font-weight:700}
 .tcd .tc-field{display:block;text-align:left;margin:0 0 10px;font-size:13px;color:var(--cream)}
@@ -252,10 +252,11 @@
 .tcd.cm-page .tc-style i{font-style:normal}
 .tcd.cm-page .tc-shade{z-index:12}
 .tcd .tc-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;max-height:70vh;overflow-y:auto}
-.tcd.cm-page .cm-grid{scroll-margin-top:44px}
+/* 60px site header + 44px: the line above the faces stays in view. */
+.tcd.cm-page .cm-grid{scroll-margin-top:104px}
 
 /* The style list sits in the shared Sheet, outside the page wrapper: keep the drawn look. */
 .tc-layer.tcd.cm-page{display:contents}
 body:has(.tc-layer .tc-bar){padding-bottom:92px}
 .tc-sheethost.tcd.cm-page{min-height:0;padding:0;border:0;background:transparent;overflow:visible}
-.tc-sheethost.tcd.cm-page>button{color:var(--cream);z-index:1}
+.tc-sheethost.tcd.cm-page>button{display:none}

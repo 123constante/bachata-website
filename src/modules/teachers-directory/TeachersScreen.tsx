@@ -192,7 +192,7 @@ function FindBar({ styles, style, query, onStyle, onQuery }: {
   // A picked style can leave the visitor below the shorter list: bring them back up to it.
   useEffect(() => {
     const grid = document.querySelector('.tcd .cm-grid');
-    if (style && grid && grid.getBoundingClientRect().top < 40) grid.scrollIntoView({ block: 'start' });
+    if (style && grid && grid.getBoundingClientRect().top < 100) grid.scrollIntoView({ block: 'start' });
   }, [style]);
 
   useEffect(() => {
@@ -283,8 +283,8 @@ export function TeachersScreen(p: TeachersScreenProps) {
   const named = (name: string) => !query || fold(name).includes(fold(query.trim()));
   const listed = p.state === 'ok';
   const shown = p.teachers.filter((t) => named(t.name) && (!style || t.styles.includes(style)));
-  // The style pick is for this city only; the name search covers both lists.
-  const others = p.otherTeachers.filter((t) => named(t.name));
+  // Other cities carry no styles, so a picked style hides them; the name search covers both lists.
+  const others = style ? [] : p.otherTeachers.filter((t) => named(t.name));
   const styles = p.styleOrder.filter((s) => p.teachers.some((t) => t.styles.includes(s)));
   const canSearch = listed && !sheet;
   const asked = p.requestedCity ?? p.city;
@@ -370,7 +370,7 @@ export function TeachersScreen(p: TeachersScreenProps) {
       </div>
     );
   } else if (p.state === 'notlive') {
-    body = <>{nobody}{!p.offNote && <p className="tc-note" style={{ margin: '12px 0 0' }}>Showing teachers in {p.city} instead.</p>}{grid(p.teachers)}{otherCities}</>;
+    body = <>{nobody}{p.offNote ? <div style={{ height: 12 }} /> : <p className="tc-note" style={{ margin: '12px 0 0' }}>Showing teachers in {p.city} instead.</p>}{grid(p.teachers)}{otherCities}</>;
   } else if (p.state === 'empty') {
     body = <>{nobody}<button type="button" className="tc-chip" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setSheet(true)}>See another city</button>{otherCities}</>;
   } else {
