@@ -62,7 +62,7 @@ const lineOf = (n: RaffleNight, k: Kind): string => {
  * Every coming event with its raffle, by month, raffle on first; events with the raffle off (or cancelled) sit under "Off".
  * The first 8 show. A row opens that date in the organiser's events. No entrant count, ever.
  */
-export function R4RaffleNights({ seriesId, nights, today, handSet = [] }: {
+export function R4RaffleNights({ seriesId, nights = [], today, handSet = [] }: {
   seriesId: string; nights: readonly RaffleNight[]; today: string;
   /** Dates set by hand, which the main switch leaves alone. The read does not say this yet: only the drawing passes it. */
   handSet?: readonly string[];
