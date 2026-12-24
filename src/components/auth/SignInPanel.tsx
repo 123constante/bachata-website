@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CodeBoxes } from '@/modules/tickets/CodeBoxes';
 
-export type SignInStep = 'email' | 'code' | 'finishing';
+type SignInStep = 'email' | 'code' | 'finishing';
 
 export type SignInPanelProps = {
   /** 'page' = the whole screen is this box (/auth); 'inline' = under a door's own card. */

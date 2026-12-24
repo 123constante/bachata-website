@@ -103,7 +103,8 @@ const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, n
     const address = cleanEmail(email);
     if (!isValidEmail(address)) return setFailed('bad_email');
     setFailed(null);
-    if (hold) return setWaiting(true);
+    setWaiting(hold);
+    if (hold) return;
     sendingNow.current = true;
     setSending(true);
     try {
@@ -129,9 +130,8 @@ const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, n
   };
 
   useEffect(() => {
-    if (!waiting || hold) return;
-    setWaiting(false);
-    void onSend();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the held tap goes out once, when the roles arrive
+    if (waiting && !hold) void onSend();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one send, when the wait ends
   }, [waiting, hold]);
 
