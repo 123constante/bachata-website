@@ -52,10 +52,10 @@ export default function RaffleCantCome() {
   const inFlight = useRef(false);
   const userId = user?.id;
 
-  const load = useCallback(async () => {
-    setView({ kind: 'loading' });
-    try { setView(viewFor(await readWins(), winId, nightId)); } catch { setView({ kind: 'error' }); }
-  }, [winId, nightId]);
+  const load = useCallback(() => readWins().then(
+    (data) => setView(viewFor(data, winId, nightId)),
+    () => setView({ kind: 'error' }),
+  ), [winId, nightId]);
 
   useEffect(() => { if (signedIn) void load(); }, [signedIn, userId, load]);
 
@@ -92,7 +92,7 @@ export default function RaffleCantCome() {
   else if (view.kind === 'passed' || view.kind === 'scanned' || view.kind === 'used') body = <CantNotNow why={view.kind} onBack={home} />;
   else if (view.kind === 'home') body = <Navigate to={HOME} replace />;
   else if (view.kind === 'other') body = <StatusScreen kind="other" />;
-  else if (view.kind === 'error') body = <StatusScreen kind="error" onAction={() => void load()} />;
+  else if (view.kind === 'error') body = <StatusScreen kind="error" onAction={() => { setView({ kind: 'loading' }); void load(); }} />;
   else body = <div className="flex min-h-[100dvh] items-center justify-center bg-[#150a1c] text-[15px] text-[#f7ecd9]">Loading&hellip;</div>;
 
   return (<><meta name="robots" content="noindex,nofollow" />{body}</>);
