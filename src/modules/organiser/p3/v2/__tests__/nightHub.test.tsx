@@ -83,15 +83,15 @@ describe('tiles and heading', () => {
 });
 
 describe('raffle row', () => {
-  it('pill On with n entries, 1 entry, Off; opens the sheet', async () => {
+  it('pill On whatever the count, Off; opens the sheet', async () => {
     at(<Host />);
-    expect((await screen.findByTestId('hub-raffle-pill')).textContent).toBe('On · 12 entries');
+    expect((await screen.findByTestId('hub-raffle-pill')).textContent).toBe('On');
     fireEvent.click(screen.getByTestId('hub-raffle'));
     expect(screen.getByTestId('raffle-sheet-stub')).toBeTruthy();
     cleanup();
     h.raffle.mockResolvedValue(rread({ entries: 1 }));
     at(<Host />);
-    expect((await screen.findByTestId('hub-raffle-pill')).textContent).toBe('On · 1 entry');
+    expect((await screen.findByTestId('hub-raffle-pill')).textContent).toBe('On');
     cleanup();
     h.raffle.mockResolvedValue(rread({ raffleOn: false, chip: 'closed' }));
     at(<Host />);

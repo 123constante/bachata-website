@@ -86,7 +86,7 @@
 .r4-btn-danger { background: #AB413E; color: #FFF9F8; }
 .r4-btn-danger:disabled { background: #AB413E; color: #FFF9F8; opacity: 0.5; }
 .r4-btn.r4-btn-42:disabled:not(.r4-btn-quiet):not(.r4-btn-danger) { background: #C2410C; color: #FFFAF7; opacity: 0.5; }
-.r4-track { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.r4-track { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .r4-step { display: flex; flex-direction: column; gap: 8px; }
 .r4-step-bar { height: 4px; border-radius: 2px; background: #E9E9E9; }
 .r4-step-w { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 400; color: #696969; }

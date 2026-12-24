@@ -23,7 +23,7 @@ afterEach(cleanup);
 const SHEET_CLASS = ['Close', 'Name', 'Starts', 'Ends', 'Level', 'Beginner', 'Improver', 'Intermediate', 'Advanced', 'Teachers', 'Ana', 'Marco', 'Add', 'Publish change'];
 /** The night's sheet also carries the invite line of an invited teacher; the Every tab's sheet has no invites. */
 const INVITED = ['Invited, not joined yet', 'Resend'];
-const NIGHT = ['Bachata Fridays', 'Beginners class', 'Improvers class', 'Social', '+ Add a class or party', 'Venue', 'Tickets', 'Flyer', 'Video', 'Description', '5 going', 'Sold', 'Guests', 'In the raffle', 'Share Fri 11 Dec'];
+const NIGHT = ['Bachata Fridays', 'Beginners class', 'Improvers class', 'Social', '+ Add a class or party', 'Venue', 'Tickets', 'Flyer', 'Video', 'Description', '5 going', 'Sold', 'Guests', 'Raffle', 'Share Fri 11 Dec'];
 /** The main words of each frame (docs/briefs/ev-sessions-fixtures-a-frames.md), checked after its taps. */
 const WORDS: Record<SessionCase, string[]> = {
   'ev-s-add': ['Add a class or party', 'Close', 'Type', 'Class', 'Masterclass', 'Party', 'Performance', 'Name', 'Starts', 'Ends', 'Level', 'Beginner', 'Teachers', 'Add', 'Add it'],

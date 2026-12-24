@@ -59,7 +59,7 @@ describe('event fixture page', () => {
     await screen.findByText('Beginners class');
     expect(await screen.findByText('Not claimed')).toBeTruthy();
     expect((await screen.findByTestId('hub-guest')).textContent).toContain('4');
-    expect((await screen.findByTestId('hub-raffle')).textContent).toContain('12');
+    expect((await screen.findByTestId('hub-raffle')).textContent).toBe('OnRaffle');
     expect((await screen.findByTestId('hub-sold')).textContent).toContain('12');
     cleanup();
     at('ev-one-night');

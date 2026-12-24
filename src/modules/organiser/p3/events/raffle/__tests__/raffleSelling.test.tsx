@@ -33,7 +33,9 @@ describe('organiserMatchSelling', () => {
   it('flag on, owner: hero, choices, saves role and winners, tapping current sends nothing', async () => {
     serve(read(row()));
     wrap();
-    expect((await screen.findByTestId('raffle-hero-n')).textContent).toBe('12');
+    const hero = await screen.findByTestId('raffle-hero');
+    expect(hero.textContent).toBe('Raffle openDancers enter once and are in for every night. We pick one winner for this night.Winner: not picked yetYou can close it until we pick a winner.');
+    expect(screen.getByTestId('raffle-sheet').textContent).not.toMatch(/entered|12/);
     fireEvent.click(screen.getByText('Anyone'));
     expect(sets()).toHaveLength(0);
     fireEvent.click(screen.getByText('Leaders'));
@@ -79,12 +81,12 @@ describe('organiserMatchSelling', () => {
     expect((await screen.findByTestId('raffle-off-why')).textContent).toBe('Switched off by Bachata Calendar. Message us to change this.');
     expect((screen.getByTestId('raffle-off-switch') as HTMLButtonElement).disabled).toBe(true);
   });
-  it('entries in (chip locked): choices stay editable, steps on Entries, no story card', async () => {
+  it('entries in (chip locked): choices stay editable, steps on Winner, no story card', async () => {
     serve(read(row({ chip: 'locked', locked: true })));
     wrap();
     await screen.findByTestId('raffle-winners');
     expect(screen.queryByTestId('raffle-story')).toBeNull();
-    expect(screen.getByTestId('raffle-track').getAttribute('data-step')).toBe('1');
+    expect(screen.getByTestId('raffle-track').getAttribute('data-step')).toBe('2');
     expect((screen.getByText('Leaders') as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByText('Leaders'));
     await waitFor(() => expect(h.rpc).toHaveBeenCalledWith('organiser_raffle_night_role_set_v1', { p_occurrence_id: 'o1', p_role: 'leader' }));
@@ -115,7 +117,7 @@ describe('organiserMatchSelling', () => {
     const hero = await screen.findByTestId('raffle-hero');
     expect(hero.style.color).toBe('rgb(29, 10, 3)');
     const steps = screen.getAllByTestId('raffle-step');
-    expect(steps).toHaveLength(4);
+    expect(steps).toHaveLength(3);
     for (const li of steps) expect(li.style.textAlign).toBe('center');
     expect(steps[0].style.borderTop).toContain('rgb(29, 10, 3)');
     expect(steps[0].style.color).toBe('rgb(29, 10, 3)');

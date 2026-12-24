@@ -4,7 +4,7 @@ import { Sheet } from '../../screens/Sheet';
 import type { Night } from '../eventsModel';
 import { flags } from '@/lib/featureFlags';
 import { raffleNightsQueryKey, setRaffleAudience, setRaffleNight, setRaffleNightRole, setRaffleNightWinners, type ChoiceResult } from './raffleApi';
-import { FINAL_REFUSALS, TRACK, confirmOf, drawnLine, entriesWord, gate, refusedLine, stepOf, story, type RaffleNight, type RaffleRead } from './raffleModel';
+import { FINAL_REFUSALS, TRACK, confirmOf, drawnLine, gate, refusedLine, stepOf, story, type RaffleNight, type RaffleRead } from './raffleModel';
 import { shortDay } from '../../v2/eventStatusModel';
 import { MessageUs, Track, rowFor, useRaffleNights } from './RaffleParts';
 
@@ -90,10 +90,10 @@ function RaffleBody({ night, n, read, title, onClose }: { night: Night; n: Raffl
         <div className="p3-card p3-inset" data-testid="raffle-story">
           <strong className="p3-row-t">{s.title}</strong>
           <p className="p3-note">{s.body}</p>
+          {s.more?.map((t) => <p key={t} className="p3-note">{t}</p>)}
         </div>
         {n.chip === 'drawn' && (
           <dl className="p3-card p3-inset" data-testid="raffle-facts" style={{ margin: 0 }}>
-            <div><dt className="p3-row-s">Entered</dt><dd className="p3-row-t" style={{ margin: 0 }} data-testid="raffle-fact-entered">{n.winner?.entriesAtDraw != null ? entriesWord(n.winner.entriesAtDraw) : n.entries > 0 ? entriesWord(n.entries) : 'Not recorded'}</dd></div>
             <div><dt className="p3-row-s">Winner</dt><dd className="p3-row-t" style={{ margin: 0, overflowWrap: 'anywhere' }} data-testid="raffle-fact-winner">{n.winner?.firstName ?? 'Name not shown'}</dd></div>
             <div><dt className="p3-row-s">Drawn</dt><dd className="p3-row-t" style={{ margin: 0 }} data-testid="raffle-fact-drawn">{close ?? 'Time not recorded'}</dd></div>
           </dl>
@@ -133,10 +133,10 @@ const chipStyle = (on: boolean, off: boolean) => ({
   border: `1px solid ${on ? INK : LINE}`, background: on ? INK : 'transparent', color: on ? 'var(--sheet, #fff)' : INK, opacity: off ? 0.4 : 1,
 }) as const;
 
-/** Flag-on step row: 4 columns, a 5px top border that is ink up to and including the current step. */
+/** Flag-on step row: 3 columns, a 5px top border that is ink up to and including the current step. */
 function MatchSteps({ step }: { step: number }) {
   return (
-    <ol style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, listStyle: 'none', padding: 0, margin: 0 }} aria-label="Where the raffle is" data-testid="raffle-track" data-step={step}>
+    <ol style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, listStyle: 'none', padding: 0, margin: 0 }} aria-label="Where the raffle is" data-testid="raffle-track" data-step={step}>
       {TRACK.map((w, i) => (
         <li key={w} aria-current={i === step ? 'step' : undefined} data-testid="raffle-step" data-state={i < step ? 'done' : i === step ? 'now' : 'next'}
           style={{ textAlign: 'center', borderTop: `5px solid ${i <= step ? INK : LINE}`, paddingTop: 5, fontSize: 12, lineHeight: '16.2px', fontWeight: 700, color: i <= step ? INK : MUTE }}>{w}</li>
@@ -148,7 +148,7 @@ const stepBtn = (off: boolean) => ({ minHeight: 48, borderRadius: 14, border: `1
 
 type Pend = { role?: 'leader' | 'follower' | null; aud?: 'new_only' | 'anyone'; winners?: number };
 
-/** The flag-on raffle pop-up (organiserMatchSelling): big entered number, steps, and the three choices. */
+/** The flag-on raffle pop-up (organiserMatchSelling): what is true now, steps, and the three choices. */
 function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: Night; n: RaffleNight; read: RaffleRead; s: ReturnType<typeof story>; failed: string | null; button: React.ReactNode; gateWhy: string | null }) {
   const qc = useQueryClient();
   const [pend, setPend] = useState<Pend>({});
@@ -157,7 +157,7 @@ function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: 
   const offByUs = read.adminLocked;
   const ownerOnly = read.role !== null && read.role !== 'owner' && read.role !== 'admin';
   const viewOnly = !read.canEdit || ownerOnly;
-  // Entries do not freeze the choices: prod refuses only raffle_locked / night_past, and a refusal shows one line.
+  // A pick does not freeze the choices: prod refuses only raffle_locked / night_past, and a refusal shows one line.
   const frozen = false;
   const canChoose = !viewOnly && !offByUs && !frozen && !busy;
   const step = stepOf(n);
@@ -200,8 +200,9 @@ function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: 
   const greyed = !canChoose;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="raffle-sheet" data-chip={n.chip}>
-      <div style={{ textAlign: 'center', padding: '8px 0', fontSize: 17, fontWeight: 700, color: INK }} data-testid="raffle-hero">
-        <b style={{ display: 'block', fontSize: 112, lineHeight: '106.4px', fontWeight: 800, letterSpacing: -4.48 }} data-testid="raffle-hero-n">{n.entries}</b>entered
+      <div style={{ padding: '8px 0 0', color: INK }} data-testid="raffle-hero">
+        <b style={{ display: 'block', fontSize: 28, lineHeight: 1.15, fontWeight: 800 }}>{s.title}</b>
+        {[s.body, ...(s.more ?? [])].map((t) => <p key={t} style={{ fontSize: 15, lineHeight: 1.35, margin: '6px 0 0' }}>{t}</p>)}
       </div>
       {step >= 0 && <MatchSteps step={step} />}
       {saved !== undefined && (

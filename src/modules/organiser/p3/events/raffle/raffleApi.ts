@@ -25,11 +25,14 @@ export async function setRaffleNight(occurrenceId: string, enabled: boolean): Pr
   return parseSet(data);
 }
 
-/** Switch the raffle on or off for the whole series. Reads like the night write: an error means the answer is unknown. */
+/** Switch the raffle on or off for the whole series. Reads like the night write: an error means the answer is unknown.
+ *  One refusal is thrown by name, `holds_locked_win` (switching off while a winner has a coming night), so the card can say why. */
 export async function setRaffleSeries(seriesId: string, enabled: boolean): Promise<boolean> {
   const { data, error } = await rpc('organiser_raffle_series_set_v1', { p_series_id: seriesId, p_enabled: enabled });
   if (error) throw new Error(error.message);
-  return !!data && typeof data === 'object' && (data as { ok?: unknown }).ok === true;
+  const o = data && typeof data === 'object' ? (data as { ok?: unknown; reason?: unknown }) : {};
+  if (o.ok !== true && o.reason === 'holds_locked_win') throw new Error('holds_locked_win');
+  return o.ok === true;
 }
 
 /** Choose who can win for the series. Resolves { ok, reason } (reason: not_authorised | view_only | audience_invalid | not_found | admin_set); an error throws. */
