@@ -1,13 +1,9 @@
 import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type FocusEvent, type ReactNode } from 'react';
 import { Mail } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
-import { trackAnalyticsEvent } from '@/lib/analytics';
-import { OTP_CODE_LENGTH, OTP_LIFETIME_SECONDS, OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
-import { readRaw, write, readCodeStep, rememberCodeStep, forgetCodeStep } from '@/lib/codeStep';
-import { trackAuthStep } from '@/lib/trackAuthStep';
-import { flags } from '@/lib/featureFlags';
+import { useEmailCodeSignIn, type ResendOutcome } from '@/hooks/useEmailCodeSignIn';
+import { OTP_CODE_LENGTH } from '@/lib/auth-otp-routing';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { DANCER_ONBOARDING_V3_ENABLED } from '@/modules/dancer-app/screens/onboarding/onboardingV3Flag';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
@@ -19,9 +15,6 @@ import '@/modules/dancer-app/screens/onboarding/neon/neon.css';
 import '@/modules/dancer-app/screens/onboarding/neon/neonAuth.css';
 // L1: the account pages' one long-email wrap (break before "@", then overflow-wrap:anywhere).
 import { EmailText } from '@/components/account/EmailText';
-
-/** What a resend did: sent, refused as too soon (wait out a fresh cooldown), or failed. */
-export type ResendOutcome = 'sent' | 'wait' | 'failed';
 
 interface MagicLinkConfirmationProps {
   email: string;
@@ -45,6 +38,8 @@ interface MagicLinkConfirmationProps {
   raffleClaim?: boolean;
   /** Sign-up poster look (flags.dancerSignupPoster): the poster code screen. Off = today's screen. */
   poster?: boolean;
+  /** Where this box is shown, for analytics. */
+  surface?: string;
 }
 
 /** The poster page: top strip, scrolling middle, one big button and its "why" line. Loads the poster fonts once. */
@@ -60,50 +55,20 @@ export const PosterFrame = ({ children, action, why }: { children: ReactNode; ac
   );
 };
 
-const COOLDOWN = OTP_RESEND_COOLDOWN_SECONDS;
 const CODE_LENGTH = OTP_CODE_LENGTH;
 const CODE_LABEL = `${CODE_LENGTH}-digit code`;
 // Two groups of four: 8 slots must fit a 390px screen inside the card.
 const GROUP_SIZE = CODE_LENGTH / 2;
 const ERROR_ID = 'email-code-error';
 
-// ---- D7: the code step over a reload, and the wrong-code limit --------------------------
-// sessionStorage (this tab only), cleared with every other person-scoped key at sign-out
-// (lib/personScopedStorage) and on verify / "Use a different email".
-
-/** Wrong codes accepted before the box stops and asks for a new code. */
-const MAX_WRONG_CODES = 3;
-
-const storedWrongCodes = (email: string): number => {
-  const step = readRaw();
-  return step && step.email === email ? step.wrong : 0;
-};
-
-/** When the code on screen was sent: the stored step for this address, else now (the parent has just sent it). */
-const storedSentAt = (email: string): number => {
-  const step = readRaw();
-  return step && step.email === email ? step.at : Date.now();
-};
-
-/**
- * F5: wrong vs run out, decided by the CLIENT clock against the code lifetime. The server's
- * error shape cannot tell them apart (a wrong code is also "Token has expired or is invalid",
- * often with code otp_expired), so inside the lifetime every refused code counts as a wrong try.
- */
-const isCodeRunOut = (sentAt: number, now: number = Date.now()): boolean => now - sentAt >= OTP_LIFETIME_SECONDS * 1000;
-
-const storeWrongCodes = (email: string, wrong: number) => {
-  const step = readRaw();
-  if (step && step.email === email) write({ ...step, wrong });
-};
-
 const LOCKED_MESSAGE = 'Too many tries. Send a new code to carry on.';
 const EXPIRED_MESSAGE = 'This code has run out. Codes last a few minutes.';
+const UNCHECKED_MESSAGE = 'We could not check that code. Please try again.';
 /** Flow 4b: wrong and expired are different problems with different words; the soft limit counts down. */
 export const wrongCodeMessage = (triesLeft: number): string =>
   `That code is not right. Check the latest email. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`;
 
-/** Poster look wording (frozen mockup): no "check the latest email"; the count uses the live MAX_WRONG_CODES. */
+/** Poster look wording (frozen mockup): no "check the latest email"; the count is the hook's live one. */
 export const posterWrongCodeMessage = (triesLeft: number): string =>
   `That code is not right. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`;
 
@@ -124,90 +89,27 @@ export function useStillSending(pending: boolean): boolean {
 
 export const sendingLabel = (stillSending: boolean) => (stillSending ? <>Still sending&hellip;</> : <>Sending&hellip;</>);
 
-const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction, raffleClaim = false, poster = false }: MagicLinkConfirmationProps) => {
-  const [countdown, setCountdown] = useState(COOLDOWN);
-  const [isResending, setIsResending] = useState(false);
+const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction, raffleClaim = false, poster = false, surface = 'auth_page' }: MagicLinkConfirmationProps) => {
+  const {
+    code, setCode, codeFault, clearCodeFault, verify, isVerifying, locked, expired, lastTried,
+    resend, isResending, countdown, resting, tooSoon,
+  } = useEmailCodeSignIn({
+    surface,
+    codeEmail: email,
+    onVerified,
+    skipRefusedCode: poster,
+    // The raffle neon screen keeps its old behaviour: any failed check empties the box.
+    clearCodeOnFault: DANCER_ONBOARDING_V3_ENABLED && raffleClaim,
+  });
   const stillSending = useStillSending(isResending);
-  const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState<string | null>(null);
-  const [isVerifying, setIsVerifying] = useState(false);
-  const [wrongCodes, setWrongCodes] = useState(() => storedWrongCodes(email));
-  const [expired, setExpired] = useState(false);
-  // Poster: the last code the server judged wrong (never sent again) and a 429 wait on "Send a new code".
-  const [refusedCode, setRefusedCode] = useState('');
-  const [tooSoon, setTooSoon] = useState(false);
-  const locked = wrongCodes >= MAX_WRONG_CODES;
-  const verifying = useRef(false);
-  // The last code sent for checking: a kept wrong code is never sent again unchanged.
-  const lastTried = useRef('');
-  const sentAt = useRef(storedSentAt(email));
-
-  useEffect(() => { if (countdown <= 0) setTooSoon(false); }, [countdown]);
-
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const id = setInterval(() => setCountdown((c) => c - 1), 1000);
-    return () => clearInterval(id);
-  }, [countdown]);
+  const codeError = !codeFault
+    ? null
+    : codeFault.kind === 'wrong'
+      ? (poster ? posterWrongCodeMessage : wrongCodeMessage)(codeFault.triesLeft)
+      : { locked: LOCKED_MESSAGE, expired: EXPIRED_MESSAGE, unchecked: UNCHECKED_MESSAGE }[codeFault.kind];
 
   // The raffle neon screen follows a scrolled email screen; start it at the top.
   useEffect(() => { if (DANCER_ONBOARDING_V3_ENABLED && raffleClaim) window.scrollTo(0, 0); }, [raffleClaim]);
-
-  const verify = async (token: string) => {
-    if (verifying.current || locked) return;
-    if (poster && token === refusedCode) return;
-    verifying.current = true;
-    lastTried.current = token;
-    setIsVerifying(true);
-    setCodeError(null);
-    try {
-      const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
-      if (error) throw error;
-      trackAnalyticsEvent('auth_code_verified', { source: 'auth_page', route: 'returning' });
-      trackAuthStep({ step: 'code_ok', outcome: 'ok' });
-      // The code is spent now: whatever the hand-over does must never reach the wrong-code path below.
-      try {
-        // Several emails C1b: wait for any move to the main account; null = stop (screen 16 shows).
-        if (flags.severalEmails) {
-          const { sessionAfterSwap } = await import('@/lib/accountSwap');
-          if (!(await sessionAfterSwap())) return;
-        }
-        await onVerified();
-      } catch {
-        /* the parent owns its own failures */
-      }
-    } catch (error) {
-      const { code: errorCode, message: rawMessage } = (error as { code?: unknown; message?: unknown } | null) ?? {};
-      const message = String(rawMessage || '').toLowerCase();
-      const isInvalid = message.includes('invalid') || message.includes('expired') || errorCode === 'otp_expired';
-      // Neither the message nor error.code tells wrong from run out (see isCodeRunOut): the send time does.
-      const isExpired = isInvalid && isCodeRunOut(sentAt.current);
-      trackAuthStep({ step: 'code_fail', outcome: !isInvalid ? 'error' : isExpired ? 'expired' : 'wrong' });
-      let shown: string;
-      if (isInvalid && isExpired) {
-        setExpired(true);
-        shown = EXPIRED_MESSAGE;
-      } else if (isInvalid) {
-        const wrong = wrongCodes + 1;
-        setRefusedCode(token);
-        setWrongCodes(wrong);
-        storeWrongCodes(email, wrong);
-        const left = MAX_WRONG_CODES - wrong;
-        shown = wrong >= MAX_WRONG_CODES ? LOCKED_MESSAGE : poster ? posterWrongCodeMessage(left) : wrongCodeMessage(left);
-      } else {
-        shown = 'We could not check that code. Please try again.';
-        // Never judged wrong (network, 429): the same code may be sent again by paste or autofill.
-        lastTried.current = '';
-      }
-      setCodeError(shown);
-      // A wrong code keeps the typed digits (red slots) so one slip is one fix; a run-out
-      // code is cleared as before. The raffle neon screen keeps its old behaviour.
-      if (isExpired || (DANCER_ONBOARDING_V3_ENABLED && raffleClaim)) setCode('');
-    } finally {
-      verifying.current = false;
-      setIsVerifying(false);
-    }
-  };
 
   // input-otp fires onComplete only on a short-to-full change. A kept wrong code is
   // already full, so a different full code (one digit fixed, an autofill) is checked
@@ -223,7 +125,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
       cleaned = cleaned.slice(last);
     }
     setCode(cleaned);
-    if (codeError) setCodeError(null);
+    if (codeError) clearCodeFault();
     if (cleaned.length === CODE_LENGTH && cleaned !== lastTried.current && (codeError || wasFull)) void verify(cleaned);
   };
 
@@ -245,43 +147,23 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
     if (pasted.length !== CODE_LENGTH || code.length !== CODE_LENGTH || (code !== lastTried.current && !codeError)) return;
     event.preventDefault();
     setCode(pasted);
-    setCodeError(null);
+    clearCodeFault();
     if (pasted !== lastTried.current) void verify(pasted);
   };
 
-  const handleResend = async () => {
-    setIsResending(true);
-    try {
-      const outcome = await onResend();
-      // H7: only a send that landed, or a "too soon" refusal (wait it out), restarts the wait;
-      // a plain failure can be retried at once. The reason shows under the box (resendError).
-      if (outcome !== 'failed') setCountdown(COOLDOWN);
-      setTooSoon(outcome === 'wait');
-      if (outcome === 'sent') {
-        sentAt.current = Date.now();
-        setRefusedCode('');
-        setCode('');
-        setCodeError(null);
-        setExpired(false);
-      }
-      // A send that landed started a fresh step (rememberCodeStep); a failed one keeps the count.
-      setWrongCodes(storedWrongCodes(email));
-    } finally {
-      setIsResending(false);
-    }
-  };
+  // The reason for a failed resend shows under the box (resendError).
+  const handleResend = () => resend(onResend);
 
   // Poster look: the 8th digit submits by itself (verify guards a double fire and a repeat of a refused code).
   const onPosterCode = (value: string) => {
     const cleaned = value.replace(/\D/g, '').slice(0, CODE_LENGTH);
     setCode(cleaned);
-    if (codeError && !expired && !locked) setCodeError(null);
+    if (codeError && !expired && !locked) clearCodeFault();
     if (cleaned.length === CODE_LENGTH && cleaned !== lastTried.current) void verify(cleaned);
   };
 
   if (poster && !raffleClaim) {
     const dead = locked || expired;
-    const resting = countdown > 0 && !dead;
     // A failed "Send a new code" is shown even when the box is locked or run out.
     const message = dead ? resendError || (locked ? LOCKED_MESSAGE : codeError) : codeError || resendError;
     const legal = (
@@ -337,7 +219,6 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
   }
 
   if (DANCER_ONBOARDING_V3_ENABLED && raffleClaim) {
-    const resting = countdown > 0 && !locked && !expired;
     return (
       <div className="neon" data-testid="neon-auth-code">
         <NeonPhoto />
@@ -463,7 +344,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
         <Button
           variant={locked || expired ? 'default' : 'secondary'}
           className="w-full min-h-[44px] rounded-full"
-          disabled={(countdown > 0 && !locked && !expired) || isResending}
+          disabled={resting || isResending}
           onClick={handleResend}
         >
           {isResending ? sendingLabel(stillSending) : locked || expired ? 'Send a new code' : countdown > 0 ? `Send a new code in ${countdown}s` : 'Send a new code'}

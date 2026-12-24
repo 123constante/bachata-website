@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, Calendar, Check, GraduationCap, Mail, Music, Sparkles, User } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -31,13 +30,10 @@ import {
   SIGNUP_INVITE_ONLY_DESCRIPTION,
   SIGNUP_INVITE_ONLY_TITLE,
   callbackErrorCopy,
-  isOtpSignupDisabledError,
-  isSignupAllowlistRefusal,
   SIGNED_IN_LANDING_PATH,
   OTP_RATE_LIMITED_MESSAGE,
   SIGNUP_HELP_WHATSAPP_URL,
   SIGN_IN_SUB,
-  isOtpRateLimitedError,
   DEFAULT_SIGNUP_ROLES,
   PENDING_ROLE_INTENT_KEY,
   ROLE_INTENT_META_KEY,
@@ -54,9 +50,10 @@ import { signInWithDevBypass, DEV_AUTH_BYPASS_HINT, createRandomDevAccount } fro
 import { trackAuthStep } from "@/lib/trackAuthStep";
 import { acceptTerms, hasAcceptedTerms, PRIVACY_PATH, TERMS_PATH } from "@/lib/termsConsent";
 import { TermsAcceptCard } from "@/components/auth/TermsAcceptCard";
-import { forgetCodeStep, readCodeStep, rememberCodeStep } from "@/lib/codeStep";
+import { forgetCodeStep, readCodeStep } from "@/lib/codeStep";
 import { posterSigninIntro } from "@/lib/posterSigninIntro";
-import MagicLinkConfirmation, { PosterFrame, sendingLabel, useStillSending, type ResendOutcome } from "@/components/MagicLinkConfirmation";
+import MagicLinkConfirmation, { PosterFrame, sendingLabel, useStillSending } from "@/components/MagicLinkConfirmation";
+import { useEmailCodeSignIn, type ResendOutcome } from "@/hooks/useEmailCodeSignIn";
 import { readLastAuthEmail } from "@/lib/lastAuthEmail";
 import { ConsentLine } from "@/components/auth/ConsentLine";
 import { AUTH_ACTION_LABELS } from "@/lib/auth-labels";
@@ -163,6 +160,15 @@ const AuthContent = () => {
   const mode = authModeFromSearch(searchParams);
   // Poster: a signed-out visit to Tickets or the sign-up steps gets its own heading (mockups Ticket-signed-out, Signed-out).
   const posterIntro = posterSigninIntro(explicitReturnTo, mode);
+
+  // The send lives in the shared hook; the code box (MagicLinkConfirmation) runs its other half.
+  // signinHint PR3: an event return rides along in both the emailed link and the typed-code path.
+  const { send: sendCode, callbackHref } = useEmailCodeSignIn({
+    surface: "auth_page",
+    mode: mode === "signup" ? "signup" : "signin",
+    returnTo: carriedReturnTo,
+    fullReturnOnEventHost: false,
+  });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   // A send pending over 3s says so instead of a silent "Sending...".
@@ -429,69 +435,50 @@ const AuthContent = () => {
     }
     setIsSubmitting(true);
     try {
-      const callbackUrl = new URL("/auth/callback", window.location.origin);
-      callbackUrl.searchParams.set("mode", isCreateAccount ? "signup" : "signin");
-      // signinHint PR3: an event return rides along too, so the e-mailed link comes back to the event.
-      const carried = explicitReturnTo ?? eventReturnUrl;
-      if (carried) {
-        callbackUrl.searchParams.set("returnTo", carried);
-      }
-      const { error } = await supabase.auth.signInWithOtp({
+      const result = await sendCode({
         email: normalizedEmail,
-        options: {
-          shouldCreateUser: createsUser,
-          emailRedirectTo: callbackUrl.toString(),
-          // No metadata on a resend: the form may be empty after a reload, and GoTrue can rewrite an unconfirmed user's metadata from it.
-          data: isCreateAccount && !poster && !resend ? {
-            user_type: selectedRole,
-            first_name: firstName.trim(),
-            city_id: cityId,
-            city: cityName, // Retain for debugging/analytics, but city_id is primary
-            // The stored value (Leader / Follower / Lead and Follow); /auth/callback
-            // writes it to the profile stub with the name and city.
-            dance_role: danceRole,
-            // "What do you do?" (Dancer / Organiser / Teacher / DJ). Recorded by /auth/callback; grants nothing.
-            [ROLE_INTENT_META_KEY]: rolesDraft,
-          } : undefined,
-        },
+        createUser: createsUser,
+        // No metadata on a resend: the form may be empty after a reload, and GoTrue can rewrite an unconfirmed user's metadata from it.
+        data: isCreateAccount && !poster && !resend ? {
+          user_type: selectedRole,
+          first_name: firstName.trim(),
+          city_id: cityId,
+          city: cityName, // Retain for debugging/analytics, but city_id is primary
+          // The stored value (Leader / Follower / Lead and Follow); /auth/callback
+          // writes it to the profile stub with the name and city.
+          dance_role: danceRole,
+          // "What do you do?" (Dancer / Organiser / Teacher / DJ). Recorded by /auth/callback; grants nothing.
+          [ROLE_INTENT_META_KEY]: rolesDraft,
+        } : undefined,
       });
-      if (error) throw error;
-      trackAuthStep({ step: "code_sent", outcome: "ok" });
-      rememberCodeStep(normalizedEmail, mode);
-      setCodeEmail(normalizedEmail);
-      setMagicLinkSent(true);
-      localStorage.setItem("auth_last_email", normalizedEmail);
-      trackAnalyticsEvent("auth_viewed", { mode: isCreateAccount ? "signup" : "signin", source: "magic_link_sent" });
-      return "sent";
-    } catch (error: any) {
-      const isSignupDisabled = isOtpSignupDisabledError(error);
-      // A sign-in for an email with no account is not a refusal (it moves on to "Create account"): "fallback".
-      trackAuthStep({
-        step: "code_sent",
-        outcome: isSignupDisabled && !createsUser ? "fallback" : isSignupDisabled || isSignupAllowlistRefusal(error, createsUser) ? "refused" : "error",
-      });
+      if (result === "sent") {
+        setCodeEmail(normalizedEmail);
+        setMagicLinkSent(true);
+        trackAnalyticsEvent("auth_viewed", { mode: isCreateAccount ? "signup" : "signin", source: "magic_link_sent" });
+        return "sent";
+      }
       // Sign-in for an email with no account. The pre-lookup above can't catch
       // it (account_exists_by_email is not anon-callable, so it answers
       // "unknown"), and this 422 is the first time we learn it. Move to
       // "Create account" with the email kept instead of a dead-end toast.
-      if (isSignupDisabled && !createsUser) {
+      if (result === "no_account") {
         trackAnalyticsEvent("auth_auto_switched_to_signup", { source: "auth_page", reason: "email_not_found" });
         switchToSignup(OTP_NO_ACCOUNT_NOTICE);
         return "failed";
       }
       // Production answers an unlisted sign-up with 403 "Sign-up is limited to
       // approved organisers." -- say so instead of "try again".
-      if (isSignupAllowlistRefusal(error, createsUser)) {
+      if (result === "invite_only") {
         setFieldErrors({ send: `${SIGNUP_INVITE_ONLY_TITLE}. ${SIGNUP_INVITE_ONLY_DESCRIPTION}`, sendInviteOnly: true });
         return "failed";
       }
-      if (isOtpRateLimitedError(error)) {
+      if (result === "rate_limited") {
         setFieldErrors({ send: OTP_RATE_LIMITED_MESSAGE });
         setRateLimited(true);
         return "wait";
       }
       setFieldErrors({
-        send: isSignupDisabled
+        send: result === "signup_disabled"
           ? poster
             ? "We can't create new accounts right now."
             : "We can't create new accounts right now. If you already have an account, sign in instead."
@@ -508,13 +495,7 @@ const AuthContent = () => {
   // (returnTo, pending role, profile stub) instead of a second copy of it here.
   const continueToCallback = () => {
     forgetCodeStep();
-    const callbackUrl = new URLSearchParams({ mode: mode === "signup" ? "signup" : "signin" });
-    // signinHint PR3: the typed code returns to the event as well (null with the flag off).
-    const carried = explicitReturnTo ?? eventReturnUrl;
-    if (carried) {
-      callbackUrl.set("returnTo", carried);
-    }
-    navigate(`/auth/callback?${callbackUrl.toString()}`, { replace: true });
+    navigate(callbackHref, { replace: true });
   };
 
   // D8. Sign-UP: the clickwrap under the code box is the consent, recorded once now that a session
