@@ -52,8 +52,9 @@ type Prog = { occurrenceId: string; version: number; sessions: Array<Record<stri
 /** Seeds one case's reads on top of the base cache (the base night, its invites and "Not claimed" are the existing ones). */
 export function seedSession(qc: QueryClient, c: SessionCase, ctx: SessionCtx) {
   const occ = `${ctx.BF}-4`;
-  // The class sheet reads each saved teacher on their own (TeacherRow): Sofia is not claimed, so her row says so and offers the WhatsApp invite.
-  qc.setQueryData(unclaimedKey(occ, ['fx-p-sofia']), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
+  // The class sheet reads its saved teachers in one go (TeacherRow): Sofia is not claimed, so her row says so and offers the WhatsApp invite.
+  // One seed per teacher list a fixture class can hold.
+  for (const ids of [['fx-p-sofia'], ['fx-p-sofia', 'fx-p-james']]) qc.setQueryData(unclaimedKey(occ, ids), [{ profile_id: 'fx-p-sofia', link_sent_at: null }]);
   // Real data: Marco is only a pending invite on the Beginners class, never one of its stored people (an invite adds no person until it is accepted).
   const noMarco = (people: Array<{ profile_id: string }>) => people.filter((p) => p.profile_id !== 'fx-p-marco');
   // Same for James on the Improvers class in the invites case: his invite is expired, so he is not a stored person.

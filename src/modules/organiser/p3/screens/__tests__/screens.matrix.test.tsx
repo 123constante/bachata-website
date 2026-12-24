@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { SHAPES, SHAPE_KEYS, TODAY, homeOf, statsOf, type ShapeKey } from './fixtures';
 import { groupsOf, needsOf, nextUpView, rowOf, rowsOf } from '../../data/home';
 import { dailyTotals, parseStats, rangeFrom, viewsTotal } from '../../data/stats';
-import { sumAnalytics, parseAnalyticsV2 } from '../../data/analyticsV2';
 import { L, dayWord, nextUpAdviceOf, statusOf } from '../../model';
 import { NOTHING_COMING_UP } from '../../../shared/lifeLabel';
 
@@ -19,13 +18,11 @@ const homeQ = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 const viewsQ = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 const going = vi.hoisted(() => ({ value: { view: { state: 'off' }, total: null } as Record<string, unknown> }));
 
-const analyticsQ = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 const codeQ = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 
 vi.mock('../../data/useP3Data', () => ({
   useP3Home: () => homeQ.value,
   useP3Views: () => viewsQ.value,
-  useP3Analytics: () => analyticsQ.value,
   useP3ShareCode: () => codeQ.value,
 }));
 vi.mock('@/modules/going/useMyOrganiserGoingTotal', () => ({ useMyOrganiserGoingTotal: () => going.value }));
@@ -44,7 +41,6 @@ function show(node: JSX.Element) {
 beforeEach(() => {
   going.value = { view: { state: 'off' }, total: null };
   viewsQ.value = ok(statsOf([['weekly', 'Sensual Fridays', 300]]));
-  analyticsQ.value = ok(analyticsOf({}));
   codeQ.value = ok({ code: 'abc', disabled: false });
   homeQ.value = ok(homeOf([SHAPES.weekly]));
 });
@@ -200,18 +196,5 @@ describe('review findings (round 2)', () => {
 
 });
 
-
-/* ---- Stats v2: Visitors, From your link, share link card (organiser_analytics_v2) ---- */
-function analyticsOf(t: Record<string, number>, hasOwn = true) {
-  return { hidden: false as const, data: sumAnalytics([parseAnalyticsV2({ has_own_code: hasOwn, totals: t, by_day: [] })]) };
-}
-const ZERO = {};
-const ANALYTICS_SHAPES: Array<[string, Record<string, number>, boolean, string, string]> = [
-  ['all zero', ZERO, true, '0', '0'],
-  ['views only', { visitors: 8, views: 12 }, false, '8', '0'],
-  ['own-code taps', { visitors: 5, from_your_link: 3, link_taps_from_your_link: 2 }, true, '5', '3'],
-  ['guest list 6 and tickets 2', { visitors: 9, guest_list_signups: 6, tickets_sold: 2 }, true, '9', '0'],
-  ['huge', { visitors: 123456, from_your_link: 100000 }, true, '123456', '100000'],
-];
 
 

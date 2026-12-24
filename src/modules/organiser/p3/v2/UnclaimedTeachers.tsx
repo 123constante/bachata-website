@@ -14,12 +14,18 @@ export interface UnclaimedTeachersProps {
 
 const BTN = { minHeight: 44, display: 'inline-flex', alignItems: 'center', width: 'auto', padding: '0 12px' } as const;
 
+/** One read for a whole list of teachers: every caller with the same ids shares one request and one cache entry. */
+function useUnclaimedTeacherIds(occurrenceId: string, ids: string[], enabled: boolean) {
+  const key = unclaimedKey(occurrenceId, ids);
+  const q = useQuery({ queryKey: key, queryFn: () => fetchUnclaimedTeachers(occurrenceId, ids), enabled: enabled && ids.length > 0 });
+  return { key, q };
+}
+
 /** Under the teacher chips: "<Name> hasn't claimed their profile yet" + a claim link to send on WhatsApp. */
 export function UnclaimedTeachers(p: UnclaimedTeachersProps) {
   const qc = useQueryClient();
   const ids = p.people.map((x) => x.id);
-  const key = unclaimedKey(p.occurrenceId, ids);
-  const q = useQuery({ queryKey: key, queryFn: () => fetchUnclaimedTeachers(p.occurrenceId, ids), enabled: ids.length > 0 });
+  const { key, q } = useUnclaimedTeacherIds(p.occurrenceId, ids, true);
   const [ready, setReady] = useState<{ name: string; message: string } | null>(null);
   const [error, setError] = useState<{ id: string } | null>(null);
   const make = useMutation({
@@ -68,15 +74,15 @@ export interface TeacherRowProps extends Omit<UnclaimedTeachersProps, 'people'> 
   person: { id: string; name: string };
   /** Saved before the sheet opened: only those can have a claim link. */
   saved: boolean;
+  /** Every saved teacher on the session, from the parent: the rows then ask once between them. */
+  batchIds?: string[];
   onRemove?: () => void;
 }
 
 /** New look: one merged row per teacher (face, name, sub-line, chip, Remove). Never loses Remove or the invite chip. */
 export function TeacherRow(p: TeacherRowProps) {
   const qc = useQueryClient();
-  const ids = [p.person.id];
-  const key = unclaimedKey(p.occurrenceId, ids);
-  const q = useQuery({ queryKey: key, queryFn: () => fetchUnclaimedTeachers(p.occurrenceId, ids), enabled: p.saved });
+  const { key, q } = useUnclaimedTeacherIds(p.occurrenceId, p.batchIds ?? [p.person.id], p.saved);
   const [ready, setReady] = useState<{ name: string; message: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const make = useMutation({
