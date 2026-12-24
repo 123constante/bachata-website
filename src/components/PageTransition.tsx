@@ -15,6 +15,9 @@ const pageVariants = {
     opacity: 1,
     x: 0,
     filter: 'blur(0px)',
+    // Any filter, even blur(0px), makes the box the containing block of every
+    // position:fixed child, so those pin to the page instead of the screen.
+    transitionEnd: { filter: 'none' },
   },
   out: {
     opacity: 0,
