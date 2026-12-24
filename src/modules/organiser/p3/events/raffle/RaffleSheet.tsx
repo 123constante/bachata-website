@@ -133,10 +133,10 @@ const chipStyle = (on: boolean, off: boolean) => ({
   border: `1px solid ${on ? INK : LINE}`, background: on ? INK : 'transparent', color: on ? 'var(--sheet, #fff)' : INK, opacity: off ? 0.4 : 1,
 }) as const;
 
-/** Flag-on step row: 4 columns, a 5px top border that is ink up to and including the current step. */
+/** Flag-on step row: 3 columns, a 5px top border that is ink up to and including the current step. */
 function MatchSteps({ step }: { step: number }) {
   return (
-    <ol style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, listStyle: 'none', padding: 0, margin: 0 }} aria-label="Where the raffle is" data-testid="raffle-track" data-step={step}>
+    <ol style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, listStyle: 'none', padding: 0, margin: 0 }} aria-label="Where the raffle is" data-testid="raffle-track" data-step={step}>
       {TRACK.map((w, i) => (
         <li key={w} aria-current={i === step ? 'step' : undefined} data-testid="raffle-step" data-state={i < step ? 'done' : i === step ? 'now' : 'next'}
           style={{ textAlign: 'center', borderTop: `5px solid ${i <= step ? INK : LINE}`, paddingTop: 5, fontSize: 12, lineHeight: '16.2px', fontWeight: 700, color: i <= step ? INK : MUTE }}>{w}</li>
