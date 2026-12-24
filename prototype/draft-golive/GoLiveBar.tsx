@@ -72,7 +72,7 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
   const active = canGo || n > 0;
   return (
     <>
-      <div data-testid="golive-bar" style={{ position: 'sticky', bottom: 'calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px))', zIndex: 5, background: '#FFFFFF', borderTop: '1px solid #E9E9E9', padding: '8px 12px' }}>
+      <div data-testid="golive-bar" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, background: '#FFFFFF', borderTop: '1px solid #E9E9E9', padding: '10px 16px calc(10px + env(safe-area-inset-bottom))' }}>
         <button type="button" className="v2-btn" data-testid="golive-btn" disabled={!active || busy} onClick={() => (n > 0 ? jump(places[0].key) : void goLive())} style={active ? undefined : { background: '#E5E5E5', color: '#696969' }}>{putLiveLabel(n)}</button>
         {line && <p data-testid="golive-reason" role={error ? 'alert' : undefined} style={{ margin: '6px 0 0', fontSize: 13, textAlign: 'center', color: error ? '#c62828' : '#464646' }}>{line}</p>}
       </div>

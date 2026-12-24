@@ -233,7 +233,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   // Remove an added date (flag organiserExtraDate): only for a weekly event's date made by hand, today or later.
   const removeCtx = flags.organiserExtraDate && weekly ? removeExtraFor(ws.series.id, ws.series.lifecycle_status, picked, today, saveNow) : null;
   const shell = flags.organiserMatchEventPage;
-  const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '');
+  const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '') + (draft ? ' ev2-draft' : '');
   return (
     <LeftProvider value={left}>
     <div className={pageClass} data-testid="ev2-page">

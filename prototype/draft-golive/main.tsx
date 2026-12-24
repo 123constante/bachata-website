@@ -30,7 +30,7 @@ function seed(c: Case): QueryClient {
     ['i2', 'class', 'Improvers class', ready ? '20:15' : null, ready ? '21:00' : null],
     ['i3', 'party', 'Social', '21:00', '00:00'],
   ];
-  const items = times.map(([id, type, title, start, end]) => ({ item: { id, type, title, start_time: start, end_time: end, level_keys: [] }, people: [] }));
+  const items = times.map(([id, type, title, start, end]) => ({ item: { id, type, title, start_time: start && `${start}:00`, end_time: end && `${end}:00`, level_keys: [] }, people: id === 'i2' ? [] : PEOPLE(id, id === 'i1' ? 'Ana' : 'DJ Leo', type).people.map((p) => ({ ...p, id: p.profile_id })) }));
   const ws = parseEventWorkspace({
     series: {
       program: [{ day: { id: 'd' }, sections: [{ section: { id: 'sc', kind: 'classes' }, items: items.slice(0, 2) }, { section: { id: 'sp', kind: 'party' }, items: items.slice(2) }] }],
