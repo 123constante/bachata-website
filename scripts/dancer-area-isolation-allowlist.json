@@ -27,6 +27,7 @@
     "scripts/check-lazy-route-css.mjs",
     "src/components/__tests__/LevelRatingPrompt.test.tsx",
     "src/hooks/useSeriesLevelRating.ts",
+    "src/hooks/__tests__/seriesLevelBatch.test.tsx",
     "src/lib/faceFrame.ts",
     "src/lib/__tests__/faceFrame.test.ts",
     "src/lib/featureFlags.ts",

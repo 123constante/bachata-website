@@ -15,17 +15,31 @@ import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInSh
 import { CITY_LONDON, FAKE_USER_ID, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
+import { fakeBatchSave } from '@/lib/__tests__/helpers/fakeBatch';
 import { setTestUser, testAuth } from '@/modules/dancer-app/shell/testAuth';
 import { HELD_RATINGS_KEY, heldRatingsFor, holdRating } from '../nights/heldRatings';
 
 const FINISHED = { first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', dance_started_year: 2018, favorite_styles: ['sensual'], buyer_roles: ['dancer'], looking_for_partner: null } as Partial<MyDancerEdit>;
 const DAY = 24 * 60 * 60 * 1000;
-const rated = () => rpc.mock.calls.filter((c) => c[0] === 'rate_series_level_p5_v1').map((c) => c[1].p_series_id as string).sort();
+type Sent = { series_id: string; level: string };
+/** The series asked for, across both functions (one rating uses the single one, more use the batch). */
+const rated = () => rpc.mock.calls.flatMap((c) => (c[0] === 'rate_series_level_p5_v1' ? [c[1].p_series_id as string]
+  : c[0] === 'rate_series_levels_batch_v1' ? (c[1].p_ratings as Sent[]).map((r) => r.series_id) : [])).sort();
+/** One more than fits in a call. */
+const MANY = Array.from({ length: 101 }, (_, i) => `s${100 + i}`);
+const rateCalls = () => rpc.mock.calls.filter((c) => /^rate_series_level/.test(c[0])).length;
+/** Every rating is saved, or answered by `answers` in order (a rejection loses the whole call). */
+const allRated = (args: { p_ratings: Sent[] }, answers: Array<() => Promise<unknown>> = []) =>
+  fakeBatchSave(args.p_ratings, false, () => (answers.shift()?.() ?? { data: {}, error: null }) as { data?: unknown; error?: unknown });
+const other = (name: string, args: { p_ratings: Sent[] }) => (name === 'rate_series_levels_batch_v1' ? allRated(args) : Promise.resolve({ data: null, error: null }));
 
 // Other shell RPCs share the mock, so the one-off behaviour is applied to rating calls only, in order.
 const firstRate = (...impls: Array<() => Promise<unknown>>) => {
   const queue = [...impls];
-  rpc.mockImplementation((name: string) => (name === 'rate_series_level_p5_v1' && queue.length ? queue.shift()!() : Promise.resolve({ data: null, error: null })));
+  rpc.mockImplementation((name: string, args: { p_ratings: Sent[] }) => {
+    if (name === 'rate_series_levels_batch_v1') return allRated(args, queue);
+    return name === 'rate_series_level_p5_v1' && queue.length ? queue.shift()!() : Promise.resolve({ data: null, error: null });
+  });
 };
 
 const open = (path: string, over: Partial<MyDancerEdit> = {}, enabled = true) => {
@@ -36,7 +50,7 @@ const open = (path: string, over: Partial<MyDancerEdit> = {}, enabled = true) =>
 beforeEach(() => {
   localStorage.clear();
   rpc.mockReset();
-  rpc.mockResolvedValue({ data: null, error: null });
+  rpc.mockImplementation(other);
   // The client's live session follows whoever the test has signed in.
   getSession.mockReset();
   getSession.mockImplementation(async () => ({ data: { session: testAuth.user ? { user: { id: testAuth.user.id } } : null }, error: null }));
@@ -63,6 +77,26 @@ describe('held ratings', () => {
     await waitFor(() => expect(rated()).toHaveLength(3));
     expect(rated()).toEqual(['s1', 's2', 's3']);
     await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(0));
+    expect(rateCalls()).toBe(1);
+    expect(getSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('each rating stands alone: saved and refused-for-good leave, profile_incomplete stays', async () => {
+    ['s1', 's2', 's3'].forEach((s) => holdRating(FAKE_USER_ID, s, 'strong'));
+    firstRate(() => Promise.resolve({ data: {}, error: null }), () => Promise.resolve({ data: null, error: { code: 'P0002', message: 'event not found' } }),
+      () => Promise.resolve({ data: null, error: { code: '42501', message: 'profile_incomplete' } }));
+    open('/app/home');
+    await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID).map((e) => e.seriesId)).toEqual(['s3']));
+    expect(rateCalls()).toBe(1);
+  });
+
+  it('an error about the whole call (even 22023) keeps every entry', async () => {
+    ['s1', 's2'].forEach((s) => holdRating(FAKE_USER_ID, s, 'strong'));
+    rpc.mockResolvedValue({ data: null, error: { code: '22023', message: 'at most 100 per call' } });
+    open('/app/home');
+    await waitFor(() => expect(rateCalls()).toBe(1));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(2);
   });
 
   it('a newer tap on the same series replaces the older one', () => {
@@ -87,10 +121,10 @@ describe('held ratings', () => {
     expect(rated()).toHaveLength(1);
   });
 
-  it('a network error and profile_incomplete keep the entry, with no retry loop', async () => {
+  it('a network error keeps every entry, with no retry loop', async () => {
     holdRating(FAKE_USER_ID, 's1', 'mixed');
     holdRating(FAKE_USER_ID, 's2', 'mixed');
-    firstRate(() => Promise.reject(new Error('offline')), () => Promise.resolve({ data: null, error: { code: '42501', message: 'profile_incomplete' } }));
+    firstRate(() => Promise.reject(new Error('offline')));
     open('/app/home');
     await waitFor(() => expect(rated()).toHaveLength(2));
     await new Promise((r) => setTimeout(r, 150));
@@ -107,19 +141,18 @@ describe('held ratings', () => {
     expect(heldRatingsFor('someone-else')).toHaveLength(1);
   });
 
-  it('the person changes while the first send is pending: the second entry is not sent, and stays stored', async () => {
-    holdRating(FAKE_USER_ID, 's1', 'mixed');
-    holdRating(FAKE_USER_ID, 's2', 'mixed');
+  it('the person changes while the first call is pending: the second call is not sent, and its entry stays stored', async () => {
+    MANY.forEach((s) => holdRating(FAKE_USER_ID, s, 'mixed'));
     let release: (v: unknown) => void = () => {};
     firstRate(() => new Promise((r) => { release = r; }));
     const view = open('/app/home');
-    await waitFor(() => expect(rated()).toHaveLength(1));
+    await waitFor(() => expect(rateCalls()).toBe(1));
     setTestUser({ id: 'someone-else' });
     await act(async () => { view.queryClient.setQueryData(myDancerEditKey(FAKE_USER_ID), makeProfile({ ...FINISHED, first_name: 'Bea' })); await new Promise((r) => setTimeout(r, 20)); });
     await act(async () => { release({ data: null, error: null }); });
     await new Promise((r) => setTimeout(r, 150));
-    expect(rated()).toEqual(['s1']);
-    expect(heldRatingsFor(FAKE_USER_ID).map((e) => e.seriesId)).toEqual(['s2']);
+    expect(rateCalls()).toBe(1);
+    expect(heldRatingsFor(FAKE_USER_ID).map((e) => e.seriesId)).toEqual(['s200']);
   });
 
   it('a newer tap on the same event made while its send is pending survives', async () => {
@@ -136,41 +169,42 @@ describe('held ratings', () => {
   });
 
   it('the same person re-renders while a send is pending: no double send, and the run carries on', async () => {
-    ['s1', 's2'].forEach((s) => holdRating(FAKE_USER_ID, s, 'strong'));
+    MANY.forEach((s) => holdRating(FAKE_USER_ID, s, 'strong'));
     let release: (v: unknown) => void = () => {};
     firstRate(() => new Promise((r) => { release = r; }));
     const view = open('/app/home');
-    await waitFor(() => expect(rated()).toHaveLength(1));
+    await waitFor(() => expect(rateCalls()).toBe(1));
     await act(async () => { view.queryClient.setQueryData(myDancerEditKey(FAKE_USER_ID), makeProfile({ ...FINISHED, first_name: 'Bea' })); await new Promise((r) => setTimeout(r, 20)); });
     await act(async () => { release({ data: null, error: null }); });
     await waitFor(() => expect(heldRatingsFor(FAKE_USER_ID)).toHaveLength(0));
-    expect(rated()).toEqual(['s1', 's2']);
+    expect(rated()).toEqual(MANY);
+    expect(rateCalls()).toBe(2);
   });
 
   it('shell unmounted and another person signed in: a pending send released sends nothing more', async () => {
-    ['s1', 's2'].forEach((s) => holdRating(FAKE_USER_ID, s, 'mixed'));
+    MANY.forEach((s) => holdRating(FAKE_USER_ID, s, 'mixed'));
     let release: (v: unknown) => void = () => {};
     firstRate(() => new Promise((r) => { release = r; }));
     open('/app/home');
-    await waitFor(() => expect(rated()).toHaveLength(1));
+    await waitFor(() => expect(rateCalls()).toBe(1));
     cleanup();
     setTestUser({ id: 'someone-else' });
     await act(async () => { release({ data: null, error: null }); });
     await new Promise((r) => setTimeout(r, 100));
-    expect(rated()).toEqual(['s1']);
+    expect(rated()).toEqual(MANY.slice(0, 100));
   });
 
   it('shell unmounted, storage cleared, same person signed in again: a pending send released sends nothing more', async () => {
-    ['s1', 's2'].forEach((s) => holdRating(FAKE_USER_ID, s, 'mixed'));
+    MANY.forEach((s) => holdRating(FAKE_USER_ID, s, 'mixed'));
     let release: (v: unknown) => void = () => {};
     firstRate(() => new Promise((r) => { release = r; }));
     open('/app/home');
-    await waitFor(() => expect(rated()).toHaveLength(1));
+    await waitFor(() => expect(rateCalls()).toBe(1));
     cleanup();
     localStorage.clear();
     await act(async () => { release({ data: null, error: null }); });
     await new Promise((r) => setTimeout(r, 100));
-    expect(rated()).toEqual(['s1']);
+    expect(rated()).toEqual(MANY.slice(0, 100));
   });
 
   it('a failing session read stops the run and removes nothing', async () => {

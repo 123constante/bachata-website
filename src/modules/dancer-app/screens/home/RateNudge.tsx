@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Check, ChevronRight } from 'lucide-react';
 import { TILE_CLASS } from '../blocks';
-import { useSeriesLevelRating } from '@/hooks/useSeriesLevelRating';
+import { useFirstUnrated } from '@/hooks/useSeriesLevelRating';
 import type { Night } from '../nights/nightsModel';
 import { nightsPath, shortDate } from '../nights/nightsDates';
 import { londonDaysBetweenKeys } from '@/lib/londonDate';
@@ -16,16 +16,14 @@ export const nudgeTitle = (dateKey: string | null, todayKey: string): string =>
 
 /**
  * ONE rating card (title from nudgeTitle): the most recent night (last 7 days, Going)
- * whose series the person has not rated. Walks the candidates one hook at a time;
- * a rated (or non-public) series falls through to the next, and after a vote the
- * summary refetches so the card goes away.
+ * whose series the person has not rated. One read covers every candidate;
+ * a rated (or non-public) series is passed over, and after a vote the
+ * levels refetch so the card goes away.
  */
-const Candidate = ({ candidates, index, todayKey }: { candidates: readonly Night[]; index: number; todayKey: string }) => {
-  const night = candidates[index];
-  const { summary, isLoading, canRate } = useSeriesLevelRating(night?.seriesId);
+export const RateNudge = ({ candidates, todayKey }: { candidates: readonly Night[]; todayKey: string }) => {
+  const { seriesId } = useFirstUnrated(candidates.map((c) => c.seriesId));
+  const night = seriesId && candidates.find((c) => c.seriesId === seriesId);
   if (!night) return null;
-  if (isLoading) return null;
-  if (!summary || summary.my_level || !canRate) return <Candidate candidates={candidates} index={index + 1} todayKey={todayKey} />;
   return (
     <Link
       to={nightsPath(night.seriesId)}
@@ -48,6 +46,3 @@ const Candidate = ({ candidates, index, todayKey }: { candidates: readonly Night
     </Link>
   );
 };
-
-export const RateNudge = ({ candidates, todayKey }: { candidates: readonly Night[]; todayKey: string }) =>
-  candidates.length === 0 ? null : <Candidate candidates={candidates} index={0} todayKey={todayKey} />;
