@@ -6,11 +6,15 @@ import { weekdayName } from '../../events/eventModel';
 import { fullDate, MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import { P3_PATHS } from '../shell/paths';
-import { DATE_TAG_WORD, UPCOMING_PAGE, dateTagOf, upcomingOf } from './editorModel';
+import { DATE_TAG_WORD, UPCOMING_PAGE, dateTagOf, nightSessionsOff, upcomingOf } from './editorModel';
 import { V2Toast, type V2ToastState } from './V2Toast';
 import { useSaveNow } from './saveNow';
 import { NightCard } from './NightCard';
-import { NightBody } from './NightBody';
+import { NightBody, shownRows } from './NightBody';
+import { LeftProvider } from './leftMarks';
+import { autoFromOf, whatsLeft } from './whatsLeft';
+import { useGoLiveCheck } from '../../shared/goLiveCheck';
+import { draftsOf, useDateProgramme } from '../data/sessions';
 import { DatesSheet } from './DatesSheet';
 import { LinkSheet } from './PaySheets';
 import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, uncancelCommand, type OwnerCommand } from '../../shared/seriesCommands';
@@ -143,6 +147,17 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     window.scrollTo?.({ top: 0 });
   };
   const every = tab === 'every';
+  // One answer to "what is left" for the whole page: the red marks, the button's number and its jump.
+  const draft = isDraftEvent(ws);
+  const check = useGoLiveCheck(ws.series.id, draft);
+  const prog = useDateProgramme(draft && picked ? picked.id : null);
+  const nightRows = prog.data ? shownRows(draftsOf(prog.data)) : [];
+  const missing = draft ? check.data?.eventMissing ?? [] : [];
+  const autoFrom = autoFromOf(missing, ws.dates, today);
+  const allPlaces = draft && check.data ? whatsLeft(missing, nightRows.flatMap((r, index) => (!r.removed && !r.start ? [{ index, noStart: true }] : [])), autoFrom) : [];
+  // A passed night shows no classes, so they cannot be marked yet: the number only counts red places on screen.
+  const sessionsOff = !!picked && !!nightSessionsOff(picked, today, false);
+  const left = { places: sessionsOff ? allPlaces.filter((p) => !p.key.startsWith('class')) : allPlaces, autoFrom };
   // Sold on this page: a one-off sells every type of the event; a weekly night counts the types tied to that night only
   // (a series-wide type has no per-night figure in the sales read: UNBUILT, see the slice 15 handover).
   const sales = new Map((summaryQ.data?.ok ? summaryQ.data.types : []).map((t) => [t.id, t]));
@@ -221,8 +236,9 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   // Remove an added date (flag organiserExtraDate): only for a weekly event's date made by hand, today or later.
   const removeCtx = flags.organiserExtraDate && weekly ? removeExtraFor(ws.series.id, ws.series.lifecycle_status, picked, today, saveNow) : null;
   const shell = flags.organiserMatchEventPage;
-  const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '');
+  const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '') + (draft ? ' ev2-draft' : '');
   return (
+    <LeftProvider value={left}>
     <div className={pageClass} data-testid="ev2-page">
       {shell && <StripeStrip ws={ws} every={every} />}
       {shell && <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} />}
@@ -288,5 +304,6 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       )}
       <V2Toast toast={plain ?? toast} onDone={(q) => { setPlain(null); onToastDone(q); }} />
     </div>
+    </LeftProvider>
   );
 }

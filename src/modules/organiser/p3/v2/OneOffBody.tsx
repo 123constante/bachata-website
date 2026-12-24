@@ -22,6 +22,8 @@ import { GoLiveBar, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
 import { StatusSheet } from './StatusSheets';
 import { V2Sheet } from './V2Sheet';
+import { useLeftWords } from './leftMarks';
+import type { PlaceKey } from './whatsLeft';
 
 const E = V2.every;
 const O = V2.oneOff;
@@ -105,10 +107,12 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
 }
 
 /** A fact row of the new event page (frozen mockup): label over value, chevron, hairline under. Styles in nightBody.css. */
-export function FactRow({ id, label, value, onOpen }: { id: string; label: string; value: ReactNode; onOpen: () => void }) {
+export function FactRow({ id, label, value, onOpen, place }: { id: string; label: string; value: ReactNode; onOpen: () => void; place?: PlaceKey }) {
+  const bad = useLeftWords(place ?? 'other');
+  const red = place ? bad : null;
   return (
-    <button type="button" className="nb-fact" data-testid={`nb-fact-${id}`} onClick={onOpen}>
-      <span className="nb-fact-main"><span className="nb-fact-l">{label}</span><span className="nb-fact-v">{value}</span></span>
+    <button type="button" className="nb-fact" data-testid={`nb-fact-${id}`} data-left={red ? place : undefined} onClick={onOpen}>
+      <span className="nb-fact-main"><span className="nb-fact-l">{label}</span><span className="nb-fact-v">{red ?? value}</span></span>
       <span className="nb-fact-go" aria-hidden="true">&rsaquo;</span>
     </button>
   );
@@ -121,10 +125,10 @@ export function OneOffRows({ ws, date, saveNow, onDateSaved }: { ws: EventWorksp
   const [whenOpen, setWhenOpen] = useState(false);
   return (
     <div className="nb-facts" data-testid="nb-facts">
-      <FactRow id="name" label={E.name} value={o.name} onOpen={() => o.setSheet('name')} />
-      <FactRow id="date" label="Date" value={fullDate(date.occurrence_date)} onOpen={() => setWhenOpen(true)} />
+      <FactRow id="name" place="name" label={E.name} value={o.name} onOpen={() => o.setSheet('name')} />
+      <FactRow id="date" place="dates" label="Date" value={fullDate(date.occurrence_date)} onOpen={() => setWhenOpen(true)} />
       <FactRow id="music" label={E.music} value={o.music} onOpen={() => o.setSheet('music')} />
-      <FactRow id="organisers" label={E.organisers} value={o.orgs} onOpen={() => o.setSheet('orgs')} />
+      <FactRow id="organisers" place="orgs" label={E.organisers} value={o.orgs} onOpen={() => o.setSheet('orgs')} />
       {off && <EndCard oneOff status={o.life} endDate={null} reason={null}
         onLive={() => { o.setError(null); void o.setLife('live', E.toastLive); }} onPause={() => { o.setError(null); o.setSheet('pause'); }} onEnd={() => { o.setError(null); o.setSheet('end'); }} />}
       {off && o.error && !o.sheet && <p className="txt" role="alert" data-testid="status-error">{o.error}</p>}

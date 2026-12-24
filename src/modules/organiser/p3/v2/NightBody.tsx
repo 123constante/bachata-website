@@ -28,6 +28,7 @@ import { NightCancelled } from './NightCancelled';
 import { R4NightRefund } from '../r4/R4NightRefund';
 import { BackOnNote } from './CancelNight';
 import { NightPlace } from './NightPlace';
+import { useLeft, useLeftWords } from './leftMarks';
 import { NightVideo } from './NightVideo';
 import { VID } from './copyVideo';
 import { savedLabel, venueListFor, type PickedCity } from './WhereSheet';
@@ -43,7 +44,7 @@ import './nightBody.css';
 
 const visible = (rows: DraftSession[]) => rows.filter((r) => !r.removed).sort((a, b) => a.start.localeCompare(b.start));
 /** New look: the visible rows plus the skipped stored series sessions (an added one that is removed is gone). */
-const shownRows = (rows: DraftSession[]) => rows.filter((r) => !r.removed || (!!r.original && typeof r.original.added_session_id !== 'string')).sort((a, b) => a.start.localeCompare(b.start));
+export const shownRows = (rows: DraftSession[]) => rows.filter((r) => !r.removed || (!!r.original && typeof r.original.added_session_id !== 'string')).sort((a, b) => a.start.localeCompare(b.start));
 export const formOf = (r: DraftSession): SessForm => ({
   type: r.type, title: r.title, start: r.start.slice(0, 5), end: r.end.slice(0, 5), levels: r.levels, roomId: storedRoomId(r),
   people: (r.people ?? []).filter((p) => !p.removed).map((p) => ({ profileId: p.id, name: p.name, role: p.role ?? 'teaching' })),
@@ -157,9 +158,14 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const running = rows.filter((r) => !r.removed).length;
   const roomOf = (r: DraftSession | undefined): string | null => roomNameOf(roomList, r);
   const usualTree = seriesTree(ws);
+  const left = useLeft();
+  const noClass = useLeftWords('class');
+  const leftFlyer = useLeftWords('flyer');
+  const leftPay = useLeftWords('pay');
+  const leftTickets = useLeftWords('tickets');
   const markOf = (i: number) => {
     const r = rows[i];
-    return { room: roomOf(r), out: !!r?.removed, thisWeek: !!r && rowChanged(r, usualTree) };
+    return { room: roomOf(r), out: !!r?.removed, thisWeek: !!r && rowChanged(r, usualTree), problem: left.places.find((p) => p.key === `class:${i}`)?.words ?? null };
   };
   const toggleRunning = async (row: DraftSession) => {
     if (doneBusy.current || !row.original || blocked) return;
@@ -278,8 +284,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const showUndone = evp && undoneId === date.id && !changed;
   const slot = { ws, date, soldCount, onOpenTickets };
 
-  const Chip = ({ id, label, onOpen }: { id: string; label: string; onOpen: () => void }) => (
-    <button type="button" className="nb-chip" data-testid={`nb-chip-${id}`} onClick={onOpen}>{label}</button>
+  const Chip = ({ id, label, onOpen, bad, place }: { id: string; label: string; onOpen: () => void; bad?: string | null; place?: string }) => (
+    <button type="button" className="nb-chip" data-testid={`nb-chip-${id}`} data-left={bad ? place : undefined} onClick={onOpen}>{bad ?? label}</button>
   );
   // New look: a cancelled date shows only the cancelled block (and the buyers when tickets were sold).
   if (evp && date.lifecycle_status === 'cancelled') {
@@ -307,13 +313,13 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       {videoNote && <div className="nb-note" data-testid="nb-video-note">{VID.onEvery}</div>}
       <NightTimeline sessions={sessions} disabled={!!blocked} onOpen={(i) => setEditing({ row: rows[i] })} mark={flags.organiserMatchEventPage ? markOf : undefined}
         person={(p, sf) => nightPerson(p, tagFor(sf, p))} />
-      {!blocked && <button type="button" className="nb-add" data-testid="nb-add" disabled={!prog.data} onClick={() => setEditing({ row: null })}>+ Add a class or party</button>}
+      {!blocked && <button type="button" className="nb-add" data-testid="nb-add" data-left={noClass ? 'class' : undefined} disabled={!prog.data} onClick={() => setEditing({ row: null })}>{noClass ? `+ ${noClass}` : '+ Add a class or party'}</button>}
       {problem && <p className="nb-why" role="alert" data-testid="nb-problem">{problem}</p>}
       <div className="nb-chips" data-testid="nb-chips">
         <NightPlace {...slot} venueId={venueId ?? null} dateWords={dateWords} changed={own.where} open={sheet === 'where'}
           onOpen={() => setSheet('where')} onClose={() => setSheet(null)} onSave={saveVenue} onBack={back('where', V2.venue)} />
-        <Chip id="tickets" label="Tickets" onOpen={() => (flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
-        <Chip id="flyer" label="Flyer" onOpen={() => setSheet('flyer')} />
+        <Chip id="tickets" label="Tickets" bad={leftPay ?? leftTickets} place={leftPay ? 'pay' : 'tickets'} onOpen={() => (flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
+        <Chip id="flyer" label="Flyer" bad={leftFlyer} place="flyer" onOpen={() => setSheet('flyer')} />
         <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'} ownGallery={dt ? dt.galleryOverride != null : null}
           onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}
           onUsualGallery={saveUsualGallery} onVideoSaved={(w) => setVideoNote(w === 'added')} />
