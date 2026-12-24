@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { ArrowLeft } from 'lucide-react';
 import '@/index.css';
 import { ExplorePanel, type ExploreView } from '@/components/search/explore/ExplorePanel';
-import { AttentionSearchInput } from './AttentionSearchInput';
+import { AttentionSearchInput } from '@/components/search/AttentionSearchInput';
 
 const Screen = () => {
   const [q, setQ] = useState('');
