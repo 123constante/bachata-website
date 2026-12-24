@@ -181,11 +181,15 @@ describe.each(DOORS)('$name', (d) => {
 
   it.each([['new', true], ['returning', false]] as const)('a %s account by the typed code: back on this link, its write runs once', async (_n, fresh) => {
     // The session arrives before the check settles, first as "resolving": the box must stay up through both.
+    // Noted here and judged below: the hook catches whatever is thrown inside the check.
+    const during: unknown[] = [];
+    const look = () => during.push([Boolean(screen.queryByTestId('signin-panel')), calls(d.write).length]);
     h.verify.mockImplementation(async () => {
+      await new Promise((r) => { setTimeout(r, 0); }); // out of the tap's own act(), or the page would not have re-rendered yet
       signIn(account(fresh, fresh ? {} : { user_type: 'organiser' }), 'resolving');
+      look();
       signIn(account(fresh, fresh ? {} : { user_type: 'organiser' }));
-      expect(screen.queryByTestId('signin-panel')).not.toBeNull();
-      expect(calls(d.write)).toHaveLength(0);
+      look();
       return { data: { user: h.user }, error: null };
     });
     localStorage.setItem('pending_profile_role', 'organiser');
@@ -197,6 +201,7 @@ describe.each(DOORS)('$name', (d) => {
     expect(stored()).toEqual(d.roles ? ['dancer', JSON.stringify(d.roles)] : [null, null]);
     type('12345678');
     await finishes(d);
+    expect(during).toEqual([[true, 0], [true, 0]]);
     expect(h.verify).toHaveBeenCalledTimes(1);
     // Only a new account records what it signed up as; a returning one keeps its roles.
     expect(calls('set_my_role_intent_v1').map((c) => c[1])).toEqual(fresh && d.mode === 'signup' ? [{ p_roles: d.roles }] : []);
