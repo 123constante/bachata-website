@@ -22,6 +22,7 @@ vi.mock('@/hooks/useAuth', async () => {
 });
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn(), auth: { signInWithOtp: h.send, verifyOtp: h.verify } } }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
+vi.mock('@/modules/admin-organisers/inviteRedeemApi', () => ({ requestSignupAccess: async () => ({ data: { ok: true }, error: null }) }));
 vi.mock('@/lib/analytics', () => ({ trackAnalyticsEvent: h.track }));
 vi.mock('@/lib/termsConsent', async (orig) => ({ ...(await orig<object>()), acceptTerms: async () => true }));
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
@@ -132,6 +133,17 @@ describe('/auth, switch on', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('New accounts are open to invited people for now.');
     screen.getByRole('link', { name: 'Message us on WhatsApp' });
     screen.getByRole('button', { name: 'Request access' });
+  });
+
+  // The request form is portaled, but React still bubbles its submit to the box's own email form.
+  it('sending the access request does not send the sign-in email again', async () => {
+    h.send.mockResolvedValue({ error: { status: 403, message: 'Sign-up is limited to approved organisers.' } });
+    open('/auth');
+    await send();
+    fireEvent.click(await screen.findByRole('button', { name: 'Request access' }));
+    fireEvent.submit(screen.getByTestId('request-access-form'));
+    await screen.findByText('Request sent');
+    expect(h.send).toHaveBeenCalledTimes(1);
   });
 
   it('passes a signed-in person through, also from the code step (another tab, the emailed link)', async () => {
