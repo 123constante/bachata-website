@@ -6,7 +6,7 @@ import { weekdayName } from '../../events/eventModel';
 import { fullDate, MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import { P3_PATHS } from '../shell/paths';
-import { DATE_TAG_WORD, UPCOMING_PAGE, dateTagOf, upcomingOf } from './editorModel';
+import { DATE_TAG_WORD, UPCOMING_PAGE, dateTagOf, nightSessionsOff, upcomingOf } from './editorModel';
 import { V2Toast, type V2ToastState } from './V2Toast';
 import { useSaveNow } from './saveNow';
 import { NightCard } from './NightCard';
@@ -154,7 +154,10 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const nightRows = prog.data ? shownRows(draftsOf(prog.data)) : [];
   const missing = draft ? check.data?.eventMissing ?? [] : [];
   const autoFrom = autoFromOf(missing, ws.dates, today);
-  const left = { places: draft && check.data ? whatsLeft(missing, nightRows.flatMap((r, index) => (!r.removed && !r.start ? [{ index, noStart: true }] : [])), autoFrom) : [], autoFrom };
+  const allPlaces = draft && check.data ? whatsLeft(missing, nightRows.flatMap((r, index) => (!r.removed && !r.start ? [{ index, noStart: true }] : [])), autoFrom) : [];
+  // A passed night shows no classes, so they cannot be marked yet: the number only counts red places on screen.
+  const sessionsOff = !!picked && !!nightSessionsOff(picked, today, false);
+  const left = { places: sessionsOff ? allPlaces.filter((p) => !p.key.startsWith('class')) : allPlaces, autoFrom };
   // Sold on this page: a one-off sells every type of the event; a weekly night counts the types tied to that night only
   // (a series-wide type has no per-night figure in the sales read: UNBUILT, see the slice 15 handover).
   const sales = new Map((summaryQ.data?.ok ? summaryQ.data.types : []).map((t) => [t.id, t]));
