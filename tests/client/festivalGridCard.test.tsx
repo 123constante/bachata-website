@@ -82,6 +82,11 @@ describe('festival poster grid', () => {
     fireEvent.click(screen.getByTestId('festival-grid-card'));
     expect(open).toHaveBeenCalledTimes(1);
   });
+  it('card: the second day of a running festival reads On now', () => {
+    render(<FestivalGridCard name="X" city="Y" posterUrl={null} dateRaw="2027-05-01" now={new Date('2027-05-02T11:00:00Z')} onOpen={() => {}} />);
+    expect(screen.getByText('On now')).toBeTruthy();
+    expect(screen.queryByText('Today')).toBeNull();
+  });
   it('Enter on card opens; Enter on a child button does not', () => {
     const open = vi.fn();
     render(

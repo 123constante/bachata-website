@@ -148,7 +148,7 @@ const experienceLevel = (years: number): string => {
 
 const lastPathSegment = (url: string): string | null => {
   try {
-    const u = new URL(url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`);
+    const u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
     return u.pathname.split('/').filter(Boolean)[0] ?? null;
   } catch {
     return null;

@@ -172,15 +172,17 @@ const normalizeUrl = (value: string | null, kind: "instagram" | "facebook" | "we
   const trimmed = value.trim();
   if (!trimmed) return null;
 
+  const hasWebScheme = /^https?:\/\//i.test(trimmed);
+
   if (kind === "instagram") {
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+    if (hasWebScheme) return trimmed;
     const username = trimmed.replace(/^@/, "");
     if (!username) return null;
     return `https://instagram.com/${username}`;
   }
 
   if (kind === "facebook") {
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+    if (hasWebScheme) return trimmed;
 
     if (trimmed.toLowerCase().includes("facebook.com")) {
       return `https://${trimmed}`;
@@ -191,7 +193,7 @@ const normalizeUrl = (value: string | null, kind: "instagram" | "facebook" | "we
     return `https://facebook.com/${username}`;
   }
 
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+  if (hasWebScheme) return trimmed;
   return `https://${trimmed}`;
 };
 

@@ -48,7 +48,7 @@ export const linkRenders = (value: string) => {
   const v = value.trim();
   if (!v) return false;
   try {
-    const { protocol } = new URL(/^(https?:|[a-z][a-z0-9+.-]*:\/\/)/i.test(v) ? v : `https://${v}`);
+    const { protocol } = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : `https://${v}`);
     return protocol === 'http:' || protocol === 'https:';
   } catch {
     return false;
