@@ -27,6 +27,11 @@ export const BATCHES: Record<string, Spec> = {
     args: (n) => { const x = n as { event_series_id: string; occurrence_id: string }; return { p_event_series_id: x.event_series_id, p_occurrence_id: x.occurrence_id }; },
     echo: (n) => n as Record<string, unknown>,
   },
+  organiser_night_refund_summary_batch_v1: {
+    single: 'organiser_night_refund_summary_v1', items: (a) => a.p_nights as unknown[],
+    args: (n) => { const x = n as { event_series_id: string; occurrence_id: string }; return { p_event_series_id: x.event_series_id, p_occurrence_id: x.occurrence_id }; },
+    echo: (n) => n as Record<string, unknown>,
+  },
   event_view_batch_p5: {
     single: 'event_view_p5', items: (a) => a.p_targets as unknown[],
     args: (t, a) => ({ p_target: t, p_viewer: a.p_viewer }), echo: (target) => ({ target }),

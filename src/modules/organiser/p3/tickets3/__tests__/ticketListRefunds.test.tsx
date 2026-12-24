@@ -19,7 +19,10 @@ const TYPES = async () => ({
   data: [{ id: 't1', event_series_id: 's1', occurrence_id: null, name: 'General', price_pence: 1000, capacity: 50, reserved: 0, sales_open_at: null, sales_close_at: null, status: 'on_sale', manual_sold_out: false }],
   error: null,
 });
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a), functions: { invoke: (...a: unknown[]) => h.invoke(...a) }, from: () => q, auth: {} } }));
+vi.mock('@/integrations/supabase/client', async () => {
+  const { withBatches } = await import('../../../../../../tests/helpers/batchRpcFake');
+  return { supabase: { rpc: withBatches((...a: unknown[]) => h.rpc(...a)), functions: { invoke: (...a: unknown[]) => h.invoke(...a) }, from: () => q, auth: {} } };
+});
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<object>()), londonTodayKey: () => '2026-12-14' }));
 vi.mock('../../screens/EventPage', async (orig) => ({

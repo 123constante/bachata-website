@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { batchLoader } from '@/lib/batchRpc';
 import { classifyEdge, refundOrder, type EdgeOutcome } from '../../tickets/ticketsApi';
 
 /*
@@ -49,6 +50,14 @@ export async function fetchNightRefundSummary(seriesId: string, occurrenceId: st
   const { data, error } = await db().rpc('organiser_night_refund_summary_v1', { p_event_series_id: seriesId, p_occurrence_id: occurrenceId });
   if (error) throw error;
   return parseRefundSummary(data);
+}
+
+const summaryBatch = batchLoader<{ event_series_id: string; occurrence_id: string }>(60, (nights) =>
+  db().rpc('organiser_night_refund_summary_batch_v1', { p_nights: nights }));
+
+/** The same answer as fetchNightRefundSummary; the dates asked for together travel in one request. */
+export async function fetchNightRefundSummaryBatched(seriesId: string, occurrenceId: string): Promise<NightRefundSummary> {
+  return parseRefundSummary(await summaryBatch({ event_series_id: seriesId, occurrence_id: occurrenceId }));
 }
 
 export const refundKeys = { night: (uid: string | undefined, seriesId: string, occurrenceId: string) => ['r4-night-refund', uid ?? null, seriesId, occurrenceId] as const };
