@@ -5,7 +5,7 @@
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installJsdomPolyfills } from './jsdomPolyfills';
@@ -105,7 +105,8 @@ const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 let go: ReturnType<typeof useNavigate>;
 function Where() {
   const l = useLocation();
-  go = useNavigate();
+  const navigate = useNavigate();
+  useEffect(() => { go = navigate; }, [navigate]);
   return <p data-testid="where">{`${useNavigationType()} ${l.pathname}${l.search}`}</p>;
 }
 const where = () => screen.getByTestId('where').textContent;
