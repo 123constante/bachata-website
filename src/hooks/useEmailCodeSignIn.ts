@@ -250,14 +250,15 @@ export function useEmailCodeSignIn({
       // The code is spent now: whatever the hand-over does must never reach the wrong-code path below.
       // Several emails C1b: wait for any move to the main account; null = stop (screen 16 shows).
       if (flags.severalEmails) {
+        let after = null;
         try {
           const { sessionAfterSwap } = await import('@/lib/accountSwap');
-          const session = await sessionAfterSwap();
-          if (!session) return 'stopped';
-          user = session.user ?? user;
+          after = await sessionAfterSwap();
         } catch {
-          return 'stopped';
+          after = null;
         }
+        if (!after) return 'stopped';
+        user = after.user ?? user;
       }
       try {
         await onVerified?.(user);
