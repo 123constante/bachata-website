@@ -1,0 +1,51 @@
+/* Prototype chrome: the bar, the stand-in notes and the emails. */
+body{margin:0}
+#bar{position:sticky;top:0;z-index:80;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#f3f1ef;border-bottom:1px solid #d9d2c8;font:13px/1.2 system-ui,sans-serif;color:#1d0a03}
+#bar button{font:inherit;min-height:32px;padding:0 10px;border:1.5px solid #cfc7bb;border-radius:99px;background:#fff;color:#1d0a03}
+#bar button[aria-pressed="true"]{background:#1d0a03;border-color:#1d0a03;color:#fff}
+#bar i{flex-basis:100%;height:0}
+#stage{max-width:430px;margin:0 auto}
+.mail{background:#fff;color:#111;min-height:100dvh;padding:16px 16px 32px;font:15px/1.4 Arial,Helvetica,sans-serif}
+.mail p{margin:0 0 16px}
+.mail .subj{font-weight:700;font-size:20px;line-height:1.25;margin-bottom:12px;color:#111}
+.mail .from{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+.mail .from small{display:block;color:#666;font-size:13px}
+.mail .av{flex:none;width:36px;height:36px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-weight:700}
+.mail .btn{display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:700}
+.mail .foot{color:#666;font-size:13px;margin-top:24px}
+.mail .foot a{color:#111;text-decoration:underline}
+.mail .cut{border:1.5px dashed #b9b0a0;border-radius:8px;padding:10px;color:#666;font-size:13px;text-align:center}
+.mail .new{background:#ffe08a;color:#151311;padding:6px 8px;border-radius:6px}
+.mail p{font-size:15px;line-height:1.4}
+.mail .btn{font-size:15px}
+.mail .foot{font-size:13px}
+.mail .cut{font-size:13px}
+/* The sheet must not cover the prototype bar. */
+.ev2-sheet.pst-sheet{top:96px}
+.rest{margin:14px 12px;padding:14px 12px;border:1.5px dashed #b9b0a0;border-radius:14px;text-align:center;font:14px/1.4 system-ui,sans-serif;color:#6b6257}
+.mail h1{font-size:24px;margin:0 0 8px}
+.mail button.btn{border:0;min-height:44px;font:inherit;font-weight:700}
+.mail button.lnk{background:none;border:0;padding:0;font:inherit;text-decoration:underline;color:#111}
+/* NEW: these two blocks move into the app with the screens. */
+.pa{margin:18px 12px;display:grid;gap:12px}
+.pa h1{margin:0;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:28px;line-height:1.15;color:var(--b-ink,var(--da-text))}
+.pa-box{border:2px solid var(--b-ink,var(--da-border));border-radius:22px;padding:18px 16px;display:grid;gap:12px;background:var(--b-stub,transparent);color:var(--b-ink,var(--da-text))}
+.pa-box p{margin:0;font-size:16px;font-weight:600}
+.pa-box button{min-height:52px;border:2px solid var(--b-ink,transparent);border-radius:16px;background:var(--b-red,#e23a24);color:#fff;font-weight:800;font-size:16px}
+.pa-box small{text-align:center;font-size:14px}
+.cc{display:flex;flex-direction:column;min-height:calc(100dvh - 96px);padding:24px 20px;background:#150a1c;color:#f7ecd9;text-align:center;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.cc-mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px}
+.cc h1{margin:0;font-size:34px;font-weight:800;line-height:1.05}
+.cc p{margin:0;max-width:300px;font-size:16px;line-height:1.4;color:rgba(247,236,217,.75)}
+.cc .cc-err{color:#ffc27a;font-weight:700}
+.cc-yes{height:56px;border:0;border-radius:18px;background:#ec3458;color:#fff;font:700 17px "Bricolage Grotesque",system-ui,sans-serif}
+.cc-keep{height:48px;margin-top:8px;border:0;background:none;color:#f7ecd9;text-decoration:underline;font:600 16px "Bricolage Grotesque",system-ui,sans-serif}
+.came{border:2px solid #e8e2dc;border-radius:18px;padding:14px;text-align:center;font:700 17px/22px "Inter Variable",system-ui,sans-serif;color:#1d0a03}
+.came p{margin:0 0 10px}
+.came div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.came button{min-height:48px;border:2px solid #e8e2dc;border-radius:14px;background:#fff;color:#1d0a03;font:inherit}
+.came button[aria-pressed="true"]{background:#1d0a03;border-color:#1d0a03;color:#fff}
+.came small{display:block;margin-top:8px;font-weight:600;font-size:13px;color:#6b5f57}
+/* Mockup only: the organiser screen behind the sheet is white live. */
+body:has(.pst-sheet),body:has(.pst-sheet) #stage>*{background:#fff}
+.ev2-sheet.pst-sheet .came p{font-size:17px;line-height:22px;margin:0 0 10px}

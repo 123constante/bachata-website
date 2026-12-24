@@ -1,0 +1,132 @@
+[
+ {
+  "name": "Ticket card",
+  "taps": [],
+  "shows": [
+   "I can’t come",
+   "Tell a friend"
+  ]
+ },
+ {
+  "name": "Cancelled card",
+  "taps": [
+   "[data-case=cancelled]"
+  ],
+  "shows": [
+   "is cancelled",
+   "Choose another night",
+   "Choose by Monday 22 February"
+  ]
+ },
+ {
+  "name": "Gave back card",
+  "taps": [
+   "[data-case=gaveback]"
+  ],
+  "shows": [
+   "Pick your new night"
+  ]
+ },
+ {
+  "name": "Cant come asks",
+  "taps": [
+   "[data-testid=gt-cant-come]"
+  ],
+  "shows": [
+   "Keep my night",
+   "still free"
+  ]
+ },
+ {
+  "name": "Cant come fails",
+  "taps": [
+   "[data-screen=cant]",
+   "[data-case=failed]"
+  ],
+  "shows": [
+   "That did not save"
+  ]
+ },
+ {
+  "name": "Pick",
+  "taps": [
+   "[data-screen=cant]",
+   ".cc-yes"
+  ],
+  "shows": [
+   "Sensual Sundays",
+   "Friday Fiesta"
+  ]
+ },
+ {
+  "name": "Picked again",
+  "taps": [
+   "[data-case=new]"
+  ],
+  "shows": [
+   "Sensual Sundays"
+  ]
+ },
+ {
+  "name": "Organiser past",
+  "taps": [
+   "[data-screen=organiser]"
+  ],
+  "shows": [
+   "Did Ana come?",
+   "Raffle winner"
+  ]
+ },
+ {
+  "name": "Organiser answered",
+  "taps": [
+   "[data-screen=organiser]",
+   ".came button:nth-child(2)"
+  ],
+  "shows": [
+   "Saved. You can change it."
+  ]
+ },
+ {
+  "name": "Organiser cancelled",
+  "taps": [
+   "[data-screen=organiser]",
+   "[data-case=cancelled]"
+  ],
+  "shows": [
+   "This event was cancelled."
+  ],
+  "gone": [
+   "Did Ana come?"
+  ]
+ },
+ {
+  "name": "Email cancelled",
+  "taps": [
+   "[data-screen=email]"
+  ],
+  "shows": [
+   "Tuesday 22 December is cancelled"
+  ]
+ },
+ {
+  "name": "Email day before",
+  "taps": [
+   "[data-screen=email]",
+   "[data-case=daybefore]"
+  ],
+  "shows": [
+   "I can’t come"
+  ]
+ },
+ {
+  "name": "Email new ticket",
+  "taps": [
+   "[data-screen=email]",
+   "[data-case=newticket]"
+  ],
+  "shows": [
+   "You are in"
+  ]
+ }
+]
