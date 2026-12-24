@@ -72,11 +72,13 @@ type Props = {
   faces: readonly GoingFacePerson[];
   /** Where sign-in returns: this same night (the sheet is closed there: it is local state). */
   returnTo: string;
+  /** signinPopup: one email button; the page opens the sign-in box once this sheet is closed. */
+  onEmailSignIn?: () => void;
   onClose: () => void;
 };
 
 /** "Who's going" sheet. Close, the scrim, Escape and the phone's back all close it. */
-const GoingSheet = ({ occurrenceId, publicEventId, total, past, nightDate, signedIn, faces, returnTo, onClose }: Props) => {
+const GoingSheet = ({ occurrenceId, publicEventId, total, past, nightDate, signedIn, faces, returnTo, onEmailSignIn, onClose }: Props) => {
   const navigate = useNavigate();
   const read = useNightsGoingFaces([occurrenceId], { enabled: signedIn, limit: GOING_SHEET_MAX });
   const people = signedIn ? (read.data?.[occurrenceId]?.people ?? faces) : [];
@@ -161,8 +163,14 @@ const GoingSheet = ({ occurrenceId, publicEventId, total, past, nightDate, signe
             <div className="mt-[16px] rounded-[16px] border p-[14px] text-center" style={{ background: '#14213b', borderColor: '#22304f' }} data-testid="sheet-gate">
               <b className="mb-[4px] block text-[17px] font-bold">{FACES_COPY.gateTitle}</b>
               <p className="mb-[12px] mt-0 text-[14px]" style={{ color: MUTED }}>{FACES_COPY.gateBody}</p>
-              <button type="button" className={BTN} style={PRIMARY} onClick={signIn} data-testid="gate-google">{FACES_COPY.google}</button>
-              <button type="button" className={`${BTN} border`} style={{ background: '#0c1528', borderColor: '#22304f', color: '#f4efe3' }} onClick={signIn} data-testid="gate-whatsapp">{FACES_COPY.whatsapp}</button>
+              {onEmailSignIn ? (
+                <button type="button" className="min-h-[48px] w-full rounded-full text-[15px] font-extrabold" style={{ background: '#f5a60a', color: '#1a1200' }} onClick={() => { close(); onEmailSignIn(); }} data-testid="gate-email">Continue with email</button>
+              ) : (
+                <>
+                  <button type="button" className={BTN} style={PRIMARY} onClick={signIn} data-testid="gate-google">{FACES_COPY.google}</button>
+                  <button type="button" className={`${BTN} border`} style={{ background: '#0c1528', borderColor: '#22304f', color: '#f4efe3' }} onClick={signIn} data-testid="gate-whatsapp">{FACES_COPY.whatsapp}</button>
+                </>
+              )}
             </div>
           </>
         )}

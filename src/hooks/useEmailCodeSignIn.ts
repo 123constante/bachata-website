@@ -3,6 +3,7 @@
 // swap and the funnel counts. It never navigates, never decides what follows a good code
 // (`onVerified`) and holds no words and no markup: the screen maps `codeFault` to its own text.
 import { useEffect, useRef, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 import {
@@ -13,7 +14,7 @@ import {
   isSignupAllowlistRefusal,
 } from '@/lib/auth-otp-routing';
 import { buildSignInHref, sanitizeEventReturnUrl, sanitizeReturnTo } from '@/lib/authRouting';
-import { readRaw, rememberCodeStep, write } from '@/lib/codeStep';
+import { classifySendKind, readRaw, rememberCodeStep, write } from '@/lib/codeStep';
 import { flags } from '@/lib/featureFlags';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 
@@ -26,8 +27,9 @@ export type ResendOutcome = 'sent' | 'wait' | 'failed';
 /**
  * What a send did. `no_account`: a sign-in (createUser false) for an unknown email.
  * `signup_disabled`: the same refusal when the send may create the account.
+ * `blocked_domain`: a refused email provider, told apart only when the caller asks (`tellBlockedDomain`).
  */
-type SendResult = 'sent' | 'no_account' | 'invite_only' | 'rate_limited' | 'signup_disabled' | 'error';
+export type SendResult = 'sent' | 'no_account' | 'invite_only' | 'blocked_domain' | 'rate_limited' | 'signup_disabled' | 'error';
 
 interface SendArgs {
   /** Already normalised and checked by the caller, which also keeps the typed text. */
@@ -53,8 +55,15 @@ interface Options {
   fullReturnOnEventHost?: boolean;
   /** The address the code box on screen is for. Left out by a caller that only sends. */
   codeEmail?: string;
-  /** Runs once a session exists. The box stays busy until it settles; its failures are its own. */
-  onVerified?: () => void | Promise<void>;
+  /**
+   * Runs once a session exists, with the account that is signed in after any swap. The box stays busy
+   * until it settles; its failures are its own.
+   */
+  onVerified?: (user: User | null) => void | Promise<void>;
+  /** The route counted for a good code; left out = "returning". */
+  verifiedRoute?: (user: User | null) => 'returning' | 'new';
+  /** Answer `blocked_domain` for a refused email provider. Off = `invite_only`, as /auth shows it. */
+  tellBlockedDomain?: boolean;
   /** Never send a code again that the server judged wrong (poster look). */
   skipRefusedCode?: boolean;
   /** Empty the box after any failed check (raffle look). Otherwise only a run-out code is cleared. */
@@ -98,6 +107,8 @@ export function useEmailCodeSignIn({
   fullReturnOnEventHost = true,
   codeEmail,
   onVerified,
+  verifiedRoute,
+  tellBlockedDomain = false,
   skipRefusedCode = false,
   clearCodeOnFault = false,
 }: Options) {
@@ -122,6 +133,22 @@ export function useEmailCodeSignIn({
   /** The box takes no more codes: only a new one helps, and asking for it does not wait. */
   const dead = locked || expired;
   const resting = countdown > 0 && !dead;
+
+  // The box now shows another address (a popup goes from the email to the code in one instance): take the
+  // tries, the send time and the wait of THAT address's saved step, so reopening it never resets the lock.
+  const shownFor = useRef(codeEmail);
+  useEffect(() => {
+    if (shownFor.current === codeEmail) return;
+    shownFor.current = codeEmail;
+    sentAt.current = storedSentAt(codeEmail);
+    setCountdown(Math.max(0, OTP_RESEND_COOLDOWN_SECONDS - Math.floor((Date.now() - sentAt.current) / 1000)));
+    setWrongCodes(storedWrongCodes(codeEmail));
+    setTooSoon(false);
+    setRefusedCode('');
+    setCode('');
+    setCodeFault(null);
+    setExpired(false);
+  }, [codeEmail]);
 
   // Only the instance that shows a code box counts down.
   const boxOpen = codeEmail !== undefined;
@@ -167,7 +194,7 @@ export function useEmailCodeSignIn({
       // A sign-in for an email with no account is not a refusal (it moves on to "Create account"): "fallback".
       trackAuthStep({ step: 'code_sent', outcome: noAccount ? 'fallback' : signupDisabled || inviteOnly ? 'refused' : 'error' });
       if (noAccount) return 'no_account';
-      if (inviteOnly) return 'invite_only';
+      if (inviteOnly) return tellBlockedDomain && classifySendKind(error) === 'blocked_domain' ? 'blocked_domain' : 'invite_only';
       if (isOtpRateLimitedError(error)) return 'rate_limited';
       return signupDisabled ? 'signup_disabled' : 'error';
     }
@@ -198,16 +225,16 @@ export function useEmailCodeSignIn({
       // a plain failure can be retried at once.
       if (outcome === 'sent') startFreshCode();
       if (outcome === 'wait') setCountdown(OTP_RESEND_COOLDOWN_SECONDS);
+      // A failed send keeps the wrong-code count (also when storage is blocked).
       setTooSoon(outcome === 'wait');
-      // A send that landed started a fresh step (rememberCodeStep); a failed one keeps the count.
-      setWrongCodes(storedWrongCodes(codeEmail));
     } finally {
       resending.current = false;
       setIsResending(false);
     }
   };
 
-  const verify = async (token: string): Promise<void> => {
+  /** Resolves `stopped` when the code was good but the sign-in ended there (a failed account swap). */
+  const verify = async (token: string): Promise<'stopped' | void> => {
     if (!codeEmail || verifying.current || locked) return;
     if (skipRefusedCode && token === refusedCode) return;
     verifying.current = true;
@@ -215,18 +242,26 @@ export function useEmailCodeSignIn({
     setIsVerifying(true);
     setCodeFault(null);
     try {
-      const { error } = await supabase.auth.verifyOtp({ email: codeEmail, token, type: 'email' });
+      const { data, error } = await supabase.auth.verifyOtp({ email: codeEmail, token, type: 'email' });
       if (error) throw error;
-      trackAnalyticsEvent('auth_code_verified', { source: surface, route: 'returning' });
+      let user = data?.user ?? null;
+      trackAnalyticsEvent('auth_code_verified', { source: surface, route: verifiedRoute?.(user) ?? 'returning' });
       trackAuthStep({ step: 'code_ok', outcome: 'ok' });
       // The code is spent now: whatever the hand-over does must never reach the wrong-code path below.
-      try {
-        // Several emails C1b: wait for any move to the main account; null = stop (screen 16 shows).
-        if (flags.severalEmails) {
+      // Several emails C1b: wait for any move to the main account; null = stop (screen 16 shows).
+      if (flags.severalEmails) {
+        let after = null;
+        try {
           const { sessionAfterSwap } = await import('@/lib/accountSwap');
-          if (!(await sessionAfterSwap())) return;
+          after = await sessionAfterSwap();
+        } catch {
+          after = null;
         }
-        await onVerified?.();
+        if (!after) return 'stopped';
+        user = after.user ?? user;
+      }
+      try {
+        await onVerified?.(user);
       } catch {
         /* the caller owns its own failures */
       }

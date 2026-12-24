@@ -171,6 +171,8 @@ const goingIntentStep = (f: GoingIntentFacts): GoingIntentStep => {
 
 // One check or save in flight per device tab, whatever mounts.
 let inFlight = false;
+// Mounted pages: one that skipped its check (another was in flight) looks again when that one ends.
+const waiting = new Set<() => void>();
 
 /** Runs the stored intent through the page's own going hook (one tap, never a second path). */
 export const useGoingIntentAutoSave = (a: {
@@ -186,11 +188,14 @@ export const useGoingIntentAutoSave = (a: {
   const userId = user && !user.is_anonymous ? user.id : null;
   const [phase, setPhase] = useReducer((_: GoingIntentPhase, next: GoingIntentPhase) => next, 'idle');
   const live = useRef(true);
+  const [turn, lookAgain] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     live.current = true;
+    waiting.add(lookAgain);
     listenForGoingIntentAuth();
     return () => {
       live.current = false;
+      waiting.delete(lookAgain);
     };
   }, []);
   // A profile finished while this page stayed open: ask again.
@@ -208,6 +213,7 @@ export const useGoingIntentAutoSave = (a: {
     const end = (p: GoingIntentPhase) => {
       inFlight = false;
       if (live.current) setPhase(p);
+      waiting.forEach((wake) => wake());
     };
     if (step === 'clear') clearGoingIntent();
     else if (step === 'success' || step === 'refused') {
@@ -232,5 +238,5 @@ export const useGoingIntentAutoSave = (a: {
         })
         .catch(() => end('done'));
     }
-  }, [step, userId, qc, tap]);
+  }, [step, userId, qc, tap, turn]);
 };

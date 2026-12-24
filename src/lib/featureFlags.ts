@@ -377,6 +377,8 @@ export const flags = {
   eventSignupQuestions: import.meta.env.VITE_ENABLE_EVENT_SIGNUP_QUESTIONS === 'true',
   // Organiser front door (docs/briefs/organiser-doors-build): /add-events is the set-up (email code, six short screens, ONE final save) and /start-organiser and /account/new open it. OFF = today exactly: /add-events opens /start-organiser. Turn on with VITE_ENABLE_ORGANISER_DOOR=true (Vercel env). Remove by 2027-01-06.
   organiserDoor:       import.meta.env.VITE_ENABLE_ORGANISER_DOOR === 'true',
+  // Sign-in popups (docs/briefs/BRIEF-signin-popup-p2-box): "I'm going", the dance level, the festivals page and "who's coming" ask for the email and the code inside the popup. OFF = today exactly. Turn on with VITE_ENABLE_SIGNIN_POPUP=true (Vercel env). Remove by 2027-01-07.
+  signinPopup:         import.meta.env.VITE_ENABLE_SIGNIN_POPUP === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the
