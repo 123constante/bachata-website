@@ -9,19 +9,19 @@ Design: none (data loading and saving only, no visible screen change)
 The website sends one batch call where it now sends one request per item. The database functions are live in production (admin PR 3705, migrations 20270327160252 to 160254).
 
 ## What main lacks
-- A batch call in place of the per-item requests. -- src/modules/organiser/p3/v2/forwardTeachers.ts
-- A batch call in place of the per-item requests. -- src/modules/organiser/p3/v2/EveryBody.tsx
-- A batch call in place of the per-item requests. -- src/modules/dancer-app/screens/nights/NightsScreen.tsx
-- A batch call in place of the per-item requests. -- src/modules/organiser/p3/new/useCreateSave.ts
-- A batch call in place of the per-item requests. -- src/modules/organiser/dates/peoplePicker.ts
-- A batch call in place of the per-item requests. -- src/modules/tickets/pickerPromo.ts
-- A batch call in place of the per-item requests. -- src/modules/organiser/p3/v2/PriceSheet.tsx
-- A batch call in place of the per-item requests. -- src/modules/organiser/p3/v2/TicketsV2.tsx
-- A batch call in place of the per-item requests. -- src/modules/organiser/p3/tickets/TicketsEntry.tsx
-- A batch call in place of the per-item requests. -- src/modules/dancer-app/screens/nights/heldRatings.ts
-- A batch call in place of the per-item requests. -- app/routes/sitemap.tsx
-- A batch call in place of the per-item requests. -- src/modules/dancer-app/shell/DancerBell.tsx
-- A batch call in place of the per-item requests. -- src/modules/dancer-app/screens/home/RateNudge.tsx
+- extends: a batch call in place of the per-item requests. -- src/modules/organiser/p3/v2/forwardTeachers.ts
+- extends: a batch call in place of the per-item requests. -- src/modules/organiser/p3/v2/EveryBody.tsx
+- extends: a batch call in place of the per-item requests. -- src/modules/dancer-app/screens/nights/NightsScreen.tsx
+- extends: a batch call in place of the per-item requests. -- src/modules/organiser/p3/new/useCreateSave.ts
+- extends: a batch call in place of the per-item requests. -- src/modules/organiser/dates/peoplePicker.ts
+- extends: a batch call in place of the per-item requests. -- src/modules/tickets/pickerPromo.ts
+- extends: a batch call in place of the per-item requests. -- src/modules/organiser/p3/v2/PriceSheet.tsx
+- extends: a batch call in place of the per-item requests. -- src/modules/organiser/p3/v2/TicketsV2.tsx
+- extends: a batch call in place of the per-item requests. -- src/modules/organiser/p3/tickets/TicketsEntry.tsx
+- extends: a batch call in place of the per-item requests. -- src/modules/dancer-app/screens/nights/heldRatings.ts
+- extends: a batch call in place of the per-item requests. -- app/routes/sitemap.tsx
+- extends: a batch call in place of the per-item requests. -- src/modules/dancer-app/shell/DancerBell.tsx
+- extends: a batch call in place of the per-item requests. -- src/modules/dancer-app/screens/home/RateNudge.tsx
 
 ## Files
 - src/modules/organiser/p3/v2/forwardTeachers.ts
