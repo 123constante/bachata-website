@@ -15,12 +15,15 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, authSt
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/integrations/supabase/client', async () => {
+  const { withBatches } = await import('../../../../tests/helpers/batchRpcFake');
+  return {
   supabase: {
-    rpc: (...a: unknown[]) => h.rpc(...a),
+    rpc: withBatches((...a: unknown[]) => h.rpc(...a)),
     from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: h.organisers, error: null }) }) }) }),
   },
-}));
+};
+});
 import AdminOrganisersPage from '../AdminOrganisersPage';
 
 const inv = (status: InviteStatus): InviteRow => ({ inviteId: `i-${status}`, status, issuedAt: '2026-10-01T10:00:00Z', expiresAt: '2026-10-08T10:00:00Z', usedAt: null, revokedAt: null });

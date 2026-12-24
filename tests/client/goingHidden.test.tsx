@@ -23,7 +23,10 @@ vi.mock('@/hooks/useAuth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useAuth')>()),
   useAuth: () => ({ user: { id: 'u1' }, isLoading: false, authStatus: 'ready' }),
 }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a), auth: {} } }));
+vi.mock('@/integrations/supabase/client', async () => {
+  const { withBatches } = await import('../helpers/batchRpcFake');
+  return { supabase: { rpc: withBatches((...a: unknown[]) => h.rpc(...a)), auth: {} } };
+});
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
-import { fetchNightCount } from '../dash/pastNights';
+import { fetchNightCountBatched } from '../dash/pastNights';
 import { fetchRaffleNights, raffleNightsQueryKey } from '../events/raffle/raffleApi';
 import { P3_PATHS } from '../shell/paths';
 import { useEventChoice } from './EventChoice';
@@ -44,7 +44,7 @@ export function R4Compare() {
     queries: toRead.map((n) => ({
       // the same key as usePastNights, so Home's last-night count is shared
       queryKey: ['p3-dash-night-count', user?.id ?? null, ev?.id ?? '', n.occurrenceId] as const,
-      queryFn: () => fetchNightCount(ev!.id, n.occurrenceId), enabled: !!ev && !!user?.id, staleTime: 60_000, retry: 1,
+      queryFn: () => fetchNightCountBatched(ev!.id, n.occurrenceId), enabled: !!ev && !!user?.id, staleTime: 60_000, retry: 1,
     })),
   });
   const countMap = useMemo(() => new Map(toRead.map((n, i) => [n.occurrenceId, counts[i]?.data])), [toRead, counts]);

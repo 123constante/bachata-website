@@ -1,4 +1,11 @@
 import { supabase } from '@/integrations/supabase/client';
+import { batchLoader } from '@/lib/batchRpc';
+
+/** The batch RPC (types learn it on the next regeneration). */
+type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> };
+/** event_view_p5 as the public reads it, up to 100 events in one call. */
+const loadEventView = batchLoader<{ series_id: string }>(100, (targets) =>
+  (supabase as unknown as UntypedRpc).rpc('event_view_batch_p5', { p_targets: targets, p_viewer: { role: 'anon', shape: 'snapshot_compat' } }));
 
 /**
  * The ONE night of each festival card on the hub (Going P2), so the card can
@@ -52,12 +59,6 @@ const parseFestivalNight = (festivalId: string, snap: unknown): FestivalNight | 
 };
 
 export const fetchFestivalNight = async (festivalId: string): Promise<FestivalNight | null> => {
-  // Typed call (check:rpc-typing): Args are Json, and the Json result is parsed
-  // by parseFestivalNight, which accepts unknown.
-  const { data, error } = await supabase.rpc('event_view_p5', {
-    p_target: { series_id: festivalId },
-    p_viewer: { role: 'anon', shape: 'snapshot_compat' },
-  });
-  if (error) throw error;
-  return parseFestivalNight(festivalId, data);
+  // Every card asks at once, so they share one call; parseFestivalNight accepts unknown.
+  return parseFestivalNight(festivalId, await loadEventView({ series_id: festivalId }));
 };

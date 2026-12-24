@@ -16,6 +16,10 @@ vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/l
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 vi.mock('../../data/useP3RefLink', () => ({ useP3RefLink: () => (l: string) => l }));
 vi.mock('../../tickets/data', () => ({ organiserOfSeries: () => null }));
+// The list's repeat rules come in one batch read.
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { rpc: async (_fn: string, a: { p_series_ids: string[] }) => ({ data: a.p_series_ids.map((id) => ({ id, ok: true, data: { recurrence_rule: series().recurrence_rule } })), error: null }) },
+}));
 vi.mock('../../../shared/runCommands', () => ({
   useEventWorkspace: () => ({ data: { series: series() }, refetch }),
   fetchEventWorkspace: async () => ({ series: series() }),

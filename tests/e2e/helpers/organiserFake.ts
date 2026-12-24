@@ -1,3 +1,4 @@
+import { BATCHES, answerBatch } from '../../helpers/batchRpcFake';
 import { readFileSync } from 'node:fs';
 import { expect, type Page, type Route } from '@playwright/test';
 import { deriveCategories, storedCategory } from '../../../src/lib/eventCategory';
@@ -490,12 +491,26 @@ export class OrganiserFake {
     await page.route('**/rest/v1/**', (route) => this.answer(route));
   }
 
+  private async answerBatchRoute(route: Route, rpc: string, body: Record<string, unknown>) {
+    const base = route.request();
+    const one = async (fn: string, args: Record<string, unknown>) => {
+      let out = { status: 200, body: 'null' };
+      const request = { url: () => base.url().replace(rpc, fn), headers: () => base.headers(), method: () => base.method(), postDataJSON: () => args };
+      await this.answer({ request: () => request, fulfill: async (r: { status?: number; body?: string }) => { out = { status: r.status ?? 200, body: r.body ?? 'null' }; } } as unknown as Route);
+      const parsed = JSON.parse(out.body) as unknown;
+      return out.status >= 400 ? { data: null, error: parsed } : { data: parsed, error: null };
+    };
+    return json(route, (await answerBatch(rpc, body, one)).data);
+  }
+
   private answer(route: Route) {
     const req = route.request();
     const url = new URL(req.url());
     const path = url.pathname;
     const body = (req.postDataJSON?.() ?? {}) as Record<string, unknown>;
     const rpc = path.match(/\/rpc\/([a-z0-9_]+)$/)?.[1];
+    // The batch reads: each item is answered by this fake's own single read.
+    if (rpc && BATCHES[rpc]) return this.answerBatchRoute(route, rpc, body);
     const table = rpc ? null : path.match(/\/rest\/v1\/([a-z_]+)$/)?.[1];
     const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
     const rows = (list: unknown[]) => json(route, single ? list[0] ?? null : list);
