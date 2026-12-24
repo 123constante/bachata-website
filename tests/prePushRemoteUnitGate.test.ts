@@ -18,7 +18,7 @@ import { delimiter, join } from 'node:path';
 import { REPO_ROOT, runProcess } from './helpers/integrityGuard';
 
 const HOOK = join(REPO_ROOT, '.githooks', 'pre-push');
-const UNIT_CMD = ['npm', 'run', 'test:unit:offline', '--', '--reporter=dot', '--retry=2'];
+const UNIT_CMD = ['env', 'CI=1', 'npm', 'run', 'test:unit:offline', '--', '--reporter=dot', '--retry=2'];
 
 const roots: string[] = [];
 afterAll(() => {

@@ -126,7 +126,8 @@ fi
 # finished rather than reaching for --no-verify.
 # --reporter=dot keeps a green run to a few lines; a failure still prints in full.
 # --retry=2 (P577): a loaded machine times out a different test or two of 41k on each run. A real
-# failure fails all three tries; CI runs without retry.
+# failure fails all three tries; CI runs without retry. CI=1 goes with it: without it a retry looks
+# up the next snapshot key, writes it and passes.
 # OFFLINE on purpose: the *.contract.test.ts suites call the PRODUCTION database, and
 # running them on every push was a measured load source behind the 2026-10-04 statement
 # timeout bursts (public SSR 500s). CI still runs them on DB-facing PRs (ci-live-db-gate)
@@ -162,7 +163,7 @@ else
     # PREPUSH_RETRY_SLEEP seconds apart (default 20), before falling through to the local run.
     remote_try=1
     while :; do
-        node "$HOME/.claude/bin/remote-test.mjs" website "$HEAD_SHA" -- npm run test:unit:offline -- --reporter=dot --retry=2
+        node "$HOME/.claude/bin/remote-test.mjs" website "$HEAD_SHA" -- env CI=1 npm run test:unit:offline -- --reporter=dot --retry=2
         rc=$?
         [ "$rc" -ne 3 ] && break
         [ "$remote_try" -ge 3 ] && break
@@ -184,6 +185,7 @@ else
 fi
 if [ "$unit_where" = "here" ]; then
     echo "> pre-push: unit gate here ($unit_reason)"
+    export CI=1 # no new snapshots: see --retry above
     # The json reporter writes a side file so a red run can always NAME its failing files
     # (a crashed worker or a suite that fails to load shows no test names in the dot output).
     unit_json="${TMPDIR:-/tmp}/prepush-unit-$$.json"
