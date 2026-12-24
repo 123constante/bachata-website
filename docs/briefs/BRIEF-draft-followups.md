@@ -1,5 +1,7 @@
 # WEBSITE: draft editor follow-ups (class end time optional, P656)
 
+Brief-version: 2
+
 Read this brief with `git fetch origin brief/draft-followups && git show FETCH_HEAD:docs/briefs/BRIEF-draft-followups.md`. Never run `gh api`.
 
 Files: `src/modules/organiser/p3/v2/SessionSheetV2.tsx`, `NightBody.tsx` and their tests. No layout or design change. No switch.
@@ -21,3 +23,12 @@ Size: 6 files, 300 lines
 - Second save: saving again with nothing changed sends no command
 - Account type: owner or manager, as today
 - Off or not loaded: n/a because no switch and no new data load
+
+## What main lacks
+- A class sheet that saves a class with no end time. -- grep: timesProblem
+- A date-only class moved to the event keeping its room and teacher invite. -- grep: programmeWith
+- A one-off draft showing stored date overrides and skips. -- grep: oneOffDraftRows
+
+## Files
+- src/modules/organiser/p3/v2/SessionSheetV2.tsx
+- src/modules/organiser/p3/v2/NightBody.tsx
