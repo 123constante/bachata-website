@@ -167,6 +167,12 @@ function FindBar({ styles, style, query, onStyle, onQuery }: {
     return () => { v.removeEventListener('resize', on); v.removeEventListener('scroll', on); };
   });
 
+  // A picked style can leave the visitor below the shorter list: bring them back up to it.
+  useEffect(() => {
+    const grid = document.querySelector('.tcd .cm-grid');
+    if (style && grid && grid.getBoundingClientRect().top < 40) grid.scrollIntoView({ block: 'start' });
+  }, [style]);
+
   useEffect(() => {
     if (!open) return;
     const q = input.current;

@@ -252,3 +252,4 @@
 .tcd.cm-page .tc-style i{font-style:normal}
 .tcd.cm-page .tc-shade{z-index:12}
 .tcd .tc-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;max-height:70vh;overflow-y:auto}
+.tcd.cm-page .cm-grid{scroll-margin-top:44px}
