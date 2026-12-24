@@ -136,7 +136,7 @@ export const useSeriesLevelRating = (seriesId: string | null | undefined) => {
       return level;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: MY_LEVELS_KEY });
+      void queryClient.invalidateQueries({ queryKey: MY_LEVELS_KEY, refetchType: 'all' });
       // Returned so mutateAsync settles after the fresh summary is in, not before.
       return queryClient.invalidateQueries({ queryKey: ['series-level-summary', seriesId] });
     },

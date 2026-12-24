@@ -155,7 +155,7 @@ export const useSendHeldRatings = (): void => {
               } else if (refusedForGood(error)) removeExact(entry);
             });
             // MY_LEVELS_KEY, restated: importing the hook module here would put it in the shell's first load
-            if (errors.some((e) => !e)) void qc.invalidateQueries({ queryKey: ['series-my-levels'] });
+            if (errors.some((e) => !e)) void qc.invalidateQueries({ queryKey: ['series-my-levels'], refetchType: 'all' });
           } catch {
             /* network: keep it for the next app open */
           }
