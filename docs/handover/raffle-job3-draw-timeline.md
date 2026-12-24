@@ -118,3 +118,11 @@ Not verified:
 
 1. Owner looks at `shots/` (or the built page) and approves or sends changes.
 2. If approved: split for shipping (dancer-app files apart), add the server data for the three props above, fix the phone spec, decide whether the flag-off organiser screen also asks "Turn off?".
+
+## Checks on the redraw (code at 5003622)
+
+- `npm run test:unit`: 42856 passed, 17 failed, 26 skipped. The 17 are in `eventViewCompat`, `latestEvents`, `occurrenceProgram`, `publicEventPageLineup` (contract) and `integrityCouldNotRun`: the same five files the first drawing recorded as failing on a clean `main` in this sandbox (network blocked). Not re-run on `main` this time.
+- tsc run on 5003622 (`npm run typecheck`): 0 errors in branch files.
+- `check-knip.mjs` pass (557, baseline 557). `check:mojibake` pass.
+- `check:dancer-area-isolation`: still red for the reason under Checks above (dancer-app and other files on one branch); this redraw touched no dancer-app file.
+- Not run: e2e suites, `/code-review`, pre-ship, Vercel preview. No PR (the brief says not to).
