@@ -83,6 +83,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
   const [warnLose, setWarnLose] = useState(false);
   const [prefill, setPrefill] = useState<{ name: string; n: number } | null>(null);
   const [savedIds] = useState(() => new Set((row?.original ? (row.people ?? []) : []).filter((x) => !x.removed).map((x) => x.id)));
+  const [savedTeacherIds] = useState(() => (row?.original ? (row.people ?? []) : []).filter((x) => !x.removed && x.role === 'teaching').map((x) => x.id));
   const isNew = !row;
   const locked = !!d.original; // a stored session keeps its stored type (setSessionType rule)
   const title = isNew ? V2.session.addTitle : flags.organiserMatchEventPage ? typeLabel(d.type) : d.title || typeLabel(d.type);
@@ -140,7 +141,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
             look={flags.organiserMatchEventPage ? 'match' : undefined}
             renderPerson={flags.organiserMatchEventPage && showInvites && invite && !invite.viewOnly ? (gp) => (
               <TeacherRow occurrenceId={invite.occurrenceId} classTitle={d.title.trim() || typeLabel(d.type)} eventName={invite.eventName} dateLabel={invite.dateLabel}
-                person={{ id: gp.id, name: gp.name }} saved={savedIds.has(gp.id)}
+                person={{ id: gp.id, name: gp.name }} saved={savedIds.has(gp.id)} batchIds={savedTeacherIds}
                 onRemove={gp.canRemove ? () => setD((r) => { const i = (r.people ?? []).findIndex((p) => p.id === gp.id); return i < 0 ? r : removePerson(r, i); }) : undefined} />
             ) : undefined}
             beforeAdd={flags.organiserMatchEventPage ? invitesNode : undefined}

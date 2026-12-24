@@ -107,10 +107,12 @@ export function inviteMessage(i: { name: string; classTitle: string; eventName: 
 export interface UnclaimedTeacher { profile_id: string; link_sent_at: string | null }
 export interface TeacherClaimLink { link_id: string; token: string; expires_at: string | null; display_name: string }
 export const unclaimedKey = (occurrenceId: string, ids: string[]) => ['unclaimed-teachers', occurrenceId, ...[...ids].sort()] as const;
+/** The RPC takes at most 50 ids, so a longer list is asked for in calls of 50. No ids, no call. */
 export async function fetchUnclaimedTeachers(occurrenceId: string, profileIds: string[]): Promise<UnclaimedTeacher[]> {
-  if (profileIds.length === 0) return [];
-  const d = must(await rpc('organiser_unclaimed_teachers_v1', { p_occurrence_id: occurrenceId, p_profile_ids: profileIds }));
-  return Array.isArray(d) ? (d as UnclaimedTeacher[]) : [];
+  const calls: string[][] = [];
+  for (let i = 0; i < profileIds.length; i += 50) calls.push(profileIds.slice(i, i + 50));
+  const answers = await Promise.all(calls.map(async (ids) => must(await rpc('organiser_unclaimed_teachers_v1', { p_occurrence_id: occurrenceId, p_profile_ids: ids }))));
+  return answers.flatMap((d) => (Array.isArray(d) ? (d as UnclaimedTeacher[]) : []));
 }
 export async function createTeacherClaimLink(occurrenceId: string, profileId: string): Promise<TeacherClaimLink> {
   return must(await rpc('organiser_teacher_claim_link_v1', { p_occurrence_id: occurrenceId, p_profile_id: profileId })) as TeacherClaimLink;
