@@ -26,6 +26,10 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
     await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(700);
     await page.getByRole('button', { name: 'Search by name' }).click(); await page.locator('#q').fill('mar'); await page.waitForTimeout(700); await shot(page, `${w}-search`);
     await page.locator('.sb-done').click(); await page.getByRole('button', { name: 'Clear search' }).click();
+    await page.getByRole('button', { name: /Dance style/ }).click(); await page.waitForTimeout(600); await shot(page, `${w}-styles`);
+    await page.getByRole('button', { name: 'Footwork' }).click(); await page.waitForTimeout(700); await shot(page, `${w}-picked`);
+    console.log(`CASE ${w} picked spill=${await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)} cards=${await page.locator('.cm-grid .cm-card').count()}`);
+    await page.getByRole('button', { name: 'Clear style' }).click();
     await page.getByRole('button', { name: /Change city/ }).click(); await page.waitForTimeout(600); await shot(page, `${w}-city`);
     await page.getByRole('button', { name: 'Birmingham' }).click(); await page.waitForTimeout(3500); await shot(page, `${w}-birmingham`);
   }

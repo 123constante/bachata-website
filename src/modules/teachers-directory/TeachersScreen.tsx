@@ -8,7 +8,7 @@ import './teachers.css';
 
 export type TeacherFace = { key: string; name: string; photo: string | null; styles: string[]; href: string };
 export type OtherTeacher = { key: string; name: string; photo: string | null; city: string; href: string };
-export type DirectoryCard = { id: string; title: string; blurb: string; href: string; faces: { key: string; name: string; photo: string | null }[] };
+export type DirectoryCard = { id: string; title: string; href: string };
 export type CityChoice = { slug: string; name: string };
 
 export type TeachersScreenProps = {
@@ -97,62 +97,25 @@ function CityWord({ city, others }: { city: string; others: string[] }) {
   return <span className="s5b-cw" ref={ref} />;
 }
 
-/** The directory pills. They turn on by themselves until the visitor touches, scrolls or focuses them. */
-function Pills({ cards }: { cards: DirectoryCard[] }) {
-  const car = useRef<HTMLDivElement>(null);
-  const stopped = useRef(false);
-  const [on, setOn] = useState(0);
-  useEffect(() => {
-    const el = car.current;
-    if (!el || cards.length < 2 || reducedMotion()) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const step = () => {
-      if (stopped.current) return;
-      const items = Array.from(el.querySelectorAll<HTMLElement>('.s2-i'));
-      const cur = Math.max(0, items.findIndex((x) => x.classList.contains('cur')));
-      const nx = (cur + 1) % items.length;
-      el.scrollTo?.({ left: nx ? items[nx].offsetLeft - items[0].offsetLeft : 0, behavior: 'smooth' });
-      timer = setTimeout(step, 2600);
-    };
-    const stop = () => { stopped.current = true; clearTimeout(timer); };
-    const events = ['pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin'] as const;
-    events.forEach((e) => el.addEventListener(e, stop, { passive: true }));
-    timer = setTimeout(step, 1600);
-    return () => { clearTimeout(timer); events.forEach((e) => el.removeEventListener(e, stop)); };
-  }, [cards.length]);
-
-  const onScroll = () => {
-    const el = car.current;
-    if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    setOn(max > 0 ? Math.round((el.scrollLeft / max) * (cards.length - 1)) : 0);
-  };
-
+/** The other directories, as one strip split into equal parts. */
+function Directories({ cards }: { cards: DirectoryCard[] }) {
   return (
-    <>
-      <div className="cm-car" ref={car} onScroll={onScroll}>
-        {cards.map((c, i) => (
-          <Link key={c.id} to={c.href} className={i === on ? 's2-i s2-pill cur' : 's2-i s2-pill'} aria-label={`Open the ${c.title} directory`}>
-            <span className="s2-sm">{c.faces.slice(0, 3).map((f) => <Face key={f.key} name={f.name} photo={f.photo} />)}</span>
-            <span className="s2-tx"><b>{c.title}</b><small>{c.blurb}</small></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-          </Link>
-        ))}
-      </div>
-      <div className="cm-dots" aria-hidden="true">
-        {cards.map((c, i) => <i key={c.id} className={i === on ? 'on' : undefined} />)}
-      </div>
-    </>
+    <nav className="s2-strip" aria-label="Other directories">
+      {cards.map((c) => (
+        <Link key={c.id} to={c.href} aria-label={`Open the ${c.title} directory`}>{c.title} <em aria-hidden="true">&rsaquo;</em></Link>
+      ))}
+    </nav>
   );
 }
 
 const Magnifier = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>;
 
-/** The one bar along the bottom: style buttons on the left, Search on its own end. */
+/** The one bar along the bottom: the Dance style button on the left, Search on its own end. */
 function FindBar({ styles, style, query, onStyle, onQuery }: {
   styles: string[]; style: string | null; query: string; onStyle: (s: string | null) => void; onQuery: (q: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [small, setSmall] = useState(() => window.scrollY > 24);
   const row = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
@@ -216,12 +179,26 @@ function FindBar({ styles, style, query, onStyle, onQuery }: {
     <>
       <div className={open ? 'tc-bar up' : 'tc-bar'}>
         <div className="tc-chips" ref={row}>
-          <button type="button" className={style ? 'tc-chip' : 'tc-chip on'} onClick={() => onStyle(null)}>All styles</button>
-          {styles.map((s) => (
-            <button key={s} type="button" className={style === s ? 'tc-chip on' : 'tc-chip'} onClick={() => onStyle(s)}>{s}</button>
-          ))}
+          {styles.length > 0 && (
+            <button type="button" className={style ? 'tc-chip tc-style on' : 'tc-chip tc-style'} aria-haspopup="dialog" onClick={() => setPicking(true)}>
+              <span>{style ?? 'Dance style'}</span><i aria-hidden="true">&#9652;</i>
+            </button>
+          )}
+          {style && <button type="button" className="tc-chip" aria-label="Clear style" onClick={() => onStyle(null)}>&times;</button>}
         </div>
       </div>
+      {picking && (
+        <div className="tc-shade" onClick={(e) => { if (e.target === e.currentTarget) setPicking(false); }}>
+          <div className="tc-sheet" role="dialog" aria-label="Which style?">
+            <h3>Which style?</h3>
+            <div className="tc-two">
+              {[null, ...styles].map((s) => (
+                <button key={s ?? ''} type="button" className={style === s ? 'tc-chip on' : 'tc-chip'} onClick={() => { onStyle(s); setPicking(false); }}>{s ?? 'All styles'}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {open ? (
         <div className="sb sb-dock in" role="search" ref={dock}>
           <Magnifier />
@@ -384,7 +361,7 @@ export function TeachersScreen(p: TeachersScreenProps) {
 
           <div className="tc-promo first">
             {p.state !== 'failed' && (
-              <div className="cm-strip s2">{p.state !== 'loading' && p.cards.length > 0 && <Pills cards={p.cards} />}</div>
+              <div className="s2">{p.state !== 'loading' && p.cards.length > 0 && <Directories cards={p.cards} />}</div>
             )}
           </div>
           {body}

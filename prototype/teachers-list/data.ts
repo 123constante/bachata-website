@@ -38,9 +38,8 @@ export const OTHERS: OtherTeacher[] = Array.from({ length: 33 }, (_, i) => ({
   key: `o${i}`, name: `${FIRST[(i * 5) % 17]} ${LAST[(i + 1) % 3]}`, photo: face(i + 2), city: ELSEWHERE[i % 4], href: `/teachers/made-up-o${i}`,
 }));
 
-const pill = (n: number) => [0, 1, 2].map((j) => ({ key: `p${n}${j}`, name: FIRST[n + j], photo: face(n + j) }));
 export const CARDS: DirectoryCard[] = [
-  { id: 'dancers', title: 'Dancers', blurb: 'Meet the Community', href: '/dancers', faces: pill(0) },
-  { id: 'djs', title: 'DJs', blurb: 'Who plays where, and their sets', href: '/djs', faces: pill(3) },
-  { id: 'organisers', title: 'Organisers', blurb: 'Every night and festival host', href: '/organisers', faces: pill(6) },
+  { id: 'dancers', title: 'Dancers', href: '/dancers' },
+  { id: 'djs', title: 'DJs', href: '/djs' },
+  { id: 'organisers', title: 'Organisers', href: '/organisers' },
 ];
