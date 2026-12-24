@@ -389,7 +389,7 @@ export async function fetchOccurrenceProgramme(occurrenceId: string): Promise<Pr
 }
 
 const loadProgramme = batchLoader<string>(200, (ids) =>
-  programmeRpc('organiser_occurrence_programmes_batch_v1', { p_occurrence_ids: ids }));
+  (supabase as unknown as UntypedRpc).rpc('organiser_occurrence_programmes_batch_v1', { p_occurrence_ids: ids }));
 
 /** fetchOccurrenceProgramme for a list of dates: asked together, one call. */
 export async function fetchOccurrenceProgrammeBatched(occurrenceId: string): Promise<Programme> {
