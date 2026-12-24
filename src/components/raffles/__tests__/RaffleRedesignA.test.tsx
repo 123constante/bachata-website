@@ -62,7 +62,7 @@ describe('RaffleRedesignA keep-list', () => {
 
     const foot = document.querySelector('footer') as HTMLElement;
     expect(Array.from(foot.querySelectorAll('a')).map((a) => a.textContent)).toEqual(['Rules', 'Contact']);
-    expect(foot.textContent).toContain('Free to enter · one phone number per night. We only use it to message winners.');
+    expect(foot.textContent).toContain('Free. Enter once and you\u2019re in every night until you win. We only use your number to message winners.');
     expect(foot.textContent).not.toMatch(/Privacy|Reset/);
 
     expect(screen.queryByTestId('raffles-youre-in')).toBeNull();
