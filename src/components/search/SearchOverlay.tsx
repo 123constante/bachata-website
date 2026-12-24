@@ -70,7 +70,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   // Explore bar: the border light runs once per opening of the screen.
   const [lightDone, setLightDone] = useState(false);
   const markLightDone = useCallback(() => setLightDone(true), []);
-  useEffect(() => { if (!open) setLightDone(false); }, [open]);
+  if (!open && lightDone) setLightDone(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const navV2 = flags.navV2;
   // Explore (flags.searchExplore): phones only. It needs the overlay's history entry
