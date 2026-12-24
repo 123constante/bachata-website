@@ -1,3 +1,8 @@
+/** The save word: a draft has nothing published, so it says Save. The editor sets it for the event on screen. */
+let draftOnScreen = false;
+export const setDraftOnScreen = (on: boolean): void => { draftOnScreen = on; };
+export const saveWord = (): string => (draftOnScreen ? 'Save' : 'Publish change');
+
 /** Words for the session sheet's new look (flag organiserMatchEventPage). Kept out of copy.ts on purpose. */
 export const SES = {
   close: 'Close',
@@ -6,7 +11,7 @@ export const SES = {
   namePhOther: 'Beginners class',
   everyLive: (day: string) => `Live now for every ${day}.`,
   addIt: 'Add it',
-  publish: 'Publish change',
+  get publish() { return saveWord(); },
   changesOnly: (day: string) => `This changes ${day} only.`,
   notRunning: (day: string) => `Not running on ${day}`,
   runningAgain: (day: string) => `Running again on ${day}`,

@@ -2,12 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { EventWorkspace } from '../../events/eventModel';
-import { dateDetailQueryKey, fetchDateDetail, setNightNoDoor } from '../../shared/selfServeApi';
+import { dateDetailQueryKey, fetchDateDetail, fetchOccurrenceProgramme, setNightNoDoor } from '../../shared/selfServeApi';
 import { shortDay } from './eventStatusModel';
 import { fullDate } from '../../shared/dateWords';
 import { upsertCommand } from '../../shared/seriesCommands';
 import type { WorkspaceDate } from '../../shared/seriesModel';
-import { buildPayload, notEditableCopy, validateProgramme, type DraftSession } from '../../shared/programmeModel';
+import { buildPayload, isEditableRole, notEditableCopy, sessionLevels, toDraft, validateProgramme, type DraftSession, type PeopleRole, type Programme } from '../../shared/programmeModel';
+import { addSession, allItems, buildDays, profileTypeOf, programCommand, removeSession, updateItem, validateTree, type PItem, type PTree } from '../../events/programmeSeriesModel';
 import { useVenueOptions } from '../../shared/publicVenues';
 import { londonTodayKey } from '@/lib/londonDate';
 import { parsePayment } from '@/lib/paymentMethods';
@@ -29,6 +30,8 @@ import { R4NightRefund } from '../r4/R4NightRefund';
 import { BackOnNote } from './CancelNight';
 import { NightPlace } from './NightPlace';
 import { useLeft, useLeftWords } from './leftMarks';
+import { isDraftEvent } from './GoLiveBar';
+import type { BadClass } from './whatsLeft';
 import { NightVideo } from './NightVideo';
 import { VID } from './copyVideo';
 import { savedLabel, venueListFor, type PickedCity } from './WhereSheet';
@@ -45,6 +48,54 @@ import './nightBody.css';
 const visible = (rows: DraftSession[]) => rows.filter((r) => !r.removed).sort((a, b) => a.start.localeCompare(b.start));
 /** New look: the visible rows plus the skipped stored series sessions (an added one that is removed is gone). */
 export const shownRows = (rows: DraftSession[]) => rows.filter((r) => !r.removed || (!!r.original && typeof r.original.added_session_id !== 'string')).sort((a, b) => a.start.localeCompare(b.start));
+/** The event's own programme as rows (the go-live check reads these, not one date's). */
+export const seriesRows = (tree: PTree): DraftSession[] => allItems(tree).map((it) => ({
+  key: it.key, original: it.raw as unknown as DraftSession['original'], type: it.type, title: it.title, start: it.start, end: it.end, levels: it.levels, removed: false,
+  people: it.people.map((p) => ({ id: p.profileId, name: p.name, role: p.role, origin: 'stored' as const, removed: false })),
+}));
+const addedIdOf = (r: DraftSession): string | null => (typeof r.original?.added_session_id === 'string' ? r.original.added_session_id : null);
+/** The event's item behind a row of either kind; null for a new row and for one that is on this date only. */
+const itemOfRow = (tree: PTree, r: DraftSession): PItem | null => {
+  const id = r.original?.series_item_id ?? r.original?.id;
+  return allItems(tree).find((it) => it.key === r.key || (typeof id === 'string' && it.raw.id === id)) ?? null;
+};
+/** A one-off draft shows the event's classes, then any that were saved on its date only. */
+const oneOffDraftRows = (tree: PTree, prog: Programme | undefined): DraftSession[] => shownRows([
+  ...seriesRows(tree).map((r) => ({ ...r, original: { ...r.original, series_item_id: r.original?.id } })),
+  ...(prog ? draftsOf(prog).filter((r) => addedIdOf(r) && !r.removed) : []),
+]);
+/** The class cards a view of a draft draws, in its order: the every tab, a one-off, or one night. */
+export const draftRows = (ws: EventWorkspace, view: 'every' | 'oneOff' | 'night', prog: Programme | undefined): DraftSession[] =>
+  view === 'every' ? shownRows(seriesRows(seriesTree(ws))) : view === 'oneOff' ? oneOffDraftRows(seriesTree(ws), prog) : prog ? shownRows(draftsOf(prog)) : [];
+/** The cards that stop go live, by index: no start time (on the date or on the event), an end equal to the start, or a class the event itself does not have. */
+export function badClassesOf(rows: readonly DraftSession[], tree: PTree, classMissing: boolean): BadClass[] {
+  return rows.flatMap((r, index): BadClass[] => {
+    if (r.removed) return [];
+    const it = itemOfRow(tree, r);
+    if (!r.start || (it && !it.start)) return [{ index, noStart: true }];
+    if (r.start === r.end || (it && it.start === it.end)) return [{ index, noStart: false }];
+    return classMissing && addedIdOf(r) && !it ? [{ index, noStart: false, words: 'Open and save this class' }] : [];
+  });
+}
+
+const SECTION: Record<string, string> = { class: 'classes', masterclass: 'masterclass', party: 'party', performance: 'showcase' };
+/** The event's programme with this row's edits in it: its own item changed, or a new one added. */
+export function programmeWith(tree: PTree, row: DraftSession): PTree {
+  const peopleFor = (it: PItem): PItem['people'] => {
+    const all = row.people ?? [];
+    const kept = it.people.filter((p) => !all.some((q) => q.id === p.profileId && q.origin === 'stored' && q.removed));
+    // A class moving from one date to the event brings its stored teachers with it.
+    const added = all.filter((p) => !p.removed && isEditableRole(p.role) && !kept.some((k) => k.profileId === p.id) && (p.origin === 'added' || !!addedIdOf(row)))
+      .map((p) => ({ profileId: p.id, name: p.name, profileType: profileTypeOf(p.role as PeopleRole), role: p.role, level: null }));
+    return [...kept, ...added] as PItem['people'];
+  };
+  const fields = (it: PItem) => ({ type: row.type, title: row.title, start: row.start, end: row.end, levels: sessionLevels({ type: row.type, levels: row.levels }), people: peopleFor(it) });
+  const stored = itemOfRow(tree, row);
+  if (stored) return updateItem(tree, stored.key, fields(stored));
+  const type = row.type ?? 'class';
+  const added = addSession(tree, SECTION[type] ?? 'party', type);
+  return updateItem(added.tree, added.key, fields(allItems(added.tree).find((i) => i.key === added.key)!));
+}
 export const formOf = (r: DraftSession): SessForm => ({
   type: r.type, title: r.title, start: r.start.slice(0, 5), end: r.end.slice(0, 5), levels: r.levels, roomId: storedRoomId(r),
   people: (r.people ?? []).filter((p) => !p.removed).map((p) => ({ profileId: p.id, name: p.name, role: p.role ?? 'teaching' })),
@@ -127,14 +178,17 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const readOnly = prog.data && !prog.data.editable ? notEditableCopy(prog.data.notEditableReason) : null;
   const blocked = why ?? readOnly;
   const original = prog.data ? draftsOf(prog.data) : [];
+  // A one-off draft: the go-live check reads the event, so its venue and classes are the event's.
+  const draft = isDraftEvent(ws) && flags.organiserMatchEventPage;
+  const oneDraft = draft && oneOff;
   // New look: a skipped series session stays on the page (as "Not on this week") so it can be brought back.
-  const rows = flags.organiserMatchEventPage ? shownRows(original) : visible(original);
+  const rows = why ? [] : oneDraft ? draftRows(ws, 'oneOff', prog.data) : flags.organiserMatchEventPage ? shownRows(original) : visible(original);
   const long = fullDate(date.occurrence_date);
   const dateWords = fullDate(date.occurrence_date, today);
   const detail = useQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
   const dt = detail.data;
   const venues = useVenueOptions();
-  const venueId = dt?.venueId ?? s.default_venue_id;
+  const venueId = oneDraft ? s.default_venue_id : dt?.venueId ?? s.default_venue_id;
   const flyer = dt?.coverImageUrl ?? s.default_cover_image_url;
   const about = dt?.descriptionOverride ?? s.default_description;
   const mine = !oneOff;
@@ -163,6 +217,18 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const leftFlyer = useLeftWords('flyer');
   const leftPay = useLeftWords('pay');
   const leftTickets = useLeftWords('tickets');
+  const leftVenue = useLeftWords('where');
+  /** What a missing venue or class on a draft must be saved to: the event, never this one date. */
+  const venueToEvent = draft && (oneOff || !!leftVenue);
+  const rowToEvent = (r: DraftSession | null): boolean => {
+    if (!draft) return false;
+    if (!r) return oneOff || !!noClass;
+    if (oneOff) return true;
+    const it = itemOfRow(usualTree, r);
+    return !!it && (!it.start || it.start === it.end);
+  };
+  const eventMode = oneOff ? 'oneOff' as const : 'usual' as const;
+  const eventLabel = savedLabel(eventMode, long);
   const markOf = (i: number) => {
     const r = rows[i];
     return { room: roomOf(r), out: !!r?.removed, thisWeek: !!r && rowChanged(r, usualTree), problem: left.places.find((p) => p.key === `class:${i}`)?.words ?? null };
@@ -185,6 +251,24 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     setProblem(r.ok ? null : r.error);
     return r.ok;
   };
+  /** A draft's class saved to the event. One that was on this date only is then taken off the date, so it is not there twice. */
+  const saveToEvent = async (next: PTree, movedId: string | null = null): Promise<boolean> => {
+    const bad = validateTree(next, usualTree)[0];
+    if (bad) { setProblem(bad.message); return false; }
+    const command = programCommand(next, usualTree);
+    if (!command) { setProblem(null); return true; }
+    const step: WriteStep = { part: V2.nightSessions, target: 'series', id: s.id, version: s.version, command, order: 1 };
+    const r = await onSave([step], [{ days: buildDays(usualTree) }], eventLabel, movedId ? { noUndo: true } : undefined);
+    setProblem(r.ok ? null : r.error);
+    if (!r.ok || !movedId) return r.ok;
+    try {
+      const now = await fetchOccurrenceProgramme(date.id);
+      const left2 = toDraft(now.sessions, now.sessionPeople).map((x) => (addedIdOf(x) === movedId ? { ...x, removed: true } : x));
+      const off = await onSave([{ part: V2.nightSessions, target: 'programme', id: date.id, version: now.version, command: null, payload: buildPayload(left2), order: 1 }], [], eventLabel, { noUndo: true });
+      if (!off.ok) setProblem('Saved. This class may show twice: remove the old one.');
+    } catch { setProblem('Saved. This class may show twice: remove the old one.'); }
+    return true;
+  };
   // The sheet stays open until the save returns ok, so typed input survives a failed save; an unchanged programme saves nothing.
   const onDone = async (row: DraftSession) => {
     if (doneBusy.current) return; // a second Done while the save is in flight sends nothing
@@ -193,12 +277,15 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   };
   const onDoneNow = async (row: DraftSession) => {
     const was = editing?.row;
+    if (rowToEvent(was ?? null)) { if (await saveToEvent(programmeWith(usualTree, row), was ? addedIdOf(was) : null)) setEditing(null); return; }
     const next = was ? original.map((r) => (r.key === was.key ? row : r)) : [...original, row];
     if (JSON.stringify(buildPayload(next)) === JSON.stringify(buildPayload(original))) { setProblem(null); setEditing(null); return; }
     if (await save(next)) setEditing(null);
   };
   const onRemove = async (row: DraftSession) => {
     if (!row.original) { setEditing(null); return; }
+    const item = oneDraft ? itemOfRow(usualTree, row) : null;
+    if (item) { if (await saveToEvent(removeSession(usualTree, item.key))) setEditing(null); return; }
     if (await save(original.map((r) => (r.key === row.key ? { ...r, removed: true } : r)))) setEditing(null);
   };
 
@@ -213,6 +300,20 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   };
   const saveVenue = async (id: string, picked?: PickedCity) => {
     const d = await detailNow();
+    if (venueToEvent) {
+      const { city_id: city } = await venueOverridePatch(id, venueListFor(id, picked, venues.data));
+      const oldCity = (s as unknown as { default_city_id?: string | null }).default_city_id ?? null;
+      const steps: WriteStep[] = [{ part: V2.venue, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_venue_id: id, ...(city ? { default_city_id: city } : {}) }), order: 2 }];
+      const before: Record<string, unknown>[] = [{ name: s.name ?? '', default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) }];
+      // A venue an earlier save put on the date alone would hide the event's.
+      if (d.venueOverride) {
+        steps.unshift({ part: V2.venue, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: await venueOverridePatch(null, venues.data) }, order: 1 });
+        before.unshift(await venueOverridePatch(d.venueOverride, venues.data));
+      }
+      const saved = await onSave(steps, before, eventLabel);
+      if (saved.ok) setSheet(null);
+      return saved;
+    }
     const patch = await venueOverridePatch(id === s.default_venue_id ? null : id, venueListFor(id, picked, venues.data));
     const prev = await venueOverridePatch(d.venueOverride, venues.data);
     const step: WriteStep = { part: V2.venue, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: patch }, order: 1 };
@@ -316,9 +417,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       {!blocked && <button type="button" className="nb-add" data-testid="nb-add" data-left={noClass ? 'class' : undefined} disabled={!prog.data} onClick={() => setEditing({ row: null })}>{noClass ? `+ ${noClass}` : '+ Add a class or party'}</button>}
       {problem && <p className="nb-why" role="alert" data-testid="nb-problem">{problem}</p>}
       <div className="nb-chips" data-testid="nb-chips">
-        <NightPlace {...slot} venueId={venueId ?? null} dateWords={dateWords} changed={own.where} open={sheet === 'where'}
+        <NightPlace {...slot} venueId={(venueToEvent ? (leftVenue ? null : s.default_venue_id) : venueId) ?? null} dateWords={dateWords} changed={own.where && !venueToEvent} mode={venueToEvent ? eventMode : 'night'} open={sheet === 'where'}
           onOpen={() => setSheet('where')} onClose={() => setSheet(null)} onSave={saveVenue} onBack={back('where', V2.venue)} />
-        <Chip id="tickets" label="Tickets" bad={leftPay ?? leftTickets} place={leftPay ? 'pay' : 'tickets'} onOpen={() => (flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
+        <Chip id="tickets" label="Tickets" bad={leftPay ?? leftTickets} place={leftPay ? 'pay' : 'tickets'} onOpen={() => ((leftPay || leftTickets) && left.fix?.(leftPay ? 'pay' : 'tickets') ? undefined : flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
         <Chip id="flyer" label="Flyer" bad={leftFlyer} place="flyer" onOpen={() => setSheet('flyer')} />
         <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'} ownGallery={dt ? dt.galleryOverride != null : null}
           onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}
@@ -340,9 +441,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {after}
       {editing && (
-        <SessionSheetV2 row={editing.row} count={flags.organiserMatchEventPage ? running : rows.length} ctx="night" dayLabel={flags.organiserMatchEventPage ? shortDay(date.occurrence_date) : long}
+        <SessionSheetV2 row={editing.row} count={flags.organiserMatchEventPage ? running : rows.length} ctx={rowToEvent(editing.row) ? 'usual' : 'night'} dayLabel={flags.organiserMatchEventPage ? shortDay(date.occurrence_date) : long}
           invite={{ occurrenceId: date.id, eventName: s.name ?? 'the event', dateLabel: long, canForwardItem: flags.organiserTeachersForward && !oneOff && laterNights(ws.dates, date, today).length > 0 }}
-          notRunning={flags.organiserMatchEventPage && editing.row?.original && !blocked ? { running: !editing.row.removed, dateLabel: shortDay(date.occurrence_date), onToggle: (r) => void toggleRunning(r) } : undefined}
+          notRunning={flags.organiserMatchEventPage && !oneDraft && editing.row?.original && !blocked ? { running: !editing.row.removed, dateLabel: shortDay(date.occurrence_date), onToggle: (r) => void toggleRunning(r) } : undefined}
           rooms={flags.organiserMatchEventPage && editing.row?.original && roomList.length ? { options: roomList.map((x) => x.name), value: roomOf(editing.row), onChange: () => undefined, fixedWhy: SES.roomKept } : undefined}
           onDone={(r) => void onDone(r)} onRemove={(r) => void onRemove(r)} onClose={() => { setProblem(null); setEditing(null); }} />
       )}

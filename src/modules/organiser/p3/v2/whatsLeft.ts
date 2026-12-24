@@ -6,7 +6,7 @@ import { v2FixFor, type V2FixTarget } from '@/modules/organiser/p3/v2/goLiveFixV
 export type PlaceKey = Exclude<V2FixTarget, 'prog'> | 'class' | `class:${number}` | 'other';
 export interface Place { key: PlaceKey; words: string }
 /** A class card the page knows is not right, by its index on the page. */
-export interface BadClass { index: number; noStart: boolean }
+export interface BadClass { index: number; noStart: boolean; /** Said instead of the time words. */ words?: string }
 
 const WORDS: Readonly<Record<string, string>> = {
   venue: 'Add a venue',
@@ -18,6 +18,7 @@ const WORDS: Readonly<Record<string, string>> = {
   session: 'Add a class or party',
   no_session_first_date: 'Add a class or party on the first day',
   bad_session_times: 'Fix a class time',
+  ticket_payouts: 'Set up payouts',
 };
 
 /**
@@ -32,10 +33,12 @@ export function whatsLeft(missing: readonly GoLiveItem[], badClasses: readonly B
     seen.add(key);
     places.push({ key, words });
   };
-  const addCards = () => badClasses.forEach((c) => add(`class:${c.index}`, c.noStart ? 'Add a start time' : 'Fix the class time'));
+  const addCards = () => badClasses.forEach((c) => add(`class:${c.index}`, c.words ?? (c.noStart ? 'Add a start time' : 'Fix the class time')));
 
   for (const { code } of eventBlockers(missing)) {
     if (autoFrom && (code === 'first_date_past' || code === 'upcoming_date')) continue;
+    // Every date has passed: the server sends both codes, and the fix is one new date.
+    if (code === 'upcoming_date' && missing.some((i) => i.code === 'first_date_past')) continue;
     const target = v2FixFor(code);
     const words = WORDS[code] ?? (target ? goLiveLabel(code) : UNKNOWN_ITEM_LABEL);
     if (!target) add('other', words);
@@ -48,10 +51,13 @@ export function whatsLeft(missing: readonly GoLiveItem[], badClasses: readonly B
   return places;
 }
 
-/** The date a draft goes live from when its first date has passed (or none is coming yet): the next scheduled one, else null. */
-export function autoFromOf(missing: readonly GoLiveItem[], dates: readonly { occurrence_date: string; lifecycle_status: string }[], today: string): string | null {
-  if (!missing.some((i) => i.code === 'first_date_past' || i.code === 'upcoming_date')) return null;
-  return dates.filter((d) => d.lifecycle_status === 'scheduled' && d.occurrence_date >= today).map((d) => d.occurrence_date).sort()[0] ?? null;
+/**
+ * The date a repeating draft goes live from when its first date has passed: the next scheduled one its rule makes, else null.
+ * Null without a rule (series.restart_from would move or refuse), and a date added by hand is never picked (date_not_on_rule).
+ */
+export function autoFromOf(missing: readonly GoLiveItem[], dates: readonly { occurrence_date: string; lifecycle_status: string; added_by_hand?: boolean }[], today: string, hasRule: boolean): string | null {
+  if (!hasRule || !missing.some((i) => i.code === 'first_date_past')) return null;
+  return dates.filter((d) => d.lifecycle_status === 'scheduled' && d.added_by_hand !== true && d.occurrence_date >= today).map((d) => d.occurrence_date).sort()[0] ?? null;
 }
 
 export const putLiveLabel = (n: number): string =>

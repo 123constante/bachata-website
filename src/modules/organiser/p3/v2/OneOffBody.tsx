@@ -22,7 +22,7 @@ import { GoLiveBar, isDraftEvent } from './GoLiveBar';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
 import { StatusSheet } from './StatusSheets';
 import { V2Sheet } from './V2Sheet';
-import { useLeftWords } from './leftMarks';
+import { useLeft, useLeftWords } from './leftMarks';
 import type { PlaceKey } from './whatsLeft';
 
 const E = V2.every;
@@ -107,7 +107,9 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
 }
 
 /** A fact row of the new event page (frozen mockup): label over value, chevron, hairline under. Styles in nightBody.css. */
-export function FactRow({ id, label, value, onOpen, place }: { id: string; label: string; value: ReactNode; onOpen: () => void; place?: PlaceKey }) {
+/** The rows a missing thing is fixed in, by row id. */
+const ROW_PLACE: Readonly<Record<string, PlaceKey>> = { name: 'name', date: 'dates', organisers: 'orgs' };
+export function FactRow({ id, label, value, onOpen, place = ROW_PLACE[id] }: { id: string; label: string; value: ReactNode; onOpen: () => void; place?: PlaceKey }) {
   const bad = useLeftWords(place ?? 'other');
   const red = place ? bad : null;
   return (
@@ -123,12 +125,15 @@ export function OneOffRows({ ws, date, saveNow, onDateSaved }: { ws: EventWorksp
   const o = useOneOffSave(ws, saveNow);
   const off = !isDraftEvent(ws) && ws.series.lifecycle_status !== 'live';
   const [whenOpen, setWhenOpen] = useState(false);
+  const { places, fix } = useLeft();
+  // A passed date: the first date sheet (it moves a draft's date), else the date's own sheet.
+  const openDate = () => { if (!(places.some((p) => p.key === 'dates') && fix?.('dates'))) setWhenOpen(true); };
   return (
     <div className="nb-facts" data-testid="nb-facts">
-      <FactRow id="name" place="name" label={E.name} value={o.name} onOpen={() => o.setSheet('name')} />
-      <FactRow id="date" place="dates" label="Date" value={fullDate(date.occurrence_date)} onOpen={() => setWhenOpen(true)} />
+      <FactRow id="name" label={E.name} value={o.name} onOpen={() => o.setSheet('name')} />
+      <FactRow id="date" label="Date" value={fullDate(date.occurrence_date)} onOpen={openDate} />
       <FactRow id="music" label={E.music} value={o.music} onOpen={() => o.setSheet('music')} />
-      <FactRow id="organisers" place="orgs" label={E.organisers} value={o.orgs} onOpen={() => o.setSheet('orgs')} />
+      <FactRow id="organisers" label={E.organisers} value={o.orgs} onOpen={() => o.setSheet('orgs')} />
       {off && <EndCard oneOff status={o.life} endDate={null} reason={null}
         onLive={() => { o.setError(null); void o.setLife('live', E.toastLive); }} onPause={() => { o.setError(null); o.setSheet('pause'); }} onEnd={() => { o.setError(null); o.setSheet('end'); }} />}
       {off && o.error && !o.sheet && <p className="txt" role="alert" data-testid="status-error">{o.error}</p>}
