@@ -23,6 +23,7 @@ import { useSearchDiscoveryRows } from '@/hooks/useSearchDiscoveryRows';
 import { DiscoveryRows } from './DiscoveryRows';
 import { ExplorePanel, type ExploreView } from './explore/ExplorePanel';
 import { EnterResults } from './EnterResults';
+import { AttentionSearchInput } from './AttentionSearchInput';
 
 const ELLIPSIS = '...';
 
@@ -66,6 +67,10 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   // Explore (phone): the term whose results are showing inside the overlay, or null (typing rows / filters).
   const [submitted, setSubmitted] = useState<string | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
+  // Explore bar: the border light runs once per opening of the screen.
+  const [lightDone, setLightDone] = useState(false);
+  const markLightDone = useCallback(() => setLightDone(true), []);
+  if (!open && lightDone) setLightDone(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const navV2 = flags.navV2;
   // Explore (flags.searchExplore): phones only. It needs the overlay's history entry
@@ -340,34 +345,27 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
           <button type="button" onMouseDown={(e) => e.preventDefault()} onPointerDown={(e) => e.preventDefault()} onClick={exploreBack} aria-label={exploreView === 'results' && !hasQuery ? 'Back to filters' : 'Close search'} className="grid h-[44px] w-[44px] flex-none place-items-center text-[#f5f0fa]">
             <ArrowLeft className="h-[22px] w-[22px]" />
           </button>
-          <div className="flex h-[40px] min-w-0 flex-1 items-center gap-[8px] rounded-full border border-transparent bg-[#2a323e] pl-[14px] pr-[8px] focus-within:border-[#ffa80099]">
-            <Search className="h-[17px] w-[17px] shrink-0 text-[#b4bbc6]" aria-hidden="true" />
-            <input
-              ref={inputRef}
-              value={q}
-              onChange={(e) => { setQ(e.target.value); setSubmitted(null); }}
-              onFocus={() => { setRecents(readRecents()); setFocused(true); setSubmitted(null); }}
-              onBlur={() => setFocused(false)}
-              onKeyDown={onKeyDown}
-              role="combobox"
-              aria-expanded={rowCount > 0}
-              aria-controls="search-overlay-listbox"
-              aria-autocomplete="list"
-              aria-label="Search events, venues and people"
-              placeholder={`Search events, venues, people${ELLIPSIS}`}
-              enterKeyHint="search"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#f5f0fa] caret-[#ffa800] outline-none placeholder:text-[#b4bbc6]"
-            />
-            {isLoading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#ffa800]" aria-hidden="true" /> : null}
-            {q ? (
-              <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={reset} aria-label="Clear search" className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full">
-                <span className="grid h-[18px] w-[18px] place-items-center rounded-full bg-[#ffffff2a]"><X className="h-[11px] w-[11px]" /></span>
-              </button>
-            ) : null}
-          </div>
+          <AttentionSearchInput
+            inputRef={inputRef}
+            value={q}
+            loading={isLoading}
+            onClear={reset}
+            lightDone={lightDone}
+            onLightDone={markLightDone}
+            onChange={(e) => { setQ(e.target.value); setSubmitted(null); }}
+            onFocus={() => { setRecents(readRecents()); setFocused(true); setSubmitted(null); }}
+            onBlur={() => setFocused(false)}
+            onKeyDown={onKeyDown}
+            role="combobox"
+            aria-expanded={rowCount > 0}
+            aria-controls="search-overlay-listbox"
+            aria-autocomplete="list"
+            aria-label="Search events, venues and people"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+          />
         </div>
         <ExplorePanel
           citySlug={citySlug}
