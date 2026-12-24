@@ -125,6 +125,9 @@ fi
 # pool can fail spuriously. If this fails mid-workflow, re-push once the workflow has
 # finished rather than reaching for --no-verify.
 # --reporter=dot keeps a green run to a few lines; a failure still prints in full.
+# --retry=2 (P577): a loaded machine times out a different test or two of 41k on each run. A real
+# failure fails all three tries; CI runs without retry. CI=1 goes with it: without it a retry looks
+# up the next snapshot key, writes it and passes.
 # OFFLINE on purpose: the *.contract.test.ts suites call the PRODUCTION database, and
 # running them on every push was a measured load source behind the 2026-10-04 statement
 # timeout bursts (public SSR 500s). CI still runs them on DB-facing PRs (ci-live-db-gate)
@@ -160,7 +163,7 @@ else
     # PREPUSH_RETRY_SLEEP seconds apart (default 20), before falling through to the local run.
     remote_try=1
     while :; do
-        node "$HOME/.claude/bin/remote-test.mjs" website "$HEAD_SHA" -- npm run test:unit:offline -- --reporter=dot
+        node "$HOME/.claude/bin/remote-test.mjs" website "$HEAD_SHA" -- env CI=1 npm run test:unit:offline -- --reporter=dot --retry=2
         rc=$?
         [ "$rc" -ne 3 ] && break
         [ "$remote_try" -ge 3 ] && break
@@ -182,6 +185,7 @@ else
 fi
 if [ "$unit_where" = "here" ]; then
     echo "> pre-push: unit gate here ($unit_reason)"
+    export CI=1 # no new snapshots: see --retry above
     # The json reporter writes a side file so a red run can always NAME its failing files
     # (a crashed worker or a suite that fails to load shows no test names in the dot output).
     unit_json="${TMPDIR:-/tmp}/prepush-unit-$$.json"
@@ -221,7 +225,7 @@ if [ "$unit_where" = "here" ]; then
     fb_wf=$(printf '%s\n' "$fb_changed" | grep -E '^\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$' || true)
     if [ "$fb_full" -eq 1 ]; then
         echo "> pre-push: unit gate (full offline suite: no base ref, or runner config changed)..."
-        if ! npm run test:unit:offline -- --reporter=dot --reporter=json --outputFile.json="$unit_json"; then
+        if ! npm run test:unit:offline -- --reporter=dot --retry=2 --reporter=json --outputFile.json="$unit_json"; then
             unit_fail "Unit gate failed."
         fi
     else
@@ -230,7 +234,7 @@ if [ "$unit_where" = "here" ]; then
             fb_wf_tests=$(grep -rlE "\.github/workflows|\.github', 'workflows|'workflows'" tests src scripts --include='*.test.ts' --include='*.test.tsx' --include='*.test.mjs' 2>/dev/null | tr '\n' ' ')
             echo "> pre-push: workflow file changed -- running the tests that read .github/workflows (CI runs the full suite)..."
             # shellcheck disable=SC2086
-            if ! npx vitest run --reporter=dot --reporter=json --outputFile.json="$unit_json" $fb_wf_tests; then
+            if ! npx vitest run --retry=2 --reporter=dot --reporter=json --outputFile.json="$unit_json" $fb_wf_tests; then
                 unit_fail "Workflow-reading unit tests failed."
             fi
         fi
@@ -239,7 +243,7 @@ if [ "$unit_where" = "here" ]; then
         else
             echo "> pre-push: fast unit gate (tests related to changed files; CI runs the full suite)..."
             # shellcheck disable=SC2086
-            if ! npx vitest related --run --passWithNoTests --reporter=dot --reporter=json --outputFile.json="$unit_json" --exclude "**/*{EdgeTtl.test.ts,.contract.test.ts,.contract.test.tsx}" $(printf '%s' "$fb_src" | tr '\n' ' '); then
+            if ! npx vitest related --run --passWithNoTests --retry=2 --reporter=dot --reporter=json --outputFile.json="$unit_json" --exclude "**/*{EdgeTtl.test.ts,.contract.test.ts,.contract.test.tsx}" $(printf '%s' "$fb_src" | tr '\n' ' '); then
                 unit_fail "Related unit tests failed."
             fi
         fi
