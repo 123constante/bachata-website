@@ -16,9 +16,9 @@ import { Fact, aboutShort, priceLabel, waysInLabel } from './Facts';
 import { flags } from '@/lib/featureFlags';
 import { ProgSheet, type OnSave } from './WhenSheet';
 import { SessionSheetV2 } from './SessionSheetV2';
-import { addSession, allItems, buildDays, programCommand, profileTypeOf, removeSession, updateItem, validateTree, type PItem, type PTree } from '../../events/programmeSeriesModel';
+import { allItems, buildDays, programCommand, removeSession, validateTree, type PTree } from '../../events/programmeSeriesModel';
 import { roomNameOf, roomsShown, seriesTree, useVenueRooms } from '../data/sessions';
-import { isEditableRole, sessionLevels, type DraftSession, type PeopleRole } from '../../shared/programmeModel';
+import { type DraftSession } from '../../shared/programmeModel';
 import { VenueFind } from './VenueFind';
 import { WhereSheet, savedLabel, type PickedCity, venueListFor } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
@@ -49,12 +49,16 @@ import { StatusSheet, CancelEventSheetV2, type TodayAnswer } from './StatusSheet
 import { cancelCommand, uncancelCommand } from '../../shared/seriesCommands';
 import { upcomingOf, organisersPayload } from './editorModel';
 import { dateDetailQueryKey, fetchDateDetail, fetchDateDetailBatched } from '../../shared/selfServeApi';
-import { formOf, nightPerson, teachingIds, useInviteTags, withInvited } from './NightBody';
+import { formOf, nightPerson, programmeWith, seriesRows, teachingIds, useInviteTags, withInvited } from './NightBody';
 import { SavedNote } from './NightChanged';
 import { SES } from './copySession';
 import { EveryShell } from './EveryShell';
+import { useLeft, useMarkedParts } from './leftMarks';
+import type { PlaceKey } from './whatsLeft';
 
 const E = V2.every;
+/** The parts of the every view a missing thing is fixed in. The rows mark themselves (FactRow). */
+const PARTS: Readonly<Record<string, PlaceKey>> = { 'nb-add': 'class', 'nb-chip-venue': 'where', 'nb-chip-flyer': 'flyer' };
 
 /** One raised one-line row (prototype factLn): label left, bold value (one line, ellipsis), a chevron. Tap does nothing when `onOpen` is absent (pending slice). */
 function Line({ id, label, value, onOpen }: { id: string; label: string; value: ReactNode; onOpen?: () => void }) {
@@ -88,7 +92,7 @@ function FixParamOpener({ open }: { open: (t: string) => void }) {
   return null;
 }
 
-export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, pauseParam, onPauseParamUsed }: { ws: EventWorkspace; day: string; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void; onOpenDates?: () => void; pauseParam?: 'keep' | 'pushback' | null; onPauseParamUsed?: () => void }) {
+export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTickets, onOpenDates, pauseParam, onPauseParamUsed }: { ws: EventWorkspace; day: string; /** A one-off draft with no date to show: the same boxes, in one-event words, with a Date row in place of Repeats. */ oneOff?: boolean; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void; onOpenDates?: () => void; pauseParam?: 'keep' | 'pushback' | null; onPauseParamUsed?: () => void }) {
   const s = ws.series;
   const inRouter = useInRouterContext();
   const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | 'video' | null>(null);
@@ -111,7 +115,8 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
   const retrySold = () => { void soldTypes.refetch(); void soldSummary.refetch(); };
   const pages = useQuery({ queryKey: ['org-organiser-pages', ...orgIds], queryFn: () => fetchOrganiserPages(orgIds), enabled: orgIds.length > 0 });
   const venue = venues.data?.find((v) => v.id === s.default_venue_id);
-  const label = savedLabel('usual', day);
+  const mode = oneOff ? 'oneOff' as const : 'usual' as const;
+  const label = savedLabel(mode, day);
   const comingNights = upcomingOf(ws.dates ?? [], londonTodayKey());
   /** The nights Cancel every <day> cancels; the status link reads the same rows. */
   const cancellableNights = comingNights.filter((x) => x.lifecycle_status !== 'cancelled');
@@ -134,13 +139,21 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
   const status = s.lifecycle_status === 'paused' ? 'paused' : s.lifecycle_status === 'ended' ? 'ended' : 'live';
   const draft = isDraftEvent(ws);
   const newStatus = flags.organiserMatchEventPage;
+  const left = useLeft();
+  const leftWords = (key: PlaceKey) => left.places.find((p) => p.key === key)?.words;
+  const parts = useMarkedParts({ ...PARTS, 'nb-chip-tickets': leftWords('pay') ? 'pay' : 'tickets' });
+  /** The bar stays for one more step after the event goes live, to say so. */
+  const [wasDraft] = useState(draft);
   /** The six sheets this tab owns, by go-live target. Returns false for any other target. */
   const openLocalFix = (t: string): boolean => {
     if (t === 'where' || t === 'about' || t === 'flyer' || t === 'name' || t === 'orgs') { setSheet(t); return true; }
+    // New page: straight to the class that needs something, or a new one.
+    if (t === 'prog' && newStatus) { setProgProblem(null); setEditing({ row: sortedRows.find((_, i) => left.places.some((p) => p.key === `class:${i}`)) ?? null }); return true; }
     if (t === 'prog') { setProgProblem(null); setSheet('prog'); return true; }
     return false;
   };
   const openFix = (t: V2FixTarget): boolean => {
+    if ((t === 'tickets' || t === 'pay' || t === 'dates') && left.fix?.(t)) return true;
     if (t === 'tickets') { onOpenTickets?.(); return true; }
     if (t === 'dates') { if (!onOpenDates) return false; onOpenDates(); return true; }
     return openLocalFix(t);
@@ -208,10 +221,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
     if (r.ok) setSheet(null);
   };
   const progTree = seriesTree(ws);
-  const progRows: DraftSession[] = allItems(progTree).map((it) => ({
-    key: it.key, original: it.raw as unknown as DraftSession['original'], type: it.type, title: it.title, start: it.start, end: it.end, levels: it.levels, removed: false,
-    people: it.people.map((p) => ({ id: p.profileId, name: p.name, role: p.role, origin: 'stored' as const, removed: false })),
-  }));
+  const progRows = seriesRows(progTree);
   // New page (flag on): the usual programme as a timeline; tags come from the next coming night that is not cancelled (no night = no tags).
   const sortedRows = [...progRows].sort((a, b) => a.start.localeCompare(b.start));
   const tagOf = useInviteTags(cancellableNights[0]?.id ?? null, teachingIds(progRows), newStatus);
@@ -221,8 +231,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
   const [savedNote, setSavedNote] = useState(false);
   // Room names on the timeline (new look): same rule as the night tab (2 or more rooms, named by the stored venue_room_id).
   const everyRooms = roomsShown(useVenueRooms(flags.organiserMatchEventPage ? (s.default_venue_id ?? null) : null).data);
-  const markOf = (i: number) => ({ room: roomNameOf(everyRooms, sortedRows[i]) });
-  const SECTION: Record<string, string> = { class: 'classes', masterclass: 'masterclass', party: 'party', performance: 'showcase' };
+  const markOf = (i: number) => ({ room: roomNameOf(everyRooms, sortedRows[i]), problem: leftWords(`class:${i}`) ?? null });
   /** Usual-week programme: one series.set_program with the whole programme; Undo puts the old days back. */
   const saveProg = async (next: PTree, label2: string): Promise<boolean> => {
     const bad = validateTree(next, progTree)[0];
@@ -244,20 +253,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
       if (keep) progBusy.current = true;
       void saveProg(t, label).then((ok) => { if (keep && ok) { setEditing(null); setSavedNote(true); } }).finally(() => { progBusy.current = false; });
     };
-    const peopleOf = (it: PItem | null, list: DraftSession['people']): PItem['people'] => {
-      const all = list ?? [];
-      const kept = (it?.people ?? []).filter((p) => !all.some((q) => q.id === p.profileId && q.origin === 'stored' && q.removed));
-      const added = all.filter((p) => p.origin === 'added' && !p.removed && isEditableRole(p.role))
-        .map((p) => ({ profileId: p.id, name: p.name, profileType: profileTypeOf(p.role as PeopleRole), role: p.role, level: null }));
-      return [...kept, ...added] as PItem['people'];
-    };
-    const fields = (it: PItem) => ({ type: row.type, title: row.title, start: row.start, end: row.end, levels: sessionLevels({ type: row.type, levels: row.levels }), people: peopleOf(it, row.people) });
-    const stored = allItems(progTree).find((i) => i.key === row.key);
-    if (stored) { save2(updateItem(progTree, stored.key, fields(stored))); return; }
-    const type = row.type ?? 'class';
-    const added = addSession(progTree, SECTION[type] ?? 'party', type);
-    const it = allItems(added.tree).find((i) => i.key === added.key)!;
-    save2(updateItem(added.tree, added.key, fields(it)));
+    save2(programmeWith(progTree, row));
   };
   const progRemove = (row: DraftSession, keep = false) => {
     if (!keep || !row.original) setEditing(null);
@@ -389,24 +385,27 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
         keep={pauseParam === 'keep'} openPicker={pauseParam === 'pushback'} onParamUsed={onPauseParamUsed} onNotPaused={() => setPausedNote(PAUSED_CARD.gone)} />}
       {pausedNote && <p className="pp-note" role="status" data-testid="paused-gone">{pausedNote}</p>}
       {newStatus && (
+        <div ref={parts}>
         <EveryShell sessions={shellSessions} mark={markOf} editing={!!editing} problem={progProblem}
           person={(p, sf) => nightPerson(p, tagOf(idsOf(sortedRows[shellSessions.indexOf(sf)]), p))}
           note={savedNote && s.lifecycle_status === 'live' ? <SavedNote words={SES.everyLive(day)} /> : undefined}
           onOpenSession={(i) => { setProgProblem(null); setSavedNote(false); setEditing({ row: sortedRows[i] }); }}
           onAdd={() => { setProgProblem(null); setSavedNote(false); setEditing({ row: null }); }}
           chips={[
-            { id: 'venue', label: 'Venue', onOpen: () => setSheet('where') },
-            { id: 'tickets', label: 'Tickets', onOpen: () => onOpenTickets?.() },
-            { id: 'flyer', label: 'Flyer', onOpen: () => setSheet('flyer') },
+            { id: 'venue', label: leftWords('where') ?? 'Venue', onOpen: () => setSheet('where') },
+            { id: 'tickets', label: leftWords('pay') ?? leftWords('tickets') ?? 'Tickets', onOpen: () => { if (leftWords('pay')) openFix('pay'); else if (leftWords('tickets')) openFix('tickets'); else onOpenTickets?.(); } },
+            { id: 'flyer', label: leftWords('flyer') ?? 'Flyer', onOpen: () => setSheet('flyer') },
             { id: 'video', label: 'Video', onOpen: () => setSheet('video') },
             { id: 'about', label: 'Description', onOpen: () => setSheet('about') },
           ]}
           rows={[
             { id: 'name', label: E.name, value: name, onOpen: () => setSheet('name') },
             { id: 'music', label: E.music, value: music, onOpen: () => setSheet('music') },
-            { id: 'repeats', label: E.repeats, value: repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
+            oneOff ? { id: 'date', label: 'Date', value: V2.addADate, onOpen: () => openFix('dates') }
+              : { id: 'repeats', label: E.repeats, value: repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
             { id: 'organisers', label: E.organisers, value: orgs, onOpen: () => setSheet('orgs') },
           ]} />
+        </div>
       )}
       {!newStatus && <>
       <div className="grp" data-testid="every-card">
@@ -437,7 +436,7 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
       </div>
       </>}
       {goLiveFixOn() && inRouter && <FixParamOpener open={(t) => { openLocalFix(t); }} />}
-      {draft && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
+      {(draft || wasDraft) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
       {!draft && newStatus && s.lifecycle_status === 'live' && !cancelled && (
         <EventStatus ws={ws} weekly day={day} saveNow={saveNow} busy={busy} onEnd={endDo} onCancelAll={cancelEventDo} cancellable={cancellableNights.length}
           sold={{ state: soldState, count: soldCount, retry: retrySold }} onOpenTickets={onOpenTickets} />
@@ -457,16 +456,16 @@ export function EveryBody({ ws, day, saveNow, busy, onOpenTickets, onOpenDates, 
       {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={statusError} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
       {sheet === 'cancel' && <CancelEventSheetV2 soldCount={soldCount} soldState={soldState} onRetrySold={retrySold} error={statusError} onCancel={cancelEventDo} onClose={() => setSheet(null)} />}
       {sheet === 'end' && <StatusSheet to="Ended" from={life} lastNight={ws.endedOn ?? ''} tonight={!!tonightDate(ws, londonTodayKey())} error={statusError} onDo={endDo} onClose={() => setSheet(null)} />}
-      {sheet === 'where' && flags.organiserMatchEventPage && <VenueFind mode="usual" dateWords={day} current={s.default_venue_id ?? null} onSave={saveVenue} onClose={() => setSheet(null)} />}
+      {sheet === 'where' && flags.organiserMatchEventPage && <VenueFind mode={mode} dateWords={day} current={leftWords('where') ? null : s.default_venue_id ?? null} onSave={saveVenue} onClose={() => setSheet(null)} />}
       {sheet === 'where' && !flags.organiserMatchEventPage && <WhereSheet mode="usual" dateWords={day} current={s.default_venue_id ?? null} onSave={saveVenue} onClose={() => setSheet(null)} />}
       {sheet === 'about' && <AboutSheet mode="usual" dateWords={day} current={s.default_description ?? ''} usual={s.default_description} onSave={saveAbout} onClose={() => setSheet(null)}
         facts={{ name, day, venue: venue?.name, music: ws.musicStyles ?? [], sessions: sortedRows.map((r) => `${r.title || r.type} ${r.start.slice(0, 5)}-${r.end.slice(0, 5)}`) }} />}
-      {sheet === 'name' && <NameSheet current={name} day={day} onSave={saveName} onClose={() => setSheet(null)} />}
+      {sheet === 'name' && <NameSheet current={name} day={oneOff ? '' : day} onSave={saveName} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
       {sheet === 'repeats' && <RepeatSheetV2 day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} lostFor={lostFor} onSave={saveRepeat} onClose={() => setSheet(null)} />}
-      {sheet === 'video' && newStatus && <VideoSheet mode="usual" dateWords={day} gallery={ws.gallery ?? []} onGallery={saveGallery} onClose={() => setSheet(null)} />}
-      {sheet === 'flyer' && <FlyerSheet mode="usual" dateWords={day} seriesId={s.id} flyer={flyer ?? null} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => setSheet(null)} />}
+      {sheet === 'video' && newStatus && <VideoSheet mode={mode} dateWords={day} gallery={ws.gallery ?? []} onGallery={saveGallery} onClose={() => setSheet(null)} />}
+      {sheet === 'flyer' && <FlyerSheet mode={mode} dateWords={day} seriesId={s.id} flyer={flyer ?? null} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => setSheet(null)} />}
     </>
   );
 }

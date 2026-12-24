@@ -5,6 +5,7 @@ import { NIGHT_ABOUT_MAX } from './editorModel';
 import { flags } from '@/lib/featureFlags';
 import { supabase } from '@/integrations/supabase/client';
 import type { SheetMode } from './WhereSheet';
+import { saveWord } from './copySession';
 import './aboutMatch.css';
 
 const W = V2.whereAbout;
@@ -27,7 +28,7 @@ const DESCRIBE_FUNCTION = 'event-describe';
 /** Words for the new look (flag organiserMatchEventPage). Kept here, not in copy.ts. */
 const M = {
   title: 'Description',
-  publish: 'Publish change',
+  get publish() { return saveWord(); },
   close: 'Close',
   only: (d: string) => `This changes ${shortDate(d)} only.`,
   write: '✨ Write it for me',

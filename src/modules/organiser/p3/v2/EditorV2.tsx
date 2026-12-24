@@ -1,19 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { weekdayName } from '../../events/eventModel';
 import { fullDate, MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import { P3_PATHS } from '../shell/paths';
-import { DATE_TAG_WORD, UPCOMING_PAGE, dateTagOf, upcomingOf } from './editorModel';
+import { DATE_TAG_WORD, UPCOMING_PAGE, dateTagOf, nightSessionsOff, upcomingOf } from './editorModel';
 import { V2Toast, type V2ToastState } from './V2Toast';
 import { useSaveNow } from './saveNow';
 import { NightCard } from './NightCard';
-import { NightBody } from './NightBody';
+import { NightBody, badClassesOf, draftRows } from './NightBody';
+import { LeftProvider } from './leftMarks';
+import { autoFromOf, whatsLeft, type PlaceKey } from './whatsLeft';
+import { goLiveCheckQueryKey, goLiveFixHref, useGoLiveCheck } from '../../shared/goLiveCheck';
+import { seriesTree, useDateProgramme } from '../data/sessions';
+import { setDraftOnScreen } from './copySession';
+import { FirstDateSheet } from './FirstDateSheet';
+import { HowToPaySheet } from './HowToPaySheet';
+import { dateDetailQueryKey, occurrenceProgrammeQueryKey } from '../../shared/selfServeApi';
+import type { OnSave } from './WhenSheet';
 import { DatesSheet } from './DatesSheet';
 import { LinkSheet } from './PaySheets';
-import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, uncancelCommand, type OwnerCommand } from '../../shared/seriesCommands';
+import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, restartFromCommand, uncancelCommand, type OwnerCommand } from '../../shared/seriesCommands';
 import { V2 } from './copy';
 import type { WriteStep } from './editorModel';
 import { EveryBody } from './EveryBody';
@@ -23,7 +33,7 @@ import { addDateButton } from '../../shared/addDate';
 import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from './RemoveExtra';
 import { EventShell } from './EventShell';
 import { StripeStrip } from './StripeStrip';
-import { GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
+import { GoLiveBar, goLiveFixParam, isDraftEvent, restartRefusal } from './GoLiveBar';
 import { pausedCardShows } from './PausedCard';
 import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
 import { OneOffBody, OneOffRows } from './OneOffBody';
@@ -83,7 +93,11 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   };
   // Only the sign-in trip reopens the form by itself, and only while the add button is shown and not greyed.
   useEffect(() => { clearAddDateReopen(ws.series.id); }, [ws.series.id]);
-  const { saveNow, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
+  const { saveNow: saveOnly, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
+  const qc = useQueryClient();
+  const draft = isDraftEvent(ws);
+  setDraftOnScreen(draft);
+  useEffect(() => () => setDraftOnScreen(false), []);
   const today = londonTodayKey();
   // Notes under the date header live here, not in NightBody, so a refetch cannot lose them. One at a time, for one date.
   const [note, setNote] = useState<{ kind: 'undone' | 'saved'; id: string } | null>(null);
@@ -92,6 +106,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const typesQ = useSeriesTypes(orgId, ws.series.id, true);
   const summaryQ = useSummary(orgId, true);
   const weekly = ws.series.format !== 'one_off';
+  const [wasDraft] = useState(draft);
   const coming = upcomingOf(ws.dates, today);
   const chips = coming.slice(0, UPCOMING_PAGE);
   const nightId = params.get('night');
@@ -102,6 +117,16 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const picked = (nightId && coming.find((d) => d.id === nightId))
     || nextComingAfter(coming, goneDate)
     || coming[0] || ws.dates[0] || null;
+  /** On a draft every save, on the event or on one date, may clear a red mark: read the marks and this date again. */
+  const recheck = () => {
+    void qc.invalidateQueries({ queryKey: goLiveCheckQueryKey(ws.series.id) });
+    if (!picked) return;
+    void qc.invalidateQueries({ queryKey: occurrenceProgrammeQueryKey(picked.id) });
+    void qc.invalidateQueries({ queryKey: dateDetailQueryKey(picked.id) });
+  };
+  const saveNow: OnSave = async (...args) => { const r = await saveOnly(...args); if (draft) recheck(); return r; };
+  // Back from Tickets or Get paid: what was fixed there must not still be red here.
+  useEffect(() => { if (draft && qc.getQueryData(goLiveCheckQueryKey(ws.series.id))) void qc.invalidateQueries({ queryKey: goLiveCheckQueryKey(ws.series.id) }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // ?open=when (flag organiserHomeClassesWeek): open that night's When sheet once, then drop the param
   const wantsWhen = flags.organiserHomeClassesWeek && params.get('open') === 'when';
   const openWhen = wantsWhen && !!nightId && !!picked && picked.id === nightId;
@@ -143,6 +168,31 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     window.scrollTo?.({ top: 0 });
   };
   const every = tab === 'every';
+  // One answer to "what is left" for the whole page: the red marks, the button's number and its jump.
+  const check = useGoLiveCheck(ws.series.id, draft);
+  const prog = useDateProgramme(draft && picked ? picked.id : null);
+  const missing = draft ? check.data?.eventMissing ?? [] : [];
+  const shell = flags.organiserMatchEventPage;
+  // A one-off draft with no date to open still shows every box (saved to the event).
+  const boxes = shell && draft && !weekly && (!picked || picked.lifecycle_status === 'cancelled');
+  const [autoRefused, setAutoRefused] = useState(false);
+  const autoFrom = autoRefused || !weekly ? null : autoFromOf(missing, ws.dates, today, ws.series.recurrence_rule != null);
+  const tree = seriesTree(ws);
+  const badClasses = draft && check.data ? badClassesOf(draftRows(ws, every || boxes ? 'every' : weekly ? 'night' : 'oneOff', prog.data), tree, missing.some((i) => i.code === 'session' || i.code === 'no_session_first_date')) : [];
+  const allPlaces = draft && check.data ? whatsLeft(missing, badClasses, autoFrom) : [];
+  // A one-off whose date has passed shows no classes, so they cannot be marked until it has a new date: the number only counts red places on screen.
+  const sessionsOff = !weekly && !boxes && !!picked && !!nightSessionsOff(picked, today, false) && allPlaces.some((p) => p.key === 'dates');
+  const [firstDateOpen, setFirstDateOpen] = useState(false);
+  const [paying, setPaying] = useState(false);
+  // The earliest scheduled date, else the event's start date: what the server's first_date_past reads.
+  const firstDate = ws.dates.filter((d) => d.lifecycle_status === 'scheduled').map((d) => d.occurrence_date).sort()[0] ?? ws.series.default_start_date ?? null;
+  /** One event command from a fix sheet. A refusal ran nothing, so the next try is a new command. */
+  const sendDraft = (command: OwnerCommand) => saveNow([{ part: V2.every.name, target: 'series', id: ws.series.id, version: ws.series.version, command, order: 1 }], [], undefined, { noUndo: true, ranNothing: (raw) => !raw.network });
+  const moveFirst = async (to: string): Promise<string | null> => {
+    const r = await sendDraft(restartFromCommand(to));
+    if (r.ok) { setAutoRefused(false); return null; }
+    return restartRefusal({ message: r.raw?.text }) ?? r.error ?? V2.ticketsPay.notSaved;
+  };
   // Sold on this page: a one-off sells every type of the event; a weekly night counts the types tied to that night only
   // (a series-wide type has no per-night figure in the sales read: UNBUILT, see the slice 15 handover).
   const sales = new Map((summaryQ.data?.ok ? summaryQ.data.types : []).map((t) => [t.id, t]));
@@ -153,10 +203,21 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const moneyPence = here.reduce((n, t) => n + (sales.get(t.id)?.grossPence ?? 0), 0);
   /** tap 55: weekly goes to the "Every <day>" tab first, so coming back lands there; then the Tickets screen */
   const goTickets = () => { if (weekly) setTab('every'); openTickets(); };
+  /** Opens what fixes a red place, from any view. False: the place's own sheet is on this view. */
+  const fix = (key: PlaceKey): boolean => {
+    if (key === 'dates') { if (firstDate && firstDate < today) setFirstDateOpen(true); else setDatesOpen(true); return true; }
+    if (key === 'pay') { if (flags.waysInV2) goTickets(); else setPaying(true); return true; }
+    if (key === 'tickets') {
+      const to = missing.some((i) => i.code === 'ticket_payouts') ? goLiveFixHref('tickets', ws.series.id, 'ticket_payouts') : null;
+      if (to) navigate(to); else goTickets();
+      return true;
+    }
+    return false;
+  };
+  const left = { places: sessionsOff ? allPlaces.filter((p) => !p.key.startsWith('class')) : allPlaces, autoFrom, fix, refuseAuto: () => setAutoRefused(true) };
   /** Go-live blocker tap on the "This night" tab: dates/tickets open here; Every-tab sheets open after switching tab, in one URL write. */
   const openFix = (t: V2FixTarget): boolean => {
-    if (t === 'dates') { setDatesOpen(true); return true; }
-    if (t === 'tickets') { goTickets(); return true; }
+    if (t !== 'prog' && fix(t)) return true;
     // A one-off has no "every" tab; with the shell on, its other fixes use today's fix screen.
     if (shell && !weekly) return false;
     if (t === 'where' || t === 'about' || t === 'flyer' || t === 'name' || t === 'orgs' || t === 'prog') {
@@ -220,9 +281,9 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
 
   // Remove an added date (flag organiserExtraDate): only for a weekly event's date made by hand, today or later.
   const removeCtx = flags.organiserExtraDate && weekly ? removeExtraFor(ws.series.id, ws.series.lifecycle_status, picked, today, saveNow) : null;
-  const shell = flags.organiserMatchEventPage;
-  const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '');
+  const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + (shell ? ' evs-page' : '') + (shell && draft ? ' ev2-draft' : '');
   return (
+    <LeftProvider value={left}>
     <div className={pageClass} data-testid="ev2-page">
       {shell && <StripeStrip ws={ws} every={every} />}
       {shell && <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} />}
@@ -254,7 +315,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       )}
       {!shell && <h1 className="ev2-title" data-testid="ev2-title">{title}{flags.organiserExtraDate && weekly && !every && picked?.added_by_hand === true && <>{' '}<span className="x-pill" data-testid="extra-pill">Extra</span></>}</h1>}
       {!shell && weekly && <p className="ev2-scope" data-testid="ev2-scope">{scope}</p>}
-      {!weekly && ws.dates.length === 0 && (
+      {!weekly && !boxes && ws.dates.length === 0 && (
         <div className="card">
           <button type="button" className="row" data-testid="ev2-add-date" onClick={() => setDatesOpen(true)}>
             <span><b>{V2.addADate}</b></span>
@@ -276,11 +337,14 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           <NightCard openWhen={openWhen} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} ws={ws} date={picked} busy={busy} onCancelNight={cancelNight} onBringBack={bringBack} onSave={saveNow} onBack={(step, before, label) => saveNow([step], [before], label)} />
         )}
         {!every && picked && !shell && hubEl}
-        {(weekly || shell) && !every && isDraftEvent(ws) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
+        {boxes && <EveryBody oneOff onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day="" saveNow={saveNow} busy={busy} />}
+        {(weekly || shell) && !every && !boxes && (draft || wasDraft) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
         {!weekly && !every && !shell && <OneOffBody ws={ws} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} />}
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
       </div>
       </RemoveExtraProvider>
+      {firstDateOpen && firstDate && <FirstDateSheet date={firstDate} today={today} onSave={moveFirst} onClose={() => setFirstDateOpen(false)} />}
+      {paying && <HowToPaySheet ws={ws} send={async ([command]) => (await sendDraft(command)).ok} onClose={() => setPaying(false)} />}
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
       <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
       {extraOn && addFormOpen && !every && (
@@ -288,5 +352,6 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       )}
       <V2Toast toast={plain ?? toast} onDone={(q) => { setPlain(null); onToastDone(q); }} />
     </div>
+    </LeftProvider>
   );
 }

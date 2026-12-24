@@ -1,5 +1,6 @@
 import { levelWord, typeWord, type PItem } from '../../events/programmeSeriesModel';
 import { formatPence } from '../../tickets/ticketModel';
+import { saveWord } from './copySession';
 
 /** Editor v2 (S1): every owner-facing line, in one place. Punctuation as \u escapes (cp1252 mojibake rule). */
 export const V2 = {
@@ -390,7 +391,7 @@ export const V2 = {
     matchTitle: 'Tickets',
     matchWhy: 'This changes the price for this event only. Other events keep the usual price.',
     matchOver: 'This night is over, so its price cannot be changed.',
-    publish: 'Publish change',
+    get publish() { return saveWord(); },
     earlyBirdWhy: 'This ticket has an early bird, so its price can\u2019t change for one night.',
   },
   /** Ways in rebuild W2: the one-line-per-fact Tickets summary. Punctuation as HTML entities in the view; \u escapes here. */

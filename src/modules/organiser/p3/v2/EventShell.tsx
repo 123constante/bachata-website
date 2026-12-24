@@ -12,6 +12,7 @@ import { allNightsCancelled } from './eventStatusModel';
 import { V2Sheet } from './V2Sheet';
 import './sessionSheet.css';
 import { flags } from '@/lib/featureFlags';
+import { useLeft } from './leftMarks';
 import './eventShell.css';
 import './datesSheet.css';
 
@@ -101,6 +102,9 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
   const name = ws.series.name ?? '';
   const idx = picked ? coming.findIndex((d) => d.id === picked.id) : -1;
   const showArrows = weekly && night && !!picked;
+  // A one-off shows its red date in its Date row; a repeating draft has no such row, so the date line says it.
+  const { places, fix } = useLeft();
+  const leftDate = weekly ? places.find((p) => p.key === 'dates')?.words ?? null : null;
   const prev = idx > 0 ? coming[idx - 1] : null;
   const next = idx >= 0 && idx < coming.length - 1 ? coming[idx + 1] : null;
   const line1 = every ? `Every ${day}` : picked ? shortDate(picked.occurrence_date) : name;
@@ -134,6 +138,7 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
           <button type="button" className="evs-arrow" aria-label="Later date" data-testid="evs-next" disabled={!next} onClick={() => next && onPick(next.id)}>&rsaquo;</button>
         )}
       </div>
+      {leftDate && <button type="button" className="left-box" data-testid="evs-left-date" data-left="dates" onClick={() => fix?.('dates')}>{leftDate}</button>}
       <div className="evs-foot" data-testid="evs-foot">
         <div className="evs-btns">
           {pageHref

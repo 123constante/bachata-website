@@ -12,15 +12,18 @@ vi.mock('../../screens/StatusSheet', () => ({ StatusSheet: () => <div data-testi
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [], isPending: false }) }));
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [], useSeriesRole: () => ({ role: 'owner', loading: false, myPages: [] }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+import { MemoryRouter } from 'react-router-dom';
 import { EveryBody } from '../EveryBody';
 import { OneOffBody } from '../OneOffBody';
 import { firstGoLiveReason, COVER_REASON, DRAFT_NOTE } from '../GoLiveBar';
+import { LeftProvider } from '../leftMarks';
+import { whatsLeft } from '../whatsLeft';
 
 const ws = (life: string, format = 'recurring') => ({
   series: { id: 's1', version: 7, format, name: 'Thursdays', lifecycle_status: life, recurrence_rule: { mode: 'weekly', interval: 1, weekdays: [4], end: { kind: 'none' } }, default_venue_id: null, default_description: null, default_cover_image_url: null, default_ticket_url: null, default_local_start_time: null, default_duration: null, passes: null, default_start_date: '2026-01-01', created_at: null },
   gallery: [], musicStyles: [], organiserIds: [], endedOn: null, dates: [],
 }) as unknown as EventWorkspace;
-const wrap = (n: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{n}</QueryClientProvider>);
+const wrap = (n: React.ReactNode) => render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><LeftProvider value={{ places: whatsLeft((check.value.data as { eventMissing: never[] } | undefined)?.eventMissing ?? [], [], null), autoFrom: null }}>{n}</LeftProvider></QueryClientProvider></MemoryRouter>);
 const every = (life: string) => wrap(<EveryBody ws={ws(life)} day="Thursday" saveNow={vi.fn(async () => ({ ok: true, error: null }))} />);
 afterEach(() => { cleanup(); check.value = { data: undefined, isError: false }; });
 
@@ -30,21 +33,20 @@ describe('draft go-live', () => {
     expect(firstGoLiveReason([{ code: 'venue', section: 'venue' }])).toBe('Add a venue');
     expect(firstGoLiveReason([])).toBeNull();
   });
-  it('draft: Draft pill, note, no status card, greyed button with first reason', () => {
+  it('draft: Draft pill, note, no status card, the button counts what is left', () => {
     check.value = { data: { ready: false, eventMissing: [{ code: 'no_flyer', section: 'cover' }], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false };
     every('draft');
     expect(screen.getByTestId('draft-pill').textContent).toBe('Draft');
     expect(screen.getByTestId('draft-note').textContent).toBe(DRAFT_NOTE);
     expect(screen.queryByTestId('every-end')).toBeNull();
-    expect((screen.getByTestId('golive-btn') as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId('golive-reason').textContent).toBe(COVER_REASON);
+    expect(screen.getByTestId('golive-btn').textContent).toBe('Put it live \u00B7 1 thing left');
   });
-  it('draft ready: button enabled and opens the status sheet', () => {
+  it('draft ready: button enabled, no reason line, no second sheet', () => {
     check.value = { data: { ready: true, eventMissing: [], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false };
     every('draft');
     expect(screen.queryByTestId('golive-reason')).toBeNull();
     fireEvent.click(screen.getByTestId('golive-btn'));
-    expect(screen.getByTestId('status-sheet')).toBeTruthy();
+    expect(screen.queryByTestId('status-sheet')).toBeNull();
   });
   it('one-off draft: no Pause/End, bar shown', () => {
     wrap(<OneOffBody ws={ws('draft', 'one_off')} saveNow={vi.fn(async () => ({ ok: true, error: null }))} />);

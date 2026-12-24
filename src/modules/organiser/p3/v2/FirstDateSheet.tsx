@@ -28,7 +28,10 @@ export const FD = {
   inPast: 'Pick today or a later date.',
   tooFar: 'That date is too far ahead. Pick an earlier one.',
   notOnRule: 'Pick one of this event\u2019s usual days.',
-  hasSales: 'This event already has bookings, so the first date cannot be changed.',
+  hasSales: 'A date that has passed has a ticket or a booking on it, so it cannot be moved or removed.',
+  taken: 'This event already has a date on that day. Pick another day.',
+  notPassed: 'The first date has not passed, so there is nothing to move.',
+  restarted: (why: string) => `The passed dates are gone, but the event is not live yet. ${why}`,
   wasLive: 'This event has been live, so the first date cannot be changed here.',
   notHere: 'Open the event to fix this.',
 } as const;

@@ -113,8 +113,8 @@ interface Item { s: SessForm; i: number; a: number; b: number }
 interface Slot { items: Item[]; a: number; b: number }
 
 /** The sessions the page shows, grouped into rows: sorted by start; one that starts before the row's latest end joins it. Untouched blank rows are hidden; a touched one with no start comes last, one per row. */
-export function timelineRows(sessions: readonly SessForm[]): Slot[] {
-  const shown = sessions.map((s, i) => ({ s, i })).filter((x) => !untouched(x.s));
+export function timelineRows(sessions: readonly SessForm[], keep?: (index: number) => boolean): Slot[] {
+  const shown = sessions.map((s, i) => ({ s, i })).filter((x) => !untouched(x.s) || !!keep?.(x.i));
   const timed: Item[] = shown.filter((x) => x.s.start).map((x) => ({ ...x, a: spanOf(x.s)[0], b: spanOf(x.s)[1] })).sort((p, q) => p.a - q.a || p.i - q.i);
   const rows: Slot[] = [];
   for (const it of timed) {
@@ -125,11 +125,11 @@ export function timelineRows(sessions: readonly SessForm[]): Slot[] {
   return rows;
 }
 
-export interface TimelineMark { room?: string | null; thisWeek?: boolean; out?: boolean }
+export interface TimelineMark { room?: string | null; thisWeek?: boolean; out?: boolean; /** What this class still needs: the block turns red and says it. */ problem?: string | null }
 
 /** The sessions of the night as blocks beside their start times. Tap one to open it; `disabled` blocks that. */
 export function NightTimeline({ sessions, onOpen, disabled = false, person, mark }: { sessions: readonly SessForm[]; /** Night page, new look only: per-session room, "This week" tag and not-running state. Absent (the create flow): nothing changes. */ mark?: (index: number) => TimelineMark; onOpen: (index: number) => void; disabled?: boolean; /** Draws one person under a block (face and tag); absent = the plain name pill. */ person?: (p: { profileId: string; name: string; role: string }, s: SessForm) => ReactNode }) {
-  const rows = timelineRows(sessions);
+  const rows = timelineRows(sessions, (i) => !!mark?.(i)?.problem);
   if (!rows.length) return null;
   const ordered = rows.flatMap((r) => r.items);
   const tail = ordered.filter((x) => x.s.start).pop();
@@ -149,12 +149,13 @@ export function NightTimeline({ sessions, onOpen, disabled = false, person, mark
               const line = [s.end ? `to ${timeWord(s.end)}` : s.start ? 'till late' : '', level, mk?.room].filter(Boolean).join(' \u00b7 ');
               const h = a < 0 ? 80 : Math.min(128, Math.max(80, (b - a) * 1.2));
               return (
-                <div key={i} className={s.type === 'party' ? 'nnt-block nnt-party' : 'nnt-block'} style={mk?.out ? { minHeight: h, background: 'rgb(247, 244, 241)', color: 'rgb(107, 95, 87)' } : { minHeight: h }} data-testid="nn-block">
+                <div key={i} className={s.type === 'party' ? 'nnt-block nnt-party' : 'nnt-block'} style={mk?.out ? { minHeight: h, background: 'rgb(247, 244, 241)', color: 'rgb(107, 95, 87)' } : { minHeight: h }} data-testid="nn-block" data-left={mk?.problem ? `class:${i}` : undefined}>
                   <button type="button" className="nnt-open" onClick={() => onOpen(i)} disabled={disabled} data-testid={`nn-block-${i}`}>
                     {mk?.thisWeek && <i className="nnt-mine" data-testid="nn-this-week" style={{ alignSelf: 'flex-start', font: '700 11px/14.85px "Inter Variable", system-ui, sans-serif', color: 'rgb(185, 72, 26)', background: '#fff', borderRadius: 99, padding: '2px 8px', fontStyle: 'normal' }}>This week</i>}
                     <b style={mk?.out ? { textDecoration: 'line-through' } : undefined}>{sessionName(s)}</b>
                     {mk?.out && <span data-testid="nn-not-on" style={{ font: '400 14px/18.9px "Inter Variable", system-ui, sans-serif' }}>Not on this week</span>}
                     {line && <small>{line}</small>}
+                    {mk?.problem && <em className="nnt-left">{mk.problem}</em>}
                   </button>
                   {!mk?.out && (s.people ?? []).length > 0 && <span className="nnt-people">{(s.people ?? []).map((p) => (person ? <span key={p.profileId}>{person(p, s)}</span> : <i key={p.profileId} className="nnt-pill">{p.name}</i>))}</span>}
                 </div>

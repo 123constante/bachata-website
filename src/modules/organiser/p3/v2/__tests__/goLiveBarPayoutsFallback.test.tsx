@@ -12,6 +12,8 @@ vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: str
 vi.mock('../../screens/Toast', () => ({ useToast: () => ({ run: vi.fn(), show: vi.fn(), node: null }) }));
 vi.mock('../../screens/StatusSheet', () => ({ StatusSheet: () => <div data-testid="status-sheet" /> }));
 import { GoLiveBar } from '../GoLiveBar';
+import { LeftProvider } from '../leftMarks';
+import { whatsLeft } from '../whatsLeft';
 import { goLiveFixHref } from '../../../shared/goLiveCheck';
 
 const ws = { series: { id: 's1', version: 1, lifecycle_status: 'draft' } } as unknown as EventWorkspace;
@@ -20,8 +22,8 @@ const first = (code: string) => {
 };
 const tapFallback = (code: string) => {
   first(code);
-  render(<MemoryRouter><GoLiveBar ws={ws} onFix={() => false} /></MemoryRouter>);
-  fireEvent.click(screen.getByTestId('golive-fix'));
+  render(<MemoryRouter><LeftProvider value={{ places: whatsLeft([{ code, section: 'tickets' }], [], null), autoFrom: null }}><GoLiveBar ws={ws} onFix={() => false} /></LeftProvider></MemoryRouter>);
+  fireEvent.click(screen.getByTestId('golive-btn'));
   return nav.mock.calls[0]?.[0] as string | undefined;
 };
 afterEach(() => { cleanup(); vi.clearAllMocks(); check.value = { data: undefined, isError: false }; });

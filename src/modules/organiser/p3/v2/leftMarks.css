@@ -1,0 +1,11 @@
+/* A missing place: red edge, red words. */
+.ev2-page [data-left] { border: 2px solid #c62828 !important; color: #c62828 !important; background: #fff5f5 !important; }
+.ev2-page .nb-fact[data-left] { border-radius: 12px; padding-left: 10px; padding-right: 10px; margin: 4px 0; }
+.ev2-page .nb-fact[data-left] .nb-fact-v { color: #c62828; }
+.ev2-page .nnt-left { display: block; font-style: normal; font-weight: 700; font-size: 13px; color: #c62828; }
+/* A draft cannot be seen or shared yet: the Put it live bar takes the foot's place. */
+.evs-page.ev2-draft .evs-foot { display: none; }
+/* A place with no box of its own on this view: the date of a repeating draft, and a gap this page does not know. */
+.ev2-page .left-box { display: block; width: 100%; min-height: 48px; margin: 0 0 10px; padding: 10px 14px; border-radius: 16px; font-size: 15px; font-weight: 700; text-align: center; }
+/* Room for the bar: button, its line on two rows, and the gaps, so the last item scrolls clear of it. */
+.p3-frame:has(.evs-page.ev2-draft) { --tabbar-h: 124px; }

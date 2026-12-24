@@ -25,6 +25,8 @@ import { OneOffBody } from '../OneOffBody';
 import { EditorV2 } from '../EditorV2';
 import { goLiveFixHref } from '../../../shared/goLiveCheck';
 import { goLiveFixParam } from '../GoLiveBar';
+import { LeftProvider } from '../leftMarks';
+import { whatsLeft } from '../whatsLeft';
 
 const date = (id: string, d: string) => ({ id, occurrence_date: d, lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 });
 const ws = (format = 'recurring') => ({
@@ -36,9 +38,11 @@ const first = (code: string, section: string) => {
 };
 const save = vi.fn(async () => ({ ok: true, error: null }));
 function Probe() { const l = useLocation(); return <output data-testid="loc">{l.pathname + l.search}</output>; }
-const wrap = (n: React.ReactNode, url = '/e') => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[url]}>{n}<Probe /></MemoryRouter></QueryClientProvider>);
+/** The red places come from the page (EditorV2 gives its own); a body on its own gets them from the same check here. */
+const places = () => whatsLeft((check.value.data as { eventMissing: { code: string; section: string }[] } | undefined)?.eventMissing ?? [], [], null);
+const wrap = (n: React.ReactNode, url = '/e') => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[url]}><LeftProvider value={{ places: places(), autoFrom: null }}>{n}</LeftProvider><Probe /></MemoryRouter></QueryClientProvider>);
 const every = (url = '/e?tab=every', extra: { onOpenTickets?: () => void; onOpenDates?: () => void } = {}) => wrap(<EveryBody ws={ws()} day="Thursday" saveNow={save} {...extra} />, url);
-const tap = () => fireEvent.click(screen.getByTestId('golive-fix'));
+const tap = () => fireEvent.click(screen.getByTestId('golive-btn'));
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.clearAllMocks(); check.value = { data: undefined, isError: false }; });
 
 describe('EveryBody blocker taps open the sheet in place', () => {
@@ -85,7 +89,6 @@ describe('?fix= on arrival', () => {
   it('flag off: no fix button, ?fix=where opens nothing', () => {
     vi.stubEnv('VITE_ENABLE_GOLIVE_FIX', 'false');
     first('venue', 'venue'); every('/e?tab=every&fix=where');
-    expect(screen.queryByTestId('golive-fix')).toBeNull();
     expect(screen.queryByTestId('where-rows')).toBeNull();
   });
 });
