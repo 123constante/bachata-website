@@ -62,22 +62,6 @@ export function formatCloseClock(
   return EM_DASH;
 }
 
-/** Draw/close DATE as stored (event timezone). Reads the calendar date from
- *  the raw value (date-only or full ISO) anchored at UTC noon, so it never
- *  slips a day for viewers west of UTC. */
-export function formatDrawDate(value: string | null | undefined): string {
-  if (!value) return '';
-  const d = new Date(`${value.slice(0, 10)}T12:00:00Z`);
-  if (!Number.isFinite(d.getTime())) return '';
-  try {
-    return new Intl.DateTimeFormat('en-GB', {
-      day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
-    }).format(d);
-  } catch {
-    return '';
-  }
-}
-
 export interface RaffleDayLabel {
   /** "Tonight" | "Tomorrow" | "Friday 13 Jun" (full weekday, house style). */
   label: string;
