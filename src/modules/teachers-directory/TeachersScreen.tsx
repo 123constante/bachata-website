@@ -289,6 +289,21 @@ export function TeachersScreen(p: TeachersScreenProps) {
     </div>
   );
 
+  const otherCities = (p.otherFailed || others.length > 0) && (
+    <>
+      <div className="tc-sep" />
+      <div className="tc-hrow"><h2 className="tc-h2">Other cities</h2></div>
+      {p.otherFailed ? (
+        <div className="cm-empty">
+          <p>Could not load teachers in other cities.</p>
+          <button type="button" className="cm-btn cm-btn-or" onClick={p.onRetryOther}>Try again</button>
+        </div>
+      ) : (
+        <div className="tc-strip">{others.map((t) => <Cell key={t.key} name={t.name} photo={t.photo} city={t.city} onOpen={() => navigate(t.href)} />)}</div>
+      )}
+    </>
+  );
+
   // Questions and answers only from what is on the page; a question with no honest answer is not drawn.
   const qa: Array<[string, ReactNode]> = [];
   const name = (t: TeacherFace) => <Link to={t.href}>{t.name}</Link>;
@@ -330,7 +345,7 @@ export function TeachersScreen(p: TeachersScreenProps) {
       </div>
     );
   } else if (p.state === 'notlive') {
-    body = <>{nobody}<p className="tc-note" style={{ margin: '12px 0 0' }}>Showing teachers in {p.city} instead.</p>{grid(p.teachers)}</>;
+    body = <>{nobody}<p className="tc-note" style={{ margin: '12px 0 0' }}>Showing teachers in {p.city} instead.</p>{grid(p.teachers)}{otherCities}</>;
   } else if (p.state === 'empty') {
     body = <>{nobody}<button type="button" className="tc-chip" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setSheet(true)}>See another city</button></>;
   } else {
@@ -344,20 +359,7 @@ export function TeachersScreen(p: TeachersScreenProps) {
             <button type="button" className="cm-btn cm-btn-or" onClick={() => { setStyle(null); setQuery(''); }}>Show all teachers</button>
           </div>
         )}
-        {(p.otherFailed || others.length > 0) && (
-          <>
-            <div className="tc-sep" />
-            <div className="tc-hrow"><h2 className="tc-h2">Other cities</h2></div>
-            {p.otherFailed ? (
-              <div className="cm-empty">
-                <p>Could not load teachers in other cities.</p>
-                <button type="button" className="cm-btn cm-btn-or" onClick={p.onRetryOther}>Try again</button>
-              </div>
-            ) : (
-              <div className="tc-strip">{others.map((t) => <Cell key={t.key} name={t.name} photo={t.photo} city={t.city} onOpen={() => navigate(t.href)} />)}</div>
-            )}
-          </>
-        )}
+        {otherCities}
       </>
     );
   }
