@@ -133,7 +133,7 @@ describe('SessionSheetV2', () => {
     set('Starts', '19:00'); fireEvent.click(btn('Done'));
     expect(onDone.mock.calls[0][0]).toMatchObject({ start: '19:00', end: '' });
   });
-  it.each(['class', 'masterclass', 'performance'])('a new %s with no end is refused even where the event takes one', (type) => {
+  it.each(['class', 'masterclass', 'performance'] as const)('a new %s with no end is refused even where the event takes one', (type) => {
     const { onDone } = open({ ...newSession(type), start: '19:00', end: '20:00' }, { endOptional: true });
     set('Ends', ''); fireEvent.click(btn('Done'));
     expect(screen.getByRole('alert').textContent).toBe('Add an end time.');
