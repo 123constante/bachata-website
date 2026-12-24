@@ -44,6 +44,10 @@ h.rpc = async (fn, args) => {
     const id = String(args?.p_series_id);
     return { data: { series_id: id, vote_count: 1, threshold: 7, counts: null, derived_level: null, my_level: h.votes[id] ?? null }, error: null };
   }
+  if (fn === 'series_my_levels_p5_v1') {
+    const ids = (args?.p_series_ids ?? []) as string[];
+    return { data: { ok: true, levels: Object.fromEntries(ids.map((id) => [id, h.votes[id] ?? null])) }, error: null };
+  }
   if (fn === 'rate_series_level_p5_v1') {
     if (!h.serverComplete) return { data: null, error: { message: 'profile_incomplete' } };
     h.rateCalls.push([String(args?.p_series_id), String(args?.p_level)]);
