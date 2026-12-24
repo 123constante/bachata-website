@@ -17,7 +17,7 @@ import {
 import { assetMiss, revalidateBoth as revalidateBothReal } from '../workers/gateway';
 import { deploymentId } from '../app/routes/api.version';
 // @ts-expect-error plain .mjs script, no types
-import { main as carryMain, parseManifest, planCarry, safeName, MAX_AGE_MS } from '../scripts/cf-carry-assets.mjs';
+import { main as carryMain, parseManifest, planCarry, safeName, MAX_AGE_MS, CONCURRENCY } from '../scripts/cf-carry-assets.mjs';
 
 // Cloudflare stage B (docs/briefs/cf-website-b.md): /_vercel/image on the
 // Worker, old open tabs (asset carry + origin fallback), purging both copies.
@@ -258,7 +258,7 @@ describe('scripts/cf-carry-assets.mjs', () => {
       const name = p.replace('/assets/', '');
       return name in files ? new Response(files[name], { headers: { 'content-type': 'text/javascript' } }) : new Response('nf', { status: 404 });
     });
-  const run = (dir: string, f: unknown) => carryMain(['--from', 'https://www.x.test', '--dir', dir], { fetch: f, now: NOW, log: () => {}, err: () => {} });
+  const run = (dir: string, f: unknown) => carryMain(['--from', 'https://www.x.test', '--dir', dir], { fetch: f, now: NOW, log: () => {}, err: () => {}, retryMs: 0 });
 
   it('only plain file names are accepted', () => {
     for (const bad of ['../x.js', 'a/b.js', 'a\\b.js', '.env', '..', '']) expect(safeName(bad)).toBe(false);
@@ -294,6 +294,43 @@ describe('scripts/cf-carry-assets.mjs', () => {
   ])('%s -> non-zero', async (_l, f) => {
     const dir = build(['b.js']);
     expect(await run(dir, f)).toBe(1);
+  });
+  it(`downloads ${CONCURRENCY} at a time and keeps every file`, async () => {
+    const names = Array.from({ length: CONCURRENCY * 3 + 5 }, (_, i) => `f${i}.js`);
+    const serve = site(
+      { version: 1, files: Object.fromEntries(names.map((n) => [n, iso(1)])) },
+      Object.fromEntries(names.map((n) => [n, `body ${n}`])),
+    );
+    let live = 0;
+    let peak = 0;
+    const f = async (u: string) => {
+      peak = Math.max(peak, ++live);
+      await new Promise((r) => setTimeout(r, 1));
+      live--;
+      return serve(u);
+    };
+    const dir = build(['b.js']);
+    expect(await run(dir, f)).toBe(0);
+    expect(peak).toBe(CONCURRENCY);
+    for (const n of names) expect(readFileSync(path.join(dir, 'assets', n), 'utf8')).toBe(`body ${n}`);
+  });
+  it.each([
+    ['429', () => new Response('slow', { status: 429 })],
+    ['503', () => new Response('busy', { status: 503 })],
+    ['network error', () => { throw new TypeError('fetch failed'); }],
+  ])('%s is tried again, 3 times in all', async (_l, bad) => {
+    for (const [fails, code] of [[2, 0], [3, 1]]) {
+      const serve = site({ version: 1, files: { 'a.js': iso(1) } }, { 'a.js': 'OLD' });
+      let calls = 0;
+      const f = async (u: string) => (u.endsWith('/a.js') && ++calls <= fails ? bad() : serve(u));
+      expect(await run(build(['b.js']), f)).toBe(code);
+      expect(calls).toBe(3);
+    }
+  });
+  it('a 404 is not tried again', async () => {
+    const serve = site({ version: 1, files: { 'gone.js': iso(1) } });
+    expect(await run(build(['b.js']), serve)).toBe(1);
+    expect(serve.mock.calls.length).toBe(2);
   });
   it('no build / no --from -> exit 2', async () => {
     expect(await carryMain(['--from', 'https://x.test', '--dir', '/nonexistent-cfcarry'], { err: () => {} })).toBe(2);
