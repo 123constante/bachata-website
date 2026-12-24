@@ -1,0 +1,30 @@
+# Spec: raffle-after-win/two-winners (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,14,390,49.6: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div @ 0,14,390,49.6: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.ember-world @ 0,14,390,49.6: font 13.572px/20.358px w400 ls normal; color rgb(241, 242, 244); bg rgb(255, 255, 255); display block; align start
+- p.rest "The organiser’s Events screen sits here, as today" @ 12,14,366,49.6: font 14px/19.6px w400 ls normal; color rgb(107, 98, 87); border 1px dashed rgb(185, 176, 160); radius 14px; pad 14px 12px; margin 14px 12px; display block; align center
+- div.ev2-sheet.ev2-look.pst-sheet @ 0,96,390,748: font 16px/22.4px w400 ls normal; color rgb(29, 10, 3); display block; align start
+- div.ev2-sheet-scrim @ 0,96,390,748: font 16px/22.4px w400 ls normal; color rgb(29, 10, 3); bg rgba(20, 8, 0, 0.45); display block; align start
+- div.ev2-sheet-panel @ 0,396.5,390,447.5: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); radius 22px 22px 0px 0px; pad 16px; gap 10px; display flex; align start
+- div.ev2-sheet-head @ 16,412.5,358,40: font 15px/20.25px w400 ls normal; color rgb(29, 10, 3); display flex; align start
+- h2.ev2-sheet-title "Thu 17 Dec" @ 16,419.7,99.8,25.7: font 19px/25.65px w700 ls normal; color rgb(29, 10, 3); display block; align start
+- button.ev2-sheet-close-word "Close" @ 322,412.5,52,40: font 19px/25.65px w600 ls normal; color rgb(185, 72, 26); display block; align center
+- div.ev2.ev2-sheet-body @ 16,462.5,358,365.5: font 16px/22.4px w400 ls normal; color rgb(3, 3, 3); gap 10px; display flex; align start
+- div @ 16,462.5,358,365.5: font 16px/22.4px w400 ls normal; color rgb(3, 3, 3); gap 10px; display flex; align start
+- div.pst-tiles @ 16,462.5,358,109.9: font 16px/22.4px w400 ls normal; color rgb(3, 3, 3); gap 8px; display grid; align start
+- a.pst-tile "Sold" @ 16,462.5,114,109.9: font 15px/20.25px w700 ls normal; color rgb(107, 95, 87); border 2px solid rgb(232, 226, 220); radius 18px; pad 14px; display flex; align center
+- b "58" @ 32,488.7,82,37.4: font 34px/37.4px w800 ls normal; color rgb(29, 10, 3); display block; align center
+- a.pst-tile "Came in" @ 138,462.5,114,109.9: font 15px/20.25px w700 ls normal; color rgb(107, 95, 87); border 2px solid rgb(232, 226, 220); radius 18px; pad 14px; display flex; align center
+- b "41" @ 154,488.7,82,37.4: font 34px/37.4px w800 ls normal; color rgb(29, 10, 3); display block; align center
+- a.pst-tile "Raffle winner" @ 260,462.5,114,109.9: font 15px/20.25px w700 ls normal; color rgb(107, 95, 87); border 2px solid rgb(232, 226, 220); radius 18px; pad 14px; display flex; align center
+- b "Ana" @ 276,478.5,82,37.4: font 34px/37.4px w800 ls normal; color rgb(29, 10, 3); display block; align center
+- div.came @ 16,582.5,358,112: font 17px/22px w700 ls normal; color rgb(29, 10, 3); border 2px solid rgb(232, 226, 220); radius 18px; pad 14px; display block; align center
+- p "Did Ana come?" @ 32,598.5,326,22: font 17px/22px w700 ls normal; color rgb(29, 10, 3); margin 0px 0px 10px; display block; align center
+- div @ 32,630.5,326,48: font 17px/22px w700 ls normal; color rgb(29, 10, 3); gap 8px; display grid; align center
+- button "Yes" @ 32,630.5,159,48: font 17px/22px w700 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 2px solid rgb(232, 226, 220); radius 14px; display block; align center
+- button "No" @ 199,630.5,159,48: font 17px/22px w700 ls normal; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 2px solid rgb(232, 226, 220); radius 14px; display block; align center
+- div.came @ 16,714.5,358,86: font 17px/22px w700 ls normal; color rgb(29, 10, 3); border 2px solid rgb(232, 226, 220); radius 18px; pad 14px; margin 10px 0px 0px; display block; align center
+- p "Ben came." @ 32,730.5,326,22: font 17px/22px w700 ls normal; color rgb(29, 10, 3); margin 0px 0px 10px; display block; align center
+- small "Scanned at the door." @ 32,762.5,326,22: font 13px/22px w600 ls normal; color rgb(107, 95, 87); margin 8px 0px 0px; display block; align center
+- p.pst-why "This event is over, so its details can’t be changed." @ 16,810.5,358,17.5: font 13px/17.55px w400 ls normal; color rgb(107, 95, 87); display block; align start
