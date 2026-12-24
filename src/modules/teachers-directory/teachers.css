@@ -251,7 +251,8 @@
 .tcd.cm-page .tc-style span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tcd.cm-page .tc-style i{font-style:normal}
 .tcd.cm-page .tc-shade{z-index:12}
-.tcd .tc-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;max-height:70vh;overflow-y:auto}
+.tcd .tc-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;max-height:70vh;overflow-y:auto}
+.tcd .tc-two .tc-chip{min-width:0;white-space:normal;overflow-wrap:anywhere}
 /* Site header (one or two rows) + 44px: the line above the faces stays in view. */
 .tcd.cm-page .cm-grid{scroll-margin-top:calc(var(--app-header-h,60px) + 44px)}
 
@@ -261,4 +262,5 @@ body:has(.tc-layer .tc-bar){padding-bottom:92px}
 .tc-sheethost.tcd.cm-page{min-height:0;padding:0;border:0;background:transparent;overflow:visible}
 /* No close button is drawn; it stays for screen readers. */
 .tc-sheethost.tcd.cm-page>button{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0}
+.tc-sheethost.tcd.cm-page>button:focus-visible{width:auto;height:auto;overflow:visible;clip-path:none;opacity:1;outline:2px solid #FFA600;outline-offset:2px}
 .tc-sheethost.tcd.cm-page .tc-sheet h3{margin-bottom:0}
