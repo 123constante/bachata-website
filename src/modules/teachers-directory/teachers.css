@@ -263,4 +263,4 @@
 
 /* a single very long word wraps instead of running into the next face (320 wide) */
 .tcd .cm-card{min-width:0}
-.tcd .cm-nm{max-width:100%;overflow-wrap:anywhere}
+.tcd.cm-page .cm-nm{max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word}
