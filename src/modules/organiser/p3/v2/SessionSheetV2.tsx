@@ -32,7 +32,7 @@ export interface SessionSheetProps {
   /** New look only (a later brief wires it): the rooms of this event. Absent: no Room chips. */
   rooms?: { options: string[]; value: string | null; onChange: (room: string) => void;
     /** Set when the save cannot change a room: the other chips are disabled and this reason is shown. */ fixedWhy?: string };
-  /** The save goes to the event, whose writer takes a class with no end time. One date's writer refuses a new empty end, so there the end stays required. */
+  /** The save goes to the event, whose writer takes no end time. Used for a party only ("till late"); every other type needs an end. One date's writer refuses a new empty end, so there the end stays required. */
   endOptional?: boolean;
   onDone: (row: DraftSession) => void;
   onRemove: (row: DraftSession) => void;
@@ -97,8 +97,9 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
   // A skip saves the stored session as it is, so typed edits would be dropped: say so first, never silently.
   const edited = !!row && JSON.stringify([d.title, d.start, d.end, d.levels, d.people]) !== JSON.stringify([row.title, row.start, row.end, row.levels, row.people]);
   const skipTap = (n: NonNullable<SessionSheetProps['notRunning']>) => { if (n.running && edited && !warnLose) { setWarnLose(true); return; } n.onToggle(d); };
-  // A stored class with no end keeps it when its times are not touched: every writer takes that back.
-  const badTimes = timesProblem(d.start, d.end, endOptional || (!!row && !row.end && d.start === row.start));
+  // Only a party may have no end. A stored row with no end keeps it while its type and start are not touched: every writer takes that back.
+  const badTimes = timesProblem(d.start, d.end, (endOptional && d.type === 'party') || (!!row && !row.end && d.type === row.type && d.start === row.start));
+  const timesWords = !d.end && !(endOptional && d.type === 'party') ? V2.session.endMissing : V2.session.endsBefore;
   const err = tried && badTimes;
 
   const setType = (t: string) => { if (!locked) setD((r) => ({ ...r, type: t })); };
@@ -193,7 +194,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
             <input id="ses-end" className="ses-fld" type="time" disabled={skipped} value={d.end} onChange={(e) => setD((r) => ({ ...r, end: e.target.value }))} />
           </div>
         </div>
-        {err && <p className="ses-alert" role="alert">{V2.session.endsBefore}</p>}
+        {err && <p className="ses-alert" role="alert">{timesWords}</p>}
         {rooms && rooms.options.length > 0 && !(!isNew && rooms.value === null && !!rooms.fixedWhy) && (
           <div className="ses-grp">
             <span className="flab">{SES.room}</span>
@@ -256,7 +257,7 @@ export function SessionSheetV2({ row, count, ctx, dayLabel, invite, notRunning, 
           <input id="ses-end" className="fld" type="time" value={d.end} onChange={(e) => setD((r) => ({ ...r, end: e.target.value }))} />
         </div>
       </div>
-      {err && <p className="err" role="alert">{V2.session.endsBefore}</p>}
+      {err && <p className="err" role="alert">{timesWords}</p>}
       {levelsApplyTo(d.type) && (
         <>
           <div className="flab">{V2.session.level}</div>
