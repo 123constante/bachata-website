@@ -1,0 +1,26 @@
+// The cream box for a door that keeps its own sign-in (team invite, claim link, add-events, start-organiser): the door
+// hands over its state and calls, this fills in the rest. Its own chunk, asked for only when it is drawn (flag signinDoors).
+import { Suspense, useEffect, useRef } from 'react';
+import type { SignInPanelProps } from '@/components/auth/SignInPanel';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
+
+const SignInPanel = lazyWithRetry(() => import('@/components/auth/SignInPanel').then((m) => ({ default: m.SignInPanel })));
+
+type Needed = 'step' | 'title' | 'email' | 'onSend' | 'busy' | 'error';
+type Props = Pick<SignInPanelProps, Needed> & Partial<Omit<SignInPanelProps, Needed | 'place' | 'boxes'>>;
+
+const nothing = () => undefined;
+const REST = { reason: '', consent: false, onEmail: nothing, digits: [] as string[], onDigits: nothing, onCode: nothing, wait: 0, onResend: nothing, locked: false };
+
+export function DoorPanel(props: Props) {
+  const boxes = useRef<Array<HTMLInputElement | null>>([]);
+  const p = { ...REST, ...props };
+  // The boxes are shut while a code is checked: once open again and empty (a wrong code), typing starts at the first one.
+  const empty = p.step === 'code' && !p.busy && !p.digits.some(Boolean);
+  useEffect(() => { if (empty) boxes.current[0]?.focus(); }, [empty]);
+  return (
+    <Suspense fallback={<div className="min-h-[220px] rounded-[20px] bg-[#f3ecdc]"><span className="sr-only" role="status">Loading</span></div>}>
+      <SignInPanel {...p} place="inline" boxes={boxes} />
+    </Suspense>
+  );
+}

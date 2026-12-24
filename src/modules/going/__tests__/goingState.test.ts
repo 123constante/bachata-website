@@ -3,7 +3,8 @@
  * shape, the night-ended rule (end time, else 04:00 London next morning) and
  * the words for the two commonest states ("0 going", "finish your profile").
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { flags } from '@/lib/featureFlags';
 import { PROFILE_FIELDS, type ProfileField } from '@/lib/profileCompletion';
 import {
   GOING_COPY,
@@ -115,6 +116,19 @@ const expectCell = (viewer: string, night: GoingNightStatus, going: boolean): [G
   if (viewer === 'no_profile' || viewer.startsWith('unfinished')) return ['profile_unfinished', false, 'none'];
   return ['can_tap', true, 'go'];
 };
+
+describe('signed-out words follow the switch signinDoors', () => {
+  const words = (viewer: string) => goingStateFor({ viewer: VIEWERS[viewer], night: 'live', going: false, count: 3, returnTo: '/event/abc' }).words;
+  const live = flags as { signinDoors: boolean };
+  const was = live.signinDoors;
+  afterEach(() => { live.signinDoors = was; });
+  it.each([
+    [false, 'signed_out', 'It\u2019s free: sign in, finish your dancer profile, and your first name shows here.'],
+    [false, 'anonymous', 'You\u2019re browsing as a guest. Sign in with a free account to say you\u2019re going.'],
+    [true, 'signed_out', 'It\u2019s free: add your email, finish your dancer profile, and your first name shows here.'],
+    [true, 'anonymous', 'You\u2019re browsing as a guest. Add your email to say you\u2019re going.'],
+  ])('switch %s, %s', (on, viewer, line) => { live.signinDoors = on; expect(words(viewer)).toBe(line); });
+});
 
 describe('viewer x night x going', () => {
   const rows = Object.keys(VIEWERS).flatMap((v) => NIGHTS.flatMap((n) => [false, true].map((g) => [v, n, g] as const)));

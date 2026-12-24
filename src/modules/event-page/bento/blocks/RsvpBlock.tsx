@@ -71,7 +71,6 @@ export const BOX_COPY = {
   nobodyWent: 'No one said they were going',
   first: '1st',
   willItBeYou: 'will it be you?',
-  signIn: 'Sign in to say you\u2019re going',
   setUp: 'Set up my profile',
   noProfile: 'Your account has no dancer profile yet. Set it up to say you\u2019re going.',
   youreGoing: '\u2713 You\u2019re going',

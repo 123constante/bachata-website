@@ -11,6 +11,8 @@ import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { getPaidStartPath } from '@/modules/organiser/p3/tickets/paths';
+import { DoorPanel } from '@/components/auth/DoorPanel';
+import { BAD_EMAIL } from '@/lib/signInWords';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { fetchOrganiserHome } from '@/modules/organiser/shared/selfServeApi';
 import NotFound from '@/pages/NotFound';
@@ -21,6 +23,8 @@ import { CLAIM_TOKEN_RE, REFUSAL_SCREENS, type ClaimOutcome } from './claimLinkM
 
 const BTN = 'inline-flex w-full min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground';
 const GHOST = 'inline-flex w-full min-h-[44px] items-center justify-center rounded-xl border border-border px-4 text-[14px] font-medium';
+
+const EMAIL_SHAPE = /^\S+@\S+\.\S+$/;
 
 type Step = 'email' | 'code' | 'working' | 'result' | 'about' | 'done';
 
@@ -55,6 +59,9 @@ function ClaimLinkToday() {
   const { token = '' } = useParams<{ token: string }>();
   const { user, authStatus } = useAuth();
   const [email, setEmail] = useState('');
+  // Cream box only: its button says "Email me a code", so that one tap sends it.
+  const [sendNow, setSendNow] = useState(false);
+  const [badEmail, setBadEmail] = useState(false);
   const [step, setStep] = useState<Step>('email');
   const [outcome, setOutcome] = useState<ClaimOutcome | null>(null);
   const [pageName, setPageName] = useState<string | null>(null);
@@ -164,6 +171,15 @@ function ClaimLinkToday() {
 
   if (step === 'code' || user?.email) {
     const address = user?.email ?? email.trim();
+    if (flags.signinDoors) {
+      return shell(
+        <EmailCodeProof
+          email={address} returnTo={`/claim/${token}`} createUser={!user} autoSend={sendNow} onAutoSent={() => setSendNow(false)}
+          cream={user ? {} : { title: 'What\u2019s your email?', onOtherEmail: () => setStep('email') }}
+          onProven={() => { setOutcome(null); void redeem(); }}
+        />,
+      );
+    }
     return shell(
       <>
         <h1 className="text-[22px] font-bold leading-tight">Check your email</h1>
@@ -173,11 +189,20 @@ function ClaimLinkToday() {
     );
   }
 
+  if (flags.signinDoors) {
+    const next = () => {
+      if (!EMAIL_SHAPE.test(email.trim())) { setBadEmail(true); return; }
+      setSendNow(true);
+      setStep('code');
+    };
+    return shell(<DoorPanel step="email" title="What&rsquo;s your email?" button="Email me a code" email={email} onEmail={(v) => { setBadEmail(false); setEmail(v); }} onSend={next} busy={false} error={badEmail ? BAD_EMAIL : null} />);
+  }
+
   return shell(
     <>
       <h1 className="text-[22px] font-bold leading-tight">What&rsquo;s your email?</h1>
       <Input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="min-h-[48px] text-[16px]" aria-label="Your email" data-testid="claim-email" />
-      <Button type="button" className="min-h-[48px] rounded-xl" disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onClick={() => setStep('code')} data-testid="claim-send">Email me a code</Button>
+      <Button type="button" className="min-h-[48px] rounded-xl" disabled={!EMAIL_SHAPE.test(email.trim())} onClick={() => setStep('code')} data-testid="claim-send">Email me a code</Button>
     </>,
   );
 }

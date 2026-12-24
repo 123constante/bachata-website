@@ -3,7 +3,10 @@ import { Loader2, MailCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { flags } from '@/lib/featureFlags';
 import { ORG_PATHS } from '../../shell/paths';
-import { ROLE_INTENT_META_KEY, SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE, isSignupAllowlistRefusal } from '@/lib/auth-otp-routing';
+import { DoorPanel } from '@/components/auth/DoorPanel';
+import { classifyVerifyError } from '@/lib/codeStep';
+import { emptyDigits } from '@/modules/tickets/CodeBoxes';
+import { OTP_CODE_LENGTH, OTP_RATE_LIMITED_MESSAGE, ROLE_INTENT_META_KEY, SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE, isSignupAllowlistRefusal } from '@/lib/auth-otp-routing';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,6 +47,12 @@ export const codeProofPlain = {
 export type CodeProofLook = typeof codeProofPlain;
 
 /**
+ * Opt-in cream box (flag signinDoors), only for a door where a signed-out person claims or starts a page. The words are
+ * for the moment before the code has gone; `onOtherEmail` left out = no way to another email from here.
+ */
+export type CodeProofCream = { title?: string; hint?: string; onOtherEmail?: () => void };
+
+/**
  * `createUser`: the first send may create the account (a person with no account claiming from a link). Off by
  * default: every other caller proves a mailbox that already has an account. A new account is tagged organiser only.
  */
@@ -51,9 +60,12 @@ export type CodeProofLook = typeof codeProofPlain;
  * `alreadySent` (off by default): a code went to this email before this mount (the caller remembers it across a reload),
  * so the code box and Resend show at once and nothing is sent again: a second code would make the first one useless.
  */
-export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, onSendFailed, autoSend = false, onAutoSent, alreadySent = false }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; onSendFailed?: (failed: boolean) => void; autoSend?: boolean; onAutoSent?: () => void; alreadySent?: boolean }) {
+export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, cream, onSendFailed, autoSend = false, onAutoSent, alreadySent = false }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; cream?: CodeProofCream; onSendFailed?: (failed: boolean) => void; autoSend?: boolean; onAutoSent?: () => void; alreadySent?: boolean }) {
   const [sent, setSent] = useState(alreadySent);
   const [code, setCode] = useState('');
+  const [digits, setDigits] = useState(() => emptyDigits(OTP_CODE_LENGTH));
+  const [verifying, setVerifying] = useState(false);
+  const checking = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const clock = useContext(ResendClock);
@@ -95,6 +107,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     }
     onSendFailed?.(false);
     setSent(true);
+    setDigits(emptyDigits(OTP_CODE_LENGTH));
     setCooldown(RESEND_COOLDOWN_SECONDS);
     clock?.start(RESEND_COOLDOWN_SECONDS);
   };
@@ -114,19 +127,22 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     if (sent) codeRef.current?.focus();
   }, [sent]);
 
-  const verify = async () => {
-    const token = code.trim();
+  /** True once proven. */
+  const verify = async (token = code.trim()): Promise<boolean> => {
     if (!EMAIL_CODE_PATTERN.test(token)) {
       setError('Enter the code from your email.');
-      return;
+      return false;
     }
     setBusy(true);
     setError(null);
     const { error: verifyError } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
     if (verifyError) {
       setBusy(false);
-      setError('That code did not work. Check it against the latest email, or send a new code.');
-      return;
+      // The cream box checks by itself on the last digit: a wrong code empties it, an unchecked one stays to be tried again.
+      const why = cream ? classifyVerifyError(verifyError) : 'wrong_code';
+      if (why === 'wrong_code') setDigits(emptyDigits(OTP_CODE_LENGTH));
+      setError(why === 'rate_limited' ? OTP_RATE_LIMITED_MESSAGE : why === 'network' ? 'We could not check that code. Please try again.' : 'That code did not work. Check it against the latest email, or send a new code.');
+      return false;
     }
     if (flags.severalEmails) {
       // Wait for the account swap; stop (no onProven) when there is no session to act on.
@@ -137,11 +153,34 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
       } catch {
         after = null;
       }
-      if (!after) { setBusy(false); return; }
+      if (!after) { setBusy(false); return false; }
     }
     setBusy(false);
     onProven();
+    return true;
   };
+
+  if (cream) {
+    const onCode = async (token: string) => {
+      if (checking.current || sending.current) return;
+      checking.current = true;
+      setVerifying(true);
+      // Proven: the box stays shut while the door moves on, since the code is spent.
+      if (await verify(token)) return;
+      checking.current = false;
+      setVerifying(false);
+    };
+    return (
+      <div data-testid="email-code-proof">
+        <DoorPanel
+          step={sent ? 'code' : 'email'} title={cream.title ?? 'Check your email'} hint={cream.hint ?? `To prove ${email} is yours, we\u2019ll email you a code.`} button="Email me a code"
+          email={email} fixedEmail onSend={() => void send()} onOtherEmail={cream.onOtherEmail} error={error}
+          digits={digits} onDigits={setDigits} onCode={(token) => void onCode(token)} retry={digits.every(Boolean)}
+          busy={sent ? verifying : busy} wait={cooldown} resending={busy && !verifying} onResend={() => void send()}
+        />
+      </div>
+    );
+  }
 
   const spin = busy && <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />;
   const onCodeKey = (e: React.KeyboardEvent<HTMLInputElement>) => {

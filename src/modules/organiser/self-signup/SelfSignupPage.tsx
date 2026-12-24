@@ -13,6 +13,8 @@ import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useSetupScreen } from '@/lib/focusMode';
 import { ORGANISER_AREA_HOME_PATH, START_ORGANISER_PATH, dancerGate } from '@/lib/accountRouting';
+import { DoorPanel } from '@/components/auth/DoorPanel';
+import { BAD_EMAIL } from '@/lib/signInWords';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { searchCities, type CityResult } from '@/modules/organiser/home/onboarding/citySearch';
 import AboutYouScreen, { type SavedAboutYou } from '@/modules/organiser/claim-link/AboutYouScreen';
@@ -116,6 +118,8 @@ function FinishFirst() {
   );
 }
 
+const EMAIL_SHAPE = /^\S+@\S+\.\S+$/;
+
 type Step = 'email' | 'code' | 'who' | 'working' | 'result' | 'refused' | 'about' | 'done' | 'event' | 'social';
 
 /** /start-organiser. Unlisted, noindex. The DB flag organiser_onboarding_v2 off = the not-found page. */
@@ -179,6 +183,7 @@ function SignupFlow() {
   const [photoBusy, setPhotoBusy] = useState(false);
   // True only between the tap on "Email me a code" and the send it starts: one tap, one code.
   const [sendNow, setSendNow] = useState(false);
+  const [badEmail, setBadEmail] = useState(false);
   // The name and photo the person gave earlier in this sign-up, for About you.
   const { profileId } = useProfileCompletion();
   const [saved, setSaved] = useState<SavedAboutYou | null>(null);
@@ -373,6 +378,16 @@ function SignupFlow() {
   }
 
   const address = user?.email ?? email.trim();
+  if (step === 'code' && flags.signinDoors) {
+    return shell(
+      <EmailCodeProof
+        email={address} returnTo="/start-organiser" createUser autoSend={sendNow} onAutoSent={() => setSendNow(false)}
+        cream={user ? {} : { title: 'What\u2019s your email?', onOtherEmail: () => setStep('email') }}
+        onProven={() => { recordStartOrganiserTerms(address); setStep('who'); }}
+      />,
+      true,
+    );
+  }
   if (step === 'code') {
     return shell(
       <>
@@ -384,15 +399,27 @@ function SignupFlow() {
     );
   }
 
+  const sendCode = () => { markTermsSeen(email); setSendNow(true); setStep('code'); };
+  const terms = (
+    <p className="text-[13px] leading-[18.2px] text-muted-foreground" data-testid="auth-consent">
+      By continuing you accept our <a href={TERMS_PATH} target="_blank" rel="noopener noreferrer" className="underline">Terms</a> and{' '}
+      <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer" className="underline">Privacy</a>.
+    </p>
+  );
+  if (flags.signinDoors) {
+    return shell(
+      <>
+        <DoorPanel step="email" title="What&rsquo;s your email?" button="Email me a code" email={email} onEmail={(v) => { setBadEmail(false); setEmail(v); }} onSend={() => { if (EMAIL_SHAPE.test(email.trim())) sendCode(); else setBadEmail(true); }} busy={false} error={badEmail ? BAD_EMAIL : null} />
+        {terms}
+      </>,
+    );
+  }
   return shell(
     <>
       <h1 className="text-[22px] font-bold leading-tight">What&rsquo;s your email?</h1>
       <Input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="min-h-[48px] text-[16px]" aria-label="Your email" data-testid="signup-email" />
-      <p className="text-[13px] leading-[18.2px] text-muted-foreground" data-testid="auth-consent">
-        By continuing you accept our <a href={TERMS_PATH} target="_blank" rel="noopener noreferrer" className="underline">Terms</a> and{' '}
-        <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer" className="underline">Privacy</a>.
-      </p>
-      <button type="button" className={BTN} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} key="send" onClick={() => { markTermsSeen(email); setSendNow(true); setStep('code'); }} data-testid="signup-send">Email me a code</button>
+      {terms}
+      <button type="button" className={BTN} disabled={!EMAIL_SHAPE.test(email.trim())} key="send" onClick={sendCode} data-testid="signup-send">Email me a code</button>
     </>,
   );
 }

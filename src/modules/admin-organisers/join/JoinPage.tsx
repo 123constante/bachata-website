@@ -11,7 +11,9 @@ import { profileCompletionQueryKey, useProfileCompletion } from '@/hooks/useProf
 import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
 import { claimAtSignIn, type ClaimOutcome } from '@/lib/claimMyDancerProfile';
-import { OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
+import { OTP_CODE_LENGTH, OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
+import { DoorPanel } from '@/components/auth/DoorPanel';
+import { emptyDigits } from '@/modules/tickets/CodeBoxes';
 import { ORGANISER_HOME_KEY, fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { fetchOnboardingStatus, onboardingStatusKey } from '@/modules/organiser/p3/onboarding/statusQuery';
 import { graceStatusFrom, onboardingLeft } from '@/modules/organiser/p3/onboarding/graceModel';
@@ -85,6 +87,11 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
   const [emailError, setEmailError] = useState<string | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [codeNotice, setCodeNotice] = useState<string | null>(null);
+  // Cream box (flag signinDoors): what was typed lives here, so a stop screen in between never loses it.
+  const [typed, setTyped] = useState('');
+  const [digits, setDigits] = useState(() => emptyDigits(OTP_CODE_LENGTH));
+  const [resending, setResending] = useState(false);
+  const tapped = useRef(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -297,6 +304,7 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
       }
       setCooldownUntil(Date.now() + OTP_RESEND_COOLDOWN_SECONDS * 1000);
       setNow(Date.now());
+      setDigits(emptyDigits(OTP_CODE_LENGTH));
       if (resend) setCodeNotice(JOIN_COPY.code.resent);
       else navigate(`${pathname}${codeStepSearch(check.email, search)}`, { replace: true });
     } finally {
@@ -342,7 +350,10 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
       setLinking(false);
       setBusy(false);
       const why = classifyVerifyError(error);
-      if (why === 'wrong_code') return setCodeError(JOIN_COPY.code.wrong);
+      if (why === 'wrong_code') {
+        setDigits(emptyDigits(OTP_CODE_LENGTH));
+        return setCodeError(JOIN_COPY.code.wrong);
+      }
       if (why === 'rate_limited') return setCodeError(JOIN_COPY.code.rateLimited);
       return fail('verify', { kind: 'network', from: 'verify' });
     }
@@ -388,6 +399,18 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
       setLinking(false);
       setBusy(false);
     }
+  };
+
+  /** Cream box: two taps can land before the busy state draws; only the first runs. */
+  const once = (run: () => Promise<unknown>) => {
+    if (tapped.current) return;
+    tapped.current = true;
+    void run().finally(() => { tapped.current = false; });
+  };
+  const resendCode = async (email: string) => {
+    setResending(true);
+    setCodeError(null);
+    await send(email, true).finally(() => setResending(false));
   };
 
   /** The one consent tap. Idempotent on the server: already_member is the same success screen. */
@@ -493,13 +516,25 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
           <Heading>{title}</Heading>
           {info && isPersonBound(info) && <PersonCard preview={info} />}
           {info?.emailHint && <Lead testId="join-email-hint">{JOIN_COPY.inviteSentTo(info.emailHint)}</Lead>}
-          <EmailStep initial="" busy={busy} error={emailError} onSend={(typed) => void send(typed)} />
+          {flags.signinDoors
+            ? <DoorPanel step="email" title={JOIN_COPY.email.heading} hint={JOIN_COPY.email.hint} button={JOIN_COPY.email.button} email={typed} onEmail={setTyped} onSend={() => once(() => send(typed))} busy={busy} error={emailError} />
+            : <EmailStep initial="" busy={busy} error={emailError} onSend={(address) => void send(address)} />}
         </>
       );
       break;
     case 'code': {
       const email = codeStepFromSearch(search) ?? '';
-      body = (
+      body = flags.signinDoors ? (
+        <>
+          {progress && <Progress {...progress} />}
+          <DoorPanel
+            step="code" title={JOIN_COPY.email.heading} email={email} onSend={() => undefined} error={codeError} note={codeNotice}
+            digits={digits} onDigits={setDigits} onCode={(c) => once(() => verify(c))} retry={digits.every(Boolean)}
+            busy={busy && !resending} wait={cooldown} resending={resending} onResend={() => once(() => resendCode(email))}
+            onOtherEmail={() => { setCodeError(null); setDigits(emptyDigits(OTP_CODE_LENGTH)); setTyped(email); clearStep(); }}
+          />
+        </>
+      ) : (
         <>
           {progress && <Progress {...progress} />}
           <Heading>{JOIN_COPY.code.heading}</Heading>

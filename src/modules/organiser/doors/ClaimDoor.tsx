@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import { DoorPanel } from '@/components/auth/DoorPanel';
 import { useAuth } from '@/hooks/useAuth';
 import { useSetupScreen } from '@/lib/focusMode';
 import { flags } from '@/lib/featureFlags';
@@ -126,12 +127,23 @@ export default function ClaimDoor({ token }: { token: string }) {
   if (!goodToken) return dead(REFUSAL_SCREENS.invalid.heading, 'Check you copied all of it.');
   if (step === 'email') {
     const next = () => { if (!isPlausibleEmail(kept.email)) { setBadEmail(true); return; } setDir('fwd'); setOutcome(null); setStep('code'); };
+    const typed = (email: string) => { setBadEmail(false); setKept((k) => ({ ...k, email })); };
+    const bad = badEmail ? refusalRow({ reason: 'email_invalid' }).line : null;
+    if (flags.signinDoors) {
+      return draw(
+        <Frame p={p} id="sent">
+          <T>Your page is ready</T>
+          <M>We set up your page for you.</M>
+          <DoorPanel step="email" title="What&rsquo;s your email?" button="Email me a code" email={kept.email} onEmail={typed} onSend={next} busy={false} error={bad} />
+        </Frame>,
+      );
+    }
     return draw(
       <Frame p={p} id="sent" foot={<Main onClick={next}>Email me a code</Main>}>
         <T>Your page is ready</T>
         <M>We set up your page for you.</M>
-        <Field label="Your email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={kept.email} onChange={(email) => { setBadEmail(false); setKept((k) => ({ ...k, email })); }} onEnter={next} placeholder="you@example.com" />
-        {badEmail && <Err>{refusalRow({ reason: 'email_invalid' }).line}</Err>}
+        <Field label="Your email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={kept.email} onChange={typed} onEnter={next} placeholder="you@example.com" />
+        {bad && <Err>{bad}</Err>}
       </Frame>,
     );
   }
