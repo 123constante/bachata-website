@@ -3,7 +3,7 @@ import { useLocation, useNavigate, type NavigateOptions } from 'react-router-dom
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { supabase } from '@/integrations/supabase/client';
-import { ORGANISER_HOME_KEY, createSeriesCommand, fetchSeriesWorkspace, runSeriesCommand, runSeriesCommandKeepalive, type HomeOrganiser } from '../../shared/selfServeApi';
+import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, createSeriesCommand, fetchSeriesWorkspace, runDateCommands, runSeriesCommand, runSeriesCommandKeepalive, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
 import { envelope, newIdempotencyKey, upsertCommand } from '../../shared/seriesCommands';
 import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
 import { resolveCreateCityId } from '../../shared/createCity';
@@ -487,6 +487,28 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           return;
         }
         setState({ s: 'busy', at });
+        // Every extra date still to add goes in one all-or-nothing call
+        const dates = step.key.startsWith('date:') ? plan.filter((p) => p.key.startsWith('date:') && p.command && !isDone(p)).slice(0, DATE_COMMANDS_MAX) : [];
+        if (dates.length > 1) {
+          let answers: CommandResponse[];
+          try {
+            // each date raises the event's version, so only the first can name the one it was read at
+            answers = await runDateCommands(dates.map((p, i) => envelope(seriesId, i === 0 ? version.current : null, p.command!, keyFor(`${p.key}|${JSON.stringify(p.command)}`))));
+          } catch (e) {
+            at = dates[(e as { batchIndex?: number } | null)?.batchIndex ?? 0]?.key ?? at;
+            throw e;
+          }
+          for (const p of dates) {
+            done.current.add(p.key);
+            landedCmd.current.set(p.key, JSON.stringify(p.command));
+            forgetStepKeys(p.key);
+          }
+          left = left.filter((k) => !dates.some((p) => p.key === k));
+          const last = answers[answers.length - 1]?.new_version;
+          if (typeof last === 'number') version.current = last;
+          else await reread();
+          continue;
+        }
         const key = keyFor(`${step.key}|${JSON.stringify(step.command)}`);
         if (step.key === 'create') {
           const cp = createPayload(draft, { cityId: cityId.current ?? null });

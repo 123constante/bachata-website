@@ -5,8 +5,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 const auth = vi.hoisted(() => ({ user: null as null | { email: string } }));
+const rpc = vi.hoisted(() => vi.fn(async (_fn: string, a: { p_lines: { ticket_type: string; quantity: number }[] }) => ({ data: a.p_lines.map((l) => ({ ...l, ok: true, data: { ok: true, discount: (l.ticket_type === 'a' ? 100 : 150) * l.quantity, total: 0 } })), error: null })));
 const sb = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn() }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { ...sb, getSession: async () => ({ data: { session: null } }) }, rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { ...sb, getSession: async () => ({ data: { session: null } }) }, rpc } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth.user, authStatus: auth.user ? 'signed_in' : 'signed_out' }) }));
 const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn(), previewPromo: vi.fn() }));
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
@@ -198,8 +199,10 @@ describe('TicketPickerB1', () => {
     expect(screen.getByTestId('picker-promo-saving').textContent).toBe('\u2212\u00a31.50');
     add('Full Experience'); add('1 Class + Latin Party');
     await waitFor(() => expect(screen.getByTestId('picker-promo-saving').textContent).toBe('\u2212\u00a34'));
-    expect(api.previewPromo).toHaveBeenLastCalledWith('e1', 'b', 2, 'SAVE10', null);
-    expect(api.previewPromo).toHaveBeenCalledWith('e1', 'a', 1, 'SAVE10', null);
+    // two lines: one call for both
+    expect(rpc.mock.calls.filter((c) => c[0] === 'ticket_promo_preview_batch_v1')).toHaveLength(1);
+    expect(rpc).toHaveBeenLastCalledWith('ticket_promo_preview_batch_v1', { p_series: 'e1', p_code: 'SAVE10', p_lines: [{ ticket_type: 'a', quantity: 1, occurrence_id: null }, { ticket_type: 'b', quantity: 2, occurrence_id: null }] });
+    expect(api.previewPromo).toHaveBeenCalledTimes(1);
     // 1000 + 3000 - 400
     expect(screen.getByTestId('picker-total').textContent).toBe('\u00a336');
     expect(vibrate).toHaveBeenCalledTimes(1);

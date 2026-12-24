@@ -2,7 +2,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { ownerPassesFromStored, PRICE_RE, upsertCommand } from '../../shared/seriesCommands';
-import { setTicketStatus, ticketKeys } from '../../tickets/ticketsApi';
+import { ticketKeys } from '../../tickets/ticketsApi';
+import { setTicketStatuses } from '../../tickets/ticketsBatch';
 import { V2 } from './copy';
 import type { WriteStep } from './editorModel';
 import { UNDO_FAILED_TEXT, undoPlan, useSaveNow } from './saveNow';
@@ -236,10 +237,16 @@ function TicketsLoaded({ ws }: { ws: EventWorkspace }) {
   }, [backKind, connected]);
   const seriesStep = (part: string, payload: Record<string, unknown>): WriteStep =>
     ({ part, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', ...payload }), order: 1 });
-  const move = async (m: StatusMove) => {
-    const r = await setTicketStatus(m.id, m.to);
-    if (!r.ok) throw new Error(r.reason ?? 'failed');
+  /** One call per target status. `landed` gets every move that is in, or may be (the answer was lost), before a refusal throws. */
+  const moveAll = async (moves: readonly { id: string; to: string }[], landed: (id: string) => void, allOrNothing = true) => {
+    for (const to of new Set(moves.map((m) => m.to))) {
+      const items = await setTicketStatuses(moves.filter((m) => m.to === to).map((m) => m.id), to, allOrNothing);
+      items.forEach((i) => { if (i.saved || i.lost) landed(i.id); });
+      const refused = items.find((i) => !i.ok);
+      if (refused && allOrNothing) throw new Error(refused.reason ?? 'failed');
+    }
   };
+  const back = (moves: readonly StatusMove[]) => moves.map((m) => ({ id: m.id, to: m.from }));
   const trackSwitch = (moves: StatusMove[], undo: boolean) => {
     const ids = readPausedBySwitch(s.id);
     for (const m of moves) {
@@ -271,9 +278,8 @@ function TicketsLoaded({ ws }: { ws: EventWorkspace }) {
     const touchesTypes = moves.length > 0 || o.flag !== undefined;
     setSheetError(null);
     const done: StatusMove[] = [];
-    const rollBack = async () => {
-      for (const m of [...done].reverse()) { try { await setTicketStatus(m.id, m.from); } catch { /* best effort; the refresh shows the truth */ } }
-    };
+    // best effort, each type on its own; the refresh shows the truth
+    const rollBack = () => moveAll(back(done), () => undefined, false);
     try {
       setPlain(null);
       if (!touchesTypes && !steps.length) { say(o.label); return true; } // nothing to write: say so, no Undo that would do nothing
@@ -282,7 +288,7 @@ function TicketsLoaded({ ws }: { ws: EventWorkspace }) {
         if (!r.ok) { setSheetError(r.error ?? T.notSaved); return false; }
         return true;
       }
-      for (const m of moves) { await move(m); done.push(m); }
+      await moveAll(moves, (id) => { done.push(moves.find((m) => m.id === id)!); });
       if (steps.length) {
         const r = await saveNow(steps, before, o.label, { noUndo: true });
         if (!r.ok) throw new Error(r.error ?? 'save');
@@ -302,11 +308,11 @@ function TicketsLoaded({ ws }: { ws: EventWorkspace }) {
     say(o.label, inverse && changed ? () => {
       void (async () => {
         try {
-          for (const m of [...done].reverse()) {
+          const mine = done.filter((m) => {
             const cur = listRef.current.find((t) => t.id === m.id)?.status;
-            if (cur !== m.to && cur !== m.from) continue; // changed since: leave it alone
-            await move({ id: m.id, from: m.to, to: m.from as StatusMove['to'] });
-          }
+            return cur === m.to || cur === m.from; // changed since: leave it alone
+          });
+          await moveAll(back(mine), () => undefined);
           if (inverse.length) { const r = await saveNow(inverse, [], T.undone, { noUndo: true }); if (!r.ok) throw new Error('undo'); }
           trackSwitch(done, true);
           if (o.flag !== undefined) setSellingHere(!o.flag);

@@ -6,9 +6,9 @@ import { Lock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
-import { fetchPublicTicketTypes, postTicketCheckout, previewPromo, publicTicketKeys } from './ticketCheckoutApi';
+import { fetchPublicTicketTypes, postTicketCheckout, publicTicketKeys } from './ticketCheckoutApi';
 import { PROMO_MAX_LENGTH, isCodeReason, normaliseCode, promoView, type PromoState } from './promo';
-import { NO_PAID_LINES, REPRICE_DEBOUNCE_MS, discountedTotal, pickerPromoKey, previewBasketPromo, promoLines } from './pickerPromo';
+import { NO_PAID_LINES, REPRICE_DEBOUNCE_MS, basketPromoPreview, discountedTotal, pickerPromoKey, previewBasketPromo, promoLines } from './pickerPromo';
 import {
   CANCELLED_PARAM, MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
 } from './ticketCheckoutModel';
@@ -245,7 +245,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const forKey = key;
     pricedKey.current = key;
     setPromo({ status: 'checking', code });
-    const r = await previewBasketPromo(lines, code, (typeId, quantity, c) => previewPromo(seriesId, typeId, quantity, c, occurrenceId));
+    const r = await previewBasketPromo(lines, code, basketPromoPreview(seriesId, code, occurrenceId));
     if (seq !== promoSeq.current) return;
     scrollToAnswer.current = tapped;
     if (r.ok) {

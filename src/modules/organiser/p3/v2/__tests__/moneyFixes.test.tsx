@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 const h = vi.hoisted(() => ({
-  series: vi.fn(), status: vi.fn(), go: vi.fn(), refetch: vi.fn(), fresh: vi.fn(), undoNull: false,
+  series: vi.fn(), status: vi.fn(), batch: vi.fn(), go: vi.fn(), refetch: vi.fn(), fresh: vi.fn(), undoNull: false,
   stripeState: 'connected' as string,
   types: { data: [] as unknown[] }, summary: { data: { ok: true, types: [] as unknown[] } as unknown },
   ws: null as unknown,
@@ -33,6 +33,14 @@ vi.mock('../../tickets/data', () => ({
   useStartOnboarding: () => ({ go: h.go, busy: false, note: null, switchedOff: false }),
 }));
 vi.mock('../../screens/EventPage', () => ({ WorkspaceGate: ({ children }: { children: (w: unknown) => React.ReactNode }) => <>{children(h.ws)}</> }));
+// the batch function answers as the server does, each type through the same h.status
+vi.mock('@/integrations/supabase/client', async () => {
+  const { fakeBatchSave } = await import('@/lib/__tests__/helpers/fakeBatch');
+  return { supabase: { rpc: (fn: string, a: { p_ids: string[]; p_status: string; p_all_or_nothing: boolean }) => {
+    h.batch(fn, a.p_ids, a.p_status, a.p_all_or_nothing);
+    return fakeBatchSave(a.p_ids, a.p_all_or_nothing, async (id: string) => ({ data: await h.status(id, a.p_status) }));
+  } } };
+});
 vi.mock('../../../tickets/ticketsApi', async (orig) => ({ ...((await orig()) as object), setTicketStatus: (id: string, s: string) => h.status(id, s) }));
 import { TicketsV2 } from '../TicketsV2';
 
@@ -51,7 +59,7 @@ const toast = () => screen.queryByTestId('v2-toast')?.textContent ?? '';
 beforeEach(() => {
   h.series.mockReset().mockResolvedValue({ ok: true, new_version: 8 });
   h.status.mockReset().mockResolvedValue({ ok: true, reason: null });
-  h.go.mockReset(); h.refetch.mockReset().mockResolvedValue({ data: null });
+  h.batch.mockReset(); h.go.mockReset(); h.refetch.mockReset().mockResolvedValue({ data: null });
   h.undoNull = false; h.stripeState = 'connected';
   h.types.data = []; h.summary.data = { ok: true, types: [] };
   h.fresh.mockReset().mockImplementation(async () => ({ data: h.summary.data }));
@@ -96,15 +104,30 @@ describe('3 write order and rollback', () => {
     mount(mk({ default_ticket_url: 'https://x.test/a' }));
     tap('tk-payDoor');
     await waitFor(() => expect(toast()).toContain('Not saved'));
-    expect(h.status.mock.calls).toEqual([['t1', 'paused'], ['t2', 'paused'], ['t2', 'on_sale'], ['t1', 'on_sale']]);
+    expect(h.status.mock.calls).toEqual([['t1', 'paused'], ['t2', 'paused'], ['t1', 'on_sale'], ['t2', 'on_sale']]);
+    expect(h.batch.mock.calls.map((c) => c.slice(1))).toEqual([[['t1', 't2'], 'paused', true], [['t1', 't2'], 'on_sale', false]]);
   });
-  it('a type that fails mid-way: finished ones roll back and the series is never written', async () => {
+  it('a type that is refused: the one call saves none of them and the series is never written', async () => {
     setup();
     h.status.mockImplementation(async (id: string, s: string) => (id === 't2' && s === 'paused' ? { ok: false, reason: 'no' } : { ok: true, reason: null }));
     mount(mk({ default_ticket_url: 'https://x.test/a' }));
     tap('tk-payDoor');
     await waitFor(() => expect(toast()).toContain('Not saved'));
-    expect(h.status.mock.calls).toEqual([['t1', 'paused'], ['t2', 'paused'], ['t1', 'on_sale']]);
+    // all or nothing on the server: no put-back call
+    expect(h.batch.mock.calls).toEqual([['ticket_types_set_status_batch_v1', ['t1', 't2'], 'paused', true]]);
+    expect(h.status.mock.calls).toEqual([['t1', 'paused'], ['t2', 'paused']]);
+    expect(h.series).not.toHaveBeenCalled();
+  });
+});
+
+describe('3b one call for many types', () => {
+  it('a lost answer: the types that may be paused are put back, and nothing reads as saved', async () => {
+    h.types.data = [ty('t1', 'on_sale'), ty('t2', 'on_sale')];
+    h.status.mockImplementation(async (_id: string, s: string) => { if (s === 'paused') throw new TypeError('Failed to fetch'); return { ok: true, reason: null }; });
+    mount(mk({ default_ticket_url: 'https://x.test/a' }));
+    tap('tk-payDoor');
+    await waitFor(() => expect(toast()).toContain('Not saved'));
+    expect(h.batch.mock.calls.map((c) => c.slice(1))).toEqual([[['t1', 't2'], 'paused', true], [['t1', 't2'], 'on_sale', false]]);
     expect(h.series).not.toHaveBeenCalled();
   });
 });

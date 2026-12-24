@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { envelope, newIdempotencyKey } from '../../shared/seriesCommands';
 import { invalidatePublicEventCaches } from '@/modules/organiser/shared/publicCache';
 import { eventWorkspaceQueryKey, useSendOnce } from '../../shared/runCommands';
-import { dateDetailQueryKey, occurrenceProgrammeQueryKey, runOccurrenceCommand, saveOccurrenceProgramme } from '../../shared/selfServeApi';
+import { dateDetailQueryKey, occurrenceProgrammeQueryKey, runDateCommands, runOccurrenceCommand, saveOccurrenceProgramme, saveOccurrenceProgrammes } from '../../shared/selfServeApi';
 import { commandErrorMessage, isNetworkFailure } from '../../shared/selfServeErrors';
 import { Sheet } from '../screens/Sheet';
 import { V2 } from './copy';
@@ -12,7 +12,7 @@ import { runHeld, summaryOf, type SaveHold, type WriteStep } from './editorModel
 /**
  * The v2 save run: the plan in order, one idempotency key per step kept across a retry (a retry after a
  * partial failure skips the steps that landed, even after a refetch reshapes the plan, and starts from the
- * series and occurrence versions they left; see runHeld).
+ * series and occurrence versions they left; see runHeld). The same change on many nights is one batch call.
  */
 export function useV2Save(seriesId: string, seriesVersion: number) {
   const once = useSendOnce(seriesId);
@@ -40,7 +40,9 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
         if (!step.command) return null;
         if (step.target === 'series') return once(step.command, v, key);
         return runOccurrenceCommand(envelope(step.id, occV, step.command, key));
-      }, newIdempotencyKey);
+      }, newIdempotencyKey, async (group, versions, keys) => (group[0].target === 'programme'
+        ? saveOccurrenceProgrammes(group.map((s, i) => ({ id: s.id, version: versions[i] ?? s.version ?? 0, sessions: s.payload ?? [] })))
+        : runDateCommands(group.map((s, i) => envelope(s.id, versions[i], s.command!, keys[i])))));
       held.current = r.hold;
       lastRun.current = { landed: r.landed, total: steps.length };
       setFailed(r.failed);

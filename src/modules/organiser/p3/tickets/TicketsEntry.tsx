@@ -2,7 +2,8 @@ import { Suspense, useCallback, useEffect, useId, useRef, useState, type Compone
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { londonTodayKey } from '@/lib/londonDate';
-import { setTicketStatus, ticketKeys } from '../../tickets/ticketsApi';
+import { ticketKeys } from '../../tickets/ticketsApi';
+import { setTicketStatuses } from '../../tickets/ticketsBatch';
 import {
   NOT_MANAGER,
   NOT_MANAGER_REFUND,
@@ -278,29 +279,31 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
   };
   const closeEditor = () => setEditing(null);
 
-  const move = async (t: TicketType, to: TicketStatus) => {
-    const with_ = <T,>(m: ReadonlyMap<string, T>, v: T | null) => {
+  /** One call for all of them; each type stands alone, so a refused one says why on its own row and the rest still move. */
+  const move = async (moved: readonly TicketType[], to: TicketStatus) => {
+    if (!moved.length) return;
+    const with_ = <T,>(m: ReadonlyMap<string, T>, id: string, v: T | null) => {
       const n = new Map(m);
-      if (v === null) n.delete(t.id);
-      else n.set(t.id, v);
+      if (v === null) n.delete(id);
+      else n.set(id, v);
       return n;
     };
-    setMoving((s) => new Set(s).add(t.id));
-    setMoveError((m) => with_(m, null));
+    setMoving((s) => new Set([...s, ...moved.map((t) => t.id)]));
+    moved.forEach((t) => setMoveError((m) => with_(m, t.id, null)));
     try {
-      const out = await setTicketStatus(t.id, to);
-      if (out.ok) {
-        say(`${t.name}: ${SWITCH_LABEL[to]}`);
-        setMoveError((m) => with_(m, null));
-        await refresh();
-      } else setMoveError((m) => with_(m, reasonMessage(out.reason)));
-    } catch (e) {
-      // F-11: a refused Selling (onboarding) opens the shared gate sheet and leaves no row error
-      setMoveError((m) => with_(m, gated(e, () => reasonMessage(null))));
+      const items = await setTicketStatuses(moved.map((t) => t.id), to, false);
+      items.forEach((out, i) => {
+        const t = moved[i];
+        if (out.ok) say(`${t.name}: ${SWITCH_LABEL[to]}`);
+        // F-11: a refused Selling (onboarding) opens the shared gate sheet and leaves no row error
+        const why = out.ok ? null : out.error ? gated(out.error, () => reasonMessage(null)) : reasonMessage(out.reason);
+        setMoveError((m) => with_(m, t.id, why));
+      });
+      if (items.some((i) => i.ok)) await refresh();
     } finally {
       setMoving((s) => {
         const n = new Set(s);
-        n.delete(t.id);
+        moved.forEach((t) => n.delete(t.id));
         return n;
       });
     }
@@ -312,7 +315,7 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
   const bannerBusy = list.some((t) => moving.has(t.id));
   const putOnSale = (typeId?: string) => {
     const paid = list.filter((t) => t.status === 'draft' && t.pricePence > 0 && (!typeId || t.id === typeId));
-    paid.forEach((t) => void move(t, 'on_sale'));
+    void move(paid, 'on_sale');
   };
 
   const orderRows = (rows: readonly Order[]) => (
@@ -448,7 +451,7 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
                 onCheck={() => void stripeQuery.refetch()}
                 busy={moving.has(t.id)}
                 error={moveError.get(t.id) ?? null}
-                onMove={(to) => void move(t, to)}
+                onMove={(to) => void move([t], to)}
                 onEdit={() => openEditor(t)}
               />
             ))}

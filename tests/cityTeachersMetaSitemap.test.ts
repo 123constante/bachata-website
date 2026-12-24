@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   failCityRead: false,
   failList: null as string | null,
   calls: [] as string[],
+  rpcs: [] as string[],
   cities: [
     { slug: 'london-gb', name: 'London', is_active: true },
     { slug: 'manchester-gb', name: 'Manchester', is_active: true },
@@ -42,7 +43,14 @@ vi.mock('@/integrations/supabase/client', () => {
   return {
     supabase: {
       from: (t: string) => builder(t),
-      rpc: (fn: string, args?: { p_city_slug?: string }) => {
+      rpc: (fn: string, args?: { p_city_slug?: string; p_city_slugs?: string[] }) => {
+        h.rpcs.push(fn);
+        if (fn === 'get_public_teachers_lists_batch_v1') {
+          h.calls.push(...args!.p_city_slugs!);
+          return Promise.resolve({ data: args!.p_city_slugs!.map((city_slug) => (h.failList === city_slug
+            ? { city_slug, ok: false, error: { code: 'P0001', message: 'down' } }
+            : { city_slug, ok: true, data: h.lists[city_slug] ?? [] })), error: null });
+        }
         const key = fn === 'get_public_teachers_list_v1' ? args!.p_city_slug!
           : fn === 'get_public_teachers_other_cities_v1' ? 'other' : null;
         if (!key) return Promise.resolve({ data: [], error: null });
@@ -65,6 +73,7 @@ beforeEach(() => {
   h.failCityRead = false;
   h.failList = null;
   h.calls = [];
+  h.rpcs = [];
   h.lists = {
     'london-gb': [row('id-ana', 'Ana'), row('id-bo', 'Bo')],
     'manchester-gb': [row('id-mo', 'Mo'), row('id-bo', 'Bo')],
@@ -168,6 +177,12 @@ describe('sitemap teacher links', () => {
   it.each(['manchester-gb', 'other'])('a failed %s read omits teacher links, sitemap still served', async (key) => {
     h.failList = key;
     expect(await teacherLinks()).toEqual([]);
+  });
+
+  it('the city lists are one call, however many cities', async () => {
+    await teacherLinks();
+    expect([...h.calls].sort()).toEqual(['london-gb', 'manchester-gb', 'other']);
+    expect(h.rpcs.filter((f) => f.startsWith('get_public_teachers_lis'))).toEqual(['get_public_teachers_lists_batch_v1']);
   });
 
   it('teacherDetail off: no teacher links and no list reads', async () => {

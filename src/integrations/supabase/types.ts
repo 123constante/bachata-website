@@ -16216,6 +16216,10 @@ export type Database = {
           years_teaching: number
         }[]
       }
+      get_public_teachers_lists_batch_v1: {
+        Args: { p_city_slugs: string[]; p_limit?: number }
+        Returns: Json
+      }
       get_public_teachers_other_cities_v1: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: {
@@ -16610,6 +16614,10 @@ export type Database = {
         Args: { p_organiser_ids: string[] }
         Returns: Json
       }
+      organiser_date_commands_batch_v1: {
+        Args: { p_all_or_nothing?: boolean; p_envelopes: Json }
+        Returns: Json
+      }
       organiser_directory_hidden_ids_v1: { Args: never; Returns: string[] }
       organiser_edit_digest_last_sent_v1: { Args: never; Returns: string }
       organiser_edit_digest_record_sent_v1: {
@@ -16750,6 +16758,10 @@ export type Database = {
           p_occurrence_id: string
           p_sessions: Json
         }
+        Returns: Json
+      }
+      organiser_set_occurrence_programmes_batch_v1: {
+        Args: { p_all_or_nothing?: boolean; p_items: Json }
         Returns: Json
       }
       organiser_share_code_v1: {
@@ -17234,6 +17246,7 @@ export type Database = {
         Args: { p_level: string; p_series_id: string }
         Returns: Json
       }
+      rate_series_levels_batch_v1: { Args: { p_ratings: Json }; Returns: Json }
       recompute_daily_health_metrics_v1: { Args: never; Returns: Json }
       recompute_event_occurrence_times_v1: {
         Args: { p_event_id: string }
@@ -17610,6 +17623,10 @@ export type Database = {
         Args: { p_page_id: string; p_series_id: string }
         Returns: Json
       }
+      series_level_summaries_batch_v1: {
+        Args: { p_series_ids: string[] }
+        Returns: Json
+      }
       series_level_summary_p5_v1: {
         Args: { p_series_id: string }
         Returns: Json
@@ -17923,6 +17940,10 @@ export type Database = {
         Args: { p_limit: number }
         Returns: string[]
       }
+      ticket_night_prices_set_batch_v1: {
+        Args: { p_occurrence_id: string; p_prices: Json }
+        Returns: Json
+      }
       ticket_ops_health_v1: { Args: never; Returns: Json }
       ticket_order_charge_refunded_v1: {
         Args: {
@@ -18027,6 +18048,10 @@ export type Database = {
       }
       ticket_promo_list_v1: {
         Args: { p_event_series_id: string }
+        Returns: Json
+      }
+      ticket_promo_preview_batch_v1: {
+        Args: { p_code: string; p_lines: Json; p_series: string }
         Returns: Json
       }
       ticket_promo_preview_v1: {
@@ -18159,6 +18184,10 @@ export type Database = {
           valid_from: string
           valid_to: string
         }[]
+      }
+      ticket_types_set_status_batch_v1: {
+        Args: { p_all_or_nothing?: boolean; p_ids: string[]; p_status: string }
+        Returns: Json
       }
       ticket_webhook_begin_v1: {
         Args: { p_event_id: string; p_type: string }

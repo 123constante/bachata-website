@@ -132,26 +132,61 @@ export interface RunResult { done: number; failed: string[]; error: unknown | nu
 export type StepSend = (step: WriteStep, seriesVersion: number | null, occurrenceVersion: number | null) =>
   Promise<{ new_version?: number; version?: number } | null | undefined>;
 
+/** Sends several steps in ONE all-or-nothing call, answers in the same order. A refusal throws; `batchIndex` on it is the refused step. */
+type GroupSend = (steps: readonly WriteStep[], occurrenceVersions: readonly (number | null)[]) => Promise<readonly Awaited<ReturnType<StepSend>>[]>;
+
+/** The server's per-call limits: programmes, and date commands (of which the editor batches the cancel / bring back). */
+const GROUP_MAX = { programme: 60, cancel: 100 } as const;
+const groupKind = (s: WriteStep): keyof typeof GROUP_MAX | null =>
+  (s.target === 'programme' ? 'programme' : s.target === 'occurrence' && s.command?.kind === 'occurrence.cancel' ? 'cancel' : null);
+
+/** The steps from `from` that can travel in one call: the same kind, each a different night, up to the server's limit. */
+export function groupFrom(steps: readonly WriteStep[], from: number): WriteStep[] {
+  const kind = groupKind(steps[from]);
+  if (!kind) return [steps[from]];
+  const out: WriteStep[] = [];
+  const seen = new Set<string>();
+  for (let i = from; i < steps.length && out.length < GROUP_MAX[kind]; i += 1) {
+    if (groupKind(steps[i]) !== kind || seen.has(steps[i].id)) break;
+    seen.add(steps[i].id);
+    out.push(steps[i]);
+  }
+  return out;
+}
+
+/** The parts not saved, the refused one first. */
+function failedParts(left: readonly WriteStep[], error: unknown): string[] {
+  const at = (error as { batchIndex?: unknown } | null)?.batchIndex;
+  const refused = typeof at === 'number' ? left[at] : undefined;
+  return dedupe([...(refused ? [refused.part] : []), ...left.map((s) => s.part)]);
+}
+
 /**
  * Runs the plan in order from `from` (a retry starts after the steps that landed). Stops at the first
  * failure: the bar stays and names that part and every part after it ("Not saved: <part>").
+ * With `sendGroup`, the same change on many nights is one all-or-nothing call: a refused night leaves its whole group unsaved.
  */
 export async function runPlan(steps: readonly WriteStep[], from: number, seriesVersion: number | null, send: StepSend,
-  occStart: Readonly<Record<string, number>> = {}): Promise<RunResult & { seriesVersion: number | null; occ: Record<string, number> }> {
+  occStart: Readonly<Record<string, number>> = {}, sendGroup?: GroupSend): Promise<RunResult & { seriesVersion: number | null; occ: Record<string, number> }> {
   let v = seriesVersion;
   // a night's override and its sessions share the occurrence version: the second step sends what the first left
   // (a retry passes back `occ` from the run that stopped, so the sessions step still sends the bumped version)
   const occ: Record<string, number> = { ...occStart };
-  for (let i = from; i < steps.length; i += 1) {
-    const s = steps[i];
+  const versionOf = (s: WriteStep) => (s.target === 'series' ? null : occ[s.id] ?? s.version);
+  for (let i = from; i < steps.length;) {
+    const group = sendGroup ? groupFrom(steps, i) : [steps[i]];
     try {
-      const res = await send(s, v, s.target === 'series' ? null : occ[s.id] ?? s.version);
-      if (s.target === 'series' && typeof res?.new_version === 'number') v = res.new_version;
-      const nv = res?.new_version ?? res?.version;
-      if (s.target !== 'series' && typeof nv === 'number') occ[s.id] = nv;
+      const answers = sendGroup && group.length > 1 ? await sendGroup(group, group.map(versionOf)) : [await send(group[0], v, versionOf(group[0]))];
+      group.forEach((s, n) => {
+        const res = answers[n];
+        if (s.target === 'series' && typeof res?.new_version === 'number') v = res.new_version;
+        const nv = res?.new_version ?? res?.version;
+        if (s.target !== 'series' && typeof nv === 'number') occ[s.id] = nv;
+      });
     } catch (error) {
-      return { done: i, failed: dedupe(steps.slice(i).map((s) => s.part)), error, seriesVersion: v, occ };
+      return { done: i, failed: failedParts(steps.slice(i), error), error, seriesVersion: v, occ };
     }
+    i += group.length;
   }
   return { done: steps.length, failed: [], error: null, seriesVersion: v, occ };
 }
@@ -165,16 +200,18 @@ export interface SaveHold { keys: Record<string, string>; landed: string[]; occ:
 export const stepSig = (s: WriteStep): string => JSON.stringify([s.target, s.id, s.command, s.payload ?? null]);
 export type HeldSend = (step: WriteStep, seriesVersion: number | null, occurrenceVersion: number | null, key: string) =>
   ReturnType<StepSend>;
+export type HeldGroupSend = (steps: readonly WriteStep[], occurrenceVersions: readonly (number | null)[], keys: readonly string[]) => ReturnType<GroupSend>;
 
 /** Runs the plan minus the steps that landed; returns the hold to keep (null once every step landed). */
 export async function runHeld(steps: readonly WriteStep[], hold: SaveHold | null, seriesVersion: number | null, send: HeldSend,
-  newKey: () => string): Promise<{ hold: SaveHold | null; failed: string[]; error: unknown | null; landed: number }> {
+  newKey: () => string, sendGroup?: HeldGroupSend): Promise<{ hold: SaveHold | null; failed: string[]; error: unknown | null; landed: number }> {
   const h: SaveHold = hold ?? { keys: {}, landed: [], occ: {}, seriesVersion: null };
   const sigs = new Map(steps.map((s) => [s, stepSig(s)] as const));
   const todo = steps.filter((s) => !h.landed.includes(sigs.get(s)!));
   const keys = { ...h.keys };
   for (const s of todo) keys[sigs.get(s)!] ??= newKey();
-  const r = await runPlan(todo, 0, h.seriesVersion ?? seriesVersion, (s, v, o) => send(s, v, o, keys[sigs.get(s)!]), h.occ);
+  const r = await runPlan(todo, 0, h.seriesVersion ?? seriesVersion, (s, v, o) => send(s, v, o, keys[sigs.get(s)!]), h.occ,
+    sendGroup && ((group, versions) => sendGroup(group, versions, group.map((s) => keys[sigs.get(s)!]))));
   if (!r.error) return { hold: null, failed: [], error: null, landed: steps.length };
   const landed = [...h.landed, ...todo.slice(0, r.done).map((s) => sigs.get(s)!)];
   // `landed` counts the steps of THIS plan that are in, so a caller can say "3 of 5".

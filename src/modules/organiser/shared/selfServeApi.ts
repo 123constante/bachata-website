@@ -1,4 +1,4 @@
-import { batchLoader } from '@/lib/batchRpc';
+import { batchLoader, readBatchSave } from '@/lib/batchRpc';
 import { supabase } from '@/integrations/supabase/client';
 import { flags } from '@/lib/featureFlags';
 import { NOT_DEACTIVATED } from '@/lib/notDeactivatedFilter';
@@ -364,6 +364,28 @@ export async function runOccurrenceCommand(env: CommandEnvelope): Promise<Comman
   return (data ?? { ok: true }) as unknown as CommandResponse;
 }
 
+/**
+ * An all-or-nothing batch save: every item's data, or a throw of the first refused item's own error (so the words are
+ * the single call's words) with `batchIndex`, its place in the list. A refusal means NOTHING of this call was saved.
+ */
+function allSaved(answer: unknown, sent: number): unknown[] {
+  const items = readBatchSave(answer, sent);
+  const at = items.findIndex((i) => !i.ok);
+  if (at >= 0) throw { ...((items[at].error ?? { message: 'save_refused' }) as object), batchIndex: at };
+  if (items.some((i) => !i.saved)) throw new Error('save_unreadable');
+  return items.map((i) => i.data);
+}
+
+/** organiser_date_commands_batch_v1's limit per call. */
+export const DATE_COMMANDS_MAX = 100;
+
+/** Many occurrence.cancel or series.add_date commands in one call, all or nothing. */
+export async function runDateCommands(envs: CommandEnvelope[]): Promise<CommandResponse[]> {
+  const { data, error } = await supabase.rpc('organiser_date_commands_batch_v1', { p_envelopes: envs as unknown as Json, p_all_or_nothing: true });
+  if (error) throw error;
+  return allSaved(data, envs.length) as CommandResponse[];
+}
+
 // ---- the programme of one date (admin 20261109560000) -------------------------
 
 export const occurrenceProgrammeQueryKey = (occurrenceId: string | undefined) => ['occurrence-programme', occurrenceId] as const;
@@ -411,6 +433,16 @@ export async function saveOccurrenceProgramme(occurrenceId: string, expectedVers
   return parseSaveResult(data);
 }
 
+/** The programmes of many dates in one call (the server takes at most 60), all or nothing. */
+export async function saveOccurrenceProgrammes(items: { id: string; version: number; sessions: WireSession[] }[]): Promise<SaveResult[]> {
+  const { data, error } = await supabase.rpc('organiser_set_occurrence_programmes_batch_v1', {
+    p_items: items.map((i) => ({ occurrence_id: i.id, version: i.version, sessions: i.sessions })) as unknown as Json,
+    p_all_or_nothing: true,
+  });
+  if (error) throw error;
+  return allSaved(data, items.length).map(parseSaveResult);
+}
+
 // ---- the line-up picker (admin 20261109700000) ---------------------------------
 
 export const searchPeopleQueryKey = (role: PeopleRole, term: string) => ['organiser-search-people', role, term] as const;
@@ -455,14 +487,15 @@ export async function browsePeoplePage(role: PeopleRole, offset: number): Promis
   const { data, error } = await programmeRpc('organiser_search_people_v1', {
     p_query: '',
     p_role: role,
-    p_limit: PEOPLE_SEARCH_LIMIT,
+    p_limit: PEOPLE_BROWSE_PAGE,
     p_offset: offset,
   });
   if (error) throw error;
   return { rows: mapPeopleRows(data, role), count: Array.isArray(data) ? data.length : 0 };
 }
 
-export const PEOPLE_BROWSE_PAGE = PEOPLE_SEARCH_LIMIT;
+/** The server lists up to 200 when browsing, but PostgREST answers at most 100 rows a request. */
+export const PEOPLE_BROWSE_PAGE = 100;
 
 function mapPeopleRows(data: unknown, role: PeopleRole): PersonResult[] {
   if (!Array.isArray(data)) return [];
