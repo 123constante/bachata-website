@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The public Teachers list on real-data shapes: Other cities, styles, order, search, Back. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
@@ -79,8 +79,12 @@ import { loadOtherCityTeacherRows } from '../../../app/lib/peopleListRows.trade'
 import { loadTeachers, orderTeachers, STYLES_WAIT_MS } from '@/modules/teachers-directory/teachersList';
 
 let visits = 0;
-let go: ReturnType<typeof useNavigate>;
-function Nav() { go = useNavigate(); return null; }
+const nav: { go?: ReturnType<typeof useNavigate> } = {};
+function Nav() {
+  const navigate = useNavigate();
+  useEffect(() => { nav.go = navigate; });
+  return null;
+}
 
 function renderAt(path: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -212,7 +216,7 @@ describe('faces, Back and who sees what', () => {
     fireEvent.click(document.querySelector('.cm-grid a[href="/teachers/l4"]')!);
     expect(await screen.findByText('teacher page')).toBeTruthy();
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
-    await act(async () => { go(-1); });
+    await act(async () => { nav.go!(-1); });
     await waitFor(() => expect(london()).toEqual(['Cy']));
     expect(document.querySelector('.tc-style')!.textContent).toContain('Bachata');
     expect(document.querySelector('.sb-typed')!.textContent).toContain('cy');
