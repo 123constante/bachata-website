@@ -1,7 +1,7 @@
 // What the sign-in popup (SignInPopup) and the on-page box (SignInDoor) share: the words for each failure,
 // the clean-up of a typed address, and "one send at a time". No React.
 import type { SendResult, useEmailCodeSignIn } from '@/hooks/useEmailCodeSignIn';
-import { SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE } from '@/lib/auth-otp-routing';
+import { OTP_LIFETIME_SECONDS, SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE } from '@/lib/auth-otp-routing';
 
 export const BAD_EMAIL = 'Enter a valid email, like name@example.com.';
 const NO_SIGNAL = 'No signal. Your email is kept. Try again when you\u2019re back online.';
@@ -14,12 +14,20 @@ const SEND_ERRORS: Partial<Record<SendResult, string>> = {
   signup_disabled: 'We can\u2019t create new accounts right now.',
   no_account: 'No account for this email yet.',
 };
+const NOT_RIGHT = 'That code is not right. Check the latest email.';
+const RUN_OUT = 'This code has run out. Codes last a few minutes.';
+/**
+ * A refused code, in the cream box's words. The server answers a wrong and a run-out code the same way, so the send time
+ * tells them apart, as in useEmailCodeSignIn. No tries count: the doors that call this directly have no limit of their own.
+ */
+export const signinDoorsWrongCode = (sentAt: number): string =>
+  Date.now() - sentAt >= OTP_LIFETIME_SECONDS * 1000 ? RUN_OUT : NOT_RIGHT;
 const FAULTS = {
   locked: LOCKED,
-  expired: 'This code has run out. Codes last a few minutes.',
+  expired: RUN_OUT,
   unchecked: 'We could not check that code. Please try again.',
 };
-const wrongText = (left: number) => `That code is not right. Check the latest email. ${left} ${left === 1 ? 'try' : 'tries'} left.`;
+const wrongText = (left: number) => `${NOT_RIGHT} ${left} ${left === 1 ? 'try' : 'tries'} left.`;
 
 export const sendWords = (result: SendResult): string =>
   SEND_ERRORS[result] ?? (navigator.onLine === false ? NO_SIGNAL : SEND_FAILED);

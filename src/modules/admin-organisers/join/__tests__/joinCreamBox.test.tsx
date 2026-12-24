@@ -8,13 +8,13 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const TOKEN = 'ab'.repeat(32);
 const ME = { id: 'u1', email: 'ana@example.com' };
-const h = vi.hoisted(() => ({ user: null as null | { id: string; email: string }, doors: true, rpc: vi.fn(), otp: vi.fn(), verify: vi.fn(), claim: vi.fn(), order: [] as string[] }));
+const h = vi.hoisted(() => ({ user: null as null | { id: string; email: string }, doors: true, claimFirst: false, rpc: vi.fn(), otp: vi.fn(), verify: vi.fn(), claim: vi.fn(), order: [] as string[] }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready', signOut: vi.fn() }) }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: (o: { paused?: boolean } = {}) => ({ status: o.paused ? 'loading' : h.user ? 'complete' : 'signed_out', missing: [], profileId: 'p1', refetch: vi.fn() }),
   profileCompletionQueryKey: (id: string | null) => ['profile-completion', id],
 }));
-vi.mock('@/lib/featureFlags', async (orig) => { const m = await orig<typeof import('@/lib/featureFlags')>(); return { ...m, flags: { ...m.flags, severalEmails: false, claimFirstInvite: false, get signinDoors() { return h.doors; } } }; });
+vi.mock('@/lib/featureFlags', async (orig) => { const m = await orig<typeof import('@/lib/featureFlags')>(); return { ...m, flags: { ...m.flags, severalEmails: false, get claimFirstInvite() { return h.claimFirst; }, get signinDoors() { return h.doors; } } }; });
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/lib/claimMyDancerProfile', () => ({ claimAtSignIn: h.claim }));
@@ -33,7 +33,7 @@ const fill = (el: HTMLElement) => fireEvent.change(el, { target: { value: '12345
 const NO_SIGNAL = { data: null, error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } };
 
 beforeEach(() => {
-  localStorage.clear(); sessionStorage.clear(); h.user = null; h.doors = true; h.order = [];
+  localStorage.clear(); sessionStorage.clear(); h.user = null; h.doors = true; h.claimFirst = false; h.order = [];
   h.rpc.mockReset().mockImplementation(async (fn: string) => {
     h.order.push(fn);
     if (fn === 'organiser_invite_preview_v1') return { data: { status: 'open', organiser_name: 'Sensual Vibes', inviter_first_name: 'Ricky', email_hint: null }, error: null };
@@ -73,13 +73,29 @@ it('no signal on the send: the stop screen, then the email box with the address 
 it('a wrong code empties the boxes; no signal keeps the code, which can be sent again', async () => {
   mount(); const first = await toCode();
   h.verify.mockResolvedValueOnce({ data: null, error: { message: 'Token has expired or is invalid', status: 403 } }); fill(first);
-  expect((await screen.findByRole('alert')).textContent).toMatch(/^That code is wrong or has run out/);
+  expect((await screen.findByRole('alert')).textContent).toBe('That code is not right. Check the latest email.');
   await waitFor(async () => expect((await digit()).value).toBe(''));
   h.verify.mockResolvedValueOnce(NO_SIGNAL); fill(await digit());
   await waitFor(() => expect(screen.getByTestId('join-step').getAttribute('data-stop')).toBe('network'));
   fireEvent.click(screen.getByRole('button', { name: /try again/i }));
   expect((await digit()).value).toBe('1'); expect(h.claim).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Try again' })); await waitFor(() => expect(h.claim).toHaveBeenCalledTimes(1));
+});
+it('a code refused an hour after it was sent has run out; after a reload the time is not known, so it is only wrong', async () => {
+  const refused = { data: null, error: { message: 'Token has expired or is invalid', status: 403 } }; h.verify.mockResolvedValue(refused);
+  mount(); const first = await toCode();
+  const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61 * 60_000);
+  try { fill(first); expect((await screen.findByRole('alert')).textContent).toBe('This code has run out. Codes last a few minutes.'); } finally { later.mockRestore(); }
+  cleanup(); mount(`?step=code&email=${encodeURIComponent(ME.email)}`); fill(await digit());
+  expect((await screen.findByRole('alert')).textContent).toBe('That code is not right. Check the latest email.');
+});
+it.each([true, false])('"Yes, that\u2019s mine" opens the email step at the top of the page (switch on: %s)', async (doors) => {
+  h.claimFirst = true; h.doors = doors; const top = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  try {
+    mount(); const yes = await screen.findByTestId('join-claim-confirm', undefined, { timeout: 4000 }); expect(top).not.toHaveBeenCalled();
+    fireEvent.click(yes); if (doors) await field(); else await screen.findByTestId('join-email-input');
+    expect(top.mock.calls).toEqual([[0, 0]]);
+  } finally { top.mockRestore(); }
 });
 it('reload mid-code: the boxes, nothing re-sent; Send it again sends one, says so, and starts the wait', async () => {
   mount(`?step=code&email=${encodeURIComponent(ME.email)}`); await digit(); expect(h.otp).not.toHaveBeenCalled();
@@ -97,4 +113,9 @@ it('while a code is being checked there is no way to another email, so nobody is
 });
 it('switch off: today\'s email step', async () => {
   h.doors = false; mount(); expect(await screen.findByTestId('join-email-input', undefined, { timeout: 4000 })).toBeTruthy(); expect(screen.queryByTestId('signin-panel')).toBeNull();
+});
+it('switch off: a wrong code says what it says today', async () => {
+  h.doors = false; h.verify.mockResolvedValueOnce({ data: null, error: { message: 'Token has expired or is invalid', status: 403 } });
+  mount(`?step=code&email=${encodeURIComponent(ME.email)}`); fireEvent.change(await screen.findByLabelText('8-digit code', undefined, { timeout: 4000 }), { target: { value: '12345678' } });
+  await screen.findByText('That code is wrong or has run out. Check the email, or get a new code.');
 });

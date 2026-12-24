@@ -52,7 +52,9 @@ it('its own words, one code across a reload, one check, terms once, and on to th
   await digit(); expect(h.otp).toHaveBeenCalledTimes(1);
   expect(h.otp.mock.calls[0][0].options.shouldCreateUser).toBe(true);
   expect(screen.getAllByRole('heading').map((x) => x.textContent)).toEqual(['Check your email']);
-  expect(screen.getByText(/^Entering the code confirms you agree to our/)).toBeTruthy();
+  const terms = screen.getByText(/^Entering the code confirms you agree to our/);
+  // The colour of the terms line inside SignInPanel (pale grey on the white page was hard to read); the size is ConsentLine's own.
+  expect([terms.parentElement!.className, terms.className.includes('text-[13px]')]).toEqual(['[&>p]:text-[#6b675f]', true]);
   cleanup(); open();
   const first = await digit(); expect(screen.getAllByLabelText(/^Digit /)).toHaveLength(8);
   fireEvent.change(first, { target: { value: '12345678' } }); fireEvent.change(first, { target: { value: '12345678' } });
@@ -65,7 +67,7 @@ it('no signal keeps the code to try again; a wrong one empties the boxes; anothe
   h.verify.mockResolvedValueOnce(NO_SIGNAL); fireEvent.change(first, { target: { value: '12345678' } });
   const again = await button('Try again'); expect((await digit()).value).toBe('1');
   h.verify.mockResolvedValueOnce({ error: { message: 'Token has expired or is invalid', status: 403 } }); fireEvent.click(again);
-  await screen.findByText(/^That code did not work/); expect((await digit()).value).toBe('');
+  await screen.findByText('That code is not right. Check the latest email.'); expect((await digit()).value).toBe('');
   fireEvent.click(await button('Use a different email')); expect((await field()).value).toBe('ana@example.com');
 });
 it('a send that failed says so, keeps the email and can be tapped again', async () => {
@@ -81,4 +83,6 @@ it('signed in elsewhere while the boxes are open: moves on, nothing checked', as
 });
 it('switch off: today\'s field, no cream box', async () => {
   h.doors = false; await toEmail(); expect(screen.queryByTestId('signin-panel')).toBeNull();
+  fireEvent.change(await field(), { target: { value: 'ana@example.com' } }); fireEvent.click(await button('Email me a code'));
+  expect((await screen.findByText(/^Entering the code confirms you agree to our/)).parentElement!.className).not.toContain('6b675f');
 });
