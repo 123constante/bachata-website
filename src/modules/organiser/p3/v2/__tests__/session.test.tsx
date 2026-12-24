@@ -119,8 +119,10 @@ describe('SessionSheetV2', () => {
   it('Done: error for empty, equal and end before start; stays open', () => {
     const { onDone } = open(newSession('class'));
     fireEvent.click(btn('Done'));
+    expect(screen.getByRole('alert').textContent).toBe('Add a start time.');
+    set('Starts', '19:00');
     expect(screen.getByRole('alert').textContent).toBe('Add an end time.');
-    set('Starts', '19:00'); set('Ends', '19:00'); fireEvent.click(btn('Done'));
+    set('Ends', '19:00'); fireEvent.click(btn('Done'));
     expect(screen.getByText(V2.session.endsBefore)).toBeTruthy();
     set('Ends', '18:00'); fireEvent.click(btn('Done'));
     expect(screen.getByText(V2.session.endsBefore)).toBeTruthy();
