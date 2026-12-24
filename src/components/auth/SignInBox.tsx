@@ -56,7 +56,8 @@ export function SignInBox(p: SignInBoxProps) {
   return (
     <Dialog open={p.open} onOpenChange={(next) => { if (!next) p.onClose(); }}>
       {/* Top sheet over the event page: the person stays where they were. */}
-      <DialogContent className={`${SHEET} ${DIALOG_CLOSE_44} ${p.step === 'finishing' ? '[&>button]:!shadow-none [&>button]:!ring-0 [&>button]:!ring-offset-0 [&>button]:!outline-none [&>button]:!border-0' : ''}`}>
+      {/* Above the site header (z-60), which would otherwise hide the logo and the close button. */}
+      <DialogContent overlayClassName="z-[70]" className={`z-[70] ${SHEET} ${DIALOG_CLOSE_44} ${p.step === 'finishing' ? '[&>button]:!shadow-none [&>button]:!ring-0 [&>button]:!ring-offset-0 [&>button]:!outline-none [&>button]:!border-0' : ''}`}>
         {/* The site&rsquo;s own header strip: the logo is cream, so it needs the dark behind it. */}
         <div className="-mx-[16px] flex h-[52px] shrink-0 items-center bg-[#161412] px-[16px]">
           <img src={logo} alt="Bachata Calendar" width={1639} height={192} loading="eager" className="h-[18px] w-auto" />
