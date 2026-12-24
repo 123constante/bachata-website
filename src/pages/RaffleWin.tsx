@@ -1,7 +1,7 @@
 // Raffle winner page /raffle/win/:token: a small orchestrator over src/modules/raffle-win/**.
 // ISOLATION: no import from @/modules/dancer-app (see scripts/dancer-area-isolation-allowlist.json).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchRaffleBoard } from '@/hooks/useRaffleBoard';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
@@ -71,6 +71,8 @@ const refusalKey = (reason: string): PickRefusal | null => (REFUSALS.includes(re
 export default function RaffleWin() {
   const { token = '' } = useParams();
   const navigate = useNavigate();
+  // ?again=1 = "Choose another night" for a signed-in winner: straight to the list, no "You won!" again.
+  const again = useSearchParams()[0].get('again') === '1';
   const { user, isLoading } = useAuth();
   const signedIn = !!user && !user.is_anonymous;
   const [step, setStep] = useState<Step>('loading');
@@ -121,11 +123,11 @@ export default function RaffleWin() {
     } catch { r = { kind: 'error' } as const; }
     clearFromAuth();
     if (r.kind === 'ok') { setWinId(r.winId); setNights(r.nights); setFirstName(r.firstName); setDaysLeft(r.daysLeft); setSelection(null); setBanner(null); setTicked(false); }
-    const next = screenForClaim(r, { fromAuth });
+    const next = screenForClaim(r, { fromAuth: fromAuth || again });
     if (next === 'qr') { navigate('/app/home', { replace: true }); return; }
     setAfterLock(false);
     setStep(next);
-  }, [token, navigate]);
+  }, [token, again, navigate]);
 
   useEffect(() => {
     if (isLoading) return;

@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { V2Sheet } from '../v2/V2Sheet';
 import { LoadingShapes } from '../../ui/StateKit';
 import { P3_PATHS } from '../shell/paths';
 import { fetchNightCount } from '../dash/pastNights';
-import { fetchRaffleNights, raffleNightsQueryKey } from '../events/raffle/raffleApi';
-import type { RaffleNight } from '../events/raffle/raffleModel';
+import { fetchRaffleNights, raffleNightsQueryKey, saveWinnerCame } from '../events/raffle/raffleApi';
+import type { PastWinner, RaffleNight } from '../events/raffle/raffleModel';
 import './pastSheets.css';
 
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d) => d.slice(0, 3));
@@ -36,6 +36,9 @@ export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void
   const retry = () => { if (count.isError) void count.refetch(); if (raffle.isError) void raffle.refetch(); };
   const sold = !cancelled && count.data && typeof count.data.ticketsSold === 'number' && count.data.ticketsSold > 0 ? count.data : null;
   const winner = !cancelled ? night?.winner?.firstName ?? null : null;
+  // Did the winner turn up? Only no answer frees the winner. The answer can be changed.
+  const winners = !cancelled && raffle.data?.kind === 'ok' ? night?.winners ?? [] : [];
+  const viewOnly = raffle.data?.kind === 'ok' && !raffle.data.read.canEdit;
   const to = occ ? P3_PATHS.eventNight(d.seriesId, occ) : '';
   return (
     <V2Sheet open title={title} onClose={onClose} closeWord="Close" className="pst-sheet">
@@ -54,7 +57,8 @@ export function PastDateSheet({ d, onClose }: { d: PastDate; onClose: () => void
             {winner && <Link to={to} className="pst-tile" data-testid="pst-winner"><b>{winner}</b>Raffle winner</Link>}
           </div>
         )}
-        {!loading && !failed && <p className="pst-why" data-testid="pst-why">{cancelled ? 'This event was cancelled.' : <>This event is over, so it can&rsquo;t be changed.</>}</p>}
+        {!loading && !failed && occ && winners.map((x) => <DidCome key={x.winId} {...x} seriesId={d.seriesId} occ={occ} viewOnly={viewOnly} />)}
+        {!loading && !failed && <p className="pst-why" data-testid="pst-why">{cancelled ? 'This event was cancelled.' : winners.length ? <>This event is over, so its details can&rsquo;t be changed.</> : <>This event is over, so it can&rsquo;t be changed.</>}</p>}
       </div>
     </V2Sheet>
   );
@@ -94,5 +98,41 @@ export function PastEventsSheet({ seriesId, today, onPick, onClose }: { seriesId
         )}
       </div>
     </V2Sheet>
+  );
+}
+
+/** One winner's question. A failed save keeps the old answer and says so. */
+function DidCome({ winId, name, came: saved, scanned, seriesId, occ, viewOnly }: PastWinner & { seriesId: string; occ: string; viewOnly: boolean }) {
+  const qc = useQueryClient();
+  const [mine, setMine] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const inFlight = useRef(false);
+  const came = mine ?? saved;
+  const who = name ?? 'the winner';
+  if (scanned) return <div className="came" data-testid="pst-did-come"><p>{name ?? 'The winner'} came.</p><small>Scanned at the door.</small></div>;
+  const answer = async (value: boolean) => {
+    if (inFlight.current || value === came) return;
+    inFlight.current = true; setBusy(true); setFailed(false);
+    try {
+      await saveWinnerCame(winId, occ, value);
+      setMine(value);
+      void qc.invalidateQueries({ queryKey: raffleNightsQueryKey(seriesId) });
+    } catch {
+      setFailed(true);
+    }
+    inFlight.current = false; setBusy(false);
+  };
+  return (
+    <div className="came" data-testid="pst-did-come">
+      <p>Did {who} come?</p>
+      <div>
+        <button type="button" disabled={viewOnly || busy} aria-pressed={came === true} onClick={() => void answer(true)}>Yes</button>
+        <button type="button" disabled={viewOnly || busy} aria-pressed={came === false} onClick={() => void answer(false)}>No</button>
+      </div>
+      {viewOnly ? <small>View only: ask the owner.</small>
+        : failed ? <small role="alert">That did not save. Try again.</small>
+        : came !== null && <small role="status">Saved. You can change it.</small>}
+    </div>
   );
 }

@@ -10,6 +10,9 @@ type Chip = (typeof CHIPS)[number];
 
 interface RaffleWinner { firstName: string | null; drawnAt: string | null; entriesAtDraw: number | null }
 
+/** One winner of a past night for "Did <name> come?". Only winners the server gives a win_id are listed. */
+export interface PastWinner { winId: string; name: string | null; came: boolean | null; scanned: boolean }
+
 export interface RaffleNight {
   occurrenceId: string;
   date: string;
@@ -21,6 +24,8 @@ export interface RaffleNight {
   entries: number;
   locked: boolean;
   winner: RaffleWinner | null;
+  /** Winners that can be asked about; absent until the database sends win_id. */
+  winners?: PastWinner[];
   canSet: boolean;
   refuseReason: string | null;
   /** winner_role on the night: 'absent' = the key is not in the row (the database change has not landed): show no role buttons. null = Anyone. */
@@ -64,6 +69,11 @@ export function parseNight(v: unknown): RaffleNight | null {
   const date = str(o?.date);
   if (!o || !id || !date || !chip || !(CHIPS as readonly string[]).includes(chip)) return null;
   const w = obj(o.winner);
+  const winners = (Array.isArray(o.winners) ? o.winners : [o.winner]).flatMap((v): PastWinner[] => {
+    const x = obj(v);
+    const winId = str(x?.win_id);
+    return x && winId ? [{ winId, name: str(x.first_name), came: x.came === 'yes' ? true : x.came === 'no' ? false : null, scanned: x.scanned === true }] : [];
+  });
   return {
     occurrenceId: id,
     date: date.slice(0, 10),
@@ -74,6 +84,7 @@ export function parseNight(v: unknown): RaffleNight | null {
     entries: Math.max(0, num(o.entries_count) ?? 0),
     locked: o.locked === true,
     winner: w ? { firstName: str(w.first_name), drawnAt: str(w.drawn_at) ?? str(w.locked_at), entriesAtDraw: num(w.entries_at_draw) } : null,
+    ...(winners.length ? { winners } : {}),
     canSet: o.can_set === true,
     refuseReason: str(o.refuse_reason),
     winnerRole: !('winner_role' in o) ? 'absent' : (() => { const k = typeof o.winner_role === 'string' ? o.winner_role.toLowerCase() : ''; return k === 'leader' || k === 'follower' ? k : null; })(),
