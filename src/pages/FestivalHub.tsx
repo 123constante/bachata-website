@@ -14,7 +14,7 @@ import { AuthPromptModal } from "@/components/AuthPromptModal";
 import { GOING_CHECKIN_ENABLED } from "@/lib/goingCheckin";
 import { festivalCountLabel } from "@/pages/festivalCountLabel";
 import { GOING_COPY } from "@/modules/going/goingCopy";
-import { clearGoingIntent, writeGoingIntent } from "@/modules/going/goingIntent";
+import type { FestivalTap } from "@/pages/FestivalHubSignIn";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { fetchFestivalNight, festivalNightQueryKey, type FestivalNight } from "@/pages/festivalHubNights";
 import { FestivalGoing } from "@/pages/FestivalHubGoing";
@@ -22,7 +22,7 @@ import { flags } from "@/lib/featureFlags";
 import { FestivalGridCard } from "@/pages/FestivalGridCard";
 
 // signinPopup: the email and the code inside the popup, loaded on the tap.
-const SignInPopup = lazyWithRetry(() => import("@/components/auth/SignInPopup"));
+const FestivalSignIn = lazyWithRetry(() => import("@/pages/FestivalHubSignIn").then((m) => ({ default: m.FestivalSignIn })));
 
 // Small flyer under the days countdown. No flyer uploaded: a tile with the festival initial.
 const FestivalFlyer = ({ name, posterUrl }: { name: string | null; posterUrl: string | null }) => {
@@ -61,7 +61,7 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
   const navigate = useNavigate();
   const [showAuthModal, setShowAuthModal] = useState(false);
   // signinPopup: which festival was tapped, for its card and the remembered tap.
-  const [signIn, setSignIn] = useState<{ festival: FestivalListItem; night: FestivalNight; going: number | null } | null>(null);
+  const [signIn, setSignIn] = useState<FestivalTap | null>(null);
   const askSignIn = (festival: FestivalListItem, night: FestivalNight | null | undefined, going: number | null) =>
     (flags.signinPopup && night ? setSignIn({ festival, night, going }) : setShowAuthModal(true));
   const [, setTick] = useState(0);
@@ -332,15 +332,7 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
       />
       {signIn && (
         <Suspense fallback={null}>
-          <SignInPopup
-            door="fest"
-            night={{ name: signIn.festival.name, startsAt: signIn.night.startsAtLocal, endsAt: signIn.night.endsAtLocal, lastDay: signIn.festival.end_date, going: signIn.going }}
-            returnTo="/festivals"
-            onRemember={() => writeGoingIntent({ eventId: signIn.festival.id, occurrenceId: signIn.night.occurrenceId })}
-            onClose={() => { clearGoingIntent(); setSignIn(null); }}
-            onSignedIn={(href) => navigate(href, { replace: true })}
-            onSignedInElsewhere={() => setSignIn(null)}
-          />
+          <FestivalSignIn tap={signIn} onDone={() => setSignIn(null)} />
         </Suspense>
       )}
     </GlobalLayout>

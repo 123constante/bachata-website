@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { flags } from '@/lib/featureFlags';
 import {
   GOING_COPY,
@@ -8,7 +9,7 @@ import {
   useNightGoing,
   type GoingTheme,
 } from '@/modules/going';
-import { useGoingIntentAutoSave } from '@/modules/going/goingIntent';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import type { FestivalNight } from '@/pages/festivalHubNights';
 
 // The going colours on the hub: its own existing shadcn tokens (src/index.css), no new colours.
@@ -53,11 +54,8 @@ export type FestivalGoingProps = {
   signingIn?: boolean;
 };
 
-/** signinPopup: back from the sign-in, the remembered tap on THIS festival is saved once (as on the event page). */
-const SaveRememberedTap = (props: Parameters<typeof useGoingIntentAutoSave>[0]) => {
-  useGoingIntentAutoSave(props);
-  return null;
-};
+// signinPopup only: never loaded while the switch is off.
+const SaveRememberedTap = lazyWithRetry(() => import('@/pages/FestivalHubSignIn').then((m) => ({ default: m.SaveRememberedTap })));
 
 /**
  * One festival card's going: the count, up to 8 people and the "I'm going"
@@ -113,7 +111,11 @@ export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, ba
           />
         )}
       </div>
-      {flags.signinPopup && <SaveRememberedTap occurrenceId={signingIn ? null : night.occurrenceId} night={status} viewer={viewer} view={going.view} mineError={going.mineError} tap={going.tap} />}
+      {flags.signinPopup && (
+        <Suspense fallback={null}>
+          <SaveRememberedTap occurrenceId={signingIn ? null : night.occurrenceId} night={status} viewer={viewer} view={going.view} mineError={going.mineError} tap={going.tap} />
+        </Suspense>
+      )}
       <GoingButton view={going.view} onTap={going.tap} onSignIn={() => onSignIn(going.countKnown ? going.count : null)} theme={HUB_GOING_THEME} testId="festival-going-button" onRetry={going.mineError ? going.retryMine : undefined} />
     </div>
   );

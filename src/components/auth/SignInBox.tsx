@@ -1,6 +1,5 @@
 // The one email box for every sign-in popup. It only shows things: what it says and does comes in as props.
 import type { MutableRefObject } from 'react';
-import logo from '@/assets/brand/bachata-calendar-logo.png';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -8,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { DIALOG_CLOSE_44 } from '@/lib/auth-labels';
 import { CodeBoxes } from '@/modules/tickets/CodeBoxes';
 
-export type SignInStep = 'email' | 'code' | 'finishing';
+type SignInStep = 'email' | 'code' | 'finishing';
 
 export type SignInBoxProps = {
   open: boolean;
@@ -41,6 +40,9 @@ export type SignInBoxProps = {
   onOtherEmail(): void;
 };
 
+// By URL, not an import: a module shared with the app shell becomes one more first-load request on every page.
+const logo = new URL('../../assets/brand/bachata-calendar-logo.png', import.meta.url).href;
+
 // Cream sheet, ink and gold: option A of the owner's pick (2026-12-24). At the top, so the phone keyboard never covers it. Explicit px: the site shrinks rem on phones.
 const SHEET = 'bottom-auto top-0 max-h-[92dvh] translate-y-0 gap-[12px] overflow-y-auto rounded-b-[20px] border-0 bg-[#f3ecdc] px-[16px] pb-[16px] pt-0 text-[#161412] [&>button]:text-[#f3ecdc] data-[state=closed]:slide-out-to-top-0 data-[state=open]:slide-in-from-top-0 sm:bottom-auto sm:top-[50%] sm:max-w-md sm:translate-y-[-50%] sm:rounded-[20px]';
 const BIG = 'h-auto min-h-[48px] w-full rounded-full text-[15px] font-extrabold';
@@ -57,7 +59,7 @@ export function SignInBox(p: SignInBoxProps) {
       <DialogContent className={`${SHEET} ${DIALOG_CLOSE_44} ${p.step === 'finishing' ? '[&>button]:!shadow-none [&>button]:!ring-0 [&>button]:!ring-offset-0 [&>button]:!outline-none [&>button]:!border-0' : ''}`}>
         {/* The site&rsquo;s own header strip: the logo is cream, so it needs the dark behind it. */}
         <div className="-mx-[16px] flex h-[52px] shrink-0 items-center bg-[#161412] px-[16px]">
-          <img src={logo} alt="Bachata Calendar" width={1639} height={192} className="h-[18px] w-auto" />
+          <img src={logo} alt="Bachata Calendar" width={1639} height={192} loading="eager" className="h-[18px] w-auto" />
         </div>
         {p.night && p.step !== 'finishing' && (
           <div className="flex min-w-0 items-center gap-[10px] rounded-[12px] border border-[#e0d6bd] bg-[#fffaf0] p-[8px]">
@@ -80,8 +82,9 @@ export function SignInBox(p: SignInBoxProps) {
 
         {p.step === 'email' && (
           <form className="flex flex-col gap-[10px]" noValidate onSubmit={(e) => { e.preventDefault(); p.onSend(); }}>
-            <Input type="email" inputMode="email" autoComplete="email" aria-label="Your email" placeholder="you@example.com" value={p.email} disabled={p.busy}
-              onChange={(e) => p.onEmail(e.target.value)} className={FIELD} />
+            {/* Read-only, not disabled, while sending: a disabled field drops the keyboard, and Enter then does nothing after a failed send. */}
+            <Input type="email" inputMode="email" autoComplete="email" aria-label="Your email" placeholder="you@example.com" value={p.email} readOnly={p.busy}
+              onChange={(e) => p.onEmail(e.target.value)} className={`${FIELD} read-only:opacity-50`} />
             {p.error && <p role="alert" className={BAD}>{p.error}</p>}
             <Button type="submit" className={GOLD} disabled={p.busy}>{p.busy ? 'Sending…' : 'Send my code'}</Button>
             <p className="mx-auto text-center text-[12px] font-semibold text-[#161412]">{p.reason}</p>

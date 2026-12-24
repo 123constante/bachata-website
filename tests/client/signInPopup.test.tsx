@@ -102,8 +102,12 @@ describe('email step', () => {
     h.send.mockResolvedValueOnce({ error });
     mount();
     type();
+    field().focus();
     submit();
+    // Never disabled: that would drop the focus, and Enter would do nothing after the error.
+    expect([field().disabled, field().readOnly]).toEqual([false, true]);
     await says(words);
+    expect(document.activeElement).toBe(field());
     expect(field().value).toBe(EMAIL);
     submit();
     await screen.findByText('Check your email');
