@@ -14,7 +14,7 @@ import drawData from '@/modules/home-map/cityMapDrawData.json';
 // Leaflet touches `window` at module load and this route is server-rendered.
 const CityDayMap = lazyWithRetry(() => import('@/modules/home-map/CityDayMap'));
 
-const DAYS = drawData.days;
+const DAYS = drawData.days.slice(0, 10);
 
 export default function CityMap() {
   const { slug } = useParams<{ slug: string }>();
