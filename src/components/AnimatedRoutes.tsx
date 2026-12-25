@@ -12,6 +12,7 @@ import { flags } from "@/lib/featureFlags";
 import { buildCityPath } from "@/lib/cityPath";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import { DancerApp, OrganiserArea, OrganiserP3Area } from "@/lib/homeChunks";
 // The dancer area (/app/*): ONE lazy chunk, dancer-app. RedirectIfAllowed is the
 // small eager wrapper around three of today's account pages: it makes its gate
 // request only for a signed-in visitor and loads its organiser check lazily.
@@ -46,15 +47,11 @@ const RaffleWin = lazyWithRetry(() => import("../pages/RaffleWin"));
 const RaffleCantCome = lazyWithRetry(() => import("@/modules/dancer-app/screens/home/RaffleCantCome"));
 const ClassJoinPage = lazyWithRetry(() => import("@/modules/class-join/ClassJoinPage"));
 const TeacherClaimPage = lazyWithRetry(() => import("@/modules/class-join/TeacherClaimPage"));
-// The organiser area (/account/o). Its AuthGuard lives inside this chunk; the
-// old /account URLs redirect into it (LegacyAccountRedirect, a tiny eager file).
-const OrganiserArea = lazyWithRetry(() => import("@/modules/organiser/shell/OrganiserRoutes"));
 // The P3 organiser area (mockup C3): its own lazy chunk, mounted only while flags.organiserP3 is on.
 // `@__PURE__`: with the flag off (prod today) the route folds away and rollup drops this dead
 // import too, about 0.35 KB gz off the chunk every catchall route loads first. The other
 // flag-gated lazies here were measured the same way and left alone: dropping them re-cuts
 // /event's chunks (Raffles) or saves under 20 B.
-const OrganiserP3Area = /* @__PURE__ */ lazyWithRetry(() => import("@/modules/organiser/p3/shell/P3Routes"));
 // Organiser ticketing (S3): its own lazy chunk, mounted only while flags.organiserTicketing is on.
 const LegacyTicketsRedirect = lazyWithRetry(() => import("@/modules/organiser/tickets/LegacyTicketsRedirect"));
 // The person areas (AREA_PATHS): Your areas, teacher, DJ. One lazy chunk; its AuthGuard lives inside it.
@@ -101,7 +98,6 @@ const MyTicketsPage = lazyWithRetry(() => import("@/modules/tickets/MyTicketsPag
 const Terms = lazyWithRetry(() => import("../pages/Terms"));
 const AccountRestore = lazyWithRetry(() => import("../pages/AccountRestore"));
 const NotFound = lazyWithRetry(() => import("../pages/NotFound"));
-const DancerApp = lazyWithRetry(() => import("@/modules/dancer-app/dancer-app"));
 // Old party-chat links (bell items, cards) land here and move on to the dancer-shell path.
 const PartyChatLegacyRedirect = () => <Navigate to={`/app/party-chat/${useParams().chatId ?? ""}`} replace />;
 const EraseGuestEntry = lazyWithRetry(() => import("../pages/EraseGuestEntry"));

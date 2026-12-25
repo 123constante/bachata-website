@@ -1,23 +1,44 @@
 import type { ReactNode } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
+import { useAuth } from '@/hooks/useAuth';
 import { ACCOUNT_HOME_PATH, APP_WELCOME_PATH, RETURN_TO_PARAM } from '@/lib/accountRouting';
 import { eventReturnFromBridge, eventSignupQuestionsActive } from '@/lib/authRouting';
 import { flags } from '@/lib/featureFlags';
+import { readHomeShape } from '@/lib/profileHomeShape';
+import { DancerAppShell } from '../shell/DancerAppShell';
+import { DANCER_HOME } from '../shell/routes';
 import { useDancerArea } from './useDancerArea';
 import { ViewOnlyContext, admitsViewOnly } from './viewOnly';
+
+/** The real dancer shell (top bar, tabs) around the loading screen's middle. */
+export const DancerLoadingFrame = ({ middle }: { middle: ReactNode }) => (
+  <Routes>
+    <Route element={<DancerAppShell />}>
+      <Route path="*" element={middle} />
+    </Route>
+  </Routes>
+);
 
 /**
  * Stands in front of every /app route, INSIDE AuthGuard (so the person is
  * signed in by the time this renders). Allowed -> the app; not allowed, or the
- * gate read failed -> today's /account (fails CLOSED); loading -> a quiet
- * placeholder in the app's own colours (the shell is not drawn until we know).
+ * gate read failed -> today's /account (fails CLOSED); loading -> on Home,
+ * for an account this phone knows as a dancer, the same loading screen /account draws;
+ * else a quiet placeholder in the app's own colours (the shell reads the person's own
+ * dancer row, so it is not drawn for someone the gate may refuse).
+ * /account never sends a person back here on a failed or refused read, so the two cannot loop.
  * The one exception (gate/viewOnly): with ticketing on, a not-allowed person may
  * open /app/tickets view-only; every other path still goes to /account.
  */
 export const DancerAreaGate = ({ children }: { children: ReactNode }) => {
   const area = useDancerArea();
+  const { user } = useAuth();
   const { pathname, search } = useLocation();
   if (area.status === 'loading') {
+    if (pathname.replace(/\/+$/, '') === DANCER_HOME && readHomeShape(user?.id) === 'dancer') {
+      return <DancerLoadingFrame middle={<TimedProfileLoading shape="dancer" />} />;
+    }
     return (
       <div data-profile="dancer" className="dancer-app-loading" aria-busy="true" data-testid="dancer-app-gate-loading">
         <span className="sr-only">Loading&hellip;</span>

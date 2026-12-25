@@ -6,7 +6,9 @@
     "docs/review-pack/",
     "docs/review-packs/",
     "docs/people-arc/",
-    "prototype/photo-nudge/"
+    "prototype/photo-nudge/",
+    "prototype/profile-tap/",
+    "docs/design/profile-tap/"
   ],
   "seams": [
     "src/modules/organiser/home/onboarding/dancer4/dancer4Model.ts",
@@ -358,7 +360,18 @@
     "src/pages/StopPhotoEmails.tsx",
     "src/pages/__tests__/StopPhotoEmails.test.tsx",
     "src/components/profile/__tests__/AvatarUpload.facePhoto2.test.tsx",
-    "src/components/profile/__tests__/ProfileCompletionChrome.test.tsx"
+    "src/components/profile/__tests__/ProfileCompletionChrome.test.tsx",
+    "src/components/__tests__/navV3Bar.test.tsx",
+    "src/components/profile-loading/ProfileLoading.tsx",
+    "src/components/profile-loading/profileLoading.css",
+    "src/components/profile-loading/profileLoading.test.tsx",
+    "src/lib/__tests__/signedInHintHook.test.tsx",
+    "src/lib/profileHomeShape.ts",
+    "src/lib/signedInHint.ts",
+    "src/modules/organiser/p3/shell/P3Routes.tsx",
+    "src/lib/homeChunks.ts",
+    "src/lib/lazyWithRetry.ts",
+    "src/modules/organiser/p3/__tests__/flagOff.test.ts"
   ],
   "seamNotes": {
     "src/modules/organiser/home/onboarding/dancer4/dancer4Model.ts": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
@@ -674,7 +687,18 @@
     "src/pages/StopPhotoEmails.tsx": "photo nudge web job 3 (website#3572): the page behind 'Stop these emails', works signed out",
     "src/pages/__tests__/StopPhotoEmails.test.tsx": "photo nudge web job 3 (website#3572): the page behind 'Stop these emails', works signed out",
     "src/components/profile/__tests__/AvatarUpload.facePhoto2.test.tsx": "photo nudge web job 3 (website#3572): P580, no message after an upload",
-    "src/components/profile/__tests__/ProfileCompletionChrome.test.tsx": "photo nudge web job 3 (website#3572): the photo door follows the dancer area"
+    "src/components/profile/__tests__/ProfileCompletionChrome.test.tsx": "photo nudge web job 3 (website#3572): the photo door follows the dancer area",
+    "src/components/__tests__/navV3Bar.test.tsx": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
+    "src/components/profile-loading/ProfileLoading.tsx": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
+    "src/components/profile-loading/profileLoading.css": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
+    "src/components/profile-loading/profileLoading.test.tsx": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
+    "src/lib/__tests__/signedInHintHook.test.tsx": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
+    "src/lib/profileHomeShape.ts": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
+    "src/lib/signedInHint.ts": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
+    "src/modules/organiser/p3/shell/P3Routes.tsx": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
+    "src/lib/homeChunks.ts": "profile-tap (website#3657): the two homes are one lazy instance each, fetched before the redirect",
+    "src/lib/lazyWithRetry.ts": "profile-tap (website#3657): the two homes are one lazy instance each, fetched before the redirect",
+    "src/modules/organiser/p3/__tests__/flagOff.test.ts": "profile-tap (website#3657): follows the P3 lazy import into lib/homeChunks"
   },
   "protected": [
     "src/pages/Account.tsx",

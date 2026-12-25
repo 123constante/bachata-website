@@ -1,17 +1,19 @@
 import { Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams, useSearchParams, type Params } from 'react-router-dom';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { R4Home, R4Shell } from '@/lib/homeChunks';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { flags } from '@/lib/featureFlags';
+import { TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
+import '../theme/p3.css';
+import '../r4/r4.css';
 import { P3PushedSurface, P3YouSurface } from '../you/surface';
 import { youGetPaidRoute } from './youTickets';
 import { P3_BASE, P3_PATHS } from './paths';
 import { P3RouteBoundary, type P3RouteBack, type P3RouteFrame } from './P3RouteBoundary';
 
 // Organiser Round 4 is the only organiser UI: white + orange shell and screens, lazy so none lands in the app's first load.
-const R4Shell = lazyWithRetry(() => import('../r4/R4Shell').then((m) => ({ default: m.R4Shell })));
-const R4Home = lazyWithRetry(() => import('../r4/R4Home').then((m) => ({ default: m.R4Home })));
 const R4Events = lazyWithRetry(() => import('../r4/R4Events').then((m) => ({ default: m.R4Events })));
 const R4Night = lazyWithRetry(() => import('../r4/R4Night').then((m) => ({ default: m.R4Night })));
 const R4EditNight = lazyWithRetry(() => import('../r4/R4EditNight').then((m) => ({ default: m.R4EditNight })));
@@ -102,8 +104,13 @@ function lazyScreen(el: ReactNode, frame: P3RouteFrame, back: (p: Readonly<Param
  * The P3 organiser area (lazy chunk, mounted by AnimatedRoutes ONLY while
  * flags.organiserP3 and flags.organiserSelfServe are on). W1: Home, Events and Stats read screens; W2a: one event's page and its Status sheet; W2b: its date sheets and All dates; W4a: the You hub and the screens it pushes (Team, Switch page, Organiser page, Welcome), the R1 screens in P3's frame.
  */
+/** Full screen (fixed), so it looks the same alone and inside the frame. */
+const HOME_LOADING = <TimedProfileLoading shape="organiser" />;
+
 function P3Shell() {
-  return inSuspense(<R4Shell />);
+  // Home only: the loading screen the Profile button draws, while the frame's code loads.
+  const onHome = useLocation().pathname.replace(/\/$/, '') === P3_PATHS.home;
+  return <Suspense fallback={onHome ? HOME_LOADING : null}><R4Shell /></Suspense>;
 }
 
 export default function P3Routes() {
@@ -124,7 +131,7 @@ export default function P3Routes() {
         {flags.organiserTicketing && <Route path="get-paid" element={lazyScreen(<GetPaidStart />, 'own', toHome)} />}
         {flags.organiserTicketing && <Route path="events/:seriesId/door" element={lazyScreen(<DoorScreen r4 />, 'own', toEvent)} />}
         <Route element={<P3Shell />}>
-          <Route index element={inSuspense(<R4Home />)} />
+          <Route index element={<Suspense fallback={HOME_LOADING}><R4Home /></Suspense>} />
           <Route path="events" element={inSuspense(<R4Events />)} />
           <Route path="tickets" element={inSuspense(<R4Tickets />)} />
           <Route path="events/:seriesId" element={flags.organiserEditorV2 ? lazyScreen(<R4EditorGate fallback={<R4Night />} />, 'tab', toEvent) : inSuspense(<R4Night />)} />

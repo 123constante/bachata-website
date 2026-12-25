@@ -31,6 +31,8 @@ vi.mock('@/hooks/useAuth', async (importOriginal) => ({
     signOut: async () => 'signed_out',
   }),
 }));
+// The dancer app does not let this person in: they stay on the account page, where the switch is.
+vi.mock('@/modules/dancer-app/api/gateRpc', async (orig) => ({ ...(await orig<object>()), fetchGateRaw: async () => ({ open: false, allowed: false }) }));
 vi.mock('@/lib/featureFlags', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/featureFlags')>();
   return { ...real, flags: { ...real.flags, organiserSelfServe: true } };

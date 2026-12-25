@@ -1,4 +1,4 @@
-import { Suspense, type ComponentType } from 'react';
+import { Suspense, type ComponentType, type ReactNode } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
@@ -6,7 +6,7 @@ import { AuthGuard } from '@/components/auth/AuthGuard';
 import { useAuth } from '@/hooks/useAuth';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { useDancerAnalyticsIdentity } from '../analytics/events';
-import { DancerAreaGate } from '../gate/DancerAreaGate';
+import { DancerAreaGate, DancerLoadingFrame } from '../gate/DancerAreaGate';
 import { useViewOnly } from '../gate/viewOnly';
 import { DancerAppShell } from './DancerAppShell';
 import { DANCER_HOME, DANCER_ROUTES, DANCER_TICKETS, LAYOUT_C_REDIRECTS, type DancerRouteId } from './routes';
@@ -112,9 +112,12 @@ const AnalyticsIdentity = () => {
  * `dancer-app`). Order of the guards: AuthGuard (signed out -> today's /auth
  * with returnTo; the gate is never asked) -> DancerAreaGate (not allowed or
  * error -> /account) -> the shell. Every route is noindex.
+ *
+ * `middle`: /account's loading screen (gate/AllowedRedirect), drawn in the real shell and nothing else.
  */
-export const DancerAppRoutes = () => {
+export const DancerAppRoutes = ({ middle }: { middle?: ReactNode }) => {
   useNoindexMeta(true);
+  if (middle) return <DancerLoadingFrame middle={middle} />;
   return (
     <AuthGuard>
       <AnalyticsIdentity />
