@@ -78,6 +78,10 @@ const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: 
 
   const [shown, setShown] = useState(false);
   if (step.kind === 'stay' && !shown) setShown(true);
+  // A page mounted to send the person on stays mounted too: it asks the failed read again, which reads as
+  // loading, and unmounting it then would remount it and ask for ever.
+  const [sending, setSending] = useState(false);
+  if (step.kind === 'leave' && !sending) setSending(true);
   // Read once: the shape on screen never changes while the person looks at it.
   const [shape] = useState(() => readHomeShape(userId));
 
@@ -113,7 +117,7 @@ const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: 
           ) : plain}
         </ProfileLoadingCover>
       )}
-      {(shown || step.kind === 'stay' || step.kind === 'leave') && <Suspense fallback={covered ? null : <ProfileLoadingCover>{plain}</ProfileLoadingCover>}>{children}</Suspense>}
+      {(shown || sending || step.kind === 'stay' || step.kind === 'leave') && <Suspense fallback={covered ? null : <ProfileLoadingCover>{plain}</ProfileLoadingCover>}>{children}</Suspense>}
       {target && <Navigate to={target} replace />}
     </>
   );
