@@ -169,18 +169,21 @@ export const partnerYearsLabel = (min: number | null, max: number | null): strin
 const normalizeUrl = (value: string | null, kind: "instagram" | "facebook" | "website") => {
   if (!value) return null;
 
-  const trimmed = value.trim();
+  // The scheme is lower-cased: the readers of these links test it case-sensitively.
+  const trimmed = value.trim().replace(/^https?:\/\//i, (m) => m.toLowerCase());
   if (!trimmed) return null;
 
+  const hasWebScheme = /^https?:\/\//.test(trimmed);
+
   if (kind === "instagram") {
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+    if (hasWebScheme) return trimmed;
     const username = trimmed.replace(/^@/, "");
     if (!username) return null;
     return `https://instagram.com/${username}`;
   }
 
   if (kind === "facebook") {
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+    if (hasWebScheme) return trimmed;
 
     if (trimmed.toLowerCase().includes("facebook.com")) {
       return `https://${trimmed}`;
@@ -191,7 +194,7 @@ const normalizeUrl = (value: string | null, kind: "instagram" | "facebook" | "we
     return `https://facebook.com/${username}`;
   }
 
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+  if (hasWebScheme) return trimmed;
   return `https://${trimmed}`;
 };
 

@@ -52,6 +52,6 @@ const parseStringListInput = (raw: string): string[] => {
 export const normalizeLink = (value: string): string => {
   const trimmed = value.trim();
   if (!trimmed) return "";
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 };

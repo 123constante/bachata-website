@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { CalendarDays, MapPin } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useProfileProgramAppearances,
@@ -54,11 +55,14 @@ const ProfileEventTimeline = ({
 }: ProfileEventTimelineProps) => {
   const navigate = useNavigate();
 
-  const { data: items = [], isLoading } = useProfileProgramAppearances(
+  const { data, isLoading, isError, isPaused, refetch } = useProfileProgramAppearances(
     personType,
     personId,
     limit,
   );
+  const items = data ?? [];
+  // No answer at all (failed, or never sent because offline) is not "no appearances".
+  const failed = !data && (isError || isPaused);
 
   return (
     <Card className="mb-6 bg-white/[0.04] border-white/10 backdrop-blur-sm">
@@ -69,6 +73,13 @@ const ProfileEventTimeline = ({
           <div className="space-y-3">
             <Skeleton className="h-16 w-full" />
             <Skeleton className="h-16 w-full" />
+          </div>
+        ) : failed ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="text-muted-foreground text-sm">Couldn&rsquo;t load event appearances.</p>
+            <Button variant="outline" className="min-h-[44px]" onClick={() => void refetch()}>
+              Try again
+            </Button>
           </div>
         ) : items.length > 0 ? (
           <div className="space-y-3">

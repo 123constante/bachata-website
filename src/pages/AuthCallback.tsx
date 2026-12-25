@@ -160,6 +160,9 @@ const AuthCallback = () => {
   // covers its rows (review finding 7). Anywhere else (a return path wins, D37) a SHORT toast says
   // it on that page too; never Infinity, because the shared toast sits mid-screen.
   const land = (target: string) => {
+    // Every completed sign-in ends here: a stored return path left behind (a URL returnTo won) would
+    // send a later plain sign-in to the old page.
+    localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
     // An event return leaves this origin (leaveForEvent) and cannot ride a same-site query: it keeps today's landing.
     const toEvent = !!eventReturn && target === eventReturn;
     // P506 (switch on): except a new dancer with an unfinished profile. They answer the questions first and
@@ -440,8 +443,6 @@ const AuthCallback = () => {
           }
           // signinHint PR3: the event return, by the same rule (a sign-up it does not honour keeps today's landing).
           if (eventReturn && honours(eventReturn)) {
-            // Leaving this origin: a stale stash would hijack the next sign-in here.
-            localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
             // Leaving this origin cancels in-flight requests: let the consent save settle first (acceptTerms has
             // its own 2.5 s timeout and never rejects).
             if (termsSave) await termsSave;

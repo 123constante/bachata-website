@@ -10,7 +10,8 @@ describe('festivalCountdownText', () => {
     ['2026-10-16', 'Tomorrow'],
     ['2026-10-22', '7 days to go'],
     ['2027-05-03', '200 days to go'],
-    ['2026-10-10', 'Today'],
+    ['2026-10-14', 'On now'],
+    ['2026-10-10', 'On now'],
     [null, 'Date to be announced'],
     ['not a date', 'Date to be announced'],
   ])('%s -> %s', (raw, text) => {

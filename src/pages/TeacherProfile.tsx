@@ -17,6 +17,7 @@ import { useEntitySlugOrId, useCanonicalReplaceState } from '@/lib/seo';
 import ProfileEventTimeline from '@/components/profile/ProfileEventTimeline';
 import { getPublicName } from '@/lib/name-utils';
 import { buildCityPath } from '@/lib/cityPath';
+import { safeExternalHref } from '@/lib/url';
 import { useCity } from '@/contexts/CityContext';
 import { AlsoRoles } from '@/modules/person-page/AlsoRoles';
 import { buildMailtoHref, buildTelHref } from '@/lib/contactValidation';
@@ -134,7 +135,7 @@ const getInstagramHandle = (raw: string | null) => {
   if (trimmed.startsWith('@')) return trimmed;
   try {
     const url = new URL(
-      trimmed.startsWith('http') ? trimmed : `https://${trimmed}`,
+      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`,
     );
     const seg = url.pathname.split('/').filter(Boolean)[0];
     return seg ? `@${seg}` : '@instagram';
@@ -143,18 +144,11 @@ const getInstagramHandle = (raw: string | null) => {
   }
 };
 
-const normalizeUrl = (raw: string | null, prefix = 'https://') => {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  return trimmed.startsWith('http') ? trimmed : `${prefix}${trimmed}`;
-};
-
 const getInstagramUrl = (raw: string | null) => {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith('http')) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return safeExternalHref(trimmed) ?? null;
   const handle = trimmed.startsWith('@') ? trimmed.slice(1) : trimmed;
   return `https://instagram.com/${handle}`;
 };
@@ -379,12 +373,13 @@ const TeacherProfile = () => {
   const displayName = getPublicName(teacher, 'Teacher');
   const instagramHandle = getInstagramHandle(teacher.instagram);
   const instagramUrl = getInstagramUrl(teacher.instagram);
-  const websiteUrl = normalizeUrl(teacher.website);
+  const websiteUrl = safeExternalHref(teacher.website);
+  const facebookUrl = safeExternalHref(teacher.facebook);
   const hasExperience = typeof teacher.years_teaching === 'number' && teacher.years_teaching >= 0;
   const expLevel = hasExperience ? getExperienceLevel(teacher.years_teaching!) : null;
   const mailtoHref = buildMailtoHref(teacher.public_email);
   const telHref = buildTelHref(teacher.phone);
-  const hasConnect = instagramUrl || teacher.facebook || websiteUrl || mailtoHref || telHref;
+  const hasConnect = instagramUrl || facebookUrl || websiteUrl || mailtoHref || telHref;
   const hasLessons = teacher.offers_group || teacher.offers_private;
   const hasLanguages = teacher.languages && teacher.languages.length > 0;
   const hasAchievements = teacher.achievements && teacher.achievements.length > 0;
@@ -457,8 +452,8 @@ const TeacherProfile = () => {
                     <Instagram className="w-5 h-5" />
                   </a>
                 )}
-                {teacher.facebook && normalizeUrl(teacher.facebook) && (
-                  <a href={normalizeUrl(teacher.facebook)!} target="_blank" rel={PUBLIC_LINK_REL} className="bg-blue-700 p-2 rounded-lg flex items-center justify-center text-white hover:opacity-90 transition-opacity">
+                {facebookUrl && (
+                  <a href={facebookUrl} target="_blank" rel={PUBLIC_LINK_REL} className="bg-blue-700 p-2 rounded-lg flex items-center justify-center text-white hover:opacity-90 transition-opacity">
                     <Facebook className="w-5 h-5" />
                   </a>
                 )}
