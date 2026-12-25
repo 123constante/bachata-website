@@ -325,6 +325,8 @@ export function buildCheckoutBody(
 export type CheckoutResult =
   | { kind: 'redirect'; orderId: string; url: string }
   | { kind: 'free'; orderId: string }
+  /** This attempt was already paid (or is being confirmed): show that order, never buy again. */
+  | { kind: 'completed'; orderId: string }
   | { kind: 'error'; reason: string; message: string | null; raw?: unknown };
 
 export function parseCheckoutReply(body: unknown, httpStatus: number): CheckoutResult {
@@ -336,6 +338,7 @@ export function parseCheckoutReply(body: unknown, httpStatus: number): CheckoutR
   const serverReason =
     str(b.reason) ??
     (httpStatus === 404 || httpStatus === 503 ? 'not_configured' : httpStatus === 401 ? 'unauthorised' : 'internal_error');
+  if (serverReason === 'checkout_completed' && isOrderId(orderId)) return { kind: 'completed', orderId };
   // The daily free-order cap (limit 'free_daily') is not the hourly limiter: own copy, no "held" suffix.
   const reason = serverReason === 'rate_limited' && b.limit === 'free_daily' ? 'free_daily_limit' : serverReason;
   // price_changed (T4) carries new prices; the reply rides along for priceSteps.parsePriceChanged.
@@ -379,6 +382,11 @@ export const REASON_COPY: Readonly<Record<string, ReasonCopy>> = {
   network: { text: 'Could not reach the ticket service. Check your connection and try again.', way: 'retry' },
   // The POST gave up after CHECKOUT_TIMEOUT_MS: the buyer never reached Stripe.
   timeout: { text: 'The ticket service took too long to answer. You have not been charged. Try again.', way: 'retry' },
+  // One id per attempt (P699). The first two show only when a fresh id was refused as well.
+  request_mismatch: { text: 'Your order changed while it was being sent. You have not been charged. Try again.', way: 'retry' },
+  checkout_closed: { text: 'That checkout has ended. You have not been charged. Try again.', way: 'retry' },
+  checkout_in_progress: { text: 'Your checkout is still opening. Wait a moment, then try again.', way: 'retry' },
+  checkout_completed: { text: 'This order has already gone through. Check your email for your tickets.', way: 'retry' },
   // S1a night refusals (HTTP 409). Nothing is charged; each names the next step: the night list the
   // Tickets block renders under the refusal (NightPicker).
   wrong_night: { text: 'This ticket is not for the night you picked. You have not been charged. See the other nights below.', way: 'pick_night' },

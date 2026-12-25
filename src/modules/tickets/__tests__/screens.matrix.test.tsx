@@ -200,7 +200,8 @@ describe('server replies', () => {
         await screen.findByRole('button', { name: 'Buy tickets' });
         await fillAndBuy();
         fireEvent.click(screen.getByRole('button', { name: 'Buy tickets' }));
-        const alert = await screen.findByRole('alert');
+        // checkout_in_progress is asked again (same id) for 3 s before its line shows.
+        const alert = await screen.findByRole('alert', undefined, { timeout: 4000 });
         const copy = REASON_COPY[reason] ?? { text: /could not be booked/, way: 'retry' };
         expect(alert.textContent).toMatch(copy.text instanceof RegExp ? copy.text : new RegExp(copy.text.slice(0, 20)));
         if (copy.way === 'contact_organiser') {
