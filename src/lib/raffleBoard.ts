@@ -3,7 +3,7 @@
 // nights[{occurrence_id, public_event_id, title, start_local, venue_name, winner_first_name}]).
 // Keys verified against the live function definition on prod (read-only). start_local is a UTC
 // wall clock with NO zone ('YYYY-MM-DDTHH24:MI:SS' of materialised_start_utc AT TIME ZONE 'UTC').
-import { addDaysToKey, londonDateKey, weekdayOfKey } from '@/lib/londonDate';
+import { addDaysToKey, formatKeyDayLabel, londonDateKey, weekdayOfKey } from '@/lib/londonDate';
 
 /** The jsonb keys each night carries in raffle_public_board_v1 (prod definition, read-only,
  *  2026-11-10). One shared list: the parser reads ONLY these and the fixtures are checked
@@ -240,6 +240,9 @@ export const isFarNight = (start: string, now: Date = new Date()): boolean => {
   const k = londonKeyOf(start);
   return k !== null && k > addDaysToKey(londonDateKey(now), 60);
 };
+
+/** "Friday 8 January": the London day of a night's start. undefined = unreadable. */
+export const nightDayLabel = (start: string): string | undefined => formatKeyDayLabel(londonKeyOf(start)) ?? undefined;
 
 /** Winners the RPC defines for this raffle: nights carrying a winner_first_name. */
 export const nightsWithWinner = (board: RaffleBoard): RaffleNight[] =>

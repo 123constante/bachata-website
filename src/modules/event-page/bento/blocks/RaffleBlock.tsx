@@ -40,7 +40,7 @@ import { flags } from '@/lib/featureFlags';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { raffleBoxShows, useRaffleUnreachable, type RaffleEventBox } from '@/hooks/useRaffleEventBox';
-import { FAR_DATE_LINE, isFarNight, multiWinnerOn, nightsWithWinner, recentWinnersForWall, winnerNamesLabel } from '@/lib/raffleBoard';
+import { FAR_DATE_LINE, isFarNight, multiWinnerOn, nightsWithWinner, recentWinnersForWall, winnerNamesLabel, nightDayLabel } from '@/lib/raffleBoard';
 import { useWinnersStrip } from '@/lib/raffleWinnersWall';
 
 const GOLD = 'hsl(var(--bento-accent))';
@@ -569,6 +569,7 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
         onSubmitted={onSubmitted}
         redesign
         unreachable={bad}
+        nightName={nightDayLabel(night.start)}
       />
     </>
   );

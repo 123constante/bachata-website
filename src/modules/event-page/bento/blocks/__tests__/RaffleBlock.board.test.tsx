@@ -23,7 +23,7 @@ vi.mock('@/lib/raffleWinnersWall', () => ({ useWinnersStrip: () => ({ data: unde
 vi.mock('@/hooks/useEventRaffleConfig', () => ({
   useEventRaffleConfig: () => ({ config: null, loading: false, refresh: vi.fn() }),
 }));
-vi.mock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEntryDialog: () => null }));
+vi.mock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEntryDialog: ({ nightName }: { nightName?: string }) => <i data-testid="dialog-night">{nightName}</i> }));
 vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
   BLOCK_COLORS: { raffle: 'x' }, BLOCK_TITLES: { raffle: 'Raffle' },
 }));
@@ -182,6 +182,14 @@ const show = (json: unknown) => {
   vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
   mount();
 };
+
+describe('the entry dialog is told the picked date', () => {
+  it('passes the full London date of the night on screen', () => {
+    const box = openBox();
+    mount({ ...box, night: { ...box.night!, start: '2027-01-08T20:00:00Z' } });
+    expect(screen.getByTestId('dialog-night').textContent).toBe('Friday 8 January');
+  });
+});
 
 describe('winner chips (flag on)', () => {
   it('1 winner: name, link to dancer profile, line once, no See who won', () => {
