@@ -242,9 +242,15 @@ test.describe('phone field in the raffle', () => {
   test('empty, valid, too short', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await fakeSupabase(page, { realClock: true, raffle: true });
+    // The date's own raffle read decides the box: on, one free place, a date far in the future.
+    await page.route('**/rest/v1/rpc/raffle_event_box_v1', (route) => route.fulfill({
+      status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ on: true, past: false, pastWinners: [], night: { occurrence_id: 'o1', public_event_id: 'e1', title: 'Social', start_local: '2099-11-20T19:00:00', venue_name: null, winner_first_name: null, winners_count: 1, seats_left: 1, winners: [] } }),
+    }));
     await page.goto(`/event/${FLAG_EVENT_SLUG}`);
     await settled(page);
-    await page.getByRole('button', { name: 'Pull the lever to enter the raffle' }).click();
+    // Raffle v2: "Enter the raffle". The old tile (flag off, as this suite's server runs today) has the lever.
+    await page.getByRole('button', { name: /^(Enter the raffle|Pull the lever to enter the raffle)/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Enter the raffle' });
     const box = dialog.locator('#raffle-phone');
     await expect(box).toBeVisible();

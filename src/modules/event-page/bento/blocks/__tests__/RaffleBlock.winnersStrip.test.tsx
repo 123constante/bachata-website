@@ -5,7 +5,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { parseRaffleBoard } from '@/lib/raffleBoard';
-import { BOARD_SHAPES, EVENT_ID } from '@/lib/__tests__/raffleBoardFixtures';
+import { BOARD_SHAPES, EVENT_ID, openBox } from '@/lib/__tests__/raffleBoardFixtures';
 
 const h = vi.hoisted(() => ({
   flag: { raffleV2: true, rafflesPage: false } as Record<string, boolean>,
@@ -36,7 +36,7 @@ const respond = (winners: unknown[]) => h.rpc.mockResolvedValue({ data: { winner
 const mount = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter><RaffleBlock eventId={EVENT_ID} /></MemoryRouter>
+      <MemoryRouter><RaffleBlock eventId={EVENT_ID} box={openBox()} /></MemoryRouter>
     </QueryClientProvider>,
   );
 const join = () => window.localStorage.setItem('bcal_raffle_pool_joined', '1');

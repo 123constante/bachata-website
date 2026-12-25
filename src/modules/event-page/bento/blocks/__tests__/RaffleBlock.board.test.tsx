@@ -2,11 +2,13 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { parseRaffleBoard } from '@/lib/raffleBoard';
 import { rafflePoolJoinedKey } from '@/lib/raffleSession';
-import { BOARD_SHAPES, EVENT_ID } from '@/lib/__tests__/raffleBoardFixtures';
+import type { RaffleBoard } from '@/lib/raffleBoard';
+import type { RaffleEventBox } from '@/hooks/useRaffleEventBox';
+import { BOARD_SHAPES, boxFromBoard, EVENT_ID, openBox } from '@/lib/__tests__/raffleBoardFixtures';
 
 const h = vi.hoisted(() => ({
   flag: { raffleV2: true, rafflesPage: false } as Record<string, boolean>,
@@ -21,7 +23,7 @@ vi.mock('@/lib/raffleWinnersWall', () => ({ useWinnersStrip: () => ({ data: unde
 vi.mock('@/hooks/useEventRaffleConfig', () => ({
   useEventRaffleConfig: () => ({ config: null, loading: false, refresh: vi.fn() }),
 }));
-vi.mock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEntryDialog: () => null }));
+vi.mock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEntryDialog: ({ nightName }: { nightName?: string }) => <i data-testid="dialog-night">{nightName}</i> }));
 vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
   BLOCK_COLORS: { raffle: 'x' }, BLOCK_TITLES: { raffle: 'Raffle' },
 }));
@@ -31,7 +33,9 @@ vi.mock('@/modules/event-page/bento/BentoTile', () => ({
 
 import { RaffleBlock } from '../RaffleBlock';
 
-const mount = () => render(<MemoryRouter><RaffleBlock eventId={EVENT_ID} /></MemoryRouter>);
+// The date's own read (raffle_event_box_v1) decides the box; the board only feeds "Recent winners".
+const mount = (box: RaffleEventBox | null = boxFromBoard(h.board.data as RaffleBoard | undefined)) =>
+  render(<MemoryRouter><RaffleBlock eventId={EVENT_ID} box={box} /></MemoryRouter>);
 
 beforeEach(() => {
   cleanup();
@@ -49,38 +53,94 @@ describe('RaffleBlock board tile: shape x screen', () => {
       h.board = { ...h.board, data: s.json === null ? undefined : parseRaffleBoard(s.json), isError: s.json === null, isLoading: false };
       vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
       mount();
-      expect(screen.getByText('Win a free night')).toBeTruthy(); // marquee, tile never hides
-      expect(screen.queryByTestId('raffle-elsewhere-heading') !== null).toBe(!s.tileInRaffle && !s.tileNote);
+      // Owner: the box shows only when this date is in the raffle. An event with no raffle shows nothing,
+      // also when no raffle is open anywhere (the per-date read says off).
+      const shown = s.tileInRaffle;
+      expect(screen.queryByTestId('raffle-box') !== null).toBe(shown);
+      if (shown) expect(screen.getByText('Win a free night')).toBeTruthy();
+      expect(screen.queryByTestId('raffle-elsewhere-heading')).toBeNull();
+      expect(screen.queryByText(/elsewhere/i)).toBeNull();
       const strip = screen.queryByTestId('raffle-winner-strip');
       if (s.tileWinner) expect(strip?.textContent).toContain(s.tileWinner);
       else expect(strip).toBeNull();
       expect(screen.queryByTestId('raffle-see-who-won')).toBeNull(); // flag on: link removed
-      expect(screen.queryByTestId('raffle-board-empty') !== null).toBe(s.tileNote === 'empty');
-      expect(screen.queryByTestId('raffle-board-error') !== null).toBe(s.tileNote === 'error');
+      expect(screen.queryByTestId('raffle-board-empty')).toBeNull();
+      expect(screen.queryByTestId('raffle-board-error')).toBeNull(); // not read = no raffle box
     });
   }
-  it('loading: no elsewhere heading, a status line', () => {
+  it('loading: nothing about the raffle is shown', () => {
     h.board = { ...h.board, data: undefined, isError: false, isLoading: true };
-    mount();
+    const { container } = mount();
     expect(screen.queryByTestId('raffle-elsewhere-heading')).toBeNull();
-    expect(screen.getByTestId('raffle-board-loading')).toBeTruthy();
+    expect(container.textContent).toBe('');
   });
-  it('error: retry button, no elsewhere heading, 44px target', () => {
-    const refetch = vi.fn();
-    h.board = { ...h.board, data: undefined, isError: true, isLoading: false, refetch };
-    mount();
+  it('error: nothing about the raffle is shown; old sheet keeps its 44px targets', () => {
+    h.board = { ...h.board, data: undefined, isError: true, isLoading: false };
+    const { container } = mount();
     expect(screen.queryByTestId('raffle-elsewhere-heading')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
-    expect(refetch).toHaveBeenCalled();
+    expect(container.textContent).toBe('');
     const css = readFileSync('src/modules/event-page/bento/blocks/RaffleBlock.css', 'utf8');
     expect(css).toMatch(/\.rsb-board-note button \{[^}]*min-height: 44px/);
     expect(css).toMatch(/\.rsb-see-who-won \{[^}]*min-height: 44px/);
   });
+  it('the date is on but the public board failed: the box stays, without recent winners', () => {
+    h.board = { ...h.board, data: undefined, isError: true, isLoading: false };
+    mount(openBox());
+    expect(screen.getByTestId('raffle-enter')).toBeTruthy();
+    expect(screen.queryByText('Recent winners')).toBeNull();
+  });
   it('You are in from localStorage (a later visit, sessionStorage empty)', () => {
     window.localStorage.setItem(rafflePoolJoinedKey, '1');
     h.board = { ...h.board, data: parseRaffleBoard(BOARD_SHAPES[1].json), isError: false, isLoading: false };
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
     mount();
     expect(screen.getByTestId('raffle-youre-in')).toBeTruthy();
+  });
+});
+
+describe('a past date of a running event', () => {
+  const past = (pastWinners: RaffleEventBox['pastWinners'], on = true) => {
+    h.board = { ...h.board, data: parseRaffleBoard(BOARD_SHAPES[1].json), isError: false, isLoading: false };
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
+    return render(<MemoryRouter><RaffleBlock eventId={EVENT_ID} box={{ on, past: true, night: null, pastWinners }} /></MemoryRouter>);
+  };
+  it('shows that date\u2019s winner and no way to enter', () => {
+    past([{ firstName: 'Ana', avatarUrl: null, profileSlug: null }]);
+    expect(screen.getByTestId('raffle-winner-strip').textContent).toContain('Ana');
+    expect(screen.queryByTestId('raffle-enter')).toBeNull();
+  });
+  it('a winner with no photo shows the initial; a photo that fails to load does the same, with the name', () => {
+    past([{ firstName: 'Ana', avatarUrl: null, profileSlug: null }, { firstName: 'Ben', avatarUrl: 'https://x.test/gone.jpg', profileSlug: 'ben' }]);
+    const strip = screen.getByTestId('raffle-winner-strip');
+    expect(strip.querySelectorAll('[data-face="initial"]')).toHaveLength(1);
+    fireEvent.error(strip.querySelector('img')!);
+    expect(strip.querySelector('img')).toBeNull();
+    expect([...strip.querySelectorAll('[data-face="initial"]')].map((e) => e.textContent)).toEqual(['A', 'B']);
+    expect(strip.textContent).toContain('Ben');
+  });
+  it('switched off after a win: no box', () => {
+    expect(past([], false).container.textContent).toBe('');
+  });
+  it('no winner that date: no box', () => {
+    expect(past([]).container.textContent).toBe('');
+  });
+});
+
+describe('how far away the date is (London days)', () => {
+  const NOW = '2026-11-05T12:00:00Z';
+  it.each([
+    ['today', '2026-11-05T20:00:00', false],
+    ['day 60', '2027-01-04T20:00:00', false],
+    ['day 61', '2027-01-05T20:00:00', true],
+    ['day 90', '2027-02-03T20:00:00', true],
+  ])('%s: the box and Enter show; the far line only over 60 days', (_n, start, far) => {
+    vi.setSystemTime(new Date(NOW));
+    h.board = { ...h.board, data: undefined, isError: false, isLoading: false };
+    const box = openBox();
+    mount({ ...box, night: { ...box.night!, start: `${start}Z` } });
+    expect(screen.getByTestId('raffle-enter')).toBeTruthy();
+    expect(screen.queryByTestId('far-date-line')?.textContent ?? null).toBe(far ? 'Winners can pick this event once it is less than 60 days away.' : null);
+    expect(screen.queryByText(/closed/i)).toBeNull();
   });
 });
 
@@ -88,15 +148,17 @@ describe("You're in x key", () => {
   it('key set -> persistent You are in, no lever', () => {
     window.sessionStorage.setItem(rafflePoolJoinedKey, '1');
     h.board = { ...h.board, data: parseRaffleBoard(BOARD_SHAPES[1].json), isError: false, isLoading: false };
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
     mount();
     expect(screen.getByTestId('raffle-youre-in')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /lever/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Enter the raffle' })).toBeNull();
   });
   it('key absent -> no You are in, lever present', () => {
     h.board = { ...h.board, data: parseRaffleBoard(BOARD_SHAPES[1].json), isError: false, isLoading: false };
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
     mount();
     expect(screen.queryByTestId('raffle-youre-in')).toBeNull();
-    expect(screen.getByRole('button', { name: /lever/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enter the raffle' })).toBeTruthy();
   });
 });
 
@@ -121,32 +183,40 @@ const show = (json: unknown) => {
   mount();
 };
 
+describe('the entry dialog is told the picked date', () => {
+  it('passes the full London date of the night on screen', () => {
+    const box = openBox();
+    mount({ ...box, night: { ...box.night!, start: '2027-01-08T20:00:00Z' } });
+    expect(screen.getByTestId('dialog-night').textContent).toBe('Friday 8 January');
+  });
+});
+
 describe('winner chips (flag on)', () => {
-  it('1 winner: photo, name, link to dancer profile, line once, no See who won', () => {
+  it('1 winner: name, link to dancer profile, line once, no See who won', () => {
     show(nightWith([{ first_name: 'Ana', avatar_url: 'https://x.test/a.jpg', profile_slug: 'ana' }]));
     const chip = screen.getByTestId('raffle-winner-chip');
     expect(chip.getAttribute('href')).toBe('/dancers/ana');
-    expect(screen.getByTestId('raffle-winner-photo').getAttribute('src')).toBe('https://x.test/a.jpg');
+    expect(chip.querySelector('img')?.getAttribute('src')).toBe('https://x.test/a.jpg');
     expect(chip.textContent).toContain('Ana');
-    expect(screen.getAllByText('won this night')).toHaveLength(1);
+    expect(screen.getAllByText('Won this event')).toHaveLength(1);
     expect(screen.queryByTestId('raffle-see-who-won')).toBeNull();
   });
   it('3 winners: three chips; one without slug is not a link; no first name = no chip', () => {
     show(nightWith([
-      { first_name: 'Ana', avatar_url: null, profile_slug: 'ana' },
-      { first_name: 'Ben', avatar_url: null, profile_slug: null },
-      { first_name: null, avatar_url: null, profile_slug: 'ghost' },
-      { first_name: 'Cleo' },
+      { first_name: 'Ana', avatar_url: 'https://x.test/a.jpg', profile_slug: 'ana' },
+      { first_name: 'Ben', avatar_url: 'https://x.test/b.jpg', profile_slug: null },
+      { first_name: null, avatar_url: 'https://x.test/g.jpg', profile_slug: 'ghost' },
+      { first_name: 'Cleo', avatar_url: 'https://x.test/c.jpg' },
     ]));
     const chips = screen.getAllByTestId('raffle-winner-chip');
     expect(chips.map((c) => c.tagName)).toEqual(['A', 'SPAN', 'SPAN']);
-    expect(chips.map((c) => c.textContent)).toEqual(['AAna', 'BBen', 'CCleo']);
-    expect(screen.getAllByText('won this night')).toHaveLength(1);
+    expect(chips.map((c) => c.textContent)).toEqual(['Ana', 'Ben', 'Cleo']);
+    expect(screen.getAllByText('Won this event')).toHaveLength(1);
   });
   it('keep-list still present', () => {
     show(nightWith([{ first_name: 'Ana' }]));
     expect(screen.getByText('Free to enter')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /lever/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enter the raffle' })).toBeTruthy();
     expect(screen.getByText('Win a free night')).toBeTruthy();
   });
   it('no winners: no strip', () => {
@@ -160,7 +230,7 @@ describe('winner strip (See who won needs rafflesPage)', () => {
     vi.stubEnv('VITE_ENABLE_RAFFLE_MULTI_WINNER', 'false');
     h.flag.rafflesPage = true;
     show(nightWith([{ first_name: 'Ana', avatar_url: 'https://x.test/a.jpg', profile_slug: 'ana' }]));
-    expect(screen.getByTestId('raffle-winner-strip').textContent).toContain('Ana won this night');
+    expect(screen.getByTestId('raffle-winner-strip').textContent).toBe('Won this eventAna');
     expect(screen.queryByTestId('raffle-winner-chip')).toBeNull();
     expect(screen.getByTestId('raffle-see-who-won').getAttribute('href')).toBe('/raffles');
     h.flag.rafflesPage = false;

@@ -31,42 +31,17 @@ import {
   parseCutoffMs,
   useRaffleNow,
 } from '@/modules/event-page/utils/raffleCountdown';
-import { RaffleEntryDialog } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
+import { RaffleEntryDialog, RaffleUnreachableNote } from '@/modules/event-page/bento/modals/RaffleEntryDialog';
+import { loadRaffleTimelineFonts } from '@/components/raffles/raffleTimelineFonts';
+import '@/components/raffles/raffleTimeline.css';
 import { Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
-import { boardForEvent, multiWinnerOn, nightsWithWinner, recentWinnersForWall } from '@/lib/raffleBoard';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
+import { raffleBoxShows, useRaffleUnreachable, type RaffleEventBox } from '@/hooks/useRaffleEventBox';
+import { FAR_DATE_LINE, isFarNight, multiWinnerOn, nightsWithWinner, recentWinnersForWall, winnerNamesLabel, nightDayLabel } from '@/lib/raffleBoard';
 import { useWinnersStrip } from '@/lib/raffleWinnersWall';
-
-// 6 latest winners for everyone. No winners / loading / error: shows `fallback`
-// (the old joined-only wall), so the tile never shows two strips and never shows an error.
-const WinnersStrip = ({ fallback }: { fallback: React.ReactNode }) => {
-  const { data } = useWinnersStrip();
-  if (!data || data.length === 0) return <>{fallback}</>;
-  return (
-    <div className="rsb-wall" data-testid="raffle-winners-strip">
-      <p className="rsb-wall-title">Recent winners</p>
-      <span className="rsb-winner-chips">
-        {data.map((w) => {
-          const inner = (
-            <>
-              <PersonAvatar photoUrl={w.avatarUrl} name={w.firstName} size={32} />
-              <b>{w.firstName}</b>
-            </>
-          );
-          return w.profileSlug ? (
-            <Link key={w.winId} to={`/dancers/${w.profileSlug}`} className="rsb-winner-chip" data-testid="raffle-strip-chip">{inner}</Link>
-          ) : (
-            <span key={w.winId} className="rsb-winner-chip" data-testid="raffle-strip-chip">{inner}</span>
-          );
-        })}
-      </span>
-      <Link to="/raffles" className="rsb-see-who-won" data-testid="raffle-strip-see-all">See all winners</Link>
-    </div>
-  );
-};
 
 const GOLD = 'hsl(var(--bento-accent))';
 const pad = (n: number) => (n < 10 ? '0' : '') + n;
@@ -462,152 +437,143 @@ const RaffleBlockLegacy = ({ eventId }: { eventId: string | null }) => {
 };
 
 // ---------------------------------------------------------------------------
-// Raffle v2 (flags.raffleV2): one pool, one board. The tile never hides; the
-// board (raffle_public_board_v1) says whether THIS night is in the raffle and
-// whether it has a winner. Entry is the pool join (dialog without an event id).
+// Raffle v2 (flags.raffleV2): one pool. `box` (raffle_event_box_v1, read once by
+// BentoPage for the date on screen) says whether THIS date is in the raffle and who
+// has won it. The public board only feeds "Recent winners" here: if it fails, the
+// box stays. Entry is the pool join (dialog without an event id).
 // ---------------------------------------------------------------------------
-const RaffleBoardTile = ({ eventId }: { eventId: string | null }) => {
-  const { data: board, isLoading, isError, refetch } = useRaffleBoard();
-  const state = useMemo(
-    () => (board && eventId ? boardForEvent(board, eventId) : null),
-    [board, eventId],
-  );
+type PastWinner = { firstName: string; avatarUrl?: string | null; profileSlug?: string | null };
+
+/** A winner: small round photo and first name, linked when there is a public profile. */
+const WinnerChip = ({ w, testId }: { w: PastWinner; testId?: string }) => {
+  const inner = <><PersonAvatar photoUrl={w.avatarUrl} name={w.firstName} size={28} />{w.firstName}</>;
+  return w.profileSlug
+    ? <Link to={`/dancers/${w.profileSlug}`} data-testid={testId}>{inner}</Link>
+    : <span data-testid={testId}>{inner}</span>;
+};
+type RaffleBlockProps = {
+  eventId: string | null;
+  /** The raffle on the date being viewed; null = not read, no box. */
+  box: RaffleEventBox | null;
+};
+
+const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
+  const { data: board } = useRaffleBoard();
+  const unreachable = useRaffleUnreachable();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [joined, setJoined] = useState<boolean>(() => isRafflePoolJoined());
-  useEffect(() => { setJoined(isRafflePoolJoined()); }, [eventId]);
+  // Read again when the check comes back: an unreachable number has just lost its joined mark.
+  useEffect(() => { setJoined(isRafflePoolJoined()); }, [eventId, unreachable]);
+  useEffect(() => { loadRaffleTimelineFonts(); }, []);
+  const { data: strip } = useWinnersStrip();
 
   const onSubmitted = useCallback(() => {
     markRafflePoolJoined();
     setJoined(true);
   }, []);
 
-  // Distinct states: loading and error are NOT "not in the raffle".
-  const loaded = !!board && !isError;
-  const boardEmpty = loaded && board.nights.length === 0;
-  const elsewhere = loaded && !boardEmpty && !state?.inRaffle;
-  const anyWinner = loaded && nightsWithWinner(board).length > 0;
-  const winnerName = state?.winnerFirstName ?? null;
-  const chips = state?.night?.winnerChips ?? [];
-  const showWall = joined;
-  const wall = useMemo(() => (showWall && board ? recentWinnersForWall(board) : []), [showWall, board]);
+  const anyWinner = !!board && nightsWithWinner(board).length > 0;
+  const wall = useMemo(() => (joined && board ? recentWinnersForWall(board) : []), [joined, board]);
 
-  const oldWall = showWall && wall.length > 0 && (
-    <div className="rsb-wall" data-testid="raffle-winners-wall">
-      <p className="rsb-wall-title">Recent winners</p>
-      <span className="rsb-winner-chips">
-        {wall.map((w, i) => (
-          <span key={i} className="rsb-winner-chip" data-testid="raffle-wall-winner">
-            <PersonAvatar photoUrl={w.avatarUrl} name={w.firstName} size={32} />
-            <b>{w.firstName}</b>
-          </span>
-        ))}
-      </span>
-      <p className="rsb-board-note">This could be you next.</p>
-    </div>
-  );
+  // Off, not read, or this date has no raffle: nothing about the raffle is shown (owner decision).
+  if (!raffleBoxShows(box)) return null;
+  const { night, pastWinners } = box;
+
+  // A past date shows its own winners, never the next raffle: no way to enter, no recent winners.
+  if (!night) {
+    return (
+      <section className="rtl-d rtl-part" aria-label="Raffle" data-testid="raffle-box">
+        <div className="blk">
+          <p className="ey">Win a free night</p>
+          <h2 className="rtl-h2">{pastWinners.length === 1 ? 'Winner' : 'Winners'}</h2>
+          <div data-testid="raffle-winner-strip">
+            <p className="sub">Won this event</p>
+            <div className="wchips">
+              {pastWinners.map((c, i) => <WinnerChip key={i} w={c} />)}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const farLine = isFarNight(night.start) ? <p className="note" data-testid="far-date-line">{FAR_DATE_LINE}</p> : null;
+  const winnerName = winnerNamesLabel(night);
+  const chips = night.winnerChips;
+  const bad = unreachable && !joined;
+  const latest = strip ?? [];
+  const wonHere: PastWinner[] = multiWinnerOn() ? chips : winnerName ? [{ firstName: winnerName, avatarUrl: chips[0]?.avatarUrl }] : [];
+  const chipId = multiWinnerOn() ? 'raffle-winner-chip' : undefined;
+  const seeAll = latest.length > 0 || (anyWinner && flags.rafflesPage);
+  const open = () => { tryVibrate([20, 40, 30]); setDialogOpen(true); };
 
   return (
     <>
-      <BentoTile title={BLOCK_TITLES.raffle} color={BLOCK_COLORS.raffle} mode="multi-target">
-        <div className="rsb-root">
-          {isError ? (
-            <div role="alert" className="rsb-board-note" data-testid="raffle-board-error">
-              <p>We couldn&rsquo;t load the raffle.</p>
-              <button type="button" style={{ minHeight: 44, padding: '0 16px' }} onClick={() => void refetch()}>
-                Try again
-              </button>
-            </div>
-          ) : isLoading || !board ? (
-            <p role="status" aria-busy="true" className="rsb-board-note" data-testid="raffle-board-loading">
-              Checking the raffle&hellip;
-            </p>
-          ) : boardEmpty ? (
-            <p className="rsb-board-note" data-testid="raffle-board-empty">
-              No raffle nights open right now. Enter and you will be in when one opens.
-            </p>
-          ) : null}
-          {elsewhere && (
-            <h3 className="rsb-elsewhere" data-testid="raffle-elsewhere-heading">
-              Win a free night elsewhere
-            </h3>
+      <section className="rtl-d rtl-part" aria-label="Raffle" data-testid="raffle-box">
+        {bad && <RaffleUnreachableNote onTry={open} />}
+        <div className="blk">
+          {joined ? (
+            <>
+              <p className="ey">Win a free night</p>
+              <h2 className="rtl-h2" role="status" data-testid="raffle-youre-in">You&rsquo;re in!</h2>
+              <p className="lead" style={{ margin: 0 }} data-testid="raffle-more-chances">The more draws you&rsquo;re in, the more chances you get.</p>
+            </>
+          ) : (
+            <>
+              <p className="ey">Free to enter</p>
+              <h2 className="rtl-h2">Win a free night</h2>
+              {!bad && (
+                <>
+                  <p className="lead" style={{ marginTop: 0 }} data-testid="raffle-tap-line">Tap to enter. It&rsquo;s free.</p>
+                  <button type="button" className="go" onClick={open} data-testid="raffle-enter">Enter the raffle <span aria-hidden="true">&rarr;</span></button>
+                </>
+              )}
+            </>
           )}
-          {!joined && <div className="rsb-free-badge"><span>Free to enter</span></div>}
-          {!joined && (
-            <p className="rsb-board-note" data-testid="raffle-tap-line">Tap to enter. It&rsquo;s free.</p>
-          )}
-
-          <div className="rsb-machine-row">
-            <Cabinet
-              spinPhase="idle"
-              prizeFull="a free night"
-              marquee="Win a free night"
-              youreIn={joined}
-            />
-            {!joined && (
-              <div className="rsb-lever-col">
-                <button
-                  className="rsb-lever"
-                  type="button"
-                  onClick={() => { tryVibrate([20, 40, 30]); setDialogOpen(true); }}
-                  aria-label="Pull the lever to enter the raffle"
-                >
-                  <span className="rsb-lever-track" />
-                  <span className="rsb-lever-arm" />
-                  <span className="rsb-lever-knob" />
-                  <span className="rsb-lever-hint">Pull</span>
-                </button>
+          {wonHere.length > 0 && (
+            <div data-testid="raffle-winner-strip">
+              <p className="sub">Won this event</p>
+              <div className="wchips">
+                {wonHere.map((c, i) => <WinnerChip key={i} w={c} testId={chipId} />)}
               </div>
-            )}
-          </div>
-
-          {showWall && (
-            <p className="rsb-board-note" data-testid="raffle-more-chances">
-              The more draws you&rsquo;re in, the more chances you get.
-            </p>
-          )}
-          <WinnersStrip fallback={oldWall} />
-          {multiWinnerOn() && chips.length > 0 && (
-            <div className="rsb-winner-strip" data-testid="raffle-winner-strip">
-              <span className="rsb-winner-chips">
-                {chips.map((c, i) => {
-                  const inner = (
-                    <>
-                      <PersonAvatar photoUrl={c.avatarUrl} name={c.firstName} size={32} imgTestId="raffle-winner-photo" />
-                      <b>{c.firstName}</b>
-                    </>
-                  );
-                  return c.profileSlug ? (
-                    <Link key={i} to={`/dancers/${c.profileSlug}`} className="rsb-winner-chip" data-testid="raffle-winner-chip">{inner}</Link>
-                  ) : (
-                    <span key={i} className="rsb-winner-chip" data-testid="raffle-winner-chip">{inner}</span>
-                  );
-                })}
-              </span>
-              <span className="rsb-winner-won">won this night</span>
             </div>
           )}
-          {!multiWinnerOn() && winnerName && (
-            <p className="rsb-winner-strip" data-testid="raffle-winner-strip">
-              {'\u{1F389}'} <b>{winnerName}</b> won this night
-            </p>
-          )}
-          {!multiWinnerOn() && anyWinner && flags.rafflesPage && (
-            <Link to="/raffles" className="rsb-see-who-won" data-testid="raffle-see-who-won">
-              See who won &rarr;
+          {latest.length > 0 ? (
+            <div data-testid="raffle-winners-strip">
+              <p className="sub">Recent winners</p>
+              <div className="wchips">
+                {latest.map((w) => <WinnerChip key={w.winId} w={w} testId="raffle-strip-chip" />)}
+              </div>
+            </div>
+          ) : wall.length > 0 ? (
+            <div data-testid="raffle-winners-wall">
+              <p className="sub">Recent winners</p>
+              <div className="wchips">
+                {wall.map((w, i) => <WinnerChip key={i} w={w} testId="raffle-wall-winner" />)}
+              </div>
+            </div>
+          ) : null}
+          {joined && (latest.length > 0 || wall.length > 0) && <p className="note">This could be you next.</p>}
+          {farLine}
+          {seeAll && (
+            <Link to="/raffles" className="lkr" data-testid={latest.length > 0 ? 'raffle-strip-see-all' : 'raffle-see-who-won'}>
+              See who won <span aria-hidden="true">&rarr;</span>
             </Link>
           )}
         </div>
-      </BentoTile>
+      </section>
       <RaffleEntryDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         consentVersion={null}
         onSubmitted={onSubmitted}
         redesign
+        unreachable={bad}
+        nightName={nightDayLabel(night.start)}
       />
     </>
   );
 };
 
-export const RaffleBlock = ({ eventId }: { eventId: string | null }) =>
-  flags.raffleV2 ? <RaffleBoardTile eventId={eventId} /> : <RaffleBlockLegacy eventId={eventId} />;
+export const RaffleBlock = (props: RaffleBlockProps) =>
+  flags.raffleV2 ? <RaffleBoardTile {...props} /> : <RaffleBlockLegacy eventId={props.eventId} />;

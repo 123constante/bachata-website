@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { parseRaffleBoard, recentWinnersForWall } from '@/lib/raffleBoard';
-import { BOARD_SHAPES, EVENT_ID } from '@/lib/__tests__/raffleBoardFixtures';
+import { BOARD_SHAPES, EVENT_ID, openBox } from '@/lib/__tests__/raffleBoardFixtures';
 
 const h = vi.hoisted(() => ({
   flag: { raffleV2: true, rafflesPage: false } as Record<string, boolean>,
@@ -29,7 +29,7 @@ vi.mock('@/modules/event-page/bento/BentoTile', () => ({
 
 import { RaffleBlock } from '../RaffleBlock';
 
-const mount = () => render(<MemoryRouter><RaffleBlock eventId={EVENT_ID} /></MemoryRouter>);
+const mount = () => render(<MemoryRouter><RaffleBlock eventId={EVENT_ID} box={openBox()} /></MemoryRouter>);
 const names = ['Ana', 'Ben', 'Cy', 'Di', 'Eli', 'Flo', 'Gus', 'Hal'];
 
 beforeEach(() => {

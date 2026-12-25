@@ -1,4 +1,4 @@
-// "Pick a night" carousel (redesign part B1): one open night per card, flyer,
+// "Pick a night" carousel (Timeline look): one open event per card, flyer,
 // name, Enter button. No dates. Scroll-snap = native swipe.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RaffleNight } from '@/lib/raffleBoard';
@@ -53,34 +53,34 @@ export const RaffleNightCarousel = ({ nights, joined, onEnter, onBurst }: Props)
 
   return (
     <section aria-labelledby="rd-pick-h" className="rd-pick" data-testid="raffles-night-carousel">
-      <h2 id="rd-pick-h" className="rd-h2">Pick a night</h2>
+      <h2 id="rd-pick-h" className="h2s">Pick a night</h2>
       <ul className="rd-car" ref={track} onScroll={onScroll}>
         {items.map((n) => (
-          <li key={n.occurrenceId} className={`rd-card${joined ? ' is-in' : ''}`}>
-            <div className="rd-art">
+          <li key={n.occurrenceId} className={`car${joined ? ' is-in' : ''}`}>
+            <div className="art">
               <Flyer title={n.title} url={n.posterUrl} />
-              {joined ? <span className="rd-seal" data-testid="raffles-card-seal" aria-hidden="true"><Tick size={44} /></span> : null}
+              {joined ? <span className="seal" data-testid="raffles-card-seal" aria-hidden="true"><Tick size={28} /></span> : null}
             </div>
-            <p className="rd-card-name">{n.title}</p>
+            <p className="nm">{n.title}</p>
             {joined ? (
               <button
                 type="button"
-                className="rd-card-btn rd-card-btn-in"
+                className="go inb"
                 data-testid="raffles-card-in"
                 onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onBurst?.(r.left + r.width / 2, r.top + r.height / 2); }}
-              ><Tick size={18} />You&rsquo;re in</button>
+              ><span className="rtl-tick"><Tick size={18} />You&rsquo;re in</span></button>
             ) : (
-              <button type="button" className="rd-card-btn" onClick={() => onEnter(n)} aria-label={`Enter ${n.title}`}>Enter</button>
+              <button type="button" className="go arr" onClick={() => onEnter(n)} aria-label={`Enter ${n.title}`}>Enter</button>
             )}
           </li>
         ))}
       </ul>
-      <div className="rd-car-nav">
-        <button type="button" className="rd-car-arrow" onClick={() => go(-1)} disabled={idx === 0} aria-label="Previous night">&lsaquo;</button>
-        <span className="rd-car-count" data-testid="raffles-carousel-count">{idx + 1} of {items.length}</span>
-        <button type="button" className="rd-car-arrow" onClick={() => go(1)} disabled={idx >= items.length - 1} aria-label="Next night">&rsaquo;</button>
+      <div className="cnav">
+        <button type="button" onClick={() => go(-1)} disabled={idx === 0} aria-label="Previous night">&larr;</button>
+        <span data-testid="raffles-carousel-count">{idx + 1} of {items.length}</span>
+        <button type="button" onClick={() => go(1)} disabled={idx >= items.length - 1} aria-label="Next night" data-testid="raffles-carousel-next">&rarr;</button>
       </div>
-      <div className="rd-car-prog" aria-hidden="true"><i style={{ width: `${((idx + 1) / items.length) * 100}%` }} /></div>
+      <div className="prog" aria-hidden="true"><i style={{ width: `${((idx + 1) / items.length) * 100}%` }} /></div>
     </section>
   );
 };

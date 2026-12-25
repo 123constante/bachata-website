@@ -35,6 +35,7 @@ export const PERSON_SCOPED_LOCAL_KEYS: readonly string[] = [
   'profile_entry_flow', // components/auth/ProfileEntryFlow default storageKey
   'videographer_pre_auth', // pages/CreateVideographerProfile pre-auth draft
   'pending_level_rating', // lib/pendingLevelRating: a vote waiting for sign-in
+  'bcal_raffle_pool_entry', // hooks/useRaffleEventBox RAFFLE_POOL_ENTRY_KEY: this phone's last raffle entry
   'dancer_app_held_ratings', // dancer-app/screens/nights/heldRatings: ratings held until the profile is finished
 ];
 
@@ -165,7 +166,7 @@ export const PUBLIC_QUERY_ROOTS: ReadonlySet<string> = new Set([
   'teachers-directory-other-cities', 'discount-partners-with-events',
   'city-canonical', 'city-country-code', 'city-details', 'facility-options',
   'popular-searches', 'public-search', 'public-search-full', 'search-discovery-rows',
-  'open-raffles', 'raffle-stats', 'raffle-board', 'raffle-switch', 'raffle-winners-strip', 'raffle-winners-wall',
+  'open-raffles', 'raffle-stats', 'raffle-board', 'raffle-box', 'raffle-winners-strip', 'raffle-winners-wall',
   'dj-profile', 'teacher-profile', 'public-dancer-extras', 'hub-dancer-extras', 'restore-dancer-extras',
   'people-badges', 'profile-program-appearances', 'public-ticket-types', 'search-results',
   'more-events:organiser-flagship-v2', 'more-events:this-week-flagship', 'removed-extra-date',

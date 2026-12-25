@@ -30,6 +30,8 @@ describe('flag-off guard', () => {
     'src/pages/RaffleWin.tsx',
     // Redesign part A: mounted by Raffles.tsx only under flags.raffleV2.
     'src/components/raffles/RaffleRedesignA.tsx',
+    // Festival box (a reel per free pass): reads the board only under flags.raffleV2, else no box.
+    'src/modules/event-page/sections/FestivalRaffleSection.tsx',
   ];
   it('only the flag-gated raffle screens import the hook', () => {
     const hits: string[] = [];
