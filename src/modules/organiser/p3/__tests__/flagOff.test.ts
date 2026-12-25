@@ -10,6 +10,8 @@ import { P3_BASE } from '../shell/paths';
  * the same block as on main before P3.
  */
 const routes = readFileSync('src/components/AnimatedRoutes.tsx', 'utf8').replace(/\r\n/g, '\n');
+// The two homes' lazy instances live here, shared with gate/AllowedRedirect.
+const homeChunks = readFileSync('src/lib/homeChunks.ts', 'utf8').replace(/\r\n/g, '\n');
 const flagsSrc = readFileSync('src/lib/featureFlags.ts', 'utf8');
 
 describe('organiserP3 flag', () => {
@@ -29,7 +31,8 @@ describe('flag off: old routes unchanged', () => {
     const hits = [...routes.matchAll(/\/account\/p3/g)];
     expect(hits).toHaveLength(1);
     expect(routes).toMatch(/\{flags\.organiserP3 && flags\.organiserSelfServe \? \(\n\s+<Route path="\/account\/p3\/\*" element=\{<OrganiserP3Area \/>\} \/>\n\s+\) : null\}/);
-    expect(routes).toMatch(/const OrganiserP3Area = (?:\/\* @__PURE__ \*\/ )?lazyWithRetry\(\(\) => import\("@\/modules\/organiser\/p3\/shell\/P3Routes"\)\);/);
+    expect(routes).toMatch(/^import \{ DancerApp, OrganiserP3Area \} from "@\/lib\/homeChunks";$/m);
+    expect(homeChunks).toMatch(/const OrganiserP3Area = \/\* @__PURE__ \*\/ preloadableLazy\(\(\) => import\('@\/modules\/organiser\/p3\/shell\/P3Routes'\)\);/);
   });
   it('the route literal is P3_BASE and the catchall list knows it', () => {
     expect(routes.includes(`path="${P3_BASE}/*"`)).toBe(true);
@@ -49,8 +52,16 @@ describe('flag off: old routes unchanged', () => {
   it('nothing outside modules/organiser/p3 imports the P3 area except the lazy route', () => {
     // Plus the door invite link (organiser R4 slice a): a link must work for the door person whatever the
     // organiser flags, so its accept page and the seat-only door are two named lazy routes of their own.
-    const p3Imports = [...routes.matchAll(/import\("(@\/modules\/organiser\/p3\/[^"]+)"\)/g)].map((m) => m[1]).sort();
-    expect(p3Imports).toEqual(['@/modules/organiser/p3/door/join/DoorJoinPage', '@/modules/organiser/p3/door/join/SeatDoorPage', '@/modules/organiser/p3/shell/P3Routes']);
+    // lib/homeChunks adds the organiser home's own two parts, lazy as well.
+    const p3Imports = [...`${routes}\n${homeChunks}`.matchAll(/import\(["'](@\/modules\/organiser\/p3\/[^"']+)["']\)/g)].map((m) => m[1]).sort();
+    expect(p3Imports).toEqual([
+      '@/modules/organiser/p3/door/join/DoorJoinPage',
+      '@/modules/organiser/p3/door/join/SeatDoorPage',
+      '@/modules/organiser/p3/r4/R4Home',
+      '@/modules/organiser/p3/r4/R4Shell',
+      '@/modules/organiser/p3/shell/P3Routes',
+    ]);
     expect(routes).not.toMatch(/^import .*organiser\/p3/m);
+    expect(homeChunks).not.toMatch(/^import .*organiser\/p3/m);
   });
 });
