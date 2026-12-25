@@ -115,6 +115,23 @@ describe('R4 Team R2 screen (flag ON)', () => {
     expect((await screen.findByTestId('r4-team-r2-rowerr')).textContent).toBe('Could not save. Try again.');
     expect(sw.getAttribute('aria-checked')).toBe('true');
   });
+  it('P680: a second person tapped before the first save fails keeps the first error', async () => {
+    seed();
+    api.people.mockResolvedValue({ people: [P({ userId: 'o', role: 'owner' }), P({ userId: 'm', name: 'Mia' }), P({ userId: 'n', name: 'Noa' })], invites: [] });
+    const fail: (() => void)[] = [];
+    api.set.mockImplementation(() => new Promise<void>((_r, reject) => { fail.push(() => reject({ message: 'boom' })); }));
+    mount();
+    const rows = await screen.findAllByTestId('r4-team-r2-row');
+    const first = rows[1].querySelector('[data-testid="r4-team-r2-public"]')!;
+    fireEvent.click(first);
+    fireEvent.click(rows[2].querySelector('[data-testid="r4-team-r2-public"]')!);
+    await waitFor(() => expect(fail).toHaveLength(2));
+    fail[0]();
+    expect((await screen.findByTestId('r4-team-r2-rowerr')).textContent).toBe('Could not save. Try again.');
+    expect(first.getAttribute('aria-checked')).toBe('true');
+    fail[1]();
+    await waitFor(() => expect(screen.getAllByTestId('r4-team-r2-rowerr')).toHaveLength(2));
+  });
   it('owner row sign-in is on and disabled; both-off asks first', async () => {
     seed(); api.set.mockResolvedValue(undefined);
     mount();

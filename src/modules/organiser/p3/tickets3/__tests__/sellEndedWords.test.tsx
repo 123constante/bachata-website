@@ -31,6 +31,6 @@ describe.each([true, false])('flag %s', (on) => {
     h.on = on;
     const s = story({ chip: 'cancelled', entries: 0 } as never);
     expect(s.title).toBe('No raffle');
-    expect(s.body).toBe(on ? 'This date is cancelled, so it has no raffle.' : 'This night is cancelled, so it has no raffle.');
+    expect(s.body).toBe(on ? 'This date is cancelled, so it has no raffle.' : 'This event is cancelled, so it has no raffle.');
   });
 });

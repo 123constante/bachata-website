@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/modules/organiser/ui';
 import { LinkRow } from '../blocks';
 import { useAuth } from '@/hooks/useAuth';
-import { APP_ACCOUNT_SETTINGS_PATH, ACCOUNT_SETTINGS_LABEL, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
+import { accountPagesStaleTime, APP_ACCOUNT_SETTINGS_PATH, ACCOUNT_SETTINGS_LABEL, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import SignOutControl from './SignOutControl';
 
 const ORGANISER_AREA_LABEL = 'Go to my organiser area';
@@ -23,8 +23,9 @@ const fetchOrganiserHome = async () => (await import('@/modules/organiser/shared
  */
 const NoProfileWayOut = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   // The same read (and cache key) the gate's organiser half uses. Loading or failed: no link.
-  const home = useQuery({ queryKey: organiserHomeKey(user?.id), queryFn: fetchOrganiserHome, enabled: Boolean(user?.id) });
+  const home = useQuery({ queryKey: organiserHomeKey(user?.id), queryFn: fetchOrganiserHome, enabled: Boolean(user?.id), staleTime: (q) => accountPagesStaleTime(q.state.data, queryClient, user?.id) });
   const isOrganiser = (home.data?.organisers.length ?? 0) > 0;
   return (
     <Card className="mt-[8px]" testId="no-profile-way-out">

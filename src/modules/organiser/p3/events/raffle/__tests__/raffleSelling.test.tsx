@@ -34,7 +34,7 @@ describe('organiserMatchSelling', () => {
     serve(read(row()));
     wrap();
     const hero = await screen.findByTestId('raffle-hero');
-    expect(hero.textContent).toBe('Raffle openDancers enter once and are in for every night. We pick one winner for this night.Winner: not picked yetYou can close it until we pick a winner.');
+    expect(hero.textContent).toBe('Raffle openDancers enter once and are in for every event. We pick one winner for this event.Winner: not picked yetYou can close it until we pick a winner.');
     expect(screen.getByTestId('raffle-sheet').textContent).not.toMatch(/entered|12/);
     fireEvent.click(screen.getByText('Anyone'));
     expect(sets()).toHaveLength(0);
@@ -124,11 +124,12 @@ describe('organiserMatchSelling', () => {
     expect((screen.getByTestId('raffle-button') as HTMLButtonElement).style.background).toBe('rgb(29, 10, 3)');
     expect(screen.getByText('Anyone').style.background).toBe('rgb(29, 10, 3)');
   });
-  it('fix-d: matched title uses the short day (Fri 18 Dec); flag off keeps the long label', async () => {
+  // Owner 2026-12-24: raffle screens write dates in full. Was 'Raffle, Fri 18 Dec' with the flag on.
+  it('fix-d: the title writes the date in full with the flag on or off', async () => {
     const long = { ...night, dayLabel: 'Friday 18 December' } as Night;
     serve(read(row()));
     const { unmount } = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><RaffleSheet night={long} onClose={() => {}} /></MemoryRouter></QueryClientProvider>);
-    await screen.findByText('Raffle, Fri 18 Dec');
+    await screen.findByText('Raffle, Friday 18 December');
     unmount();
     h.on = false;
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><RaffleSheet night={long} onClose={() => {}} /></MemoryRouter></QueryClientProvider>);

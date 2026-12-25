@@ -1,9 +1,9 @@
 import { useContext } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProfileGateContext, useAuth } from '@/hooks/useAuth';
 import { photoOnly } from '@/lib/authRouting';
-import { ACCOUNT_HOME_PATH, RETURN_TO_PARAM, isLegacyAccountLink } from '@/lib/accountRouting';
+import { accountPagesStaleTime, ACCOUNT_HOME_PATH, RETURN_TO_PARAM, isLegacyAccountLink } from '@/lib/accountRouting';
 import {
   fetchMyAccessRequests,
   fetchOrganiserHome,
@@ -23,11 +23,12 @@ import { allowedRedirectTarget, oldDancerView, queryFact } from './redirectModel
  */
 const AllowedRedirect = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { pathname, search, hash } = useLocation();
   const gate = useContext(ProfileGateContext);
   const legacyParams = pathname.toLowerCase() === ACCOUNT_HOME_PATH && isLegacyAccountLink(search, hash);
   const enabled = Boolean(user?.id) && !legacyParams;
-  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled });
+  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled, staleTime: (q) => accountPagesStaleTime(q.state.data, queryClient, user?.id) });
   const requests = useQuery({ queryKey: myAccessRequestsQueryKey(user?.id), queryFn: fetchMyAccessRequests, enabled });
 
   const target = allowedRedirectTarget({

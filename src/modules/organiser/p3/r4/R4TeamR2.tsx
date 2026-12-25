@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchIncomingAccessRequests, incomingAccessRequestsQueryKey } from '@/modules/organiser/shared/selfServeApi';
@@ -174,8 +174,26 @@ export function R4TeamR2() {
     setParams(next, { replace: true });
   };
 
+  // Callbacks live on the hook, not on mutate(): per-call ones only fire for the newest call (P680).
+  const latestTap = useRef<Record<string, number>>({});
   const save = useMutation({
-    mutationFn: (v: { userId: string; canSignIn: boolean; onPublic: boolean }) => setTeamR2Switches(org!, v.userId, v.canSignIn, v.onPublic),
+    mutationFn: (v: { userId: string; canSignIn: boolean; onPublic: boolean; tap: number }) => setTeamR2Switches(org!, v.userId, v.canSignIn, v.onPublic),
+    onError: (err, v) => {
+      // A newer tap on the same person sends the full state, so only the newest one rolls back.
+      if (latestTap.current[v.userId] !== v.tap) return;
+      setOver((o) => { const { [v.userId]: _drop, ...rest } = o; return rest; });
+      setGone((g) => { const n = new Set(g); n.delete(v.userId); return n; });
+      setErrs((e) => ({ ...e, [v.userId]: switchErrorLine(err) }));
+    },
+    onSettled: (_data, _err, v) => {
+      void Promise.all([
+        qc.invalidateQueries({ queryKey: teamR2PeopleKey(org) }),
+        qc.invalidateQueries({ queryKey: teamR2ChangesKey(org) }),
+      ]).then(() => {
+        if (latestTap.current[v.userId] !== v.tap) return;
+        setOver((o) => { const { [v.userId]: _drop, ...rest } = o; return rest; });
+      });
+    },
   });
   const [undoing, setUndoing] = useState<Set<string>>(new Set());
   const [undoErrs, setUndoErrs] = useState<Record<string, string>>({});
@@ -195,19 +213,9 @@ export function R4TeamR2() {
     setErrs((e) => { const { [p.userId]: _drop, ...rest } = e; return rest; });
     setOver((o) => ({ ...o, [p.userId]: next }));
     if (removing) setGone((g) => new Set(g).add(p.userId));
-    save.mutate({ userId: p.userId, ...next }, {
-      onError: (err) => {
-        setOver((o) => { const { [p.userId]: _drop, ...rest } = o; return rest; });
-        setGone((g) => { const n = new Set(g); n.delete(p.userId); return n; });
-        setErrs((e) => ({ ...e, [p.userId]: switchErrorLine(err) }));
-      },
-      onSettled: () => {
-        void Promise.all([
-          qc.invalidateQueries({ queryKey: teamR2PeopleKey(org) }),
-          qc.invalidateQueries({ queryKey: teamR2ChangesKey(org) }),
-        ]).then(() => setOver((o) => { const { [p.userId]: _drop, ...rest } = o; return rest; }));
-      },
-    });
+    const tap = (latestTap.current[p.userId] ?? 0) + 1;
+    latestTap.current[p.userId] = tap;
+    save.mutate({ userId: p.userId, ...next, tap });
   };
   const flip = (p: R4TeamR2Person, which: 'canSignIn' | 'onPublic') => {
     const cur = over[p.userId] ?? { canSignIn: p.canSignIn, onPublic: p.onPublic };

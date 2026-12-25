@@ -12,12 +12,14 @@ import { fetchGateRaw } from '../api/gateRpc';
  * - Signed out: NO request at all (the query is disabled), and the answer is
  *   {ready, open: false, allowed: false}. A signed-out visitor never pays for
  *   the gate.
- * - Signed in: one react-query read per person, cached 60s.
+ * - Signed in: one react-query read per person, cached 5 minutes when
+ *   allowed, 60s when not (so an opened door is seen soon).
  * - Error (network, RPC missing, odd shape): fails CLOSED, allowed false.
  */
 export type DancerAreaState = { status: 'loading' | 'ready' | 'error'; open: boolean; allowed: boolean };
 
-const DANCER_AREA_STALE_MS = 60_000;
+const ALLOWED_STALE_MS = 5 * 60_000;
+const NOT_ALLOWED_STALE_MS = 60_000;
 
 const dancerAreaGateKey = (userId: string | null | undefined) => ['dancer-area-gate', userId ?? 'anon'] as const;
 
@@ -31,7 +33,7 @@ export function useDancerArea(wanted = true): DancerAreaState {
     queryKey: dancerAreaGateKey(signedIn ? user?.id : null),
     queryFn: fetchGateRaw,
     enabled: signedIn && wanted,
-    staleTime: DANCER_AREA_STALE_MS,
+    staleTime: (query) => (query.state.data?.allowed ? ALLOWED_STALE_MS : NOT_ALLOWED_STALE_MS),
     retry: 1,
   });
 

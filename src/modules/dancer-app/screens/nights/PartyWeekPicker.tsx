@@ -89,6 +89,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
   const quiet = where === 'home' && HOME_QUIET_ENABLED();
   const [more, setMore] = useState(false);
   const { user } = useAuth();
+  const uid = user?.id;
   const qc = useQueryClient();
   const nav = useNavigate();
   const profile = useMyDancerEdit();
@@ -124,7 +125,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
   const openDays = (w?.days ?? []).filter((d, i, all) => d.state === 'open' && d.chatId && all.findIndex((x) => x.chatId === d.chatId) === i);
   const unread = useQueries({
     queries: openDays.map((d) => ({
-      queryKey: [...UNREAD_KEY, d.chatId],
+      queryKey: [...UNREAD_KEY, d.chatId, uid ?? null],
       queryFn: () => fetchPartyUnreadBatched(d.chatId as string),
       retry: false,
       staleTime: 0,
