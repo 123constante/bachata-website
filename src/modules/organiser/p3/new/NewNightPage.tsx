@@ -212,7 +212,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
             </StateCard>
           </div>
         )}
-        {(failed || (partial && partial.message)) && (
+        {(failed || (partial && (partial.message || partial.reopened))) && (
           <div data-testid="nn-golive-failed" className="nn-refused" role="alert">
             <StateCard title={failed ? RESULT_COPY.nothingSaved : RESULT_COPY.partTitle} testId="nn-golive-error">
               {partial && <p data-testid="nn-golive-left">{notSavedLine(partial.left, today)}</p>}

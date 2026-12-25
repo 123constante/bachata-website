@@ -33,8 +33,8 @@ export type SaveState =
   | { s: 'busy'; at: StepKey }
   /** Nothing exists on the server (the create failed). An onboarding refusal is not this: it opens the gate sheet (F-15). */
   | { s: 'failed'; message: string }
-  /** The draft exists; these steps did not land. `message` is '' when the gate sheet is the answer. */
-  | { s: 'partial'; message: string; left: StepKey[] }
+  /** The draft exists; these steps did not land. `message` is '' when the gate sheet is the answer, or after a reload (`reopened`). */
+  | { s: 'partial'; message: string; left: StepKey[]; reopened?: true }
   /** The draft is saved; going live waits on the profile questions (P3's Review). */
   | { s: 'details' }
   | { s: 'discarding' }
@@ -193,6 +193,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   // a Save that stopped before the flyer landed reopens where it was: saved, but not all of it
   const [bootPartial] = useState(() => (resume?.coverLeft ? {
     message: '',
+    reopened: true as const,
     left: savePlan(draft, { organiserId: organiser?.id ?? '', today, hasCover: true, goLive: !!resume.goLive, coverUrl: null, cityId: null })
       .map((p) => p.key).filter((k) => k === 'cover' || !resume.coverLeft?.some(([was]) => was === k)),
   } : null));

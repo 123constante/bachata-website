@@ -294,6 +294,23 @@ describe('the created draft whose flyer did not upload', () => {
     expect(all()).toEqual([]);
   });
 
+  it('one-page screen: a reload after a failed upload still says so, and Try again finishes it', async () => {
+    setScreen('night');
+    const live = { ...blankCreate('one_date', SID), name: 'Salsa Sunday', firstDate: '2026-12-20', pay: ['door'], venue: { id: 'v1', name: 'Hall', place: null, cityName: 'London' }, sessions: [{ type: 'party', title: 'Party', start: '21:00', end: '23:00', levels: [], roomId: null }] };
+    window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(live));
+    upload.mockRejectedValue(new Error('no signal'));
+    await open(url('night'));
+    await pick('night');
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    await settle();
+    await reload();
+    expect(screen.getByTestId('nn-golive-left').textContent).toContain('the photo');
+    upload.mockReset(); upload.mockResolvedValue('https://img.example/f.webp');
+    await retry();
+    expect(covers()).toHaveLength(1);
+    expect(all()).toEqual([]);
+  });
+
   it('storage off: a reload opens the draft on its page, as before', async () => {
     vi.stubGlobal('indexedDB', undefined);
     upload.mockRejectedValue(new Error('no signal'));
