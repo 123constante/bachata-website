@@ -67,14 +67,24 @@ export default function CityMap() {
 
   const centre = useMemo(() => cityCentre(citySlug), [citySlug]);
   const chosen = selected ? byKey.get(selected) : undefined;
+  const places = pins.length === 1 ? '1 place' : `${pins.length} places`;
   const status = !day.events.length
     ? `Nothing listed on ${day.label}. Pick another day.`
     : !asked && day !== DAYS[0]
-      ? `Nothing on today. Next events: ${day.label}.`
-      : `Events on ${day.label}.`;
+      ? `Nothing on today. ${places} on ${day.label}.`
+      : `${places} on ${day.label}.`;
 
   return (
-    <GlobalLayout breadcrumbs={buildBreadcrumbs('city.map')} showGradientBg={false}>
+    <GlobalLayout
+      breadcrumbs={buildBreadcrumbs('city.map')}
+      showGradientBg={false}
+      hero={{
+        emoji: '\u{1F4CD}',
+        titleWhite: 'Bachata in',
+        titleOrange: cityDisplayFromSlug(citySlug),
+        subtitle: 'Pick a day and see where to dance.',
+      }}
+    >
       <CityMapScreen
         cityName={cityDisplayFromSlug(citySlug)}
         emptyTown={citySlug !== 'london-gb'}
@@ -113,7 +123,7 @@ export default function CityMap() {
               }
             : null
         }
-        hint={pins.length ? 'Tap a pin to see what\u2019s on there.' : 'Pick another day above.'}
+        hint={pins.length ? 'Tap a pin to see what\u2019s on there.' : ''}
       />
     </GlobalLayout>
   );

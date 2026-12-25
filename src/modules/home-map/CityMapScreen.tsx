@@ -36,16 +36,9 @@ const see =
   'inline-flex min-h-[44px] flex-none items-center whitespace-nowrap rounded-[10px] bg-[#FFA600] px-[12px] text-[14px] font-bold text-black';
 
 export function CityMapScreen(p: CityMapScreenProps) {
-  const title = (
-    <h1 className="px-[12px] pb-[8px] pt-[10px] text-[18px] font-bold leading-[23px] [overflow-wrap:anywhere]">
-      Bachata in {p.cityName}
-    </h1>
-  );
-
   if (p.emptyTown) {
     return (
-      <div className="mx-auto w-full max-w-[1100px] pb-[14px]">
-        {title}
+      <div className="mx-auto w-full max-w-[1100px] pb-[14px] pt-[10px]">
         <div className="mx-[12px] rounded-[14px] border border-[#2a2d38] bg-[#171920] px-[12px] py-[14px]">
           <p className="mb-[10px] text-[14px] text-[#c9cbd3]">No bachata listed in {p.cityName} yet.</p>
           <Link to={p.londonHref} className={cn(see, focusRing)}>
@@ -57,8 +50,7 @@ export function CityMapScreen(p: CityMapScreenProps) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] pb-[14px]">
-      {title}
+    <div className="mx-auto w-full max-w-[1100px] pb-[14px] pt-[10px]">
       <div className="grid grid-cols-5 gap-[6px] px-[12px]" role="group" aria-label="Choose a day">
         {p.days.map((d) => {
           const on = d.key === p.dayKey;
@@ -99,6 +91,7 @@ export function CityMapScreen(p: CityMapScreenProps) {
       <div className="md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start">
         <div className="relative isolate h-[400px] overflow-hidden bg-[#47474a]">{p.map}</div>
 
+        {(p.card || p.hint) && (
         <div className="mx-[12px] mt-[10px] rounded-[14px] border border-[#2a2d38] bg-[#171920] px-[12px] py-[10px] md:mt-0">
           {p.card ? (
             <>
@@ -120,6 +113,7 @@ export function CityMapScreen(p: CityMapScreenProps) {
             <p className="py-[6px] text-[14px] text-[#c9cbd3]">{p.hint}</p>
           )}
         </div>
+        )}
       </div>
     </div>
   );
