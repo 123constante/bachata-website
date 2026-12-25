@@ -13,9 +13,9 @@ describe('typed links with capitals in the scheme', () => {
       website_url: 'Http://ana.dance',
     } as never);
     expect(view.connectLinks).toMatchObject({
-      instagram: 'Https://instagram.com/ana',
-      facebook: 'HTTPS://facebook.com/ana',
-      website: 'Http://ana.dance',
+      instagram: 'https://instagram.com/ana',
+      facebook: 'https://facebook.com/ana',
+      website: 'http://ana.dance',
     });
   });
 
@@ -25,11 +25,8 @@ describe('typed links with capitals in the scheme', () => {
   });
 
   it('dancer page: the handle is read from the link, not from its scheme', () => {
-    const connectLinks = { instagram: 'Https://instagram.com/ana', facebook: 'HTTPS://facebook.com/ana.d', website: null, email: null };
-    const { contacts } = buildPublicDancerPage(
-      { connectLinks, displayName: 'Ana', yearsDancing: null, favoriteStyles: [], partnerPracticeGoals: [], partnerSearchLevel: [], favoriteSongs: [], achievements: [] } as never,
-      NO_EXTRAS,
-    );
+    const view = mapDancerPublicProfile({ id: 'd1', instagram: 'Https://instagram.com/ana', facebook: 'HTTPS://facebook.com/ana.d' } as never);
+    const { contacts } = buildPublicDancerPage(view, NO_EXTRAS);
     expect(contacts.map((c) => c.label)).toEqual(['@ana', 'facebook.com/ana.d']);
   });
 });
