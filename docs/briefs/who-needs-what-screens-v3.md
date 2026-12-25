@@ -1,5 +1,16 @@
 # Who still needs what: must-answer questions, then "Not now" (website, owner approved "Build this")
 
+Brief-version: 2
+
+## What main lacks
+- changes: per-question counting steps -- grep: q_nationality
+- changes: must-answer partner question and Not now screens -- grep: looking_for_partner
+
+## Files
+- src/modules/setup-profile/, src/modules/raffle-win/, src/modules/dancer-app/, src/pages/FinishProfile.tsx
+- src/lib/trackAuthStep.ts, tests/, docs/handover/who-needs-what-screens-v3.md
+
+
 Branch `claude/who-needs-what-screens` (open PR #3652, keep it: one branch, one PR). Merge `origin/main` first.
 Screen design (mockup): branch `draw/who-needs-what` @ 5b9c6ff1c. `src/modules/setup-profile/MoreQuestions.tsx` and `src/modules/raffle-win/profile/WinnerExtraStep.tsx` on that branch ARE the approved screens: move those exact files over (small additions only, no rewrite). `src/pages/DrawWnw.tsx` shows order, titles, lead lines, button reasons and input settings: copy its words exactly. Do NOT bring DrawWnw, its route, the AppChrome drawing lines or StopEmailsView.
 
@@ -22,6 +33,21 @@ Screen design (mockup): branch `draw/who-needs-what` @ 5b9c6ff1c. `src/modules/s
 - "Empty never wipes". WhatsApp from a non-teacher/DJ/organiser returns `whatsapp_not_allowed`.
 - "Finished" is the server list (`profile_missing_v2`): the MUST keys. The app must never say finished while the server says missing, and no screen may loop.
 - Check every website caller of the profile save functions: an untouched form that sends `looking_for_partner: false` marks the question as answered. Send the key only when the person answered.
+
+## Findings from the database review (must handle)
+- The dancer-app partner screen compares "No" with the stored default `false` and sends nothing (`OnboardingV3.tsx` near 561, `modelV3.ts` near 192, `api/rpc.ts` near 293), so the person stays unfinished. Always send the explicit answer, yes or no.
+- `show_whatsapp_publicly: false` from a plain dancer gets `whatsapp_not_allowed` and the whole save fails: send WhatsApp keys only when `whatsapp_applies` is true.
+- For "or more" partner years send `partner_years_max: null` together with the minimum.
+
+Size: 25 files, 2000 lines
+
+## Six situations
+- Signed out: sign in, back to the same step.
+- No signal: typed value stays, Retry.
+- Reload or Back: saved answers are kept.
+- Second save: same value, no double.
+- Account type: WhatsApp only when `whatsapp_applies`.
+- Off or not loaded: never treat as unanswered; a failed or slow read lets the person carry on, the raffle page shows Retry.
 
 ## Counting (new)
 With `trackAuthStep`: for each question screen send step `q_<name>` with outcome `shown` when it appears, `ok` when answered and saved, `skipped` on "Not now". Names: `q_nationality, q_year, q_partner, q_whatsapp, q_languages, q_styles, q_bio, q_instagram, q_surname, q_phone, q_display, q_songs, q_achievements, q_facebook, q_website`. Add these steps and the outcomes `shown`, `skipped` to the lists in `src/lib/trackAuthStep.ts` and to `tests/fixtures/auth-funnel-contract.sql` so the contract test matches. The SQL side ships separately in admin; a refused call is already swallowed. One `shown` per screen per visit.
