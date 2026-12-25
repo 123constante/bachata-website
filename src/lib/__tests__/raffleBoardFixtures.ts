@@ -2,6 +2,9 @@
 // Keys are the REAL raffle_public_board_v1 jsonb_build_object keys (prod definition, read-only):
 // occurrence_id, public_event_id, title, start_local (UTC wall clock, no zone), venue_name,
 // winner_first_name. Do not rename them to what the UI would like.
+import type { RaffleEventBox } from '@/hooks/useRaffleEventBox';
+import { parseRaffleBoard, type RaffleBoard } from '@/lib/raffleBoard';
+
 export const EVENT_ID = 'evt-1';
 const night = (over: Record<string, unknown> = {}) => ({
   occurrence_id: 'occ-1', public_event_id: EVENT_ID, title: 'Friday Social',
@@ -9,6 +12,15 @@ const night = (over: Record<string, unknown> = {}) => ({
   winners_count: 1, seats_left: 1, winners: [], ...over,
 });
 const base = { pool_count: 12, winners_this_month: 2, total_winners: 7 };
+
+/** What raffle_event_box_v1 says for this event's coming date, given a board; no date on the board = off. */
+export const boxFromBoard = (board: RaffleBoard | null | undefined): RaffleEventBox | null => {
+  if (!board) return null; // the read failed
+  const found = board.nights.find((n) => n.publicEventId === EVENT_ID) ?? null;
+  return { on: !!found, past: false, night: found, pastWinners: [] };
+};
+/** The event is in the raffle, nobody has won yet. */
+export const openBox = (): RaffleEventBox => boxFromBoard(parseRaffleBoard({ nights: [night()] }))!;
 
 const w = (...names: string[]) => names.map((first_name) => ({ first_name }));
 export const MULTI_SHAPES = [

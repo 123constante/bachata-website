@@ -3,7 +3,7 @@
 // both pages that open it (/raffles and the event tile); only the server and phone field are faked.
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { parseRaffleBoard } from '@/lib/raffleBoard';
 
@@ -37,11 +37,13 @@ vi.mock('@/modules/event-page/bento/BentoTile', () => ({ BentoTile: ({ children 
 import { RaffleRedesignA } from '@/components/raffles/RaffleRedesignA';
 import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
 import { isRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
+import { RAFFLE_POOL_ENTRY_KEY } from '@/hooks/useRaffleEventBox';
+import { openBox } from '@/lib/__tests__/raffleBoardFixtures';
 
 const NUMBER = '+447700900123';
 const PAGES = [
   { page: '/raffles', ui: <RaffleRedesignA />, enter: () => screen.queryByTestId('raffles-enter') },
-  { page: 'event tile', ui: <RaffleBlock eventId="e1" />, enter: () => screen.queryByLabelText('Pull the lever to enter the raffle') },
+  { page: 'event tile', ui: <RaffleBlock eventId="e1" box={openBox()} />, enter: () => screen.queryByTestId('raffle-enter') },
 ];
 const reply = (data: unknown) => h.rpcLoose.mockResolvedValue({ data, error: null });
 
@@ -89,7 +91,7 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
   it.each([['false', { wa_failed: false }], ['absent (older server)', {}]])('already in with wa_failed %s: You\'re in, saved', async (_n, extra) => {
     reply({ ok: true, already_in: true, pool_id: null, ...extra });
     await submit();
-    expect((await screen.findByTestId('raffle-already-in')).textContent).toContain("You're in!");
+    expect((await screen.findByTestId('raffle-already-in')).textContent).toContain('You\u2019re in!');
     expect(isRafflePoolJoined()).toBe(true);
     reload();
     expect(enter()).toBeNull();
@@ -127,6 +129,64 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
     expect(enter()).toBeTruthy();
   });
 
+  // The number fails after the entry screen stopped waiting: the next visit says why.
+  const visit = async (answer: unknown) => {
+    h.rpcLoose.mockReset().mockImplementation(async (fn: string) => (fn === 'get_raffle_pool_wa_status_v1' ? answer : { data: null, error: null }));
+    reload();
+    await waitFor(() => expect(h.rpcLoose).toHaveBeenCalledWith('get_raffle_pool_wa_status_v1', { p_pool_id: 'p1', p_session_id: expect.any(String) }));
+    await act(async () => {});
+  };
+  const stored = () => window.localStorage.getItem(RAFFLE_POOL_ENTRY_KEY);
+  const enterSlowly = async () => {
+    h.poll.mockResolvedValue('timeout');
+    reply({ ok: true, already_in: false, pool_id: 'p1' });
+    await submit();
+    await screen.findByTestId('raffle-done');
+    expect(JSON.parse(stored()!)).toEqual({ poolId: 'p1', sessionId: window.sessionStorage.getItem('bcal_raffle_session') });
+    window.sessionStorage.clear(); // a later visit: only localStorage survives
+  };
+
+  it('no answer in time, then WhatsApp says no: the next visit says why and offers Enter again; so does the one after', async () => {
+    await enterSlowly();
+    for (const _visit of [1, 2]) {
+      await visit({ data: { found: true, wa_status: 'failed' }, error: null });
+      expect((await screen.findByTestId('raffle-unreachable')).textContent).toContain('We could not send a WhatsApp to that number, so it is not in the draw.');
+      expect(isRafflePoolJoined()).toBe(false);
+    }
+    // Another number that works: in, and the note goes.
+    h.poll.mockResolvedValue('verified');
+    reply({ ok: true, already_in: false, pool_id: 'p2' });
+    fireEvent.click(screen.getByRole('button', { name: /Try another number/ }));
+    fireEvent.change(await screen.findByTestId('phone'), { target: { value: NUMBER } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enter the raffle' }));
+    await screen.findByTestId('raffle-done');
+    expect(isRafflePoolJoined()).toBe(true);
+    expect(screen.queryByTestId('raffle-unreachable')).toBeNull();
+    expect(stored()).toBeNull();
+  });
+
+  it.each([
+    ['delivered', { data: { found: true, wa_status: 'verified' }, error: null }, false],
+    ['skipped', { data: { found: true, wa_status: 'skipped' }, error: null }, false],
+    ['another phone, or a removed row', { data: { found: false }, error: null }, false],
+    ['still pending', { data: { found: true, wa_status: 'pending' }, error: null }, true],
+    ['the read fails', { data: null, error: { message: 'x' } }, true],
+  ])('next visit, %s: nothing shown, still in', async (_n, answer, kept) => {
+    await enterSlowly();
+    await visit(answer);
+    expect(screen.queryByTestId('raffle-unreachable')).toBeNull();
+    expect(isRafflePoolJoined()).toBe(true);
+    expect(stored() !== null).toBe(kept);
+  });
+
+  it('a failed number the entry screen already told them about is not kept', async () => {
+    h.poll.mockResolvedValue('failed');
+    reply({ ok: true, already_in: false, pool_id: 'p1' });
+    await submit();
+    await screen.findByTestId('raffle-wa-failed');
+    expect(stored()).toBeNull();
+  });
+
   it('a failed reply clears a mark saved meanwhile (another tab)', async () => {
     h.rpcLoose.mockImplementation(async () => { markRafflePoolJoined(); return { data: { ok: true, already_in: true, wa_failed: true }, error: null }; });
     await submit();
@@ -144,7 +204,9 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
   it('no signal: message shown, number kept, not saved', async () => {
     h.rpcLoose.mockResolvedValue({ data: null, error: { message: 'x' } });
     await submit();
-    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('No internet. Check your connection and try again.'));
+    // Timeline look: the message sits under the number (role alert), not in a passing toast.
+    expect((await screen.findByTestId('raffle-form-error')).textContent).toBe('No internet. Check your connection and try again.');
+    expect(screen.getByTestId('raffle-form-error').getAttribute('role')).toBe('alert');
     expect((screen.getByTestId('phone') as HTMLInputElement).value).toBe(NUMBER);
     expect(isRafflePoolJoined()).toBe(false);
   });

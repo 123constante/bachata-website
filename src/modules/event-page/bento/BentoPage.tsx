@@ -55,7 +55,7 @@ import { formatWallClockLocalIntl, instantToDate, type Instant, type WallClock, 
 import type { CalendarEventInput } from '@/modules/event-page/bento/utils/ics';
 import { isPast } from '@/modules/event-page/bento/utils/pastEvent';
 import { useEventRaffleConfig } from '@/hooks/useEventRaffleConfig';
-import { useRaffleSwitch } from '@/hooks/useRaffleSwitch';
+import { raffleBoxShows, useRaffleEventBox } from '@/hooks/useRaffleEventBox';
 import { getRaffleSessionId } from '@/lib/raffleSession';
 import { buildEventJsonLd } from '@/lib/buildEventJsonLd';
 import { buildJsonLdOffers } from './utils/ticketOfferUrl';
@@ -234,8 +234,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // so the bar's effect re-fires once per switch even when the new night's kind equals the old one.
   const barNight = occurrenceId ?? snapshot?.occurrenceId ?? null;
   const nightKey = `${eventId}|${barNight ?? ''}`;
-  // The night on screen: the snapshot's resolved one, which wins over a stale ?occurrenceId.
-  const raffleSwitch = useRaffleSwitch(eventId, snapshot?.occurrenceId ?? occurrenceId);
+  // The date on screen: the snapshot's resolved one, which wins over a stale ?occurrenceId. Not asked before
+  // the snapshot is in, so the box is never about another date.
+  const raffleBox = useRaffleEventBox(snapshot ? eventId : null, snapshot?.occurrenceId ?? occurrenceId);
   const [primaryState, setPrimaryState] = useState<{ key: string; kind: PrimaryKind } | null>(null);
   const onPrimaryKind = useCallback(
     (k: PrimaryKind) =>
@@ -457,11 +458,11 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     // shimmer); once the answer arrives, an absent or disabled raffle hides
     // the tile so no empty cell or "Prize pool unlocking soon" placeholder
     // appears in the grid.
-    // Raffle v2: the tile never hides on a missing config (the board decides its copy).
     if (!flags.raffleV2 && raffleConfig && !raffleConfig.enabled) hidden.add('raffle');
 
-    // Switch off (or not yet answered): no raffle box. A failed read leaves the rules around it.
-    if (raffleSwitch === 'loading' || raffleSwitch === 'off') hidden.add('raffle');
+    // Off, not answered yet, or failed: no raffle box. V2 also needs something to show on this date
+    // (a past date without a winner has none); the old tile shows its own winner.
+    if (!(flags.raffleV2 ? raffleBoxShows(raffleBox) : raffleBox?.on)) hidden.add('raffle');
 
     // Raffle also hides on a cancelled occurrence — a cancelled date must not
     // advertise a prize draw or show a past winner (raffle audit #1).
@@ -490,7 +491,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     if (!eventVideo) hidden.add('video');
 
     return hidden;
-  }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, raffleSwitch, snapshot, eventVideo]);
+  }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, raffleBox, snapshot, eventVideo]);
 
   if (state === 'ready' && removed.removedKey) {
     return (
@@ -673,7 +674,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           />
         );
       case 'raffle':
-        return <RaffleBlock eventId={eventId} />;
+        return <RaffleBlock eventId={eventId} box={raffleBox} />;
       case 'video':
         return eventVideo ? (
           <VideoBlock video={eventVideo} poster={coverImageUrl} title={pageModel.identity.title} />

@@ -63,8 +63,8 @@ describe('raffle entry sheet v3 (flag on)', () => {
     h.rpcLoose.mockResolvedValue({ data: { ok: true, already_in: true, pool_id: 'p' }, error: null });
     await enter();
     const el = await screen.findByTestId('raffle-already-in');
-    expect(el.textContent).toContain("You're in!");
-    expect(el.textContent).toContain("We'll message you on WhatsApp if you win. Good luck!");
+    expect(el.textContent).toContain('You\u2019re in!');
+    expect(el.textContent).toContain('We\u2019ll message you on WhatsApp if you win. Good luck!');
     expect(el.textContent).not.toMatch(/already/i);
   });
 
@@ -79,16 +79,16 @@ describe('raffle entry sheet v3 (flag on)', () => {
     h.rpcLoose.mockResolvedValue({ data: { ok: false, reason: 'already_won_this_event' }, error: null });
     await enter();
     const el = await screen.findByTestId('raffle-already-won');
-    expect(el.textContent).toContain("You've won!");
+    expect(el.textContent).toContain('You\u2019ve won!');
     expect(el.textContent).toContain('Check WhatsApp for your prize link.');
     expect(el.textContent).not.toMatch(/next week/i);
   });
 
-  it('closed raffle says This raffle has closed. inside the sheet', async () => {
+  it('never says entries are closed: an old cutoff reply reads as did not send', async () => {
     h.rpcLoose.mockResolvedValue({ data: { ok: false, reason: 'cutoff_passed' }, error: null });
     await enter();
-    await waitFor(() => expect(screen.getByTestId('raffle-closed-note').textContent).toBe('This raffle has closed.'));
-    expect(h.toastError).not.toHaveBeenCalledWith('This raffle has closed.');
+    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('Could not submit entry. Please try again.'));
+    expect(document.body.textContent).not.toMatch(/closed/i);
   });
 
   it('sends the same args as before (no new params)', async () => {

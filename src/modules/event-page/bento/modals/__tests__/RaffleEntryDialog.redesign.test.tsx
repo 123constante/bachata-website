@@ -42,17 +42,17 @@ describe('RaffleEntryDialog redesign copy', () => {
     const phone = await screen.findByTestId('phone');
     expect(screen.getByTestId('raffle-eyebrow').textContent).toBe('Free raffle');
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Enter the raffle');
-    expect(screen.getByTestId('raffle-for-line').textContent).toBe('You picked Friday Social. Your entry covers every other night too.');
+    expect(screen.getByTestId('raffle-for-line').textContent).toBe('You picked Friday Social. Your entry covers every other event too.');
     expect(screen.getByText('Your mobile number').tagName).toBe('LABEL');
     expect(phone.getAttribute('placeholder')).toBe('07123 456789');
-    expect(screen.getByTestId('raffle-note').textContent).toBe('Free · one phone number covers every night');
+    expect(screen.getByTestId('raffle-note').textContent).toBe('Free · one phone number covers every event');
     expect(screen.getByRole('button', { name: 'Enter the raffle' })).toBeTruthy();
   });
 
   it('for-line with no night picked', async () => {
     open();
     await screen.findByTestId('phone');
-    expect(screen.getByTestId('raffle-for-line').textContent).toBe('One entry puts you in the draw for every night.');
+    expect(screen.getByTestId('raffle-for-line').textContent).toBe('One entry puts you in the draw for every event.');
   });
 
   it('empty submit and invalid submit show their error lines, refocus, and send nothing', async () => {
@@ -77,7 +77,7 @@ describe('RaffleEntryDialog redesign copy', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enter the raffle' }));
     await waitFor(() => expect(screen.getByTestId('raffle-done')).toBeTruthy());
     expect(screen.getByTestId('raffle-done-heading').textContent).toBe('You’re in!');
-    expect(screen.getByTestId('raffle-done-text').textContent).toBe('Your number is in the draw for every night. We\u2019ll WhatsApp you if you win.');
+    expect(screen.getByTestId('raffle-done-text').textContent).toBe('Your number is in the draw for every event. We\u2019ll WhatsApp you if you win.');
     expect(onSubmitted).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);

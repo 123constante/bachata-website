@@ -49,6 +49,7 @@ const seedPersonA = () => {
   localStorage.setItem('profile_entry_flow', '{"step":1}');
   localStorage.setItem('videographer_pre_auth', '{"name":"Ana"}');
   localStorage.setItem('pending_level_rating', '{"seriesId":"s1","level":"mixed"}');
+  localStorage.setItem('bcal_raffle_pool_entry', '{"poolId":"p1","sessionId":"s1"}');
   localStorage.setItem('bc:organiser-edit-draft:v1:org-1', '{"v":1,"fields":{"bio":"x"}}');
   localStorage.setItem('vendor_dashboard_draft_u-a', '{}');
   localStorage.setItem('dancer_app_linked_notice_dismissed:u-a', '1');
@@ -69,7 +70,7 @@ const seedPersonA = () => {
 
 const PERSON_KEYS_LOCAL = [
   'auth_form_state_v1', 'auth_last_email', 'pending_profile_role', 'profile_entry_role', 'auth_pending_return_to',
-  'profile_last_active_role', 'auth_signup_draft_v1', 'profile_entry_flow', 'videographer_pre_auth', 'pending_level_rating',
+  'profile_last_active_role', 'auth_signup_draft_v1', 'profile_entry_flow', 'videographer_pre_auth', 'pending_level_rating', 'bcal_raffle_pool_entry',
   'bc:organiser-edit-draft:v1:org-1', 'vendor_dashboard_draft_u-a', 'dancer_app_linked_notice_dismissed:u-a',
   SUPABASE_TOKEN, `${SUPABASE_TOKEN}-user`,
 ];
@@ -116,6 +117,8 @@ describe('clearPersonScopedStorage (the one key list)', () => {
     const { draftStorageKey } = await import('@/modules/organiser/edit-in-place/draftModel');
     expect(mod.PERSON_SCOPED_LOCAL_KEYS).toContain(AUTH_PENDING_RETURN_TO_KEY);
     expect(mod.PERSON_SCOPED_LOCAL_KEYS).toContain(PENDING_LEVEL_RATING_KEY);
+    const { RAFFLE_POOL_ENTRY_KEY } = await import('@/hooks/useRaffleEventBox');
+    expect(mod.PERSON_SCOPED_LOCAL_KEYS).toContain(RAFFLE_POOL_ENTRY_KEY);
     expect(POST_LOGIN_PROMPT_KEY.startsWith('finish_profile_')).toBe(true);
     expect(SKIP_FINISH_PROFILE_KEY.startsWith('finish_profile_')).toBe(true);
     expect(mod.PERSON_SCOPED_SESSION_PREFIXES).toContain('finish_profile_');

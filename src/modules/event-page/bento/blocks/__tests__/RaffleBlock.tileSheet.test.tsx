@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { parseRaffleBoard } from '@/lib/raffleBoard';
-import { BOARD_SHAPES, EVENT_ID } from '@/lib/__tests__/raffleBoardFixtures';
+import { BOARD_SHAPES, EVENT_ID, openBox } from '@/lib/__tests__/raffleBoardFixtures';
 
 const h = vi.hoisted(() => ({
   flag: { raffleV2: true, rafflesPage: false } as Record<string, boolean>,
@@ -32,7 +32,7 @@ vi.mock('@/modules/event-page/bento/BentoTile', () => ({
 
 import { RaffleBlock } from '../RaffleBlock';
 
-const mount = () => render(<MemoryRouter><RaffleBlock eventId={EVENT_ID} /></MemoryRouter>);
+const mount = () => render(<MemoryRouter><RaffleBlock eventId={EVENT_ID} box={openBox()} /></MemoryRouter>);
 
 beforeEach(() => {
   cleanup();
@@ -41,7 +41,10 @@ beforeEach(() => {
   h.dialogProps.length = 0;
   h.flag.raffleV2 = true;
   h.flag.rafflesPage = false;
-  const s = BOARD_SHAPES.find((x) => x.json !== null)!;
+  // An event that is in the raffle (the box is not shown otherwise); the Date is the fixture's week.
+  const s = BOARD_SHAPES.find((x) => x.tileInRaffle)!;
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
   h.board = { ...h.board, data: parseRaffleBoard(s.json), isError: false, isLoading: false };
 });
 
@@ -50,7 +53,7 @@ describe('RaffleBlock tile sheet', () => {
     mount();
     expect(screen.getByText('Win a free night')).toBeTruthy();
     expect(screen.getByText('Free to enter')).toBeTruthy();
-    expect(screen.getByLabelText('Pull the lever to enter the raffle')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enter the raffle' })).toBeTruthy();
     expect(screen.getByTestId('raffle-tap-line')).toBeTruthy();
     expect(h.dialogProps[h.dialogProps.length - 1]?.redesign).toBe(true);
   });
