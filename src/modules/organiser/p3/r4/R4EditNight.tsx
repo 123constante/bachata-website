@@ -18,6 +18,7 @@ import { Sheet } from '../screens/Sheet';
 import { VenueList } from '../screens/VenueList';
 import { P3_PATHS } from '../shell/paths';
 import { useEventChoice } from './EventChoice';
+import { useRowOnAnyPage } from './useRowOnAnyPage';
 import { R4Chevron } from './R4Shell';
 import { EDIT_COPY, r4EditOf } from './r4EditModel';
 
@@ -33,7 +34,7 @@ function Edit({ ws }: { ws: EventWorkspace }) {
   const c = useEventChoice();
   const today = c.today || londonTodayKey();
   const id = ws.series.id;
-  const row = c.rows.find((r) => r.id === id) ?? null;
+  const { row } = useRowOnAnyPage(id);
   const shape = repeatShapeOf(ws);
   const m = r4EditOf({
     row,

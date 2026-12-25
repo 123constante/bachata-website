@@ -5,7 +5,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { mintDoorInvite } from '../door/join/doorJoinApi';
 import { doorInviteUrl } from '../door/join/doorJoinModel';
-import { useEventChoice } from './EventChoice';
+import { useLinkedEventChoice } from './useLinkedEventChoice';
 import { R4Chevron } from './R4Shell';
 import { R4DoorInviteV2 } from './R4DoorInviteV2';
 import { R4_DOOR_INVITE_COPY as C, r4DoorInviteOf, type R4DoorInviteIn } from './r4DoorInviteModel';
@@ -33,7 +33,7 @@ function copyWhenReady(text: Promise<string | null>): Promise<boolean> {
 
 /** Board R4DoorInvite (flag organiserR4): the door invite link page for one night. Mints a link only when Copy is tapped. */
 export function R4DoorInvite({ mint: mintFn = mintDoorInvite }: { mint?: typeof mintDoorInvite } = {}) {
-  const c = useEventChoice();
+  const c = useLinkedEventChoice();
   const ev = c.event;
   const nextDate = ev?.next?.date ?? null;
   // The night's occurrence id: the event's own dates (the workspace read the night screens already use).

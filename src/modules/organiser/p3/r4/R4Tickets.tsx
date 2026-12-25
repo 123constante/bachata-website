@@ -10,7 +10,8 @@ import { useSeriesTypes, useSummary } from '../tickets/data';
 import { StackSheet } from '../tickets/StackSheet';
 import { TicketsEntry } from '../tickets/TicketsEntry';
 import { P3_PATHS } from '../shell/paths';
-import { useEventChoice, type EventChoice } from './EventChoice';
+import type { EventChoice } from './EventChoice';
+import { useLinkedEventChoice } from './useLinkedEventChoice';
 import { R4Chevron } from './R4Shell';
 import { StripeStatusCard } from './StripeStatusCard';
 import { NightPickV2, TicketsEmptyV2, TicketsFailedV2, TicketsLoadingV2, TicketsNoEventV2, TicketsOffV2, TicketsReadyV2 } from './R4TicketsV2';
@@ -202,7 +203,7 @@ function Body({ c }: { c: EventChoice }) {
 
 /** Boards R4Tickets / R4EmptyTickets (flag organiserR4): one night in focus. Without ticketing, the V2 tab's own words stand. */
 export function R4Tickets() {
-  const c = useEventChoice();
+  const c = useLinkedEventChoice();
   if (c.loading && flags.organiserLookTickets) return <TicketsLoadingV2 />;
   if (c.loading) return <div className="r4-stack" data-testid="r4-tix-loading"><div className="r4-skel" /><div className="r4-skel" /></div>;
   if (c.error) return flags.organiserLookTickets ? <TicketsFailedV2 retry={c.retry} /> : <Failed retry={c.retry} />;
