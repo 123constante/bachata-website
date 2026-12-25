@@ -1,50 +1,54 @@
-# Handover: five public-page bugs (P672 P674 P675 P678 P679)
+# Handover: five public-page bugs, review-block round 2 (dt_601161d56992)
 
-PR #3625 (opened by the bot). Code head: bbb464b.
+PR #3625. Code head: fc9da47. tsc run on fc9da47: 0 errors in branch files.
 
-**Still to do:** paste the block below into the PR description. The cloud worker could not
-edit it (`gh pr edit` is refused there and the task bans `gh api`), so the bot's TO FILL
-body is still on the PR and the body checks stay pending until this is pasted.
-Preview URL: not read (no network route to Vercel from the worker).
+**Still to do:** paste the block below into the PR description. The worker could not edit it
+(`gh pr edit` is refused here and the task bans `gh api`). Both body check scripts exit 0 on it.
+Preview URL: not read (api.vercel.com is blocked for the worker).
+GitHub check results: not read. `/code-review low` run once; its two findings are noted in the body.
+The dancer-app edit the brief named was not made, see "Differs from the brief".
 
 ## PR body
 
-## Verified on real data
-- Shapes surveyed: production, read-only. 12 public festivals, all multi-day, none without a start or end, none with end before start, none running today. Teacher/dancer links: 65 websites (61 http/https, 4 bare), 49 Instagram (47 bare handles), 4 Facebook; no mixed-case scheme, no scheme-less "http..." value and no spaces today.
-- Checks run: tsc run on bbb464b (npm run typecheck): 0 errors. npm run test:unit on bbb464b: 42878 passed, 17 failed in 5 files that need network or this sandbox cannot run; the same 17 fail on a clean origin/main. Knip, dancer-area isolation, mojibake, integrity guard, legacy tables, legacy program rpcs, build: pass.
-- NOT verified: real production pages (no network route); e2e smoke; bundle budgets; a real sign-in round trip.
-## Phone QA
-- Sizes checked: 390x844 and 320x844, local dev server with a mock database
-- Walked: /festivals (running, ended and future festival) and /teachers/:id with the teacher page switched on (odd links, failed appearances read, Try again 44px); nothing spills sideways
-- Not verified: a real phone, the production switches, the sign-in return (tests only)
-
-## Bugs and tests
+## Summary
+Five public-page bugs (P672 P674 P675 P678 P679) and the review-block fixes.
 
 | Bug | Result | Test |
 |---|---|---|
 | Running festival vanishes | fixed | festivalsList.upcoming.test.ts |
-| Countdown "Now!" from 01:00 | fixed in FestivalHub. festivalCountdown.ts was already right for date keys: unchanged | FestivalHubCountdown.test.tsx |
+| Running festival reads "Today" after day one | now "On now" (grid card) | festivalCountdown.test.ts, festivalGridCard.test.tsx |
 | Failed read looks empty | fixed, offline too | ProfileEventTimeline.error.test.tsx |
-| Teacher links | fixed, also in the shared helpers below | TeacherProfileLinks.test.tsx, url.safeExternalHref.test.ts |
+| Typed links with capitals or odd schemes | fixed; djFormat refuses non-web schemes | url.safeExternalHref.test.ts, linkSchemeCapitals.test.ts, TeacherProfileLinks.test.tsx, linkRules.renders.matrix.test.ts |
 | Old sign-in return path | fixed | AuthCallbackStashClear.test.tsx |
 
-Six situations: signed out unchanged; no signal shows error with retry; reload of the callback keeps the URL or stored page (second row of AuthCallbackStashClear); second save n/a; account type n/a; festival with no end date is one day.
+The old FestivalHub countdown and the old TeacherProfile page are switched off in prod, so those two edits change nothing visitors see.
 
-**Changed test:** one row in tests/regression/today/authCallback.today.test.tsx expected the stored path to stay after a URL returnTo. That is the bug the brief asks to fix, so the row now expects it cleared.
+**Changed tests:** festivalCountdown.test.ts expected "Today" for a start date already past; "On now" is the wanted wording. One row in authCallback.today.test.tsx now expects the stored return path to be cleared.
 
-**Beyond the named files:** url.ts had the same scheme test as the teacher page, and so did djFormat.normalizeUrl (teacher and DJ templates) and linkRules.linkRenders (a copy pinned to url.ts by a test). The template website label strip is now case-insensitive.
+**Differs from the brief:** the brief names dancer-app/public-page/model.ts, but a PR may not mix dancer-app and shared code (dancer-area-isolation job). The scheme is lower-cased in the shared mapper dancerPublicProfile.ts instead, so the dancer page and DancerProfileGrid labels are right. model.ts keeps its case-sensitive check, which mapped links can no longer trip.
 
-**Seen, not fixed (older):** an Instagram value like instagram.com/name gets the instagram.com prefix twice; the classic teacher page labels a bare handle "@instagram".
+**One side effect of the brief's link rule:** a mistyped scheme such as `https:/site.com` is no longer repaired (main repaired it). Production, read-only: 0 such values in text and JSON link columns. Older and unchanged: `mailto:x@y.com` in a public-page link field still becomes a web link (djFormat now refuses it).
 
-## Checks per job (run locally on bbb464b; GitHub results not readable from the worker)
+Six situations: signed out same; no signal, reload, second save, account type n/a this round; festival with no end date is one day and is not listed on day two, so never "On now".
 
+## Checks per job (local; GitHub results not readable from the worker)
 | Job / step | Result |
 |---|---|
-| unit tests | 17 fail, same as main |
-| typecheck (npm run typecheck) | pass |
-| typecheck: rpc-typing, wallclock-brand | red on main too |
-| architecture guard: integrity, legacy tables, legacy rpcs, mojibake | pass |
-| architecture guard: lint:architecture, check:images strict | red on main too |
-| knip, dancer-area isolation, build | pass |
-| e2e smoke | not run |
-| bundle budget script | fails reading vite.config.ts (file unchanged here) |
+| unit tests | 17 fail in 5 network/sandbox files, the same count as main |
+| tz legs (New York, Sydney), changed tests | pass |
+| React hook lint, typecheck, tsc | pass |
+| integrity, legacy tables, legacy rpcs, onboarding write doors, image widths, plan hygiene, artifact policy, P3 specs not skipped, mojibake, knip, dancer-area isolation, unit timing, build | pass |
+| rpc-typing, wallclock-brand, p3 refusal reasons, lint:architecture, check:images strict | fail here and on main |
+| bundle budget, first-load requests, chunk cycles, lazy route CSS | fail or cannot measure here, on main too |
+| e2e smoke | 136 pass, 4 fail (ambassador-queue x3, dancer photo); all 4 also fail on main |
+| e2e P3 | 144 pass, 14 fail; the same specs give 14 failures on main |
+| lighthouse | skipped for claude/ branches |
+
+## Verified on real data
+- Shapes surveyed: production, read-only (first round). 12 public festivals, all multi-day, none without a start or end, none running that day; teacher and dancer links: 65 websites, 49 Instagram, 4 Facebook, no mixed-case scheme.
+- Checks run: tsc on fc9da47, 0 errors; full unit suite; every applicable CI step (table above); browser walk of /festivals at 390x844 and 320x844 with a mock database.
+- NOT verified: production pages and the Vercel preview (no network route); a real sign-in round trip.
+## Phone QA
+- Sizes checked: 390x844 and 320x844, local dev server, mock database, poster grid on
+- Walked: /festivals with a running festival (On now), one starting today and a future one; nothing spills sideways. Teacher page walked in the first round.
+- Not verified: a real phone, the production switches, the preview build
