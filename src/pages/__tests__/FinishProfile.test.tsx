@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -16,7 +16,9 @@ const h = vi.hoisted(() => ({
   completion: null as unknown as ProfileCompletion,
   after: null as unknown as ProfileCompletion,
   save: vi.fn(),
+  read: vi.fn(),
 }));
+vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, saveProfileFinish: vi.fn(async () => ({ more: [], extras: [], winner: [], notSaved: [] })), finishSaveError: () => 'x' }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ ...h.completion, refetch: async () => h.after }),
   profileCompletionQueryKey: (id: string) => ['profile-completion', id],
@@ -74,6 +76,7 @@ beforeEach(() => {
   sessionStorage.clear();
   path = '';
   h.save.mockReset().mockResolvedValue({});
+  h.read.mockReset().mockResolvedValue({ more: [] });
   h.after = inc(['avatar_url']);
 });
 afterEach(cleanup);
@@ -148,16 +151,112 @@ it.each([
 ] as const)('returnTo pointing back at this screen: %s goes home, not round in a loop', async (_name, c, button) => {
   h.completion = c;
   mount(`/finish-profile?returnTo=${encodeURIComponent('/finish-profile')}`);
-  fireEvent.click(screen.getByRole('button', { name: button }));
+  fireEvent.click(await screen.findByRole('button', { name: button }));
   await waitFor(() => expect(path).toBe('/'));
 });
 
-it('complete: says so and offers Continue, no form', () => {
+it('complete: says so and offers Continue, no form', async () => {
   h.completion = { status: 'complete', missing: [], profileId: 'persona-B' };
   mount();
-  expect(screen.getByText(/your profile is complete/i)).toBeTruthy();
+  expect(await screen.findByText(/your profile is complete/i)).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^save/i })).toBeNull();
   expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
+});
+
+describe('the questions after the four', () => {
+  const DONE: ProfileCompletion = { status: 'complete', missing: [], profileId: 'persona-B' };
+  it('the four are there: asks only what is left, with no Not now; Back goes back', async () => {
+    h.completion = DONE;
+    h.read.mockResolvedValue({ more: ['partner', 'start_year'] });
+    mount();
+    expect(await screen.findByText('Looking for a dance partner?')).toBeTruthy();
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(path).toBe('/event/e1'));
+  });
+  it('a member sent back is asked the musts only; right after sign-up the rest follow', async () => {
+    h.completion = DONE;
+    h.read.mockResolvedValue({ more: [], extras: ['languages', 'bio'] });
+    mount();
+    expect(await screen.findByText(/your profile is complete/i)).toBeTruthy();
+    cleanup();
+    localStorage.setItem('setup-profile:started:u1', 'create');
+    localStorage.setItem('setup-profile:not-now:u1', '["languages"]');
+    mount();
+    expect(await screen.findByText('Say a little about you')).toBeTruthy();
+    expect(screen.getByText('Extra 1 of 1')).toBeTruthy();
+    localStorage.clear();
+  });
+  it('left with a must unanswered: straight back, never "You\'re in"', async () => {
+    localStorage.setItem('setup-profile:started:u1', 'restore');
+    h.completion = DONE;
+    h.read.mockResolvedValue({ more: ['partner'], extras: [] });
+    mount();
+    await screen.findByText('Looking for a dance partner?');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(path).toBe('/event/e1'));
+    localStorage.clear();
+  });
+  it('the last of the four saved: goes straight on to them, counting on', async () => {
+    h.completion = inc(['avatar_url']);
+    h.after = DONE;
+    h.read.mockResolvedValue({ more: ['start_year'] });
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Upload photo' }));
+    fireEvent.click(screen.getByRole('button', { name: /^save/i }));
+    expect(await screen.findByText('How long have you been dancing?')).toBeTruthy();
+    expect(screen.getByText('2 of 2')).toBeTruthy();
+  });
+  it('still loading: nothing is asked and nothing says finished', () => {
+    h.completion = DONE;
+    h.read.mockReturnValue(new Promise(() => {}));
+    mount();
+    expect(screen.queryByTestId('poster-questions')).toBeNull();
+    expect(screen.queryByText(/your profile is complete/i)).toBeNull();
+  });
+  it('a read that hangs after the last save: carries on after 6 seconds', async () => {
+    h.completion = inc(['avatar_url']);
+    h.after = DONE;
+    h.read.mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers();
+    try {
+      mount();
+      fireEvent.click(screen.getByRole('button', { name: 'Upload photo' }));
+      fireEvent.click(screen.getByRole('button', { name: /^save/i }));
+      await act(() => vi.advanceTimersByTimeAsync(6100));
+      expect(path).toBe('/event/e1');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it.each(['Back', 'the last answer'])('%s takes the history entries the questions added away', async (how) => {
+    h.completion = DONE;
+    h.read.mockResolvedValue({ more: ['start_year'] });
+    window.history.replaceState(null, ''); // jsdom keeps history between tests
+    const go = vi.spyOn(window.history, 'go');
+    mount();
+    await screen.findByText('How long have you been dancing?');
+    expect(window.history.state).toEqual({ smq: 0 });
+    if (how === 'Back') fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    else {
+      fireEvent.click(await screen.findByRole('button', { name: 'Under 1 year' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    }
+    await waitFor(() => expect(path).toBe('/event/e1'));
+    if (how !== 'Back') expect(go).toHaveBeenCalledWith(-1);
+    expect(window.history.state?.smq).toBeUndefined();
+    go.mockRestore();
+  });
+  it('could not be read after the last save: nobody is held, back to where they were', async () => {
+    h.completion = inc(['avatar_url']);
+    h.after = DONE;
+    h.read.mockRejectedValue(new Error('offline'));
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Upload photo' }));
+    fireEvent.click(screen.getByRole('button', { name: /^save/i }));
+    await waitFor(() => expect(path).toBe('/event/e1'));
+  });
 });
 
 // The no-profile screen is the poster screens now: FinishProfileNoProfile.test.tsx

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { APP_HOME_PATH, RETURN_TO_PARAM, onboardingEnd, onboardingEndLabel } from '@/lib/accountRouting';
@@ -11,6 +11,7 @@ import type { DancerDelta, MyDancerEdit } from '../../api/types';
 import { trackDancerEvent } from '../../analytics/events';
 
 import { REQUIRED_STAGES, requiredMissing, stageAfterSave, stageAfterSkip, stageFor, stageForBoost, optionalStagesLeft, type Stage } from './model';
+import { BeforeLeaving } from './BeforeLeaving';
 import FirstCardNotes from './notes';
 import { StylesCard, YearsCard } from './optional';
 import { CityCard, NameCard, PhotoCard, RoleCard } from './steps';
@@ -75,17 +76,19 @@ const OnboardingCards = () => {
   const [requiredStart, setRequiredStart] = useState<Stage[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [redirectHome, setRedirectHome] = useState(false);
-
+  const [leaving, setLeaving] = useState(false);
+  /** The questions after onboarding's own are over, or could not be read. */
+  const [asked, setAsked] = useState(false);
+  const askedOver = useCallback(() => setAsked(true), []);
 
   // Decide the starting card ONCE, from the first server shape (adjusting state during render,
   // React's documented pattern); later cards come from save results.
-  if (profile && stage === null && !redirectHome) {
+  if (profile && stage === null && !leaving) {
     const start = stageFor(profile);
     // A deep link to one step (?step=, the Home ring's optional chips) still opens the cards.
     const finished = start === 'in' && progressCountEnabled() && !setupMark('get') && !params.get('step');
     if (start === 'done' || finished) {
-      setRedirectHome(true);
+      setLeaving(true);
     } else {
       if (progressCountEnabled() && start !== 'in') setupMark('set');
       setStage(start);
@@ -113,12 +116,12 @@ const OnboardingCards = () => {
     if (stage === 'in') daConfetti();
   }, [stage]);
 
-  // Already finished on arrival: straight on to the end.
+  // The one way out: an end card's button, or already finished on arrival.
   useEffect(() => {
-    if (redirectHome) leaveFor(qc, navigate, end);
-  }, [redirectHome, qc, navigate, end]);
+    if (leaving && asked) leaveFor(qc, navigate, end);
+  }, [leaving, asked, qc, navigate, end]);
 
-  if (redirectHome) return null;
+  if (leaving) return asked ? null : <BeforeLeaving onOver={askedOver} target={end} />;
 
   if (isError) {
     // Audit M23: never a dead end. Try again re-reads; the calendar is always a way out. A profile the
@@ -202,14 +205,14 @@ const OnboardingCards = () => {
           </p>
           <div className="grid gap-[8px]">
             {left > 0 ? <PrimaryButton testId="onboarding-boost" onClick={() => go(stageForBoost(profile))}>{quick}</PrimaryButton> : null}
-            <GhostButton testId="onboarding-home" onClick={() => leaveFor(qc, navigate, end)}>{endLabel}</GhostButton>
+            <GhostButton testId="onboarding-home" onClick={() => setLeaving(true)}>{endLabel}</GhostButton>
           </div>
         </div>
       ) : stage === 'nice' ? (
         <Card variant="padded" testId="onboarding-nice-card">
           <Question>Nice work, {nameOf(profile)}</Question>
           <p className="mx-0 mb-[14px] mt-0 text-[15px]">Your profile is at {profile.strength.pct}%. Add a bio and links any time from Me.</p>
-          <PrimaryButton testId="onboarding-home" onClick={() => leaveFor(qc, navigate, end)}>{endLabel}</PrimaryButton>
+          <PrimaryButton testId="onboarding-home" onClick={() => setLeaving(true)}>{endLabel}</PrimaryButton>
         </Card>
       ) : (
         <Card variant="padded" className="p-[12px]">

@@ -48,6 +48,7 @@ function setup(h: Handlers) {
   rpc.mockImplementation(async (name: string) => {
     if (name === 'raffle_win_claim_link_v1') return claims.length > 1 ? claims.shift() : claims[0];
     if (name === 'my_dancer_edit_v1') { if (h.profile === 'fail') throw new Error('x'); return { data: h.profile ?? fullRow, error: null }; }
+    if (name === 'my_profile_missing_v2') return { data: { profile_id: 'p', missing: [], values: { surname: 'P', instagram: 'a', phone: '+44', dance_styles: ['Zouk'], bio: 'hi' } }, error: null };
     if (name === 'raffle_win_lock_v2') return { data: h.lock, error: null };
     return { data: null, error: null };
   });

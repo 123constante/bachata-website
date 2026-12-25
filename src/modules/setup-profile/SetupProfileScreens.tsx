@@ -9,28 +9,33 @@ import { FOCUS_NOT_NOW_LABEL } from '@/lib/focusMode';
 import { invalidateMyPersonaCaches } from '@/lib/myPersona';
 import { NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, type ProfileCompletion, type ProfileField } from '@/lib/profileCompletion';
 import { checkSetupProfile, runSetupProfile, type SetupProfileAnswer } from './setupProfileApi';
+import type { MustKey } from './profileFinishApi';
 import { writeSetupMarker, type SetupMarker } from './setupMarker';
 import './setupProfile.css';
 
-const FIELD_WORDS: Record<ProfileField, string> = {
+const FIELD_WORDS: Record<ProfileField | MustKey, string> = {
+  nationality: 'nationality',
+  start_year: 'start year',
+  partner: 'partner answer',
+  whatsapp: 'WhatsApp',
   first_name: 'name',
   based_city_id: 'city',
   dance_role: 'dance role',
   avatar_url: 'a photo',
 };
 
-const questionsLead = (missing: readonly ProfileField[]): string => {
+/** A brand new profile lacks all three. */
+const ALL_MORE: readonly MustKey[] = ['nationality', 'start_year', 'partner'];
+
+const questionsLead = (missing: readonly (ProfileField | MustKey)[]): string => {
   if (missing.length === 0) return '';
   const words = missing.map((f) => FIELD_WORDS[f]);
   const list = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0];
   return `${missing.length} quick ${missing.length === 1 ? 'question' : 'questions'}: ${list}.`;
 };
 
-const restoreLead = (missing: readonly ProfileField[]): string => {
-  const first = 'Your old details are still here.';
-  if (missing.length === 0) return first;
-  return `${first} ${missing.length} quick ${missing.length === 1 ? 'question' : 'questions'}.`;
-};
+/** No count: the setup check knows only the gate's fields of a hidden profile. */
+const RESTORE_LEAD = 'Your old details are still here. We only ask for what is missing.';
 
 const gatedLead = (returnTo: string): string =>
   /^\/account\/o/i.test(returnTo) || /[?&]claim=1(&|$)/.test(returnTo)
@@ -44,7 +49,7 @@ type Props = {
   onSkip: () => void;
   refetchCompletion: () => Promise<ProfileCompletion>;
   /** Back on question 1: the Welcome again, no setup call. Its button runs `onContinue` and writes nothing. */
-  resume?: { outcome: SetupMarker; missing: readonly ProfileField[]; profileId: string | null; onContinue: () => void };
+  resume?: { outcome: SetupMarker; missing: readonly ProfileField[]; more: readonly MustKey[]; profileId: string | null; onContinue: () => void };
 };
 
 type Shown = { kind: 'answer'; answer: SetupProfileAnswer } | null;
@@ -235,7 +240,7 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
   }
 
   const restore = answer.outcome === 'restore';
-  const lead = resume ? (restore ? restoreLead(answer.missing) : questionsLead(answer.missing)) : gated ? gatedLead(returnTo) : restore ? restoreLead(answer.missing) : questionsLead(answer.missing) || 'A quick set-up and you are in.';
+  const lead = resume ? (restore ? RESTORE_LEAD : questionsLead([...answer.missing, ...resume.more])) : gated ? gatedLead(returnTo) : restore ? RESTORE_LEAD : questionsLead([...answer.missing, ...ALL_MORE]) || 'A quick set-up and you are in.';
   const initial = name ? Array.from(name)[0].toUpperCase() : null;
   return (
     <div className="spf" data-testid={restore ? 'setup-profile-restore' : 'setup-profile-create'}>

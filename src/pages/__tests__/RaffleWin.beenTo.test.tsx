@@ -32,7 +32,7 @@ const BEEN_TO = /have been to that event/;
 type Fn = () => unknown;
 function setup(map: Record<string, unknown | Fn>) {
   h.rpc.mockImplementation(async (fn: string) => {
-    const v = map[fn];
+    const v = map[fn] ?? (fn === 'my_profile_missing_v2' ? { data: { profile_id: 'p', missing: [], values: { surname: 'P', instagram: 'a', phone: '+44', dance_styles: ['Zouk'], bio: 'hi' } }, error: null } : undefined);
     return typeof v === 'function' ? (v as Fn)() : v ?? { data: null, error: { message: 'x' } };
   });
 }

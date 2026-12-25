@@ -92,6 +92,17 @@ describe('partner screen', () => {
     ]);
   });
 
+  it('No over a stored false (the default of someone never asked) is still sent, as the answer', async () => {
+    const { backend } = open({ looking_for_partner: false });
+    await step('photo');
+    fireEvent.click(btn('onboarding-back'));
+    await step('partner');
+    fireEvent.click(screen.getByTestId('onboarding-partner-no'));
+    fireEvent.click(cont());
+    await step('photo');
+    expect(backend.calls.filter((c) => c.fn === 'saveMyDancerProfile').map((c) => c.args)).toEqual([{ looking_for_partner: false }]);
+  });
+
   it('picking No after Yes closes the sheet and sends no other partner key', async () => {
     const { backend } = open();
     await step('partner');

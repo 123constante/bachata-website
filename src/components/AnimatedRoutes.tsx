@@ -1,3 +1,4 @@
+import { HoldForMoreQuestions } from "@/modules/setup-profile/HoldForMoreQuestions";
 import { loadFinishProfile } from "@/lib/finishProfileChunk";
 import { Suspense } from "react";
 import { Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
@@ -338,7 +339,7 @@ export const AnimatedRoutes = () => {
                 and the party-rating gate (ProfileCompletionChrome). Its AuthGuard
                 lives INSIDE the lazy page chunk, like the organiser area: used
                 here, AuthGuard and its imports join the catchall first load. */}
-            <Route path="/finish-profile" element={<RedirectIfAllowed><PageTransition><FinishProfile /></PageTransition></RedirectIfAllowed>} />
+            <Route path="/finish-profile" element={<HoldForMoreQuestions><RedirectIfAllowed><PageTransition><FinishProfile /></PageTransition></RedirectIfAllowed></HoldForMoreQuestions>} />
 
             {/* The new dancer area (briefs/dancer-rebuild-INTERFACE.md section 5).
                 Its AuthGuard and gate live inside the lazy chunk; no

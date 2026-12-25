@@ -208,6 +208,22 @@ describe('Go live: every server answer on a ready draft', () => {
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/account/p3'));
   });
 
+  it('the person\u2019s own must-answer questions come only after the page shows, then on to Home', async () => {
+    rpc.mockImplementation(async (fn: string) => (fn === 'my_profile_missing_v2' ? ok({ profile_id: 'p', missing: ['whatsapp'], values: {} })
+      : fn === 'my_profile_finish_save_v2' ? ok({ profile_id: 'p', missing: [], values: {}, not_saved: [] })
+        : ok({ ok: true, changed: true, lifecycle: 'live', review: false })));
+    mount();
+    await onStep('review');
+    fireEvent.click(cont());
+    await onStep('live');
+    expect(rpc).not.toHaveBeenCalledWith('my_profile_missing_v2', undefined);
+    fireEvent.click(screen.getByTestId('p3-ob-live-home'));
+    fireEvent.change(await screen.findByLabelText('What is your WhatsApp?'), { target: { value: '07700 900123' } });
+    expect(screen.queryByText('Not now')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/account/p3'));
+  });
+
   it.each([
     ['sent (changed)', { ok: true, changed: true, lifecycle: 'pending_review', review: true }],
     ['already in review (no-op ok)', { ok: true, changed: false, lifecycle: 'pending_review', review: true }],

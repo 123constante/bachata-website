@@ -16,6 +16,8 @@ type Props = {
   /** The profile row read after the lock (my_dancer_edit_v1 shape). */
   row: Record<string, unknown> | null;
   night: { date: string; title: string } | null;
+  /** Ask only these (the rest is already required before the lock). */
+  only?: readonly ExtraField[];
   /** After the last step (answered or skipped), and on the back arrow of step 1. */
   onDone: () => void;
   save?: SaveProfile;
@@ -26,8 +28,8 @@ const optCls = (on: boolean) => `${OPT} ${on ? 'border-[#3ddbb4] bg-[rgba(61,219
 const Tick = ({ on }: { on: boolean }) => <b aria-hidden="true" className={`text-[#3ddbb4] ${on ? 'visible' : 'invisible'}`}>&#10003;</b>;
 const HINT = 'm-0 text-[13.5px] leading-[1.3] text-[rgba(247,236,217,.68)]';
 
-export function ExtraSteps({ row, night, onDone, save = defaultSave }: Props) {
-  const [{ steps, init }] = useState(() => { const e = extrasFrom(row); return { steps: e.missing, init: e.values }; });
+export function ExtraSteps({ row, only, night, onDone, save = defaultSave }: Props) {
+  const [{ steps, init }] = useState(() => { const e = extrasFrom(row); return { steps: only ? e.missing.filter((f) => only.includes(f)) : e.missing, init: e.values }; });
   const [index, setIndex] = useState(0);
   const [v, setV] = useState<ExtraValues>(init);
   const [busy, setBusy] = useState(false);
