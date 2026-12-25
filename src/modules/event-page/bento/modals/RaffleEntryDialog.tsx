@@ -303,8 +303,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         return;
       }
       // This entry replaces the one remembered on this phone; useRaffleUnreachable reads it next visit.
-      // already_in comes back with no pool_id: keep the remembered entry.
-      if (joined.pool_id) saveRafflePoolEntry(joined.pool_id, sessionId); else if (!joined.already_in) clearRafflePoolEntry();
+      if (joined.pool_id) saveRafflePoolEntry(joined.pool_id, sessionId); else clearRafflePoolEntry();
       if (joined.already_in) {
         // Absent on an older server: treated as reachable.
         if (joined.wa_failed === true) { showWaFailed(); return; }
