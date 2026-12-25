@@ -67,7 +67,7 @@ describe.each([
   it('does not redraw during 10 quiet seconds', async () => {
     await show('2027-04-30T12:00:00Z', grid);
     commits = 0;
-    await tick(10_000);
+    for (let i = 0; i < 10; i += 1) await tick(1000);
     expect(commits).toBe(0);
   });
 
