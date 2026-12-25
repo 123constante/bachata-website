@@ -82,10 +82,16 @@ describe.each(BOTH)('R4Tickets ready face (flag %s)', (on) => {
     const big = await screen.findByTestId('r4-tix-big');
     expect(big.textContent).toContain('3');
     expect(big.textContent).toContain('of 40 sold');
-    expect(screen.getByTestId('r4-tix-bar')).toBeTruthy();
     expect(screen.getByTestId('r4-tix-batches').getAttribute('href')).toContain('/events/s1/prices');
-    expect(screen.getByTestId('r4-tix-who').textContent).toContain('2 orders');
-    expect(screen.getByTestId('r4-tix-money').textContent).toContain('so far');
+    if (on) {
+      expect(screen.getByTestId('r4-tix-who').textContent).toBe('Who bought');
+      expect(big.textContent).toContain('2Orders');
+      expect(big.textContent).toContain('So far');
+    } else {
+      expect(screen.getByTestId('r4-tix-bar')).toBeTruthy();
+      expect(screen.getByTestId('r4-tix-who').textContent).toContain('2 orders');
+      expect(screen.getByTestId('r4-tix-money').textContent).toContain('so far');
+    }
     expect(screen.queryByText('You see counts. The owner sees the money.')).toBeNull();
     fireEvent.click(screen.getByTestId('r4-tix-money'));
     expect(screen.getByTestId('r4-tix-sheet-money').textContent).toContain('Taken');
@@ -129,7 +135,7 @@ describe.each(BOTH)('R4Tickets ready face (flag %s)', (on) => {
     view();
     await screen.findByTestId('r4-tix');
     expect(screen.queryByTestId('r4-tix-open-now')).toBeNull();
-    expect(screen.getByTestId('r4-tix-batch-line').textContent).toBe('1 ticket to choose from.');
+    expect(screen.getByTestId('r4-tix-batch-line').textContent).toBe(on ? '1 ticket to choose from.Price and batches\u203a' : '1 ticket to choose from.');
   });
   it('zero sold shows 0, not a missing number', async () => {
     setup({ sold: 0 });
@@ -142,16 +148,18 @@ describe.each(BOTH)('R4Tickets ready face (flag %s)', (on) => {
     expect(await screen.findByTestId('r4-tix')).toBeTruthy();
     expect(screen.getByTestId('r4-tix-batches')).toBeTruthy();
   });
-  it('several nights: the night select is there and chooses; one night: no select on the ready face', async () => {
+  it('several events: the arrows choose; one event: no arrows on the ready face', async () => {
     setup({ rows: 3 });
     view();
     await screen.findByTestId('r4-tix');
-    fireEvent.change(screen.getByLabelText(/Change night/), { target: { value: 's2' } });
+    if (on) fireEvent.click(screen.getByRole('button', { name: 'Next event' }));
+    else fireEvent.change(screen.getByLabelText(/Change night/), { target: { value: 's2' } });
     expect((st.choice as { choose: ReturnType<typeof vi.fn> }).choose).toHaveBeenCalledWith('s2');
     cleanup();
     setup({ rows: 1 });
     view();
     await screen.findByTestId('r4-tix');
+    expect(screen.queryByRole('button', { name: 'Next event' })).toBeNull();
     expect(screen.queryByTestId('r4-tix-pick')).toBeNull();
   });
   it('data fails: Failed keeps the select and retry refetches both reads', async () => {
@@ -176,11 +184,11 @@ describe.each(BOTH)('R4Tickets empty face (flag %s)', (on) => {
   it('owner, live: headline, Add a ticket opens the tickets sheet', () => {
     setup({ types: [] });
     view();
-    expect(screen.getByTestId('r4-tix-empty').querySelector('h1')!.textContent).toBe(on ? 'Add your first ticket' : 'No tickets yet');
+    expect(screen.getByTestId('r4-tix-empty').querySelector('h1')!.textContent).toBe(on ? 'Friday 20 November' : 'No tickets yet');
     expect(screen.getByText('Add your first ticket and it goes on sale on the event page.')).toBeTruthy();
     const add = screen.getByTestId('r4-tix-add') as HTMLButtonElement;
     expect(add.disabled).toBe(false);
-    expect(add.textContent).toBe('+ Add a ticket');
+    expect(add.textContent).toBe(on ? 'Add a ticket' : '+ Add a ticket');
     fireEvent.click(add);
     expect(screen.getByTestId('r4-tix-sheet-all')).toBeTruthy();
   });
@@ -203,10 +211,11 @@ describe.each(BOTH)('R4Tickets empty face (flag %s)', (on) => {
     expect(screen.queryByTestId('r4-tix-draft-card')).toBeNull();
     expect(screen.getByTestId('r4-tix-add-why')).toBeTruthy();
   });
-  it('several nights: the night select shows', () => {
+  it('several events: the arrows show', () => {
     setup({ types: [], rows: 2 });
     view();
-    expect(screen.getByTestId('r4-tix-pick')).toBeTruthy();
+    if (on) expect(screen.getByRole('button', { name: 'Next event' })).toBeTruthy();
+    else expect(screen.getByTestId('r4-tix-pick')).toBeTruthy();
   });
 });
 
@@ -275,7 +284,8 @@ describe('new look rules (flag ON only)', () => {
     await waitFor(() => expect(container.querySelector('[data-v2="1"]')).toBeTruthy());
     expect(container.innerHTML).not.toMatch(/class="[^"]*r4-/);
     expect(container.innerHTML.toLowerCase()).not.toContain('c2410c');
-    for (const h of Array.from(container.querySelectorAll('h1,h2'))) expect((h as HTMLElement).style.color).toBe('rgb(29, 10, 3)');
+    // The Weekly frame's title takes its colour from the shared look (.evs-l1); the rest set it inline.
+    for (const h of Array.from(container.querySelectorAll('h1,h2'))) if (!h.classList.contains('evs-l1')) expect((h as HTMLElement).style.color).toBe('rgb(29, 10, 3)');
   });
   it('ready: the one big button is Price and batches (no share command exists here), going to the prices page', async () => {
     setup();

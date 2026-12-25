@@ -107,7 +107,7 @@ const SCREENS = {
   prices: {
     path: '/account/p3/events/ser-1/prices', control: 'p3-free-switch', lock: 'p3-prices-lock', kept: 'p3-prices-kept',
     edit: () => fireEvent.click(screen.getByTestId('p3-free-switch')),
-    typed: () => (screen.getByTestId('p3-free-switch') as HTMLInputElement).checked,
+    typed: () => screen.getByTestId('p3-free-switch').getAttribute('aria-pressed') === 'true',
   },
 } as const;
 type ScreenId = keyof typeof SCREENS;

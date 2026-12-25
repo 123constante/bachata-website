@@ -25,9 +25,8 @@ describe('sell-ended screen', () => {
     const seeBuyers = vi.fn();
     view(true, seeBuyers);
     expect(screen.getByTestId('tix3-back').textContent).toBe('‹ My events');
-    expect(screen.getByTestId('tix3-se-finished').textContent).toBe('Finished');
-    expect(screen.getByTestId('tix3-title').textContent).toBe('Bachata Fridays');
-    expect(screen.getByTestId('tix3-sub').textContent).toBe('Tickets');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bachata Fridays');
+    expect(screen.getByText('Tickets \u00b7 Finished')).toBeTruthy();
     expect(screen.getByTestId('tix3-word-t1').textContent).toBe('Ended');
     expect(screen.getByTestId('tix3-line-t1').textContent).toBe('£10 · 40 of 40 sold · sales closed Fri 4 Dec');
     expect(screen.getByTestId('tix3-card-t1').tagName).toBe('DIV');
@@ -45,7 +44,7 @@ describe('sell-ended screen', () => {
   });
   it('flag off: today’s markup and long date', () => {
     view(false);
-    expect(screen.getByTestId('tix3-back').textContent).toContain('Back');
+    expect(screen.getByTestId('tix3-back').textContent).toContain('Event');
     expect(screen.queryByTestId('tix3-se-finished')).toBeNull();
     expect(screen.getByTestId('tix3-line-t1').textContent).toContain('sales closed 4 December');
     expect(screen.getByTestId('tix3-reason-t1')).toBeTruthy();
@@ -72,8 +71,10 @@ describe('sell-ended look fixes (fix-a items 1-3)', () => {
     expect(rule('.tix3-se-hint')).toContain('line-height: 20.25px');
     expect(rule('.tix3-se-tag')).toContain('margin-left: 6px');
   });
-  it('fix-d: a text space separates the ticket name and the Ended tag', () => {
-    const src = readFileSync(join(__dirname, '..', 'TicketList.tsx'), 'utf8');
-    expect(src).toContain("{r.name}{' '}<span className=\"tix3-se-tag\"");
+  it('fix-d: the ticket name and the Ended word never run together', () => {
+    view(true);
+    const card = screen.getByTestId('tix3-card-t1');
+    expect(card.querySelector('b')!.textContent).not.toContain('Ended');
+    expect(card.querySelector('small')!.textContent).toContain(' \u00b7 Ended');
   });
 });

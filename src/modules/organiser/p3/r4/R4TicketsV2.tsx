@@ -1,9 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { fullDate } from '../../shared/dateWords';
-import { P3_PATHS } from '../shell/paths';
-import type { EventChoice } from './EventChoice';
-import type { R4TicketsModel } from './r4TicketsModel';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import type { EventChoice } from '@/modules/organiser/p3/r4/EventChoice';
+import type { R4TicketsModel } from '@/modules/organiser/p3/r4/r4TicketsModel';
+import '@/modules/organiser/p3/v2/eventShell.css';
+import '@/modules/organiser/p3/v2/nightBody.css';
+import '@/modules/organiser/p3/v2/nightHub.css';
+import '@/modules/organiser/p3/theme';
 
 /** Tickets tab, new look (flag organiserLookTickets). Same data and commands as R4Tickets.tsx; all styles inline, light only (.claude/rules/dashboard-look.md). Money screen: look only. */
 const INK = '#1d0a03';
@@ -95,19 +99,44 @@ export function TicketsOffV2() {
   );
 }
 
-export function TicketsEmptyV2({ c, m, stripe, draftCard, onAdd, sheet }: { c: EventChoice; m: R4TicketsModel; stripe: ReactNode; draftCard: ReactNode | null; onAdd: () => void; sheet: ReactNode }) {
+/** The Weekly screen's frame for a tab: pill, centred title and small name, arrows to change event, sticky bar above the tabs. */
+function TixWeek({ c, title, small, pill, testId, id, face, foot, children }: {
+  c: EventChoice; title: string; small: ReactNode; pill?: R4TicketsModel['pill']; testId: string; id?: string; face: string; foot: ReactNode; children: ReactNode;
+}) {
+  const at = c.rows.findIndex((r) => r.id === c.eventId);
+  const arrow = (step: -1 | 1) => c.rows.length > 1 && (
+    <button type="button" className="evs-arrow" aria-label={step < 0 ? 'Previous event' : 'Next event'} disabled={!c.rows[at + step]}
+      onClick={() => c.choose(c.rows[at + step].id)}>{step < 0 ? '\u2039' : '\u203a'}</button>
+  );
   return (
-    <TixPage testId="r4-tix-empty" face="empty">
+    <div className="ev2 ev2-look ev2-page evs-page wk wk-tab" data-v2="1" data-face={face} data-testid={testId} data-id={id}>
+      <div className="evs-top">
+        <span />
+        {pill && <span className="evs-pill" data-tone={pill.tone} data-testid="r4-tix-pill">{pill.word}</span>}
+      </div>
+      <div className="evs-date">
+        {arrow(-1)}
+        <div className="evs-mid"><h1 className="evs-l1">{title}</h1>{small}</div>
+        {arrow(1)}
+      </div>
+      <div className="nb-root">{children}</div>
+      <div className="evs-foot"><div className="evs-btns wk-one">{foot}</div></div>
+    </div>
+  );
+}
+
+export function TicketsEmptyV2({ c, m, stripe, draftCard, onAdd, sheet }: { c: EventChoice; m: R4TicketsModel; stripe: ReactNode; draftCard: ReactNode | null; onAdd: () => void; sheet: ReactNode }) {
+  const row = c.event;
+  const date = row?.next?.date ?? null;
+  return (
+    <TixWeek c={c} title={date ? fullDate(date, c.today) : 'No date yet'} small={<div className="evs-l2">{row?.name.trim() || 'No name yet'}</div>} testId="r4-tix-empty" face="empty"
+      foot={<button type="button" className="evs-btn evs-share" disabled={!!m.addWhy} onClick={onAdd} data-testid="r4-tix-add">Add a ticket</button>}>
       {stripe}
-      <NightPickV2 c={c} />
-      <TixHero title="Add your first ticket" h1>
-        <TixNote>Add your first ticket and it goes on sale on the event page.</TixNote>
-        <TixBig disabled={!!m.addWhy} onClick={onAdd} testId="r4-tix-add">+ Add a ticket</TixBig>
-        {!draftCard && m.addWhy && <TixNote testId="r4-tix-add-why">{m.addWhy}</TixNote>}
-      </TixHero>
+      <p className="nb-why">Add your first ticket and it goes on sale on the event page.</p>
+      {!draftCard && m.addWhy && <p className="nb-why" data-testid="r4-tix-add-why">{m.addWhy}</p>}
       {draftCard}
       {sheet}
-    </TixPage>
+    </TixWeek>
   );
 }
 
@@ -126,65 +155,46 @@ export interface TicketsReadyV2Props {
 export function TicketsReadyV2({ c, m, stripe, opening, openMsg, onOpenNow, onWho, onMoney, sheets }: TicketsReadyV2Props) {
   const row = c.event!;
   const date = row.next?.date ?? null;
-  const heading = date ? fullDate(date, c.today) : m.title;
-  const tag = m.pill ? (m.pill.tone === 'ok' ? TAG_OK : TAG_WARN) : null;
   const prices = P3_PATHS.eventPrices(row.id);
-  const chev = <span aria-hidden="true" style={{ color: MUTED }}>&rsaquo;</span>;
+  // m.when starts with the date already shown as the title.
+  const place = date ? m.when?.split(', ').slice(1).join(', ') : m.when;
+  const small = [m.title, place].filter(Boolean).join(' \u00b7 ');
+  const [orders, ...ordersWord] = (m.who ?? '').split(' ');
+  const [money, ...moneyWord] = (m.money ?? '').split(' ');
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const tiles = [
+    m.big && { key: 'sold', num: String(m.big.sold), lab: m.big.of !== null ? `of ${m.big.of} sold` : date === c.today ? 'Sold tonight' : 'Sold', go: null },
+    m.who && { key: 'orders', num: orders, lab: cap(ordersWord.join(' ')), go: onWho },
+    m.money && { key: 'money', num: money, lab: cap(moneyWord.join(' ')), go: onMoney },
+  ].filter((t): t is { key: string; num: string; lab: string; go: (() => void) | null } => !!t);
   return (
-    <TixPage testId="r4-tix" id={row.id} face="ready">
+    <TixWeek c={c} title={date ? fullDate(date, c.today) : m.title} small={<div className="evs-l2" data-testid="r4-tix-when">{date ? small : place}</div>}
+      pill={m.pill} testId="r4-tix" id={row.id} face="ready"
+      foot={<Link to={prices} className="evs-btn evs-share" data-testid="r4-tix-primary">Price and batches</Link>}>
       {stripe}
-      <section style={TIX_CARD} data-testid="r4-tix-card">
-        <p style={KICKER}>
-          {heading !== m.title && <span>{m.title}</span>}
-          {m.pill && tag && <span style={{ ...tag, marginLeft: heading !== m.title ? 8 : 0, padding: '2px 10px', borderRadius: 99, fontSize: 13 }} data-testid="r4-tix-pill">{m.pill.word}</span>}
-        </p>
-        <h1 style={H1}>{heading}</h1>
-        {m.when && <p style={NOTE} data-testid="r4-tix-when">{m.when}</p>}
-        {m.big && (
-          <div data-testid="r4-tix-big">
-            <p style={{ margin: '16px 0 0', display: 'flex', alignItems: 'baseline', gap: 12 }}>
-              <span style={{ fontSize: 72, fontWeight: 700, lineHeight: 1 }}>{m.big.sold}</span>
-              <span style={{ fontSize: 17, color: MUTED }}>tickets sold</span>
-            </p>
-            {m.big.of !== null && <p style={NOTE}>{`of ${m.big.of} sold`}</p>}
-            {m.big.pct !== null && (
-              <div role="img" aria-label={m.big.label} data-testid="r4-tix-bar" style={{ height: 6, borderRadius: 3, background: '#efe8e1', margin: '10px 0 0', overflow: 'hidden' }}>
-                <div style={{ width: `${m.big.pct}%`, height: 6, background: '#f0703a' }} />
-              </div>
-            )}
-          </div>
-        )}
-        <Link to={prices} style={TIX_BTN} data-testid="r4-tix-primary">Price and batches</Link>
-      </section>
-      {c.rows.length > 1 && <NightPickV2 c={c} />}
-      <div style={{ ...TIX_CARD, padding: 0, overflow: 'hidden' }} data-testid="r4-tix-rows">
-        <div>
-          <Link to={prices} style={{ ...ROW, borderTop: 0 }} data-testid="r4-tix-batches">
-            <span style={{ flex: 1 }}>Price and batches</span>{chev}
-          </Link>
-          {m.batch && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px 12px' }} data-testid="r4-tix-batch-line">
-              <p style={{ ...NOTE, margin: 0, flex: 1, fontSize: 14 }}>{m.batch.openWhy ?? m.batch.line}</p>
-              {m.batch.open && (
-                <TixQuiet disabled={!!m.batch.openWhy || opening} onClick={onOpenNow} data-testid="r4-tix-open-now">{opening ? 'Opening\u2026' : 'Open now'}</TixQuiet>
-              )}
-            </div>
-          )}
-          {openMsg && <p role="alert" style={{ margin: 0, padding: '0 20px 12px', fontSize: 14, color: '#9a1c1c' }}>{openMsg}</p>}
+      {tiles.length > 0 && (
+        <div className="nh-tiles" data-cols={tiles.length} data-testid="r4-tix-big">
+          {tiles.map((t) => <button key={t.key} type="button" className="nh-tile" disabled={!t.go} onClick={t.go ?? undefined}><span className="nh-num">{t.num}</span><span className="nh-lab">{t.lab}</span></button>)}
         </div>
-        <button type="button" style={ROW} onClick={onWho} data-testid="r4-tix-who">
-          <span style={{ flex: 1 }}>Who bought</span>
-          {m.who && <span style={{ color: MUTED, fontSize: 16 }}>{m.who}</span>}{chev}
-        </button>
-        {m.money && (
-          <button type="button" style={ROW} onClick={onMoney} data-testid="r4-tix-money">
-            <span style={{ flex: 1 }}>Money and payouts</span>
-            <span style={{ color: MUTED, fontSize: 16 }}>{m.money}</span>{chev}
-          </button>
-        )}
+      )}
+      <div className="nb-chips">
+        <button type="button" className="nb-chip" onClick={onWho} data-testid="r4-tix-who">Who bought</button>
+        {m.money && <button type="button" className="nb-chip" onClick={onMoney} data-testid="r4-tix-money">Money and payouts</button>}
       </div>
-      {!m.money && <p style={{ ...NOTE, margin: 0 }}>You see counts. The owner sees the money.</p>}
+      {m.batch && (
+        <div className="nb-facts" data-testid="r4-tix-batch-line">
+          <Link to={prices} className="nb-fact" data-testid="r4-tix-batches">
+            <span className="nb-fact-main"><span className="nb-fact-l">{m.batch.openWhy ?? m.batch.line}</span><span className="nb-fact-v">Price and batches</span></span>
+            <span className="nb-fact-go">{'\u203a'}</span>
+          </Link>
+        </div>
+      )}
+      {m.batch?.open && (
+        <button type="button" className="wk-wide" disabled={!!m.batch.openWhy || opening} onClick={onOpenNow} data-testid="r4-tix-open-now">{opening ? 'Opening\u2026' : 'Open now'}</button>
+      )}
+      {openMsg && <p role="alert" className="nb-why wk-problem">{openMsg}</p>}
+      {!m.money && <p className="nb-why">You see counts. The owner sees the money.</p>}
       {sheets}
-    </TixPage>
+    </TixWeek>
   );
 }
