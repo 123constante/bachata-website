@@ -1,0 +1,15 @@
+.pl-g { max-width: 100%; border-radius: 10px; background: #ece7e2; animation: pl-pulse 1.6s ease-in-out infinite; }
+.pl-dancer .pl-g { background: #ded3be; border-radius: 4px; }
+@keyframes pl-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .pl-g { animation: none; } }
+.pl-body { padding: 36px 16px 0; }
+.pl-dancer { padding: 16px; }
+.pl-plain { min-height: 100dvh; background: #fff; }
+.pl-ohead { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 14px; background: #fff; border-bottom: 2px solid #17161a; color: #17161a; }
+.pl-cal { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: #17161a; }
+.pl-role { font-size: 15px; font-weight: 700; }
+.pl-fail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 60px 16px 0; text-align: center; color: #1d0a03; font-size: 15px; }
+.pl-fail b { font-size: 20px; }
+.pl-plain .pl-fail { padding-top: 120px; }
+.pl-btn { min-height: 52px; min-width: 220px; margin-top: 12px; border: 0; border-radius: 14px; background: #b9481a; color: #fff; font-size: 16px; font-weight: 700; }
+.dancer-app .pl-btn { background: #c42d19; border-radius: 26px; }
