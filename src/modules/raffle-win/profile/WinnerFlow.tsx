@@ -32,6 +32,8 @@ export function WinnerFlow({ missing, extras, isNewAccount, night, userId, initi
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const sent = useRef<Partial<Record<WinnerKey, string>>>({});
+  // The number another account holds: a second tap with it carries on without it. Forgotten on reload.
+  const held = useRef<string | null>(null);
   const q = steps.extras[idx] as WinnerKey | undefined;
   const before = steps.profile.length;
 
@@ -50,10 +52,15 @@ export function WinnerFlow({ missing, extras, isNewAccount, night, userId, initi
     setSaving(true);
     setError(null);
     try {
-      if (sent.current[q] !== print) {
+      if (sent.current[q] !== print && held.current !== print) {
         const answer = await saveProfileFinish(body);
-        if (answer.notSaved.includes(q)) { setError(PHONE_TAKEN); return; }
+        if (answer.notSaved.includes(q)) {
+          held.current = print;
+          setError(`${PHONE_TAKEN} Or tap ${idx + 1 >= steps.extras.length ? 'Finish' : 'Continue'} again to carry on without it.`);
+          return;
+        }
         sent.current[q] = print;
+        held.current = null;
       }
     } catch (e) {
       setError(finishSaveError(e));

@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
   save: vi.fn(),
   read: vi.fn(),
 }));
-vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, saveProfileFinish: vi.fn() }));
+vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, saveProfileFinish: vi.fn(async () => ({ notSaved: [] })), finishSaveError: () => 'x' }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ ...h.completion, refetch: async () => h.after }),
   profileCompletionQueryKey: (id: string) => ['profile-completion', id],
@@ -190,6 +190,39 @@ describe('nationality, languages and start year', () => {
     mount();
     expect(screen.queryByTestId('poster-questions')).toBeNull();
     expect(screen.queryByText(/your profile is complete/i)).toBeNull();
+  });
+  it('a read that hangs after the last save: carries on after 6 seconds', async () => {
+    h.completion = inc(['avatar_url']);
+    h.after = DONE;
+    h.read.mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers();
+    try {
+      mount();
+      fireEvent.click(screen.getByRole('button', { name: 'Upload photo' }));
+      fireEvent.click(screen.getByRole('button', { name: /^save/i }));
+      await act(() => vi.advanceTimersByTimeAsync(6100));
+      expect(path).toBe('/event/e1');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it.each(['Not now', 'the last answer'])('%s takes the history entries the questions added away', async (how) => {
+    h.completion = DONE;
+    h.read.mockResolvedValue({ more: ['start_year'] });
+    window.history.replaceState(null, ''); // jsdom keeps history between tests
+    const go = vi.spyOn(window.history, 'go');
+    mount();
+    await screen.findByText('How long have you been dancing?');
+    expect(window.history.state).toEqual({ smq: 0 });
+    if (how === 'Not now') fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    else {
+      fireEvent.click(screen.getByRole('button', { name: 'Under 1 year' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    }
+    await waitFor(() => expect(path).toBe('/event/e1'));
+    expect(go).toHaveBeenCalledWith(-1);
+    expect(window.history.state?.smq).toBeUndefined();
+    go.mockRestore();
   });
   it('could not be read after the last save: nobody is held, back to where they were', async () => {
     h.completion = inc(['avatar_url']);

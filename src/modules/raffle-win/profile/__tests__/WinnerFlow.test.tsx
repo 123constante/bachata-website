@@ -59,6 +59,20 @@ describe('WinnerFlow', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
   });
 
+  it('a held number: the same one again carries on without saving, and after a reload it takes two taps again', async () => {
+    for (let visit = 1; visit <= 2; visit++) {
+      rpc.mockResolvedValueOnce(answer(['phone']));
+      const { onDone } = mount(['phone']);
+      type('Phone number', '07700 900123'); tap('Finish');
+      expect((await screen.findByRole('alert')).textContent).toContain('tap Finish again to carry on without it');
+      expect(onDone).not.toHaveBeenCalled();
+      tap('Finish');
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+      expect(saves()).toHaveLength(visit);
+      cleanup();
+    }
+  });
+
   it.each([
     ['invalid_phone', 'phone number does not look right'],
     ['Failed to fetch', 'Check your connection'],

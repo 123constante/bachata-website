@@ -116,11 +116,28 @@ export const FinishProfileScreen = () => {
   const [asked, setAsked] = useState<number | null>(null);
   if (fields.length > 0 && asked === null) setAsked(fields.filter((f) => !(f === "based_city_id" && prefill?.cityId)).length);
   const allSaved = mode.kind === "done" || (fourDone && mode.kind !== "error");
-  const endMore = () => {
-    void queryClient.invalidateQueries({ queryKey: [MY_DANCER_SUMMARY_ROOT] });
-    setMoreOver(true);
-    if (!marker) goBack();
-  };
+  // Not now or the last answer: the flow comes off the screen first, then its history entries are taken away.
+  const [leavingMore, setLeavingMore] = useState(false);
+  const endMore = () => setLeavingMore(true);
+  useEffect(() => {
+    if (!leavingMore) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      clearTimeout(timer);
+      window.removeEventListener("popstate", finish);
+      void queryClient.invalidateQueries({ queryKey: [MY_DANCER_SUMMARY_ROOT] });
+      setMoreOver(true);
+      if (!marker) goBack();
+    };
+    // MoreQuestionsFlow's `smq` counts the entries it added (MoreBeforeLeaving does the same).
+    const smq = (window.history.state as { smq?: unknown } | null)?.smq;
+    if (typeof smq !== "number") { finish(); return; }
+    timer = setTimeout(finish, 500);
+    window.addEventListener("popstate", finish);
+    window.history.go(-(smq + 1));
+    return () => { clearTimeout(timer); window.removeEventListener("popstate", finish); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leavingMore]);
   // The four were just saved and there is nothing more to ask: back to where they came from.
   const leaveNow = fourDone && !marker && !moreOver && !more.loading && moreMissing.length === 0;
   useEffect(() => {
@@ -282,7 +299,7 @@ export const FinishProfileScreen = () => {
     );
   }
 
-  if (allSaved && !moreOver && (more.loading || leaveNow)) return POSTER_BLANK;
+  if (allSaved && !moreOver && (more.loading || leaveNow || leavingMore)) return POSTER_BLANK;
   if (allSaved && !moreOver && moreMissing.length > 0) {
     return (
       <Suspense fallback={POSTER_BLANK}>

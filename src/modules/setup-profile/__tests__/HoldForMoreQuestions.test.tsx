@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The redirect around /finish-profile must not cut off nationality, languages and start year (gate open, as on production). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
@@ -48,6 +48,19 @@ describe('the redirect around /finish-profile, gate fields complete', () => {
     mount(FINISH);
     await settle();
     expect(at()).toBe('/finish-profile');
+  });
+  it('a read that hangs: held for 6 seconds, then on', async () => {
+    vi.useFakeTimers();
+    try {
+      h.read.mockReturnValue(new Promise(() => {}));
+      mount(FINISH);
+      await act(() => vi.advanceTimersByTimeAsync(5900));
+      expect(at()).toBe('/finish-profile');
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(at()).toBe('/account/o');
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it.each([
     ['nothing left', () => h.read.mockResolvedValue({ more: [] })],
