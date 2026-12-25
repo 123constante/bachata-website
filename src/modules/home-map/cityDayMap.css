@@ -1,0 +1,18 @@
+.cdm-pin { background: none; border: 0; }
+.cdm-dot {
+  position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; box-sizing: border-box;
+  border-radius: 50%; background: #ffa600; border: 2px solid #0d0e12;
+}
+.cdm-lbl {
+  position: absolute; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis;
+  font: 600 12px/16px system-ui, sans-serif; padding: 3px 7px; border-radius: 7px;
+  background: rgba(13, 14, 18, 0.9); color: #fff;
+}
+.cdm-lbl[hidden] { display: none; }
+.cdm-off .cdm-dot { background: #8b8e99; }
+.cdm-on .cdm-dot { left: 10px; top: 10px; width: 24px; height: 24px; border: 3px solid #fff; }
+.cdm-on .cdm-lbl { background: #fff; color: #000; }
+.cdm-ctrl {
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; background: rgba(23, 25, 32, 0.95); border: 1px solid #3a3e4c; color: #fff;
+}
