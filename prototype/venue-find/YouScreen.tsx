@@ -1,21 +1,17 @@
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { pageLinkOf, shareText } from '@/modules/organiser/p3/dash/shareLinks';
 import { useYouGetPaid } from '@/modules/organiser/p3/shell/youTickets';
-import { fetchIncomingAccessRequests, incomingAccessRequestsQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { useSeatKind } from '@/modules/organiser/shared/useSeatKind';
 import { NO_PAGE_ADD } from '@/modules/organiser/shared/teamRules';
-import { useAuth } from '@/hooks/useAuth';
 import { graceStatusFrom, onboardingLeft } from '@/modules/organiser/p3/onboarding/graceModel';
-import { fetchOnboardingStatus, onboardingStatusKey } from '@/modules/organiser/p3/onboarding/statusQuery';
 import { lifecycleTag } from '@/modules/organiser/shared/eventState';
 import { ROLE_LABEL } from '@/modules/organiser/shared/teamModel';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { useTeamContext } from '@/modules/organiser/team/useTeamContext';
-import { fetchTeamR2People, teamR2PeopleKey } from '@/modules/organiser/p3/r4/r4TeamR2Api';
 import { buildRows, teamHeadCount } from '@/modules/organiser/p3/r4/R4TeamR2';
 import { RetryButton, StateCard } from '@/modules/organiser/p3/screens/parts';
 import { RequestsError, requestsErrorShown } from '@/modules/organiser/team/p3TeamBits';
+import { useYouData } from '@/modules/organiser/p3/you/useYouData';
 import { P3_SURFACE } from '@/modules/organiser/p3/you/surface';
 import { YOU, youRows, type YouRow } from '@/modules/organiser/p3/you/youRows';
 import '@/modules/organiser/p3/v2/eventShell.css';
@@ -75,17 +71,7 @@ export function YouScreen() {
   const ctx = useTeamContext();
   const { organiser, organisers } = ctx;
   const seat = useSeatKind(organiser?.id);
-  const requests = useQuery({
-    queryKey: incomingAccessRequestsQueryKey(organiser?.id),
-    queryFn: () => fetchIncomingAccessRequests(organiser!.id),
-    enabled: !!organiser,
-  });
-  // The Team screen's own read and its own counting rule (door helpers included), so the count
-  // on the Team line here and the count on the Team screen always agree.
-  const people = useQuery({ queryKey: teamR2PeopleKey(organiser?.id), queryFn: () => fetchTeamR2People(organiser!.id), enabled: !!organiser });
-  // The Home banner's read and count (one mapping), for the page shown here.
-  const { user } = useAuth();
-  const status = useQuery({ queryKey: onboardingStatusKey(user?.id), queryFn: fetchOnboardingStatus, enabled: !!user?.id && !!organiser, staleTime: 60_000, retry: false });
+  const { requests, people, status } = useYouData(organiser?.id);
   const paid = useYouGetPaid(seat);
 
   if (ctx.loading) return <StateCard title={YOU.loading} testId="p3-you-loading">This takes a second.</StateCard>;

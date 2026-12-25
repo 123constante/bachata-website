@@ -1,15 +1,14 @@
 import { useContext } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProfileGateContext, useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import { ORGANISER_HOME_KEY, fetchMyAccessRequests, myAccessRequestsQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { isMailboxProvenToken } from '@/modules/organiser/shared/sessionProof';
 import { OnboardingView } from '@/modules/organiser/home/onboarding/OnboardingView';
 import { gateForClaimant, withAdmin } from '@/modules/organiser/home/onboarding/profileGate';
 import { useOnboardingV2State } from '@/modules/organiser/claim-link/onboardingStateApi';
 import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
 import { RetryButton, StateCard } from '@/modules/organiser/p3/screens/parts';
+import { useAddPageData } from '@/modules/organiser/p3/you/useAddPageData';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import '@/modules/organiser/p3/v2/eventShell.css';
 import '@/modules/organiser/p3/v2/nightBody.css';
@@ -26,9 +25,8 @@ import '@/modules/organiser/p3/v2/nightBody.css';
  */
 export default function AddPageScreen() {
   const { user, session } = useAuth();
-  const queryClient = useQueryClient();
   const home = useP3Home();
-  const mine = useQuery({ queryKey: myAccessRequestsQueryKey(user?.id), queryFn: fetchMyAccessRequests, enabled: !!user });
+  const { mine, onChanged } = useAddPageData(user?.id);
   const organisers = home.data?.organisers ?? [];
   const firstRun = !!home.data && organisers.length === 0;
   const back = firstRun ? undefined : { to: P3_PATHS.you, label: 'You' };
@@ -38,12 +36,6 @@ export default function AddPageScreen() {
   const gate = gateForClaimant(withAdmin(useContext(ProfileGateContext), useIsAdmin()), v2State);
 
   if (!user) return null;
-
-  // The same reads R1 Home refreshes after a claim, request or create.
-  const onChanged = () => {
-    void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
-    void queryClient.invalidateQueries({ queryKey: myAccessRequestsQueryKey(user.id) });
-  };
 
   return (
     <main className="p3-main" data-testid="p3-add-page">
