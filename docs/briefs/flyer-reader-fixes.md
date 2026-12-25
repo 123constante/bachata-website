@@ -1,9 +1,17 @@
 # Flyer reader: make it work before its switch goes on (switch organiserFlyerReader stays OFF here)
 
+Brief-version: 2
+
 Design: no screen changes and no new mockup. The existing flyer reader screens stay as drawn (docs/design/flyer-read-screen.md). Only logic changes.
 Owner said "Build this" 2026-12-25.
 
+Size: 6 files, 250 lines
+
 Real replies from the live function (10 flyers, read with today=2026-12-25 or 2026-12-17): `docs/briefs/flyer-reader-replies-2026-12-25.json` on this brief branch. Build test fixtures from them. The old fixtures used the app's own shape, which is why tests missed these faults.
+
+## What main lacks
+- changes: the flyer post sends a key the function rejects -- grep: image_base64
+- changes: weekday words from the reader are rejected -- grep: weekday_printed
 
 ## Faults (all in src/modules/organiser/p3/new/)
 1. The app posts `image`; the function reads `image_base64` (useFlyerRead.ts, `FlyerPost` and `deps.post`). Pin the request shape in a test.
