@@ -8,7 +8,7 @@ import './sheetsD.css';
 
 /**
  * Flyer hold-in-draft rule (same as CreateStepsV2): the picked cover File is kept, never uploaded here.
- * The save hook uploads it after the create lands. The page reads it with heldCover().
+ * The save hook uploads it after the create lands. The page reads it with heldCover(), and flyerStore keeps it across a reload.
  */
 let held: { seriesId: string; file: File } | null = null;
 /** The held flyer is keyed to the draft it was picked for; any other series id gets nothing. */
@@ -96,6 +96,8 @@ export function TicketsSheet({ draft, commit, close }: SheetProps) {
 export function FlyerSheet({ draft, close }: SheetProps) {
   const sid = draft.seriesId;
   const [file, setFile] = useState<File | null>(heldCover(sid));
+  // only a change made here is held: Done on an untouched sheet never drops a flyer that came back from storage meanwhile
+  const changed = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
   const preview = useMemo(() => (file && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(preview); }, [preview]);
@@ -103,9 +105,9 @@ export function FlyerSheet({ draft, close }: SheetProps) {
     if (!f) return;
     const p = checkFlyerFile(f);
     if (p) { setProblem(FLYER_PROBLEM_COPY[p]); return; }
-    setProblem(null); setFile(f);
+    changed.current = true; setProblem(null); setFile(f);
   };
-  const done = () => { if (file !== heldCover(sid)) setHeldCover(file, sid); close(); };
+  const done = () => { if (changed.current && file !== heldCover(sid)) setHeldCover(file, sid); close(); };
   return (
     <>
       <Head title="Flyer and photos" close={close} />
@@ -122,7 +124,7 @@ export function FlyerSheet({ draft, close }: SheetProps) {
         </label>
       </div>
       {problem && <p className="nnd-bad" role="alert" data-testid="nnd-flyer-err">{problem}</p>}
-      {file && <button type="button" className="nnd-quiet" onClick={() => { setFile(null); setProblem(null); }} data-testid="nnd-cover-remove">Remove</button>}
+      {file && <button type="button" className="nnd-quiet" onClick={() => { changed.current = true; setFile(null); setProblem(null); }} data-testid="nnd-cover-remove">Remove</button>}
       <button type="button" className="nnd-main" onClick={done} data-testid="nnd-done">Done</button>
     </>
   );

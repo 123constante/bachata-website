@@ -15,7 +15,8 @@ import { storedDraft } from './CreateStepsV2.parts';
 import { NewNightSheets } from './newNightSheets';
 import { gaps } from './SheetGaps';
 import { NightTimeline } from './SheetSession';
-import { heldCover } from './sheetsD';
+import { heldCover, setHeldCover } from './sheetsD';
+import { useKeptFlyer } from './flyerStore';
 import { flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import './newNight.css';
 
@@ -121,6 +122,8 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const [editIndex, setEditIndex] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   const cover = heldCover(live.seriesId);
+  const [, redraw] = useState(0);
+  useKeptFlyer({ seriesId: live.seriesId, cover, off: !!boot.open, setCover: (f) => { setHeldCover(f, live.seriesId); redraw((x) => x + 1); } });
   const flyerOn = flags.organiserMatchCreate && flags.organiserFlyerReader;
   const [handoff] = useState(() => (flyerOn && !boot.open ? flyerHandoffFor(boot.draft.seriesId) : null));
   const liveRef = useRef(live);
