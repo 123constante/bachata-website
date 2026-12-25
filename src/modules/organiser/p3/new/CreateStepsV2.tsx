@@ -26,6 +26,7 @@ import { DescriptionSheet, PriceSheet, RepeatSheetNew, SessionsSheet, VenueSheet
 import { Sheet } from '../screens/Sheet';
 import { fullDate } from '../../shared/dateWords';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
+import { useKeptFlyer } from './flyerStore';
 import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import { ChoiceTile, Field, KindTilesStep, LOOK, LookRow, Shell, bigBtn, fieldInput, fieldLabel, headline, problemLine, quietBtn, storedDraft, sub, whyLine } from './CreateStepsV2.parts';
 import './create.css';
@@ -40,7 +41,9 @@ const createLookOn = () => import.meta.env.VITE_ENABLE_ORGANISER_CREATE_LOOK ===
 /** Same as FormStep's bootDraft (CreateFlow.tsx), S2.11: with organiserDraftV2 ON, a reloaded early draft keeps its form and resumes. */
 export function bootDraft(kind: CreateKind, landedId: string | null, earlyOn: boolean): { draft: CreateDraft; open: string | null; resume?: EarlyResume } {
   const stored = storedDraft();
-  const resume = earlyOn && stored?.created && stored.seriesId === landedId ? readEarlyResume(stored.seriesId) : null;
+  const early = stored?.created && stored.seriesId === landedId ? readEarlyResume(stored.seriesId) : null;
+  // a Save that stopped with a stored flyer still to upload reopens too, whatever the switch
+  const resume = early && (earlyOn || early.coverLeft) ? early : null;
   if (stored && resume) return { draft: stored, open: null, resume };
   if (stored?.created) {
     forgetStoredDraft();
@@ -64,6 +67,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const dNow = useRef(d);
   useEffect(() => { dNow.current = d; }, [d]);
   const [cover, setCover] = useState<File | null>(() => flyer?.file ?? null);
+  useKeptFlyer({ seriesId: d.seriesId, cover, setCover, off: !!boot.open });
   const [coverError, setCoverError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
   const [leaveTo, setLeaveTo] = useState<string>(P3_PATHS.events);

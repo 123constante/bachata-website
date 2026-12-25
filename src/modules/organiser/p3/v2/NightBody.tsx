@@ -344,11 +344,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     if (venueToEvent) {
       const { city_id: city } = await venueOverridePatch(id, venueListFor(id, picked, venues.data));
       const oldCity = (s as unknown as { default_city_id?: string | null }).default_city_id ?? null;
-      const steps: WriteStep[] = [{ part: V2.venue, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_venue_id: id, ...(city ? { default_city_id: city } : {}) }), order: 2 }];
+      const steps: WriteStep[] = [{ part: V2.venue, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_venue_id: id, ...(city ? { default_city_id: city } : {}) }), order: 2, ...(d.venueOverride ? { together: true as const } : {}) }];
       const before: Record<string, unknown>[] = [{ name: s.name ?? '', default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) }];
       // A venue an earlier save put on the date alone would hide the event's.
       if (d.venueOverride) {
-        steps.unshift({ part: V2.venue, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: await venueOverridePatch(null, venues.data) }, order: 1 });
+        steps.unshift({ part: V2.venue, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: await venueOverridePatch(null, venues.data) }, order: 1, together: true });
         before.unshift(await venueOverridePatch(d.venueOverride, venues.data));
       }
       const saved = await onSave(steps, before, eventLabel);
@@ -382,8 +382,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     const before = [{ cover_image_url: d.coverImageOverride, ...(patch ? { gallery: d.galleryOverride } : {}) }];
     // A one-off has no separate series flyer; a recurring one with no series cover takes its first night flyer as the cover (never overwritten, never cleared).
     if (oneOff || (url && !s.default_cover_image_url)) {
-      const seriesStep: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url }), order: 2 };
-      await mustSave([step, seriesStep], [...before, { name: s.name ?? '', default_cover_image_url: oneOff ? (s.default_cover_image_url ?? null) : null }], label);
+      const seriesStep: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url }), order: 2, together: true };
+      await mustSave([{ ...step, together: true }, seriesStep], [...before, { name: s.name ?? '', default_cover_image_url: oneOff ? (s.default_cover_image_url ?? null) : null }], label);
       return;
     }
     await mustSave([step], before, label);

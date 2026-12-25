@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { eventBlockers, goLiveLabel, showsProfileRow } from '../../shared/goLiveKeys';
-import { goLiveFixHref, isGoLiveRefusal, useGoLiveCheck } from '../../shared/goLiveCheck';
-import { useToast } from '../screens/Toast';
+import { goLiveFixHref, useGoLiveCheck } from '../../shared/goLiveCheck';
+import { useV2Save } from './SaveBar';
+import { refusalForPage, type WriteStep } from './editorModel';
 import { useGatedCopy } from '../onboarding/gate';
 import { v2FixFor, type V2FixTarget } from './goLiveFixV2';
 import { londonTodayKey } from '@/lib/londonDate';
@@ -13,7 +14,7 @@ import { jumpToPlace, useLeft } from './leftMarks';
 import { putLiveLabel, type PlaceKey } from './whatsLeft';
 import { flags } from '@/lib/featureFlags';
 import { FD } from './FirstDateSheet';
-import { commandErrorMessage } from '../../shared/selfServeErrors';
+import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
 import './firstDate.css';
 
 export const DRAFT_PILL = 'Draft';
@@ -61,7 +62,7 @@ function LiveNote() {
 export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: V2FixTarget) => boolean | void }) {
   const id = ws.series.id;
   const check = useGoLiveCheck(id, isDraftEvent(ws));
-  const toast = useToast(id, ws.series.version);
+  const save = useV2Save(id, ws.series.version);
   const gated = useGatedCopy();
   const navigate = useNavigate();
   const { places, autoFrom, refuseAuto } = useLeft();
@@ -81,15 +82,18 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
     setBusy(true);
     setError(null);
     try {
-      await toast.run([...(autoFrom ? [restartFromCommand(autoFrom)] : []), lifecycleCommand('live')], ws.series.version);
+      const step = (command: WriteStep['command']): WriteStep => ({ part: PUT_LIVE, target: 'series', id, version: null, command, order: 0, ...(autoFrom ? { together: true as const } : {}) });
+      // The new first date and going live are one save: a refused go live moves no date.
+      if (!(await save.run([...(autoFrom ? [step(restartFromCommand(autoFrom))] : []), step(lifecycleCommand('live'))], ws.series.version))) throw save.thrown.current;
       // Stays locked: the page still reads as a draft until its reload lands, and a second tap must send nothing.
       setLive(true);
     } catch (e) {
       const refused = autoFrom ? restartRefusal(e) : null;
       // Asking for the same date again cannot work: the organiser picks one.
       if (refused && !/no_past_date|series_not_draft/.test(String((e as { message?: unknown }).message))) refuseAuto?.();
-      const words = refused ?? gated(e, commandErrorMessage);
-      setError(words && autoFrom && !refused && isGoLiveRefusal(e) ? FD.restarted(words) : words);
+      // The pair call's DETAIL names the refused command, not the page to finish: say it when there is only one.
+      const onlyPage = autoFrom && isOnboardingRefusal(e) && ws.organiserIds?.length === 1 ? ws.organiserIds[0] : null;
+      setError(refused ?? gated(onlyPage ? refusalForPage(e, onlyPage) : e, commandErrorMessage));
       void check.refetch?.();
       sending.current = false;
     } finally { setBusy(false); }
@@ -125,7 +129,6 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
         <button type="button" className="v2-btn" data-testid="golive-btn" disabled={busy || (!active && !unread)} aria-busy={busy} onClick={tap} style={active ? undefined : { background: '#E5E5E5', color: '#696969' }}>{putLiveLabel(n)}</button>
         {line && <p data-testid="golive-reason" role={error ? 'alert' : undefined} style={{ margin: '6px 0 0', fontSize: 13, textAlign: 'center', color: error ? '#c62828' : '#464646' }}>{line}</p>}
       </div>
-      {toast.node}
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { V2Sheet } from './V2Sheet';
 import { V2 } from './copy';
+import { applyEdits, editList, type ListEdits } from './editorModel';
 
 const E = V2.every;
 
@@ -8,8 +9,10 @@ const E = V2.every;
 export function MusicSheet({ current, onSave, onClose }: {
   current: string[]; onSave: (styles: string[]) => void | Promise<unknown>; onClose: () => void;
 }) {
-  const [picked, setPicked] = useState<string[]>(current);
-  const toggle = (c: string) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
+  // the taps, not a copy of the list: after a refused save they apply to the list as it is now
+  const [edits, setEdits] = useState<ListEdits>({});
+  const picked = applyEdits(current, edits);
+  const toggle = (c: string) => setEdits((e) => editList(current, e, c, !applyEdits(current, e).includes(c)));
   const done = () => {
     const next = [...E.musicChips.filter((c) => picked.includes(c)), ...picked.filter((x) => !E.musicChips.includes(x))];
     const same = next.length === current.length && next.every((c) => current.includes(c));
