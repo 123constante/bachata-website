@@ -67,6 +67,16 @@ describe('cityMapDays', () => {
     expect(run([open]).days[0].pins[0].events[0].time).toBe('10:00am');
   });
 
+  it('keeps an event whose end date is later than today', () => {
+    const fest = row({ name: 'fest', end_time: '2026-12-27 01:00:00+00' });
+    expect(todayNames([fest], 12 * 60)).toEqual(['fest']);
+  });
+
+  it('sets two venues at one spot apart so both can be tapped', () => {
+    const [a, b] = run([row({ venue_name: 'A' }), row({ venue_name: 'B' })]).days[0].pins;
+    expect([a.lat, a.lng]).not.toEqual([b.lat, b.lng]);
+  });
+
   it('shows both times for a split class and party night', () => {
     const e = row({
       has_class: true,

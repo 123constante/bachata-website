@@ -87,7 +87,8 @@ export default function CityMap() {
 
   const { data: rows, isError, fetchStatus, refetch } = useMapEvents({
     citySlug,
-    rangeStart: today,
+    // From yesterday: last night's party may still be running after midnight.
+    rangeStart: addDaysToKey(today, -1),
     rangeEnd: addDaysToKey(today, HORIZON_DAYS),
   });
   const model = useMemo(

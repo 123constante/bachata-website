@@ -1,19 +1,20 @@
 // Pure day/pin model for the city map: rows in, ten days of pins and cards out.
 // Wall-clock times are read as stored; `today` and `nowMin` are the city's own.
-import { addDaysToKey } from '@/lib/londonDate';
-import { groupPinsByLocation, isOnCityMap } from './mapListDerivations';
+import { addDaysToKey } from "@/lib/londonDate";
+import { groupPinsByLocation, isOnCityMap } from "./mapListDerivations";
 import {
   endMinutes,
   formatSplitTimes,
   formatTimeRange,
   startMinutes,
   type MapEvent,
-} from './mapTypes';
+} from "./mapTypes";
 
 const DAY_COUNT = 10;
 
 /** In-app path: the screen uses router links, so never the event's own subdomain. */
-const eventPath = (e: MapEvent) => `/event/${e.event_id}?occurrenceId=${e.occurrence_id}`;
+const eventPath = (e: MapEvent) =>
+  `/event/${e.event_id}?occurrenceId=${e.occurrence_id}`;
 
 interface CityCard {
   id: string;
@@ -67,37 +68,55 @@ const card = (e: MapEvent): CityCard => ({
   time:
     formatSplitTimes(e)
       ?.map((s) => `${s.label} ${s.range}`)
-      .join(' \u00b7 ') ?? formatTimeRange(e),
+      .join(" \u00b7 ") ?? formatTimeRange(e),
   cancelled: e.is_cancelled,
   flyer: e.cover_image_url,
   href: eventPath(e),
 });
 
 function pinsFor(rows: MapEvent[]): CityPin[] {
-  const ordered = [...rows].sort((a, b) => (startMinutes(a) ?? 1440) - (startMinutes(b) ?? 1440));
-  return groupPinsByLocation(ordered).map((g) => ({
-    // Venue + place, not an occurrence, so the choice survives a day change.
-    key: `${g.venueName ?? ''}|${g.lat.toFixed(4)},${g.lng.toFixed(4)}`,
-    venue: g.venueName ?? g.area ?? 'Venue not listed',
-    lat: g.lat,
-    lng: g.lng,
-    off: g.members.every((m) => m.is_cancelled),
-    events: g.members.map(card),
-  }));
+  const ordered = [...rows].sort(
+    (a, b) => (startMinutes(a) ?? 1440) - (startMinutes(b) ?? 1440),
+  );
+  return groupPinsByLocation(ordered).map((g) => {
+    // Two venues at one spot sit a few metres apart, as on the home map.
+    const off = g.offsetIndex * 0.00025;
+    return {
+      // Venue + place, not an occurrence, so the choice survives a day change.
+      key: `${g.venueName ?? ""}|${g.lat.toFixed(4)},${g.lng.toFixed(4)}`,
+      venue: g.venueName ?? g.area ?? "Venue not listed",
+      lat: g.lat + off,
+      lng: g.lng + off,
+      off: g.members.every((m) => m.is_cancelled),
+      events: g.members.map(card),
+    };
+  });
 }
 
-const median = (ns: number[]) => [...ns].sort((a, b) => a - b)[Math.floor(ns.length / 2)];
+const median = (ns: number[]) =>
+  [...ns].sort((a, b) => a - b)[Math.floor(ns.length / 2)];
 
-export function cityMapDays(rows: MapEvent[], { today, nowMin, citySlug }: Args): CityMapDays {
-  const onMap = rows.filter((e) => isOnCityMap(e, citySlug) && e.lat != null && e.lng != null);
+export function cityMapDays(
+  rows: MapEvent[],
+  { today, nowMin, citySlug }: Args,
+): CityMapDays {
+  const onMap = rows.filter(
+    (e) => isOnCityMap(e, citySlug) && e.lat != null && e.lng != null,
+  );
   const yesterday = addDaysToKey(today, -1);
   // Last night's party that is still running counts as today.
-  const stillOn = onMap.filter((e) => e.instance_date === yesterday && (endsAt(e) ?? 0) - 1440 > nowMin);
+  const stillOn = onMap.filter(
+    (e) => e.instance_date === yesterday && (endsAt(e) ?? 0) - 1440 > nowMin,
+  );
 
   const days: CityDay[] = Array.from({ length: DAY_COUNT }, (_, i) => {
     const key = addDaysToKey(today, i);
     let own = onMap.filter((e) => e.instance_date === key);
-    if (i === 0) own = [...stillOn, ...own.filter((e) => (endsAt(e) ?? Infinity) > nowMin)];
+    // A later end date (festival, party past midnight) outranks the end time.
+    const running = (e: MapEvent) =>
+      (e.end_time?.slice(0, 10) ?? "") > today ||
+      (endsAt(e) ?? Infinity) > nowMin;
+    if (i === 0) own = [...stillOn, ...own.filter(running)];
     return { key, pins: pinsFor(own) };
   });
 
@@ -105,17 +124,24 @@ export function cityMapDays(rows: MapEvent[], { today, nowMin, citySlug }: Args)
   const next = days.some((d) => d.pins.length)
     ? undefined
     : onMap
-        .filter((e) => !e.is_cancelled && (e.instance_date ?? '') > lastKey)
-        .sort((a, b) => (a.instance_date as string).localeCompare(b.instance_date as string))[0];
+        .filter((e) => !e.is_cancelled && (e.instance_date ?? "") > lastKey)
+        .sort((a, b) =>
+          (a.instance_date as string).localeCompare(b.instance_date as string),
+        )[0];
 
   // The centre comes from this city's own rows (a null city_slug is not proof).
   const home = onMap.filter((e) => e.city_slug === citySlug);
   return {
     days,
     openingKey: (days.find((d) => d.pins.some((p) => !p.off)) ?? days[0]).key,
-    later: next ? { key: next.instance_date as string, href: eventPath(next) } : null,
+    later: next
+      ? { key: next.instance_date as string, href: eventPath(next) }
+      : null,
     centre: home.length
-      ? [median(home.map((e) => e.lat as number)), median(home.map((e) => e.lng as number))]
+      ? [
+          median(home.map((e) => e.lat as number)),
+          median(home.map((e) => e.lng as number)),
+        ]
       : null,
   };
 }
