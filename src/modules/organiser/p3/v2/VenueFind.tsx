@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { useVenueOptions, type VenueOption } from '../../shared/publicVenues';
-import { VenueAddSheet } from '../../shared/VenueAddSheet';
-import { clearDraft, lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, type MapResult, type Place } from '../../shared/venueAdd';
-import { V2Sheet } from './V2Sheet';
-import type { PickedCity, SheetMode } from './WhereSheet';
+import { useVenueOptions, type VenueOption } from '@/modules/organiser/shared/publicVenues';
+import { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
+import { clearDraft, lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, type MapResult, type Place } from '@/modules/organiser/shared/venueAdd';
+import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
+import type { PickedCity, SheetMode } from '@/modules/organiser/p3/v2/WhereSheet';
 import { flags } from '@/lib/featureFlags';
-import './venueFind.css';
+import { VENUE_LIST_COPY } from '@/modules/organiser/p3/screens/VenueList';
+import '@/modules/organiser/p3/v2/venueFind.css';
 
 type How = 'name' | 'postcode' | 'link';
 const HOW: { id: How; label: string }[] = [
@@ -25,9 +26,9 @@ const failedSave = (r: unknown): { error: string | null } | null =>
   r && typeof r === 'object' && (r as { ok?: unknown }).ok === false ? { error: (r as { error?: string | null }).error ?? null } : null;
 
 /** SH-WHERE new look (ev-b3 v1): "Find it by" chooser, the typed input, "Which one is it?". New venues go to VenueAddSheet. */
-export function VenueFind({ current, currentName, mode, dateWords, changed, onSave, onBack, onClose }: {
-  current: string | null; currentName?: string | null; mode: SheetMode; dateWords: string; changed?: boolean;
-  onSave: (venueId: string, picked?: PickedCity) => void | Promise<unknown>; onBack?: () => void | Promise<unknown>; onClose: () => void;
+export function VenueFind({ current, currentName, mode, dateWords, changed, extra, onSave, onBack, onClose }: {
+  current: string | null; currentName?: string | null; mode: SheetMode; dateWords: string; changed?: boolean; extra?: React.ReactNode;
+  onSave: (venueId: string, picked?: PickedCity & { name?: string }) => void | Promise<unknown>; onBack?: () => void | Promise<unknown>; onClose: () => void;
 }) {
   const venues = useVenueOptions();
   const [how, setHow] = useState<How | null>(null);
@@ -53,7 +54,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
   const now = currentName ? [currentName, cur ? area(cur) : ''].filter(Boolean).join(', ') : cur ? [cur.name, area(cur)].filter(Boolean).join(', ') : null;
 
   /** Returns true when the save failed (error already set). */
-  const save = async (id: string, picked?: PickedCity): Promise<boolean> => {
+  const save = async (id: string, picked?: PickedCity & { name?: string }): Promise<boolean> => {
     if (saving) return false;
     if (id === current) { onClose(); return false; }
     setError(null); setSaving(true);
@@ -65,11 +66,13 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
   };
 
   if (adding !== null) {
-    const pickNew = async (v: { id: string; city_name: string | null }) => {
-      if (await save(v.id, { city_name: v.city_name })) { closeAdd(); setRows(null); }
+    const pickNew = async (v: { id: string; name: string; city_name: string | null }) => {
+      await save(v.id, { city_name: v.city_name, name: v.name });
+      closeAdd(); setRows(null);
     };
     const pickListed = async (v: { id: string }) => {
-      if (await save(v.id)) { closeAdd(); setRows(null); }
+      await save(v.id);
+      closeAdd(); setRows(null);
     };
     return (
       <VenueAddSheet initialQuery={adding} look={look ? 'match' : undefined} initialPlace={look && addPlace ? addPlace : undefined}
@@ -105,8 +108,15 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
     setRows([...listed, ...found]);
   };
 
+  const goUsual = async () => {
+    if (!onBack) return;
+    setError(null); setSaving(true);
+    const failed = failedSave(await onBack());
+    setSaving(false);
+    if (failed) setError(failed.error || FIND.saveFailed); else onClose();
+  };
   const usual = mode === 'night' && changed && onBack
-    ? <button type="button" className="vf-link" data-testid="where-back" onClick={() => { void onBack(); onClose(); }}>{FIND.backToUsual}</button> : null;
+    ? <button type="button" className="vf-link" data-testid="where-back" disabled={saving} onClick={() => { void goUsual(); }}>{FIND.backToUsual}</button> : null;
   const title = rows ? FIND.which : how ? HOW.find((h) => h.id === how)!.label : FIND.title;
   const back = () => { req.current++; setBusy(false); setError(null); setTypeFirst(false); if (rows) setRows(null); else setHow(null); };
 
@@ -117,10 +127,15 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, onSa
           <>
             {now && <p className="vf-why" data-testid="vf-now">Now: {now}</p>}
             {mode === 'night' && <p className="vf-why">This changes {look ? dateWords.replace(/([A-Za-z]{3})[A-Za-z]*/g, '$1') : dateWords} only.</p>}
-            <div className="vf-sq">
+            <div className="vf-sq vf-pills">
               {HOW.map((h) => <button key={h.id} type="button" data-testid={`vf-how-${h.id}`} onClick={() => setHow(h.id)}>{h.label}</button>)}
             </div>
+            {venues.isError && (
+              <p className="vf-red" role="alert">{VENUE_LIST_COPY.fail} <button type="button" className="vf-link" onClick={() => void venues.refetch()}>{VENUE_LIST_COPY.retry}</button></p>
+            )}
+            {error && <p className="vf-red" role="alert" data-testid="vf-error">{error}</p>}
             {usual}
+            {extra}
           </>
         )}
         {how && !rows && (
