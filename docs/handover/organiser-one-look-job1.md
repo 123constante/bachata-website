@@ -30,3 +30,21 @@ the worker prompt allows plain git only.
 1. Run what is listed under "Not verified" in the final report.
 2. To see the real screens with made-up data: copy `prototype/venue-find/vite.config.ts`, drop the ported files from `SWAPS`,
    point `WeekShell`, `EditorV2` and the css to `src/`, and build with every `VITE_ENABLE_*` switch set to `true`.
+
+## Checks (2026-12-25)
+- tsc run on the final commit (`tsconfig.app.json`; the root `tsconfig.json` has no files, so `-p .` checks nothing): 0 errors under `src/`.
+- Unit tests: 43,684 pass, 17 fail. All 17 are in `tests/` files that need the live database key or a machine without
+  TypeScript installed (`eventViewCompat`, `latestEvents`, `occurrenceProgram`, `publicEventPageLineup`, `integrityCouldNotRun`).
+- knip, dancer-area isolation, mojibake, `p3Theme.contrast`, app build: pass.
+- Lint: 8 links red, the same 8 are red on `main`, no new finding from this branch.
+- `check:lazy-route-css` is red here on `main` too (this sandbox lacks the production switches). Its list now has `week`
+  instead of `DoorScreen` and `door`. It runs in the Vercel build, so READ THE FIRST PREVIEW BUILD LOG: with the production switches
+  it may name another css file to add or remove.
+- Real screens walked with made-up data against the approved pictures at 390x844, and at 320 wide with the phone set to dark:
+  21 cases, nothing spills sideways, always light.
+
+## Not verified
+- A signed-in walk on a preview with a real account, and any real save.
+- The production switch values: with `VITE_ENABLE_ORGANISER_MATCH_CREATE` on, New event opens `NewNightPage`, which was not
+  drawn, instead of the drawn step-by-step screens.
+- Festival title with a real last day on screen (unit code only; the made-up event has no public page).

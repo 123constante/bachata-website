@@ -1,28 +1,13 @@
 import type { ReactNode } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
-import { useAuth } from '@/hooks/useAuth';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
-import { fetchHistory, historyDays, historyKey, isHistoryRefusal, type HistoryPage } from '@/modules/organiser/p3/data/history';
+import { historyDays, isHistoryRefusal } from '@/modules/organiser/p3/data/history';
+import { useP3History } from '@/modules/organiser/p3/screens/useP3History';
 import { L } from '@/modules/organiser/p3/model';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { NotYoursCard, WorkspaceGate } from '@/modules/organiser/p3/screens/EventPage';
 import { RetryButton, StateCard } from '@/modules/organiser/p3/screens/parts';
-
-/** organiser_series_history_v1, newest first, one page at a time (a button, never infinite scroll). */
-function useP3History(seriesId: string) {
-  const { user } = useAuth();
-  return useInfiniteQuery({
-    queryKey: historyKey(user?.id, seriesId),
-    queryFn: ({ pageParam }) => fetchHistory(seriesId, pageParam),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last: HistoryPage) => (last.hasMore ? last.nextBefore : undefined),
-    // no user = no read; unreachable in practice, the organiser area is behind the sign-in gate
-    enabled: !!user?.id,
-    staleTime: 30_000,
-  });
-}
 
 function History({ ws }: { ws: EventWorkspace }) {
   const id = ws.series.id;
