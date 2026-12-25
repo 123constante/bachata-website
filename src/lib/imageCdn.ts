@@ -67,6 +67,8 @@ export function srcWidthFor(cssPx: number): number {
  * Same rewriting as optimizedImageUrl, but returns a ready `url(...)` value.
  * Background images are invisible to both an <img> sweep and the doc-weight
  * guard, so they are exactly where full-size originals hide.
+ *
+ * @public No caller today; kept because check-image-widths.mjs reads its default quality.
  */
 export function cssUrl(url: string | null | undefined, width: number, quality = 70): string | undefined {
   if (!url) return undefined;
