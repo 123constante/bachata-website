@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { DRAFT_STORE_KEY } from './model';
 
@@ -8,7 +9,7 @@ import { DRAFT_STORE_KEY } from './model';
  * and at a chosen sign-out (lib/personScopedStorage deletes the whole database). An expired session keeps it.
  * Storage that is off, full or slow: every call here settles quietly and the screen works from memory, as before.
  */
-export const FLYER_DB = 'p3-create-flyer';
+const FLYER_DB = 'p3-create-flyer';
 const STORE = 'flyers';
 /** A record of another draft this old has no tab left: the typed draft lives in one tab only (sessionStorage). */
 const ORPHAN_MS = 24 * 60 * 60 * 1000;
@@ -23,6 +24,13 @@ export const uploadedUrl = (file: File, seriesId: string): string | null => {
   const u = uploaded.get(file);
   return u?.seriesId === seriesId ? u.url : null;
 };
+
+/** The read a screen is waiting on, by draft; never longer than READ_WAIT_MS, so storage that hangs cannot hold a Save. */
+const READ_WAIT_MS = 3000;
+const reads = new Map<string, Promise<void>>();
+export const flyerLoading = (seriesId: string): Promise<void> | undefined => reads.get(seriesId);
+/** Settles once every storage job asked for so far has. */
+export const flyerJobsDone = (): Promise<unknown> => queue;
 
 /** One storage job at a time, in the order asked for, each on its own short-lived connection (an open one would block sign-out's delete). */
 let queue: Promise<unknown> = Promise.resolve();
@@ -63,6 +71,7 @@ function eachRecord(store: IDBObjectStore, change: (r: Kept) => Kept | null | un
 }
 
 function keepFlyer(userId: string, seriesId: string, file: File): void {
+  dropFlyer(seriesId); // first: if the new one does not fit, the old one must not come back in its place
   let bytes: ArrayBuffer;
   void job<true>((store, answer) => {
     store.put({ userId, seriesId, at: Date.now(), name: file.name, type: file.type, bytes, url: uploadedUrl(file, seriesId) } satisfies Kept, `${userId}|${seriesId}`);
@@ -119,11 +128,13 @@ export function useKeptFlyer({ seriesId, cover, setCover, off = false }: { serie
     // another person took over this open screen: the first one's flyer leaves it
     if (owner.current && owner.current !== userId && now.current.cover) now.current.setCover(null);
     let live = true;
-    void loadFlyer(userId, seriesId).then((f) => {
+    const read = loadFlyer(userId, seriesId).then((f) => {
       if (!f || !live || touched.current || now.current.cover) return;
       last.current = f;
-      now.current.setCover(f);
+      flushSync(() => now.current.setCover(f)); // on screen before a waiting Save goes on
     });
+    const wait: Promise<void> = Promise.race([read, new Promise<void>((r) => setTimeout(r, READ_WAIT_MS))]).then(() => { if (reads.get(seriesId) === wait) reads.delete(seriesId); });
+    reads.set(seriesId, wait);
     return () => { live = false; };
   }, [off, userId, seriesId]);
   useEffect(() => {

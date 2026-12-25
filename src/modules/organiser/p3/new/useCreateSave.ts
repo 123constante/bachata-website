@@ -15,7 +15,7 @@ import { removeCommand } from '../data/eventPage';
 import { P3_PATHS } from '../shell/paths';
 import { useGatedCopy } from '../onboarding/gate';
 import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, draftBlock, kindInfo, savePlan, type CreateDraft, type CreateKind, type StepKey } from './model';
-import { dropFlyer, isFlyerKept, noteUploaded, storedSeriesId, uploadedUrl } from './flyerStore';
+import { dropFlyer, flyerJobsDone, flyerLoading, isFlyerKept, noteUploaded, storedSeriesId, uploadedUrl } from './flyerStore';
 import { EARLY_CREATE_DEBOUNCE_MS, isOffline, quotaMessage, shouldCreateNow, type QuotaMessage } from './serverDraft';
 
 /**
@@ -47,6 +47,9 @@ export interface EarlyResume {
   seriesId: string; keys: string[]; sent: string | null;
   /** Save was running with a stored flyer still to upload: the steps that landed (and what each sent). A reload reopens the form to finish it. */
   coverLeft?: [StepKey, string | null][];
+  /** A cover command went out (its reply may be lost): a flyer taken off since is cleared on the server too. */
+  coverSent?: boolean;
+  goLive?: boolean;
 }
 
 export function readEarlyResume(seriesId: string): EarlyResume | null {
@@ -179,15 +182,21 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   const coverUrl = useRef<string | null>(null);
   /** P423: the File behind `coverUrl`, whether a cover command went (the server may hold it), and the clears landed. */
   const coverFile = useRef<File | null>(null);
-  const coverSent = useRef(false);
+  const coverSent = useRef(!!resume?.coverSent);
   const coverClears = useRef(0);
   const cityId = useRef<string | null | undefined>(undefined);
   // review 1: one save at a time (F4), the Go live a retry repeats (F3), the version to read again after a failure (F6)
   const inFlight = useRef(false);
   const raffleSent = useRef(false);
-  const lastGoLive = useRef(false);
+  const lastGoLive = useRef(!!resume?.goLive);
   const stale = useRef(!!resume);
-  const [state, setStateNow] = useState<SaveState>({ s: 'idle' });
+  // a Save that stopped before the flyer landed reopens where it was: saved, but not all of it
+  const [bootPartial] = useState(() => (resume?.coverLeft ? {
+    message: '',
+    left: savePlan(draft, { organiserId: organiser?.id ?? '', today, hasCover: true, goLive: !!resume.goLive, coverUrl: null, cityId: null })
+      .map((p) => p.key).filter((k) => k === 'cover' || !resume.coverLeft?.some(([was]) => was === k)),
+  } : null));
+  const [state, setStateNow] = useState<SaveState>(bootPartial ? { s: 'partial', ...bootPartial } : { s: 'idle' });
   // S2.2: the early create (switch ON). `earlyLanded`: the create was sent before Save, so Save first sends the fields
   // typed since as an upsert (`fieldsSent` is the last one that landed). A refusal stops the auto create until Try again.
   const [early, setEarlyNow] = useState<EarlyState>({ s: 'idle' });
@@ -204,6 +213,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   /** S2.2b: the debounced fields sync in flight; Save waits for it (one write wins, the other is skipped as unchanged). */
   const syncing = useRef<Promise<void> | null>(null);
   const again = useRef(false);
+  const runLatest = useRef<((goLive: boolean, to?: string) => Promise<void>) | null>(null);
   const syncLatest = useRef<((unload?: boolean) => Promise<void>) | null>(null);
   /** S2.13: the signed-in token, held in hand so a closing page can send without waiting on the auth lock. */
   const token = useRef<{ value: string; exp: number } | null>(null);
@@ -224,7 +234,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   // F-15: an onboarding refusal opens the shared gate sheet (what was typed stays), never this screen's own card
   const gated = useGatedCopy();
   /** The last partial state, so a refused Discard puts the screen back as it was. */
-  const lastPartial = useRef<{ message: string; left: StepKey[] } | null>(null);
+  const lastPartial = useRef<{ message: string; left: StepKey[] } | null>(bootPartial);
   const [coverUploaded, setCoverUploadedNow] = useState(false);
   // review r1 F1: the save goes on after the person leaves the screen, but never moves them or sets
   // state on the gone screen. Storage already holds `created: true`, so the next New event stays safe.
@@ -367,8 +377,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       return;
     }
     const r: EarlyResume = saving
-      ? { seriesId, keys: [...new Set([...earlyKeys.current, ...createSentKeys.current])], sent: fieldsSent.current, coverLeft: [...done.current].map((k) => [k, landedCmd.current.get(k) ?? null]) }
-      : { seriesId, keys: earlyKeys.current, sent: fieldsSent.current, ...(resume?.coverLeft && { coverLeft: resume.coverLeft }) };
+      ? { seriesId, keys: [...new Set([...earlyKeys.current, ...createSentKeys.current])], sent: fieldsSent.current, coverLeft: [...done.current].map((k) => [k, landedCmd.current.get(k) ?? null]), coverSent: coverSent.current, goLive: lastGoLive.current }
+      : { seriesId, keys: earlyKeys.current, sent: fieldsSent.current, ...(resume?.coverLeft && { coverLeft: resume.coverLeft, coverSent: coverSent.current, goLive: lastGoLive.current }) };
     try { window.sessionStorage.setItem(EARLY_STORE_KEY, JSON.stringify(r)); } catch { /* storage off */ }
   };
 
@@ -423,6 +433,9 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
 
   /** `to`: where a clean save lands instead of the event page (the Stripe-first price sheet sends the person to the Get paid hub). */
   const run = async (goLive: boolean, to?: string): Promise<void> => {
+    // a kept flyer is still being read (Save right after a reload): wait, then save with the render that has it
+    const reading = flyerLoading(seriesId);
+    if (reading) { await reading; return runLatest.current?.(goLive, to); }
     if (earlyPending.current) await earlyPending.current;
     // S2.6 S2: a queued sync starts as the one in flight settles, so wait until none is left (one write, never two at one version)
     while (syncing.current) await syncing.current;
@@ -488,6 +501,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
         if (step.key === 'cover') {
           // F-15: only now, with the draft on the server, does the photo go to storage
           setState({ s: 'busy', at });
+          // a flyer picked just before Save may still be going into storage: note it for a reload once it is there
+          void flyerJobsDone().then(() => { if (inFlight.current && mounted.current) rememberEarly(); });
           if (!coverUrl.current && cover) {
             coverUrl.current = uploadedUrl(cover, seriesId) ?? await uploadEventPicture(seriesId, cover);
             noteUploaded(cover, seriesId, coverUrl.current);
@@ -497,6 +512,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           if (coverUrl.current) {
             const cmd = coverCommand(draft, coverUrl.current);
             coverSent.current = true;
+            rememberEarly();
             const res = await runSeriesCommand(envelope(seriesId, version.current, cmd, keyFor(`cover|${JSON.stringify(cmd)}`)));
             if (typeof res?.new_version === 'number') version.current = res.new_version;
             else await reread();
@@ -594,6 +610,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       if (!created()) setState(refused ? { s: 'idle' } : { s: 'failed', message });
       else {
         stale.current = true;
+        if (mounted.current) rememberEarly();
         refresh();
         // S2.2: the fields upsert failed, so "the event" (its details) is named too
         if (at === 'create' && earlyLanded.current && !left.includes('create')) left = ['create', ...left];
@@ -746,6 +763,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   }, [earlyOn]);
 
   /** Try again after a partial save: the same request, Go live included when it was asked (F3). */
+  runLatest.current = run;
   const retry = () => run(lastGoLive.current);
 
   /** The draft is archived (draft -> archived is an owner move); hard delete is the team's. */

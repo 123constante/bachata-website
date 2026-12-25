@@ -145,6 +145,7 @@ function shown(s: Screen): string | null {
   return name;
 }
 const saveDraft = async () => { fireEvent.click(screen.getByTestId('p3-new-save-draft')); await settle(); };
+const retry = async () => { fireEvent.click(screen.getByTestId('p3-new-retry')); await settle(); };
 const covers = () => sent.filter((e) => 'default_cover_image_url' in e.command.payload);
 
 describe.each(SCREENS)('%s screen', (s) => {
@@ -188,6 +189,17 @@ describe.each(SCREENS)('%s screen', (s) => {
     expect(all()).toEqual([]);
   });
 
+  it('a new flyer that does not fit never lets the old one come back', async () => {
+    await open(url(s));
+    await pick(s);
+    const big = flyer('big.jpg');
+    big.arrayBuffer = () => Promise.reject(new Error('too big'));
+    await pick(s, big);
+    expect(shown(s)).toBe('big.jpg');
+    await reload();
+    expect(shown(s)).toBeNull();
+  });
+
   it.each([['off', undefined], ['full', fakeIdb(true)]])('storage %s: picking still works', async (_n, idb) => {
     vi.stubGlobal('indexedDB', idb);
     await open(url(s));
@@ -207,9 +219,11 @@ describe('the created draft whose flyer did not upload', () => {
     expect(screen.getByTestId('p3-new-partial-error')).toBeTruthy();
     expect(all()).toHaveLength(1);
     await reload();
-    expect(shown('form')).toBe('flyer.jpg');
+    // the same card as before the reload: it says what is left and offers every way out
+    expect(screen.getByTestId('p3-new-partial-left').textContent).toBe('Not saved yet: the photo and the sessions.');
+    expect(screen.getByTestId('p3-new-discard')).toBeTruthy();
     upload.mockReset(); upload.mockResolvedValue('https://img.example/f.webp');
-    await saveDraft();
+    await retry();
     expect(upload.mock.calls.map((c) => [c[0], (c[1] as File).name])).toEqual([[SID, 'flyer.jpg']]);
     expect(new Set(sent.map((e) => e.target_id))).toEqual(new Set([SID]));
     expect(covers()).toHaveLength(1);
@@ -225,10 +239,58 @@ describe('the created draft whose flyer did not upload', () => {
     expect(all().map((r) => r.url)).toEqual(['https://img.example/f.webp']);
     await reload();
     refuseCover = false;
-    fireEvent.click(screen.getByTestId('p3-new-save-draft'));
-    await saveDraft(); // double tap
+    const again = screen.getByTestId('p3-new-retry');
+    act(() => { again.click(); again.click(); }); // double tap
+    await settle();
     expect(upload).toHaveBeenCalledTimes(1);
     expect(covers()).toHaveLength(2);
+    expect(all()).toEqual([]);
+  });
+
+  it('Save tapped right after a pick, and right after a reload: the flyer is never left out', async () => {
+    let write: () => void = () => {};
+    const slow = flyer();
+    const bytes = await slow.arrayBuffer();
+    slow.arrayBuffer = () => new Promise((r) => { write = () => r(bytes); }); // still going into storage when the create lands
+    upload.mockImplementation(async () => { write(); await new Promise((r) => setTimeout(r, 30)); throw new Error('no signal'); });
+    await open(url('form'));
+    await pick('form', slow);
+    await saveDraft();
+    let read: () => void = () => {};
+    const idb = fakeIdb();
+    vi.stubGlobal('indexedDB', { ...idb, open: (n: string) => { const req: Req = {}; read = () => { const r = idb.open(n) as Req; r.onupgradeneeded = req.onupgradeneeded; r.onsuccess = () => { req.result = r.result; req.onsuccess?.(); }; }; return req; } });
+    upload.mockReset(); upload.mockResolvedValue('https://img.example/f.webp');
+    window.setTimeout(() => read(), 0);
+    await reload();
+    fireEvent.click(screen.getByTestId('p3-new-retry')); // the kept flyer is still being read
+    await settle();
+    expect(upload).not.toHaveBeenCalled();
+    vi.stubGlobal('indexedDB', idb);
+    read();
+    await settle();
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(covers()).toHaveLength(1);
+  });
+
+  it('one-page screen: a flyer changed after a lost reply and a reload: only the new one goes, and it goes live', async () => {
+    setScreen('night');
+    const live = { ...blankCreate('one_date', SID), name: 'Salsa Sunday', firstDate: '2026-12-20', pay: ['door'], venue: { id: 'v1', name: 'Hall', place: null, cityName: 'London' }, sessions: [{ type: 'party', title: 'Party', start: '21:00', end: '23:00', levels: [], roomId: null }] };
+    window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(live));
+    refuseCover = true;
+    await open(url('night'));
+    await pick('night');
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    await settle();
+    await reload();
+    expect(shown('night')).toBe('flyer.jpg');
+    refuseCover = false;
+    fireEvent.click(screen.getByText('Flyer')); fireEvent.click(screen.getByTestId('nnd-cover-remove')); fireEvent.click(screen.getByTestId('nnd-done'));
+    await settle();
+    await pick('night', flyer('second.jpg'));
+    fireEvent.click(screen.getByTestId('nn-golive'));
+    await settle();
+    expect(upload.mock.calls.map((c) => (c[1] as File).name)).toEqual(['flyer.jpg', 'second.jpg']);
+    expect(sent.at(-1)!.command.kind).toBe('series.set_lifecycle');
     expect(all()).toEqual([]);
   });
 
