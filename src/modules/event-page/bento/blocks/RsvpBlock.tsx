@@ -357,7 +357,7 @@ const RsvpBlockInner = ({ publicEventId, eventName, occurrenceId, occurrence, se
         <Suspense fallback={null}>
           <GoingProfilePrompt open={authOpen} onOpenChange={setAuthOpen} title={GOING_COPY.signInTitle} words={box.action.words} button={box.action.button} to={box.action.to}
             onGo={() => writeGoingIntent({ eventId: publicEventId, occurrenceId, unfinishedUserId: user?.id })}
-            onDismiss={() => clearGoingIntent()} />
+            onDismiss={photoTo ? () => clearGoingIntent() : undefined} />
         </Suspense>
       )}
     </section>
