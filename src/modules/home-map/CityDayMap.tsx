@@ -13,7 +13,6 @@ import { focusRing } from '@/modules/home-map/cards/controls';
 import { MapLocateButton } from '@/modules/home-map/cards/LocateControl';
 import { TILE_URL, TILE_REF_URL, TILE_MAX_NATIVE_ZOOM, ATTR } from './basemapTiles';
 import { vectorStyleUrl, vectorTransformRequest, hasWebgl2, VECTOR_ATTR } from './vectorBasemap';
-import './cityDayMap.css';
 
 export interface Pin {
   key: string;
@@ -82,7 +81,9 @@ export default function CityDayMap({ centre, pins, fitKey, selected, onSelect }:
   const markers = useRef(new Map<string, L.Marker>());
   const dot = useRef<L.CircleMarker | null>(null);
   const select = useRef(onSelect);
-  select.current = onSelect;
+  useEffect(() => {
+    select.current = onSelect;
+  }, [onSelect]);
   const geo = useGeolocation();
 
   // The map is made once per city.
@@ -144,7 +145,9 @@ export default function CityDayMap({ centre, pins, fitKey, selected, onSelect }:
 
   // Re-fit on every day change, also after zoom, drag or Near me.
   const pinsRef = useRef(pins);
-  pinsRef.current = pins;
+  useEffect(() => {
+    pinsRef.current = pins;
+  }, [pins]);
   useEffect(() => {
     const now = pinsRef.current;
     if (!map || !now.length) return;

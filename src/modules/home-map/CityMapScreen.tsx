@@ -4,14 +4,14 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { focusRing } from '@/modules/home-map/cards/controls';
 
-export interface DayButton {
+interface DayButton {
   key: string;
   top: string;
   bottom: string;
   empty: boolean;
 }
 
-export interface CardEvent {
+interface CardEvent {
   id: string;
   name: string;
   time: string;

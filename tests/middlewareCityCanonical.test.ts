@@ -125,7 +125,7 @@ describe('/city/:slug/map is served as ITSELF', () => {
     // alone could not see, because it fed both sides the same ready-made name.
     const { body } = await get('/city/new-york-us/map', GOOGLEBOT);
     expect(titleOf(body)).toBe('Bachata Map of New York');
-    expect(body).toContain('Every bachata venue in New York on one map');
+    expect(body).toContain('Where to dance bachata in New York');
   });
 });
 

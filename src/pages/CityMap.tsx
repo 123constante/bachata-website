@@ -18,6 +18,8 @@ import { asEventTimeZone } from '@/lib/time/wallClock';
 import { ListSkeleton, RetryNotice } from '@/modules/home-map/cards/cards';
 import { CityMapScreen } from '@/modules/home-map/CityMapScreen';
 import { cityMapDays } from '@/modules/home-map/cityMapDays';
+// Here, not in the lazy map, so the styles are in place before it paints.
+import '@/modules/home-map/cityDayMap.css';
 
 // Leaflet touches `window` at module load and this route is server-rendered.
 const CityDayMap = lazyWithRetry(() => import('@/modules/home-map/CityDayMap'));

@@ -6,12 +6,14 @@ import {
   endMinutes,
   formatSplitTimes,
   formatTimeRange,
-  rowHref,
   startMinutes,
   type MapEvent,
 } from './mapTypes';
 
 const DAY_COUNT = 10;
+
+/** In-app path: the screen uses router links, so never the event's own subdomain. */
+const eventPath = (e: MapEvent) => `/event/${e.event_id}?occurrenceId=${e.occurrence_id}`;
 
 interface CityCard {
   id: string;
@@ -32,7 +34,7 @@ interface CityPin {
   events: CityCard[];
 }
 
-export interface CityDay {
+interface CityDay {
   key: string;
   pins: CityPin[];
 }
@@ -68,7 +70,7 @@ const card = (e: MapEvent): CityCard => ({
       .join(' \u00b7 ') ?? formatTimeRange(e),
   cancelled: e.is_cancelled,
   flyer: e.cover_image_url,
-  href: rowHref(e),
+  href: eventPath(e),
 });
 
 function pinsFor(rows: MapEvent[]): CityPin[] {
@@ -111,7 +113,7 @@ export function cityMapDays(rows: MapEvent[], { today, nowMin, citySlug }: Args)
   return {
     days,
     openingKey: (days.find((d) => d.pins.some((p) => !p.off)) ?? days[0]).key,
-    later: next ? { key: next.instance_date as string, href: rowHref(next) } : null,
+    later: next ? { key: next.instance_date as string, href: eventPath(next) } : null,
     centre: home.length
       ? [median(home.map((e) => e.lat as number)), median(home.map((e) => e.lng as number))]
       : null,

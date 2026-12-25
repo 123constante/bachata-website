@@ -103,11 +103,12 @@ describe('cityMapDays', () => {
       row({ name: 'first', start_time: `${TODAY} 18:00:00+00` }),
       row({ instance_date: '2026-12-26' }),
     ];
+    rows[1].slug = 'has-its-own-subdomain';
     const m = run(rows);
     expect(m.days[0].pins).toHaveLength(1);
     expect(m.days[0].pins[0].events.map((e) => e.name)).toEqual(['first', 'second']);
     expect(m.days[1].pins[0].key).toBe(m.days[0].pins[0].key);
-    expect(m.days[0].pins[0].events[0].href).toMatch(/^\/event\/.+\?occurrenceId=o\d+$/);
+    expect(m.days[0].pins[0].events[0].href).toBe(`/event/${rows[1].event_id}?occurrenceId=${rows[1].occurrence_id}`);
   });
 
   it('names the next date only when all ten days are empty', () => {
