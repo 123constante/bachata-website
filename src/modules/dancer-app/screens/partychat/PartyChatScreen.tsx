@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, MoreVertical } from 'lucide-react';
@@ -74,6 +75,7 @@ const PAUSED_LINE = 'Party chat is paused for a little while. It will be back so
 const Avatar = ({ m }: { m: ChatMsg }) => <PersonAvatar photoUrl={m.avatar_url} name={m.display_name} size={28} />;
 
 const PartyChatScreen = () => {
+  const uid = useAuth().user?.id;
   const { chatId = '' } = useParams();
   const nav = useNavigate();
   const [chat, setChat] = useState<ChatInfo | null>(null);
@@ -93,7 +95,7 @@ const PartyChatScreen = () => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifErr, setNotifErr] = useState(false);
   const [notifBusy, setNotifBusy] = useState(false);
-  const unreadQ = useQuery({ queryKey: [...UNREAD_KEY, chatId], queryFn: () => fetchPartyUnread(chatId), enabled: notifOpen, retry: false, staleTime: 0 });
+  const unreadQ = useQuery({ queryKey: [...UNREAD_KEY, chatId, uid ?? null], queryFn: () => fetchPartyUnread(chatId), enabled: notifOpen, retry: false, staleTime: 0 });
   const muted = unreadQ.data?.muted === true;
   const pickMuted = async (next: boolean) => {
     if (notifBusy) return;

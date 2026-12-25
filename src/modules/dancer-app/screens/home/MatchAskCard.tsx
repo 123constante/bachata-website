@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/modules/organiser/ui';
 import { answerMatch, fetchMatchCandidates, type MatchAnswer, type MatchCandidate } from '@/lib/profileMatch';
 import { buttonStyle } from '../nights/nightsStyles';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 
-const MATCH_CANDIDATES_KEY = ['profile-match-candidates'] as const;
+const matchCandidatesKey = (userId: string | null | undefined) => ['profile-match-candidates', userId ?? null] as const;
 
 const Photo = ({ c }: { c: MatchCandidate }) => <PersonAvatar photoUrl={c.avatar_url} name={c.name} size={64} />;
 
@@ -54,7 +55,8 @@ const OneCandidate = ({ c, onHide }: { c: MatchCandidate; onHide: () => void }) 
 
 /** Top of the signed-in dancer home. No candidates: renders nothing. */
 export const MatchAskCard = () => {
-  const q = useQuery({ queryKey: MATCH_CANDIDATES_KEY, queryFn: fetchMatchCandidates, staleTime: 60_000 });
+  const uid = useAuth().user?.id;
+  const q = useQuery({ queryKey: matchCandidatesKey(uid), queryFn: fetchMatchCandidates, staleTime: 60_000 });
   // "No, not me" hides that card here, so the heading goes with the last one.
   const [gone, setGone] = useState<string[]>([]);
   const list = (q.data ?? []).filter((c) => !gone.includes(c.id));
