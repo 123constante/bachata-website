@@ -108,7 +108,9 @@ export function CityMapScreen(p: CityMapScreenProps) {
               {p.card.events.map((e) => (
                 <div key={e.id} className="flex min-w-0 items-center gap-[10px] border-t border-[#2a2d38] py-[6px]">
                   {e.flyer && (
-                    <img src={e.flyer} alt="" className="h-[80px] w-[64px] flex-none rounded-[8px] object-cover" />
+                    <Link to={e.href} aria-label={e.name} className={cn('flex-none rounded-[8px]', focusRing)}>
+                      <img src={e.flyer} alt="" className="h-[80px] w-[64px] rounded-[8px] object-cover" />
+                    </Link>
                   )}
                   <div className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center gap-[1px]">
                     <b className="text-[14px] font-semibold [overflow-wrap:anywhere]">{e.name}</b>
