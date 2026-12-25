@@ -16,6 +16,7 @@ export function SideAvatar({ side, size }: { side: ProfileSide; size: number }) 
       photoUrl={side.avatarUrl}
       name={side.kind === 'organiser' ? side.name : side.firstName}
       size={size}
+      loading="eager"
       shape={side.kind === 'organiser' ? 'rounded' : 'circle'}
       imgTestId="side-avatar-img"
       placeholderTestId="side-avatar-placeholder"

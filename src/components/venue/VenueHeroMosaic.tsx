@@ -53,7 +53,7 @@ function PhotoSlot({
           src={optimizedImageUrl(src, 640)}
           alt={alt}
           className="absolute inset-0 h-full w-full object-cover"
-          loading="lazy"
+          loading="eager"
         />
       ) : (
         <div className="flex flex-col items-center justify-center gap-1 opacity-70">

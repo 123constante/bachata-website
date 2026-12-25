@@ -31,7 +31,7 @@ import { P3_BASE } from '../../shell/paths';
 import { DRAFT_STORE_KEY, blankCreate, parseStoredDraft, savePlan, withFirstDate, buildableKind, type CreateDraft } from '../model';
 import { applySessionChoices, flyerToDraft } from '../flyerToDraft';
 import { classifyFlyerAnswer, flyerHandoff, flyerHandoffFor, forgetFlyerHandoff, resetWords } from '../useFlyerRead';
-import { ROWS, TODAY, VENUES, mk } from './flyerReadFixtures';
+import { ROWS, TODAY, VENUES, mk, realReply } from './flyerReadFixtures';
 
 const page = { id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] };
 let sent: Array<{ command: { kind: string; payload: Record<string, unknown> } }> = [];
@@ -166,7 +166,7 @@ describe('each reader answer has its screen and a way forward', () => {
     const [name, opts] = invoke.mock.calls[0];
     expect(name).toBe('event-flyer-read');
     expect(opts.headers.Authorization).toBe('Bearer user-token');
-    expect(opts.body).toEqual({ image: btoa('flyer'), media_type: 'image/webp', today: TODAY });
+    expect(opts.body).toEqual({ image_base64: btoa('flyer'), media_type: 'image/webp', today: TODAY });
     expect(reencode).toHaveBeenCalledTimes(1);
   });
 
@@ -263,6 +263,20 @@ describe('the hand-off to the form', () => {
     const ev = (window as unknown as { dataLayer: Array<Record<string, unknown>> }).dataLayer.find((e) => e.event === 'flyer_read_saved');
     expect(ev).toEqual({ event: 'flyer_read_saved', flyer_read_filled: ['name', 'venue', 'firstDate', 'sessions'], flyer_read_changed: ['name'] });
     expect(JSON.stringify(ev)).not.toMatch(/Double Bill|Thames/);
+  });
+
+  it.each(['wild', 'locura', 'wednesday'])('real reply %s: a refused save, then a second save lands, one create each', async (name) => {
+    const base = rpc.getMockImplementation()!;
+    let refused = 0;
+    rpc.mockImplementation(async (fn: string, args: never) => (fn === 'series_command_p5' && !refused++ ? { data: null, error: { message: 'limit', code: 'P0001' } } : base(fn, args)));
+    await readWith(ok(realReply(name)));
+    await screen.findByTestId('p3-new-form');
+    const save = screen.getByTestId('p3-new-save-draft') as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    await act(async () => { fireEvent.click(save); });
+    fireEvent.click(await screen.findByText('Try again'));
+    await waitFor(() => expect(sent.some((e) => 'default_cover_image_url' in e.command.payload)).toBe(true));
+    expect(sent.filter((e) => e.command.payload.format)).toHaveLength(1);
   });
 
   it('leaving without saving forgets the flyer', async () => {

@@ -352,7 +352,7 @@ const VendorDetail = () => {
             <img
               src={gallery[0] || FALLBACK_IMAGE}
               alt={vendor.business_name || "Vendor"}
-              className="h-full w-full object-cover" loading="lazy"/>
+              className="h-full w-full object-cover" loading="eager"/>
           </div>
         </div>
 

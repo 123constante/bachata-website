@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import {
   parseCheckoutReply,
@@ -14,6 +15,7 @@ import {
 import { parsePromoPreview, refusePreview, type PromoPreview } from './promo';
 import type { BasketCheckoutBody } from './priceSteps';
 import { flags } from '@/lib/featureFlags';
+import { attemptAtStripe, attemptId, forgetAttempt, forgetOrderRef, returnedAttempt, saveOrderId, settleAttempt } from './orderStorage';
 
 /**
  * The buyer wire (S4; night-aware since S1a). ticket_types_public_v2 is not in the generated types.ts yet,
@@ -51,6 +53,9 @@ export async function readOrderStatus(orderId: string): Promise<OrderStatusReadi
  */
 // Defaults to the build flag so every reader of the shared types cache (probe, block, tickets page) reads the same RPC.
 export async function fetchPublicTicketTypes(seriesId: string, occurrenceId: string | null, priceSteps: boolean = flags.ticketPriceSteps, earlyBird: boolean = flags.ticketEarlyBird): Promise<PublicTicketType[]> {
+  // Back from Stripe unpaid: give the buyer's own hold back BEFORE reading stock, so no reader
+  // (sticky bar, buy screens) calls the tickets they were holding "Sold out". Never throws.
+  await releaseOnReturn();
   // T4 (flag ticketPriceSteps): v3 = v2 + next_price_pence / next_price_at, ordered by the effective price.
   // Early bird (flag ticketEarlyBird, needs priceSteps): v5 = v4 + regular_price_pence / early_state / early_left.
   const fn = priceSteps ? (earlyBird ? 'ticket_types_public_v5' : 'ticket_types_public_v3') : 'ticket_types_public_v2';
@@ -94,10 +99,14 @@ function timeoutSignal(ms: number): AbortSignal {
   return c.signal;
 }
 
-export async function postTicketCheckout(body: CheckoutBody | BasketCheckoutBody): Promise<CheckoutResult> {
+type AnyCheckoutBody = CheckoutBody | BasketCheckoutBody;
+type WireReply = { json: unknown; status: number } | { fault: 'not_configured' | 'timeout' | 'network' };
+
+/** One POST to ticket-checkout (buy and release share it). */
+async function callCheckout(body: object, timeoutMs: number): Promise<WireReply> {
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-  if (!url || !key) return { kind: 'error', reason: 'not_configured', message: null };
+  if (!url || !key) return { fault: 'not_configured' };
   let token = key;
   try {
     const { data } = await supabase.auth.getSession();
@@ -110,7 +119,7 @@ export async function postTicketCheckout(body: CheckoutBody | BasketCheckoutBody
       method: 'POST',
       headers: { apikey: key, Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: timeoutSignal(CHECKOUT_TIMEOUT_MS),
+      signal: timeoutSignal(timeoutMs),
     });
   let resp: Response;
   try {
@@ -121,13 +130,97 @@ export async function postTicketCheckout(body: CheckoutBody | BasketCheckoutBody
     if (resp.status === 401 && token !== key) resp = await send(key);
   } catch (e) {
     // The timeout above fired (TimeoutError, or AbortError from the fallback), or offline.
-    // Never resent here: a retry is the buyer's own tap, one POST each, and an order the
-    // server made in the meantime expires on its own.
+    // Never resent here: a retry is the buyer's own tap, one POST each. It carries the same
+    // checkout_request_id, so an order the server made in the meantime is the one it answers.
     const name = (e as { name?: unknown } | null)?.name;
-    return { kind: 'error', reason: name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'network', message: null };
+    return { fault: name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'network' };
   }
-  const json = await resp.json().catch(() => null);
-  return parseCheckoutReply(json, resp.status);
+  return { json: await resp.json().catch(() => null), status: resp.status };
+}
+
+export async function postTicketCheckout(body: AnyCheckoutBody, requestId?: string): Promise<CheckoutResult> {
+  const r = await callCheckout(requestId ? { ...body, checkout_request_id: requestId } : body, CHECKOUT_TIMEOUT_MS);
+  return 'fault' in r ? { kind: 'error', reason: r.fault, message: null } : parseCheckoutReply(r.json, r.status);
+}
+
+/** Stock reads and Buy wait for a release, so it gives up sooner than a checkout. */
+const RELEASE_TIMEOUT_MS = 5_000;
+let releasing: Promise<boolean> | null = null;
+
+/**
+ * P698: the buyer is back from Stripe without paying, so close their own unpaid order and free
+ * its tickets. Does nothing unless this tab's attempt went to Stripe and came back (never the
+ * thanks page, never a free order). One call at a time; every failure is silent (the hold ends
+ * by itself). True = released. `restored`: this very page came back from the back-forward cache.
+ */
+function releaseOnReturn(restored = false): Promise<boolean> {
+  if (releasing) return releasing;
+  const a = returnedAttempt(restored);
+  if (!a) return Promise.resolve(false);
+  releasing = callCheckout({ action: 'release_own_hold', order_id: a.orderId, checkout_request_id: a.id }, RELEASE_TIMEOUT_MS)
+    .then((r) => {
+      if ('fault' in r) return false;
+      const b = (r.json && typeof r.json === 'object' ? r.json : {}) as Record<string, unknown>;
+      if (b.ok === true && b.released === true) {
+        forgetAttempt();
+        forgetOrderRef();
+        return true;
+      }
+      // A final no (paid, or no such order): never asked again. The id is kept, so the next tap
+      // on a paid order answers checkout_completed instead of buying twice.
+      if (b.reason === 'not_releasable' || b.reason === 'not_found' || b.reason === 'invalid_request') settleAttempt();
+      return false;
+    })
+    .catch(() => false)
+    .finally(() => { releasing = null; });
+  return releasing;
+}
+
+/** Both buy screens: release on a return from Stripe, then `onReleased` (re-read the ticket list). */
+export function useReleaseOnReturn(onReleased: () => void): void {
+  const cb = useRef(onReleased);
+  useEffect(() => { cb.current = onReleased; });
+  useEffect(() => {
+    const run = async (restored: boolean) => { if (await releaseOnReturn(restored)) cb.current(); };
+    void run(false);
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) void run(true); };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+}
+
+/** checkout_in_progress: the first try is still opening, so ask again with the same id. */
+const IN_PROGRESS_WAIT_MS = 1_500;
+const IN_PROGRESS_TRIES = 2;
+
+/**
+ * P699: the one way both buy screens check out. The same basket keeps one request id over every
+ * retry, so a lost reply answers the same order. When the server says that id is spent
+ * (request_mismatch, checkout_closed) it is sent once more with a new one. `post` is passed in
+ * by the screen (postTicketCheckout).
+ */
+export async function runCheckout(body: AnyCheckoutBody, post: typeof postTicketCheckout): Promise<CheckoutResult> {
+  // A release still on its way would close the very session this tap gets back.
+  if (releasing) await releasing;
+  let renewed = false;
+  let waits = 0;
+  for (;;) {
+    const id = attemptId(body);
+    const r = await post(body, id);
+    if (r.kind === 'redirect') attemptAtStripe(id, r.orderId);
+    if (r.kind === 'redirect' || r.kind === 'free') saveOrderId(r.orderId);
+    // Answered in full: a later tap is a new order.
+    if (r.kind === 'free' || r.kind === 'completed') forgetAttempt();
+    if (r.kind !== 'error') return r;
+    if (r.reason === 'request_mismatch' || r.reason === 'checkout_closed') {
+      forgetAttempt();
+      if (renewed) return r;
+      renewed = true;
+    } else if (r.reason === 'checkout_in_progress' && waits < IN_PROGRESS_TRIES) {
+      waits += 1;
+      await new Promise((done) => setTimeout(done, IN_PROGRESS_WAIT_MS));
+    } else return r;
+  }
 }
 
 /**

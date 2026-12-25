@@ -1,7 +1,8 @@
 import { nextDateOnWeekday, isHttpUrl } from '../../shared/createModel';
-import { addDaysToKey, weekdayOfKey } from '@/lib/londonDate';
+import { addDaysToKey, isRealDateKey, weekdayOfKey } from '@/lib/londonDate';
 import type { VenueOption } from '../../shared/publicVenues';
-import type { PriceRow, Currency } from '../../events/seriesExtras';
+import { pricesProblem, type PriceRow, type Currency } from '../../events/seriesExtras';
+import { timesProblem, titleProblem } from '../../shared/programmeModel';
 import { emptyForm, type SessForm } from '../data/sessions';
 import { DATES_MAX, NAME_MAX, blankCreate, firstDateFits, kindInfo, venueMatches, venueOf, withFirstDate, type CreateDraft, type CreateKind } from './model';
 import type { FlyerRead, FlyerSession } from './flyerReadShape';
@@ -49,12 +50,35 @@ function cleanText(s: string | null | undefined, max: number): string {
 function ticketUrlOf(raw: string | null): string {
   let u = (raw ?? '').trim();
   if (/^www\./i.test(u)) u = `https://${u}`;
+  u = u.replace(/^http:/i, 'https:'); // the form takes https only: an http link would block Save draft
   return u && isHttpUrl(u) ? u.slice(0, 500) : '';
 }
 
 const SESSION_TYPE: Record<string, string | null> = { class: 'class', workshop: 'class', party: 'party', social: 'party', doors: null, other: null };
 
+type RealDate = FlyerRead['dates'][number] & { date_start: string };
+const hasRealDate = (d: FlyerRead['dates'][number]): d is RealDate => !!d.date_start && isRealDateKey(d.date_start);
+
+/** "Several events" that is one weekly night: no real date anywhere, and every entry names the same weekday ("first Saturday of the month" is not weekly). */
+function oneWeeklyNight(read: FlyerRead): boolean {
+  const wd = read.dates[0]?.weekday_printed ?? null;
+  return read.kind === 'multi_event' && wd !== null && read.dates.every((d) => d.weekday_printed === wd && nthFromText(d.recurrence_text) === null && !/month/i.test(d.recurrence_text ?? '') && !hasRealDate(d));
+}
+
+/** Every printed day from `today` on, soonest first; one more than DATES_MAX when there are too many. */
+function upcomingDays(dated: readonly RealDate[], today: string, ranges: boolean, overnight: boolean): string[] {
+  const days = new Set<string>();
+  for (const { date_start: start, date_end: end } of dated) {
+    // a late night printed as two days ("21:00 to 04:00") is one night, not two
+    const nextMorning = overnight && end === addDaysToKey(start, 1);
+    const last = ranges && !nextMorning && end && isRealDateKey(end) && end > start ? end : start;
+    for (let d = start > today ? start : today, n = 0; d <= last && n <= DATES_MAX; d = addDaysToKey(d, 1), n += 1) days.add(d);
+  }
+  return [...days].sort().slice(0, DATES_MAX + 1);
+}
+
 function kindOf(read: FlyerRead): CreateKind {
+  if (oneWeeklyNight(read)) return 'weekly';
   switch (read.kind) {
     case 'weekly': return 'weekly';
     case 'monthly': return 'monthly';
@@ -109,7 +133,12 @@ const CURRENCY_WORDS: Record<string, Currency> = { GBP: 'GBP', '\u00a3': 'GBP', 
 const currencyOf = (raw: string | null | undefined): Currency | null => CURRENCY_WORDS[(raw ?? '').trim().toUpperCase()] ?? null;
 
 export function flyerToDraft(read: FlyerRead, venues: readonly VenueOption[], today: string): FlyerDraftResult {
-  const kind = kindOf(read);
+  const asked = kindOf(read);
+  const repeating = kindInfo(asked)?.when === 'repeat';
+  const dated = read.dates.filter(hasRealDate);
+  const upcoming = upcomingDays(dated, today, !repeating, asked !== 'festival' && read.ends_after_midnight);
+  // a list of dates that is not a pattern: "Other dates" is the kind that keeps every one
+  const kind = !repeating && asked !== 'festival' && upcoming.length > 1 ? 'other_dates' : asked;
   let draft = blankCreate(kind);
   const doubtful = new Set<DraftFieldKey>();
   const notes: NoteLine[] = [];
@@ -122,46 +151,38 @@ export function flyerToDraft(read: FlyerRead, venues: readonly VenueOption[], to
 
   draft.name = cleanText(read.title, NAME_MAX);
 
-  if (read.event_count_on_flyer > 1) note('many_events', `This flyer has ${read.event_count_on_flyer} events, the others are not read.`);
+  if (read.event_count_on_flyer > 1 && !oneWeeklyNight(read)) note('many_events', `This flyer has ${read.event_count_on_flyer} events, the others are not read.`);
 
-  const first = read.dates.find((d) => d.date_start) ?? null;
   const weekday = read.dates.find((d) => d.weekday_printed !== null)?.weekday_printed ?? null;
-  const notEnough = read.kind === 'not_enough' || (!first && weekday === null && !(read.venue_name || read.venue_address));
-  const repeating = kindInfo(kind)?.when === 'repeat';
+  const notEnough = read.kind === 'not_enough' || (!dated.length && weekday === null && !(read.venue_name || read.venue_address));
   const repeatNote = () => note('repeats', `This repeats every ${kind === 'monthly' ? 'month' : 'week'}, set how it repeats below.`);
 
   const recNth = nthFromText(read.dates.map((d) => d.recurrence_text).find(Boolean) ?? null);
-  if (first?.date_start) {
-    // N1: a printed date always wins (also on a repeating flyer), with its own weekday and week of the month
-    const printed = first.date_start;
+  if (upcoming.length) {
+    // N1: a printed date from today on always wins (also on a repeating flyer), with its own weekday and week of the month
+    const printed = upcoming[0];
     draft = withFirstDate(draft, printed);
     if (repeating) repeatNote();
-    if (weekday !== null && weekdayOfKey(printed) !== weekday) doubtful.add('firstDate');
+    // a date that is not its printed weekday, or earlier days left out because they have passed: check it
+    if (dated.some((d) => d.date_start < today || (d.weekday_printed !== null && weekdayOfKey(d.date_start) !== d.weekday_printed))) doubtful.add('firstDate');
     if (kind === 'monthly' && draft.repeat.monthBy === 'nth' && recNth !== null) {
       // the rule must carry the flyer's own week of the month; a printed date that is not that week is doubtful
       const rule = { ...draft.repeat, nths: [recNth] };
       if (firstDateFits(rule, printed)) draft = { ...draft, repeat: { ...draft.repeat, nths: [recNth] } };
       else doubtful.add('firstDate');
     }
-    if (printed < today) {
-      doubtful.add('firstDate');
-      note('past_date', 'This date has passed.');
+    // the rule stands in for a repeating flyer's own list: a later printed date it would miss is one to check
+    if (repeating && upcoming.some((d) => !firstDateFits(draft.repeat, d))) doubtful.add('firstDate');
+    // a range or a list: every further day. DATES_MAX counts the first date too, or Save draft would refuse
+    if (!repeating) draft.extraDates = upcoming.slice(1, DATES_MAX);
+    if (!repeating && upcoming.length > DATES_MAX) {
+      note('too_many_dates', `The flyer spans more than ${DATES_MAX} days. The first ${DATES_MAX} are listed.`);
+      doubtful.add('extraDates');
     }
-    // a range (festival or several days): every further day up to date_end
-    const end = first.date_end;
-    if (end && end > first.date_start && !repeating) {
-      const days: string[] = [];
-      for (let d = addDaysToKey(first.date_start, 1); d <= end && days.length <= DATES_MAX; d = addDaysToKey(d, 1)) days.push(d);
-      if (days.length > DATES_MAX) {
-        draft.extraDates = days.slice(0, DATES_MAX);
-        note('too_many_dates', `The flyer spans more than ${DATES_MAX} days. The first ${DATES_MAX} are listed.`);
-        doubtful.add('extraDates');
-      } else {
-        draft.extraDates = days;
-      }
-    }
+    // several events on one flyer, or a night that ends after midnight: a further day may not be one of its dates
+    if ((read.kind === 'multi_event' || (read.ends_after_midnight && kind !== 'festival')) && draft.extraDates.length) doubtful.add('extraDates');
   } else if (repeating && weekday !== null && kind !== 'course') {
-    // only a weekday was printed: the date is computed, so it is always marked to check
+    // only a weekday was printed, or every printed date has passed: the date is computed, so it is always marked to check
     repeatNote();
     if (kind === 'monthly') {
       if (recNth !== null) {
@@ -174,7 +195,10 @@ export function flyerToDraft(read: FlyerRead, venues: readonly VenueOption[], to
     }
     doubtful.add('firstDate');
   }
-  if (!draft.firstDate && !notEnough) note('no_date', 'No date was found on the flyer. Add the first date.');
+  if (dated.length && !upcoming.length) {
+    doubtful.add('firstDate');
+    note('past_date', draft.firstDate ? 'The date on the flyer has passed, so this starts on the next one.' : 'The date on the flyer has passed. Add the first date.');
+  } else if (!draft.firstDate && !notEnough) note('no_date', 'No date was found on the flyer. Add the first date.');
 
   // venue: only when exactly one venue matches the flyer's own name
   const said = [cleanText(read.venue_name, SAID_MAX), cleanText(read.venue_address, SAID_MAX)].filter(Boolean);
@@ -192,23 +216,27 @@ export function flyerToDraft(read: FlyerRead, venues: readonly VenueOption[], to
   }
 
   // sessions: offered as a tick list, never added here
-  const sessionChoices: SessionChoice[] = read.sessions.map((s: FlyerSession, i) => ({
-    id: `s${i}`,
-    label: cleanText(s.label, LABEL_MAX) || (s.type === 'other' ? 'Session' : s.type[0].toUpperCase() + s.type.slice(1)),
-    type: SESSION_TYPE[s.type] ?? null,
-    start: s.start ?? '',
-    end: s.end ?? '',
-    ticked: !doubtful.has('sessions'),
-  }));
+  const sessionChoices: SessionChoice[] = read.sessions.map((s: FlyerSession, i) => {
+    const label = cleanText(s.label, LABEL_MAX) || (s.type === 'other' ? 'Session' : s.type[0].toUpperCase() + s.type.slice(1));
+    return {
+      id: `s${i}`,
+      label,
+      type: SESSION_TYPE[s.type] ?? null,
+      start: s.start ?? '',
+      end: s.end ?? '',
+      // one the form would refuse (no end time) stays in the list with its start, unticked: ticked, it blocks Save draft
+      ticked: !doubtful.has('sessions') && !timesProblem(s.start ?? '', s.end ?? '') && !titleProblem(label),
+    };
+  });
 
   // price: a single clear price, one row
   // N5: an unknown currency gives no row (never a silent GBP), and a note says to add the price
   const cur = currencyOf(read.price?.currency);
-  if (read.price && !cur) note('price_currency', 'The flyer shows a price we could not use. Add it below if you want one.');
-  if (read.price && cur) {
-    const currency: Currency = cur;
-    const pounds = read.price.amount_pence / 100;
-    const row: PriceRow = { id: 'flyer-price', name: 'Ticket', price: String(Number.isInteger(pounds) ? pounds : pounds.toFixed(2)), currency };
+  const pounds = (read.price?.amount_pence ?? 0) / 100;
+  const row: PriceRow = { id: 'flyer-price', name: 'Ticket', price: String(Number.isInteger(pounds) ? pounds : pounds.toFixed(2)), currency: cur ?? 'GBP' };
+  const priceOk = !!cur && !pricesProblem([row]);
+  if (read.price && !priceOk) note('price_currency', 'The flyer shows a price we could not use. Add it below if you want one.');
+  if (read.price && priceOk) {
     draft.prices = [row];
     doubtful.add('prices');
   }

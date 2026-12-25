@@ -132,7 +132,7 @@ function Details({ ws }: { ws: EventWorkspace }) {
       </Field>
       <div className="p3-stack-s" data-testid="p3-field-cover">
         <span className="p3-field">{L.detailsCover}</span>
-        {draft.cover ? <BrokenImage className="p3-cover" src={draft.cover} /> : <p className="p3-note">{L.detailsCoverNone}</p>}
+        {draft.cover ? <BrokenImage className="p3-cover" src={draft.cover} loading="eager" /> : <p className="p3-note">{L.detailsCoverNone}</p>}
         {diff('cover')}
         <label className="p3-btn p3-btn-line p3-file" htmlFor="p3-d-cover" data-testid="p3-d-cover-btn">
           {draft.cover ? L.detailsCoverChange : L.detailsCoverAdd}

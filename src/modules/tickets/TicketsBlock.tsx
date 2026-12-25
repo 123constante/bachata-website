@@ -2,7 +2,7 @@ import { quietBar, barSummary } from './ticketBars';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchPublicTicketTypes, postTicketCheckout, previewPromo, publicTicketKeys, sellsInSite } from './ticketCheckoutApi';
+import { fetchPublicTicketTypes, postTicketCheckout, previewPromo, publicTicketKeys, runCheckout, sellsInSite, useReleaseOnReturn } from './ticketCheckoutApi';
 import { PROMO_MAX_LENGTH, codeFromSearch, isCodeReason, normaliseCode, promoKey, promoNoteText, promoView, type PromoState } from './promo';
 import {
   BOOKING_FEE_LABEL,
@@ -31,7 +31,7 @@ import { SYMBOL_GRADIENT, ticketSymbol } from './ticketSymbol';
 import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref } from '@/lib/authRouting';
 import { TICKET_WHERE } from './myTicketsModel';
-import { clearOrderId, saveOrderId } from './orderStorage';
+import { forgetOrderRef } from './orderStorage';
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_CHECKBOX_LABEL, TERMS_OF_SALE } from './legalCopy';
 import { flags } from '@/lib/featureFlags';
 import { PRICE_CONFIRM_LABEL, checkoutFee, confirmFrom, expectedTotal, parsePriceChanged, stepLine, stepReasonCopy, toBasketBody, type PriceConfirm } from './priceSteps';
@@ -175,6 +175,8 @@ export function TicketsBlock({ seriesId, occurrenceId, organiserId, nights = [],
     setPromo({ status: 'idle' });
   }
 
+  useReleaseOnReturn(() => { void queryClient.invalidateQueries({ queryKey: publicTicketKeys.types(seriesId, occurrenceId) }); });
+
   // Back from Stripe can restore this page from the bfcache with submitting still true.
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => {
@@ -191,7 +193,7 @@ export function TicketsBlock({ seriesId, occurrenceId, organiserId, nights = [],
     const q = new URLSearchParams(location.search);
     if (!q.has(CANCELLED_PARAM)) return;
     // That checkout was not paid: never show its reference on a later thank-you page.
-    clearOrderId();
+    forgetOrderRef();
     q.delete(CANCELLED_PARAM);
     const rest = q.toString();
     navigate(`${location.pathname}${rest ? `?${rest}` : ''}`, { replace: true });
@@ -252,18 +254,16 @@ export function TicketsBlock({ seriesId, occurrenceId, organiserId, nights = [],
       setError({ reason: 'invalid_fee', message: null });
       return;
     }
-    const result = await postTicketCheckout(body);
+    const result = await runCheckout(body, postTicketCheckout);
     if (priceSteps) setConfirm(null);
     if (result.kind === 'redirect') {
-      saveOrderId(result.orderId);
       window.location.assign(result.url);
       return;
     }
     inFlight.current = false;
     setSubmitting(false);
-    if (result.kind === 'free') {
-      saveOrderId(result.orderId);
-      navigate(`${THANKS_PATH}?o=${encodeURIComponent(result.orderId)}&free=1`);
+    if (result.kind !== 'error') {
+      navigate(`${THANKS_PATH}?o=${encodeURIComponent(result.orderId)}${result.kind === 'free' ? '&free=1' : ''}`);
       return;
     }
     // T4: nothing was charged; re-price the basket and wait for the buyer's confirm tap.
