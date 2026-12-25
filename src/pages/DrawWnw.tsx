@@ -8,6 +8,8 @@ import { GoingProfilePrompt } from '@/modules/event-page/bento/blocks/GoingProfi
 import { GOING_COPY, unfinishedWords } from '@/modules/going/goingCopy';
 import { WinnerExtraStep, type WinnerQuestion } from '@/modules/raffle-win/profile/WinnerExtraStep';
 
+import StopEmailsView from '@/pages/StopEmailsView';
+
 const WINNER: readonly WinnerQuestion[] = ['surname', 'instagram', 'phone', 'styles', 'bio'];
 
 // DRAWING ONLY (who needs what): made-up data, never saves, removed before the build.
@@ -74,6 +76,25 @@ export default function DrawWnw() {
         onNoInstagram={setNoInstagram}
         onContinue={() => { if (winnerAt + 1 < WINNER.length) to(winnerAt + 1); }}
       />
+    );
+  }
+  // Screen 4: the reminder email as it arrives (nothing is sent) and the page its stop link opens.
+  const [stopped, setStopped] = useState(false);
+  if (s === 'stop') return <StopEmailsView done={stopped} onStop={() => setStopped(true)} />;
+  if (s === 'email') {
+    return (
+      <main className="min-h-[100dvh] bg-white px-4 py-5 text-[#111]" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: 15, lineHeight: 1.4 }}>
+        <p className="m-0 text-[13px] text-[#555]">From: Bachata Calendar</p>
+        <h1 className="mb-4 mt-1 border-b border-[#ddd] pb-3 text-[18px] font-bold">Finish your dancer profile</h1>
+        <p className="mb-4 mt-0">Hi Sam, your dancer profile still needs your photo, nationality and languages. It takes about a minute. Then you can say you&rsquo;re going to nights.</p>
+        <p className="mb-5 mt-0">
+          <button type="button" onClick={() => navigate('/draw/who-needs-what?s=nationality')} className="rounded-[6px] bg-[#111] px-5 py-3 font-bold text-white">Finish my profile</button>
+        </p>
+        <p className="m-0 text-[13px] text-[#555]">
+          We sent this once, about your Bachata Calendar profile.{' '}
+          <button type="button" onClick={() => navigate('/draw/who-needs-what?s=stop')} className="underline">Stop these emails</button>
+        </p>
+      </main>
     );
   }
   const go = (q: MoreQuestion) => navigate(`/draw/who-needs-what?s=${q}`);
