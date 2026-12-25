@@ -1,8 +1,15 @@
 # Build: city map redesign, /city/:citySlug/map (owner "Build this" 2026-12-25)
+Brief-version: 2
+
+Size: 14 files, 1400 lines (about half is deleting the old page code)
 
 Start: `git fetch origin`, create `claude/city-map-build` from `origin/draw/city-map`, merge `origin/main`. Push to `claude/city-map-build`. Do not open a PR.
 
 The drawing on that branch IS the approved screen. Do not redraw or restyle it. `CityMapScreen.tsx`, `CityDayMap.tsx` and `cityDayMap.css` move as they are; small additions only (a needed state or a11y fix). Replace made-up data with real data.
+
+## What main lacks
+- changes: pure day/pin model for the city map -- grep: cityMapDays
+- changes: the new day-picker screen on real data -- grep: CityMapScreen
 
 ## Files
 - src/pages/CityMap.tsx (real data via `useMapEvents`; remove the drawing comment and the `london-gb`/`budapest-hu` hardcoding)
