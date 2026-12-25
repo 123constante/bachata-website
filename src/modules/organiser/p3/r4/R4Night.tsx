@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { KEPT_BACK_STATE, cameBackForKept, dropKept, keptDraft } from '../onboarding/keptDraft';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -13,40 +13,21 @@ import { repeatWords } from '../model/repeat';
 import { fetchDoorNight } from '../dash/pastNights';
 import { useP3RefLink } from '../data/useP3RefLink';
 import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
-import { RaffleRow } from '../events/raffle/RaffleParts';
-import { P3NightGoing } from '../screens/P3Going';
 import { WorkspaceGate } from '../screens/EventPage';
 import type { SendOnce } from '../screens/CancelEventSheet';
 import type { Done } from '../screens/StatusSheet';
 import { useToast } from '../screens/Toast';
-import { P3_BASE, P3_PATHS } from '../shell/paths';
-import { EVENT_PARAM } from './eventChoiceModel';
+import { P3_PATHS } from '../shell/paths';
 import { useEventChoice } from './EventChoice';
 import { nightsOfChoice } from './r4Nights';
 import { useRowOnAnyPage } from './useRowOnAnyPage';
-import { R4GuestList } from './R4GuestList';
-import { R4CancelSheet } from './R4CancelSheet';
 import { R4CancelSheetV2 } from './R4CancelSheetV2';
 import { R4NightV2 } from './R4NightV2';
 import { R4FestivalTop } from './R4FestivalTop';
-import { R4NightRefund } from './R4NightRefund';
 import { refundNightsOf } from './r4RefundModel';
-import { R4Chevron } from './R4Shell';
 import { r4NightOf } from './r4NightModel';
 import { fetchNightMoney, nightMoneyQueryKey } from './r4MoneyApi';
-import { moneyQuietOf, moneyTileOf, nightMoneyOf, R4_MONEY_COPY } from './r4MoneyModel';
-
-function Row({ to, label, sub, testId }: { to: string; label: string; sub?: string; testId: string }) {
-  return (
-    <Link to={to} className="r4-row r4-row-tall" data-testid={testId}>
-      <span className="r4-row-body">
-        <span className="r4-row-t">{label}</span>
-        {sub && <span className="r4-row-line">{sub}</span>}
-      </span>
-      <span className="r4-mut"><R4Chevron /></span>
-    </Link>
-  );
-}
+import { moneyQuietOf, moneyTileOf, nightMoneyOf } from './r4MoneyModel';
 
 function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   const c = useEventChoice();
@@ -116,102 +97,21 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   };
   const shareWhy = !link ? (waiting ? 'Still loading this event\u2026' : 'It gets a link once it is live.') : v.status.key === 'live' ? null : 'Only a live event can be shared.';
 
-  // New look (flag organiserLookNight): same reads and handlers as below; after every hook, so hook order is stable.
-  if (flags.organiserLookNight) {
-    const done = (d: Done) => {
-      setCancel(false);
-      if (d.removed) navigate(P3_PATHS.events, { state: { p3Toast: d.text } });
-      else toast.show(d);
-    };
-    return (
-      <R4NightV2 id={id} m={m} door={door} today={today} nightOn={nightOn} nightDate={m.nightDate}
-        ticketing={flags.organiserTicketing} moneyTile={moneyTile} moneyQuiet={moneyQuiet} doorError={doorRead.isError} moneyError={moneyRead.isError}
-        onMoneyRetry={() => void moneyRead.refetch()} refundNights={refundNights} raffleNight={raffleNight}
-        onRaffleOpen={() => navigate(P3_PATHS.eventRaffle(id))} shareWhy={shareWhy} said={said} onShare={() => void share()}
-        cancelOpen={cancel} onCancelOpen={() => setCancel(true)}
-        cancelSheet={plan && <R4CancelSheetV2 name={m.title} plan={plan} sold={door?.sold ?? null} send={sendOnce} onClose={() => setCancel(false)} onDone={done} />}
-        toast={toast.node} headliners={headliners}
-        festivalTop={festival && festivalFirst ? <R4FestivalTop ws={ws} firstDay={festivalFirst} ticketing={flags.organiserTicketing} headliners={headliners} sheetLink={link} cancelledNight={!!row?.next && row.next.status === 'cancelled'} /> : undefined} />
-    );
-  }
-
+  // Every hook is above, so hook order is stable.
+  const done = (d: Done) => {
+    setCancel(false);
+    if (d.removed) navigate(P3_PATHS.events, { state: { p3Toast: d.text } });
+    else toast.show(d);
+  };
   return (
-    <div className="r4-stack" data-testid="r4-night" data-id={id}>
-      <Link to={P3_PATHS.events} className="r4-back" data-testid="r4-night-back">&larr; Events</Link>
-      <div className="r4-title-block">
-        <div className="r4-title-row">
-          <h1 className="r4-h1" data-testid="r4-night-title">{m.title}</h1>
-          {m.pill && <span className={`r4-pill r4-pill-${m.pill.tone}`} data-testid="r4-night-pill">{m.pill.word}</span>}
-        </div>
-        {m.when && <p className="r4-sub" data-testid="r4-night-when">{m.when}</p>}
-        {m.repeat && <p className="r4-sub" data-testid="r4-night-repeat">{m.repeat}</p>}
-      </div>
-
-      {nightOn && row?.next && (
-        <P3NightGoing seriesId={id} seriesName={m.title} nightKey={{ date: row.next.date }} testId="r4-night-going" />
-      )}
-      {(m.tiles.length > 0 || moneyTile) && (
-        <div className="r4-tiles" data-testid="r4-night-tiles">
-          {m.tiles.map((t) => (
-            <div key={t.key} className="r4-card r4-tile" data-testid={`r4-night-tile-${t.key}`}>
-              <div className="r4-label">{t.label}</div>
-              <div className="r4-num">{t.value}</div>
-            </div>
-          ))}
-          {moneyTile && (
-            <div className="r4-card r4-tile" data-testid="r4-night-tile-money">
-              <div className="r4-label">{moneyTile.label}</div>
-              <div className="r4-num">{moneyTile.value}</div>
-              {moneyQuiet && <div className="r4-tile-quiet" data-testid="r4-night-money-quiet">{moneyQuiet}</div>}
-            </div>
-          )}
-        </div>
-      )}
-      {moneyRead.isError && (
-        <p className="r4-err" role="alert" data-testid="r4-night-money-error">{R4_MONEY_COPY.error} <button type="button" className="r4-linkbtn" onClick={() => void moneyRead.refetch()}>{R4_MONEY_COPY.retry}</button></p>
-      )}
-
-      {refundNights.map((n) => <R4NightRefund key={n.occurrenceId} seriesId={id} occurrenceId={n.occurrenceId} date={n.date} />)}
-
-      {flags.organiserTicketing && nightOn && <R4GuestList seriesId={id} />}
-
-      {raffleNight && (
-        <section className="r4-section" aria-label="Raffle" data-testid="r4-night-raffle">
-          <RaffleRow night={raffleNight} onOpen={() => navigate(P3_PATHS.eventRaffle(id))} />
-        </section>
-      )}
-
-      <div className="r4-card r4-list" data-testid="r4-night-rows">
-        {flags.organiserTicketing && <Row to={`${P3_BASE}/tickets?${EVENT_PARAM}=${encodeURIComponent(id)}`} label="Tickets" testId="r4-night-tickets" />}
-        <Row to={P3_PATHS.eventEdit(id)} label="Edit this night" sub="Name, date, place, price, repeats" testId="r4-night-edit" />
-        {headliners && <Row to={`${P3_PATHS.event(id)}/headliners`} label="Headliners" sub="Up to 6 names dancers see first" testId="r4-night-headliners" />}
-        <Row to={P3_PATHS.eventDetails(id)} label="Description and pictures" testId="r4-night-details" />
-        <Row to={P3_PATHS.eventDates(id)} label="All dates" testId="r4-night-dates" />
-        <Row to={P3_PATHS.eventAll(id)} label="More settings" sub="Prices, repeats, status, organisers" testId="r4-night-more" />
-      </div>
-
-      <div>
-        <button type="button" className="r4-btn" onClick={() => void share()} disabled={!!shareWhy} data-testid="r4-night-share">Share this night</button>
-        {shareWhy && <p className="r4-note" data-testid="r4-night-share-why">{shareWhy}</p>}
-        {said && <p className="r4-note" role="status">{said}</p>}
-      </div>
-
-      <div>
-        <button type="button" className="r4-btn r4-btn-line" onClick={() => setCancel(true)} disabled={!m.cancel.on} data-testid="r4-night-cancel">Cancel this night</button>
-        {!m.cancel.on && <p className="r4-note" data-testid="r4-night-cancel-why">{m.cancel.why}</p>}
-      </div>
-
-      {cancel && (
-        plan && <R4CancelSheet name={m.title} plan={plan} send={sendOnce}
-          onClose={() => setCancel(false)}
-          onDone={(d) => {
-            setCancel(false);
-            if (d.removed) navigate(P3_PATHS.events, { state: { p3Toast: d.text } });
-            else toast.show(d);
-          }} />
-      )}
-      {toast.node}
-    </div>
+    <R4NightV2 id={id} m={m} door={door} today={today} nightOn={nightOn} nightDate={m.nightDate}
+      ticketing={flags.organiserTicketing} moneyTile={moneyTile} moneyQuiet={moneyQuiet} doorError={doorRead.isError} moneyError={moneyRead.isError}
+      onMoneyRetry={() => void moneyRead.refetch()} refundNights={refundNights} raffleNight={raffleNight}
+      onRaffleOpen={() => navigate(P3_PATHS.eventRaffle(id))} shareWhy={shareWhy} said={said} onShare={() => void share()}
+      cancelOpen={cancel} onCancelOpen={() => setCancel(true)}
+      cancelSheet={plan && <R4CancelSheetV2 name={m.title} plan={plan} sold={door?.sold ?? null} send={sendOnce} onClose={() => setCancel(false)} onDone={done} />}
+      toast={toast.node} headliners={headliners}
+      festivalTop={festival && festivalFirst ? <R4FestivalTop ws={ws} firstDay={festivalFirst} ticketing={flags.organiserTicketing} headliners={headliners} sheetLink={link} cancelledNight={!!row?.next && row.next.status === 'cancelled'} /> : undefined} />
   );
 }
 

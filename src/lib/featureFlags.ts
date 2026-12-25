@@ -182,9 +182,6 @@ export const flags = {
   // events get the v2 event page, night screen and save bar in place of Edit night. OFF = today's screens, no new route.
   // Turn on with VITE_ENABLE_ORGANISER_EDITOR_V2=true (Vercel env) -- no code change
   organiserEditorV2: import.meta.env.VITE_ENABLE_ORGANISER_EDITOR_V2 === 'true',
-  // Ticketing slice 1 (B1): the new tickets list (src/modules/organiser/p3/tickets3) replaces TicketsV2 on events/:seriesId/tickets.
-  // OFF = today's screens. Turn on with VITE_ENABLE_TICKET_EDITOR_V3=true (Vercel env) -- no code change.
-  ticketEditorV3: import.meta.env.VITE_ENABLE_TICKET_EDITOR_V3 === 'true',
   // Ticketing slice 2 (B2 data, docs/briefs/BRIEF-tix-s2-b2-data.md): the orders view reads a night's open refund
   // requests and can decline one. OFF = the orders view exactly as today, no refund request read is called.
   // Turn on with VITE_ENABLE_TICKET_ORDERS_V2=true (Vercel env) -- no code change.

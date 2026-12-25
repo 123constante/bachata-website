@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
-const fl = vi.hoisted(() => ({ organiserLookNight: false, organiserTicketing: true, organiserCancelRefund: false }));
+const fl = vi.hoisted(() => ({ organiserLookNight: true, organiserTicketing: true, organiserCancelRefund: false }));
 vi.mock('@/lib/featureFlags', () => ({ flags: fl }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/londonDate', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-12-01' }));
@@ -34,15 +34,7 @@ const mount = () => render(
   <QueryClientProvider client={new QueryClient()}><MemoryRouter><R4Night /></MemoryRouter></QueryClientProvider>,
 );
 
-describe('R4Night picks its face by the flag', () => {
-  it('flag OFF: the old screen (no data-v2), old share button', async () => {
-    fl.organiserLookNight = false; choice.rows = [ROW];
-    door.fn.mockResolvedValue({ result: 'ok', totalCount: 5, inCount: 1 });
-    mount();
-    expect(screen.getByTestId('r4-night').getAttribute('data-v2')).toBeNull();
-    expect(screen.getByTestId('r4-night-share')).toBeTruthy();
-    expect(screen.queryByTestId('r4-night-primary')).toBeNull();
-  });
+describe('R4Night screen', () => {
   it('flag ON: V2, with the night date, sold and checked-in passed through from the door read', async () => {
     fl.organiserLookNight = true; choice.rows = [ROW];
     door.fn.mockResolvedValue({ result: 'ok', totalCount: 5, inCount: 1 });

@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
-const fl = vi.hoisted(() => ({ organiserLookNight: false, organiserTicketing: false, organiserCancelRefund: false, refLinks: true }));
+const fl = vi.hoisted(() => ({ organiserLookNight: true, organiserTicketing: false, organiserCancelRefund: false, refLinks: true }));
 vi.mock('@/lib/featureFlags', () => ({ flags: fl }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 const hq = vi.hoisted(() => ({ v: {} as Record<string, unknown>, codePage: vi.fn() }));
@@ -34,21 +34,19 @@ const two = [page('a', 'Aaa', series('s1', 'Friday Social', '2026-12-11')), page
 const show = () => render(
   <QueryClientProvider client={new QueryClient()}><MemoryRouter><EventChoiceProvider><R4Night /></EventChoiceProvider></MemoryRouter></QueryClientProvider>,
 );
-afterEach(() => { cleanup(); fl.organiserLookNight = false; hq.codePage.mockClear(); });
+afterEach(() => { cleanup(); hq.codePage.mockClear(); });
 
-describe.each([['old look', false], ['Timeline look', true]])('night screen opened by link: %s', (_n, look) => {
+describe('night screen opened by link', () => {
   // The first page by name is the selected one, so with two pages the event is on the other.
   it.each([['one page', [one], 'a'], ['two pages, event on the unselected one', two, 'b']])('%s: shows its date, can share', (_c, organisers, own) => {
-    fl.organiserLookNight = look;
     hq.v = { data: { today: '2026-12-10', organisers }, isPending: false, isError: false, refetch: () => undefined };
     show();
     expect(screen.getByTestId('r4-night').textContent).toContain('13 December');
-    expect((screen.getByTestId(look ? 'r4-night-primary' : 'r4-night-share') as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByTestId('r4-night-primary') as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByTestId('r4-night-share-why')).toBeNull();
     expect(hq.codePage).toHaveBeenLastCalledWith(own);
   });
   it('home still loading: never "once it is live"', () => {
-    fl.organiserLookNight = look;
     hq.v = { data: undefined, isPending: true, isError: false, refetch: () => undefined };
     show();
     expect(screen.getByTestId('r4-night').textContent).not.toContain('once it is live');

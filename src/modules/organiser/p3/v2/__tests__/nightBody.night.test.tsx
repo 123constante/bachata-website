@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
@@ -28,7 +28,6 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   const flags = new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? hoisted.on : t[k as string]) });
   return { ...m, flags };
 });
-import { EditorV2 } from '../EditorV2';
 import { NightBody } from '../NightBody';
 
 const date = { id: 'a', occurrence_date: '2026-12-04', lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, version: 1 };
@@ -74,13 +73,5 @@ describe('night body (flag on)', () => {
     release({ ok: true, error: null });
     await waitFor(() => expect(screen.queryByLabelText('Title')).toBeNull());
     expect(onSave).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('flag off', () => {
-  it('shows the night card, no quiet lines', async () => {
-    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/e']}><EditorV2 ws={w} /></MemoryRouter></QueryClientProvider>);
-    expect(await screen.findByTestId('night-card')).toBeTruthy();
-    expect(screen.queryByTestId('nb-quiet')).toBeNull();
   });
 });

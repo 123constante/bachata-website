@@ -39,7 +39,7 @@ function at(path: string) {
 const PATH = `${P3_BASE}/events/s1/tickets`;
 
 beforeEach(() => {
-  h.fl = { organiserP3: true, organiserSelfServe: true, organiserEditorV2: true, ticketEditorV3: false };
+  h.fl = { organiserP3: true, organiserSelfServe: true, organiserEditorV2: true };
   // the sales summary a manager would get: counts only, no pence
   h.rpc.mockReset().mockImplementation(async (fn: string) => {
     if (fn === 'ticket_sales_summary_v2') return { data: { ok: true, money_visible: false, ticket_types: [{ id: 't1', event_series_id: 's1', name: 'General', status: 'on_sale', price_pence: 3000, capacity: 50, reserved_count: 7, tickets_sold: 7, orders_paid: 3, gross_pence: 21000 }] }, error: null };
@@ -48,14 +48,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('tickets route and the ticketEditorV3 switch', () => {
-  it('switch off: the route is TicketsV2 (its title), not the new list', async () => {
-    at(PATH);
-    expect((await screen.findByTestId('tk-title')).textContent).toBe('Tickets');
-    expect(screen.queryByTestId('tix3-page')).toBeNull();
-  });
-  it('switch on, manager: the new list shows counts, no money', async () => {
-    h.fl.ticketEditorV3 = true;
+describe('tickets route', () => {
+  it('manager: the new list shows counts, no money', async () => {
     at(PATH);
     expect(await screen.findByTestId('tix3-page')).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('tix3-line-t1')).toBeTruthy());
@@ -65,21 +59,18 @@ describe('tickets route and the ticketEditorV3 switch', () => {
     const asked = h.rpc.mock.calls.filter((c) => c[0] === 'ticket_sales_summary_v2').length;
     expect(asked).toBeGreaterThan(0);
   });
-  it('switch on: a closed (removed) ticket is not listed', async () => {
-    h.fl.ticketEditorV3 = true;
+  it('a closed (removed) ticket is not listed', async () => {
     at(PATH);
     await waitFor(() => expect(screen.getByTestId('tix3-card-t1')).toBeTruthy());
     expect(screen.queryByTestId('tix3-card-t9')).toBeNull();
   });
-  it('switch on: tickets/new renders the editor, not Coming soon', async () => {
-    h.fl.ticketEditorV3 = true;
+  it('tickets/new renders the editor, not Coming soon', async () => {
     at(`${PATH}/new`);
     expect(await screen.findByTestId('tix3-editor')).toBeTruthy();
     expect((await screen.findByTestId('tix3-title')).textContent).toBe('New ticket');
     expect(screen.queryByTestId('tix3-soon')).toBeNull();
   });
-  it('switch on: an unknown ticket id says it no longer exists', async () => {
-    h.fl.ticketEditorV3 = true;
+  it('an unknown ticket id says it no longer exists', async () => {
     at(`${PATH}/nope`);
     expect((await screen.findByTestId('tix3-missing')).textContent).toMatch(/no longer exists/);
   });

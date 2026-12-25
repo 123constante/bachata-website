@@ -10,7 +10,7 @@ import type { EventWorkspace } from '../../../events/eventModel';
 const flag = vi.hoisted(() => ({ on: false }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserLookNight' ? flag.on : (t as Record<string | symbol, unknown>)[k]) }) };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? true : k === 'organiserLookNight' ? flag.on : (t as Record<string | symbol, unknown>)[k]) }) };
 });
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn(), useRunCommands: () => ({ run: vi.fn(), busy: false }) }));
 vi.mock('../../../shared/selfServeApi', () => ({
@@ -20,6 +20,9 @@ vi.mock('../../../shared/selfServeApi', () => ({
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [] }) }));
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: undefined, isError: false, refetch: () => undefined }) }));
+vi.mock('../../../events/eventsApi', () => ({ useOrganiserHome: () => ({ data: undefined }) }));
 import { EditorV2 } from '../EditorV2';
 import { V2Sheet } from '../V2Sheet';
 
@@ -49,7 +52,7 @@ describe('Editor look (flag organiserLookNight)', () => {
   it.each(FACES)('flag off: %s has no ev2-look anywhere', (_n, mk, url) => {
     at(mk(), url);
     expect(document.querySelector('.ev2-look')).toBeNull();
-    expect(screen.getByTestId('ev2-page').className).toBe('ev2 ev2-page v2-page');
+    expect(screen.getByTestId('ev2-page').className).toBe(_n.startsWith('draft') ? 'ev2 ev2-page v2-page evs-page ev2-draft' : 'ev2 ev2-page v2-page evs-page');
   });
   it('flag on: a sheet opens with ev2-look; flag off: it does not', () => {
     flag.on = true;
@@ -59,10 +62,10 @@ describe('Editor look (flag organiserLookNight)', () => {
     render(<V2Sheet open title="T" onClose={() => undefined}>x</V2Sheet>);
     expect(screen.getByTestId('v2-sheet').className).toBe('ev2-sheet');
   });
-  it('flag on: a sheet opened from the editor (More dates) carries ev2-look and stays portalled', () => {
+  it('flag on: a sheet opened from the editor (All dates) carries ev2-look and stays portalled', () => {
     flag.on = true;
-    at(ws('recurring', Array.from({ length: 8 }, (_v, i) => date(`o${i}`, `2026-12-${String(i + 1).padStart(2, '0')}`))));
-    fireEvent.click(screen.getByTestId('ev2-more-dates'));
+    at(ws('one_off', []));
+    fireEvent.click(screen.getByTestId('ev2-add-date'));
     expect(screen.getByTestId('v2-sheet').classList.contains('ev2-look')).toBe(true);
   });
   it('flag off: same DOM as before for the editor (class list unchanged)', () => {

@@ -299,8 +299,6 @@ export function dateTagOf(d: Pick<WorkspaceDate, 'lifecycle_status' | 'has_overr
 }
 export const DATE_TAG_WORD: Record<Exclude<DateTag, null>, string> = { cancelled: V2.tagCancelled, ended: V2.tagEnded, changed: V2.tagChanged };
 
-/** Upcoming dates, soonest first; the page shows 6, then Show more dates. */
-export const UPCOMING_PAGE = 6;
 export function upcomingOf<T extends Pick<WorkspaceDate, 'occurrence_date'>>(dates: readonly T[], today: string): T[] {
   return dates.filter((d) => d.occurrence_date >= today).sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date));
 }
