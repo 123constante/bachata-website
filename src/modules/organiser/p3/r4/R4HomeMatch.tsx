@@ -18,6 +18,7 @@ import { canSetUpPayouts, stripeStateOf } from '@/modules/organiser/tickets/tick
 import type { EventChoice } from '@/modules/organiser/p3/r4/EventChoice';
 import { r4EventsOf } from '@/modules/organiser/p3/r4/r4EventsModel';
 import { byDateThenName, D2_COPY, r4HomeV2Of, type V2Last, type V2Night } from '@/modules/organiser/p3/r4/r4HomeV2Model';
+import { usePaidTicket } from '@/modules/organiser/p3/r4/usePaidTicket';
 import { r4StripeCardOf } from '@/modules/organiser/p3/r4/r4StripeCardModel';
 import { DeleteDraftSheet } from '@/modules/organiser/p3/r4/DeleteDraftSheet';
 import { R4HomeMore } from '@/modules/organiser/p3/r4/R4HomeMore';
@@ -77,6 +78,8 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   const stripe = useStripe(orgId ?? undefined);
   const sales = stripe.query.isSuccess ? (stripeStateOf(stripe.query.data) === 'connected' ? 'on' : 'off') : 'unknown';
   const canPayouts = canSetUpPayouts(page?.role ?? null);
+  const seriesIds = (home.data?.organisers.find((o) => o.id === orgId)?.series ?? page?.series ?? []).map((s) => s.id);
+  const paidTicket = usePaidTicket(orgId, seriesIds, sales === 'off' && canPayouts);
   const progress = useProfileProgress(orgId);
   const nights0 = rows.flatMap((r) => {
     const raw = organiserOfSeries(home.data, r.id)?.series.next_dates;
@@ -108,7 +111,7 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
       link: typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, n.r.publicEventRef); return l ? refLink(l) : null; })(), sold: doorOf(n)?.totalCount ?? null,
     };
   });
-  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
+  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, paidTicket, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
   const focusIdx = nights0.findIndex((n) => n.r.id === m.card.seriesId);
   const focusDoor = focusIdx >= 0 ? doorOf(nights0[focusIdx]) : null;
   const focusNight = nights.find((n) => n.seriesId === m.card.seriesId) ?? null;

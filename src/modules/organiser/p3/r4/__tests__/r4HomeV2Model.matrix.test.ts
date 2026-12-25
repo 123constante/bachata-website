@@ -38,8 +38,16 @@ describe('r4HomeV2Of faces', () => {
     expect(a.card.button.label).toBe('Add your next night');
     expect(a.empty).toBe('No nights coming up.');
   });
-  it('sales off hero comes first, owner only, tags every row', () => {
-    const m = r4HomeV2Of(IN({ sales: 'off' }));
+  it.each([[false], [undefined]])('sales off, paid ticket %s: no set-up card, the next event, no numbers', (paidTicket) => {
+    const m = r4HomeV2Of(IN({ sales: 'off', paidTicket, nights: [N({ sold: 4 })] }));
+    expect(m.face).toBe('selling');
+    expect(m.card.button.kind).toBe('share');
+    expect(m.card.big).toBeNull();
+    expect(m.rows[0].tag).toBeNull();
+    expect(m.rows[0].sold).toBeNull();
+  });
+  it('sales off with a paid ticket: hero comes first, owner only, tags every row', () => {
+    const m = r4HomeV2Of(IN({ sales: 'off', paidTicket: true }));
     expect(m.face).toBe('saleoff');
     expect(m.card.title).toBe('Turn on ticket sales');
     expect(m.card.sub).toBe('People can’t buy tickets for your nights yet.');

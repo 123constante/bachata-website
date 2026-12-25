@@ -14,6 +14,7 @@ import { canSetUpPayouts, stripeStateOf } from '../../tickets/ticketModel';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf } from './r4EventsModel';
 import { r4HomeV2Of, V2_COPY, type V2Last, type V2Night } from './r4HomeV2Model';
+import { usePaidTicket } from '@/modules/organiser/p3/r4/usePaidTicket';
 import { DraftsBox } from './DraftsBox';
 import { DetailsRow } from './DetailsRow';
 import { EventNameLink } from './R4HomeMatch';
@@ -37,6 +38,8 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
   const stripe = useStripe(orgId ?? undefined);
   const sales = stripe.query.isSuccess ? (stripeStateOf(stripe.query.data) === 'connected' ? 'on' : 'off') : 'unknown';
   const canPayouts = canSetUpPayouts(page?.role ?? null);
+  const seriesIds = (home.data?.organisers.find((o) => o.id === orgId)?.series ?? page?.series ?? []).map((s) => s.id);
+  const paidTicket = usePaidTicket(orgId, seriesIds, sales === 'off' && canPayouts);
   // Next nights across ALL events: every dated night of every listed series (home next_dates), soonest first.
   const nights0 = rows.flatMap((r) => {
     const raw = organiserOfSeries(home.data, r.id)?.series.next_dates;
@@ -69,7 +72,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
       link: typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, n.r.publicEventRef); return l ? refLink(l) : null; })(), sold: soldOf(n),
     };
   });
-  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
+  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, paidTicket, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
   const b = m.card.button;
   // The event the kicker names (last night's after a night, else the next one): its name opens it.
   const kickId = m.face === 'after' ? last?.seriesId ?? null : m.face === 'tonight' || m.face === 'selling' ? m.card.seriesId : null;

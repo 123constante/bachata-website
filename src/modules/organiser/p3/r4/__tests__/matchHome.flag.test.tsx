@@ -15,6 +15,8 @@ vi.mock('../../dash/pastNights', () => ({ fetchDoorNight: door }));
 vi.mock('../../dash/shareLinks', async (orig) => ({ ...(await orig<typeof import('../../dash/shareLinks')>()), shareText: share }));
 vi.mock('@/modules/organiser/shared/profileProgress', () => ({ PROFILE_WIZARD_PATH: '/account/o/complete', useProfileProgress: () => ({ data: { publishReady: false, requiredLeft: 3 } }) }));
 vi.mock('../../tickets/data', () => ({ organiserOfSeries: () => null, useStripe: () => ({ query: { isSuccess: true, isPending: false, data: stripe.row } }) }));
+const paid = vi.hoisted(() => ({ fetch: vi.fn(async (): Promise<boolean> => true) }));
+vi.mock('../../../tickets/ticketsApi', async (orig) => ({ ...(await orig<typeof import('../../../tickets/ticketsApi')>()), fetchHasPaidTicket: paid.fetch }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserTicketing' || k === 'organiserHomeV2' ? true : k === 'organiserMatchHome' ? f.organiserMatchHome : (t as Record<string | symbol, unknown>)[k]) }) };
@@ -23,7 +25,7 @@ import { R4HomeV2 } from '../R4HomeV2';
 import { R4HomeMatch } from '../R4HomeMatch';
 
 const row = (id: string, date: string, extra = {}) => ({ id, name: `Ev ${id}`, lifecycle: 'live', status: { key: 'live', past: false, label: 'Live' }, next: { date, status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', publicEventRef: id, cover: 'x', ...extra });
-const choice = (rows: unknown[]) => ({ loading: false, error: false, noPage: false, retry: () => {}, page: { id: 'o1', role: 'owner' }, rows, today: '2026-12-11', eventId: null, event: null, choose: () => {} }) as never;
+const choice = (rows: unknown[]) => ({ loading: false, error: false, noPage: false, retry: () => {}, page: { id: 'o1', role: 'owner', series: (rows as Array<{ id: string }>).map((r) => ({ id: r.id })) }, rows, today: '2026-12-11', eventId: null, event: null, choose: () => {} }) as never;
 const last = { seriesId: 'z', name: 'Last One', cameIn: 9, sold: 12 };
 const wrap = (el: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>{el}</MemoryRouter></QueryClientProvider>);
 const match = (c: never, clock: 'before' | 'night' | 'after' = 'before', l: typeof last | null = null) => wrap(<R4HomeMatch c={c} clock={clock} last={l} jobs={R4_NO_JOBS} />);
@@ -55,9 +57,9 @@ describe('organiserMatchHome', () => {
     expect(screen.getByTestId('r4-home-tiles').textContent).toBe('9Came in');
     expect(screen.getByTestId('r4-home-primary').textContent).toBe('Share your next event');
   });
-  it('sales off: tag instead of a sold number', () => {
+  it('sales off: tag instead of a sold number', async () => {
     match(choice([row('a', '2026-12-14')]));
-    expect(screen.getByTestId('r4-home-title').textContent).toBe('Turn on ticket sales');
+    await screen.findByText('Turn on ticket sales');
     expect(screen.getByTestId('r4-home-primary').textContent).toBe('Set up payouts');
     fireEvent.click(screen.getByTestId('r4-home-more'));
     expect(screen.getByText('Sales off', { exact: false })).toBeTruthy();

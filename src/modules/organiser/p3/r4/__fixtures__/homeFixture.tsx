@@ -71,6 +71,7 @@ export function homeFixtureClient(spec: Spec, userId?: string): QueryClient {
   const home: OrganiserHome = { today: TODAY, organisers: [org] };
   qc.setQueryData(organiserHomeQueryKey(userId), home);
   qc.setQueryData(ticketKeys.stripe(ORG), spec.stripe);
+  qc.setQueryData(['r4-paid-ticket', ORG, ...spec.series.map((s) => s.id)], true);
   qc.setQueryData(profileProgressQueryKey(ORG, userId), { percent: 40, requiredLeft: 3, publishReady: false, steps: [], declined: [] });
   qc.setQueryData(shareCodeKey(userId, ORG), { code: null, disabled: true });
   qc.setQueryData(incomingAccessRequestsQueryKey(ORG), []);

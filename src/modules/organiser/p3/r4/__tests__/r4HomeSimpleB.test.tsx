@@ -14,6 +14,8 @@ vi.mock('../../dash/pastNights', () => ({ fetchDoorNight: door }));
 vi.mock('../../dash/shareLinks', async (orig) => ({ ...(await orig<typeof import('../../dash/shareLinks')>()), shareText: share }));
 vi.mock('@/modules/organiser/shared/profileProgress', () => ({ PROFILE_WIZARD_PATH: '/account/o/complete', useProfileProgress: () => ({ data: { publishReady: false, requiredLeft: 2 } }) }));
 vi.mock('../../tickets/data', () => ({ organiserOfSeries: () => null, useStripe: () => ({ query: { isSuccess: true, isPending: false, data: stripe.row } }) }));
+const paid = vi.hoisted(() => ({ fetch: vi.fn(async (): Promise<boolean> => true) }));
+vi.mock('../../../tickets/ticketsApi', async (orig) => ({ ...(await orig<typeof import('../../../tickets/ticketsApi')>()), fetchHasPaidTicket: paid.fetch }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
   const on = new Set(['organiserTicketing', 'organiserHomeV2', 'organiserMatchHome', 'stripeNudgeV2']);
@@ -125,9 +127,33 @@ describe('home-simple B: one hero per face (specs 07-22, 27)', () => {
     expect([t('r4-home-title'), t('r4-home-primary')]).toEqual([big, btn]);
     expect(screen.getByTestId('r4-home-card').getAttribute('data-hero')).toBe('payouts');
   });
-  it('22 sales off: Turn on ticket sales, Set up payouts', () => {
+  it.each<[string, () => Promise<boolean>]>([
+    ['no paid ticket', async () => false],
+    ['still loading', () => new Promise<boolean>(() => {})],
+    ['the read failed', async () => { throw new Error('x'); }],
+  ])('22 sales off, %s: no set-up card, the next event, no sold number', async (_n, answer) => {
+    stripe.row = null;
+    paid.fetch.mockImplementationOnce(answer);
+    home(choice([row('a', '2026-12-26')]));
+    await waitFor(() => expect(paid.fetch).toHaveBeenCalledWith('o1', ['a']));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t('r4-home-primary')).toBe('Share this event');
+    expect(t('r4-home-tiles')).toBeNull();
+    expect(screen.queryByText('Turn on ticket sales')).toBeNull();
+    expect(screen.queryByText('Set up payouts')).toBeNull();
+  });
+  it('22 half-finished set-up stays with no paid ticket', () => {
+    stripe.row = { charges_enabled: false, details_submitted: false };
+    paid.fetch.mockResolvedValueOnce(false);
+    home(choice([row('a', '2026-12-26')]));
+    expect(t('r4-home-primary')).toBe('Finish setting up');
+    paid.fetch.mockReset();
+    paid.fetch.mockResolvedValue(true);
+  });
+  it('22 sales off: Turn on ticket sales, Set up payouts', async () => {
     stripe.row = null;
     home(choice([row('a', '2026-12-26')]));
+    await screen.findByText('Turn on ticket sales');
     expect([t('r4-home-kicker'), t('r4-home-title'), t('r4-home-sub'), t('r4-home-primary')]).toEqual([null, 'Turn on ticket sales', 'People can\u2019t buy tickets for your events yet.', 'Set up payouts']);
   });
   it('27 read error: Could not load + Try again, nothing blank, no false 0', () => {
