@@ -6,7 +6,7 @@ import { Lock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
-import { fetchPublicTicketTypes, postTicketCheckout, publicTicketKeys } from './ticketCheckoutApi';
+import { fetchPublicTicketTypes, postTicketCheckout, publicTicketKeys, runCheckout, useReleaseOnReturn } from './ticketCheckoutApi';
 import { PROMO_MAX_LENGTH, isCodeReason, normaliseCode, promoView, type PromoState } from './promo';
 import { NO_PAID_LINES, REPRICE_DEBOUNCE_MS, basketPromoPreview, discountedTotal, pickerPromoKey, previewBasketPromo, promoLines } from './pickerPromo';
 import {
@@ -20,7 +20,6 @@ const EARLY_BIRD_RAN_OUT = 'Early bird tickets just ran out. Check the new price
 const EARLY = '#c2410c';
 import { PRICE_CONFIRM_LABEL, parsePriceChanged, priceChangedText, stepReasonCopy } from './priceSteps';
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_OF_SALE } from './legalCopy';
-import { saveOrderId } from './orderStorage';
 import { CodeBoxes } from './CodeBoxes';
 import {
   CANCELLED_NOTE, CODE_LENGTH, ORDER_CAP_NOTE, RESEND_SECONDS, TRUST_LINE_BOLD, basketKey, basketTotals, buildPickerBody,
@@ -199,6 +198,8 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     return () => clearTimeout(id);
   }, [secs]);
 
+  useReleaseOnReturn(() => { void queryClient.invalidateQueries({ queryKey: publicTicketKeys.types(seriesId, occurrenceId) }); });
+
   // Back from Stripe can restore this page from the bfcache mid-handoff.
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => { if (e.persisted) { inFlight.current = false; setStage('pick'); } };
@@ -296,10 +297,10 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
       promo: sendCode ? { code: sendCode, totalPence: payPence } : null,
     });
     setRefusal(''); setHeld(null);
-    const r = await postTicketCheckout(body);
-    if (r.kind === 'redirect') { saveOrderId(r.orderId); window.location.assign(r.url); return; }
+    const r = await runCheckout(body, postTicketCheckout);
+    if (r.kind === 'redirect') { window.location.assign(r.url); return; }
     inFlight.current = false;
-    if (r.kind === 'free') { saveOrderId(r.orderId); window.location.assign(`${THANKS_PATH}?o=${encodeURIComponent(r.orderId)}&free=1`); return; }
+    if (r.kind !== 'error') { window.location.assign(`${THANKS_PATH}?o=${encodeURIComponent(r.orderId)}${r.kind === 'free' ? '&free=1' : ''}`); return; }
     setStage('pick');
     const reread = () => { void queryClient.invalidateQueries({ queryKey: publicTicketKeys.types(seriesId, occurrenceId) }); };
     // Nothing was charged: re-price the basket from the reply and wait for the buyer's confirm tap.
