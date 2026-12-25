@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
 import { buildSignInHref, sanitizeEventReturnUrl } from '@/lib/authRouting';
-import { ACCOUNT_HOME_PATH } from '@/lib/accountRouting';
+import { ACCOUNT_HOME_PATH } from '@/lib/accountPaths';
 
 const SIGNED_IN_HINT_COOKIE = 'bc_hint';
 const SITE_DOMAIN = 'bachatacalendar.co.uk';

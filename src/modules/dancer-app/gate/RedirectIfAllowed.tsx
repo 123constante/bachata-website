@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 // Here, not only in the lazy half: the loading screen is never drawn before its styles.
 import '@/components/profile-loading/profileLoading.css';
+import { useDancerArea } from './useDancerArea';
 
 const AllowedRedirect = lazyWithRetry(() => import('./AllowedRedirect'));
 
@@ -44,13 +45,15 @@ const Blank = ({ failed = false }: { failed?: boolean }) => {
 export const RedirectIfAllowed = ({ children }: { children: ReactNode }) => {
   const { user, isLoading } = useAuth();
   const { pathname } = useLocation();
+  // Asked here, not in the lazy half: the answer is on its way while that code loads.
+  const area = useDancerArea();
   if (isLoading) return <Blank />;
   if (!user || user.is_anonymous) return <>{children}</>;
   const finish = /^\/finish-profile\/*$/i.test(pathname);
   return (
     <ErrorBoundary fallback={finish ? children : <Blank failed />}>
       <Suspense fallback={<Blank />}>
-        <AllowedRedirect key={user.id}>{children}</AllowedRedirect>
+        <AllowedRedirect key={user.id} area={area}>{children}</AllowedRedirect>
       </Suspense>
     </ErrorBoundary>
   );

@@ -20,7 +20,7 @@ import {
 import { readSetupMarker } from '@/modules/setup-profile/setupMarker';
 import { useMoreQuestions } from '@/modules/setup-profile/useMoreQuestions';
 import { allowedRedirectTarget, oldDancerView, profileTapStep, queryFact, type ProfileTapFacts } from './redirectModel';
-import { useDancerArea } from './useDancerArea';
+import type { DancerAreaState } from './useDancerArea';
 // The organiser shape is drawn with the real organiser frame's classes.
 import '@/modules/organiser/p3/theme/p3.css';
 import '@/modules/organiser/p3/r4/r4.css';
@@ -45,13 +45,12 @@ const preloadOrganiserHome = () => {
  * screen, or shows the page. A page once shown stays mounted (it may hold typed
  * answers): from then on only a redirect can end it.
  */
-const AllowedRedirect = ({ children }: { children: ReactNode }) => {
+const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: ReactNode }) => {
   const { user } = useAuth();
   const userId = user?.id;
   const queryClient = useQueryClient();
   const { pathname, search, hash } = useLocation();
   const gate = useContext(ProfileGateContext);
-  const area = useDancerArea();
   const view = oldDancerView(pathname);
   const legacyParams = pathname.toLowerCase() === ACCOUNT_HOME_PATH && isLegacyAccountLink(search, hash);
   const enabled = Boolean(userId) && !legacyParams;

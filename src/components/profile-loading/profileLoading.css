@@ -15,3 +15,5 @@
 .dancer-app .pl-btn { background: #c42d19; border-radius: 26px; }
 /* Over the site header (z 60). */
 .pl-cover { position: fixed; inset: 0; z-index: 70; overflow-y: auto; overflow-x: hidden; background: #fff; }
+/* The dancer shell without the poster look is dark. */
+.dancer-app:not([data-look="poster"]) .pl-fail { color: #fff; }

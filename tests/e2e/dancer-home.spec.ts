@@ -22,6 +22,8 @@ async function openDancer(page: Page, path: string, opts: { organiser?: boolean;
   const saves: unknown[] = [];
   await fake.install(page);
   // Registered after install(), so these win for the URLs they match.
+  // The dancer app refuses this person, so /account stays the old dancer home (a FAILED gate read shows Try again instead).
+  await page.route('**/rest/v1/rpc/dancer_area_gate_v1', (r) => json(r, { open: false, allowed: false }));
   await page.route('**/rest/v1/rpc/_my_dancer_profile_id_v1', (r) => json(r, 'persona-1'));
   await page.route('**/rest/v1/rpc/profile_complete_v1', (r) => json(r, complete(row)));
   await page.route('**/rest/v1/rpc/save_my_dancer_profile_v1', (r) => {
