@@ -6,11 +6,13 @@ import './raffleNightCards.css';
 
 /** Dashboard card when the winner has no event any more: it was cancelled, or they could not come. */
 export function PickAgainCard({ why, night, chooseBy, hi, onChoose }: { why: 'cancelled' | 'gave-back'; night: string; chooseBy: string; hi: string; onChoose: () => void }) {
+  useEffect(() => { loadGigPosterFonts(); }, []);
   return (
     <section data-testid="raffle-pick-again" className="rtl-d rtl-pa">
       <div className="in">
         <p className="ey">{hi}</p>
-        <h1>{why === 'cancelled' ? `${night} is cancelled` : 'Pick your new event'}</h1>
+        {/* The dashboard is narrower than the screen: without this, "Wednesday" splits mid-word at 320. */}
+        <h1 style={{ fontSize: 'min(52px, calc(17vw - 15px))' }}>{why === 'cancelled' ? `${night} is cancelled` : 'Pick your new event'}</h1>
         <p className="lead">{why === 'cancelled' ? 'Your free night is safe. Pick another one.' : `You gave back ${night}. Your free night is safe.`}</p>
       </div>
       <button type="button" className="go arr da-tap" onClick={onChoose}>Choose another event</button>
