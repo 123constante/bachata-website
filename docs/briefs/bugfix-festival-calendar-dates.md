@@ -2,7 +2,7 @@
 Brief-version: 2
 Branch: claude/bugfix-festival-calendar-dates
 Lane: normal, Sonnet. Repo 123constante/bachata-website. One PR.
-Size: 2 files, 100 lines
+Size: 2 files, 150 lines
 Design: none (no screen change) - bug fix only; layout, classes and copy stay exactly as they are
 
 ## Goal
@@ -29,6 +29,8 @@ Test FIRST. 1. `EventCalendarMonthStep.test.tsx` (new): render the real `EventCa
 - 31 December 2026, Next: "January 2027"; then Previous: "December 2026".
 - 31 January 2026, Next twice then Previous once: "February 2026" (steps back to the month just before).
 - On the current month "Previous month" is disabled; after Next it is enabled.
+- Day-sheet route (clock 15 January 2026): mock events on 30 January, tap that day (days without events are not tappable), tap the sheet's next-day arrow to 31 January, close, tap Next: "February 2026". Must FAIL on the unfixed code.
+- Same route backwards: reach 31 March through the sheet (event on 30 March), close, tap Previous: "February 2026".
 2. `src/components/EventCalendar.tsx`: in `navigateMonth` (about lines 149-156) use `addMonths(prev, direction === 'next' ? 1 : -1)` from 'date-fns'. THIS IS THE ONLY EDIT ALLOWED IN THIS FILE: one import line and the body of that one function. No layout, class, density or text change (the owner's click covers the logic fix only). No new helper file. If anything else reads the day-of-month of `currentDate`, stop and say so in the PR body instead of changing it.
 CI must stay green including the bundle budgets.
 
