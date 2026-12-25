@@ -9,7 +9,7 @@ import { myDancerEditKey } from '../../api/useMyDancerEdit';
 const READ_CAP_MS = 6000;
 const UNWIND_CAP_MS = 500;
 
-export type MoreBeforeLeavingProps = { onOver: (over: true) => void; loading: ReactNode };
+export type MoreBeforeLeavingProps = { onOver: (finished: boolean) => void; target: string | null; mustsOnly: boolean; loading: ReactNode };
 
 /** The history entries the questions added on top of /app/welcome (MoreQuestionsFlow's `smq`). */
 const addedEntries = (): number => {
@@ -17,14 +17,16 @@ const addedEntries = (): number => {
   return typeof smq === 'number' ? smq + 1 : 0;
 };
 
-/** The three questions over the whole screen, only what is missing. Done, Not now and a failed or slow read all end in onOver. */
-export const MoreBeforeLeaving = ({ onOver, loading }: MoreBeforeLeavingProps) => {
+/** The questions over the whole screen, only what is missing. Done, Back on the first one and a failed or slow read all end in onOver. */
+export const MoreBeforeLeaving = ({ onOver, target, mustsOnly, loading }: MoreBeforeLeavingProps) => {
   const { user } = useAuth();
   const userId = user?.id;
   const qc = useQueryClient();
-  const more = useMoreQuestions(userId, true);
+  const more = useMoreQuestions(userId, true, target);
+  const extras = mustsOnly ? [] : more.extras;
   const [closed, setClosed] = useState(false);
-  const close = () => setClosed(true);
+  const [finished, setFinished] = useState(true);
+  const leave = (done: boolean) => { setFinished(done); setClosed(true); };
   const reading = more.loading;
 
   useEffect(() => {
@@ -33,25 +35,25 @@ export const MoreBeforeLeaving = ({ onOver, loading }: MoreBeforeLeavingProps) =
     return () => clearTimeout(t);
   }, [reading]);
 
-  const over = closed || (!reading && more.missing.length === 0);
+  const over = closed || (!reading && more.missing.length + extras.length === 0);
   useEffect(() => {
     if (!over) return;
     // Home reads the new answers on its next visit; nothing re-reads under this screen.
     void qc.invalidateQueries({ queryKey: myDancerEditKey(userId), refetchType: 'none' });
     const added = addedEntries();
-    if (added === 0) { onOver(true); return; }
+    if (added === 0) { onOver(finished); return; }
     // Take the questions' entries away first, so browser Back from the end never re-opens onboarding (M10/M24).
-    const finish = () => onOver(true);
+    const finish = () => onOver(finished);
     const t = setTimeout(finish, UNWIND_CAP_MS);
     window.addEventListener('popstate', finish, { once: true });
     window.history.go(-added);
     return () => { clearTimeout(t); window.removeEventListener('popstate', finish); };
-  }, [over, onOver, qc, userId]);
+  }, [over, finished, onOver, qc, userId]);
 
   if (over || reading) return <>{loading}</>;
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#f2eadb]" data-testid="onboarding-more">
-      <MoreQuestionsFlow missing={more.missing} before={0} onDone={close} onLeave={close} />
+      <MoreQuestionsFlow missing={more.missing} extras={extras} before={0} onDone={() => leave(true)} onLeave={leave} />
     </div>
   );
 };

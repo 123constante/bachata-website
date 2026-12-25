@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Every way the onboarding ends asks nationality, languages and start year first when they are missing (cards, v3/neon, poster). */
+/** Every way the onboarding ends asks the must-answer questions first when they are missing (cards, v3/neon, poster). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
@@ -29,14 +29,14 @@ const saves = () => rpc.mock.calls.filter((c) => c[0] === 'my_profile_finish_sav
 beforeEach(() => {
   on.v3 = false;
   on.poster = false;
-  missing = ['nationality', 'languages', 'start_year'];
+  missing = ['nationality', 'start_year', 'partner'];
   read = async () => answer();
   window.history.replaceState(null, '');
   rpc.mockReset().mockImplementation(async (fn: string, args?: { p_payload: Record<string, unknown> }) => {
     if (fn === 'my_profile_missing_v2') return read();
     if (fn !== 'my_profile_finish_save_v2') return { data: null, error: { message: 'not in this test' } };
     const p = args!.p_payload;
-    const got = [p.nationality && 'nationality', p.languages && 'languages', (p.dance_started_year || p.not_dancing_yet) && 'start_year'];
+    const got = [p.nationality && 'nationality', 'looking_for_partner' in p && 'partner', (p.dance_started_year || p.not_dancing_yet) && 'start_year'];
     missing = missing.filter((m) => !got.includes(m));
     return answer();
   });
@@ -89,13 +89,19 @@ const ENDINGS: Array<[string, { v3: boolean; poster: boolean }, () => Promise<Sh
   ['poster: finished on arrival', { v3: true, poster: true }, async () => finished()],
 ];
 
-describe('no onboarding ending skips the three questions', () => {
+describe('no onboarding ending skips the must-answer questions', () => {
   it.each(ENDINGS)('%s', async (name, flags, finish) => {
     Object.assign(on, flags);
     const { location } = await finish();
     await asked();
     expect(location()).toBe('/app/welcome');
-    await tap('Not now');
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    await tap('United Kingdom');
+    await tap('Continue');
+    await tap('Under 1 year');
+    await tap('Continue');
+    await tap('No');
+    await tap('Continue');
     // The poster's own finished screen comes after the questions, except on a plain return.
     if (flags.poster && !name.includes('arrival')) {
       const done = await screen.findByTestId('onboarding-done');
@@ -111,17 +117,17 @@ describe('the questions before leaving', () => {
   beforeEach(() => { on.v3 = true; });
 
   it('a start year already saved is not asked; the rest save once each, then it leaves with no entry left behind', async () => {
-    missing = ['nationality', 'languages'];
+    missing = ['nationality', 'partner'];
     const { location } = finished();
     expect(await screen.findByText('1 of 2')).toBeTruthy();
     await tap('United Kingdom');
     const go = screen.getByRole('button', { name: 'Continue' });
     fireEvent.click(go);
     fireEvent.click(go);
-    await tap('English');
+    await tap('No');
     await tap('Continue');
     await waitFor(() => expect(location()).toBe('/app/home'));
-    expect(saves()).toEqual([{ nationality: 'GB' }, { languages: ['English'] }]);
+    expect(saves()).toEqual([{ nationality: 'GB' }, { looking_for_partner: false }]);
     // Back from Home cannot land on a leftover question entry.
     expect((window.history.state as { smq?: number } | null)?.smq).toBeUndefined();
   });
@@ -133,16 +139,26 @@ describe('the questions before leaving', () => {
     const { location } = finished();
     await asked();
     await waitFor(() => expect((window.history.state as { smq?: number }).smq).toBe(2));
-    await tap('Not now');
+    await tap('Under 1 year');
+    await tap('Continue');
     await waitFor(() => expect(location()).toBe('/app/home'));
     expect((window.history.state as { smq?: number } | null)?.smq).toBeUndefined();
   });
 
-  it('returnTo is still where it ends', async () => {
+  it('on the way to an organiser page: the page comes first, nothing is asked', async () => {
     const { location } = finished('/app/welcome?returnTo=%2Faccount%2Fo');
-    await asked();
-    await tap('Not now');
     await waitFor(() => expect(location()).toBe('/account/o'));
+    expect(rpc).not.toHaveBeenCalledWith('my_profile_missing_v2', undefined);
+  });
+
+  it.each([false, true])('Back on the first question leaves for where they were going, never the finished screen (poster %s)', async (poster) => {
+    on.poster = poster;
+    const { location } = await toBio();
+    await press('onboarding-skip');
+    await asked();
+    await tap('Back');
+    await waitFor(() => expect(location()).toBe('/app/home'));
+    expect(screen.queryByTestId('onboarding-done')).toBeNull();
   });
 
   it('nothing missing, or a failed read: straight on, never asked', async () => {

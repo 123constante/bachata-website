@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { APP_HOME_PATH, RETURN_TO_PARAM, onboardingEnd, onboardingEndLabel } from '@/lib/accountRouting';
@@ -77,8 +77,9 @@ const OnboardingCards = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
-  /** Nationality, languages and start year are answered, put off, or could not be read. */
+  /** The questions after onboarding's own are over, or could not be read. */
   const [asked, setAsked] = useState(false);
+  const askedOver = useCallback(() => setAsked(true), []);
 
   // Decide the starting card ONCE, from the first server shape (adjusting state during render,
   // React's documented pattern); later cards come from save results.
@@ -120,7 +121,7 @@ const OnboardingCards = () => {
     if (leaving && asked) leaveFor(qc, navigate, end);
   }, [leaving, asked, qc, navigate, end]);
 
-  if (leaving) return asked ? null : <BeforeLeaving onOver={setAsked} />;
+  if (leaving) return asked ? null : <BeforeLeaving onOver={askedOver} target={end} />;
 
   if (isError) {
     // Audit M23: never a dead end. Try again re-reads; the calendar is always a way out. A profile the

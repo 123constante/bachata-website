@@ -106,9 +106,9 @@ export const FinishProfileScreen = () => {
     goBack();
   };
 
-  // The three newer questions (nationality, languages, start year), asked after the gate's four. They never block:
-  // while they load nothing reads as unfinished, and a failed read counts as nothing to ask.
-  const more = useMoreQuestions(user?.id, Boolean(completion.profileId));
+  // The other must-answer questions, then (right after sign-up) the ones with "Not now", all after the gate's four. They
+  // block no page: while they load nothing reads as unfinished, and a failed read counts as nothing to ask.
+  const more = useMoreQuestions(user?.id, Boolean(completion.profileId), returnTo);
   const moreMissing = more.missing;
   const [fourDone, setFourDone] = useState(false);
   const [moreOver, setMoreOver] = useState(false);
@@ -116,15 +116,19 @@ export const FinishProfileScreen = () => {
   const [asked, setAsked] = useState<number | null>(null);
   if (fields.length > 0 && asked === null) setAsked(fields.filter((f) => !(f === "based_city_id" && prefill?.cityId)).length);
   const allSaved = mode.kind === "done" || (fourDone && mode.kind !== "error");
-  // Not now or the last answer: the flow comes off the screen first, then its history entries are taken away.
+  // The last answer, or Back on the first question: the flow comes off the screen first, then its history entries are taken away.
   const [leavingMore, setLeavingMore] = useState(false);
-  const endMore = () => setLeavingMore(true);
+  // Left with a must unanswered: never "You're in", straight back to where they came from.
+  const [unfinished, setUnfinished] = useState(false);
+  const endMore = (finished: boolean) => { setUnfinished(!finished); setLeavingMore(true); };
   useEffect(() => {
     if (!leavingMore) return;
     const done = () => {
       void queryClient.invalidateQueries({ queryKey: [MY_DANCER_SUMMARY_ROOT] });
-      setMoreOver(true);
-      if (!marker) goBack();
+      // The dancer app's own read (api/useMyDancerEdit): a rating kept until the profile is finished waits on it.
+      void queryClient.invalidateQueries({ queryKey: ["my-dancer-edit"] });
+      if (!marker || unfinished) goBack();
+      else setMoreOver(true);
     };
     // MoreQuestionsFlow's `smq` counts the entries it added (MoreBeforeLeaving does the same).
     const smq = (window.history.state as { smq?: unknown } | null)?.smq;
@@ -138,7 +142,7 @@ export const FinishProfileScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leavingMore]);
   // The four were just saved and there is nothing more to ask: back to where they came from.
-  const leaveNow = fourDone && !marker && !moreOver && !more.loading && moreMissing.length === 0;
+  const leaveNow = fourDone && !marker && !moreOver && !more.loading && moreMissing.length + more.extras.length === 0;
   useEffect(() => {
     if (leaveNow) goBack();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -299,10 +303,10 @@ export const FinishProfileScreen = () => {
   }
 
   if (allSaved && !moreOver && (more.loading || leaveNow || leavingMore)) return POSTER_BLANK;
-  if (allSaved && !moreOver && moreMissing.length > 0) {
+  if (allSaved && !moreOver && moreMissing.length + more.extras.length > 0) {
     return (
       <Suspense fallback={POSTER_BLANK}>
-        <MoreQuestionsFlow missing={moreMissing} before={asked ?? 0} onDone={endMore} onLeave={endMore} />
+        <MoreQuestionsFlow missing={moreMissing} extras={more.extras} before={asked ?? 0} onDone={() => endMore(true)} onLeave={endMore} />
       </Suspense>
     );
   }

@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
   save: vi.fn(),
   read: vi.fn(),
 }));
-vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, saveProfileFinish: vi.fn(async () => ({ notSaved: [] })), finishSaveError: () => 'x' }));
+vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, saveProfileFinish: vi.fn(async () => ({ more: [], extras: [], winner: [], notSaved: [] })), finishSaveError: () => 'x' }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ ...h.completion, refetch: async () => h.after }),
   profileCompletionQueryKey: (id: string) => ['profile-completion', id],
@@ -163,16 +163,40 @@ it('complete: says so and offers Continue, no form', async () => {
   expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
 });
 
-describe('nationality, languages and start year', () => {
+describe('the questions after the four', () => {
   const DONE: ProfileCompletion = { status: 'complete', missing: [], profileId: 'persona-B' };
-  it('the four are there: asks only what is left, and Not now goes back', async () => {
+  it('the four are there: asks only what is left, with no Not now; Back goes back', async () => {
     h.completion = DONE;
-    h.read.mockResolvedValue({ more: ['languages', 'start_year'] });
+    h.read.mockResolvedValue({ more: ['partner', 'start_year'] });
     mount();
-    expect(await screen.findByText('Which languages do you speak?')).toBeTruthy();
+    expect(await screen.findByText('Looking for a dance partner?')).toBeTruthy();
     expect(screen.getByText('1 of 2')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(path).toBe('/event/e1'));
+  });
+  it('a member sent back is asked the musts only; right after sign-up the rest follow', async () => {
+    h.completion = DONE;
+    h.read.mockResolvedValue({ more: [], extras: ['languages', 'bio'] });
+    mount();
+    expect(await screen.findByText(/your profile is complete/i)).toBeTruthy();
+    cleanup();
+    localStorage.setItem('setup-profile:started:u1', 'create');
+    localStorage.setItem('setup-profile:not-now:u1', '["languages"]');
+    mount();
+    expect(await screen.findByText('Say a little about you')).toBeTruthy();
+    expect(screen.getByText('Extra 1 of 1')).toBeTruthy();
+    localStorage.clear();
+  });
+  it('left with a must unanswered: straight back, never "You\'re in"', async () => {
+    localStorage.setItem('setup-profile:started:u1', 'restore');
+    h.completion = DONE;
+    h.read.mockResolvedValue({ more: ['partner'], extras: [] });
+    mount();
+    await screen.findByText('Looking for a dance partner?');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(path).toBe('/event/e1'));
+    localStorage.clear();
   });
   it('the last of the four saved: goes straight on to them, counting on', async () => {
     h.completion = inc(['avatar_url']);
@@ -206,7 +230,7 @@ describe('nationality, languages and start year', () => {
       vi.useRealTimers();
     }
   });
-  it.each(['Not now', 'the last answer'])('%s takes the history entries the questions added away', async (how) => {
+  it.each(['Back', 'the last answer'])('%s takes the history entries the questions added away', async (how) => {
     h.completion = DONE;
     h.read.mockResolvedValue({ more: ['start_year'] });
     window.history.replaceState(null, ''); // jsdom keeps history between tests
@@ -214,13 +238,13 @@ describe('nationality, languages and start year', () => {
     mount();
     await screen.findByText('How long have you been dancing?');
     expect(window.history.state).toEqual({ smq: 0 });
-    if (how === 'Not now') fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    if (how === 'Back') fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     else {
       fireEvent.click(await screen.findByRole('button', { name: 'Under 1 year' }));
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     }
     await waitFor(() => expect(path).toBe('/event/e1'));
-    expect(go).toHaveBeenCalledWith(-1);
+    if (how !== 'Back') expect(go).toHaveBeenCalledWith(-1);
     expect(window.history.state?.smq).toBeUndefined();
     go.mockRestore();
   });

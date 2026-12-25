@@ -116,13 +116,20 @@ describe('RaffleWin orchestrator', () => {
   });
   it('partner unanswered: the one skippable step shows after the lock, then share', async () => {
     const { dance_started_year: _a, favorite_styles: _b, looking_for_partner: _c, bio: _d, ...CORE } = FULL;
-    setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: CORE, error: null }, raffle_win_lock_v2: lockOk });
+    setup({ my_profile_missing_v2: { data: { ...FINISHED.data, missing: ['partner'] }, error: null }, raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: CORE, error: null }, raffle_win_lock_v2: lockOk });
     h.invoke.mockResolvedValue({ data: { ok: true, status: 'sent' }, error: null });
     go(); await pickAndLock(); await confirm();
     expect(await screen.findByText('Are you looking for a dance partner?')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));
     fireEvent.click(await screen.findByRole('button', { name: /skip, show my qr/i }));
     expect(h.navigate).toHaveBeenCalledWith('/app/home', { replace: true });
+  });
+  it('partner already answered No (the row reads the same as never asked): not asked again', async () => {
+    setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: { ...FULL, looking_for_partner: false }, error: null }, raffle_win_lock_v2: lockOk });
+    h.invoke.mockResolvedValue({ data: { ok: true, status: 'sent' }, error: null });
+    go(); await pickAndLock(); await confirm();
+    expect(await screen.findByRole('button', { name: /skip, show my qr/i })).toBeTruthy();
+    expect(screen.queryByText('Are you looking for a dance partner?')).toBeNull();
   });
   it('email failure does not block', async () => {
 

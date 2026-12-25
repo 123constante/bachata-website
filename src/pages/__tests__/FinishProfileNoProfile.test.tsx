@@ -127,7 +127,7 @@ describe.each([
     h.check.mockResolvedValue(ans({ outcome: 'create' }));
     mount(at);
     await screen.findByTestId('setup-profile-create');
-    expect(screen.getByText(gated ? 'Set up your profile first, then your organiser page.' : '7 quick questions: name, city, dance role, a photo, nationality, languages and start year.')).toBeTruthy();
+    expect(screen.getByText(gated ? 'Set up your profile first, then your organiser page.' : '7 quick questions: name, city, dance role, a photo, nationality, start year and partner answer.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Account settings' })).toBeTruthy();
     await leaveCheck();
   });

@@ -96,6 +96,8 @@ export default function RaffleWin() {
   const [firstName, setFirstName] = useState<string | null>(null);
   const [daysLeft, setDaysLeft] = useState<number | null>(null);
   const [missing, setMissing] = useState<ProfileField[]>([]);
+  /** The partner question has no answer yet, by the server's list (the profile row cannot tell a No from never asked). */
+  const [partnerOpen, setPartnerOpen] = useState(true);
   const [winnerExtras, setWinnerExtras] = useState<WinnerKey[]>([]);
   const [isNew, setIsNew] = useState(false);
   const [initial, setInitial] = useState<Partial<ProfileValues>>({});
@@ -192,7 +194,7 @@ export default function RaffleWin() {
     if (hidden) { setStep('setup'); return; }
     // Not known = not asked for by guessing: the error screen has a retry.
     let extras: WinnerKey[];
-    try { extras = (await readProfileFinish()).winner; } catch { setStep('error'); return; }
+    try { const a = await readProfileFinish(); extras = a.winner; setPartnerOpen(a.more.includes('partner')); } catch { setStep('error'); return; }
     setWinnerExtras(extras);
     const miss = row ? missingProfileFields(row) : ALL_FIELDS;
     setInitial(initialFrom(row)); setMissing(miss); setIsNew(miss.length === ALL_FIELDS.length);
@@ -232,7 +234,7 @@ export default function RaffleWin() {
       let row: Record<string, unknown> | null = null;
       try { row = await readProfile(); } catch { row = null; }
       setBusy(false);
-      if (row && extrasFrom(row).missing.some((f) => AFTER_LOCK.includes(f))) { setExtrasRow(row); setStep('extras'); } else setStep('share');
+      if (row && partnerOpen && extrasFrom(row).missing.some((f) => AFTER_LOCK.includes(f))) { setExtrasRow(row); setStep('extras'); } else setStep('share');
       return;
     }
     if (out.kind === 'back-to-pick') {

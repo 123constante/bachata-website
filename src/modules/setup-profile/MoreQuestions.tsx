@@ -1,45 +1,72 @@
 import { useState } from 'react';
-import { FOCUS_NOT_NOW_LABEL } from '@/lib/focusMode';
 import './setupProfile.css';
 
-// Nationality, languages and start year, in the poster look of the other questions.
-// View only: the lists, the answer and the actions all come in as props.
+// Who needs what: every question after the four, in the same poster look.
+// Must-answer screens have no onSkip; the rest show "Not now".
+// View only: the words, the choices, the answer and the actions all come in as props.
 
-export type MoreQuestion = 'nationality' | 'languages' | 'year';
+export interface Choice { id: string; name: string }
+export interface ChoiceGroup { key: string; label: string; options: readonly Choice[] }
 
 export interface MoreQuestionsProps {
-  question: MoreQuestion;
+  step: string;
   /** "5 of 7" */
   count: string;
-  options: ReadonlyArray<{ id: string; name: string }>;
-  picked: readonly string[];
-  onPick: (id: string) => void;
+  title: string;
+  lead: string;
+  /** Why Continue is off (only shown while it is off). */
+  reason: string;
+  kind: 'list' | 'chips' | 'text' | 'long' | 'lines';
+  options?: readonly Choice[];
+  /** A search box above the list; the text is its placeholder. */
+  search?: string;
+  /** Picked ids (list, chips) or added lines (lines). */
+  picked?: readonly string[];
+  onPick?: (id: string) => void;
+  /** Extra choices that open under the list, e.g. after "Yes" on the partner question. */
+  groups?: readonly ChoiceGroup[];
+  groupPicked?: Record<string, readonly string[]>;
+  onGroupPick?: (key: string, id: string) => void;
+  /** Typed answer (text, long). */
+  text?: string;
+  onText?: (next: string) => void;
+  input?: { type?: string; placeholder: string; autoComplete?: string };
+  /** An on/off row under the typed answer. */
+  toggle?: { label: string; on: boolean; onToggle: () => void };
   onBack: () => void;
   onContinue: () => void;
-  /** Leaves the questions for now. */
   onSkip?: () => void;
+  /** The list is on its way. */
   loading?: boolean;
-  /** Set when the list did not load. */
+  /** The list did not load: says so, with a retry. */
   onReload?: () => void;
   saving?: boolean;
   error?: string | null;
 }
 
-const COPY: Record<MoreQuestion, { title: string; lead: string; reason: string; search: string | null }> = {
-  nationality: { title: 'Where are your roots?', lead: 'Pick one country. Type to search.', reason: 'Pick a country to continue.', search: 'Search countries' },
-  languages: { title: 'Which languages do you speak?', lead: 'Pick every one that applies.', reason: 'Pick at least one to continue.', search: 'Search languages' },
-  year: { title: 'How long have you been dancing?', lead: 'A rough answer is fine.', reason: 'Pick one to continue.', search: null },
-};
-
-export function MoreQuestions({ question, count, options, picked, onPick, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null }: MoreQuestionsProps) {
+export function MoreQuestions({
+  step, count, title, lead, reason, kind, options = [], search, picked = [], onPick, groups = [], groupPicked = {}, onGroupPick,
+  text = '', onText, input, toggle, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null,
+}: MoreQuestionsProps) {
   const [query, setQuery] = useState('');
-  const copy = COPY[question];
-  const off = picked.length === 0 || saving;
+  const [line, setLine] = useState('');
+  const typed = kind === 'text' || kind === 'long';
+  const empty = typed
+    ? text.trim() === ''
+    : (picked.length === 0 && line.trim() === '') || groups.some((g) => !groupPicked[g.key]?.length);
+  const off = empty || saving;
   const wanted = query.trim().toLowerCase();
   const shown = wanted ? options.filter((o) => o.name.toLowerCase().includes(wanted)) : options;
+  const addLine = () => {
+    if (line.trim() && !picked.includes(line.trim())) onPick?.(line.trim());
+    setLine('');
+  };
+  const choice = (o: Choice, on: boolean, tap: () => void) => (
+    <button key={o.id} type="button" className={on ? 'f sel' : 'f'} aria-pressed={on} onClick={tap}>{o.name}</button>
+  );
 
   return (
-    <form className="spf pq" data-testid="poster-questions" data-step={question} onSubmit={(e) => { e.preventDefault(); if (!off) onContinue(); }}>
+    <form className="spf pq" data-testid="poster-questions" data-step={step} onSubmit={(e) => { e.preventDefault(); if (off) return; addLine(); onContinue(); }}>
       <div className="top row2">
         <button type="button" className="bk" aria-label="Back" onClick={onBack}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -48,16 +75,13 @@ export function MoreQuestions({ question, count, options, picked, onPick, onBack
         </button>
         <span className="n">{count}</span>
       </div>
-      <h1>{copy.title}</h1>
-      <p className="lead">{copy.lead}</p>
-      {copy.search && (
-        <input className="f" type="search" autoComplete="off" aria-label={copy.search} placeholder={copy.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+      <h1>{title}</h1>
+      <p className="lead">{lead}</p>
+      {search && (
+        <input className="f" type="search" autoComplete="off" aria-label={search} placeholder={search} value={query} onChange={(e) => setQuery(e.target.value)} />
       )}
       <div className="scroll">
-        {shown.map((o) => {
-          const on = picked.includes(o.id);
-          return <button key={o.id} type="button" className={on ? 'f sel' : 'f'} aria-pressed={on} onClick={() => onPick(o.id)}>{o.name}</button>;
-        })}
+        {(kind === 'list' || kind === 'chips') && shown.map((o) => choice(o, picked.includes(o.id), () => onPick?.(o.id)))}
         {loading && <p className="why" role="status">Loading&hellip;</p>}
         {!loading && onReload && (
           <>
@@ -65,12 +89,36 @@ export function MoreQuestions({ question, count, options, picked, onPick, onBack
             <button type="button" className="f" onClick={onReload}>Try again</button>
           </>
         )}
-        {!loading && !onReload && shown.length === 0 && <p className="why">Nothing found.</p>}
+        {search && !loading && !onReload && shown.length === 0 && <p className="why">Nothing found.</p>}
+        {groups.map((g) => (
+          <div key={g.key} role="group" aria-label={g.label}>
+            <p className="lead">{g.label}</p>
+            {g.options.map((o) => choice(o, groupPicked[g.key]?.includes(o.id) ?? false, () => onGroupPick?.(g.key, o.id)))}
+          </div>
+        ))}
+        {kind === 'text' && (
+          <input className="f" type={input?.type ?? 'text'} autoCapitalize="none" autoComplete={input?.autoComplete ?? 'off'} aria-label={title} placeholder={input?.placeholder} value={text} onChange={(e) => onText?.(e.target.value)} />
+        )}
+        {kind === 'long' && (
+          <textarea className="f" rows={5} aria-label={title} placeholder={input?.placeholder} value={text} onChange={(e) => onText?.(e.target.value)} />
+        )}
+        {kind === 'lines' && (
+          <>
+            {picked.map((p) => (
+              <button key={p} type="button" className="f sel" aria-label={`Remove ${p}`} onClick={() => onPick?.(p)}>{p} &times;</button>
+            ))}
+            <input className="f" aria-label={title} placeholder={input?.placeholder} value={line} onChange={(e) => setLine(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLine(); } }} />
+            <button type="button" className="f ghost" disabled={!line.trim()} onClick={addLine}>+ Add</button>
+          </>
+        )}
+        {toggle && (
+          <button type="button" role="switch" aria-checked={toggle.on} className={toggle.on ? 'f sel' : 'f'} onClick={toggle.onToggle}>{toggle.label}: {toggle.on ? 'On' : 'Off'}</button>
+        )}
       </div>
       {error && <p role="alert" className="err">{error}</p>}
       <button type="submit" className={off ? 'go off' : 'go'} disabled={off}>{saving ? 'Saving\u2026' : 'Continue'}</button>
-      {picked.length === 0 && <p className="why">{copy.reason}</p>}
-      {onSkip && <button type="button" className="q" disabled={saving} onClick={onSkip}>{FOCUS_NOT_NOW_LABEL}</button>}
+      {onSkip && <button type="button" className="q" disabled={saving} onClick={onSkip}>Not now</button>}
+      {empty && !onSkip && <p className="why">{reason}</p>}
     </form>
   );
 }

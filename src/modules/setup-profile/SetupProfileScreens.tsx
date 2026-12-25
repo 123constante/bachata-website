@@ -9,14 +9,15 @@ import { FOCUS_NOT_NOW_LABEL } from '@/lib/focusMode';
 import { invalidateMyPersonaCaches } from '@/lib/myPersona';
 import { NO_PROFILE_CONTACT_LABEL, NO_PROFILE_CONTACT_URL, type ProfileCompletion, type ProfileField } from '@/lib/profileCompletion';
 import { checkSetupProfile, runSetupProfile, type SetupProfileAnswer } from './setupProfileApi';
-import type { MoreKey } from './profileFinishApi';
+import type { MustKey } from './profileFinishApi';
 import { writeSetupMarker, type SetupMarker } from './setupMarker';
 import './setupProfile.css';
 
-const FIELD_WORDS: Record<ProfileField | MoreKey, string> = {
+const FIELD_WORDS: Record<ProfileField | MustKey, string> = {
   nationality: 'nationality',
-  languages: 'languages',
   start_year: 'start year',
+  partner: 'partner answer',
+  whatsapp: 'WhatsApp',
   first_name: 'name',
   based_city_id: 'city',
   dance_role: 'dance role',
@@ -24,9 +25,9 @@ const FIELD_WORDS: Record<ProfileField | MoreKey, string> = {
 };
 
 /** A brand new profile lacks all three. */
-const ALL_MORE: readonly MoreKey[] = ['nationality', 'languages', 'start_year'];
+const ALL_MORE: readonly MustKey[] = ['nationality', 'start_year', 'partner'];
 
-const questionsLead = (missing: readonly (ProfileField | MoreKey)[]): string => {
+const questionsLead = (missing: readonly (ProfileField | MustKey)[]): string => {
   if (missing.length === 0) return '';
   const words = missing.map((f) => FIELD_WORDS[f]);
   const list = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0];
@@ -48,7 +49,7 @@ type Props = {
   onSkip: () => void;
   refetchCompletion: () => Promise<ProfileCompletion>;
   /** Back on question 1: the Welcome again, no setup call. Its button runs `onContinue` and writes nothing. */
-  resume?: { outcome: SetupMarker; missing: readonly ProfileField[]; more: readonly MoreKey[]; profileId: string | null; onContinue: () => void };
+  resume?: { outcome: SetupMarker; missing: readonly ProfileField[]; more: readonly MustKey[]; profileId: string | null; onContinue: () => void };
 };
 
 type Shown = { kind: 'answer'; answer: SetupProfileAnswer } | null;
