@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
 import { londonTodayKey } from '@/lib/londonDate';
+import { rowsOf } from '../data/home';
+import { useP3Home } from '../data/useP3Data';
 import type { EventWorkspace } from '../../events/eventModel';
 import type { Night } from '../events/eventsModel';
 import { ComingSoonRaffle, SeriesSwitchCard, rowFor, useRaffleNights } from '../events/raffle/RaffleParts';
@@ -100,7 +102,7 @@ function Live({ night, onPast }: { night: Night; onPast: () => void }) {
 }
 
 /** The Raffle screen in the Timeline look: the switch, the next event's raffle, every coming event, past events. */
-function R4RafflePage({ id, name, night, today }: { id: string; name: string; night: Night | null; today: string }) {
+function R4RafflePage({ id, name, night, today, waiting }: { id: string; name: string; night: Night | null; today: string; waiting: boolean }) {
   // Past events open over this screen; Back from a date returns to the list.
   const [past, setPast] = useState<'list' | PastDate | null>(null);
   const openPast = () => setPast('list');
@@ -108,6 +110,7 @@ function R4RafflePage({ id, name, night, today }: { id: string; name: string; ni
     <R4RaffleFrameV2 id={id} name={name} switchCard={flags.organiserRaffleLive ? <SeriesSwitchCard seriesId={id} /> : null}>
       {!flags.organiserRaffleLive ? <ComingSoonRaffle />
         : night ? <Live night={night} onPast={openPast} />
+          : waiting ? <R4RaffleNoteV2 testId="r4-raffle-loading" />
           : <><R4RaffleNoteV2 testId="r4-raffle-nonight">There is no event coming up, so there is no raffle to show.</R4RaffleNoteV2><R4RafflePastLink onOpen={openPast} /></>}
       {past === 'list' && <PastEventsSheet seriesId={id} today={today} name={name} onPick={setPast} onClose={() => setPast(null)} />}
       {past && past !== 'list' && <PastDateSheet d={past} name={name} onBack={() => setPast('list')} onClose={() => setPast(null)} />}
@@ -119,10 +122,18 @@ function Raffle({ ws }: { ws: EventWorkspace }) {
   const c = useEventChoice();
   const today = c.today || londonTodayKey();
   const id = ws.series.id;
-  const row = c.rows.find((r) => r.id === id) ?? null;
-  const night = row ? nightsOfChoice({ event: row, today, page: c.page })[0] ?? null : null;
+  const home = useP3Home();
+  let row = c.rows.find((r) => r.id === id) ?? null;
+  let page = c.page;
+  // A link can open an event of a page that is not the selected one: look on every page, the selection stays.
+  for (const o of row ? [] : home.data?.organisers ?? []) {
+    row = rowsOf(home.data!, o.id).find((r) => r.id === id) ?? null;
+    if (row) { page = o; break; }
+  }
+  const night = row ? nightsOfChoice({ event: row, today, page })[0] ?? null : null;
+  const waiting = !row && home.isPending;
   const name = ws.series.name.trim() || 'No name yet';
-  if (flags.organiserLookNight) return <R4RafflePage id={id} name={name} night={night} today={today} />;
+  if (flags.organiserLookNight) return <R4RafflePage id={id} name={name} night={night} today={today} waiting={waiting} />;
   return (
     <div className="r4-stack" data-testid="r4-raffle" data-id={id}>
       <div>
@@ -133,6 +144,7 @@ function Raffle({ ws }: { ws: EventWorkspace }) {
       {night?.date && <p className="r4-sub" data-testid="r4-raffle-when">{name}, {shortDay(night.date)}</p>}
       {!flags.organiserRaffleLive ? <ComingSoonRaffle />
         : night ? <Live night={night} onPast={() => undefined} />
+          : waiting ? <div className="r4-skel" data-testid="r4-raffle-loading" aria-busy="true" />
           : <p className="r4-sub" data-testid="r4-raffle-nonight">There is no night coming up, so there is no raffle to show.</p>}
     </div>
   );
