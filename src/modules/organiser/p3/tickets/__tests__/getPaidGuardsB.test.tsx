@@ -34,7 +34,9 @@ describe.each([false, true])('GetPaid payouts off (P371), V2 look %s', (look) =>
     show(<GetPaidScreen />, GP);
     expect(screen.queryByTestId('tix-getpaid-go')).toBeNull();
     expect(screen.queryByTestId('tix-hub-go')).toBeNull();
-    expect(screen.getByTestId('tix-hub-step-done').getAttribute('data-done')).toBe('true');
+    // The drawn screen shows no steps once connected, just the connected line.
+    expect(screen.queryByTestId('tix-hub-step-done')).toBeNull();
+    expect(screen.getByTestId('tix-hub-connected')).toBeTruthy();
   });
   it('flag off + payouts false: unchanged', () => {
     vi.stubEnv('VITE_ENABLE_STRIPE_NUDGE_V2', 'true');
@@ -43,7 +45,9 @@ describe.each([false, true])('GetPaid payouts off (P371), V2 look %s', (look) =>
     show(<GetPaidScreen />, GP);
     expect(screen.queryByTestId('tix-getpaid-go')).toBeNull();
     expect(screen.queryByTestId('tix-hub-go')).toBeNull();
-    expect(screen.getByTestId('tix-hub-step-done').getAttribute('data-done')).toBe('true');
+    // The drawn screen shows no steps once connected, just the connected line.
+    expect(screen.queryByTestId('tix-hub-step-done')).toBeNull();
+    expect(screen.getByTestId('tix-hub-connected')).toBeTruthy();
   });
   it('flag on + payouts false: the last step is not ticked', () => {
     vi.stubEnv('VITE_ENABLE_STRIPE_NUDGE_V2', 'true');

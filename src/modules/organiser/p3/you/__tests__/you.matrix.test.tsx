@@ -228,7 +228,7 @@ describe('Person, Add, Hand over in P3', () => {
     at(P3_PATHS.youHandover);
     const opt = await screen.findByTestId('handover-option');
     expect(opt.getAttribute('href')).toBe(P3_PATHS.youHandoverTo('pri'));
-    expect(screen.getByTestId('org-back').getAttribute('href')).toBe(P3_PATHS.youTeam);
+    expect(screen.getByTestId('p3-edit-back').getAttribute('href')).toBe(P3_PATHS.youTeam);
   });
 
   it('hand over as a manager (39 of 51 prod pages have no owner): owner-only, said plainly', async () => {

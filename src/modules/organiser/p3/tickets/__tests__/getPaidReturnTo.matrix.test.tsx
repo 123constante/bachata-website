@@ -38,9 +38,9 @@ describe.each(['none', 'started', 'waiting', 'connected'] as const)('returnTo = 
     const a = screen.getByTestId('tix-getpaid-back-to');
     expect(a.getAttribute('href')).toBe(EVENT);
     expect(a.textContent).toBe('Back to your event');
-    expect(a.className.includes('p3-btn')).toBe(stripe === 'connected');
-    expect(a.className.includes('p3-link')).toBe(stripe !== 'connected');
-    expect(a.style.minHeight).toBe('44px');
+    // The drawn screen: the bar button when it is the main way on, else a round chip (44px hit area in week.css).
+    expect(a.classList.contains('evs-btn')).toBe(stripe === 'connected');
+    expect(a.classList.contains('nb-chip')).toBe(stripe !== 'connected');
   });
 });
 
@@ -100,7 +100,7 @@ describe('loading and error states keep the way back', () => {
     expect(screen.getByTestId('tix-getpaid-loading')).toBeTruthy();
     const a = screen.getByTestId('tix-getpaid-back-to');
     expect(a.getAttribute('href')).toBe(EVENT);
-    expect(a.style.minHeight).toBe('44px');
+    expect(a.classList.contains('nb-chip')).toBe(true); // 44px: the week.css hit area
   });
   it('home error', () => {
     load(shape({}));
