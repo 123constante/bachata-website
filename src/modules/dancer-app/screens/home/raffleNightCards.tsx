@@ -8,14 +8,15 @@ import './raffleNightCards.css';
 export function PickAgainCard({ why, night, chooseBy, hi, onChoose }: { why: 'cancelled' | 'gave-back'; night: string; chooseBy: string; hi: string; onChoose: () => void }) {
   useEffect(() => { loadGigPosterFonts(); }, []);
   return (
-    <section data-testid="raffle-pick-again" className="rtl-d rtl-pa">
+    // Drawn edge to edge: cancel the dashboard's 12px padding; 16px below keeps "Hi <name>" off the card.
+    <section data-testid="raffle-pick-again" className="rtl-d rtl-pa" style={{ margin: '-12px -12px 16px' }}>
       <div className="in">
         <p className="ey">{hi}</p>
         {/* The dashboard is narrower than the screen: without this, "Wednesday" splits mid-word at 320. */}
         <h1 style={{ fontSize: 'min(52px, calc(17vw - 15px))' }}>{why === 'cancelled' ? `${night} is cancelled` : 'Pick your new event'}</h1>
         <p className="lead">{why === 'cancelled' ? 'Your free night is safe. Pick another one.' : `You gave back ${night}. Your free night is safe.`}</p>
       </div>
-      <button type="button" className="go arr da-tap" onClick={onChoose}>Choose another event</button>
+      <button type="button" className="go arr" onClick={onChoose}>Choose another event</button>
       {chooseBy && <div className="in"><p className="fine">Choose by {chooseBy}</p></div>}
     </section>
   );
