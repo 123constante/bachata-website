@@ -62,7 +62,7 @@ const hasRealDate = (d: FlyerRead['dates'][number]): d is RealDate => !!d.date_s
 /** "Several events" that is one weekly night: no real date anywhere, and every entry names the same weekday ("first Saturday of the month" is not weekly). */
 function oneWeeklyNight(read: FlyerRead): boolean {
   const wd = read.dates[0]?.weekday_printed ?? null;
-  return read.kind === 'multi_event' && wd !== null && read.dates.every((d) => !hasRealDate(d) && d.weekday_printed === wd && nthFromText(d.recurrence_text) === null && !/month/i.test(d.recurrence_text ?? ''));
+  return read.kind === 'multi_event' && wd !== null && read.dates.every((d) => d.weekday_printed === wd && nthFromText(d.recurrence_text) === null && !/month/i.test(d.recurrence_text ?? '') && !hasRealDate(d));
 }
 
 /** Every printed day from `today` on, soonest first; one more than DATES_MAX when there are too many. */
