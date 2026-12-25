@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { KEPT_BACK_STATE, cameBackForKept, dropKept, keptDraft } from '../onboarding/keptDraft';
 import { useQuery } from '@tanstack/react-query';
@@ -23,6 +23,7 @@ import { P3_BASE, P3_PATHS } from '../shell/paths';
 import { EVENT_PARAM } from './eventChoiceModel';
 import { useEventChoice } from './EventChoice';
 import { nightsOfChoice } from './r4Nights';
+import { useRowOnAnyPage } from './useRowOnAnyPage';
 import { R4GuestList } from './R4GuestList';
 import { R4CancelSheet } from './R4CancelSheet';
 import { R4CancelSheetV2 } from './R4CancelSheetV2';
@@ -49,7 +50,6 @@ function Row({ to, label, sub, testId }: { to: string; label: string; sub?: stri
 
 function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   const c = useEventChoice();
-  const refLink = useP3RefLink(c.page?.id);
   const navigate = useNavigate();
   const today = c.today || londonTodayKey();
   const id = ws.series.id;
@@ -63,7 +63,9 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
     if (kept.screen === 'repeat') dropKept(id);
     else navigate(kept.screen === 'details' ? P3_PATHS.eventDetails(id) : P3_PATHS.eventPrices(id), { replace: true, state: KEPT_BACK_STATE });
   }, [kept, id, navigate]);
-  const row = useMemo(() => c.rows.find((r) => r.id === id) ?? null, [c.rows, id]);
+  // The event may belong to a page that is not the selected one: everything page-bound uses its own page.
+  const { row, page, waiting } = useRowOnAnyPage(id);
+  const refLink = useP3RefLink(page?.id);
   // Festival top (flags organiserMatchEventPage + organiserLookNight): one date row, its date is the first day.
   const festival = flags.organiserMatchEventPage && ws.series.format === 'festival';
   const festivalFirst = festival ? [...ws.dates].map((d) => d.occurrence_date).sort()[0] ?? null : null;
@@ -98,7 +100,7 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
     repeatWords: shape.from === 'once' ? null : repeatWords(shape, today),
     door, cancellable: !!plan,
   });
-  const raffleNight = row ? nightsOfChoice({ event: row, today, page: c.page })[0] ?? null : null;
+  const raffleNight = row ? nightsOfChoice({ event: row, today, page })[0] ?? null : null;
   const [cancel, setCancel] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const toast = useToast(id, ws.series.version);
@@ -112,7 +114,7 @@ function Night({ ws, place }: { ws: EventWorkspace; place: string | null }) {
     const out = await shareText(m.title, captionOf(m.title, m.when ?? '', link), link);
     setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
   };
-  const shareWhy = !link ? 'It gets a link once it is live.' : v.status.key === 'live' ? null : 'Only a live event can be shared.';
+  const shareWhy = !link ? (waiting ? 'Still loading this event\u2026' : 'It gets a link once it is live.') : v.status.key === 'live' ? null : 'Only a live event can be shared.';
 
   // New look (flag organiserLookNight): same reads and handlers as below; after every hook, so hook order is stable.
   if (flags.organiserLookNight) {

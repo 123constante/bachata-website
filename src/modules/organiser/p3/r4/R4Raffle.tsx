@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
 import { londonTodayKey } from '@/lib/londonDate';
-import { rowsOf } from '../data/home';
-import { useP3Home } from '../data/useP3Data';
 import type { EventWorkspace } from '../../events/eventModel';
 import type { Night } from '../events/eventsModel';
 import { ComingSoonRaffle, SeriesSwitchCard, rowFor, useRaffleNights } from '../events/raffle/RaffleParts';
@@ -12,6 +10,7 @@ import { WorkspaceGate } from '../screens/EventPage';
 import { P3_PATHS } from '../shell/paths';
 import { useEventChoice } from './EventChoice';
 import { nightsOfChoice } from './r4Nights';
+import { useRowOnAnyPage } from './useRowOnAnyPage';
 import { shortDay } from './r4EventsModel';
 import { PastDateSheet, PastEventsSheet, type PastDate } from './PastSheets';
 import { R4RaffleBodyV2, R4RaffleFrameV2, R4RaffleNights, R4RaffleNoteV2, R4RafflePastLink, R4RaffleRetryV2, winnersOf } from './R4RaffleV2';
@@ -122,16 +121,8 @@ function Raffle({ ws }: { ws: EventWorkspace }) {
   const c = useEventChoice();
   const today = c.today || londonTodayKey();
   const id = ws.series.id;
-  const home = useP3Home();
-  let row = c.rows.find((r) => r.id === id) ?? null;
-  let page = c.page;
-  // A link can open an event of a page that is not the selected one: look on every page, the selection stays.
-  for (const o of row ? [] : home.data?.organisers ?? []) {
-    row = rowsOf(home.data!, o.id).find((r) => r.id === id) ?? null;
-    if (row) { page = o; break; }
-  }
+  const { row, page, waiting } = useRowOnAnyPage(id);
   const night = row ? nightsOfChoice({ event: row, today, page })[0] ?? null : null;
-  const waiting = !row && home.isPending;
   const name = ws.series.name.trim() || 'No name yet';
   if (flags.organiserLookNight) return <R4RafflePage id={id} name={name} night={night} today={today} waiting={waiting} />;
   return (
