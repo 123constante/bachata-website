@@ -164,7 +164,7 @@ export interface ScanFaceV2Props {
 }
 
 export function ScanFaceV2(p: ScanFaceV2Props) {
-  const { cam, shown, seat } = p;
+  const { cam, shown, seat, video } = p;
   if (p.notAllowed) return <Page><ResultCardV2 shown={shown?.kind === 'not_allowed' ? shown : { kind: 'not_allowed', c: null }} act={p.act} recheck={p.recheck} rechecking={p.rechecking} recheckNote={p.recheckNote} seat={seat} /></Page>;
   if (p.noneSold) return <EmptyV2 seat={seat} seriesId={p.seriesId} />;
   const helpShown = (cam === 'ask' || cam === 'denied') && !shown;
@@ -191,7 +191,7 @@ export function ScanFaceV2(p: ScanFaceV2Props) {
           </section>
         )}
         <div data-testid="door-camera" data-cam={cam} className="wk-door-cam" style={{ display: helpShown ? 'none' : 'block', height: shown ? 140 : 260 }}>
-          <video ref={p.video} playsInline muted aria-hidden="true" />
+          <video ref={video} playsInline muted aria-hidden="true" />
           {cam === 'on' ? (
             !shown && <p className="wk-door-point">Point at a ticket</p>
           ) : (

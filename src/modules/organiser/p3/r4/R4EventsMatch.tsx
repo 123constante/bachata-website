@@ -201,7 +201,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   // Prototype: the Weekly screen's layout (centred name, pill, round chips, number tile, dashed add box, sticky bottom bar).
   const KIND: Record<string, string> = { weekly: 'Weekly', monthly: 'Monthly', course: 'Course' };
   const smallOf = (g: Group) => [KIND[g.row.kind], g.row.place].filter(Boolean).join(' \u00b7 ');
-  const Pill = ({ g }: { g: Group }) => {
+  const pill = (g: Group) => {
     const paused = isPaused(g);
     const live = evp && liveAgain.has(g.row.id);
     return <span className="evs-pill" data-pill={g.r.draft ? 'draft' : paused ? 'paused' : undefined} data-testid="r4-event-pill" data-tone={live ? 'ok' : g.r.pill.tone}>{g.r.draft ? 'Draft' : paused ? 'Paused' : live ? 'Live' : g.r.pill.word}</span>;
@@ -269,7 +269,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
 
   return (
     <div className={page} data-testid="r4-events" data-face={face} data-v2="1" data-me="1">
-      <div className="evs-top"><span />{titled && <Pill g={titled} />}</div>
+      <div className="evs-top"><span />{titled && pill(titled)}</div>
       <div className="evs-date">
         <div className="evs-mid">
           <h1 className="evs-l1" data-testid={titled ? 'r4me-name' : undefined}>{titled ? titled.r.name : 'My events'}</h1>
