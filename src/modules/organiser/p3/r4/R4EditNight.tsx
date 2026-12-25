@@ -1,26 +1,27 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useVenueOptions, venueName } from '../../shared/publicVenues';
-import { priceLabel, priceRows, pricesLock } from '../../events/seriesExtras';
-import type { EventWorkspace } from '../../events/eventModel';
+import { useVenueOptions, venueName } from '@/modules/organiser/shared/publicVenues';
+import { priceLabel, priceRows, pricesLock } from '@/modules/organiser/events/seriesExtras';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { londonTodayKey } from '@/lib/londonDate';
-import { L, hasOneDate, saveWordsFor } from '../model';
-import { repeatShapeOf } from '../data/dates';
-import { repeatWords } from '../model/repeat';
-import { DETAILS_SPECS, detailsBlocker, detailsDraftOf, detailsLandedKeys, detailsPlan, detailsProblems } from '../data/details';
-import { scopedChangesOf, changedWord } from '../model/scopeAsk';
-import { keepDraft, dropKept } from '../onboarding/keptDraft';
-import { useBackToEvent, useEditForm, useEditLock, useKeptEdit, useLeave, useSaveRun, GuardedBack, type Ask } from '../screens/EditTray';
-import { useVenueCity } from '../screens/DetailsScreen';
-import { WorkspaceGate } from '../screens/EventPage';
-import { ScopeSheet, useScopedRun, type ScopedDone } from '../screens/ScopeSheet';
-import { Sheet } from '../screens/Sheet';
-import { VenueList } from '../screens/VenueList';
-import { P3_PATHS } from '../shell/paths';
-import { useEventChoice } from './EventChoice';
-import { useRowOnAnyPage } from './useRowOnAnyPage';
-import { R4Chevron } from './R4Shell';
-import { EDIT_COPY, r4EditOf } from './r4EditModel';
+import { L, hasOneDate, saveWordsFor } from '@/modules/organiser/p3/model';
+import { repeatShapeOf } from '@/modules/organiser/p3/data/dates';
+import { repeatWords } from '@/modules/organiser/p3/model/repeat';
+import { DETAILS_SPECS, detailsBlocker, detailsDraftOf, detailsLandedKeys, detailsPlan, detailsProblems } from '@/modules/organiser/p3/data/details';
+import { scopedChangesOf, changedWord } from '@/modules/organiser/p3/model/scopeAsk';
+import { keepDraft, dropKept } from '@/modules/organiser/p3/onboarding/keptDraft';
+import { useBackToEvent, useEditForm, useEditLock, useKeptEdit, useLeave, useSaveRun, GuardedBack, type Ask } from '@/modules/organiser/p3/screens/EditTray';
+import { useVenueCity } from '@/modules/organiser/p3/screens/DetailsScreen';
+import { WorkspaceGate } from '@/modules/organiser/p3/screens/EventPage';
+import { ScopeSheet, useScopedRun, type ScopedDone } from '@/modules/organiser/p3/screens/ScopeSheet';
+import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
+import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
+import { venueListFor, type PickedCity } from '@/modules/organiser/p3/v2/WhereSheet';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { useEventChoice } from '@/modules/organiser/p3/r4/EventChoice';
+import { useRowOnAnyPage } from '@/modules/organiser/p3/r4/useRowOnAnyPage';
+import { R4Chevron } from '@/modules/organiser/p3/r4/R4Shell';
+import { EDIT_COPY, r4EditOf } from '@/modules/organiser/p3/r4/r4EditModel';
 
 function Lock() {
   return (
@@ -58,7 +59,10 @@ function Edit({ ws }: { ws: EventWorkspace }) {
   const [ask, setAsk] = useState<Ask>(null);
   useLeave(form.dirty, setAsk);
   const { draft, set } = form;
-  const city = useVenueCity(form.changed.includes('venueId') ? draft.venueId : null, venues.data);
+  const [picked, setPicked] = useState<{ id: string; city: PickedCity } | null>(null);
+  // a just-added venue is not in the cached list yet: its city travels with the pick (P1)
+  const city = useVenueCity(form.changed.includes('venueId') ? draft.venueId : null,
+    draft.venueId ? venueListFor(draft.venueId, picked?.id === draft.venueId ? picked.city : undefined, venues.data) : venues.data);
   const problems = detailsProblems(form.base, draft);
   const blocker = detailsBlocker(form.base, draft) ?? city.problem;
   const plan = detailsPlan(form.base, draft, city.id);
@@ -175,17 +179,8 @@ function Edit({ ws }: { ws: EventWorkspace }) {
         </Sheet>
       )}
       {picking && (
-        <Sheet title={L.detailsPlaceSheet} onClose={() => setPicking(false)}>
-          <VenueList venues={venues} testId="r4-edit-venues">
-            {(list) => list.map((v) => (
-              <button key={v.id} type="button" className="p3-choice" aria-pressed={v.id === draft.venueId}
-                onClick={() => { set({ venueId: v.id }); setPicking(false); }}>
-                <span className="p3-row-t">{v.name}</span>
-                <span className="p3-row-s">{[v.neighbourhood, v.city_name].filter(Boolean).join(', ')}</span>
-              </button>
-            ))}
-          </VenueList>
-        </Sheet>
+        <VenueFind mode="usual" dateWords="" current={draft.venueId} onClose={() => setPicking(false)}
+          onSave={(id, c) => { if (c) setPicked({ id, city: c }); set({ venueId: id }); setPicking(false); }} />
       )}
     </div>
   );

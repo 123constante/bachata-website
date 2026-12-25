@@ -1,29 +1,31 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { VenueList } from './VenueList';
-import { useVenueOptions, venueName, type VenueOption } from '../../shared/publicVenues';
-import { commandErrorMessage } from '../../shared/selfServeErrors';
-import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer } from '../../shared/flyerModel';
-import { uploadEventPicture } from '../../events/media';
-import { uploadFlyer } from '../../shared/flyerUploadApi';
-import { MAX_GALLERY, MUSIC_STYLES, type EventWorkspace } from '../../events/eventModel';
+import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
+import { venueListFor, type PickedCity } from '@/modules/organiser/p3/v2/WhereSheet';
+import { useVenueOptions, venueName, type VenueOption } from '@/modules/organiser/shared/publicVenues';
+import { commandErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
+import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer } from '@/modules/organiser/shared/flyerModel';
+import { uploadEventPicture } from '@/modules/organiser/events/media';
+import { uploadFlyer } from '@/modules/organiser/shared/flyerUploadApi';
+import { MAX_GALLERY, MUSIC_STYLES, type EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { londonTodayKey } from '@/lib/londonDate';
-import { L, hasOneDate, kindWordStored, saveWordsFor } from '../model';
-import { differentDatesCount, datesAreCapped, differentLine, type DifferentField } from '../model/differentDates';
+import { L, hasOneDate, kindWordStored, saveWordsFor } from '@/modules/organiser/p3/model';
+import { differentDatesCount, datesAreCapped, differentLine, type DifferentField } from '@/modules/organiser/p3/model/differentDates';
 import {
   DETAILS_SPECS, cityForVenue, detailsBlocker, detailsDraftOf, detailsLandedKeys, detailsPlan, detailsProblems, toggleMusic, videoList, type DetailsField,
-} from '../data/details';
-import { trayLines } from '../model/saveModel';
-import { P3_PATHS } from '../shell/paths';
-import { EditTray, GuardedBack, useBackToEvent, useEditForm, useEditLock, useKeptEdit, useSaveRun } from './EditTray';
-import { KEPT_COPY, dropKept, keepDraft } from '../onboarding/keptDraft';
-import { WorkspaceGate } from './EventPage';
-import { Sheet } from './Sheet';
-import { BrokenImage } from './BrokenImage';
-import { OnBody } from './RepeatSheet';
-import { ScopeSheet, useScopedRun, type ScopedDone } from './ScopeSheet';
-import { changedWord, scopedChangesOf } from '../model/scopeAsk';
+} from '@/modules/organiser/p3/data/details';
+import { trayLines } from '@/modules/organiser/p3/model/saveModel';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { EditTray, useBackToEvent, useEditForm, useEditLock, useKeptEdit, useSaveRun } from '@/modules/organiser/p3/screens/EditTray';
+import { KEPT_COPY, dropKept, keepDraft } from '@/modules/organiser/p3/onboarding/keptDraft';
+import { WorkspaceGate } from '@/modules/organiser/p3/screens/EventPage';
+import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
+import { BrokenImage } from '@/modules/organiser/p3/screens/BrokenImage';
+import { OnBody } from '@/modules/organiser/p3/screens/RepeatSheet';
+import { ScopeSheet, useScopedRun, type ScopedDone } from '@/modules/organiser/p3/screens/ScopeSheet';
+import { changedWord, scopedChangesOf } from '@/modules/organiser/p3/model/scopeAsk';
 import { flags } from '@/lib/featureFlags';
-import { PhotoOrderGrid } from './PhotoOrderGrid';
+import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
+import { PhotoOrderGrid } from '@/modules/organiser/p3/screens/PhotoOrderGrid';
 
 
 /** The quiet "Different on N dates" line (null when no coming date owns the field). */
@@ -54,7 +56,10 @@ function Details({ ws }: { ws: EventWorkspace }) {
   const [touched, setTouched] = useState<Partial<Record<DetailsField, boolean>>>({});
   const [photo, setPhoto] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const { draft, set } = form;
-  const city = useVenueCity(form.changed.includes('venueId') ? draft.venueId : null, venues.data);
+  const [picked, setPicked] = useState<{ id: string; city: PickedCity } | null>(null);
+  // a just-added venue is not in the cached list yet: its city travels with the pick (P1)
+  const city = useVenueCity(form.changed.includes('venueId') ? draft.venueId : null,
+    draft.venueId ? venueListFor(draft.venueId, picked?.id === draft.venueId ? picked.city : undefined, venues.data) : venues.data);
   const problems = detailsProblems(form.base, draft);
   const blocker = detailsBlocker(form.base, draft) ?? city.problem;
   const plan = detailsPlan(form.base, draft, city.id);
@@ -110,10 +115,7 @@ function Details({ ws }: { ws: EventWorkspace }) {
   const capped = datesAreCapped(ws);
   const diff = (f: DifferentField) => <Different id={f} line={differentLine(counts[f], capped)} />;
   return (
-    <div className="p3-stack p3-edit" data-testid="p3-details">
-      <GuardedBack to={P3_PATHS.event(ws.series.id)}>{L.back}</GuardedBack>
-      <p className="p3-row-s">{ws.series.name}</p>
-      <h2 className="p3-name">{L.detailsTitle}</h2>
+    <WeekShell back="Event" to={P3_PATHS.event(ws.series.id)} title={L.detailsTitle} small={ws.series.name} className="p3-edit" data-testid="p3-details">
       {lock && (
         <div className="p3-warn" data-testid="p3-details-lock">
           <p className="p3-plain">{lock}</p>
@@ -134,8 +136,8 @@ function Details({ ws }: { ws: EventWorkspace }) {
         <span className="p3-field">{L.detailsCover}</span>
         {draft.cover ? <BrokenImage className="p3-cover" src={draft.cover} loading="eager" /> : <p className="p3-note">{L.detailsCoverNone}</p>}
         {diff('cover')}
-        <label className="p3-btn p3-btn-line p3-file" htmlFor="p3-d-cover" data-testid="p3-d-cover-btn">
-          {draft.cover ? L.detailsCoverChange : L.detailsCoverAdd}
+        <label className="nb-add p3-file" htmlFor="p3-d-cover" data-testid="p3-d-cover-btn">
+          {draft.cover ? L.detailsCoverChange : `+ ${L.detailsCoverAdd}`}
           <input id="p3-d-cover" type="file" accept={FLYER_ACCEPT} disabled={off || photo.busy}
             onChange={(e) => void upload(e.target.files?.[0])} data-testid="p3-d-cover" />
         </label>
@@ -144,13 +146,11 @@ function Details({ ws }: { ws: EventWorkspace }) {
       </div>
       <div className="p3-stack-s" data-testid="p3-field-gallery">
         <span className="p3-field">{L.detailsPictures}</span>
-        <div className="p3-card p3-tight">
-          <p className="p3-row-t" data-testid="p3-d-pictures-count">{L.detailsPicturesCount(draft.gallery.length)}</p>
-          {festival && <p className="p3-note" data-testid="p3-d-pictures-festival">{L.detailsPicturesFestival}</p>}
-          {!festival && draft.gallery.length === 0 && <p className="p3-note">{L.detailsPicturesEmpty}</p>}
-        </div>
-        <button type="button" className="p3-btn p3-btn-line" style={{ minHeight: 44 }} disabled={off || festival} onClick={() => setPictures(true)} data-testid="p3-d-pictures-open">
-          {draft.gallery.length ? L.detailsPicturesEdit : L.detailsPicturesAdd}
+        <p className="p3-note" data-testid="p3-d-pictures-count">{L.detailsPicturesCount(draft.gallery.length)}</p>
+        {festival && <p className="p3-note" data-testid="p3-d-pictures-festival">{L.detailsPicturesFestival}</p>}
+        {!festival && draft.gallery.length === 0 && <p className="p3-note">{L.detailsPicturesEmpty}</p>}
+        <button type="button" className="nb-add" disabled={off || festival} onClick={() => setPictures(true)} data-testid="p3-d-pictures-open">
+          {draft.gallery.length ? L.detailsPicturesEdit : `+ ${L.detailsPicturesAdd}`}
         </button>
         {problems.gallery && <p className="p3-error" role="alert">{problems.gallery}</p>}
       </div>
@@ -159,7 +159,6 @@ function Details({ ws }: { ws: EventWorkspace }) {
           onChange={(e) => set({ ticket: e.target.value })} onBlur={() => touch('ticket')} data-testid="p3-d-ticket" />
         {diff('ticket')}
       </Field>
-      <h3 className="p3-h2" data-testid="p3-d-more">{L.detailsMore}</h3>
       <span className="p3-field">{L.music}</span>
       <div className="p3-chips" role="group" aria-label={L.music} data-testid="p3-d-music">
         {[...MUSIC_STYLES, ...draft.music.filter((m) => !MUSIC_STYLES.includes(m))].map((m) => (
@@ -169,13 +168,17 @@ function Details({ ws }: { ws: EventWorkspace }) {
       </div>
       {diff('music')}
       <div className="p3-stack-s" data-testid="p3-field-venueId">
-        <span className="p3-field">{L.detailsWhere}</span>
-        <div className="p3-card p3-tight">
-          <p className="p3-row-t" data-testid="p3-d-place">{place ?? (draft.venueId ? L.detailsPlaceLoading : L.notSet)}</p>
-          <p className="p3-note">{L.detailsCityNote}</p>
+        <div className="nb-facts">
+          <button type="button" className="nb-fact" disabled={off} onClick={() => setPicking(true)} data-testid="p3-d-pick-place">
+            <span className="nb-fact-main">
+              <span className="nb-fact-l">{L.detailsWhere}</span>
+              <span className="nb-fact-v" data-testid="p3-d-place">{place ?? (draft.venueId ? L.detailsPlaceLoading : L.notSet)}</span>
+            </span>
+            <span className="nb-fact-go">{'\u203a'}</span>
+          </button>
         </div>
+        <p className="p3-note">{L.detailsCityNote}</p>
         {diff('where')}
-        <button type="button" className="p3-btn p3-btn-line" disabled={off} onClick={() => setPicking(true)} data-testid="p3-d-pick-place">{L.detailsPickPlace}</button>
         {problems.venueId && <p className="p3-error" role="alert">{problems.venueId}</p>}
         {city.failed && (
           <div className="p3-warn" data-testid="p3-d-city-fail">
@@ -197,9 +200,11 @@ function Details({ ws }: { ws: EventWorkspace }) {
         <input id="p3-d-chat" className="p3-in" inputMode="url" value={draft.chat} disabled={off} placeholder="https://chat.whatsapp.com/&hellip;"
           onChange={(e) => set({ chat: e.target.value })} onBlur={() => touch('chat')} data-testid="p3-d-chat" />
       </Field>
-      <div className="p3-card p3-tight" data-testid="p3-d-kind">
-        <p className="p3-row-s">{L.detailsKind}</p>
-        <p className="p3-row-t">{kindWordStored(ws.series.format, ws.series.category)}</p>
+      <div data-testid="p3-d-kind">
+        <div className="nb-facts"><div className="nb-fact"><span className="nb-fact-main">
+          <span className="nb-fact-l">{L.detailsKind}</span>
+          <span className="nb-fact-v">{kindWordStored(ws.series.format, ws.series.category)}</span>
+        </span></div></div>
         <p className="p3-note" data-testid="p3-d-kind-hint">{festival ? L.detailsKindHintFestival : L.detailsKindHint}</p>
       </div>
       <EditTray lines={lines} elsewhere={form.elsewhere} problem={blocker} lock={lock} busy={save.busy} uploading={uploading} error={save.error}
@@ -217,19 +222,10 @@ function Details({ ws }: { ws: EventWorkspace }) {
         </OnBody>
       )}
       {picking && (
-        <Sheet title={L.detailsPlaceSheet} onClose={() => setPicking(false)}>
-          <VenueList venues={venues} testId="p3-d-venues">
-            {(list) => list.map((v) => (
-              <button key={v.id} type="button" className="p3-choice" aria-pressed={v.id === draft.venueId}
-                onClick={() => { set({ venueId: v.id }); setPicking(false); }}>
-                <span className="p3-row-t">{v.name}</span>
-                <span className="p3-row-s">{[v.neighbourhood, v.city_name].filter(Boolean).join(', ')}</span>
-              </button>
-            ))}
-          </VenueList>
-        </Sheet>
+        <VenueFind mode="usual" dateWords="" current={draft.venueId} onClose={() => setPicking(false)}
+          onSave={(id, c) => { if (c) setPicked({ id, city: c }); set({ venueId: id }); setPicking(false); }} />
       )}
-    </div>
+    </WeekShell>
   );
 }
 

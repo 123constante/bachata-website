@@ -1,37 +1,38 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { fullDate } from '../../shared/dateWords';
-import { localAsZTime } from '../../shared/homeModel';
-import { commandErrorMessage, isVersionConflict } from '../../shared/selfServeErrors';
-import { VenueList } from './VenueList';
-import { useVenueOptions, venueName } from '../../shared/publicVenues';
-import { venueOverridePatch } from '../../dates/venueOverride';
-import { passCount } from '../../events/seriesExtras';
-import { ticketProblem } from '../../flows/change/changeModel';
-import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer } from '../../shared/flyerModel';
-import { uploadFlyer } from '../../shared/flyerUploadApi';
-import { eventWorkspaceQueryKey, useSendOnce } from '../../shared/runCommands';
-import type { OverridePatch } from '../../shared/seriesCommands';
-import type { DateDetail, WorkspaceDate } from '../../shared/seriesModel';
-import type { EventWorkspace } from '../../events/eventModel';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
+import { localAsZTime } from '@/modules/organiser/shared/homeModel';
+import { commandErrorMessage, isVersionConflict } from '@/modules/organiser/shared/selfServeErrors';
+import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
+import { venueListFor, type PickedCity } from '@/modules/organiser/p3/v2/WhereSheet';
+import { useVenueOptions, venueName } from '@/modules/organiser/shared/publicVenues';
+import { venueOverridePatch } from '@/modules/organiser/dates/venueOverride';
+import { passCount } from '@/modules/organiser/events/seriesExtras';
+import { ticketProblem } from '@/modules/organiser/flows/change/changeModel';
+import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer } from '@/modules/organiser/shared/flyerModel';
+import { uploadFlyer } from '@/modules/organiser/shared/flyerUploadApi';
+import { eventWorkspaceQueryKey, useSendOnce } from '@/modules/organiser/shared/runCommands';
+import type { OverridePatch } from '@/modules/organiser/shared/seriesCommands';
+import type { DateDetail, WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import {
   DATE_HAS_PEOPLE, L, MOVE_PEOPLE_COPY, addDateWhy, dateActions, moveNoticesOf, moveOutcomeCopy, peopleCountsOf, pickDayProblem, timeWord,
   type DateAction, type DateRow, type PeopleCounts,
-} from '../model';
-import { cancelPlan } from '../data/eventPage';
-import { dateFieldsWhy, dateGalleryOf, datePriceRows, datePricesLock, photosWord, pricesWord } from '../data/dateFields';
+} from '@/modules/organiser/p3/model';
+import { cancelPlan } from '@/modules/organiser/p3/data/eventPage';
+import { dateFieldsWhy, dateGalleryOf, datePriceRows, datePricesLock, photosWord, pricesWord } from '@/modules/organiser/p3/data/dateFields';
 import {
   DATE_COPY, KeyRing, PLAN, PlanStepError, breakFactsOf, dateFactsOf, dateRowsOf, resetNormalPlan, seriesFactsOf, takenDays, undoFor, useDateDetail, useSendPlan,
   type DatePlan,
-} from '../data/dates';
-import { CancelEventSheet, ReasonPick, type SendOnce } from './CancelEventSheet';
-import { ConflictNote, DateFieldSheet, KeptOffer, type FieldStep } from './DateFieldSheets';
-import { P3NightGoing } from './P3Going';
-import { NightReminderRow } from '../reminder/NightReminderRow';
-import { useGatedCopy } from '../onboarding/gate';
-import { Sheet } from './Sheet';
-import { DateSessions } from './SessionSheet';
-import type { Done } from './StatusSheet';
+} from '@/modules/organiser/p3/data/dates';
+import { CancelEventSheet, ReasonPick, type SendOnce } from '@/modules/organiser/p3/screens/CancelEventSheet';
+import { ConflictNote, DateFieldSheet, KeptOffer, type FieldStep } from '@/modules/organiser/p3/screens/DateFieldSheets';
+import { P3NightGoing } from '@/modules/organiser/p3/screens/P3Going';
+import { NightReminderRow } from '@/modules/organiser/p3/reminder/NightReminderRow';
+import { useGatedCopy } from '@/modules/organiser/p3/onboarding/gate';
+import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
+import { DateSessions } from '@/modules/organiser/p3/screens/SessionSheet';
+import type { Done } from '@/modules/organiser/p3/screens/StatusSheet';
 
 /** Which date sheet is open: a stored date, a break, or "Add a date". */
 export type DateOpen = { kind: 'date'; id: string; /** Open straight on the cancel step (reason picker) instead of the action list. */ start?: 'cancel' } | { kind: 'break'; date: string } | { kind: 'add' } | null;
@@ -63,13 +64,15 @@ function useGo(ws: EventWorkspace, onDone: (d: Done) => void) {
       const reply = await send(plan, ring.current.for(plan), ws.series.version);
       ring.current.forget(plan);
       onDone(typeof done === 'function' ? done(reply) : done);
+      return null;
     } catch (e) {
-      if (intercept?.(e)) return;
+      if (intercept?.(e)) return null;
       const msg = gated(e, (x) => (x instanceof PlanStepError ? x.message : commandErrorMessage(x)));
       const clash = isVersionConflict(e instanceof PlanStepError ? e.cause : e);
       setError(msg);
       setConflict(clash);
       setConflictMsg(clash ? msg : null);
+      return msg;
     } finally {
       setBusy(false);
     }
@@ -362,20 +365,19 @@ function OneDateSheet({ ws, d, detail, today, onDone, onClose, onCancelEvent, re
     );
   }
   if (step === 'edit-where') {
+    // saves at once for this date; a failure goes back to the sheet, which keeps what was typed (P2)
+    const saveWhere = async (venueId: string | null, c?: PickedCity) => {
+      try {
+        const patch = await venueOverridePatch(venueId, venueId ? venueListFor(venueId, c, venues.data) : venues.data);
+        const failed = await go(PLAN.details(d, patch), done('details', DATE_COPY.done.details));
+        return failed === null ? { ok: true } : { ok: false, error: failed };
+      } catch {
+        return { ok: false, error: null };
+      }
+    };
     return (
-      <Sheet title={DATE_COPY.pickVenue} onClose={onClose}>
-        {backLink}
-        <VenueList venues={venues} testId="p3-venues">
-          {(list) => list.map((v) => (
-            <button key={v.id} type="button" className="p3-choice" disabled={busy || v.id === (detail?.venueOverride ?? s.default_venue_id)}
-              onClick={() => void venueOverridePatch(v.id === s.default_venue_id ? null : v.id, venues.data).then(saveDetail)}>
-              <span className="p3-row-t">{v.name}</span>
-              <span className="p3-row-s">{v.id === s.default_venue_id ? DATE_COPY.usualPlace : [v.neighbourhood, v.city_name].filter(Boolean).join(', ')}</span>
-            </button>
-          ))}
-        </VenueList>
-        <Err error={error} />
-      </Sheet>
+      <VenueFind mode="night" dateWords={day} current={detail?.venueOverride ?? s.default_venue_id} changed={!!detail?.venueOverride}
+        onSave={(id, c) => saveWhere(id === s.default_venue_id ? null : id, c)} onBack={() => saveWhere(null)} onClose={back} />
     );
   }
   if (step === 'edit-about' || step === 'edit-ticket') {
