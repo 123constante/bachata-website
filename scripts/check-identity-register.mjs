@@ -19,7 +19,7 @@
  * `walk-waived`, `owner-approval`, `hold`) imports: true only for the owner login, and never
  * when the register shows an automation credential acting as the owner (fail closed).
  *
- *   BOT_PR_TOKEN=... AUTOMERGE_TOKEN=... node scripts/check-identity-register.mjs
+ *   BOT_PR_TOKEN=... node scripts/check-identity-register.mjs
  *   node scripts/check-identity-register.mjs --self-test
  */
 import { readFileSync } from 'node:fs';

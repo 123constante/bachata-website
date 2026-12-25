@@ -275,7 +275,7 @@ Grandfathered readers carry a dated reason and are an OWNER REVIEW list, not a
 fix list (see the handover).
 
 `automation-identity-check.yml` (push to main on the register, weekly,
-dispatch) calls `GET /user` with `BOT_PR_TOKEN` and `AUTOMERGE_TOKEN` (passed by
+dispatch) calls `GET /user` with `BOT_PR_TOKEN` (passed by
 `env:` only) and fails on a login that differs from `acts_as`, equals the owner
 login, or makes two `separate_roles` resolve to one login. It prints logins only.
 `npm run check:identity-register` is the offline form (recorded `acts_as` only).
@@ -284,13 +284,13 @@ from the env stays exit 2 (never green).
 
 Owner decision 2026-11-05: the `["author","merge"]` pair is dropped from
 `separate_roles` (kept: `[author, approver]`, `[merge, approver]`). Measured the
-same day (run 41990183311): `BOT_PR_TOKEN` acts as `kiki-claude-bot` (recorded),
-and there is no `AUTOMERGE_TOKEN` secret in this repo, so its entry is
-`exists: false`. The two workflows that still name it (`autopilot.yml`, which
-handles it empty, and `automation-identity-check.yml`) are listed in the entry's
-`absent_readers` with dated reasons: rule (a) of `check-secrets-register.mjs`
-accepts a reader of an absent secret only there, and a stale `absent_readers`
-row, or one on an existing entry, fails.
+same day (run 41990183311): `BOT_PR_TOKEN` acts as `kiki-claude-bot` (recorded).
+
+The merge lane uses the bot credential: `autopilot.yml` and `bot-automerge.yml`
+both merge with `secrets.BOT_PR_TOKEN` (never `GITHUB_TOKEN`), pinned by
+`tests/mergeCredential.test.ts`. The env name `scripts/autopilot-step.mjs` reads
+is still `AUTOMERGE_TOKEN`; the separate secret of that name is no longer
+registered or read.
 
 The live A34 drill (a bot push that adds a workflow file is rejected by GitHub)
 needs the real token and is not run here.
@@ -355,9 +355,9 @@ hand-typed flag; the push stays a separate, visible step. Proof:
 - Required jobs not in the ruleset (handover list): owner decides whether to add
   them to both lists.
 - Identity check: decided 2026-11-05 (owner): `[author, merge]` dropped from
-  `separate_roles`; `AUTOMERGE_TOKEN` recorded absent (see above). If a merge
-  token is added later, set `exists: true`, remove its `absent_readers`, and the
-  live check measures it again (owner login still red).
+  `separate_roles`. The merge lane uses `BOT_PR_TOKEN` (see above). If a
+  separate merge token is added later, register it with role `merge`; the live
+  check then measures it (owner login still red).
 - Unrecorded logins: `CI_BUDGET_GITHUB_TOKEN`, `TYPES_BOT_TOKEN`,
   `ADMIN_READ_TOKEN`.
 - Grandfathered readers (handover list): owner review.
