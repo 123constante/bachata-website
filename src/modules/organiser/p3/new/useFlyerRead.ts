@@ -47,7 +47,8 @@ export interface FlyerReadDeps {
   online: () => boolean;
 }
 
-interface FlyerPost { image: string; media_type: string; today: string }
+/** The live function's own keys (it refuses a post without image_base64). */
+interface FlyerPost { image_base64: string; media_type: string; today: string }
 
 const isRefusal = (v: unknown): v is FlyerRefusal => typeof v === 'string' && (FLYER_REFUSALS as readonly string[]).includes(v);
 
@@ -103,7 +104,7 @@ async function readFlyer(file: File, today: string, signal: AbortSignal, deps: F
   const token = await deps.token().catch(() => null);
   // never the anon key: no signed-in session is a refusal, not a request
   if (!token) return { kind: 'refused', reason: 'unauthorised', resetsAt: null };
-  const out = await deps.post({ image: await toBase64(encoded.blob), media_type: encoded.mime, today }, token, signal);
+  const out = await deps.post({ image_base64: await toBase64(encoded.blob), media_type: encoded.mime, today }, token, signal);
   return classifyFlyerAnswer(out.status, out.body, deps.online());
 }
 
