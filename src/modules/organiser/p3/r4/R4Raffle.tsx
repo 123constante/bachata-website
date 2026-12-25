@@ -11,7 +11,8 @@ import { P3_PATHS } from '../shell/paths';
 import { useEventChoice } from './EventChoice';
 import { nightsOfChoice } from './r4Nights';
 import { shortDay } from './r4EventsModel';
-import { R4RaffleBodyV2, R4RaffleFrameV2, R4RaffleNoteV2, R4RaffleRetryV2 } from './R4RaffleV2';
+import { PastDateSheet, PastEventsSheet, type PastDate } from './PastSheets';
+import { R4RaffleBodyV2, R4RaffleFrameV2, R4RaffleNights, R4RaffleNoteV2, R4RafflePastLink, R4RaffleRetryV2, winnersOf } from './R4RaffleV2';
 import { r4RaffleOf, type R4RaffleModel } from './r4RaffleModel';
 
 function Check() {
@@ -56,20 +57,23 @@ function Body({ m, onAction }: { m: Extract<R4RaffleModel, { kind: 'night' }>; o
   );
 }
 
-function Live({ night }: { night: Night }) {
+function Live({ night, onPast }: { night: Night; onPast: () => void }) {
   const q = useRaffleNights(night.seriesId);
   const [sheet, setSheet] = useState(false);
   // New look (flag organiserLookNight): same read and same model; after every hook, so hook order is stable.
   if (flags.organiserLookNight) {
     if (q.isPending) return <R4RaffleNoteV2 testId="r4-raffle-loading" />;
-    if (q.isError) return <div><R4RaffleNoteV2 testId="r4-raffle-error" alert>We couldn&rsquo;t load the raffle. Nothing was changed.</R4RaffleNoteV2><R4RaffleRetryV2 onRetry={() => void q.refetch()} /></div>;
+    if (q.isError) return <div><R4RaffleNoteV2 testId="r4-raffle-error" alert>We couldn&rsquo;t load the raffle. Nothing was changed.</R4RaffleNoteV2><R4RaffleRetryV2 onRetry={() => void q.refetch()} /><R4RafflePastLink onOpen={onPast} /></div>;
     if (q.data.kind === 'refused') return <R4RaffleNoteV2 testId="r4-raffle-noaccess">Raffles are managed by this page&rsquo;s team. Ask an owner.</R4RaffleNoteV2>;
-    const w = r4RaffleOf(true, rowFor(q.data.read, night), q.data.read);
-    if (w.kind !== 'night') return <R4RaffleNoteV2 testId="r4-raffle-none">This night has no raffle information yet.</R4RaffleNoteV2>;
+    const row = rowFor(q.data.read, night);
+    const w = r4RaffleOf(true, row, q.data.read);
+    if (w.kind !== 'night') return <><R4RaffleNoteV2 testId="r4-raffle-none">This event has no raffle information yet.</R4RaffleNoteV2><R4RafflePastLink onOpen={onPast} /></>;
     return (
       <>
-        <R4RaffleBodyV2 m={w} onAction={() => setSheet(true)} />
-        {sheet && <RaffleSheet night={night} onClose={() => setSheet(false)} />}
+        <R4RaffleBodyV2 m={w} date={night.date} names={row ? winnersOf(row) : []} onAction={() => setSheet(true)} />
+        <R4RaffleNights seriesId={night.seriesId} nights={q.data.read.nights} today={londonTodayKey()} />
+        <R4RafflePastLink onOpen={onPast} />
+        {sheet && <RaffleSheet night={night} onClose={() => setSheet(false)} direct />}
       </>
     );
   }
@@ -95,6 +99,22 @@ function Live({ night }: { night: Night }) {
   );
 }
 
+/** The Raffle screen in the Timeline look: the switch, the next event's raffle, every coming event, past events. */
+function R4RafflePage({ id, name, night, today }: { id: string; name: string; night: Night | null; today: string }) {
+  // Past events open over this screen; Back from a date returns to the list.
+  const [past, setPast] = useState<'list' | PastDate | null>(null);
+  const openPast = () => setPast('list');
+  return (
+    <R4RaffleFrameV2 id={id} name={name} switchCard={flags.organiserRaffleLive ? <SeriesSwitchCard seriesId={id} /> : null}>
+      {!flags.organiserRaffleLive ? <ComingSoonRaffle />
+        : night ? <Live night={night} onPast={openPast} />
+          : <><R4RaffleNoteV2 testId="r4-raffle-nonight">There is no event coming up, so there is no raffle to show.</R4RaffleNoteV2><R4RafflePastLink onOpen={openPast} /></>}
+      {past === 'list' && <PastEventsSheet seriesId={id} today={today} name={name} onPick={setPast} onClose={() => setPast(null)} />}
+      {past && past !== 'list' && <PastDateSheet d={past} name={name} onBack={() => setPast('list')} onClose={() => setPast(null)} />}
+    </R4RaffleFrameV2>
+  );
+}
+
 function Raffle({ ws }: { ws: EventWorkspace }) {
   const c = useEventChoice();
   const today = c.today || londonTodayKey();
@@ -102,15 +122,7 @@ function Raffle({ ws }: { ws: EventWorkspace }) {
   const row = c.rows.find((r) => r.id === id) ?? null;
   const night = row ? nightsOfChoice({ event: row, today, page: c.page })[0] ?? null : null;
   const name = ws.series.name.trim() || 'No name yet';
-  if (flags.organiserLookNight) {
-    return (
-      <R4RaffleFrameV2 id={id} name={name} switchCard={flags.organiserRaffleLive ? <SeriesSwitchCard seriesId={id} /> : null} when={night?.date ? `${name}, ${shortDay(night.date)}` : null}>
-        {!flags.organiserRaffleLive ? <ComingSoonRaffle />
-          : night ? <Live night={night} />
-            : <R4RaffleNoteV2 testId="r4-raffle-nonight">There is no night coming up, so there is no raffle to show.</R4RaffleNoteV2>}
-      </R4RaffleFrameV2>
-    );
-  }
+  if (flags.organiserLookNight) return <R4RafflePage id={id} name={name} night={night} today={today} />;
   return (
     <div className="r4-stack" data-testid="r4-raffle" data-id={id}>
       <div>
@@ -120,7 +132,7 @@ function Raffle({ ws }: { ws: EventWorkspace }) {
       {flags.organiserRaffleLive && <SeriesSwitchCard seriesId={id} />}
       {night?.date && <p className="r4-sub" data-testid="r4-raffle-when">{name}, {shortDay(night.date)}</p>}
       {!flags.organiserRaffleLive ? <ComingSoonRaffle />
-        : night ? <Live night={night} />
+        : night ? <Live night={night} onPast={() => undefined} />
           : <p className="r4-sub" data-testid="r4-raffle-nonight">There is no night coming up, so there is no raffle to show.</p>}
     </div>
   );

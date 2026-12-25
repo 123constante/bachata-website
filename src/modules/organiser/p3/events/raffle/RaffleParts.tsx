@@ -1,12 +1,14 @@
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
+import { londonTodayKey } from '@/lib/londonDate';
+import { dayFull } from '../../r4/R4RaffleV2';
 import { useGatedCopy } from '../../onboarding/gate';
 import { supportLinks } from '../../../shared/support';
 import type { Night } from '../eventsModel';
 import { useQueryClient } from '@tanstack/react-query';
 import { fetchRaffleNights, raffleNightsQueryKey, setRaffleAudience, setRaffleSeries } from './raffleApi';
-import { TRACK, chipWord, nightOnDate, seriesRefusedLine, stepOf, type RaffleAudience, type RaffleNight, type RaffleRead } from './raffleModel';
+import { SERIES_HELD, TRACK, chipWord, nightOnDate, seriesRefusedLine, stepOf, type RaffleAudience, type RaffleNight, type RaffleRead } from './raffleModel';
 
 const TAP = { minHeight: 44, minWidth: 44 } as const;
 
@@ -63,14 +65,36 @@ export function useRaffleNights(seriesId: string) {
   return useQuery({ queryKey: raffleNightsQueryKey(seriesId), queryFn: () => fetchRaffleNights(seriesId), staleTime: 15_000 });
 }
 
-/** Top card of the Raffle page: one switch for the whole series. Optimistic; reverts with an inline error on failure. */
-export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
+/** The "Turn off?" question, as a bottom sheet in the Timeline look. */
+function TurnOffAsk({ waiting, stayOn, onKeep, onOff }: { waiting: boolean; stayOn: readonly string[]; onKeep: () => void; onOff: () => void }) {
+  return (
+    <div className="rtl-ask">
+      <div className="scrim" onClick={onKeep} />
+      <div className="rtl-sheet" role="dialog" aria-modal="true" aria-label="Turn off?" data-testid="raffle-series-ask">
+        <div className="rtl-o inner">
+          <div className="grab" />
+          <h3>Turn off?</h3>
+          {waiting && <p>People are waiting to win. If you turn it off, they miss out.</p>}
+          {stayOn.length > 0 && <p className="hand" data-testid="raffle-series-stay-on">Set by hand, so they stay on: {stayOn.map(dayFull).join(', ')}.</p>}
+          <div className="btns">
+            <button type="button" className="quiet" onClick={onKeep}>Keep it on</button>
+            <button type="button" className="go danger" onClick={onOff}>Turn off</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The series switch and "who can win": one copy of the state and the two saves, for both looks. */
+function useSeriesSwitch(seriesId: string, asks: boolean) {
   const q = useRaffleNights(seriesId);
   const qc = useQueryClient();
   const [pending, setPending] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [audPending, setAudPending] = useState<RaffleAudience | null>(null);
   const [audError, setAudError] = useState(false);
+  const [ask, setAsk] = useState(false);
   const gated = useGatedCopy();
   if (q.isPending || q.isError || q.data.kind === 'refused') return null;
   const read = q.data.read;
@@ -78,10 +102,21 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
   const locked = read.adminLocked;
   // organiser_raffle_series_set_v1 only lets an owner or admin through: a manager/contributor would just get an error.
   const ownerOnly = flags.organiserTeamGuardsA && read.role !== null && read.role !== 'owner' && read.role !== 'admin';
-  const disabled = locked || !read.canEdit || ownerOnly || pending !== null;
-  const flip = async () => {
+  const today = londonTodayKey();
+  const coming = read.nights.filter((n) => n.date >= today && n.chip !== 'cancelled' && n.chip !== 'past');
+  // A winner already holds a place on a coming event: the server refuses to switch off, so say so before the tap.
+  const held = asks && read.seriesEnabled && coming.some((n) => n.locked);
+  // Ask whenever a coming event (not cancelled) has the raffle on: everyone in the draw could win there.
+  // (Entries on a date are only attendance plus wins, so they say nothing about who is waiting.)
+  const waiting = coming.some((n) => n.raffleOn);
+  // Dates switched on by hand keep their own switch when the main one goes off.
+  const stayOn = coming.filter((n) => n.override === true).map((n) => n.date);
+  const disabled = locked || held || !read.canEdit || ownerOnly || pending !== null;
+  const flip = async (sure = false) => {
     if (disabled) return;
     const next = !on;
+    if (asks && !next && !sure && waiting) { setAsk(true); return; }
+    setAsk(false);
     setPending(next);
     setError(null);
     try {
@@ -89,6 +124,8 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
       await qc.invalidateQueries({ queryKey: raffleNightsQueryKey(seriesId) });
     } catch (e) {
       setError(seriesRefusedLine(e instanceof Error ? e.message : ''));
+      // The save may have landed with its reply lost: read again so the switch shows the truth.
+      void qc.invalidateQueries({ queryKey: raffleNightsQueryKey(seriesId) });
     } finally {
       setPending(null);
     }
@@ -111,6 +148,63 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
       setAudPending(null);
     }
   };
+  return { read, on, locked, ownerOnly, held, waiting, stayOn, disabled, saving: pending !== null, flip, ask, setAsk, error, audience, audOff, pick, audError };
+}
+
+const AUDIENCE = [['new_only', 'New people only', 'People who have been to your events before can\u2019t win.'], ['anyone', 'Anyone', 'Anyone can win, including regulars.']] as const;
+
+/** Top of the Raffle page: one switch for the whole series, and who can win. Optimistic; reverts with a message on failure. */
+export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
+  const s = useSeriesSwitch(seriesId, flags.organiserLookNight);
+  if (!s) return null;
+  const { read, on, locked, ownerOnly, disabled, flip, error, audience, audOff, pick, audError } = s;
+  if (flags.organiserLookNight) {
+    // Why the switch is greyed, most final first. Message links only where a message can change it.
+    const lock = s.held ? { t: SERIES_HELD, msg: true, id: 'raffle-series-held' }
+      : locked ? { t: on ? 'Bachata Calendar has locked this raffle. Message us to change it.' : 'Switched off by Bachata Calendar. Message us to change this.', msg: true, id: on ? 'raffle-series-locked-on' : 'raffle-series-locked-note' }
+        : ownerOnly || !read.canEdit ? { t: 'Only an owner can switch this. Ask an owner.', msg: false, id: 'raffle-series-owner-only' } : null;
+    const links = supportLinks();
+    return (
+      <>
+        {lock && (
+          <div className="ban" data-testid={lock.id}>
+            <svg className="lock-i" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2" /><path d="M7 9V6a3 3 0 0 1 6 0v3" /></svg>
+            <div>
+              <span>{lock.t}</span>
+              {lock.msg && (links.whatsapp || links.email) && (
+                <div className="msgs" data-testid="raffle-msg">
+                  {links.whatsapp && <a className="msg" href={links.whatsapp} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
+                  {links.email && <a className="msg" href={`mailto:${links.email}?subject=${encodeURIComponent('Change the raffle')}`}>Message us by email</a>}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        {error && <div className="ban err" role="alert" data-testid="raffle-series-error"><span>{error}</span></div>}
+        <div className="in" data-testid="raffle-series-card">
+          <p className="lbl">Raffle</p>
+          <div className={`seg2${disabled ? ' dis' : ''}`} role="group" aria-label="Raffle" data-testid="raffle-series-switch" data-on={on ? '1' : '0'}>
+            <button type="button" className="on" aria-pressed={on} disabled={disabled} onClick={() => { if (!on) void flip(); }}>On</button>
+            <button type="button" aria-pressed={!on} disabled={disabled} onClick={() => { if (on) void flip(); }}>Off</button>
+          </div>
+          {s.saving ? <p className="savl" role="status"><i />Saving&hellip;</p>
+            : !lock && <p className="hint" data-testid="raffle-series-hint">Default for every event. Events you set by hand stay as they are.</p>}
+          {on && (
+            <div className="who" data-testid="raffle-audience">
+              <p className="lbl" data-testid="raffle-audience-label">Who can win{read.audienceAdminSet ? ' (set by Bachata Calendar)' : ''}</p>
+              {AUDIENCE.map(([val, label, note]) => (
+                <button key={val} type="button" className="rad" aria-pressed={audience === val} disabled={audOff || !!lock} onClick={() => void pick(val)} data-testid={`raffle-audience-${val}`}>
+                  <i /><span><b>{label}</b><small>{note}</small></span>
+                </button>
+              ))}
+              {audError && <p className="erm" role="alert" style={{ marginTop: 6 }} data-testid="raffle-audience-error">Could not change who can win. Try again.</p>}
+            </div>
+          )}
+        </div>
+        {s.ask && on && !disabled && <TurnOffAsk waiting={s.waiting} stayOn={s.stayOn} onKeep={() => s.setAsk(false)} onOff={() => void flip(true)} />}
+      </>
+    );
+  }
   return (
     <div className="p3-card p3-inset" data-testid="raffle-series-card">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -175,7 +269,7 @@ function LiveRaffleRow({ night, onOpen }: { night: Night; onOpen: () => void }) 
     return <div className="p3-card p3-inset" data-testid="raffle-noaccess"><strong className="p3-row-t">Raffle</strong><p className="p3-note">Raffles are managed by this page&rsquo;s team. Ask an owner.</p></div>;
   }
   const n = rowFor(q.data.read, night);
-  if (!n) return <div className="p3-card p3-inset" data-testid="raffle-nonight"><strong className="p3-row-t">Raffle</strong><p className="p3-note" id={why}>This night has no raffle information yet.</p></div>;
+  if (!n) return <div className="p3-card p3-inset" data-testid="raffle-nonight"><strong className="p3-row-t">Raffle</strong><p className="p3-note" id={why}>This event has no raffle information yet.</p></div>;
   return (
     <button type="button" className="p3-row p3-row-link" style={{ minHeight: 56, width: '100%', textAlign: 'left' }} onClick={onOpen} data-testid="raffle-row" data-chip={n.chip}>
       <span className="p3-grow"><span className="p3-row-t" style={{ display: 'block' }}>Raffle</span></span>

@@ -33,7 +33,7 @@ describe('past date sheet', () => {
       await waitFor(() => expect(screen.getByTestId('pst-why')).toBeTruthy());
       for (const t of ['pst-sold', 'pst-came', 'pst-winner']) expect(!!screen.queryByTestId(t)).toBe(c.tiles.includes(t));
       expect(screen.getByTestId('pst-why').textContent).toBe('This event is over, so it can’t be changed.');
-      expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Fri 4 Dec');
+      expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Friday 4 December');
       if (c.tiles.length) expect(screen.getByTestId(c.tiles[0]).getAttribute('href')).toMatch(/occ-2026-12-04/);
     });
   }
@@ -69,7 +69,8 @@ describe('past events sheet', () => {
       if (want === 0) { await waitFor(() => expect(screen.getByTestId('pst-none').textContent).toBe('No past events yet.')); return; }
       await waitFor(() => expect(screen.getAllByTestId('pst-old')).toHaveLength(want));
       const dates = screen.getAllByTestId('pst-old').map((e) => e.getAttribute('data-date') as string);
-      expect([...dates].sort()).toEqual(dates);
+      // Timeline look: the list reads newest first (was oldest first, scrolled to the newest).
+      expect([...dates].sort().reverse()).toEqual(dates);
     });
   }
   it('refused read: error block with Try again, never "No past events yet."', async () => {
@@ -79,17 +80,19 @@ describe('past events sheet', () => {
     expect(screen.getByTestId('pst-retry').textContent).toBe('Try again');
     expect(screen.queryByTestId('pst-none')).toBeNull();
   });
-  it('tile reads weekday, day, month', async () => {
+  // Timeline look: a row reads weekday and day under its month heading (was one tile with all three).
+  it('row reads weekday and day, under its month', async () => {
     h.raffle.mockResolvedValue(read([night('2026-11-20')]));
     wrap(<PastEventsSheet seriesId="s1" today={today} onPick={() => {}} onClose={() => {}} />);
-    await waitFor(() => expect(screen.getByTestId('pst-old').textContent).toBe('Fri20Nov'));
+    await waitFor(() => expect(screen.getByTestId('pst-old').querySelector('.dt')?.textContent).toBe('Friday 20'));
+    expect(screen.getByRole('heading', { name: 'November' })).toBeTruthy();
   });
   it('30 nights: the newest 12 are kept', async () => {
     h.raffle.mockResolvedValue(read(mk(30)));
     wrap(<PastEventsSheet seriesId="s1" today={today} onPick={() => {}} onClose={() => {}} />);
     await waitFor(() => expect(screen.getAllByTestId('pst-old')).toHaveLength(12));
     const all = mk(30).map((x) => x.date).sort();
-    expect(screen.getAllByTestId('pst-old').map((e) => e.getAttribute('data-date'))).toEqual(all.slice(-12));
+    expect(screen.getAllByTestId('pst-old').map((e) => e.getAttribute('data-date'))).toEqual(all.slice(-12).reverse());
   });
   it('cancelled and future nights left out; a tile opens the date', async () => {
     h.raffle.mockResolvedValue(read([night('2026-11-20'), night('2026-11-27', { chip: 'cancelled' }), night('2026-12-18', { chip: 'open' })]));
