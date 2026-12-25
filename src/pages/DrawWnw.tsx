@@ -8,6 +8,11 @@ import { MoreQuestions, type MoreQuestion } from '@/modules/setup-profile/MoreQu
 // DRAWING ONLY (who needs what): made-up data, never saves, removed before the build.
 const ORDER: readonly MoreQuestion[] = ['nationality', 'languages', 'year'];
 
+const COMMON_COUNTRIES = ['GB', 'ES', 'IT', 'FR', 'PL', 'PT', 'BR', 'CO'];
+const COMMON_LANGUAGES = ['English', 'Spanish', 'Portuguese', 'French', 'Italian', 'Polish'];
+const commonFirst = (all: ReadonlyArray<{ id: string; name: string }>, common: readonly string[]) =>
+  [...common.flatMap((id) => all.filter((o) => o.id === id)), ...all.filter((o) => !common.includes(o.id))];
+
 export default function DrawWnw() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -18,9 +23,9 @@ export default function DrawWnw() {
   useEffect(() => { void loadCountries().then(setCountries); }, []);
 
   const options = question === 'nationality'
-    ? countries.map((c) => ({ id: c.code, name: c.name }))
+    ? commonFirst(countries.map((c) => ({ id: c.code, name: c.name })), COMMON_COUNTRIES)
     : question === 'languages'
-      ? LANGUAGES.map((n) => ({ id: n, name: n }))
+      ? commonFirst(LANGUAGES.map((n) => ({ id: n, name: n })), COMMON_LANGUAGES)
       : [...YEAR_BANDS.map((b) => ({ id: b.id, name: b.label })), { id: 'none', name: 'I don’t dance yet' }];
   const at = ORDER.indexOf(question);
   const go = (q: MoreQuestion) => navigate(`/draw/who-needs-what?s=${q}`);
