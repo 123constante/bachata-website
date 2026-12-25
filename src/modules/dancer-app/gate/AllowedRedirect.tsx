@@ -7,7 +7,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ProfileLoadingCover, TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
 import { photoOnly } from '@/lib/authRouting';
 import { flags } from '@/lib/featureFlags';
-import { DancerApp, OrganiserP3Area, R4Home, R4Shell } from '@/lib/homeChunks';
+import { DancerApp, OrganiserArea, OrganiserP3Area, R4Home, R4Shell } from '@/lib/homeChunks';
 import { myPersonaQueryKey } from '@/lib/myPersona';
 import { readHomeShape, rememberHomeShape } from '@/lib/profileHomeShape';
 import { accountPagesStaleTime, ACCOUNT_HOME_PATH, RETURN_TO_PARAM, isLegacyAccountLink } from '@/lib/accountRouting';
@@ -27,7 +27,9 @@ import '@/modules/organiser/p3/r4/r4.css';
 
 /** The organiser home's code, asked for while /account is still deciding. A miss is retried by the home itself. */
 const preloadOrganiserHome = (): Promise<unknown> =>
-  flags.organiserP3 ? Promise.all([OrganiserP3Area.preload(), R4Shell.preload(), R4Home.preload()]) : Promise.resolve();
+  flags.organiserP3
+    ? Promise.all([OrganiserP3Area.preload(), R4Shell.preload(), R4Home.preload(), flags.signinHint ? null : OrganiserArea.preload()])
+    : Promise.resolve();
 
 /** The code of the home a redirect lands on, when it is one of the two. */
 const preloadHome = (to: string): Promise<unknown> => {
@@ -82,7 +84,11 @@ const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: 
   // A page mounted to send the person on stays mounted too: it asks the failed read again, which reads as
   // loading, and unmounting it then would remount it and ask for ever.
   const [sending, setSending] = useState(false);
-  if (step.kind === 'leave' && !sending) setSending(true);
+  // The page itself sends an organiser on, so it is not mounted until that home's code is here.
+  const [organiserReady, setOrganiserReady] = useState(false);
+  const waiting = step.kind === 'leave' && step.home === 'organiser' && !organiserReady && !sending;
+  const leaving = step.kind === 'leave' && !waiting;
+  if (leaving && !sending) setSending(true);
   // Read once: the shape on screen never changes while the person looks at it.
   const [shape] = useState(() => readHomeShape(userId));
 
@@ -92,13 +98,15 @@ const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: 
   }, [userId, goingHome]);
   const organiserNext = shape === 'organiser' || goingHome === 'organiser';
   useEffect(() => {
-    if (organiserNext) preloadOrganiserHome().catch(() => undefined);
+    if (!organiserNext) return;
+    const go = () => setOrganiserReady(true);
+    preloadOrganiserHome().then(go, go);
   }, [organiserNext]);
 
   const retry = () => {
     // No answer from the profile check's own code (its chunk did not load), or the home's code is
     // still on its way: only a reload asks again.
-    if (gate === null || target) return window.location.reload();
+    if (gate === null || target || waiting) return window.location.reload();
     const roots = new Set(['dancer-area-gate', ...[organiserHomeQueryKey(userId), myAccessRequestsQueryKey(userId), profileCompletionQueryKey(userId), myPersonaQueryKey(userId)].map((k) => k[0])]);
     const unanswered = (q: Query) => roots.has(String(q.queryKey[0])) && q.state.data === undefined;
     // Cancel first: a request that hangs would only be joined again.
@@ -133,7 +141,7 @@ const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: 
           ) : plain}
         </ProfileLoadingCover>
       )}
-      {(shown || sending || step.kind === 'stay' || step.kind === 'leave') && <Suspense fallback={covered ? null : <ProfileLoadingCover>{plain}</ProfileLoadingCover>}>{children}</Suspense>}
+      {(shown || sending || step.kind === 'stay' || leaving) && <Suspense fallback={covered ? null : <ProfileLoadingCover>{plain}</ProfileLoadingCover>}>{children}</Suspense>}
       {target && arrived === target && <Navigate to={target} replace />}
     </>
   );

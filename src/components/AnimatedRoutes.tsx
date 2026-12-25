@@ -12,7 +12,7 @@ import { flags } from "@/lib/featureFlags";
 import { buildCityPath } from "@/lib/cityPath";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
-import { DancerApp, OrganiserP3Area } from "@/lib/homeChunks";
+import { DancerApp, OrganiserArea, OrganiserP3Area } from "@/lib/homeChunks";
 // The dancer area (/app/*): ONE lazy chunk, dancer-app. RedirectIfAllowed is the
 // small eager wrapper around three of today's account pages: it makes its gate
 // request only for a signed-in visitor and loads its organiser check lazily.
@@ -47,9 +47,6 @@ const RaffleWin = lazyWithRetry(() => import("../pages/RaffleWin"));
 const RaffleCantCome = lazyWithRetry(() => import("@/modules/dancer-app/screens/home/RaffleCantCome"));
 const ClassJoinPage = lazyWithRetry(() => import("@/modules/class-join/ClassJoinPage"));
 const TeacherClaimPage = lazyWithRetry(() => import("@/modules/class-join/TeacherClaimPage"));
-// The organiser area (/account/o). Its AuthGuard lives inside this chunk; the
-// old /account URLs redirect into it (LegacyAccountRedirect, a tiny eager file).
-const OrganiserArea = lazyWithRetry(() => import("@/modules/organiser/shell/OrganiserRoutes"));
 // The P3 organiser area (mockup C3): its own lazy chunk, mounted only while flags.organiserP3 is on.
 // `@__PURE__`: with the flag off (prod today) the route folds away and rollup drops this dead
 // import too, about 0.35 KB gz off the chunk every catchall route loads first. The other

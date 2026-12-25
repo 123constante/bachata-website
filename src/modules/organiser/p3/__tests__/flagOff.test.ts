@@ -31,7 +31,7 @@ describe('flag off: old routes unchanged', () => {
     const hits = [...routes.matchAll(/\/account\/p3/g)];
     expect(hits).toHaveLength(1);
     expect(routes).toMatch(/\{flags\.organiserP3 && flags\.organiserSelfServe \? \(\n\s+<Route path="\/account\/p3\/\*" element=\{<OrganiserP3Area \/>\} \/>\n\s+\) : null\}/);
-    expect(routes).toMatch(/^import \{ DancerApp, OrganiserP3Area \} from "@\/lib\/homeChunks";$/m);
+    expect(routes).toMatch(/^import \{ DancerApp, OrganiserArea, OrganiserP3Area \} from "@\/lib\/homeChunks";$/m);
     expect(homeChunks).toMatch(/const OrganiserP3Area = \/\* @__PURE__ \*\/ preloadableLazy\(\(\) => import\('@\/modules\/organiser\/p3\/shell\/P3Routes'\)\);/);
   });
   it('the route literal is P3_BASE and the catchall list knows it', () => {

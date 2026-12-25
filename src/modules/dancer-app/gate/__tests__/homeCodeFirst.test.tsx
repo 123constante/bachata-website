@@ -9,7 +9,11 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const code = vi.hoisted(() => ({ preload: vi.fn<() => Promise<unknown>>() }));
+const code = vi.hoisted(() => ({ preload: vi.fn<() => Promise<unknown>>(), organisers: [] as unknown[] }));
+vi.mock('@/lib/featureFlags', async (importOriginal) => {
+  const { flags } = await importOriginal<typeof import('@/lib/featureFlags')>();
+  return { flags: { ...flags, organiserP3: true } };
+});
 
 vi.mock('@/hooks/useAuth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useAuth')>()),
@@ -18,12 +22,12 @@ vi.mock('@/hooks/useAuth', async (importOriginal) => ({
 vi.mock('@/modules/organiser/shared/selfServeApi', () => ({
   organiserHomeQueryKey: (id?: string) => ['organiser-home', id],
   myAccessRequestsQueryKey: (id?: string) => ['my-access-requests', id],
-  fetchOrganiserHome: () => Promise.resolve({ organisers: [] }),
+  fetchOrganiserHome: () => Promise.resolve({ organisers: code.organisers }),
   fetchMyAccessRequests: () => Promise.resolve([]),
 }));
 vi.mock('@/lib/homeChunks', () => {
   const part = () => Object.assign(() => null, { preload: () => code.preload() });
-  return { DancerApp: part(), OrganiserP3Area: part(), R4Shell: part(), R4Home: part() };
+  return { DancerApp: part(), OrganiserArea: part(), OrganiserP3Area: part(), R4Shell: part(), R4Home: part() };
 });
 
 import { ProfileGateContext } from '@/hooks/useAuth';
@@ -35,6 +39,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
+  code.organisers = [];
 });
 
 const open = () =>
@@ -82,6 +87,17 @@ describe('AllowedRedirect: the home code first', () => {
     expect(screen.getByTestId('profile-loading')).toBeTruthy();
     await act(async () => arrive());
     expect(screen.getByText('the home')).toBeTruthy();
+  });
+
+  it('does not mount the page that sends an organiser on until the organiser code has arrived', async () => {
+    code.organisers = [{}];
+    const arrive: (() => void)[] = [];
+    code.preload.mockImplementation(() => new Promise<void>((ok) => { arrive.push(ok); }));
+    open();
+    await settle();
+    expect(screen.queryByText('account')).toBeNull();
+    await act(async () => arrive.forEach((ok) => ok()));
+    expect(screen.getByText('account')).toBeTruthy();
   });
 
   it('still goes on when the fetch fails', async () => {
