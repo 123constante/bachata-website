@@ -69,7 +69,8 @@ describe('switchPillV2 on', () => {
     expect(screen.getByTestId('r4-todo')).toBeTruthy();
     expect(screen.getByTestId('r4-header')).toBeTruthy();
     expect(pill.style.height).toBe('44px');
-    expect(screen.getByTestId('site-home-link').style.minHeight).toBe('44px');
+    // The bar's sizes live in css now (.r4hb-*, the same classes as Home's bar).
+    expect(screen.getByTestId('site-home-link').className).toBe('r4hb-cal');
   });
 
   it('photo shown white-bordered; no photo shows initial', async () => {
@@ -149,11 +150,9 @@ describe('pill exact look', () => {
     expect(img.style.height).toBe('34px');
     expect(img.style.border).toMatch(/2px solid (#ffffff|rgb\(255, 255, 255\))/);
     const bar = screen.getByTestId('r4-header');
-    expect(bar.style.height).toBe('64px');
-    expect(bar.style.borderBottom).toMatch(/2px solid (#17161a|rgb\(23, 22, 26\))/);
+    expect(bar.className).toBe('r4hb-hdr');
     const word = screen.getByTestId('r4-role-word');
-    expect(word.style.fontSize).toBe('15px');
-    expect(word.style.fontWeight).toBe('700');
+    expect(word.className).toBe('r4hb-role');
     fireEvent.click(pill);
     fireEvent.click(await screen.findByTestId('switch-sheet-v2-close'));
     expect(screen.queryByTestId('switch-sheet-v2')).toBeNull();
