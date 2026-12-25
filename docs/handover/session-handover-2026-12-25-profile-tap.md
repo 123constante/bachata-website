@@ -17,3 +17,7 @@ tsc run on the final code: 0 errors in branch files.
 Keep `useDancerArea` imported by the eager `RedirectIfAllowed.tsx`. Moving it to the lazy half changed the chunk split
 into a cycle (supabase-client with lib-event-rules), and the BUILT app crashed on every page while dev, unit and e2e
 stayed green. `npm run build && npm run check:chunk-cycles` shows it.
+
+## Dark flash (ticket dt_1da9145911a6)
+Done: the brief's patch plus the organiser `leave` path, the `/account/o` hop and Try again on a hanging fetch. tsc run on e1a8369: 0 errors in branch files.
+Left: PR text is in `profile-tap-pr-body.md`; Review label gate is red (needs a label); Perf Budget, Architecture Guard and Typecheck had not run on this PR.
