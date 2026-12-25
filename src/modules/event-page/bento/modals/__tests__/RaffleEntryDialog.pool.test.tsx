@@ -29,6 +29,7 @@ vi.mock('../RafflePhoneInput', () => ({
 
 import { RaffleEntryDialog } from '../RaffleEntryDialog';
 import { rafflePoolJoinedKey } from '@/lib/raffleSession';
+import { RAFFLE_POOL_ENTRY_KEY } from '@/hooks/useRaffleEventBox';
 
 async function submit(onSubmitted = vi.fn()) {
   render(<RaffleEntryDialog open onOpenChange={() => {}} eventId="evt-1" consentVersion="v2" onSubmitted={onSubmitted} />);
@@ -59,6 +60,23 @@ describe('flag ON -> raffle_join_pool_v1', () => {
     expect(args).not.toHaveProperty('p_event_id');
     expect(Object.keys(args).sort()).toEqual(['p_consent_version', 'p_first_name', 'p_honeypot', 'p_phone', 'p_session_id']);
     expect(h.legacyRpc).not.toHaveBeenCalled();
+  });
+
+  it.each([['another number', '+447700900999'], ['no stored number', undefined]])('already_in with no pool id drops an entry made with %s', async (_label, phone) => {
+    window.localStorage.setItem(RAFFLE_POOL_ENTRY_KEY, JSON.stringify({ poolId: 'p0', sessionId: 's0', phone }));
+    h.rpcLoose.mockResolvedValue({ data: { ok: true, already_in: true, pool_id: null }, error: null });
+    await submit();
+    expect(await screen.findByTestId('raffle-already-in')).toBeTruthy();
+    expect(window.localStorage.getItem(RAFFLE_POOL_ENTRY_KEY)).toBeNull();
+  });
+
+  it('already_in with no pool id keeps the entry made with this number', async () => {
+    const saved = JSON.stringify({ poolId: 'p0', sessionId: 's0', phone: '+447700900123' });
+    window.localStorage.setItem(RAFFLE_POOL_ENTRY_KEY, saved);
+    h.rpcLoose.mockResolvedValue({ data: { ok: true, already_in: true, pool_id: null }, error: null });
+    await submit();
+    expect(await screen.findByTestId('raffle-already-in')).toBeTruthy();
+    expect(window.localStorage.getItem(RAFFLE_POOL_ENTRY_KEY)).toBe(saved);
   });
 
   it('ok sets the key and ends in a success state', async () => {
