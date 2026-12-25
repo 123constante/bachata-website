@@ -20,6 +20,7 @@ vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ da
 import { EveryBody } from '../EveryBody';
 import { RepeatSheetV2 } from '../RepeatSheetV2';
 import { REPEAT_COPY } from '../../model/repeat';
+import { heldRefusal } from '../../onboarding/gateRule';
 
 const RULE = { mode: 'weekly', interval: 1, weekdays: [4], end: { kind: 'none' } };
 const date = (id: string, d: string, over: Record<string, unknown> = {}) => ({ id, occurrence_date: d, lifecycle_status: 'scheduled', version: 1, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, materialised_start_utc: null, ...over });
@@ -134,7 +135,7 @@ describe('Repeats sheet', () => {
     expect(button().disabled).toBe(true);
   });
   it('a setup-gate refusal is held: no more checks, and Done saves nothing', async () => {
-    h.preview.mockRejectedValue({ message: 'onboarding_incomplete', details: '{"missing":[],"organiser_id":"o1"}' });
+    h.preview.mockRejectedValue(heldRefusal('o1'));
     const save = mount();
     pick('Friday');
     await waitFor(() => expect(screen.getByTestId('dry-held').textContent).toBe(REPEAT_COPY.gateHeld));
