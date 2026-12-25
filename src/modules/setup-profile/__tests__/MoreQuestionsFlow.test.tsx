@@ -43,6 +43,19 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe('a remembered Going tap', () => {
+  it('is sent after the last must, before the optional questions', async () => {
+    localStorage.setItem('going_intent_v1', JSON.stringify({ eventId: null, occurrenceId: 'o1', at: Date.now(), userId: 'u1', profile: 'unfinished' }));
+    const { onDone } = mount(['start_year'], ['bio'], 0);
+    await tap('Under 1 year');
+    expect(rpc.mock.calls.filter((c) => c[0] === 'set_my_going_v1')).toEqual([]);
+    await tap('Continue');
+    await waitFor(() => expect(localStorage.getItem('going_intent_v1')).toBeNull());
+    expect(rpc.mock.calls.filter((c) => c[0] === 'set_my_going_v1')).toEqual([['set_my_going_v1', { p_occurrence_id: 'o1', p_going: true }]]);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
 describe('must-answer questions', () => {
   it('asked in order, common first, each saved on its own, never a Not now', async () => {
     const { onDone } = mount();

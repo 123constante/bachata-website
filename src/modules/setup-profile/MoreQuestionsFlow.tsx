@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { trackAuthStep } from '@/lib/trackAuthStep';
+import { sendGoingIntentNow } from '@/modules/going/goingIntent';
 import { MoreQuestions } from './MoreQuestions';
 import { COUNT_NAME, FIXED_OPTIONS, PARTNER_GROUPS, WORDS, isLoaded, loadOptions, payloadFor, type Typed } from './moreQuestionData';
 import { PHONE_TAKEN, finishSaveError, saveProfileFinish, type ExtraKey, type MoreKey, type MustKey } from './profileFinishApi';
@@ -88,6 +89,8 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const forward = (total: number) => {
     setError(null);
     if (idx + 1 >= total) { onDone(); return; }
+    // Past the last must: a remembered Going tap does not wait for the optional ones (D16).
+    if (start.extras.length > 0 && idx + 1 === total - start.extras.length) void sendGoingIntentNow(userId);
     window.history.pushState({ smq: base + idx + 1 }, '');
     setIdx(idx + 1);
   };

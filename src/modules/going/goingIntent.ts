@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchProfileCompletion, profileCompletionQueryKey } from '@/hooks/useProfileCompletion';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
+import { rpcLoose } from '@/integrations/supabase/rpcLoose';
+import { GOING_RPC } from './goingRpc';
 import type { GoingNightStatus, GoingStateKind, GoingView, GoingViewer } from './goingState';
 
 /**
@@ -112,6 +114,19 @@ const setGoingIntentProfile = (complete: boolean, s: Store | null = local(), now
   if (!i) return null;
   if (i.profile === null || (!complete && i.profile === 'complete')) save({ ...i, profile: complete ? 'complete' : 'unfinished' }, s);
   return readGoingIntent(s, now);
+};
+
+/** The must-answer questions are saved and only optional ones follow: the remembered tap happens now, not after them.
+ *  A refusal or no signal keeps it, and the night's page tries again. */
+export const sendGoingIntentNow = async (userId: string | undefined): Promise<void> => {
+  const i = userId ? bindGoingIntent(userId) : null;
+  if (!i) return;
+  try {
+    const { error } = await rpcLoose(GOING_RPC.set, { p_occurrence_id: i.occurrenceId, p_going: true });
+    if (!error) clearGoingIntent();
+  } catch {
+    /* kept for the night's page */
+  }
 };
 
 // Its own auth listener: sign-out clears, sign-in binds the first account.
