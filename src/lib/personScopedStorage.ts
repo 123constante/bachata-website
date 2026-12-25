@@ -60,7 +60,18 @@ const PERSON_SCOPED_SESSION_KEYS: readonly string[] = [
 export const PERSON_SCOPED_SESSION_PREFIXES: readonly string[] = [
   'finish_profile_', // lib/auth-otp-routing POST_LOGIN_PROMPT_KEY, SKIP_FINISH_PROFILE_KEY
   'da-poster-draft:', // dancer-app onboarding/posterDraft: unsaved poster sign-up answers, per user id
+  'p3-create-draft', // organiser New event: the typed draft and its :early, :sent, :route, :owner keys (p3/new)
 ];
+
+/** The picked flyer of that draft (p3/new/flyerStore FLYER_DB). */
+const FLYER_DB = 'p3-create-flyer';
+const clearFlyers = () => {
+  try {
+    window.indexedDB?.deleteDatabase(FLYER_DB);
+  } catch {
+    /* storage blocked: nothing was stored either */
+  }
+};
 
 /** Person-scoped cookies: 'bc_photo_later' = "Not now" on the photo card (dancer-app/screens/photo/photoNudge). */
 const PERSON_SCOPED_COOKIES: readonly string[] = ['bc_photo_later'];
@@ -110,6 +121,7 @@ export const clearPersonScopedStorage = (): void => {
   clearFrom(() => window.localStorage, PERSON_SCOPED_LOCAL_KEYS, PERSON_SCOPED_LOCAL_PREFIXES, PERSON_SCOPED_LOCAL_PATTERNS);
   clearFrom(() => window.sessionStorage, PERSON_SCOPED_SESSION_KEYS, PERSON_SCOPED_SESSION_PREFIXES);
   clearCookies();
+  clearFlyers();
 };
 
 /**
@@ -130,7 +142,7 @@ const SIGN_IN_FLOW_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** Unsaved typing. An expired session must not lose it (the same person usually signs straight back in). */
-const DRAFT_PREFIXES: readonly string[] = ['bc:organiser-edit-draft:', 'vendor_dashboard_draft_', 'da-poster-draft:'];
+const DRAFT_PREFIXES: readonly string[] = ['bc:organiser-edit-draft:', 'vendor_dashboard_draft_', 'da-poster-draft:', 'p3-create-draft'];
 
 /**
  * The previous person's leftovers (e-mail, name, city, "skip finish profile") once the auth listener
@@ -144,6 +156,7 @@ export const clearPreviousPersonStorage = (swapped: boolean): void => {
   clearFrom(() => window.localStorage, PERSON_SCOPED_LOCAL_KEYS, PERSON_SCOPED_LOCAL_PREFIXES, [], keep);
   clearFrom(() => window.sessionStorage, PERSON_SCOPED_SESSION_KEYS, PERSON_SCOPED_SESSION_PREFIXES, [], keep);
   clearCookies();
+  if (swapped) clearFlyers(); // an expired session keeps the flyer with its draft
 };
 
 /**

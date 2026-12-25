@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 const check = vi.hoisted(() => ({ value: { data: undefined, isError: false } as { data?: unknown; isError: boolean } }));
@@ -9,7 +10,6 @@ const nav = vi.hoisted(() => vi.fn());
 vi.mock('react-router-dom', async (orig) => ({ ...((await orig()) as object), useNavigate: () => nav }));
 vi.mock('../../../shared/goLiveCheck', async (orig) => ({ ...((await orig()) as object), useGoLiveCheck: () => check.value }));
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn(), useRunCommands: () => vi.fn() }));
-vi.mock('../../screens/Toast', () => ({ useToast: () => ({ run: vi.fn(), show: vi.fn(), node: null }) }));
 vi.mock('../../screens/StatusSheet', () => ({ StatusSheet: () => <div data-testid="status-sheet" /> }));
 import { GoLiveBar } from '../GoLiveBar';
 import { LeftProvider } from '../leftMarks';
@@ -22,7 +22,7 @@ const first = (code: string) => {
 };
 const tapFallback = (code: string) => {
   first(code);
-  render(<MemoryRouter><LeftProvider value={{ places: whatsLeft([{ code, section: 'tickets' }], [], null), autoFrom: null }}><GoLiveBar ws={ws} onFix={() => false} /></LeftProvider></MemoryRouter>);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><LeftProvider value={{ places: whatsLeft([{ code, section: 'tickets' }], [], null), autoFrom: null }}><GoLiveBar ws={ws} onFix={() => false} /></LeftProvider></MemoryRouter></QueryClientProvider>);
   fireEvent.click(screen.getByTestId('golive-btn'));
   return nav.mock.calls[0]?.[0] as string | undefined;
 };

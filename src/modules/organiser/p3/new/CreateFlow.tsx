@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { useOrganiserChoice } from '../../switch/useOrganiserChoice';
 import { createBlock } from '../../shared/createModel';
@@ -17,7 +18,7 @@ import {
   leaveSheetNeeded, liveBlock, notSavedLine, parseAt, parseStoredDraft, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate,
   DRAFT_STORE_KEY, NAME_MAX, type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
-import { LANDED_PARAM, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from './useCreateSave';
+import { LANDED_PARAM, claimStoredDraft, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from './useCreateSave';
 import { SessionsSheetLook } from './SessionsSheetLook';
 import { latestTeachers } from './lastTeachers';
 import { rowsOf } from '../data/home';
@@ -26,6 +27,7 @@ import { DescriptionSheet, PriceSheet, RepeatSheetNew, SessionsSheet, VenueSheet
 import { Sheet } from '../screens/Sheet';
 import { flags } from '@/lib/featureFlags';
 import { fullDate } from '../../shared/dateWords';
+import { useKeptFlyer } from './flyerStore';
 import { FlyerStart } from './FlyerStart';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
 import { fieldSig, flyerHandoffFor, flyerReaderOn, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
@@ -142,7 +144,9 @@ function storedDraft(): CreateDraft | null {
 function bootDraft(kind: CreateKind, landedId: string | null, earlyOn: boolean): { draft: CreateDraft; open: string | null; resume?: EarlyResume } {
   const stored = storedDraft();
   // S2.2b B2 (switch ON): this tab's early draft, reloaded, keeps its form and syncs what was typed since
-  const resume = earlyOn && stored?.created && stored.seriesId === landedId ? readEarlyResume(stored.seriesId) : null;
+  const early = stored?.created && stored.seriesId === landedId ? readEarlyResume(stored.seriesId) : null;
+  // a Save that stopped with a stored flyer still to upload reopens too, whatever the switch
+  const resume = early && (earlyOn || early.coverLeft) ? early : null;
   if (stored && resume) return { draft: stored, open: null, resume };
   if (stored?.created) {
     forgetStoredDraft();
@@ -178,6 +182,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   useEffect(() => { dNow.current = d; }, [d]);
   // the flyer is the cover, uploaded only by the normal save
   const [cover, setCover] = useState<File | null>(() => flyer?.file ?? null);
+  useKeptFlyer({ seriesId: d.seriesId, cover, setCover, off: !!boot.open });
   const [coverError, setCoverError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
   const [leaveTo, setLeaveTo] = useState<string>(P3_PATHS.events);
@@ -199,7 +204,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
     return URL.createObjectURL(cover);
   }, [cover]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-  // Kept across steps and a reload (not the photo): a convenience, so storage that is off changes nothing.
+  // Kept across steps and a reload (the photo too: useKeptFlyer): a convenience, so storage that is off changes nothing.
   // review 2 R2-1: `created` lives in d, so a write after the create keeps it
   useEffect(() => {
     if (boot.open) return;
@@ -595,6 +600,9 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
 /** New event in P3 (route `create`): `?at=` names the step, `kind` the kind, `o` the page. */
 export default function CreateFlow() {
   const [params] = useSearchParams();
+  const userId = useAuth().user?.id ?? null;
+  // in render, before any step below reads the stored draft
+  useMemo(() => claimStoredDraft(userId), [userId]);
   const { home, organisers, selected } = useOrganiserChoice();
   const navigate = useNavigate();
   const at = parseAt(params.get('at'));

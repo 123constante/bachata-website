@@ -12,9 +12,8 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 });
 vi.mock('../../../shared/goLiveCheck', async (orig) => ({ ...((await orig()) as object), useGoLiveCheck: () => h.check }));
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => h.once, useRunCommands: () => vi.fn() }));
-vi.mock('../../screens/Toast', () => ({ useToast: () => ({ run: h.run, show: vi.fn(), node: null }) }));
 vi.mock('../../../shared/selfServeApi', async (orig) => ({
-  ...((await orig()) as object), runOccurrenceCommand: h.occ, saveOccurrenceProgramme: h.saveDate,
+  ...((await orig()) as object), runOccurrenceCommand: h.occ, runCommandBatch: h.run, saveOccurrenceProgramme: h.saveDate,
   fetchDateDetail: async () => h.detail, fetchOccurrenceProgramme: async () => h.prog,
 }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v9', name: 'Salsa Bar', neighbourhood: null, city_name: null, address: null, postcode: null }], isPending: false, isLoading: false }) }));
@@ -24,6 +23,7 @@ vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEvent
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-12-24' }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (fn: string, args: unknown) => (fn === 'event_view_p5' ? h.view(args) : Promise.resolve({ data: [], error: null })), from: () => { const q: Record<string, unknown> = {}; for (const k of ['select', 'eq', 'is', 'in']) q[k] = () => q; q.order = async () => ({ data: [], error: null }); return q; } } }));
 import { EditorV2 } from '../EditorV2';
+import { GO_LIVE_NOT_READY } from '../../../shared/goLiveKeys';
 
 type Opts = { format?: string; life?: string; dates?: string[]; rule?: boolean; start?: string | null; items?: boolean; two?: boolean; type?: string; venue?: string | null; end?: string | null; overrides?: number };
 const item = (o: Opts) => ({ item: { id: 'i1', type: o.type ?? 'class', title: 'Improvers', start_time: o.start === undefined ? '20:00:00' : o.start, end_time: o.start === null || o.end === null ? null : '21:00:00', level_keys: [] }, people: [] });
@@ -46,7 +46,7 @@ const show = (o: Opts = {}, url = '/e') => {
 };
 const red = () => [...document.querySelectorAll('[data-left]')].map((e) => e.getAttribute('data-left'));
 const btn = () => screen.getByTestId('golive-btn') as HTMLButtonElement;
-beforeEach(() => { h.prog = {}; h.detail = { venueOverride: null, venueId: null }; h.view.mockResolvedValue({ data: { added_sessions: [{ added_session_id: 'a1', room: 'Studio', venue_room_id: 'r1' }] }, error: null }); h.run.mockResolvedValue(8); h.once.mockResolvedValue({ new_version: 8 }); h.saveDate.mockResolvedValue({ changed: true, version: 4, sessions: [] }); h.occ.mockResolvedValue({ new_version: 2 }); });
+beforeEach(() => { h.prog = {}; h.detail = { venueOverride: null, venueId: null }; h.view.mockResolvedValue({ data: { added_sessions: [{ added_session_id: 'a1', room: 'Studio', venue_room_id: 'r1' }] }, error: null }); h.run.mockResolvedValue([{ new_version: 8 }, { new_version: 9 }]); h.once.mockResolvedValue({ new_version: 8 }); h.saveDate.mockResolvedValue({ changed: true, version: 4, sessions: [] }); h.occ.mockResolvedValue({ new_version: 2 }); });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 describe('the number equals the red places', () => {
@@ -72,7 +72,11 @@ describe('put it live', () => {
     fireEvent.click(btn()); fireEvent.click(btn());
     await act(async () => undefined);
     fireEvent.click(btn());
-    expect(h.run.mock.calls).toEqual([[[{ kind: 'series.restart_from', payload: { date: '2026-12-25' } }, { kind: 'series.set_lifecycle', payload: { to: 'live' } }], 7]]);
+    expect(h.run).toHaveBeenCalledTimes(1);
+    expect(h.once).not.toHaveBeenCalled();
+    const sent = h.run.mock.calls[0][0] as { command: unknown; expected_version?: number }[];
+    expect(sent.map((x) => x.command)).toEqual([{ kind: 'series.restart_from', payload: { date: '2026-12-25' } }, { kind: 'series.set_lifecycle', payload: { to: 'live' } }]);
+    expect(sent.map((x) => x.expected_version)).toEqual([7, undefined]);
   });
   it('after it is live the page says so', async () => {
     set(); const { again } = show();
@@ -94,6 +98,12 @@ describe('put it live', () => {
     fireEvent.click(screen.getByTestId('fd-done'));
     await waitFor(() => expect(screen.getByTestId('fd-error').textContent).toContain('has a ticket or a booking on it'));
     expect((screen.getByTestId('fd-date') as HTMLInputElement).value).toBe('2027-01-01');
+  });
+  it('go live refused after the date moved: nothing was saved, so it does not say the passed dates are gone', async () => {
+    h.run.mockRejectedValue({ code: 'P0001', message: 'permission_denied: series.set_lifecycle draft -> live needs a ready series', batchIndex: 1 });
+    set('first_date_past'); show();
+    fireEvent.click(btn());
+    expect((await screen.findByRole('alert')).textContent).toBe(GO_LIVE_NOT_READY);
   });
   it('could not check: says so, and a tap checks again and sends nothing', () => {
     h.check = { data: undefined, isError: true, refetch: vi.fn() }; show();

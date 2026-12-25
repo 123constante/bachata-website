@@ -49,6 +49,10 @@
       "reason": "IS an event write, but it writes nothing itself: its body has no INSERT, UPDATE or DELETE; it calls organiser_set_occurrence_programme_v1 (gated) once per item in the same transaction, so the onboarding gate refuses each item before it is written. Body: admin PR 3705, read live 2026-12-24."
     },
     {
+      "name": "event_command_batch_p5",
+      "reason": "IS an event write, but it writes nothing itself: its body has no INSERT, UPDATE or DELETE; it calls series_command_p5 or occurrence_command_p5 (both gated) once per command in the same transaction, so the onboarding gate refuses each command before it is written. Body: admin migration 20270327160251, read live 2026-12-25."
+    },
+    {
       "name": "ticket_types_set_status_batch_v1",
       "reason": "IS an event write, but it writes nothing itself: its body has no INSERT, UPDATE or DELETE; it calls ticket_type_set_status_v1 (gated) once per item in the same transaction, so the onboarding gate refuses each item before it is written. Body: admin PR 3705, read live 2026-12-24."
     },
