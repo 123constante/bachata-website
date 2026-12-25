@@ -1,4 +1,4 @@
-import { isNetworkFailure } from '../../shared/selfServeErrors';
+import { isNetworkFailure, isServerRefusal } from '../../shared/selfServeErrors';
 import type { OwnerCommand, OverridePatch } from '../../shared/seriesCommands';
 import { overrideCommand } from '../../shared/seriesCommands';
 import type { WorkspaceDate } from '../../shared/seriesModel';
@@ -96,6 +96,8 @@ export interface WriteStep {
   payload?: Record<string, unknown>[];
   /** 0 event-wide, 1 night overrides, 2 sessions */
   order: 0 | 1 | 2;
+  /** One tap, two commands: this step and its `together` neighbour are one all-or-nothing call (event_command_batch_p5). */
+  together?: true;
 }
 
 /**
@@ -134,21 +136,21 @@ export type StepSend = (step: WriteStep, seriesVersion: number | null, occurrenc
   Promise<{ new_version?: number; version?: number } | null | undefined>;
 
 /** Sends several steps in ONE all-or-nothing call, answers in the same order. A refusal throws; `batchIndex` on it is the refused step. */
-type GroupSend = (steps: readonly WriteStep[], occurrenceVersions: readonly (number | null)[]) => Promise<readonly Awaited<ReturnType<StepSend>>[]>;
+type GroupSend = (steps: readonly WriteStep[], occurrenceVersions: readonly (number | null)[], seriesVersion: number | null) => Promise<readonly Awaited<ReturnType<StepSend>>[]>;
 
 /** The server's per-call limits: programmes, and date commands (of which the editor batches the cancel / bring back). */
-const GROUP_MAX = { programme: 60, cancel: 60 } as const;
+const GROUP_MAX = { programme: 60, cancel: 60, together: 2 } as const;
 const groupKind = (s: WriteStep): keyof typeof GROUP_MAX | null =>
-  (s.target === 'programme' ? 'programme' : s.target === 'occurrence' && s.command?.kind === 'occurrence.cancel' ? 'cancel' : null);
+  (s.together ? 'together' : s.target === 'programme' ? 'programme' : s.target === 'occurrence' && s.command?.kind === 'occurrence.cancel' ? 'cancel' : null);
 
-/** The steps from `from` that can travel in one call: the same kind, each a different night, up to the server's limit. */
+/** The steps from `from` that can travel in one call: the same kind, each a different night (a `together` pair may share its event), up to the limit. */
 export function groupFrom(steps: readonly WriteStep[], from: number): WriteStep[] {
   const kind = groupKind(steps[from]);
   if (!kind) return [steps[from]];
   const out: WriteStep[] = [];
   const seen = new Set<string>();
   for (let i = from; i < steps.length && out.length < GROUP_MAX[kind]; i += 1) {
-    if (groupKind(steps[i]) !== kind || seen.has(steps[i].id)) break;
+    if (groupKind(steps[i]) !== kind || (kind !== 'together' && seen.has(steps[i].id))) break;
     seen.add(steps[i].id);
     out.push(steps[i]);
   }
@@ -182,7 +184,7 @@ export async function runPlan(steps: readonly WriteStep[], from: number, seriesV
   for (let i = from; i < steps.length;) {
     const group = sendGroup ? groupFrom(steps, i) : [steps[i]];
     try {
-      const answers = sendGroup && group.length > 1 ? await sendGroup(group, group.map(versionOf)) : [await send(group[0], v, versionOf(group[0]))];
+      const answers = sendGroup && group.length > 1 ? await sendGroup(group, group.map(versionOf), v) : [await send(group[0], v, versionOf(group[0]))];
       group.forEach((s, n) => {
         const res = answers[n];
         if (s.target === 'series' && typeof res?.new_version === 'number') v = res.new_version;
@@ -198,21 +200,22 @@ export async function runPlan(steps: readonly WriteStep[], from: number, seriesV
 }
 
 /**
- * What a run that stopped part-way keeps for the retry (findings 1, 2): one idempotency key per step content,
- * the steps that landed (never sent again, even when a refetch reshapes the plan), and the series and
- * occurrence versions those landed steps left. A step is known by its content, not its place in the plan.
+ * What a run that stopped part-way keeps for the retry: the idempotency keys of the steps that did not land (an
+ * answer may be lost), the cancel / programme steps that landed (never sent again), and the series and occurrence versions the landed
+ * steps left. A step is known by its content, not its place in the plan. A write that lands on a target ends the older keys
+ * and landed steps of that target: the server no longer holds them, so the same content later is a new write.
  */
 export interface SaveHold { keys: Record<string, string>; landed: string[]; occ: Record<string, number>; seriesVersion: number | null;
-  /** The series step whose answer never came, and the version it went against: sent again exactly as it was (it may have landed). */
+  /** The series step (alone or in a pair) whose answer never came, and the version it went against: sent again exactly as it was. */
   lost?: { sig: string; version: number | null } }
 export const stepSig = (s: WriteStep): string => JSON.stringify([s.target, s.id, s.command, s.payload ?? null]);
 export type HeldSend = (step: WriteStep, seriesVersion: number | null, occurrenceVersion: number | null, key: string) =>
   ReturnType<StepSend>;
-export type HeldGroupSend = (steps: readonly WriteStep[], occurrenceVersions: readonly (number | null)[], keys: readonly string[]) => ReturnType<GroupSend>;
+export type HeldGroupSend = (steps: readonly WriteStep[], occurrenceVersions: readonly (number | null)[], keys: readonly string[], seriesVersion: number | null) => ReturnType<GroupSend>;
 
-/** Runs the plan minus the steps that landed; returns the hold to keep (null once every step landed). */
+/** Runs the plan minus the steps that landed; returns the hold to keep (null once every step landed) and the series version it left. */
 export async function runHeld(steps: readonly WriteStep[], hold: SaveHold | null, seriesVersion: number | null, send: HeldSend,
-  newKey: () => string, sendGroup?: HeldGroupSend): Promise<{ hold: SaveHold | null; failed: string[]; error: unknown | null; landed: number }> {
+  newKey: () => string, sendGroup?: HeldGroupSend): Promise<{ hold: SaveHold | null; failed: string[]; error: unknown | null; landed: number; seriesVersion: number | null }> {
   const h: SaveHold = hold ?? { keys: {}, landed: [], occ: {}, seriesVersion: null };
   const sigs = new Map(steps.map((s) => [s, stepSig(s)] as const));
   const todo = steps.filter((s) => !h.landed.includes(sigs.get(s)!));
@@ -221,15 +224,34 @@ export async function runHeld(steps: readonly WriteStep[], hold: SaveHold | null
   const nextSeries = todo.find((s) => s.target === 'series');
   const from = h.lost && nextSeries && sigs.get(nextSeries) === h.lost.sig ? h.lost.version : newerOf(h.seriesVersion, seriesVersion);
   const r = await runPlan(todo, 0, from, (s, v, o) => send(s, v, o, keys[sigs.get(s)!]), h.occ,
-    sendGroup && ((group, versions) => sendGroup(group, versions, group.map((s) => keys[sigs.get(s)!]))));
-  if (!r.error) return { hold: null, failed: [], error: null, landed: steps.length };
-  const landed = [...h.landed, ...todo.slice(0, r.done).map((s) => sigs.get(s)!)];
+    sendGroup && ((group, versions, v) => sendGroup(group, versions, group.map((s) => keys[sigs.get(s)!]), v)));
+  if (!r.error) return { hold: null, failed: [], error: null, landed: steps.length, seriesVersion: r.seriesVersion };
+  const now = todo.slice(0, r.done);
+  const left = todo.slice(r.done);
+  const lastCall = left.slice(0, sendGroup ? groupFrom(left, 0).length : 1);
+  const offline = isNetworkFailure(r.error);
+  // a call the server did not refuse (its answer was lost) may have been written too
+  const written = new Set([...now, ...(isServerRefusal(r.error) ? [] : lastCall)].map((s) => s.id));
+  const stands = (sig: string) => !written.has((JSON.parse(sig) as string[])[1]);
+  const landed = [...h.landed.filter(stands), ...now.filter((s) => ['cancel', 'programme'].includes(groupKind(s) ?? '')).map((s) => sigs.get(s)!)];
+  const kept = Object.fromEntries([...Object.entries(h.keys).filter(([sig]) => stands(sig)), ...left.map((s) => [sigs.get(s)!, keys[sigs.get(s)!]])]);
   // Held only when a series step landed (now or before): a refused run must not pin the version it was refused for.
-  const heldVersion = todo.slice(0, r.done).some((s) => s.target === 'series') ? r.seriesVersion : h.seriesVersion;
-  const stopped = todo[r.done];
-  const lost = stopped.target === 'series' && isNetworkFailure(r.error) ? { sig: sigs.get(stopped)!, version: r.seriesVersion } : undefined;
+  const heldVersion = now.some((s) => s.target === 'series') ? r.seriesVersion : h.seriesVersion;
+  const event = lastCall.find((s) => s.target === 'series');
+  const lost = event && offline ? { sig: sigs.get(event)!, version: r.seriesVersion } : undefined;
   // `landed` counts the steps of THIS plan that are in, so a caller can say "3 of 5".
-  return { hold: { keys, landed, occ: r.occ, seriesVersion: heldVersion, ...(lost && { lost }) }, failed: r.failed, error: r.error, landed: steps.filter((s) => landed.includes(sigs.get(s)!)).length };
+  return { hold: { keys: kept, landed, occ: r.occ, seriesVersion: heldVersion, ...(lost && { lost }) }, failed: r.failed, error: r.error,
+    landed: steps.length - todo.length + r.done, seriesVersion: r.seriesVersion };
+}
+
+/** What the person ticked on / off in a list sheet, kept apart from the list so it applies to the latest saved one. */
+export type ListEdits = Readonly<Record<string, boolean>>;
+export const applyEdits = (latest: readonly string[], edits: ListEdits): string[] =>
+  [...latest.filter((x) => edits[x] !== false), ...Object.keys(edits).filter((x) => edits[x] && !latest.includes(x))];
+/** One tap. Back to what is saved = no edit. */
+export function editList(latest: readonly string[], edits: ListEdits, item: string, on: boolean): ListEdits {
+  const { [item]: _old, ...rest } = edits;
+  return on === latest.includes(item) ? rest : { ...rest, [item]: on };
 }
 
 /** Finding 15a: an end at or before the start saves as ends next day. Times 'HH:MM'. */
@@ -357,6 +379,10 @@ export function inverseOf(step: WriteStep, before: StepBefore | null | undefined
       return null;
   }
 }
+
+/** An onboarding refusal with the page it is about put back (a pair call's DETAIL holds only `batch_item:<n>`). */
+export const refusalForPage = (e: unknown, page: string) =>
+  ({ message: String((e as { message?: unknown }).message), details: JSON.stringify({ organiser_id: page }) });
 
 /** The series.set_organisers payload / before-snapshot (admin RPC contract key). Callers outside the allow-listed files build it here. */
 export const organisersPayload = (ids: string[]): { organiser_ids: string[] } => ({ organiser_ids: ids });

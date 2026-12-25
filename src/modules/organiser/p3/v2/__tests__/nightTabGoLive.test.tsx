@@ -5,11 +5,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
-const run = vi.hoisted(() => vi.fn(async () => 8));
+const once = vi.hoisted(() => vi.fn(async () => ({ new_version: 8 })));
 const check = vi.hoisted(() => ({ value: { data: undefined, isError: false } as { data?: unknown; isError: boolean } }));
 vi.mock('../../../shared/goLiveCheck', async (orig) => ({ ...((await orig()) as object), useGoLiveCheck: () => check.value }));
-vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn(), useRunCommands: () => vi.fn() }));
-vi.mock('../../screens/Toast', () => ({ useToast: () => ({ run, show: vi.fn(), node: null }) }));
+vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => once, useRunCommands: () => vi.fn() }));
 vi.mock('../../screens/StatusSheet', () => ({ StatusSheet: () => <div data-testid="status-sheet" /> }));
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
@@ -40,7 +39,7 @@ describe('This night tab go-live bar', () => {
     check.value = { data: { ready: true, eventMissing: [], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false };
     at(ws('draft'), '/e');
     fireEvent.click(screen.getByTestId('golive-btn'));
-    expect(run).toHaveBeenCalledWith([{ kind: 'series.set_lifecycle', payload: { to: 'live' } }], 7);
+    expect(once).toHaveBeenCalledWith({ kind: 'series.set_lifecycle', payload: { to: 'live' } }, 7, expect.any(String));
   });
   it('draft weekly, Every tab: still exactly one bar', () => {
     at(ws('draft'), '/e?tab=every');

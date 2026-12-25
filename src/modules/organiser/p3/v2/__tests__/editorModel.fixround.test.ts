@@ -27,10 +27,11 @@ describe('finding 1: a retry keeps the series version the landed steps left', ()
     });
     const first = await runHeld(steps, null, 10, send, newKey);
     expect(first.error).not.toBeNull();
-    // same steps, prop still 10 (no refetch yet): the retry must send 11
+    // same steps, prop still 10 (no refetch yet): the retry must send 11. The name is written again (as a new command):
+    // someone may have changed it since, and skipping it would say Saved over their value
     const second = await runHeld(steps, first.hold, 10, send, newKey);
     expect(second.error).toBeNull();
-    expect(sent).toEqual([10, 11, 11]);
+    expect(sent).toEqual([10, 11, 11, 12]);
   });
 });
 
@@ -60,13 +61,13 @@ describe('P693: which version a retry sends', () => {
     const first = await runHeld(two, null, 10, send, newKey);
     expect(first.hold!.seriesVersion).toBe(11);
     await runHeld(two, first.hold, 10, send, newKey);
-    expect(sent).toEqual([10, 11, 11]);
+    expect(sent).toEqual([10, 11, 11, 12]);
   });
   it('landed, then someone else saved: the retry uses the newer refetched version', async () => {
     const { sent, send } = sender(2);
     const first = await runHeld(two, null, 10, send, newKey);
     await runHeld(two, first.hold, 15, send, newKey);
-    expect(sent).toEqual([10, 11, 15]);
+    expect(sent).toEqual([10, 11, 15, 16]);
   });
   it('the answer was lost: the same step goes again exactly as it was; once refused, the next try uses the refetched version', async () => {
     const seen: (number | null)[] = [];
@@ -95,8 +96,8 @@ describe('P693: which version a retry sends', () => {
   });
 });
 
-describe('finding 2: a refetch that drops a landed step does not resend the others', () => {
-  it('landed night override is not re-sent; the sessions step keeps the bumped version; keys are reused', async () => {
+describe('finding 2: a refetch that drops a landed step', () => {
+  it('the landed night override goes again as a new command; the sessions step keeps the bumped version; keys are reused', async () => {
     const draft: EditorDraft = { event: {}, nights: { o1: { title: 'X' } }, sessions: { o1: sess(3) } };
     const before = writePlan('ser', [nameCmd!], draft, dates, dayOf);
     const calls: [string, number | null, string][] = [];
@@ -112,9 +113,11 @@ describe('finding 2: a refetch that drops a landed step does not resend the othe
     const after = writePlan('ser', [], draft, [{ id: 'o1', version: 4 }, { id: 'o2', version: 5 }], dayOf);
     const second = await runHeld(after, first.hold, 11, send, newKey);
     expect(second.error).toBeNull();
-    expect(calls.map((c) => c[0])).toEqual(['series', 'occurrence', 'programme', 'programme']);
+    expect(calls.map((c) => c[0])).toEqual(['series', 'occurrence', 'programme', 'occurrence', 'programme']);
     expect(calls[3][1]).toBe(4);
-    expect(calls[3][2]).toBe(calls[2][2]);
+    expect(calls[3][2]).not.toBe(calls[1][2]);
+    expect(calls[4][1]).toBe(5);
+    expect(calls[4][2]).toBe(calls[2][2]);
     expect(second.hold).toBeNull();
   });
   it('a step whose content changed is a new step with a new key', async () => {
