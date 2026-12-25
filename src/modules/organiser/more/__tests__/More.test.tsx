@@ -93,7 +93,7 @@ describe('Leave follows the server rule: only the sole owner hands over first', 
     await waitFor(() => expect(api.rpc.mock.calls.some(([n]) => n === 'organiser_team_v1')).toBe(true));
     await waitFor(() => expect(leave.getAttribute('aria-disabled')).toBe(canLeave ? null : 'true'));
     expect(screen.queryByTestId('more-hand-over') !== null).toBe(handOver);
-    expect(screen.queryByTestId('more-leave-reason')?.textContent ?? null).toBe(canLeave ? null : 'Hand over first');
+    expect(screen.queryByTestId('more-leave-reason')?.textContent ?? null).toBe(canLeave ? null : 'Hand over first, then you can leave this page.');
     fireEvent.click(leave);
     if (!canLeave) {
       expect(screen.queryByTestId('more-leave-sheet')).toBeNull();
@@ -159,7 +159,7 @@ describe('roles x Leave / Hand over', () => {
     await waitFor(() => expect(api.rpc.mock.calls.some(([n]) => n === 'organiser_team_v1')).toBe(true));
     expect(leave.getAttribute('aria-disabled')).toBe('true');
     const reason = screen.getByTestId('more-leave-reason');
-    expect(reason.textContent).toBe('Hand over first');
+    expect(reason.textContent).toBe('Hand over first, then you can leave this page.');
     expect(leave.getAttribute('aria-describedby')).toBe(reason.id);
     fireEvent.click(leave);
     expect(screen.queryByTestId('more-leave-sheet')).toBeNull();
@@ -218,7 +218,8 @@ describe('every row names a control that exists', () => {
     expect(container.textContent ?? '').not.toMatch(/\b(tab|swipe|menu)\b/i);
     for (const el of container.querySelectorAll<HTMLElement>('a, button')) {
       if (el.closest('[data-eip-layer], [data-testid="more-contact"]')) continue;
-      expect(tap(el)).toMatch(/\b(min-)?h-\[(4[4-9]|5\d)px\]/);
+      // 44px by its own class, or a drawn control: the chips and back link by the week.css hit area, the two words by min-height.
+      expect(el.matches('.nb-chip, .evs-back, .nb-cancel, .wk-acct-out') ? '44' : tap(el)).toMatch(/^44$|\b(min-)?h-\[(4[4-9]|5\d)px\]/);
     }
   });
 
@@ -231,7 +232,7 @@ describe('every row names a control that exists', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('More');
     const back = screen.getByTestId('org-back');
     expect(back.getAttribute('href')).toBe(ORG_PATHS.home);
-    expect(back.textContent).toBe('Home');
+    expect(back.textContent).toBe('\u2039 Home');
   });
 
   // SH-6: a login with no page loaded (no `selected`) still has Add a page.
@@ -259,7 +260,7 @@ describe('Help (C41)', () => {
     const { container } = mount(ORG_PATHS.help);
     for (const row of HELP_ROWS) {
       const a = await screen.findByTestId(`help-${row.id}`);
-      expect(a.className).toMatch(/min-h-\[52px\]/);
+      expect(a.className).toContain('nb-chip'); // 44px: the week.css hit area
     }
     expect(container.querySelectorAll('p')).toHaveLength(0);
   });

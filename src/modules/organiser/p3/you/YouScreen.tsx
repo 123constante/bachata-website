@@ -1,86 +1,64 @@
 import { Link } from 'react-router-dom';
-import { flags } from '@/lib/featureFlags';
-import { pageLinkOf, shareText } from '../dash/shareLinks';
-import './look.css';
-import { YouTicketsRow } from '../shell/youTickets';
 import { useQuery } from '@tanstack/react-query';
-import { fetchIncomingAccessRequests, incomingAccessRequestsQueryKey, type HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
+import { pageLinkOf, shareText } from '@/modules/organiser/p3/dash/shareLinks';
+import { useYouGetPaid } from '@/modules/organiser/p3/shell/youTickets';
+import { fetchIncomingAccessRequests, incomingAccessRequestsQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { useSeatKind } from '@/modules/organiser/shared/useSeatKind';
 import { NO_PAGE_ADD } from '@/modules/organiser/shared/teamRules';
 import { useAuth } from '@/hooks/useAuth';
-import { graceStatusFrom, onboardingLeft } from '../onboarding/graceModel';
-import { fetchOnboardingStatus, onboardingStatusKey } from '../onboarding/statusQuery';
+import { graceStatusFrom, onboardingLeft } from '@/modules/organiser/p3/onboarding/graceModel';
+import { fetchOnboardingStatus, onboardingStatusKey } from '@/modules/organiser/p3/onboarding/statusQuery';
 import { lifecycleTag } from '@/modules/organiser/shared/eventState';
 import { ROLE_LABEL } from '@/modules/organiser/shared/teamModel';
-import { P3_PATHS } from '../shell/paths';
-import { Avatar } from '../../team/Avatar';
-import { useTeamContext } from '../../team/useTeamContext';
-import { RetryButton, StateCard } from '../screens/parts';
-import { RequestsError, requestsErrorShown } from '../../team/p3TeamBits';
-import { P3_SURFACE } from './surface';
-import { YOU, youRows, type YouRow } from './youRows';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { useTeamContext } from '@/modules/organiser/team/useTeamContext';
+import { fetchTeamR2People, teamR2PeopleKey } from '@/modules/organiser/p3/r4/r4TeamR2Api';
+import { buildRows, teamHeadCount } from '@/modules/organiser/p3/r4/R4TeamR2';
+import { RetryButton, StateCard } from '@/modules/organiser/p3/screens/parts';
+import { RequestsError, requestsErrorShown } from '@/modules/organiser/team/p3TeamBits';
+import { P3_SURFACE } from '@/modules/organiser/p3/you/surface';
+import { YOU, youRows, type YouRow } from '@/modules/organiser/p3/you/youRows';
+import '@/modules/organiser/p3/v2/eventShell.css';
+import '@/modules/organiser/p3/v2/nightBody.css';
+// week.css is not imported here (it is already in the mockup's one css file, after onelook.css). AT BUILD: this screen needs it loaded, after onelook.css.
 
-function Chev() {
+/** The words this layout adds or shortens; the rows' own words stay in youRows.ts. */
+const WORDS = {
+  sub: 'Your public page',
+  share: 'Share my page',
+  getPaid: 'Get paid',
+  getPaidSub: 'Stripe pays ticket money into your bank',
+  account: 'Account',
+  help: 'Help',
+  role: 'Your role',
+  noPageTitle: 'You',
+} as const;
+
+/** One area as a round chip. A row with no link (Team without a page) shows greyed, its reason on a line below. */
+function Chip({ r }: { r: YouRow }) {
+  if (!r.to) return <span className="nb-chip wk-go wk-mute" aria-disabled="true" data-disabled="true" data-testid={`p3-you-${r.id}`}>{r.label}</span>;
   return (
-    <svg className="p3-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
+    <Link to={r.to} className="nb-chip wk-go" data-testid={`p3-you-${r.id}`}>
+      {r.label}
+      {r.badge !== null && <span className="p3-count p3-count-warn" aria-label={YOU.requestsLabel(r.badge)}>{r.badge}</span>}
+    </Link>
   );
 }
 
-function NavRow({ r }: { r: YouRow }) {
+/** One fact line (small words above, the main words below), as on the event page. With a link it opens that area. */
+function Fact({ id, to, label, value, labelId }: { id: string; to: string | null; label: string | null; value: string; labelId?: string }) {
   const body = (
     <>
-      <span className="p3-grow">
-        <span className="p3-row-t" style={r.to ? undefined : { color: 'var(--mut)' }}>{r.label}</span>
-        {(r.reason ?? r.sub) && <span className="p3-row-s p3-block">{r.reason ?? r.sub}</span>}
+      <span className="nb-fact-main">
+        {label && <span className="nb-fact-l" data-testid={labelId}>{label}</span>}
+        <span className="nb-fact-v">{value}</span>
       </span>
-      {r.badge !== null && <span className="p3-count p3-count-warn" aria-label={YOU.requestsLabel(r.badge)}>{r.badge}</span>}
-      {r.to && <Chev />}
+      {to && <span className="nb-fact-go" aria-hidden="true">&rsaquo;</span>}
     </>
   );
-  return r.to ? (
-    <Link to={r.to} className="p3-navrow" data-testid={`p3-you-${r.id}`}>{body}</Link>
-  ) : (
-    <div className="p3-navrow" aria-disabled="true" data-testid={`p3-you-${r.id}`} data-disabled="true">{body}</div>
-  );
-}
-
-/** The page You is about: photo, name, the person's role, its status. */
-function PageCard({ page }: { page: HomeOrganiser }) {
-  // The page's lifecycle in the shared words (Live, Draft, Paused...), the one status mark (D22).
-  const tag = lifecycleTag(page.lifecycle_status);
-  const tone = tag.tone === 'live' ? 'live' : tag.tone === 'draft' ? 'draft' : 'hidden';
-  return (
-    <section className="p3-card p3-you-page" data-testid="p3-you-page-card">
-      <Avatar name={page.name} photoUrl={page.avatar_url} size={48} />
-      <span className="p3-grow">
-        <span className="p3-row-t p3-block" data-testid="p3-you-page-name">{page.name}</span>
-        <span className="p3-row-s">{ROLE_LABEL[page.role]}</span>
-      </span>
-      <span className={`p3-tag p3-tag-${tone}`} data-testid="p3-you-page-status">{tag.label}</span>
-    </section>
-  );
-}
-
-/** New look (flag organiserLookYou): the page name as the headline, a sub line, ONE big Share button. Added above the unchanged rows. */
-function YouLookHead({ page }: { page: HomeOrganiser }) {
-  const share = () => void shareText(page.name, page.name, pageLinkOf(window.location.origin, page.id));
-  return (
-    <div className="you-head" data-you-look-add="">
-      <h2 className="you-title">{page.name}</h2>
-      <p className="you-sub">Your public page</p>
-      <button type="button" className="you-share" onClick={share} data-testid="p3-you-share">Share my page</button>
-    </div>
-  );
-}
-
-function AccountCard() {
-  return (
-    <section className="p3-card p3-list">
-      <NavRow r={{ id: 'account', label: YOU.account, sub: YOU.accountSub, to: P3_PATHS.youAccount, reason: null, badge: null }} />
-    </section>
-  );
+  return to
+    ? <Link to={to} className="nb-fact" data-testid={`p3-you-fact-${id}`}>{body}</Link>
+    : <div className="nb-fact" data-testid={`p3-you-fact-${id}`}>{body}</div>;
 }
 
 /**
@@ -88,6 +66,10 @@ function AccountCard() {
  * pages, Organiser page, Team, Add another page), each pushing its screen; back returns here.
  * Reads the same team, join-request and onboarding-status caches the pushed screens read, so the
  * numbers here and there agree.
+ *
+ * Weekly layout (owner 2026-12-23): the page's name is the centred title with its status as the
+ * pill, the areas are round chips, their facts are lines, "Add another page" is the dashed box
+ * and "Share my page" is the bottom bar. The rows, their rules and their links are unchanged.
  */
 export function YouScreen() {
   const ctx = useTeamContext();
@@ -98,9 +80,13 @@ export function YouScreen() {
     queryFn: () => fetchIncomingAccessRequests(organiser!.id),
     enabled: !!organiser,
   });
+  // The Team screen's own read and its own counting rule (door helpers included), so the count
+  // on the Team line here and the count on the Team screen always agree.
+  const people = useQuery({ queryKey: teamR2PeopleKey(organiser?.id), queryFn: () => fetchTeamR2People(organiser!.id), enabled: !!organiser });
   // The Home banner's read and count (one mapping), for the page shown here.
   const { user } = useAuth();
   const status = useQuery({ queryKey: onboardingStatusKey(user?.id), queryFn: fetchOnboardingStatus, enabled: !!user?.id && !!organiser, staleTime: 60_000, retry: false });
+  const paid = useYouGetPaid(seat);
 
   if (ctx.loading) return <StateCard title={YOU.loading} testId="p3-you-loading">This takes a second.</StateCard>;
   if (!organiser && ctx.failed) {
@@ -114,29 +100,64 @@ export function YouScreen() {
 
   const rows = youRows({
     pages: organisers.length,
-    teamCount: organiser && !ctx.failed ? ctx.members.length : null,
+    // No count while the people read loads or fails: never the old, smaller number.
+    teamCount: organiser && !ctx.failed && people.data ? teamHeadCount(buildRows(people.data.people, ctx.viewerRole)) : null,
     requests: requests.data?.length ?? 0,
     requiredLeft: onboardingLeft(status.data ? graceStatusFrom(status.data, organiser?.id ?? null) : null),
     addPage: P3_SURFACE.addPage,
   });
+  const row = (id: string) => rows.find((r) => r.id === id) ?? null;
+  const [switchRow, pageRow, teamRow, addRow] = [row('switch'), row('page'), row('team'), row('add-page')];
+  // The page's lifecycle in the shared words (Live, Draft, Paused...), the one status mark (D22).
+  const tag = organiser ? lifecycleTag(organiser.lifecycle_status) : null;
+  const share = () => { if (organiser) void shareText(organiser.name, organiser.name, pageLinkOf(window.location.origin, organiser.id)); };
 
   return (
-    <div className={flags.organiserLookYou ? 'p3-stack you-look' : 'p3-stack'} data-testid="p3-you">
-      {flags.organiserLookYou && organiser && <YouLookHead page={organiser} />}
-      {organiser ? (
-        <PageCard page={organiser} />
-      ) : (
-        <StateCard title={NO_PAGE_ADD.title} testId="p3-you-no-page">
-          <p>{NO_PAGE_ADD.body}</p>
-          <Link to={P3_SURFACE.addPage} className="p3-btn p3-btn-link" data-testid="p3-you-add-page-link">{NO_PAGE_ADD.action}</Link>
-        </StateCard>
+    <div className="ev2 ev2-look ev2-page evs-page wk wk-tab wk-you" data-testid="p3-you">
+      <div className="evs-top">
+        <span />
+        {tag && <span className="evs-pill" data-pill={tag.tone === 'draft' ? 'draft' : undefined} data-tone={tag.tone === 'live' || tag.tone === 'draft' ? undefined : 'grey'} data-testid="p3-you-page-status">{tag.label}</span>}
+      </div>
+      <div className="evs-date">
+        <div className="evs-mid">
+          <h1 className="evs-l1" data-testid={organiser ? 'p3-you-page-name' : undefined}>{organiser ? organiser.name : WORDS.noPageTitle}</h1>
+          {organiser && <div className="evs-l2">{WORDS.sub}</div>}
+        </div>
+      </div>
+      <div className="nb-root">
+        {!organiser && (
+          <div className="wk-sec" data-testid="p3-you-no-page">
+            <p className="nb-why wk-say"><b>{NO_PAGE_ADD.title}</b><br />{NO_PAGE_ADD.body}</p>
+            <Link to={P3_SURFACE.addPage} className="nb-add wk-go" data-testid="p3-you-add-page-link">+ {NO_PAGE_ADD.action}</Link>
+          </div>
+        )}
+        {requestsErrorShown(requests) && <RequestsError onRetry={() => void requests.refetch()} />}
+        <nav className="nb-chips" aria-label="Your page" data-testid="p3-you-rows">
+          {pageRow && <Chip r={pageRow} />}
+          {teamRow && <Chip r={teamRow} />}
+          {paid.to && <Link to={paid.to} className="nb-chip wk-go" data-testid="tix-you-getpaid">{WORDS.getPaid}</Link>}
+          <Link to={P3_PATHS.youAccount} className="nb-chip wk-go" data-testid="p3-you-account">{WORDS.account}</Link>
+          <Link to={P3_PATHS.youHelp} className="nb-chip wk-go" data-testid="p3-you-help">{WORDS.help}</Link>
+          {switchRow && <Chip r={switchRow} />}
+        </nav>
+        {teamRow && !teamRow.to && teamRow.reason && <p className="nb-why wk-say" data-testid="p3-you-team-why">{teamRow.reason}</p>}
+        {paid.interim && <p className="nb-why wk-say" data-testid="you-tickets-interim">{paid.interim}</p>}
+        <div className="nb-facts" data-testid="p3-you-facts">
+          {paid.to && <Fact id="getpaid" to={paid.to} label={paid.tag} value={WORDS.getPaidSub} labelId="tix-you-getpaid-tag" />}
+          {pageRow && <Fact id="page" to={pageRow.to} label={pageRow.sub} value={pageRow.label} />}
+          {teamRow?.to && <Fact id="team" to={teamRow.to} label={teamRow.sub} value={teamRow.label} />}
+          {switchRow && <Fact id="switch" to={switchRow.to} label={switchRow.sub} value={switchRow.label} />}
+          {organiser && <Fact id="role" to={null} label={WORDS.role} value={ROLE_LABEL[organiser.role]} />}
+        </div>
+        {addRow?.to && <Link to={addRow.to} className="nb-add wk-go" data-testid="p3-you-add-page">+ {addRow.label}</Link>}
+      </div>
+      {organiser && (
+        <div className="evs-foot">
+          <div className="evs-btns wk-one">
+            <button type="button" className="evs-btn evs-share" onClick={share} data-testid="p3-you-share">{WORDS.share}</button>
+          </div>
+        </div>
       )}
-      {requestsErrorShown(requests) && <RequestsError onRetry={() => void requests.refetch()} />}
-      <YouTicketsRow seatKind={seat} />
-      <section className="p3-card p3-list" data-testid="p3-you-rows">
-        {rows.map((r) => <NavRow key={r.id} r={r} />)}
-      </section>
-      <AccountCard />
     </div>
   );
 }

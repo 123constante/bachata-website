@@ -263,3 +263,7 @@ a.wk-wide, .wk .nb-root a.wk-wide { display: flex; align-items: center; justify-
 .wk-shell .r4hb-role { margin-left: 0; color: #1d0a03; }
 .wk-shell .r4hb-bell { color: #1d0a03; }
 .wk-shell .r4hb-hdr .r4-todo { font-weight: 600; color: #1d0a03; }
+
+/* 44px tap height on the 40px chips and back link of You, Account and Help: the hit area grows, the drawing does not. */
+.wk:is(.wk-you, .wk-acct, .wk-help) :is(.nb-chip, .evs-back) { position: relative; }
+.wk:is(.wk-you, .wk-acct, .wk-help) :is(.nb-chip, .evs-back)::after { content: ''; position: absolute; inset: -4px 0; }
