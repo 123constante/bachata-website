@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { NationalityFlag } from "@/components/people/NationalityFlag";
 import { emitProfileView } from "@/lib/profileViewEmit";
-import { cssUrl } from "@/lib/imageCdn";
+import { FestivalPhoto } from "@/components/festival/FestivalPhoto";
 import type { FestivalHeadliner } from "@/modules/event-page/types";
 
 // Headliners block (mockup F). Grid CSS is scoped under .cinematic-festival; the sheet
@@ -48,7 +48,7 @@ function Avatar({ h, flagSize }: { h: FestivalHeadliner; flagSize: number }) {
   return (
     <div className="fh-av">
       {h.avatarUrl ? (
-        <div className="fh-av-clip" style={{ backgroundImage: cssUrl(h.avatarUrl, 160) }} />
+        <div className="fh-av-clip"><FestivalPhoto src={h.avatarUrl} width={160} /></div>
       ) : (
         <div className="fh-av-clip no-photo">{initialOf(h)}</div>
       )}

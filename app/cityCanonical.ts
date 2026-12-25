@@ -73,8 +73,7 @@ const SELF_CANONICAL_SUBPAGES = new Map<string, SelfCanonicalSubpage>([
     build: (cityName) => ({
       title: `Bachata Map of ${cityName}`,
       description:
-        `Every bachata venue in ${cityName} on one map - find what's on near you, ` +
-        `see each venue's regular nights, and filter by parties, classes or courses.`,
+        `Where to dance bachata in ${cityName}: pick a day and see the venues with something on, on one map.`,
     }),
   }],
   // /city/:slug/teachers is the per-city teachers directory (src/pages/Teachers.tsx),

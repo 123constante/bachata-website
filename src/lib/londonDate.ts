@@ -473,7 +473,11 @@ export const pinDayAndBound = (
  *  wall-clock HH:MM stored in occurrence/program times — browser-local
  *  getHours()/getMinutes() runs an hour off for non-London visitors. */
 export const londonMinutesOfDay = (d: Date = new Date()): number =>
-  Math.floor((wallClockMsInTz(d, LONDON_TZ) % 86_400_000) / 60_000);
+  minutesOfDayInTz(d, LONDON_TZ);
+
+/** The same, on any zone's wall clock. */
+export const minutesOfDayInTz = (d: Date, timeZone: string): number =>
+  Math.floor((wallClockMsInTz(d, timeZone) % 86_400_000) / 60_000);
 
 /** London wall-clock "now" as 'YYYY-MM-DDTHH:mm:ss' text — the value to
  *  compare against local-as-Z occurrence columns (instance_start/_end) in

@@ -92,7 +92,8 @@ import { buildEventJsonLd } from "@/lib/buildEventJsonLd";
 import { flags } from "@/lib/featureFlags";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { festivalInSiteTicketing, festivalJsonLdOffers, festivalNightId, festivalTicketCta } from "@/modules/event-page/utils/festivalTicketing";
-import { optimizedImageUrl, cssUrl } from '@/lib/imageCdn';
+import { optimizedImageUrl } from '@/lib/imageCdn';
+import { FestivalPhoto } from '@/components/festival/FestivalPhoto';
 import { serialiseJsonLd } from "@/lib/serialiseJsonLd";
 import { formatPassAmount } from "@/modules/event-page/formatPassAmount";
 import { NationalityFlag, TILE_FLAG_SIZE } from "@/components/people/NationalityFlag";
@@ -1007,7 +1008,7 @@ const CINEMATIC_CSS = `
 
 /* === P11 venue extra photo strip ========================= */
 
-.cinematic-festival .v-photo-extra{height:72px;background-size:cover;background-position:center;border-top:1px solid rgba(251,146,60,0.2);background-color:#1a1a1a;filter:saturate(0.9)}
+.cinematic-festival .v-photo-extra{position:relative;overflow:hidden;height:72px;background-size:cover;background-position:center;border-top:1px solid rgba(251,146,60,0.2);background-color:#1a1a1a;filter:saturate(0.9)}
 
 /* === Neon Night: headliners grid + description rules (orange-recolored) === */
 .cinematic-festival .neon-rule{height:2px;border:0;margin:0;background:linear-gradient(90deg,transparent,#fb923c 30%,#f97316 70%,transparent);box-shadow:0 0 12px rgba(251,146,60,0.6)}
@@ -3136,7 +3137,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
             const inner = (
               <>
                 {teacher.avatarUrl ? (
-                  <div className="nl-img" style={{ backgroundImage: cssUrl(teacher.avatarUrl, 160) }} />
+                  <div className="nl-img"><FestivalPhoto src={teacher.avatarUrl} width={160} position="center top" /></div>
                 ) : (
                   <div className="nl-img no-photo"><span className="initial">{initial}</span></div>
                 )}
@@ -3526,7 +3527,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
                     {venue.imageUrl ? (
 
-                      <div className="v-img" style={{ backgroundImage: cssUrl(venue.imageUrl, 480) }} />
+                      <div className="v-img"><FestivalPhoto src={venue.imageUrl} width={480} /></div>
 
                     ) : (
 
@@ -3542,7 +3543,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
                       return (
 
-                        <div className="v-photo-extra" style={{ backgroundImage: cssUrl(extras[0], 320) }} aria-hidden="true" />
+                        <div className="v-photo-extra" aria-hidden="true"><FestivalPhoto src={extras[0]} width={320} /></div>
 
                       );
 
@@ -3630,7 +3631,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
                     {organiser.avatarUrl ? (
 
-                      <div className="o-avatar" style={{ backgroundImage: cssUrl(organiser.avatarUrl, 160) }} />
+                      <div className="o-avatar"><FestivalPhoto src={organiser.avatarUrl} width={160} /></div>
 
                     ) : (
 
