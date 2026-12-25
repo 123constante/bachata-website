@@ -4,6 +4,20 @@
 An organiser can trust "Saved", a refused save leaves nothing half changed, and a picked flyer survives a reload.
 Logic only. No screen, layout or copy design change. No new switch. No database change (stop and report if one is needed).
 
+## Corrections after independent critique (owner picked this, 2026-12-25). These OVERRIDE the text below.
+- MAIN bug: `runHeld` pins the old series version after ANY failed save (`editorModel.ts` `h.seriesVersion ?? seriesVersion`),
+  so later event-wide saves are refused until reload. Always send the freshest version; keep idempotency keys only where a
+  reply may have been lost (the server checks replay before version). First failing test: conflict, then retry.
+- `writePlan` has no production caller: each sheet saves alone. Only batch the real two-command saves: venue
+  (`NightBody.tsx` venueToEvent with a date override), flyer (`saveBoth`), and go live with an automatic first date
+  (`GoLiveBar.tsx`, restart + live). NO groups of 100. Cancel / session groups stay as they are (keep `landed` for them only).
+- Parse `batch_item:<n>` as admin `lib/eventCommandP5.ts` `eventCommandBatchP5` does.
+- Flyer: store by user id and draft id; delete only after the cover upload lands, not when the event is created; keep it
+  across an expired session, clear it on a chosen sign-out; drop orphans with no draft.
+- The typed create draft (`p3-create-draft` and its `:early`, `:sent` keys) is not cleared on sign-out: add it to
+  `src/lib/personScopedStorage.ts`.
+- Also test: Undo tapped before the page re-reads; created draft whose cover upload failed, then reload; lost reply.
+
 ## Bug 1: false "Saved" (confirmed in code)
 `src/modules/organiser/p3/v2/editorModel.ts` `runHeld`: `hold.landed` is keyed by step content and grows across failed runs.
 Name "Alpha" lands, price fails. Name "Beta" lands, a later step fails. Name set back to "Alpha", Save: the "Alpha" step is
