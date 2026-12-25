@@ -48,7 +48,7 @@ export default function RaffleCantCome() {
   const nightId = params.get('night') ?? '';
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<boolean | 'unsure'>(false);
   const inFlight = useRef(false);
   const userId = user?.id;
 
@@ -63,8 +63,10 @@ export default function RaffleCantCome() {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setFailed(false);
     let status = '';
+    let answered = false;
     try {
       const { data, error } = await rpcLoose('raffle_win_cant_come_v1', { p_win_id: winId, p_occurrence_id: nightId });
+      answered = !error && !!data && typeof data === 'object';
       if (!error && data && typeof data === 'object') status = String((data as { status?: unknown }).status ?? '');
     } catch { status = ''; }
     if (status === 'reopened') {
@@ -79,7 +81,7 @@ export default function RaffleCantCome() {
     else if (status === 'used') setView({ kind: 'used' });
     else if (status === 'not_yours') setView({ kind: 'other' });
     else if (status === 'cancelled') setView({ kind: 'home' });
-    else setFailed(true);
+    else setFailed(answered ? true : 'unsure'); // no answer: it may or may not have saved
   };
 
   const home = () => navigate(HOME);
@@ -93,7 +95,7 @@ export default function RaffleCantCome() {
   else if (view.kind === 'home') body = <Navigate to={HOME} replace />;
   else if (view.kind === 'other') body = <StatusScreen kind="other" />;
   else if (view.kind === 'error') body = <StatusScreen kind="error" onAction={() => { setView({ kind: 'loading' }); void load(); }} />;
-  else body = <div className="flex min-h-[100dvh] items-center justify-center bg-[#150a1c] text-[15px] text-[#f7ecd9]">Loading&hellip;</div>;
+  else body = <main className="rtl-d rtl-cc" aria-busy="true"><div className="in"><p className="lead">Loading&hellip;</p></div></main>;
 
   return (<><meta name="robots" content="noindex,nofollow" />{body}</>);
 }
