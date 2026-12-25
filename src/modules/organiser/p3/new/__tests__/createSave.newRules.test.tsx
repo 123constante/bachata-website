@@ -20,6 +20,7 @@ vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async () => 
 import CreateFlow from '../CreateFlow';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
+import { pickVenue } from '../../__tests__/pickVenue';
 
 const PAGES = [{ id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] }];
 const VENUES = [{ id: 'v1', name: 'Studio One', neighbourhood: 'Soho', city_name: 'London', address: null, postcode: null }];
@@ -75,8 +76,7 @@ async function fillWeeklyAndGoLive() {
   );
   fireEvent.change(await screen.findByTestId('p3-new-name'), { target: { value: 'Friday Bachata' } });
   fireEvent.click(screen.getByTestId('p3-new-row-venue'));
-  fireEvent.change(screen.getByTestId('p3-new-venue-search'), { target: { value: 'studio' } });
-  fireEvent.click(await screen.findByTestId('p3-new-venue-row'));
+  await pickVenue('studio', /studio/i);
   fireEvent.change(screen.getByTestId('p3-new-first'), { target: { value: '2026-11-06' } });
   fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
   fireEvent.change(screen.getByTestId('p3-new-sess-start'), { target: { value: '19:00' } });

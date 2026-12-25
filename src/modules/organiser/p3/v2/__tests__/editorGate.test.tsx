@@ -13,8 +13,8 @@ afterEach(() => { cleanup(); });
 const gate = () => render(<R4EditorGate fallback={<p data-testid="fallback" />} />);
 
 describe('R4EditorGate', () => {
-  it('weekly and one-off events mount EditorV2', () => {
-    for (const format of ['recurring', 'one_off']) {
+  it('weekly, one-off, course and festival events mount EditorV2', () => {
+    for (const format of ['recurring', 'one_off', 'course', 'festival']) {
       w.series = { id: 's1', format, festival_id: null };
       gate();
       expect(screen.queryByTestId('editor-v2'), format).toBeTruthy();
@@ -22,8 +22,8 @@ describe('R4EditorGate', () => {
       cleanup();
     }
   });
-  it('festival, course and a festival series get the fallback', () => {
-    for (const [format, festival_id] of [['festival', null], ['course', null], ['recurring', 'f1']] as const) {
+  it('a festival\u2019s own series (any format) gets the fallback', () => {
+    for (const [format, festival_id] of [['recurring', 'f1'], ['one_off', 'f1'], ['course', 'f1']] as const) {
       w.series = { id: 's1', format, festival_id };
       gate();
       expect(screen.queryByTestId('fallback'), format).toBeTruthy();
@@ -32,7 +32,7 @@ describe('R4EditorGate', () => {
     }
   });
   // P348: with v2 on, /edit is the gate with the redirect as the v2 editor and the edit screen as the fallback
-  it('/edit: festival, course and a festival series show the edit screen, no redirect; weekly redirects to the event page', () => {
+  it('/edit: a festival series shows the edit screen, no redirect; every other event redirects to the event page', () => {
     const at = () => render(
       <MemoryRouter initialEntries={['/account/p3/events/s1/edit']}>
         <Routes>
@@ -42,14 +42,14 @@ describe('R4EditorGate', () => {
         </Routes>
       </MemoryRouter>,
     );
-    for (const [format, festival_id] of [['festival', null], ['course', null], ['recurring', 'f1']] as const) {
+    for (const [format, festival_id] of [['recurring', 'f1'], ['one_off', 'f1'], ['course', 'f1']] as const) {
       w.series = { id: 's1', format, festival_id };
       at();
       expect(screen.queryByTestId('edit-screen'), format).toBeTruthy();
       expect(screen.queryByTestId('event-page'), format).toBeNull();
       cleanup();
     }
-    for (const format of ['recurring', 'one_off']) {
+    for (const format of ['recurring', 'one_off', 'course', 'festival']) {
       w.series = { id: 's1', format, festival_id: null };
       at();
       expect(screen.queryByTestId('edit-screen'), format).toBeNull();

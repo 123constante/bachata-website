@@ -73,7 +73,7 @@ describe.each(Object.entries(KINDS))('%s', (kind, shape) => {
         expect(screen.getByTestId('p3-d-pictures-festival').textContent).toBe(L.detailsPicturesFestival);
         return;
       }
-      expect(open.textContent).toBe(n ? L.detailsPicturesEdit : L.detailsPicturesAdd);
+      expect(open.textContent).toBe(n ? L.detailsPicturesEdit : `+ ${L.detailsPicturesAdd}`);
       fireEvent.click(open);
       await waitFor(() => screen.getByTestId('p3-sheet'));
       expect(screen.queryAllByTestId('p3-picture')).toHaveLength(n);

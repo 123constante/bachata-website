@@ -33,6 +33,7 @@ vi.mock('../../v2/EditorV2', () => ({ EditorV2: () => <p data-testid="editor-v2"
 
 import { DetailsScreen } from '../DetailsScreen';
 import { R4EditorGate } from '../../v2/EditorGate';
+import { pickVenue } from '../../__tests__/pickVenue';
 
 // the refusal the walk met: missing contact_confirm only
 const ONBOARDING = { code: 'P0001', ...heldRefusal('o1'), details: JSON.stringify({ organiser_id: 'o1', missing: ['contact_confirm'] }) };
@@ -72,7 +73,8 @@ async function pickNewClubAndSave() {
   await screen.findByTestId('p3-d-place');
   expect(place()).toBe('Old Hall');
   fireEvent.click(screen.getByTestId('p3-d-pick-place'));
-  fireEvent.click(await screen.findByRole('button', { name: /New Club/ }));
+  await pickVenue('New Club');
+  await waitFor(() => expect(screen.queryByTestId('venue-find')).toBeNull());
   expect(place()).toBe('New Club');
   await waitFor(() => expect((screen.getByTestId('p3-save') as HTMLButtonElement).disabled).toBe(false));
   await act(async () => { fireEvent.click(screen.getByTestId('p3-save')); });

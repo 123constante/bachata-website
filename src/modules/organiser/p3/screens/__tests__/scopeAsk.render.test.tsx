@@ -37,6 +37,7 @@ vi.mock('../../../shared/publicVenues', async (orig) => ({
 import { EventPage } from '../EventPage';
 import { DetailsScreen } from '../DetailsScreen';
 import { PricesScreen } from '../PricesScreen';
+import { pickVenue } from '../../__tests__/pickVenue';
 
 afterEach(() => { previews.length = 0; scoped.length = 0; cleanup(); rpc.mockReset(); city.mockReset(); city.mockImplementation(async () => ({ cityId: 'city-9' })); });
 
@@ -87,7 +88,7 @@ const press = async (el: HTMLElement) => { await act(async () => { fireEvent.cli
 const pickPlace = async () => {
   await waitFor(() => screen.getByTestId('p3-d-pick-place'));
   fireEvent.click(screen.getByTestId('p3-d-pick-place'));
-  fireEvent.click(within(screen.getByTestId('p3-d-venues')).getByText('Studio Two'));
+  await pickVenue('Studio Two');
   await waitFor(() => expect(saveBtn().disabled).toBe(false));
 };
 

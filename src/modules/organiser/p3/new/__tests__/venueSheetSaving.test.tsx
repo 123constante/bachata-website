@@ -12,22 +12,20 @@ vi.mock('../../../shared/publicVenues', async (orig) => ({
 
 import { VenueSheet } from '../sheets';
 import { setVenueSaveInFlight } from '../../../shared/venueAdd';
+import { findVenueRow } from '../../__tests__/pickVenue';
 
 afterEach(() => { cleanup(); setVenueSaveInFlight(false); vi.unstubAllEnvs(); });
 
-describe('VenueSheet add button while a venue save is in flight (P239)', () => {
-  it('disabled and says Saving your last venue while saving; back to normal after, and opens the add sheet', () => {
-    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true');
+describe('VenueSheet while a venue save is in flight (P239)', () => {
+  it('a second add is refused with words while saving; after it, the add sheet opens', async () => {
     render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><VenueSheet onPick={vi.fn()} onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
-    fireEvent.change(screen.getByTestId('p3-new-venue-search'), { target: { value: 'zzzz nomatch' } });
-    const btn = () => screen.getByTestId('p3-new-venue-add') as HTMLButtonElement;
+    await findVenueRow('ritmo', /Ritmo/);
     act(() => setVenueSaveInFlight(true));
-    expect(btn().disabled).toBe(true);
-    expect(btn().textContent).toBe('Saving your last venue…');
+    fireEvent.click(screen.getByTestId('vf-none'));
+    expect(screen.getByTestId('vf-error').textContent).toContain('Saving your last venue');
+    expect(screen.queryByTestId('venue-add-box')).toBeNull();
     act(() => setVenueSaveInFlight(false));
-    expect(btn().disabled).toBe(false);
-    expect(btn().textContent).toBe('Not listed? Add it');
-    fireEvent.click(btn());
+    fireEvent.click(screen.getByTestId('vf-none'));
     expect(screen.getByTestId('venue-add-box')).toBeTruthy();
   });
 });

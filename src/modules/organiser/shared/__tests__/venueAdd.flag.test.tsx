@@ -14,15 +14,11 @@ import { VenueSheet } from '../../p3/new/sheets';
 const show = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><VenueSheet onPick={vi.fn()} onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
-describe('Not listed? Add it', () => {
-  it('flag off: no button, old copy', () => {
-    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'false'); show();
-    expect(screen.queryByTestId('p3-new-venue-add')).toBeNull();
-    expect(screen.getByTestId('p3-new-venue-none').textContent).toMatch(/Tap Skip for now/);
-  });
-  it('flag on: button + new copy', () => {
-    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); show();
-    expect(screen.getByTestId('p3-new-venue-add').textContent).toBe('Not listed? Add it');
-    expect(screen.getByTestId('p3-new-venue-none').textContent).toMatch(/Tap Not listed\? Add it\. It takes a minute\./);
+describe('new event, no venues listed', () => {
+  it.each(['false', 'true'])('venue add %s: every way to find it and Skip for now are there', (on) => {
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', on); show();
+    for (const how of ['name', 'postcode', 'link']) expect(screen.getByTestId(`vf-how-${how}`)).toBeTruthy();
+    expect(screen.getByTestId('p3-new-venue-skip').textContent).toBe('Skip for now');
+    expect(screen.getByTestId('venue-find').textContent).toContain('Skip for now keeps the draft without a venue. Going live needs one.');
   });
 });

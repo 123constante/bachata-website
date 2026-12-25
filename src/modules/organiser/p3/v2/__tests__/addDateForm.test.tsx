@@ -10,7 +10,10 @@ vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => net.venu
 vi.mock('../../../dates/venueOverride', () => ({ venueOverridePatch: async (id: string | null) => ({ venue_id: id, city_id: id ? 'c1' : null }) }));
 vi.mock('../WhereSheet', () => ({
   savedLabel: () => '', venueListFor: () => undefined,
-  WhereSheet: (p: { changed?: boolean; onSave: (id: string) => void; onBack: () => void; onClose: () => void }) => (
+}));
+// the venue sheet of this form is the "Find it by" search
+vi.mock('../VenueFind', () => ({
+  VenueFind: (p: { changed?: boolean; onSave: (id: string) => void; onBack: () => void; onClose: () => void }) => (
     <div data-testid="sh-venue"><button data-testid="sh-venue-pick" onClick={() => p.onSave('v2')}>pick</button><button data-testid="sh-venue-usual" onClick={() => p.onSave('v1')}>usual</button>
       {p.changed && <button data-testid="sh-venue-back" onClick={() => { p.onBack(); p.onClose(); }}>back</button>}<button data-testid="sh-close" onClick={p.onClose}>x</button></div>),
 }));
@@ -52,7 +55,7 @@ const ok = { data: { ok: true, occurrence_id: NEW, new_version: 8, occurrence_ve
 const props = () => ({ onSaleTypes: [], onClose: vi.fn(), onAdded: vi.fn(), onOpenNight: vi.fn(), onBringBack: vi.fn(async () => ({ ok: true, error: null as string | null })), goSignIn: vi.fn() });
 const show = (ws = wsOf(), p = props()) => {
   if (ws.dates.some((d) => d.occurrence_date === tomorrow && d.lifecycle_status !== 'scheduled' || d.occurrence_date === tomorrow && d.id === NEW) && !sessionStorage.getItem('addDate:s1')) sessionStorage.setItem('addDate:s1', tomorrow);
-  render(<QueryClientProvider client={new QueryClient()}><AddDateForm ws={ws} {...p} /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AddDateForm ws={ws} {...p} /></MemoryRouter></QueryClientProvider>);
   return p;
 };
 const main = () => screen.getByTestId('adf-main') as HTMLButtonElement;
@@ -93,22 +96,22 @@ describe('add-date form', () => {
     expect(screen.getByTestId('adf-date').getAttribute('min')).toBe(today);
     expect(screen.getByTestId('adf-date').getAttribute('max')).toBe(addMonthsKey(today, 12));
   });
-  it('shows usual facts as plain boxes and the online line only with online tickets', () => {
+  it('shows the usual facts in one line, the sheets as chips, and the online line only with online tickets', () => {
     show();
-    expect(screen.getByTestId('adf-venue').textContent).toContain('Happy Feet Studios');
-    expect(screen.getByTestId('adf-about').textContent).toContain('Same as usual');
+    expect(screen.getByTestId('adf-now').textContent).toContain('Happy Feet Studios');
+    expect(screen.getByTestId('adf-about').textContent).toBe('Description');
     expect(screen.getByTestId('adf-venue').tagName).toBe('BUTTON');
     expect(screen.queryByTestId('adf-online')).toBeNull();
     cleanup();
     show(wsOf(), { ...props(), onSaleTypes: [{ pricePence: 800 }] });
     expect(screen.getByTestId('adf-online')).toBeTruthy();
   });
-  it('a session with no end reads "till late"; with no times it reads "No time yet"', () => {
+  it('a session with no end reads "till late"; with no times it shows only its name', () => {
     const items = [['late', '22:00:00'], ['open', null]].map(([id, start_time]) => ({ item: { id, type: 'party', title: id, start_time, end_time: null } }));
     show({ ...wsOf(), program: [{ day: { id: 'd1' }, sections: [{ section: { id: 'sec', kind: 'party' }, items }] }] } as unknown as EventWorkspace);
-    const text = screen.getAllByTestId('adf-block').map((b) => b.textContent);
-    expect(text).toContain('late22:00 till late');
-    expect(text).toContain('openNo time yet');
+    const text = screen.getAllByTestId(/^nn-block-\d+$/).map((b) => b.textContent);
+    expect(text.some((x) => x?.includes('late') && x.includes('till late'))).toBe(true);
+    expect(text.filter((x) => x?.startsWith('open') && !/till late|\d/.test(x))).toHaveLength(1);
   });
   it('saves nothing until the button; double tap sends once; success closes via onAdded', async () => {
     let done: (v: unknown) => void = () => {};
@@ -177,7 +180,7 @@ describe('pre-tap states', () => {
   const setDate = (d: string) => fireEvent.change(screen.getByTestId('adf-date'), { target: { value: d } });
   it('note under the title is exact', () => {
     show();
-    expect(document.querySelector('.adf-note')?.textContent).toBe('Filled in like your usual event. Change only what is different. Dancers see nothing until you tap Add.');
+    expect(document.querySelector('.adf .p3-note')?.textContent).toBe('Filled in like your usual event. Change only what is different. Dancers see nothing until you tap Add.');
   });
   it('past day (restored from storage): line and button off before any tap', () => {
     sessionStorage.setItem('addDate:s1', addDaysToKey(today, -3));
@@ -238,7 +241,7 @@ describe('pre-tap states', () => {
     net.rpc.mockResolvedValue({ data: null, error: { message: 'version_conflict: expected 7, got 8' } });
     const qc = new QueryClient();
     vi.spyOn(qc, 'invalidateQueries').mockImplementation(() => new Promise<void>((r) => { landed = r; }));
-    render(<QueryClientProvider client={qc}><AddDateForm ws={wsOf()} {...props()} /></QueryClientProvider>);
+    render(<QueryClientProvider client={qc}><MemoryRouter><AddDateForm ws={wsOf()} {...props()} /></MemoryRouter></QueryClientProvider>);
     fireEvent.click(main());
     await waitFor(() => expect(screen.getByTestId('adf-problem').textContent).toContain('Someone else just changed'));
     expect(main().disabled).toBe(true);
@@ -251,7 +254,7 @@ describe('pre-tap states', () => {
       net.rpc.mockResolvedValue({ data: null, error: { message: 'version_conflict: expected 7, got 8' } });
       const qc = new QueryClient();
       vi.spyOn(qc, 'invalidateQueries').mockImplementation(() => new Promise<void>(() => undefined));
-      render(<QueryClientProvider client={qc}><AddDateForm ws={wsOf()} {...props()} /></QueryClientProvider>);
+      render(<QueryClientProvider client={qc}><MemoryRouter><AddDateForm ws={wsOf()} {...props()} /></MemoryRouter></QueryClientProvider>);
       fireEvent.click(main());
       await waitFor(() => expect(screen.getByTestId('adf-problem').textContent).toContain('Someone else just changed'));
       expect(main().disabled).toBe(true);
@@ -267,21 +270,21 @@ describe('pre-tap states', () => {
   });
   it('venue tile: name, loading dots, or Venue not set', () => {
     show();
-    expect(screen.getByTestId('adf-venue').textContent).toContain('Happy Feet Studios');
+    expect(screen.getByTestId('adf-now').textContent).toContain('Happy Feet Studios');
     cleanup();
     show(wsOf({ default_venue_id: 'zzz' }));
-    expect(screen.getByTestId('adf-venue').textContent).toContain('Venue not set');
+    expect(screen.getByTestId('adf-now').textContent).toContain('Venue not set');
     cleanup();
     net.venues = { data: undefined, isLoading: true };
     show();
-    expect(screen.getByTestId('adf-venue').textContent).toContain('\u2026');
+    expect(screen.getByTestId('adf-now').textContent).toContain('\u2026');
     cleanup();
     net.venues = { data: undefined, isLoading: false };
     show();
-    expect(screen.getByTestId('adf-venue').textContent).toContain('Venue not set');
+    expect(screen.getByTestId('adf-now').textContent).toContain('Venue not set');
     cleanup();
     show(wsOf({ default_venue_id: null }));
-    expect(screen.getByTestId('adf-venue').textContent).toContain('Venue not set');
+    expect(screen.getByTestId('adf-now').textContent).toContain('Venue not set');
   });
   it('date changes clear nothing wrongly: moving to a free day lifts the block', () => {
     show(wsOf({}, [{ id: NEW, occurrence_date: tomorrow }]));

@@ -143,7 +143,7 @@ describe('W-31: every date of a long series is reachable, on every tab', () => {
     await waitFor(() => expect(older()).toBeNull());
     fireEvent.click(screen.getByTestId('p3-filter-past'));
     const rows = screen.getAllByTestId('p3-date-row');
-    fireEvent.click(rows[rows.length - 1].querySelector('button')!);
+    fireEvent.click(rows[rows.length - 1]);
     await waitFor(() => screen.getByTestId('p3-date-actions'));
     const views = calls('event_view_p5');
     expect(views[views.length - 1][1]).toMatchObject({ p_target: { occurrence_id: `o-${all[0]}` } });
@@ -171,7 +171,7 @@ const nameBox = () => screen.getByTestId('p3-own-name-text') as HTMLInputElement
 async function openName() {
   show();
   await waitFor(() => screen.getAllByTestId('p3-date-row'));
-  fireEvent.click(screen.getAllByTestId('p3-date-row')[0].querySelector('button')!);
+  fireEvent.click(screen.getAllByTestId('p3-date-row')[0]);
   await waitFor(() => screen.getByTestId('p3-date-actions'));
   fireEvent.click(screen.getByTestId('p3-date-act-details'));
   await waitFor(() => screen.getByTestId('p3-own-name-edit'));
@@ -259,7 +259,7 @@ describe('W-35: every save outcome of a date field has a next action', () => {
   it('conflict on the About sheet: Save held, Start again shows the new text', async () => {
     show();
     await waitFor(() => screen.getAllByTestId('p3-date-row'));
-    fireEvent.click(screen.getAllByTestId('p3-date-row')[0].querySelector('button')!);
+    fireEvent.click(screen.getAllByTestId('p3-date-row')[0]);
     await waitFor(() => screen.getByTestId('p3-date-actions'));
     fireEvent.click(screen.getByTestId('p3-date-act-details'));
     await waitFor(() => screen.getByTestId('p3-own-about-edit'));
@@ -285,7 +285,7 @@ const PHOTOS = ['https://x.test/a.jpg', 'https://x.test/b.jpg'];
 async function openDetails(own: string, edit: string) {
   show();
   await waitFor(() => screen.getAllByTestId('p3-date-row'));
-  fireEvent.click(screen.getAllByTestId('p3-date-row')[0].querySelector('button')!);
+  fireEvent.click(screen.getAllByTestId('p3-date-row')[0]);
   await waitFor(() => screen.getByTestId('p3-date-actions'));
   fireEvent.click(screen.getByTestId('p3-date-act-details'));
   await waitFor(() => screen.getByTestId(own));

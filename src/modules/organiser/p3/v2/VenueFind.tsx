@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useVenueOptions, type VenueOption } from '@/modules/organiser/shared/publicVenues';
 import { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
-import { clearDraft, lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, type MapResult, type Place } from '@/modules/organiser/shared/venueAdd';
+import { clearDraft, lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, venueSaveInFlight, type MapResult, type Place } from '@/modules/organiser/shared/venueAdd';
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import type { PickedCity, SheetMode } from '@/modules/organiser/p3/v2/WhereSheet';
 import { flags } from '@/lib/featureFlags';
@@ -43,6 +43,8 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
   const [addPlace, setAddPlace] = useState<Place | null>(null);
   const look = flags.organiserMatchEventPage;
   const openAdd = (text: string, m?: MapResult) => {
+    // P239: the last new venue is still being saved, so a second add would save it twice
+    if (venueSaveInFlight()) { setError('Saving your last venue\u2026 Try again in a moment.'); return; }
     setAdding(text);
     if (look) setAddPlace(m ? { name: m.name, street: m.street, city: m.city, postcode: m.postcode, lat: m.lat, lng: m.lng, ...(m.osm ? { osm: m.osm } : {}) }
       : { name: how === 'name' ? text : '', street: '', city: '', postcode: '', lat: null, lng: null });
@@ -131,7 +133,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
               {HOW.map((h) => <button key={h.id} type="button" data-testid={`vf-how-${h.id}`} onClick={() => setHow(h.id)}>{h.label}</button>)}
             </div>
             {venues.isError && (
-              <p className="vf-red" role="alert">{VENUE_LIST_COPY.fail} <button type="button" className="vf-link" onClick={() => void venues.refetch()}>{VENUE_LIST_COPY.retry}</button></p>
+              <p className="vf-red" role="alert">{VENUE_LIST_COPY.fail} <button type="button" className="vf-link" data-testid="p3-venues-retry" onClick={() => void venues.refetch()}>{VENUE_LIST_COPY.retry}</button></p>
             )}
             {error && <p className="vf-red" role="alert" data-testid="vf-error">{error}</p>}
             {usual}

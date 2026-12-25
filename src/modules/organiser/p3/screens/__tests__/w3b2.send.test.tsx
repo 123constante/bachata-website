@@ -351,7 +351,7 @@ async function openCase(c: LockCase) {
   await waitFor(() => screen.getByTestId(`p3-filter-${c.open}`));
   fireEvent.click(screen.getByTestId(`p3-filter-${c.open}`));
   await waitFor(() => screen.getAllByTestId('p3-date-row'));
-  fireEvent.click(within(screen.getAllByTestId('p3-date-row')[0]).getByRole('button'));
+  fireEvent.click(screen.getAllByTestId('p3-date-row')[0]);
   await waitFor(() => screen.getByTestId('p3-date-actions'));
 }
 

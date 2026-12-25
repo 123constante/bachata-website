@@ -132,7 +132,7 @@ export default function SeriesOrganisers() {
     : !ws.data ? <SkeletonRows count={3} label="Loading the organisers" testId="org-organisers-loading" />
       : <OrganisersBody key={ws.data.series.version} ws={ws.data} />;
   if (kind === 'p3') return (
-    <main className="p3-main"><WeekShell back="Back" to={keepReturnTo(back, search)} title="Organisers" small={ws.data?.series.name} data-testid="org-page-organisers">{body}</WeekShell></main>
+    <main className="p3-main"><WeekShell back="Back" backTestId="org-back" to={keepReturnTo(back, search)} title="Organisers" small={ws.data?.series.name} data-testid="org-page-organisers">{body}</WeekShell></main>
   );
   return (
     <Shell title="Organisers" back={{ to: keepReturnTo(back, search), label: 'Back' }} testId="org-page-organisers">
