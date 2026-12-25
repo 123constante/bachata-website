@@ -16,7 +16,8 @@ export function PickAgainCard({ why, night, chooseBy, hi, onChoose }: { why: 'ca
         <h1 style={{ fontSize: 'min(52px, calc(17vw - 15px))' }}>{why === 'cancelled' ? `${night} is cancelled` : 'Pick your new event'}</h1>
         <p className="lead">{why === 'cancelled' ? 'Your free night is safe. Pick another one.' : `You gave back ${night}. Your free night is safe.`}</p>
       </div>
-      <button type="button" className="go arr" onClick={onChoose}>Choose another event</button>
+      {/* Focus ring inside, in white: the app's pale ring barely shows on cream. */}
+      <button type="button" className="go arr focus-visible:![outline:3px_solid_#fff] focus-visible:![outline-offset:-7px]" onClick={onChoose}>Choose another event</button>
       {chooseBy && <div className="in"><p className="fine">Choose by {chooseBy}</p></div>}
     </section>
   );
