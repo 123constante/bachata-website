@@ -32,6 +32,7 @@ export default function VenueVideoEmbed({ videoUrls }: VenueVideoEmbedProps) {
     parsed.kind === 'youtube' || parsed.kind === 'vimeo' ? (
       <iframe
         src={parsed.embedUrl}
+        loading="lazy"
         title="Venue video"
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         className="absolute inset-0 h-full w-full rounded-[14px]"

@@ -30,7 +30,7 @@ export const FaceCircle = ({ p, i, size, style }: { p: GoingFacePerson; i: numbe
     data-testid={p.photo_url ? 'face-photo' : 'face-initial'}
     aria-hidden
   >
-    {p.photo_url ? <img src={p.photo_url} alt="" className="h-full w-full object-cover" /> : faceInitial(p)}
+    {p.photo_url ? <img src={p.photo_url} alt="" loading="lazy" className="h-full w-full object-cover" /> : faceInitial(p)}
   </span>
 );
 
