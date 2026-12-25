@@ -4,7 +4,7 @@ import type { EventWorkspace } from '../../events/eventModel';
 import { eventBlockers, goLiveLabel, showsProfileRow } from '../../shared/goLiveKeys';
 import { goLiveFixHref, useGoLiveCheck } from '../../shared/goLiveCheck';
 import { useV2Save } from './SaveBar';
-import type { WriteStep } from './editorModel';
+import { refusalForPage, type WriteStep } from './editorModel';
 import { useGatedCopy } from '../onboarding/gate';
 import { v2FixFor, type V2FixTarget } from './goLiveFixV2';
 import { londonTodayKey } from '@/lib/londonDate';
@@ -93,7 +93,7 @@ export function GoLiveBar({ ws, onFix }: { ws: EventWorkspace; onFix?: (target: 
       if (refused && !/no_past_date|series_not_draft/.test(String((e as { message?: unknown }).message))) refuseAuto?.();
       // The pair call's DETAIL names the refused command, not the page to finish: say it when there is only one.
       const onlyPage = autoFrom && isOnboardingRefusal(e) && ws.organiserIds?.length === 1 ? ws.organiserIds[0] : null;
-      setError(refused ?? gated(onlyPage ? { message: (e as { message: string }).message, details: JSON.stringify({ organiser_id: onlyPage }) } : e, commandErrorMessage));
+      setError(refused ?? gated(onlyPage ? refusalForPage(e, onlyPage) : e, commandErrorMessage));
       void check.refetch?.();
       sending.current = false;
     } finally { setBusy(false); }

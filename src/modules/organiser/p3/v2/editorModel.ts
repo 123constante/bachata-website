@@ -380,5 +380,9 @@ export function inverseOf(step: WriteStep, before: StepBefore | null | undefined
   }
 }
 
+/** An onboarding refusal with the page it is about put back (a pair call's DETAIL holds only `batch_item:<n>`). */
+export const refusalForPage = (e: unknown, page: string) =>
+  ({ message: String((e as { message?: unknown }).message), details: JSON.stringify({ organiser_id: page }) });
+
 /** The series.set_organisers payload / before-snapshot (admin RPC contract key). Callers outside the allow-listed files build it here. */
 export const organisersPayload = (ids: string[]): { organiser_ids: string[] } => ({ organiser_ids: ids });

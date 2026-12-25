@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { inverseOf, type StepBefore, type WriteStep } from './editorModel';
 import { useV2Save } from './SaveBar';
+import { commandErrorMessage } from '../../shared/selfServeErrors';
 import type { V2ToastState } from './V2Toast';
 
 export const SAVED_TEXT = 'Saved';
@@ -53,9 +54,8 @@ export function undoPlan(steps: readonly WriteStep[], before: readonly (StepBefo
 export function useSaveNow(seriesId: string, seriesVersion: number) {
   const save = useV2Save(seriesId, seriesVersion);
   const runRef = useRef(save.run);
-  const errorRef = useRef<string | null>(null);
   // Undo must use the latest series version, not the one at the tap (nor one older than its own save left)
-  useEffect(() => { runRef.current = save.run; errorRef.current = save.error; });
+  useEffect(() => { runRef.current = save.run; });
   const seq = useRef(0);
   const [toast, setToast] = useState<V2ToastState | null>(null);
   const show = useCallback((text: string, onUndo?: () => void) => { seq.current += 1; setToast({ seq: seq.current, text, onUndo }); }, []);
@@ -75,12 +75,13 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
     setFail(null);
     const ok = await runRef.current(steps);
     if (!ok) {
-      // run() reports the text through state; let that render land, then read it (a second tap during the run returns false with none)
+      // a second tap during the run returns false with no error of its own; the words come from the error itself, not from
+      // run()'s state, whose render may not have landed yet on a slow phone
       await new Promise((r) => { setTimeout(r, 0); });
       // a run that stopped part-way says how many steps are in (a refused second tap sent nothing: no counts)
       const part = save.lastRun.current;
       const raw = save.rawError.current;
-      const out = { ok: false, error: errorRef.current ?? NOT_SAVED_TEXT, raw };
+      const out = { ok: false, error: save.thrown.current ? commandErrorMessage(save.thrown.current) : NOT_SAVED_TEXT, raw };
       if (raw && opts.ranNothing?.(raw)) save.forget();
       const ran = part.total === steps.length;
       if (opts.showFail && ran) setFail(out.error);

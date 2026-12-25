@@ -150,8 +150,7 @@ describe('bug 2: a two-command save is all or nothing', () => {
     const r = await save(ed, pair('a.jpg'));
     expect(s.calls.map((c) => c.fn)).toEqual(['event_command_batch_p5']);
     expect(s.row).toEqual({});
-    expect(r).toMatchObject({ ok: false, landed: 0, total: 2 });
-    expect(ed.result.current.error).toBe('You cannot make that change here. Ask the Bachata Calendar team.');
+    expect(r).toMatchObject({ ok: false, landed: 0, total: 2, error: 'You cannot make that change here. Ask the Bachata Calendar team.' });
     expect(ed.result.current.failed).toEqual(['Flyer', 'Flyer (Fri)']);
   });
   it('the answer is lost after the server saved it: the retry writes nothing twice', async () => {
@@ -165,8 +164,7 @@ describe('bug 2: a two-command save is all or nothing', () => {
   it('someone else saved first: refused, then the retry on the version read again goes through', async () => {
     const s = server(); s.other();
     const ed = editor();
-    expect((await save(ed, pair('a.jpg'))).ok).toBe(false);
-    expect(ed.result.current.error).toBe(VERSION_CONFLICT);
+    expect((await save(ed, pair('a.jpg'))).error).toBe(VERSION_CONFLICT);
     expect(s.row).toEqual({});
     ed.rerender({ version: 8 });
     expect((await save(ed, pair('a.jpg'))).ok).toBe(true);
