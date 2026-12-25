@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -16,7 +16,9 @@ const open = (p: Partial<React.ComponentProps<typeof VenueFind>> = {}) => {
   render(<QueryClientProvider client={new QueryClient()}><VenueFind {...props} /></QueryClientProvider>);
   return props;
 };
-afterEach(() => { cleanup(); h.search.mockReset(); h.loading = false; });
+// The add-a-venue flow only exists with the venue-add switch on.
+beforeEach(() => { vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); h.search.mockReset(); h.loading = false; });
 
 describe('VenueFind', () => {
   it('chooser shows the three ways and the current venue', () => {
@@ -110,5 +112,19 @@ describe('VenueFind', () => {
     fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'vaults' } }); fireEvent.click(screen.getByTestId('vf-go'));
     await waitFor(() => screen.getByTestId('vf-row'));
     expect(screen.getByTestId('vf-row').textContent).toContain('Soho \u00b7 already');
+  });
+});
+
+describe('VenueFind with venue add off', () => {
+  it.each(['nowhere', 'vaults'])('%s: offers no new venue and searches only the list', async (term) => {
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'false');
+    open({ current: 'other' });
+    expect(screen.queryByText('Google Maps link')).toBeNull();
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: term } }); fireEvent.click(screen.getByTestId('vf-go'));
+    await waitFor(() => screen.getByTestId(term === 'vaults' ? 'vf-row' : 'vf-error'));
+    expect(screen.queryByTestId('add-sheet')).toBeNull();
+    expect(screen.queryByTestId('vf-none')).toBeNull();
+    expect(h.search).not.toHaveBeenCalled();
   });
 });

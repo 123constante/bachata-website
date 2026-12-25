@@ -45,9 +45,9 @@ const detail = () => ({
   titleOverride: null, passesOverride: null, coverImageUrl: null, ticketUrl: null,
 });
 const ws = (format: string, dates: unknown[], extra: Record<string, unknown> = {}) => ({ series: { id: 's1', version: 7, format, name: 'Salsa Special', lifecycle_status: 'live', default_venue_id: 'v1', default_description: null, default_cover_image_url: null, default_ticket_url: null, default_local_start_time: '19:30', passes: null, ...extra }, dates, organiserIds: ['org1'], musicStyles: ['Bachata'] }) as unknown as EventWorkspace;
-const at = (w: EventWorkspace) => render(
+const at = (w: EventWorkspace, path = '/e') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <MemoryRouter initialEntries={['/e']}><EditorV2 ws={w} /></MemoryRouter>
+    <MemoryRouter initialEntries={[path]}><EditorV2 ws={w} /></MemoryRouter>
   </QueryClientProvider>);
 const one = () => ws('one_off', [date('o1', '2026-12-05', { override_keys: ['passes', 'description'] })]);
 beforeEach(() => { net.series.mockReset(); net.occ.mockReset().mockResolvedValue({ ok: true, new_version: 4 }); net.detail.mockReset().mockResolvedValue(detail()); window.scrollTo = vi.fn() as never; });
@@ -125,5 +125,17 @@ describe('one-off page', () => {
     at(ws('recurring', [date('o2', '2026-12-03')], { name: 'Thursdays' }));
     expect(screen.getByTestId('hub-sold').textContent).toBe('3Sold');
     expect(screen.queryByTestId('nb-facts')).toBeNull();
+  });
+});
+
+describe('ways out to the event\u2019s other pages', () => {
+  const links = () => ['every-details', 'every-prices', 'every-history', 'every-all-dates'].map((id) => screen.queryAllByTestId(id).length);
+  it.each(['one_off', 'festival'])('%s event screen draws Details, Prices, History and All dates once', (format) => {
+    at(ws(format, [date('o1', '2026-12-05')]));
+    expect(links()).toEqual([1, 1, 1, 1]);
+  });
+  it('a course draws them on its Every tab', () => {
+    at(ws('course', [date('o1', '2026-12-05')]), '/e?tab=every');
+    expect(links()).toEqual([1, 1, 1, 1]);
   });
 });

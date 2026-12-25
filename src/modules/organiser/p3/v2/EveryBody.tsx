@@ -95,12 +95,14 @@ function FixParamOpener({ open }: { open: (t: string) => void }) {
   return null;
 }
 
-/** The old settings screen's ways out: add a date, all dates, history. */
-function EventLinks({ seriesId, onAddDate }: { seriesId: string; onAddDate?: () => void }) {
+/** The old settings screen's ways out: add a date, details and prices (not for a weekly event), all dates, history. */
+export function EventLinks({ seriesId, onAddDate, settings }: { seriesId: string; onAddDate?: () => void; settings?: boolean }) {
   const navigate = useNavigate();
   return (
     <div className="nb-chips" data-testid="every-links">
       {onAddDate && <button type="button" className="nb-chip" data-testid="every-link-add-date" onClick={onAddDate}>Add a date</button>}
+      {settings && <button type="button" className="nb-chip" data-testid="every-details" onClick={() => navigate(P3_PATHS.eventDetails(seriesId))}>Details</button>}
+      {settings && <button type="button" className="nb-chip" data-testid="every-prices" onClick={() => navigate(P3_PATHS.eventPrices(seriesId))}>Prices</button>}
       <button type="button" className="nb-chip" data-testid="every-all-dates" onClick={() => navigate(P3_PATHS.eventDates(seriesId))}>All dates</button>
       <button type="button" className="nb-chip" data-testid="every-history" onClick={() => navigate(P3_PATHS.eventHistory(seriesId))}>History</button>
     </div>
@@ -420,7 +422,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
               : { id: 'repeats', label: E.repeats, value: repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
             { id: 'organisers', label: E.organisers, value: orgs, onOpen: () => setSheet('orgs') },
           ]}>
-          {inRouter && <EventLinks seriesId={s.id} onAddDate={onOpenDates} />}
+          {inRouter && <EventLinks seriesId={s.id} onAddDate={onOpenDates} settings={oneOff || s.format !== 'recurring'} />}
         </EveryShell>
         </div>
       )}

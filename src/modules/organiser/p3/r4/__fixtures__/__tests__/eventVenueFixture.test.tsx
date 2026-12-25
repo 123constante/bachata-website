@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,7 +19,9 @@ import { VENUE_CASES, type VenueCase } from '../eventVenueFixture';
 import taps from '../eventVenueTaps.json';
 
 const at = (c: string) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[`/account/p3/fixture/event?case=${c}`]}><P3Routes /></MemoryRouter></QueryClientProvider>);
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+// The venue screens here include adding a venue, which only exists with the venue-add switch on.
+beforeEach(() => { vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 /** The main words of each frame (docs/briefs/ev-venue-desc-fixtures-c1-frames.md), checked after its taps. Differences are listed in eventVenueFixture.ts. */
 const CHOOSE = ['Find it by', 'Close', 'Now: The Vaults Bar, Soho', 'Venue name', 'Postcode', 'Google Maps link', 'Back'];

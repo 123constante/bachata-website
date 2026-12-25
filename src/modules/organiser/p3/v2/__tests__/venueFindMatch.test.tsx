@@ -23,8 +23,9 @@ const run = async () => {
   fireEvent.click(screen.getByTestId('vf-go'));
   await waitFor(() => screen.getByTestId('vf-row'));
 };
-beforeEach(() => { sessionStorage.clear(); h.on = true; });
-afterEach(() => { cleanup(); h.search.mockReset(); h.sheet.mockReset(); });
+// The add-a-venue flow only exists with the venue-add switch on.
+beforeEach(() => { vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); sessionStorage.clear(); h.on = true; });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); h.search.mockReset(); h.sheet.mockReset(); });
 
 describe('VenueFind add flow, match look', () => {
   it('a tapped map result opens on Is this it? without the old search screen', async () => {

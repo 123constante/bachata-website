@@ -20,7 +20,8 @@ export function NightVideo({ ws, date, flyer, gallery, dateWords, changed, open,
   onFlyer: FlyerProps['onFlyer']; onGallery: FlyerProps['onGallery']; onBoth?: FlyerProps['onBoth']; onBackToUsual: FlyerProps['onBackToUsual'];
 }) {
   const on = flags.organiserMatchEventPage;
-  const oneOff = ws.series.format === 'one_off';
+  // A festival is one event: its caller saves the video and pictures on the event, so it reads as a one-off does.
+  const oneOff = ws.series.format === 'one_off' || ws.series.format === 'festival';
   // A date with its own gallery keeps the per-date write (a usual save would not show there); a one-off has no usual.
   // Decided from the loaded detail only: until it loads the sheet stays shut, so nothing can save to the series by mistake.
   const loaded = ownGallery !== null;
@@ -35,7 +36,7 @@ export function NightVideo({ ws, date, flyer, gallery, dateWords, changed, open,
           onSaved={usual ? (w) => { if (w === 'added') onClose(); onVideoSaved?.(w); } : undefined} />
       )}
       {open && !on && (
-        <FlyerSheet seriesId={ws.series.id} flyer={flyer} gallery={gallery} mode="night" dateWords={dateWords}
+        <FlyerSheet seriesId={ws.series.id} flyer={flyer} gallery={gallery} mode={ws.series.format === 'festival' ? 'oneOff' : 'night'} dateWords={dateWords}
           dayName={fullDate(date.occurrence_date).split(' ')[0]} changed={changed} onFlyer={onFlyer} onGallery={onGallery} onBoth={onBoth} onBackToUsual={onBackToUsual} onClose={onClose} />
       )}
     </>
