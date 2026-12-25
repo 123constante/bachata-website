@@ -16,7 +16,7 @@ describe('R4 Raffle: every chip the read returns (organiser_raffle_nights_v1, ad
     ['open', night({ chip: 'open', raffleOn: true }), owner, 0, false, 'Raffle open', 'close'],
     ['locked, count 23', night({ chip: 'locked', raffleOn: true, entries: 23, locked: true }), owner, 2, true, null, 'message'],
     ['past, count 9 (no-show or backfilled)', night({ chip: 'past', raffleOn: true, entries: 9 }), owner, 1, false, 'Raffle closed', null],
-    ['past, count 0', night({ chip: 'past', entries: 0 }), owner, -1, false, 'No winner this night', null],
+    ['past, count 0', night({ chip: 'past', entries: 0 }), owner, -1, false, 'No winner this event', null],
     ['drawn', night({ chip: 'drawn', entries: 12, winner: { firstName: 'Ana', drawnAt: null, entriesAtDraw: 11 } }), owner, 2, false, null, null],
     ['draft night', night({ chip: 'draft' }), owner, -1, false, 'No raffle yet', null],
     ['cancelled night', night({ chip: 'cancelled' }), owner, -1, false, 'No raffle', null],

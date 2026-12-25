@@ -28,7 +28,7 @@ const WORDS: Record<(typeof DATE_CASES)[number], string[]> = {
   'ev-d-date': ['5 going', 'Beginners class', 'Improvers class', 'Not claimed', 'Invited', 'Expired', '+ Add a class or party'],
   'ev-d-date-later': ['Beginners class', 'Social', 'Not claimed'],
   'ev-d-every': ['Beginners class', 'Bachata Fridays', 'Weekly on Friday'],
-  'ev-d-past-date': ['Fri 4 Dec', 'Sold', 'Came in', 'Raffle winner', 'Ana'],
+  'ev-d-past-date': ['Friday 4 December', 'Sold', 'Came in', 'Raffle winner', 'Ana'],
   'ev-d-past-events': ['Past events', 'Close'],
   'ev-d-scope-sheet': ['Teachers', 'Publish change', 'Not running on Fri 11 Dec'],
   'ev-d-changed': ['This week', 'Improver'],

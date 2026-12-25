@@ -21,6 +21,10 @@ export interface RaffleNight {
   cutoffTime: string | null;
   chip: Chip;
   raffleOn: boolean;
+  /** night_override: the date's own switch, set by hand. absent = it follows the main switch. */
+  override?: boolean;
+  /** cutoff_at (UTC): when entries close, the event's end unless a close time was set. absent when not said. */
+  cutoffAt?: string;
   entries: number;
   locked: boolean;
   winner: RaffleWinner | null;
@@ -81,6 +85,8 @@ export function parseNight(v: unknown): RaffleNight | null {
     cutoffTime: (() => { const t = str(o.cutoff_time); return t && /^\d{2}:\d{2}$/.test(t) ? t : null; })(),
     chip: chip as Chip,
     raffleOn: o.raffle_on === true,
+    ...(typeof o.night_override === 'boolean' ? { override: o.night_override } : {}),
+    ...(str(o.cutoff_at) ? { cutoffAt: str(o.cutoff_at) as string } : {}),
     entries: Math.max(0, num(o.entries_count) ?? 0),
     locked: o.locked === true,
     winner: w ? { firstName: str(w.first_name), drawnAt: str(w.drawn_at) ?? str(w.locked_at), entriesAtDraw: num(w.entries_at_draw) } : null,
@@ -187,15 +193,15 @@ const winnersWord = (n: RaffleNight): string => ((n.winnersCount ?? 1) > 1 ? `${
 
 export function story(n: RaffleNight): Story {
   switch (n.chip) {
-    case 'draft': return { title: 'No raffle yet', body: 'Put the night live first. A raffle lives inside a live night.' };
-    case 'cancelled': return { title: 'No raffle', body: flags.organiserMatchEventPage ? 'This date is cancelled, so it has no raffle.' : 'This night is cancelled, so it has no raffle.' };
-    case 'closed': return { title: 'Raffle off', body: 'Dancers see no raffle on this night. Open one and it shows on the night\u2019s event page straight away.' };
-    case 'open': return { title: 'Raffle open', body: `Dancers enter once and are in for every night. We pick ${winnersWord(n)} for this night.`, more: ['Winner: not picked yet', 'You can close it until we pick a winner.'] };
+    case 'draft': return { title: 'No raffle yet', body: 'Put the event live first. A raffle lives inside a live event.' };
+    case 'cancelled': return { title: 'No raffle', body: flags.organiserMatchEventPage ? 'This date is cancelled, so it has no raffle.' : 'This event is cancelled, so it has no raffle.' };
+    case 'closed': return { title: 'Raffle off', body: 'Dancers see no raffle on this event. Open one and it shows on the event\u2019s page straight away.' };
+    case 'open': return { title: 'Raffle open', body: `Dancers enter once and are in for every event. We pick ${winnersWord(n)} for this event.`, more: ['Winner: not picked yet', 'You can close it until we pick a winner.'] };
     case 'locked': return { title: 'Raffle locked', body: 'We have picked a winner, so you cannot close it here. To cancel, message us.' };
     case 'past':
       return n.entries > 0
         ? { title: 'Raffle closed', body: 'Nothing to do.' }
-        : { title: 'No winner this night', body: 'We did not pick a winner for it. Nothing to do.' };
+        : { title: 'No winner this event', body: 'We did not pick a winner for it. Nothing to do.' };
     case 'drawn': return { title: 'Winner drawn', body: 'Let them in free on the door.' };
   }
 }
@@ -209,9 +215,9 @@ export function gate(n: RaffleNight, read: Pick<RaffleRead, 'canEdit' | 'viewOnl
   const ownerWhy = read.viewOnlyReason ?? 'ask an owner';
   const viewOnly = `You can look but not change it: ${ownerWhy}.`;
   switch (n.chip) {
-    case 'draft': return { action: 'none', label: 'Open a raffle', enabled: false, why: 'Put the night live first.' };
-    case 'cancelled': return { action: 'none', label: 'Open a raffle', enabled: false, why: 'This night is cancelled.' };
-    case 'past': return { action: 'none', label: 'Open a raffle', enabled: false, why: 'This night has passed. Nothing can change.' };
+    case 'draft': return { action: 'none', label: 'Open a raffle', enabled: false, why: 'Put the event live first.' };
+    case 'cancelled': return { action: 'none', label: 'Open a raffle', enabled: false, why: 'This event is cancelled.' };
+    case 'past': return { action: 'none', label: 'Open a raffle', enabled: false, why: 'This event has passed. Nothing can change.' };
     case 'drawn': return { action: 'none', label: 'Open a raffle', enabled: false, why: 'The winner is drawn. Nothing can change.' };
     case 'locked': return { action: 'message', label: 'Message us to cancel', enabled: true, why: null };
     case 'open': return read.canEdit && n.canSet
@@ -230,10 +236,10 @@ export function confirmOf(action: 'open' | 'close', n: RaffleNight): Confirm {
   const close = closesAt(n);
   if (action === 'open') {
     return {
-      title: 'Open a raffle for this night?',
+      title: 'Open a raffle for this event?',
       body: [
-        'It shows on this night\u2019s event page straight away.',
-        'Dancers enter once and are in for every night.',
+        'It shows on this event\u2019s page straight away.',
+        'Dancers enter once and are in for every event.',
         'Once we pick a winner, you cannot close it here. To cancel after that, you message us.',
         `We draw ${winnersWord(n)} and tell them. You let them in free on the door.`,
       ],
@@ -242,7 +248,7 @@ export function confirmOf(action: 'open' | 'close', n: RaffleNight): Confirm {
   }
   return {
     title: 'Close the raffle?',
-    body: ['It comes off this night\u2019s event page now.', `We have not picked a winner, so nobody is told. You can open it again${close ? ` until ${close}` : ' until the night ends'}.`],
+    body: ['It comes off this event\u2019s page now.', `We have not picked a winner, so nobody is told. You can open it again${close ? ` until ${close}` : ' until the event ends'}.`],
     go: 'Close the raffle', keep: 'Keep it open', danger: true,
   };
 }
@@ -251,23 +257,24 @@ export function confirmOf(action: 'open' | 'close', n: RaffleNight): Confirm {
 export function refusedLine(reason: string): string {
   switch (reason) {
     case 'locked': return 'We have picked a winner, so it cannot be closed here now. To cancel, message us. Nothing was changed.';
-    case 'past': return 'This night has passed. Nothing was changed.';
-    case 'cancelled': return 'This night is cancelled. Nothing was changed.';
-    case 'draft': return 'Put the night live first. Nothing was changed.';
+    case 'past': return 'This event has passed. Nothing was changed.';
+    case 'cancelled': return 'This event is cancelled. Nothing was changed.';
+    case 'draft': return 'Put the event live first. Nothing was changed.';
     case 'view_only': return 'Only an owner or manager can do this: ask an owner. Nothing was changed.';
     case 'permission_denied': return 'Only an owner can change this. Ask an owner. Nothing was changed.';
     case 'raffle_locked': return 'Bachata Calendar has locked this raffle. Message us to change it. Nothing was changed.';
-    case 'night_past': return 'This night has passed. Nothing was changed.';
+    case 'night_past': return 'This event has passed. Nothing was changed.';
     case 'invalid_role': return 'That choice is not allowed. Nothing was changed.';
-    case 'not_authorised': return 'You no longer have access to this night. Nothing was changed.';
+    case 'not_authorised': return 'You no longer have access to this event. Nothing was changed.';
     default: return 'Nothing changed. Try again.';
   }
 }
 
 /** What a refused series switch says. Every refusal but a held win keeps the plain line. */
+export const SERIES_HELD = 'A winner has a place on a coming event, so you cannot switch it off.';
 export const seriesRefusedLine = (reason: string): string => (reason === 'holds_locked_win'
-  ? 'A winner has a place on a coming night, so you cannot switch it off. Message us.'
+  ? `${SERIES_HELD} Message us.`
   : 'Could not change the raffle. Try again.');
 
 /** Reasons that retrying cannot fix (the sheet refreshes the night instead of offering Try again). */
-export const FINAL_REFUSALS: ReadonlySet<string> = new Set(['locked', 'past', 'cancelled', 'draft', 'view_only', 'not_authorised']);
+export const FINAL_REFUSALS: ReadonlySet<string> = new Set(['locked', 'past', 'cancelled', 'draft', 'view_only', 'not_authorised', 'raffle_locked']);
