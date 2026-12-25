@@ -14,6 +14,7 @@ const BTN = 'min-h-[44px] w-full rounded-[12px] px-[12px] text-[15px] font-bold'
  */
 export const PartyChatCard = () => {
   const { user } = useAuth();
+  const uid = user?.id;
   const qc = useQueryClient();
   const nav = useNavigate();
   const profile = useMyDancerEdit();
@@ -26,7 +27,7 @@ export const PartyChatCard = () => {
 
   const c = card.data;
   const unreadQ = useQuery({
-    queryKey: [...UNREAD_KEY, c?.chat_id ?? null],
+    queryKey: [...UNREAD_KEY, c?.chat_id ?? null, uid ?? null],
     queryFn: () => fetchPartyUnread(c?.chat_id as string),
     enabled: !!user && c?.state === 'open' && !!c?.chat_id,
     retry: false,

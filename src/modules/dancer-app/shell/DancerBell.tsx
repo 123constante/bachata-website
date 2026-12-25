@@ -55,6 +55,7 @@ const Row = ({ alert, unread, onTap }: { alert: BellAlert; unread: boolean; onTa
  */
 const DancerBell = () => {
   const { user } = useAuth();
+  const uid = user?.id;
   const userId = user?.id ?? null;
   const my = useMyNights();
   const ticketsOn = flags.publicTicketing;
@@ -90,7 +91,7 @@ const DancerBell = () => {
   // chat screen's invalidation clears it. null (failure) = today's "open" row.
   const chatId = partyOn && pq.data && pq.data.state === 'open' ? pq.data.chat_id : null;
   const uq = useQuery({
-    queryKey: ['party-unread', chatId],
+    queryKey: ['party-unread', chatId, uid ?? null],
     enabled: Boolean(chatId),
     staleTime: 60_000,
     retry: false,
