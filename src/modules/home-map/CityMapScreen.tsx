@@ -1,5 +1,5 @@
 // City map screen: only shows things. Data and map logic live beside it.
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { focusRing } from '@/modules/home-map/cards/controls';
@@ -16,6 +16,7 @@ export interface CardEvent {
   name: string;
   time: string;
   cancelled: boolean;
+  flyer: string | null;
   href: string;
 }
 
@@ -36,6 +37,13 @@ const see =
   'inline-flex min-h-[44px] flex-none items-center whitespace-nowrap rounded-[10px] bg-[#FFA600] px-[12px] text-[14px] font-bold text-black';
 
 export function CityMapScreen(p: CityMapScreenProps) {
+  // The card sits under the map: bring it on screen when a pin is tapped.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const openVenue = p.card?.venue;
+  useEffect(() => {
+    if (openVenue) cardRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [openVenue]);
+
   if (p.emptyTown) {
     return (
       <div className="mx-auto w-full max-w-[1100px] pb-[14px] pt-[10px]">
@@ -92,12 +100,15 @@ export function CityMapScreen(p: CityMapScreenProps) {
         <div className="relative isolate h-[400px] overflow-hidden bg-[#47474a]">{p.map}</div>
 
         {(p.card || p.hint) && (
-        <div className="mx-[12px] mt-[10px] rounded-[14px] border border-[#2a2d38] bg-[#171920] px-[12px] py-[10px] md:mt-0">
+        <div ref={cardRef} className="mx-[12px] mt-[10px] rounded-[14px] border border-[#2a2d38] bg-[#171920] px-[12px] py-[10px] md:mt-0">
           {p.card ? (
             <>
               <h2 className="mb-[6px] text-[16px] font-bold [overflow-wrap:anywhere]">{p.card.venue}</h2>
               {p.card.events.map((e) => (
                 <div key={e.id} className="flex min-w-0 items-center gap-[10px] border-t border-[#2a2d38] py-[6px]">
+                  {e.flyer && (
+                    <img src={e.flyer} alt="" className="h-[80px] w-[64px] flex-none rounded-[8px] object-cover" />
+                  )}
                   <div className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center gap-[1px]">
                     <b className="text-[14px] font-semibold [overflow-wrap:anywhere]">{e.name}</b>
                     <span className="text-[13px] text-[#c9cbd3]">{e.time}</span>

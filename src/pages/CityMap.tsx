@@ -118,6 +118,7 @@ export default function CityMap() {
                   name: e.name,
                   time: e.end ? `${e.start}\u2013${e.end}` : e.start,
                   cancelled: e.cancelled,
+                  flyer: e.flyer,
                   href: '#',
                 })),
               }

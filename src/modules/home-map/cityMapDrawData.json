@@ -1,1 +1,671 @@
-{"pulled":"2026-12-25","days":[{"date":"2026-12-25","label":"Fri 25 Dec","events":[]},{"date":"2026-12-26","label":"Sat 26 Dec","events":[{"name":"Bachateame","venue":"Ritmo Latino Studio","lat":51.4874736,"lng":-0.1227895,"start":"14:00","end":"21:00","category":"party","cancelled":false},{"name":"Daytime Bachata Social","venue":"Southbank Club","lat":51.4784286,"lng":-0.1294419,"start":"14:30","end":"20:00","category":"party","cancelled":false},{"name":"Bachata on Saturday","venue":"Dance Station","lat":51.5134189,"lng":-0.0786218,"start":"20:30","end":"02:00","category":"party","cancelled":false},{"name":"Locura","venue":"BPM Dance Studios","lat":51.4806805,"lng":-0.110447,"start":"21:00","end":"04:00","category":"party","cancelled":false}]},{"date":"2026-12-27","label":"Sun 27 Dec","events":[{"name":"Klau Ladies Team","venue":"BPM Dance Studios","lat":51.4806805,"lng":-0.110447,"start":"17:00","end":"19:00","category":"class","cancelled":false},{"name":"Musketeers","venue":"Be At One","lat":51.5118693,"lng":-0.1384912,"start":"18:30","end":"23:00","category":"party","cancelled":false}]},{"date":"2026-12-28","label":"Mon 28 Dec","events":[{"name":"Bachata Flow","venue":"Be At One","lat":51.5118693,"lng":-0.1384912,"start":"19:00","end":"23:00","category":"party","cancelled":false}]},{"date":"2026-12-29","label":"Tue 29 Dec","events":[{"name":"Bachata Tuesday","venue":"Ritmo Latino Studio","lat":51.4874736,"lng":-0.1227895,"start":"19:00","end":"23:30","category":"party","cancelled":false},{"name":"Todo Latino","venue":"Sway Bar","lat":51.5157221,"lng":-0.1203569,"start":"19:00","end":"23:30","category":"party","cancelled":false},{"name":"Bachata Playground","venue":"Dance Station","lat":51.5134189,"lng":-0.0786218,"start":"19:30","end":"23:59","category":"party","cancelled":true}]},{"date":"2026-12-30","label":"Wed 30 Dec","events":[{"name":"Sensual Wednesday","venue":"Waterloo Action Centre","lat":51.5019337,"lng":-0.1104597,"start":"18:45","end":"20:45","category":"class","cancelled":false},{"name":"Sway Wednesday","venue":"Sway Bar","lat":51.5157221,"lng":-0.1203569,"start":"19:00","end":"23:59","category":"party","cancelled":false},{"name":"Coco Loco","venue":"Ritmo Latino Studio","lat":51.4874736,"lng":-0.1227895,"start":"19:15","end":"23:59","category":"party","cancelled":false},{"name":"Hammersmith Salsa & Bachata Club","venue":"Hammersmith Salsa & Bachata Club","lat":51.4897346,"lng":-0.2326887,"start":"19:30","end":"23:00","category":"party","cancelled":true}]},{"date":"2026-12-31","label":"Thu 31 Dec","events":[{"name":"Bachata Lux Lounge","venue":"Zebrano","lat":51.5139875,"lng":-0.1306966,"start":"19:00","end":"23:45","category":"party","cancelled":false},{"name":"Bachata Partnerwork Classes with Alex Boneva","venue":"Dance Attic Studios","lat":51.4811936,"lng":-0.1994223,"start":"19:00","end":"22:00","category":"class","cancelled":true},{"name":"Earl's Court Salsa & Bachata","venue":"St Philip\u2019s Church","lat":51.4956173,"lng":-0.1989579,"start":"19:45","end":"23:00","category":"party","cancelled":true},{"name":"NYE - Masquerade Ball - Sensual Vibes","venue":"BPM Dance Studios","lat":51.4806805,"lng":-0.110447,"start":"21:30","end":"05:00","category":"party","cancelled":false},{"name":"Wild Bachata","venue":"Dance Station","lat":51.5134189,"lng":-0.0786218,"start":"21:30","end":"04:00","category":"party","cancelled":false}]},{"date":"2027-01-01","label":"Fri 1 Jan","events":[{"name":"Unidos Flow","venue":"G Happy Feet Studios","lat":51.526958,"lng":-0.09469,"start":"19:00","end":"00:00","category":"party","cancelled":false},{"name":"Caliente Fridays","venue":"Orange Box","lat":51.4748709,"lng":-0.2227347,"start":"19:15","end":"23:00","category":"party","cancelled":false},{"name":"New Years Bachata Party","venue":"Raddison Red Hotel","lat":51.482406,"lng":-0.451867,"start":"20:00","end":"01:00","category":"party","cancelled":false}]},{"date":"2027-01-02","label":"Sat 2 Jan","events":[{"name":"Bachateame","venue":"Ritmo Latino Studio","lat":51.4874736,"lng":-0.1227895,"start":"14:00","end":"21:00","category":"party","cancelled":false},{"name":"Daytime Bachata Social","venue":"Southbank Club","lat":51.4784286,"lng":-0.1294419,"start":"14:30","end":"20:00","category":"party","cancelled":false},{"name":"50/50","venue":"Guy's Bar","lat":51.5040438,"lng":-0.0878391,"start":"19:00","end":"02:00","category":"party","cancelled":false},{"name":"Party Pa ti","venue":"Guy's Bar","lat":51.5040438,"lng":-0.0878391,"start":"19:30","end":"02:00","category":"party","cancelled":false},{"name":"Mambo City x LLB","venue":"Marlborough Primary School","lat":51.493332,"lng":-0.1681011,"start":"20:00","end":"01:00","category":"party","cancelled":false}]},{"date":"2027-01-03","label":"Sun 3 Jan","events":[{"name":"Klau Ladies Team","venue":"BPM Dance Studios","lat":51.4806805,"lng":-0.110447,"start":"17:00","end":"19:00","category":"class","cancelled":false},{"name":"Musketeers","venue":"Be At One","lat":51.5118693,"lng":-0.1384912,"start":"18:30","end":"23:00","category":"party","cancelled":false}]},{"date":"2027-01-04","label":"Mon 4 Jan","events":[{"name":"Bachata Flow","venue":"Be At One","lat":51.5118693,"lng":-0.1384912,"start":"19:00","end":"23:00","category":"party","cancelled":false},{"name":"Pura Nights","venue":"The George IV","lat":51.4922866,"lng":-0.2569831,"start":"19:30","end":"22:45","category":"party","cancelled":false}]},{"date":"2027-01-05","label":"Tue 5 Jan","events":[{"name":"Bachata Playground","venue":"Dance Station","lat":51.5134189,"lng":-0.0786218,"start":"18:30","end":"00:30","category":"party","cancelled":false},{"name":"Bachata Tuesday","venue":"Ritmo Latino Studio","lat":51.4874736,"lng":-0.1227895,"start":"19:00","end":"23:30","category":"party","cancelled":false},{"name":"Todo Latino","venue":"Sway Bar","lat":51.5157221,"lng":-0.1203569,"start":"19:00","end":"23:30","category":"party","cancelled":false}]},{"date":"2027-01-06","label":"Wed 6 Jan","events":[{"name":"Bachata Partnerwork","venue":"Platform Studios East","lat":51.5472237,"lng":-0.0493993,"start":"18:30","end":"22:30","category":"class","cancelled":false},{"name":"Sway Wednesday","venue":"Sway Bar","lat":51.5157221,"lng":-0.1203569,"start":"19:00","end":"23:59","category":"party","cancelled":false},{"name":"Coco Loco","venue":"Ritmo Latino Studio","lat":51.4874736,"lng":-0.1227895,"start":"19:15","end":"23:59","category":"party","cancelled":false},{"name":"Hammersmith Salsa & Bachata Club","venue":"Hammersmith Salsa & Bachata Club","lat":51.4897346,"lng":-0.2326887,"start":"19:30","end":"23:00","category":"party","cancelled":false}]},{"date":"2027-01-07","label":"Thu 7 Jan","events":[{"name":"Bachata Lux Lounge","venue":"Zebrano","lat":51.5139875,"lng":-0.1306966,"start":"19:00","end":"23:45","category":"party","cancelled":false},{"name":"Bachata Partnerwork Classes with Alex Boneva","venue":"Dance Attic Studios","lat":51.4811936,"lng":-0.1994223,"start":"19:00","end":"22:00","category":"class","cancelled":false},{"name":"Wild Bachata","venue":"Dance Station","lat":51.5134189,"lng":-0.0786218,"start":"19:30","end":"23:55","category":"party","cancelled":false},{"name":"Earl's Court Salsa & Bachata","venue":"St Philip\u2019s Church","lat":51.4956173,"lng":-0.1989579,"start":"19:45","end":"23:00","category":"party","cancelled":false}]},{"date":"2027-01-08","label":"Fri 8 Jan","events":[]}],"venues":[{"name":"Ritmo Latino Studio","lat":51.4874736,"lng":-0.1227895,"nights":6},{"name":"BPM Dance Studios","lat":51.4806805,"lng":-0.110447,"nights":4},{"name":"Raddison Red Hotel","lat":51.482406,"lng":-0.451867,"nights":1},{"name":"Guy's Bar","lat":51.5040438,"lng":-0.0878391,"nights":2},{"name":"The George IV","lat":51.4922866,"lng":-0.2569831,"nights":1},{"name":"Be At One","lat":51.5118693,"lng":-0.1384912,"nights":4},{"name":"Sway Bar","lat":51.5157221,"lng":-0.1203569,"nights":4},{"name":"St Philip\u2019s Church","lat":51.4956173,"lng":-0.1989579,"nights":2},{"name":"Waterloo Action Centre","lat":51.5019337,"lng":-0.1104597,"nights":1},{"name":"G Happy Feet Studios","lat":51.526958,"lng":-0.09469,"nights":1},{"name":"Zebrano","lat":51.5139875,"lng":-0.1306966,"nights":2},{"name":"Dance Attic Studios","lat":51.4811936,"lng":-0.1994223,"nights":2},{"name":"Hammersmith Salsa & Bachata Club","lat":51.4897346,"lng":-0.2326887,"nights":2},{"name":"Dance Station","lat":51.5134189,"lng":-0.0786218,"nights":5},{"name":"Platform Studios East","lat":51.5472237,"lng":-0.0493993,"nights":1},{"name":"Marlborough Primary School","lat":51.493332,"lng":-0.1681011,"nights":1},{"name":"Southbank Club","lat":51.4784286,"lng":-0.1294419,"nights":2},{"name":"Orange Box","lat":51.4748709,"lng":-0.2227347,"nights":1}],"bounds":{"minLat":51.4748709,"maxLat":51.5472237,"minLng":-0.451867,"maxLng":-0.0493993}}
+{
+  "pulled": "2026-12-25",
+  "days": [
+    {
+      "date": "2026-12-25",
+      "label": "Fri 25 Dec",
+      "events": []
+    },
+    {
+      "date": "2026-12-26",
+      "label": "Sat 26 Dec",
+      "events": [
+        {
+          "name": "Bachateame",
+          "venue": "Ritmo Latino Studio",
+          "lat": 51.4874736,
+          "lng": -0.1227895,
+          "start": "14:00",
+          "end": "21:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/12/e65a9f6f-5274-447b-a75f-8b12c2b47fb7.webp"
+        },
+        {
+          "name": "Daytime Bachata Social",
+          "venue": "Southbank Club",
+          "lat": 51.4784286,
+          "lng": -0.1294419,
+          "start": "14:30",
+          "end": "20:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/09/46e6723d-8fb4-45f9-b9bb-936779bf68dd.webp"
+        },
+        {
+          "name": "Bachata on Saturday",
+          "venue": "Dance Station",
+          "lat": 51.5134189,
+          "lng": -0.0786218,
+          "start": "20:30",
+          "end": "02:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/12/a914515c-78d3-4bb9-b8df-7ad30bc28979.webp"
+        },
+        {
+          "name": "Locura",
+          "venue": "BPM Dance Studios",
+          "lat": 51.4806805,
+          "lng": -0.110447,
+          "start": "21:00",
+          "end": "04:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://stsdtacfauprzrdebmzg.supabase.co/storage/v1/object/public/organiser-flyers/442a920b-2e82-4df2-9fc4-96143c882ebb/5228232317d0406e3f3ccff1d9fba398.jpg"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-27",
+      "label": "Sun 27 Dec",
+      "events": [
+        {
+          "name": "Klau Ladies Team",
+          "venue": "BPM Dance Studios",
+          "lat": 51.4806805,
+          "lng": -0.110447,
+          "start": "17:00",
+          "end": "19:00",
+          "category": "class",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/09/be50e3cc-aef8-4cc5-9e45-6014f6efb0c7.webp"
+        },
+        {
+          "name": "Musketeers",
+          "venue": "Be At One",
+          "lat": 51.5118693,
+          "lng": -0.1384912,
+          "start": "18:30",
+          "end": "23:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/08/03b961aa-1742-4968-9545-1e86c5f68ac7.webp"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "label": "Mon 28 Dec",
+      "events": [
+        {
+          "name": "Bachata Flow",
+          "venue": "Be At One",
+          "lat": 51.5118693,
+          "lng": -0.1384912,
+          "start": "19:00",
+          "end": "23:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/10/d18ea712-22f6-415d-ba48-a113d9c84d54.webp"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-29",
+      "label": "Tue 29 Dec",
+      "events": [
+        {
+          "name": "Bachata Tuesday",
+          "venue": "Ritmo Latino Studio",
+          "lat": 51.4874736,
+          "lng": -0.1227895,
+          "start": "19:00",
+          "end": "23:30",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/10/4145fde7-2502-4ec5-bd2e-01115e64a39b.webp"
+        },
+        {
+          "name": "Todo Latino",
+          "venue": "Sway Bar",
+          "lat": 51.5157221,
+          "lng": -0.1203569,
+          "start": "19:00",
+          "end": "23:30",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/06/0387140e-c5ea-4485-bd72-da24f7b55c0b.webp"
+        },
+        {
+          "name": "Bachata Playground",
+          "venue": "Dance Station",
+          "lat": 51.5134189,
+          "lng": -0.0786218,
+          "start": "19:30",
+          "end": "23:59",
+          "category": "party",
+          "cancelled": true,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/10/1c491a28-95e4-4a74-87e5-ff965baa8657.webp"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-30",
+      "label": "Wed 30 Dec",
+      "events": [
+        {
+          "name": "Sensual Wednesday",
+          "venue": "Waterloo Action Centre",
+          "lat": 51.5019337,
+          "lng": -0.1104597,
+          "start": "18:45",
+          "end": "20:45",
+          "category": "class",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/12/f0d0b718-912b-4363-9198-8dada7ec633e.webp"
+        },
+        {
+          "name": "Sway Wednesday",
+          "venue": "Sway Bar",
+          "lat": 51.5157221,
+          "lng": -0.1203569,
+          "start": "19:00",
+          "end": "23:59",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/11/082e5bfe-e4ba-4694-b8b9-2c1dfd09db2c.webp"
+        },
+        {
+          "name": "Coco Loco",
+          "venue": "Ritmo Latino Studio",
+          "lat": 51.4874736,
+          "lng": -0.1227895,
+          "start": "19:15",
+          "end": "23:59",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/11/ac245d7b-3874-433e-9180-fd2c0ff58f16.webp"
+        },
+        {
+          "name": "Hammersmith Salsa & Bachata Club",
+          "venue": "Hammersmith Salsa & Bachata Club",
+          "lat": 51.4897346,
+          "lng": -0.2326887,
+          "start": "19:30",
+          "end": "23:00",
+          "category": "party",
+          "cancelled": true,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/09/781ab441-39eb-4367-b047-545634ea8445.webp"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-31",
+      "label": "Thu 31 Dec",
+      "events": [
+        {
+          "name": "Bachata Lux Lounge",
+          "venue": "Zebrano",
+          "lat": 51.5139875,
+          "lng": -0.1306966,
+          "start": "19:00",
+          "end": "23:45",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/10/9742e4a2-102b-4554-a932-5e065442804c.webp"
+        },
+        {
+          "name": "Bachata Partnerwork Classes with Alex Boneva",
+          "venue": "Dance Attic Studios",
+          "lat": 51.4811936,
+          "lng": -0.1994223,
+          "start": "19:00",
+          "end": "22:00",
+          "category": "class",
+          "cancelled": true,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/covers/2026/05/cc107068-0bc5-4593-9f38-c8c11ee45496.webp"
+        },
+        {
+          "name": "Earl's Court Salsa & Bachata",
+          "venue": "St Philip’s Church",
+          "lat": 51.4956173,
+          "lng": -0.1989579,
+          "start": "19:45",
+          "end": "23:00",
+          "category": "party",
+          "cancelled": true,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/09/02bdfe5c-a2a1-4a46-adbd-5619fbff14ef.webp"
+        },
+        {
+          "name": "NYE - Masquerade Ball - Sensual Vibes",
+          "venue": "BPM Dance Studios",
+          "lat": 51.4806805,
+          "lng": -0.110447,
+          "start": "21:30",
+          "end": "05:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/10/b9793d84-29f5-4b96-b730-4ba23b602ae4.webp"
+        },
+        {
+          "name": "Wild Bachata",
+          "venue": "Dance Station",
+          "lat": 51.5134189,
+          "lng": -0.0786218,
+          "start": "21:30",
+          "end": "04:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/12/10031396-f999-46cb-a957-ed6af366db80.webp"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "label": "Fri 1 Jan",
+      "events": [
+        {
+          "name": "Unidos Flow",
+          "venue": "G Happy Feet Studios",
+          "lat": 51.526958,
+          "lng": -0.09469,
+          "start": "19:00",
+          "end": "00:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/06/cb8a45d2-b023-4923-99b8-6effedc3930c.webp"
+        },
+        {
+          "name": "Caliente Fridays",
+          "venue": "Orange Box",
+          "lat": 51.4748709,
+          "lng": -0.2227347,
+          "start": "19:15",
+          "end": "23:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/09/36aad773-35c6-4e1b-add4-e0e3a2c94cff.webp"
+        },
+        {
+          "name": "New Years Bachata Party",
+          "venue": "Raddison Red Hotel",
+          "lat": 51.482406,
+          "lng": -0.451867,
+          "start": "20:00",
+          "end": "01:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://stsdtacfauprzrdebmzg.supabase.co/storage/v1/object/public/organiser-flyers/02eaab24-6720-4fae-82e9-d623afe1103c/9107d53dd13fd178561383d44adc6fdd.webp"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-02",
+      "label": "Sat 2 Jan",
+      "events": [
+        {
+          "name": "Bachateame",
+          "venue": "Ritmo Latino Studio",
+          "lat": 51.4874736,
+          "lng": -0.1227895,
+          "start": "14:00",
+          "end": "21:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/12/e65a9f6f-5274-447b-a75f-8b12c2b47fb7.webp"
+        },
+        {
+          "name": "Daytime Bachata Social",
+          "venue": "Southbank Club",
+          "lat": 51.4784286,
+          "lng": -0.1294419,
+          "start": "14:30",
+          "end": "20:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/09/46e6723d-8fb4-45f9-b9bb-936779bf68dd.webp"
+        },
+        {
+          "name": "50/50",
+          "venue": "Guy's Bar",
+          "lat": 51.5040438,
+          "lng": -0.0878391,
+          "start": "19:00",
+          "end": "02:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/2026/05/1778836185537-f6b7kwkj6hm.webp"
+        },
+        {
+          "name": "Party Pa ti",
+          "venue": "Guy's Bar",
+          "lat": 51.5040438,
+          "lng": -0.0878391,
+          "start": "19:30",
+          "end": "02:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/06/7514c626-a7ed-457f-a46f-55296e9cc946.webp"
+        },
+        {
+          "name": "Mambo City x LLB",
+          "venue": "Marlborough Primary School",
+          "lat": 51.493332,
+          "lng": -0.1681011,
+          "start": "20:00",
+          "end": "01:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/2026/06/mambo-city-x-llb.jpg"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-03",
+      "label": "Sun 3 Jan",
+      "events": [
+        {
+          "name": "Klau Ladies Team",
+          "venue": "BPM Dance Studios",
+          "lat": 51.4806805,
+          "lng": -0.110447,
+          "start": "17:00",
+          "end": "19:00",
+          "category": "class",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/09/be50e3cc-aef8-4cc5-9e45-6014f6efb0c7.webp"
+        },
+        {
+          "name": "Musketeers",
+          "venue": "Be At One",
+          "lat": 51.5118693,
+          "lng": -0.1384912,
+          "start": "18:30",
+          "end": "23:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/08/03b961aa-1742-4968-9545-1e86c5f68ac7.webp"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-04",
+      "label": "Mon 4 Jan",
+      "events": [
+        {
+          "name": "Bachata Flow",
+          "venue": "Be At One",
+          "lat": 51.5118693,
+          "lng": -0.1384912,
+          "start": "19:00",
+          "end": "23:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/10/d18ea712-22f6-415d-ba48-a113d9c84d54.webp"
+        },
+        {
+          "name": "Pura Nights",
+          "venue": "The George IV",
+          "lat": 51.4922866,
+          "lng": -0.2569831,
+          "start": "19:30",
+          "end": "22:45",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/covers/2026/06/702e4de7-4f69-440d-9258-fece588910bb.webp"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-05",
+      "label": "Tue 5 Jan",
+      "events": [
+        {
+          "name": "Bachata Playground",
+          "venue": "Dance Station",
+          "lat": 51.5134189,
+          "lng": -0.0786218,
+          "start": "18:30",
+          "end": "00:30",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/10/1c491a28-95e4-4a74-87e5-ff965baa8657.webp"
+        },
+        {
+          "name": "Bachata Tuesday",
+          "venue": "Ritmo Latino Studio",
+          "lat": 51.4874736,
+          "lng": -0.1227895,
+          "start": "19:00",
+          "end": "23:30",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/10/4145fde7-2502-4ec5-bd2e-01115e64a39b.webp"
+        },
+        {
+          "name": "Todo Latino",
+          "venue": "Sway Bar",
+          "lat": 51.5157221,
+          "lng": -0.1203569,
+          "start": "19:00",
+          "end": "23:30",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/06/0387140e-c5ea-4485-bd72-da24f7b55c0b.webp"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-06",
+      "label": "Wed 6 Jan",
+      "events": [
+        {
+          "name": "Bachata Partnerwork",
+          "venue": "Platform Studios East",
+          "lat": 51.5472237,
+          "lng": -0.0493993,
+          "start": "18:30",
+          "end": "22:30",
+          "category": "class",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/08/cb2e5cda-1009-4185-8a53-d2eef3d525f9.webp"
+        },
+        {
+          "name": "Sway Wednesday",
+          "venue": "Sway Bar",
+          "lat": 51.5157221,
+          "lng": -0.1203569,
+          "start": "19:00",
+          "end": "23:59",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/11/082e5bfe-e4ba-4694-b8b9-2c1dfd09db2c.webp"
+        },
+        {
+          "name": "Coco Loco",
+          "venue": "Ritmo Latino Studio",
+          "lat": 51.4874736,
+          "lng": -0.1227895,
+          "start": "19:15",
+          "end": "23:59",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/11/ac245d7b-3874-433e-9180-fd2c0ff58f16.webp"
+        },
+        {
+          "name": "Hammersmith Salsa & Bachata Club",
+          "venue": "Hammersmith Salsa & Bachata Club",
+          "lat": 51.4897346,
+          "lng": -0.2326887,
+          "start": "19:30",
+          "end": "23:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/09/781ab441-39eb-4367-b047-545634ea8445.webp"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-07",
+      "label": "Thu 7 Jan",
+      "events": [
+        {
+          "name": "Bachata Lux Lounge",
+          "venue": "Zebrano",
+          "lat": 51.5139875,
+          "lng": -0.1306966,
+          "start": "19:00",
+          "end": "23:45",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/10/9742e4a2-102b-4554-a932-5e065442804c.webp"
+        },
+        {
+          "name": "Bachata Partnerwork Classes with Alex Boneva",
+          "venue": "Dance Attic Studios",
+          "lat": 51.4811936,
+          "lng": -0.1994223,
+          "start": "19:00",
+          "end": "22:00",
+          "category": "class",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/covers/2026/05/cc107068-0bc5-4593-9f38-c8c11ee45496.webp"
+        },
+        {
+          "name": "Wild Bachata",
+          "venue": "Dance Station",
+          "lat": 51.5134189,
+          "lng": -0.0786218,
+          "start": "19:30",
+          "end": "23:55",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/12/10031396-f999-46cb-a957-ed6af366db80.webp"
+        },
+        {
+          "name": "Earl's Court Salsa & Bachata",
+          "venue": "St Philip’s Church",
+          "lat": 51.4956173,
+          "lng": -0.1989579,
+          "start": "19:45",
+          "end": "23:00",
+          "category": "party",
+          "cancelled": false,
+          "flyer": "https://media.bachatacalendar.co.uk/images/events/gallery/2026/09/02bdfe5c-a2a1-4a46-adbd-5619fbff14ef.webp"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-08",
+      "label": "Fri 8 Jan",
+      "events": []
+    }
+  ],
+  "venues": [
+    {
+      "name": "Ritmo Latino Studio",
+      "lat": 51.4874736,
+      "lng": -0.1227895,
+      "nights": 6
+    },
+    {
+      "name": "BPM Dance Studios",
+      "lat": 51.4806805,
+      "lng": -0.110447,
+      "nights": 4
+    },
+    {
+      "name": "Raddison Red Hotel",
+      "lat": 51.482406,
+      "lng": -0.451867,
+      "nights": 1
+    },
+    {
+      "name": "Guy's Bar",
+      "lat": 51.5040438,
+      "lng": -0.0878391,
+      "nights": 2
+    },
+    {
+      "name": "The George IV",
+      "lat": 51.4922866,
+      "lng": -0.2569831,
+      "nights": 1
+    },
+    {
+      "name": "Be At One",
+      "lat": 51.5118693,
+      "lng": -0.1384912,
+      "nights": 4
+    },
+    {
+      "name": "Sway Bar",
+      "lat": 51.5157221,
+      "lng": -0.1203569,
+      "nights": 4
+    },
+    {
+      "name": "St Philip’s Church",
+      "lat": 51.4956173,
+      "lng": -0.1989579,
+      "nights": 2
+    },
+    {
+      "name": "Waterloo Action Centre",
+      "lat": 51.5019337,
+      "lng": -0.1104597,
+      "nights": 1
+    },
+    {
+      "name": "G Happy Feet Studios",
+      "lat": 51.526958,
+      "lng": -0.09469,
+      "nights": 1
+    },
+    {
+      "name": "Zebrano",
+      "lat": 51.5139875,
+      "lng": -0.1306966,
+      "nights": 2
+    },
+    {
+      "name": "Dance Attic Studios",
+      "lat": 51.4811936,
+      "lng": -0.1994223,
+      "nights": 2
+    },
+    {
+      "name": "Hammersmith Salsa & Bachata Club",
+      "lat": 51.4897346,
+      "lng": -0.2326887,
+      "nights": 2
+    },
+    {
+      "name": "Dance Station",
+      "lat": 51.5134189,
+      "lng": -0.0786218,
+      "nights": 5
+    },
+    {
+      "name": "Platform Studios East",
+      "lat": 51.5472237,
+      "lng": -0.0493993,
+      "nights": 1
+    },
+    {
+      "name": "Marlborough Primary School",
+      "lat": 51.493332,
+      "lng": -0.1681011,
+      "nights": 1
+    },
+    {
+      "name": "Southbank Club",
+      "lat": 51.4784286,
+      "lng": -0.1294419,
+      "nights": 2
+    },
+    {
+      "name": "Orange Box",
+      "lat": 51.4748709,
+      "lng": -0.2227347,
+      "nights": 1
+    }
+  ],
+  "bounds": {
+    "minLat": 51.4748709,
+    "maxLat": 51.5472237,
+    "minLng": -0.451867,
+    "maxLng": -0.0493993
+  }
+}
