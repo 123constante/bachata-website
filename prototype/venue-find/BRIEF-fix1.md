@@ -29,6 +29,14 @@ Independent review of head 3b14af67a blocked the PR. Read `docs/review/3666-r1.m
 3. `VenueFind.tsx` always offers "add a venue"; main's sheet checked `venueAddEnabled`
    (`src/modules/organiser/shared/venueAdd.ts`). Check it again.
 
+## Six situations (build and test each line that is not n/a; the reviewer ticks each)
+- Signed out: n/a because these screens sit behind the existing sign-in gate, which does not change.
+- No signal: a festival save that fails shows the existing "not saved" message and keeps the typed text.
+- Reload or Back: after reload the festival sheet shows the saved series value, not an old night override.
+- Second save: a second festival save uses the new series version and is not refused; a double tap saves once.
+- Account type: only an organiser of the event reaches these screens; a festival's own series keeps the old screen.
+- Off or not loaded: with venue add off, the search offers no "add a venue"; no save before the event has loaded.
+
 ## Tests
 - A festival save of About, flyer and gallery each contains a series step and no override-only save. Each
   test must fail without the fix.
