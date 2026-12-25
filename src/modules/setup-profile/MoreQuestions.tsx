@@ -59,6 +59,8 @@ export function MoreQuestions({
   const wanted = query.trim().toLowerCase();
   const shown = wanted ? options.filter((o) => o.name.toLowerCase().includes(wanted)) : options;
   const addLine = () => {
+    // Submit calls this on every kind: only 'lines' may clear the parent's text.
+    if (kind !== 'lines') return;
     if (line.trim() && !picked.includes(line.trim())) onPick?.(line.trim());
     onText?.('');
   };

@@ -192,6 +192,7 @@ describe('saving', () => {
     await tap('Not now');
     type('Your favourite songs?', 'Half');
     await tap('Back');
+    await screen.findByLabelText('Say a little about you');
     await tap('Not now');
     expect(((await screen.findByLabelText('Your favourite songs?')) as HTMLInputElement).value).toBe('Half');
   });
