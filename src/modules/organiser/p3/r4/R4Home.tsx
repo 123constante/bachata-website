@@ -204,7 +204,7 @@ function TeachRequestRow({ r, today, onDone }: { r: OrganiserTeachRequest; today
   return (
     <div className="r4-row r4-row-tall" style={{ flexWrap: 'wrap', padding: '10px 16px' }} data-testid={`r4-teach-${r.request_id}`}>
       {r.teacher_photo_url
-        ? <img src={r.teacher_photo_url} alt="" width={36} height={36} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
+        ? <img src={r.teacher_photo_url} alt="" loading="lazy" width={36} height={36} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
         : <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: '50%', background: '#E9E9E9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, flex: 'none' }}>{initial}</span>}
       <span className="r4-row-body">
         <span className="r4-row-t">{r.teacher_name} wants to teach</span>
