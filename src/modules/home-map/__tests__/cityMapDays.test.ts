@@ -86,7 +86,7 @@ describe('cityMapDays', () => {
       party_end: '01:00',
     });
     expect(run([e]).days[0].pins[0].events[0].time).toBe(
-      'Class 7:00pm \u2013 8:00pm \u00b7 Party 8:00pm \u2013 1:00am',
+      'Class 19:00\u201320:00 \u00b7 Party 20:00\u201301:00',
     );
   });
 

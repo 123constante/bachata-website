@@ -1,28 +1,18 @@
 // The city page's own small map: one pin per venue, nothing else. The home map is untouched.
-import { useEffect, useRef, useState } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import "@maplibre/maplibre-gl-leaflet";
-import { setWorkerUrl } from "maplibre-gl";
-import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import "maplibre-gl/dist/maplibre-gl.css";
-import { Minus, Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useGeolocation } from "@/hooks/useGeolocation";
-import { focusRing } from "@/modules/home-map/cards/controls";
-import { MapLocateButton } from "@/modules/home-map/cards/LocateControl";
-import {
-  TILE_URL,
-  TILE_REF_URL,
-  TILE_MAX_NATIVE_ZOOM,
-  ATTR,
-} from "./basemapTiles";
-import {
-  vectorStyleUrl,
-  vectorTransformRequest,
-  hasWebgl2,
-  VECTOR_ATTR,
-} from "./vectorBasemap";
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import '@maplibre/maplibre-gl-leaflet';
+import { setWorkerUrl } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { Minus, Plus } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useGeolocation } from '@/hooks/useGeolocation';
+import { focusRing } from '@/modules/home-map/cards/controls';
+import { MapLocateButton } from '@/modules/home-map/cards/LocateControl';
+import { TILE_URL, TILE_REF_URL, TILE_MAX_NATIVE_ZOOM, ATTR } from './basemapTiles';
+import { vectorStyleUrl, vectorTransformRequest, hasWebgl2, VECTOR_ATTR } from './vectorBasemap';
 
 export interface Pin {
   key: string;
@@ -43,10 +33,7 @@ interface Props {
 
 type Box = { x: number; y: number; w: number; h: number };
 const hit = (a: Box, b: Box) =>
-  a.x < b.x + b.w + 3 &&
-  b.x < a.x + a.w + 3 &&
-  a.y < b.y + b.h + 3 &&
-  b.y < a.y + a.h + 3;
+  a.x < b.x + b.w + 3 && b.x < a.x + a.w + 3 && a.y < b.y + b.h + 3 && b.y < a.y + a.h + 3;
 
 /** Names never sit on top of each other: each tries right, left, above, below;
  *  with no free place it waits until the map is zoomed in. */
@@ -58,10 +45,7 @@ function placeNames(
 ) {
   const size = map.getSize();
   const items = pins.flatMap((p) => {
-    const lbl = markers
-      .get(p.key)
-      ?.getElement()
-      ?.querySelector<HTMLElement>(".cdm-lbl");
+    const lbl = markers.get(p.key)?.getElement()?.querySelector<HTMLElement>('.cdm-lbl');
     if (!lbl) return [];
     lbl.hidden = false;
     return [
@@ -74,10 +58,7 @@ function placeNames(
       },
     ];
   });
-  items.sort(
-    (a, b) =>
-      Number(b.key === selected) - Number(a.key === selected) || b.w - a.w,
-  );
+  items.sort((a, b) => Number(b.key === selected) - Number(a.key === selected) || b.w - a.w);
   // The first box is the button stack; no name may sit under it.
   const taken: Box[] = [{ x: size.x - 60, y: size.y - 180, w: 60, h: 180 }];
   for (const it of items) {
@@ -100,13 +81,9 @@ function placeNames(
     ];
     const free = offsets.find(([dx, dy]) => {
       const r = { x: pt.x + dx, y: pt.y + dy, w, h };
-      if (r.x < 4 || r.x + w > size.x - 4 || r.y < 4 || r.y + h > size.y - 4)
-        return false;
+      if (r.x < 4 || r.x + w > size.x - 4 || r.y < 4 || r.y + h > size.y - 4) return false;
       if (taken.some((t) => hit(r, t))) return false;
-      return !items.some(
-        (o) =>
-          o !== it && hit(r, { x: o.pt.x - 9, y: o.pt.y - 9, w: 18, h: 18 }),
-      );
+      return !items.some((o) => o !== it && hit(r, { x: o.pt.x - 9, y: o.pt.y - 9, w: 18, h: 18 }));
     });
     if (!free) {
       it.lbl.hidden = true;
@@ -126,16 +103,9 @@ const fit = (map: L.Map, points: L.LatLng[]) =>
     maxZoom: 14,
   });
 
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export default function CityDayMap({
-  centre,
-  pins,
-  fitKey,
-  selected,
-  onSelect,
-}: Props) {
+export default function CityDayMap({ centre, pins, fitKey, selected, onSelect }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const markers = useRef(new Map<string, L.Marker>());
@@ -169,13 +139,11 @@ export default function CityDayMap({
         attribution: ATTR,
         maxNativeZoom: TILE_MAX_NATIVE_ZOOM,
       }).addTo(m);
-      L.tileLayer(TILE_REF_URL, { maxNativeZoom: TILE_MAX_NATIVE_ZOOM }).addTo(
-        m,
-      );
+      L.tileLayer(TILE_REF_URL, { maxNativeZoom: TILE_MAX_NATIVE_ZOOM }).addTo(m);
     }
     m.attributionControl.setPrefix(false);
-    m.attributionControl.setPosition("bottomleft");
-    m.on("click", () => select.current(null));
+    m.attributionControl.setPosition('bottomleft');
+    m.on('click', () => select.current(null));
     const own = markers.current;
     setMap(m);
     return () => {
@@ -186,9 +154,7 @@ export default function CityDayMap({
   }, [centre]);
 
   // Rebuilt only when a pin changes, so a tap or a clock tick keeps keyboard focus.
-  const sig = JSON.stringify(
-    pins.map((p) => [p.key, p.venue, p.lat, p.lng, p.off]),
-  );
+  const sig = JSON.stringify(pins.map((p) => [p.key, p.venue, p.lat, p.lng, p.off]));
   const pinsRef = useRef(pins);
   useEffect(() => {
     pinsRef.current = pins;
@@ -202,12 +168,12 @@ export default function CityDayMap({
         title: p.venue,
         alt: p.venue,
         icon: L.divIcon({
-          className: cn("cdm-pin", p.off && "cdm-off"),
+          className: cn('cdm-pin', p.off && 'cdm-off'),
           iconSize: [44, 44],
           html: `<span class="cdm-dot"></span><span class="cdm-lbl">${escapeHtml(p.venue)}</span>`,
         }),
       })
-        .on("click", () => select.current(p.key))
+        .on('click', () => select.current(p.key))
         .addTo(map);
       markers.current.set(p.key, mk);
     }
@@ -216,16 +182,15 @@ export default function CityDayMap({
   useEffect(() => {
     if (!map) return;
     markers.current.forEach((mk, key) => {
-      mk.getElement()?.classList.toggle("cdm-on", key === selected);
+      mk.getElement()?.classList.toggle('cdm-on', key === selected);
       mk.setZIndexOffset(key === selected ? 1000 : 0);
     });
-    const place = () =>
-      placeNames(map, pinsRef.current, markers.current, selected);
+    const place = () => placeNames(map, pinsRef.current, markers.current, selected);
     // Names are placed once the map has a view; fitting moves it and places them again.
     map.whenReady(place);
-    map.on("zoomend moveend", place);
+    map.on('zoomend moveend', place);
     return () => {
-      map.off("zoomend moveend", place);
+      map.off('zoomend moveend', place);
     };
   }, [map, sig, selected]);
 
@@ -245,13 +210,13 @@ export default function CityDayMap({
     if (!map) return;
     dot.current?.remove();
     dot.current = null;
-    if (geo.status !== "granted" || !geo.coords) return;
+    if (geo.status !== 'granted' || !geo.coords) return;
     const at = L.latLng(geo.coords.lat, geo.coords.lng);
     dot.current = L.circleMarker(at, {
       radius: 8,
-      color: "#fff",
+      color: '#fff',
       weight: 2,
-      fillColor: "#3B82F6",
+      fillColor: '#3B82F6',
       fillOpacity: 1,
     }).addTo(map);
     if (at.distanceTo(L.latLng(centre)) >= 30000) return;
@@ -260,17 +225,12 @@ export default function CityDayMap({
     else fit(map, [...now.map((p) => L.latLng(p.lat, p.lng)), at]);
   }, [map, geo.status, geo.coords, centre]);
 
-  const ctrl = cn("cdm-ctrl", focusRing);
+  const ctrl = cn('cdm-ctrl', focusRing);
   return (
     <>
       <div ref={host} className="absolute inset-0 bg-[#47474a]" />
       <div className="absolute bottom-[24px] right-[8px] z-[1000] grid gap-[6px]">
-        <button
-          type="button"
-          aria-label="Zoom in"
-          className={ctrl}
-          onClick={() => map?.zoomIn(1)}
-        >
+        <button type="button" aria-label="Zoom in" className={ctrl} onClick={() => map?.zoomIn(1)}>
           <Plus className="h-[20px] w-[20px]" aria-hidden="true" />
         </button>
         <button
@@ -281,11 +241,7 @@ export default function CityDayMap({
         >
           <Minus className="h-[20px] w-[20px]" aria-hidden="true" />
         </button>
-        <MapLocateButton
-          geo={geo}
-          baseClassName={ctrl}
-          iconClassName="h-[20px] w-[20px]"
-        />
+        <MapLocateButton geo={geo} baseClassName={ctrl} iconClassName="h-[20px] w-[20px]" />
       </div>
     </>
   );
