@@ -121,21 +121,20 @@ export const FinishProfileScreen = () => {
   const endMore = () => setLeavingMore(true);
   useEffect(() => {
     if (!leavingMore) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const finish = () => {
-      clearTimeout(timer);
-      window.removeEventListener("popstate", finish);
+    const done = () => {
       void queryClient.invalidateQueries({ queryKey: [MY_DANCER_SUMMARY_ROOT] });
       setMoreOver(true);
       if (!marker) goBack();
     };
     // MoreQuestionsFlow's `smq` counts the entries it added (MoreBeforeLeaving does the same).
     const smq = (window.history.state as { smq?: unknown } | null)?.smq;
-    if (typeof smq !== "number") { finish(); return; }
-    timer = setTimeout(finish, 500);
+    if (typeof smq !== "number") { done(); return; }
+    const stop = () => { clearTimeout(timer); window.removeEventListener("popstate", finish); };
+    const finish = () => { stop(); done(); };
+    const timer = setTimeout(finish, 500);
     window.addEventListener("popstate", finish);
     window.history.go(-(smq + 1));
-    return () => { clearTimeout(timer); window.removeEventListener("popstate", finish); };
+    return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leavingMore]);
   // The four were just saved and there is nothing more to ask: back to where they came from.

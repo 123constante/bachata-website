@@ -216,7 +216,7 @@ describe('nationality, languages and start year', () => {
     expect(window.history.state).toEqual({ smq: 0 });
     if (how === 'Not now') fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     else {
-      fireEvent.click(screen.getByRole('button', { name: 'Under 1 year' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Under 1 year' }));
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     }
     await waitFor(() => expect(path).toBe('/event/e1'));
