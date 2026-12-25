@@ -92,13 +92,21 @@ describe('C31 confirm -> C32 Done', () => {
   });
 
   it('a second tap while saving sends one call', async () => {
+    // The save is held open, so the second tap lands while it is still saving however busy the runner is.
+    let release = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    h.rpc.mockImplementation(async (fn: string, args: unknown) => {
+      if (fn === 'organiser_transfer_ownership_v1') await held;
+      return (world.rpc as (f: string, a: unknown) => unknown)(fn, args);
+    });
     mountAt(ORG_PATHS.handoverTo('maya-user'), routes);
-    const send = await screen.findByTestId('handover-send');
+    const send = (await screen.findByTestId('handover-send')) as HTMLButtonElement;
     fireEvent.click(send);
-    await waitFor(() => expect((send as HTMLButtonElement).disabled).toBe(true));
+    await waitFor(() => expect(send.disabled).toBe(true));
     fireEvent.click(send);
+    release();
     await screen.findByTestId('org-done-message');
-    expect(world.calls('organiser_transfer_ownership_v1')).toHaveLength(1);
+    expect(h.rpc.mock.calls.filter((c) => c[0] === 'organiser_transfer_ownership_v1')).toHaveLength(1);
   });
 
   it('someone who cannot take over (no email / an owner / unknown) gets a way back, not a button', async () => {
