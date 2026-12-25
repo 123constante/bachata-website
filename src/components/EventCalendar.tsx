@@ -8,6 +8,7 @@ import { SITE_ORIGIN } from '@/lib/seo';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useCalendarEvents } from '@/hooks/useCalendarEventsRpc';
 import { useCity } from '@/contexts/CityContext';
+import { HOME_ROOT_CITY_SLUG } from '@/lib/homeOnRoot';
 import type { Category, ViewType } from '@/components/calendar/calendarUtils';
 import { MONTHS, transformCalendarEvents } from '@/components/calendar/calendarUtils';
 import { CalendarGrid } from '@/components/calendar/CalendarGrid';
@@ -91,7 +92,8 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
   // const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   // const [locationStatus, setLocationStatus] = useState<'idle' | 'loading' | 'granted' | 'denied'>('idle');
   const userLocation = null;
-  const { citySlug } = useCity();
+  // No city chosen yet (first visit): London, as the list and headings on the page do.
+  const citySlug = useCity().citySlug ?? HOME_ROOT_CITY_SLUG;
 
   const feedUrl = (() => {
     // Render-time: guard for SSR/prerender (no window). The canonical origin is
@@ -138,7 +140,7 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
 
   // enabled: Boolean(citySlug) is load-bearing -- the shared Rpc hook fetches
   // ALL cities on a null city (no type error under strictNullChecks:false); the
-  // guard preserves "empty until a city is chosen" (was hook A's internal gate).
+  // guard stays, though citySlug now falls back to London before a city is chosen.
   const { data: rawEvents, isLoading: isEventsLoading } = useCalendarEvents({ rangeStart: queryStart, rangeEnd: queryEnd, citySlug, enabled: Boolean(citySlug), staleTime: 1000 * 60 * 5 });
 
   // Unique raw event IDs — transform into calendar display format
