@@ -41,18 +41,18 @@ describe('organiserMatchHome', () => {
     door.mockResolvedValue({ result: 'ok', totalCount: 12, inCount: 9 });
     match(choice([row('a', '2026-12-11')]), 'night');
     expect(screen.getByTestId('r4-home-title').textContent).toBe('Scan tickets at the door');
-    await waitFor(() => expect(screen.getByTestId('r4-home-sub').textContent).toBe('9 of 12 are in.'));
+    await waitFor(() => expect(screen.getByTestId('r4-home-tiles').textContent).toBe('9In12Sold'));
     expect(screen.getByTestId('r4-home-primary').textContent).toBe('Open door mode');
     expect(screen.getByText('See who is in')).toBeTruthy();
     fireEvent.click(screen.getByTestId('r4-home-more'));
-    expect(screen.getByText('Coming up')).toBeTruthy();
+    expect(screen.getByTestId('r4-home-more-panel').textContent).toContain('Coming up');
     expect(screen.getByText('3 answers left')).toBeTruthy();
   });
   it('after: send-the-next-one card with came-in and sold', () => {
     stripe.row = { charges_enabled: true };
     match(choice([row('a', '2026-12-18')]), 'after', last);
     expect(screen.getByTestId('r4-home-title').textContent).toBe('Send the next one to your group chats');
-    expect(screen.getByTestId('r4-home-sub').textContent).toBe('9 came in.');
+    expect(screen.getByTestId('r4-home-tiles').textContent).toBe('9Came in');
     expect(screen.getByTestId('r4-home-primary').textContent).toBe('Share your next event');
   });
   it('sales off: tag instead of a sold number', () => {
@@ -69,7 +69,7 @@ describe('organiserMatchHome', () => {
     door.mockResolvedValue({ result: 'ok', totalCount: 4, inCount: 0 });
     match(choice([row('a', '2026-12-14')]));
     fireEvent.click(screen.getByTestId('r4-home-more'));
-    await waitFor(() => expect(screen.getByTestId('r4v2-row').textContent).toMatch(/^Ev aMon 14 Dec \u00b7 4 sold \u203aShare$/));
+    await waitFor(() => expect(screen.getByTestId('r4v2-row').textContent).toMatch(/^Ev aMon 14 Dec \u00b7 4 soldShare$/));
     expect(screen.getAllByTestId('r4v2-list').length).toBe(1);
     fireEvent.click(screen.getByTestId('r4mh-share'));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));

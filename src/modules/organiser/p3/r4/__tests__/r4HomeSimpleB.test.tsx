@@ -64,18 +64,18 @@ describe('home-simple B: one hero per face (specs 07-22, 27)', () => {
     stripe.row = ON;
     home(choice([row('a', null)]), { jobs: jobsOf(4) });
     expect(t('r4-home-title')).toBe('Bachata Lounge needs dates');
-    expect(t('r4-home-more-jobs')).toBe('3 more jobs under the bell \u203a');
+    expect(t('r4-home-more-jobs')).toBe('3 more jobs');
     expect(screen.queryByText('Other 1 needs dates')).toBeNull();
   });
   it('10 events coming up: next event, sold line, Share, All events', async () => {
     stripe.row = ON;
     door.mockResolvedValue({ result: 'ok', totalCount: 12, inCount: 0 });
     home(choice([row('a', '2026-12-26')]));
-    expect(t('r4-home-kicker')).toBe('Next event \u00b7 Sat 26 Dec');
-    expect(t('r4-home-title')).toBe('Ev a');
-    await waitFor(() => expect(t('r4-home-sub')).toBe('12 tickets sold so far.'));
+    expect(t('r4-home-kicker')).toBe('Next event \u00b7 Ev a');
+    expect(t('r4-home-title')).toBe('Sat 26 Dec');
+    await waitFor(() => expect(t('r4-home-tiles')).toBe('12Sold'));
     expect(t('r4-home-primary')).toBe('Share this event');
-    expect(t('r4-home-all-events')).toBe('All events \u203a');
+    expect(t('r4-home-all-events')).toBe('All events');
     fireEvent.click(screen.getByTestId('r4-home-primary'));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
   });
@@ -85,6 +85,7 @@ describe('home-simple B: one hero per face (specs 07-22, 27)', () => {
     home(choice([row('a', '2026-12-26')]));
     await waitFor(() => expect(door).toHaveBeenCalled());
     expect(t('r4-home-sub')).toBeNull();
+    expect(t('r4-home-tiles')).toBeNull();
     expect(document.body.textContent).not.toMatch(/0 tickets sold/);
   });
   it('14 tonight: scan, N of M in, Open door mode, See who is in', async () => {
@@ -92,17 +93,17 @@ describe('home-simple B: one hero per face (specs 07-22, 27)', () => {
     door.mockResolvedValue({ result: 'ok', totalCount: 40, inCount: 8 });
     home(choice([row('a', '2026-12-11')]), { clock: 'night' });
     expect(t('r4-home-kicker')).toBe('Tonight \u00b7 Ev a');
-    await waitFor(() => expect(t('r4-home-sub')).toBe('8 of 40 are in.'));
+    await waitFor(() => expect(t('r4-home-tiles')).toBe('8In40Sold'));
     expect(t('r4-home-primary')).toBe('Open door mode');
-    expect(t('r4-home-ghost')).toBe('See who is in \u203a');
+    expect(t('r4-home-ghost')).toBe('See who is in');
     expect(go()).toMatch(/\/a\/door|door/);
   });
   it('15 after: muted kicker, came in, Share your next event', () => {
     stripe.row = ON;
     home(choice([row('a', '2026-12-18')]), { clock: 'after', last });
     expect(t('r4-home-kicker')).toBe('Friday Social \u00b7 last night');
-    expect(screen.getByTestId('r4-home-kicker').className).toContain('r4d2-mute');
-    expect([t('r4-home-title'), t('r4-home-sub'), t('r4-home-primary')]).toEqual(['Send the next one to your group chats', '31 came in.', 'Share your next event']);
+    expect(screen.getByTestId('r4-home-kicker').className).toContain('wk-mute');
+    expect([t('r4-home-title'), t('r4-home-tiles'), t('r4-home-primary')]).toEqual(['Send the next one to your group chats', '31Came in', 'Share your next event']);
   });
   it('16 draft: Put it live -> the event page; 17 no photo: Add a cover photo -> details', () => {
     stripe.row = ON;
@@ -172,7 +173,7 @@ describe('home-simple B: priority (SD3)', () => {
     expect([b, a].sort(byDateThenName).map((x) => x.name)).toEqual(['Bachata', 'Zouk']);
     stripe.row = ON;
     home(choice([row('z', '2026-12-26', { name: 'Zouk' }), row('b', '2026-12-26', { name: 'Bachata' })]));
-    expect(t('r4-home-title')).toBe('Bachata');
+    expect(t('r4-home-kicker')).toBe('Next event \u00b7 Bachata');
   });
 });
 
@@ -189,7 +190,7 @@ describe('home-simple B: More row (specs 23-25) and viewer (SD6)', () => {
     expect(more.textContent).toBe('More: drafts, events, your profile \u25b4');
     expect(t('r4-draft-row')).toBe('Ev dDraft \u00b7 Mon 28 DecDelete');
     expect(screen.getByTestId('r4-delete-draft')).toBeTruthy();
-    await waitFor(() => expect(t('r4v2-row')).toBe('Ev aSat 26 Dec \u00b7 12 sold \u203aShare'));
+    await waitFor(() => expect(t('r4v2-row')).toBe('Ev aSat 26 Dec \u00b7 12 soldShare'));
     expect(t('r4mh-profile-tile')).toBe('2 answers leftFinish your profileFinish');
     expect(t('r4mh-new')).toBe('+ New event');
     fireEvent.click(screen.getByTestId('r4mh-profile-finish'));
@@ -214,7 +215,7 @@ describe('home-simple B: More row (specs 23-25) and viewer (SD6)', () => {
   it('viewer: next event only; no Add, no Delete, no jobs, no profile, no payouts', () => {
     stripe.row = { charges_enabled: true, details_submitted: true, payouts_enabled: false };
     home(choice([row('a', '2026-12-26'), row('d', '2026-12-28', { lifecycle: 'draft' })], { role: 'contributor' }), { jobs: jobsOf(2) });
-    expect(t('r4-home-kicker')).toBe('Next event \u00b7 Sat 26 Dec');
+    expect(t('r4-home-kicker')).toBe('Next event \u00b7 Ev a');
     fireEvent.click(screen.getByTestId('r4-home-more'));
     expect(screen.queryByTestId('r4-drafts')).toBeNull();
     expect(screen.queryByTestId('r4-delete-draft')).toBeNull();

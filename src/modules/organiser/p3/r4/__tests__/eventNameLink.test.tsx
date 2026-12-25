@@ -46,7 +46,7 @@ afterEach(cleanup);
 
 describe('the event name opens that event', () => {
   it.each<[string, Home, unknown[], 'before' | 'night' | 'after', typeof last | null, 'r4-home-kicker' | 'r4-home-title', string]>([
-    ['match, selling: the big title', 'match', [row('a', '2026-12-26')], 'before', null, 'r4-home-title', 'a'],
+    ['match, selling: the kicker (the date is the big title)', 'match', [row('a', '2026-12-26')], 'before', null, 'r4-home-kicker', 'a'],
     ['match, tonight: the kicker', 'match', [row('a', '2026-12-11')], 'night', null, 'r4-home-kicker', 'a'],
     ['match, after: the kicker names last night', 'match', [row('a', '2026-12-18')], 'after', last, 'r4-home-kicker', 'z'],
     ['match, draft (go-live hero): the kicker', 'match', [row('d', '2026-12-26', { lifecycle: 'draft' })], 'before', null, 'r4-home-kicker', 'd'],
@@ -74,6 +74,7 @@ describe('the event name opens that event', () => {
     show('match', choice([row('a', '2026-12-26')]), 'before');
     expect(screen.getByTestId('r4-home-primary').textContent).toBe('Share this event');
     expect(screen.getByTestId('r4-home-all-events')).toBeTruthy();
-    expect(screen.getByTestId('r4-home-title').textContent).toBe('Ev a');
+    expect(screen.getByTestId('r4-home-title').textContent).toBe('Sat 26 Dec');
+    expect(screen.getByTestId('r4-home-kicker').textContent).toBe('Next event \u00b7 Ev a');
   });
 });
