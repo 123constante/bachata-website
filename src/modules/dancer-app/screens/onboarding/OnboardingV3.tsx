@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
@@ -13,6 +13,8 @@ import { BUYER_ROLES, type BuyerRole, type DancerDelta, type MyDancerEdit } from
 import { resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { daConfetti } from '../../shell/confetti';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
+import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
+import { BeforeLeaving } from './BeforeLeaving';
 import { firstRequiredStage, type RequiredStage } from './model';
 import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, partnerPosterBase, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
@@ -263,6 +265,13 @@ const OnboardingV3 = () => {
   // Poster bio step: the link box was refused (client rule or the server's invalid_handle); editing either box clears it.
   const [badLink, setBadLink] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  /** The questions after onboarding's own are over, or could not be read. A Home bio top-up is not an ending. */
+  const [asked, setAsked] = useState(bioOnly);
+  /** Left with a must unanswered: on to where they were going, never the finished screen. */
+  const askedOver = useCallback((finished: boolean) => {
+    setAsked(true);
+    if (!finished) setLeaving(true);
+  }, []);
   // Funnel counter: a finished setup (the last save or the bio skip) counts once per visit. An already-complete
   // profile (leaving set on arrival), the back button and a Home bio top-up (?step=bio) do not.
   const finishRecorded = useRef(false);
@@ -376,15 +385,18 @@ const OnboardingV3 = () => {
   useEffect(() => {
     if (!leaving) return;
     flag('clear');
+    if (!asked) return;
     if (poster) inFlow('clear', userId);
     leaveFor(qc, navigate, landing ?? end);
-  }, [leaving, qc, navigate, end, landing, poster, userId]);
+  }, [leaving, asked, qc, navigate, end, landing, poster, userId]);
   // Question 8 with no photo yet counts as reached (coming back to it with a photo does not).
   const askingPhoto = step === 'photo' && Boolean(profile) && !profile?.avatar_url;
   useEffect(() => {
     if (askingPhoto) countPhoto('photo_reached', 'ok');
   }, [askingPhoto]);
 
+  // Every ending: before the poster finished screen, or before leaving where there is none.
+  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} loading={poster ? <PosterLoading /> : undefined} />;
   if (leaving) return null;
 
   if (isError) {
@@ -559,13 +571,22 @@ const OnboardingV3 = () => {
     navigate(photoHandoff(params.get(RETURN_TO_PARAM)));
   };
   const saveDelta = (delta: DancerDelta) => save(diffDelta(profile, delta), profile);
+  /** The answer itself always goes: a stored false is also the default of a person never asked, so "No" would look unchanged. */
+  const savePartner = () => {
+    const delta = partnerDelta(partner);
+    return save({ ...diffDelta(profile, delta), looking_for_partner: delta.looking_for_partner }, profile);
+  };
   const bioProps = {
     ...card,
     bio,
     link,
     onBio: setBio,
     onLink: setLink,
-    onSkip: endFlow,
+    onSkip: () => {
+      // Skipped here is skipped: the questions after this do not ask for the bio again.
+      rememberSkipped(user?.id, 'bio');
+      endFlow();
+    },
     onContinue: () => {
       const r = bioLinkResult(profile, bio, link);
       // Poster: an error that goes away with the link box left out is the link's (bio errors win, as today).
@@ -679,7 +700,7 @@ const OnboardingV3 = () => {
                 {...card}
                 answer={partner.answer}
                 onAnswer={(a) => keepPartner({ ...partner, answer: a })}
-                onContinue={() => (partner.answer === 'yes' ? setSheet(true) : void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner')))}
+                onContinue={() => (partner.answer === 'yes' ? setSheet(true) : void run(savePartner, 'partner', nextAfter('partner')))}
               />
             ) : null}
             {step === 'styles' && !poster ? (
@@ -713,9 +734,9 @@ const OnboardingV3 = () => {
                 onOpenSheet={() => setSheet(true)}
                 onSave={() => {
                   setSheet(false);
-                  void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner'));
+                  void run(savePartner, 'partner', nextAfter('partner'));
                 }}
-                onContinue={() => void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner'))}
+                onContinue={() => void run(savePartner, 'partner', nextAfter('partner'))}
               />
             ) : null}
             {step === 'partner' && !neonStep && !poster ? (
@@ -726,7 +747,7 @@ const OnboardingV3 = () => {
                   setPartner((d) => ({ ...d, answer: a }));
                   setSheet(a === 'yes');
                 }}
-                onContinue={() => void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner'))}
+                onContinue={() => void run(savePartner, 'partner', nextAfter('partner'))}
               />
             ) : null}
             {step === 'photo' && poster ? (
@@ -777,7 +798,7 @@ const OnboardingV3 = () => {
                 onSave={() => {
                   // A failed save shows on the partner screen with the draft kept; Continue reopens the sheet filled in.
                   setSheet(false);
-                  void run(() => saveDelta(partnerDelta(partner)), 'partner', nextAfter('partner'));
+                  void run(savePartner, 'partner', nextAfter('partner'));
                 }}
               />
             ) : null}

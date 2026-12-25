@@ -23,6 +23,8 @@ type Props = {
   /** Fields the profile lacks (any order; known names are kept, deduped, in step order). */
   missing: readonly ProfileField[];
   isNewAccount: boolean;
+  /** Questions that follow these steps, counted in "Step n of N". */
+  more?: number;
   night: { date: string; title: string } | null;
   userId: string;
   initial?: Partial<ProfileValues>;
@@ -31,7 +33,7 @@ type Props = {
   save?: SaveProfile;
 };
 
-export function ProfileSteps({ missing, isNewAccount, night, userId, initial, onDone, onBackToPick, save = defaultSave }: Props) {
+export function ProfileSteps({ missing, more = 0, isNewAccount, night, userId, initial, onDone, onBackToPick, save = defaultSave }: Props) {
   const [steps] = useState(() => orderMissing(missing));
   const [index, setIndex] = useState(0);
   const [values, setValues] = useState<ProfileValues>({ ...EMPTY, ...initial });
@@ -44,7 +46,7 @@ export function ProfileSteps({ missing, isNewAccount, night, userId, initial, on
   const field = steps[index];
   const chrome: ProfileChrome = {
     index,
-    total: stepCount(steps),
+    total: stepCount(steps) + more,
     intro: introLineFor({ isNewAccount, missing: steps }),
     night,
     onBack: () => { setError(null); setIndex((i) => Math.max(0, i - 1)); },

@@ -6,13 +6,18 @@ import { ProfileStep, type StepProps } from './ProfileStep';
 // languages.ts, imported lazily so it stays out of the first-load chunk.
 type Lib = typeof import('@/modules/dancer-app/screens/edit/languages');
 
+const loadLib = (): Promise<Lib> => import('@/modules/dancer-app/screens/edit/languages');
+
+/** The full list, for the profile questions outside the raffle: they read it through this seam. */
+export const loadLanguageNames = async (): Promise<readonly string[]> => (await loadLib()).LANGUAGES;
+
 /** value is the chosen language names (multi select); at least one to continue. */
 export function LanguagesStep({ value, onChange, onContinue, chrome }: StepProps<string[]>) {
   const [lib, setLib] = useState<Lib | null>(null);
   const [query, setQuery] = useState('');
   useEffect(() => {
     let live = true;
-    void import('@/modules/dancer-app/screens/edit/languages').then((m) => { if (live) setLib(m); });
+    void loadLib().then((m) => { if (live) setLib(m); });
     return () => { live = false; };
   }, []);
 

@@ -44,6 +44,8 @@ export interface Dancer4FlowProps {
   refetch: () => Promise<ProfileCompletion>;
   /** The profile is complete: leave the flow. */
   onDone: () => void;
+  /** Questions that follow this flow: counted in the total, and the last button says Next. */
+  more?: number;
   /** flags.facePhoto: the page around the flow learns when the photo is busy (its own leave link goes inert). */
   onPhotoBusyChange?: (busy: boolean) => void;
 }
@@ -59,7 +61,7 @@ type CityPick = { id: string; name: string };
 
 /**
  * Dancer 4, one question per screen: first name, city, lead or follow, photo.
- * The same four fields as the Finish screen (profile_complete_v1), the same
+ * The fields the gate needs (profile_complete_v1), the same
  * save path (save_my_dancer_profile); answered or prefilled questions are not
  * asked. Each Next saves what it has, so a refresh keeps the progress.
  */
@@ -100,7 +102,7 @@ export function Dancer4Gate({ children, ...props }: Dancer4FlowProps & { childre
 }
 
 /** The shared logic of the question flow: plan, answers, save on every Next, replan, photo busy. Both looks render from it. */
-export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, onDone, onPhotoBusyChange }: Dancer4FlowProps) {
+export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, onDone, more = 0, onPhotoBusyChange }: Dancer4FlowProps) {
   // Planned once, replanned only when a prefilled answer is dropped: the steps must not shift under the person.
   const [plan, setPlan] = useState(() => planDancer4(missing, prefill));
   const [idx, setIdx] = useState(0);
@@ -195,13 +197,14 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
 
   const copy = field ? STEP_COPY[field] : null;
   const reason = field ? disabledReason(field, answers, cityRequested !== null) : null;
-  const isLast = idx === plan.steps.length - 1;
+  const isLast = idx === plan.steps.length - 1 && more === 0;
+  const total = plan.steps.length + more;
   const retry = () => void finish(-1);
-  return { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, next, retry, profileId };
+  return { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, total, next, retry, profileId };
 }
 
 function Dancer4Questions(props: Dancer4FlowProps) {
-  const { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, next, retry, profileId } = useDancer4Questions(props);
+  const { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, total, next, retry, profileId } = useDancer4Questions(props);
   if (!field || !copy) {
     return (
       <div className="space-y-3" data-testid="dancer4-finalising" role="status">
@@ -228,9 +231,9 @@ function Dancer4Questions(props: Dancer4FlowProps) {
           </button>
         ) : null}
         <div className="flex-1">
-          <p className="text-[12px] text-muted-foreground" data-testid="dancer4-progress">{progressLabel(idx, plan.steps.length)}</p>
+          <p className="text-[12px] text-muted-foreground" data-testid="dancer4-progress">{progressLabel(idx, total)}</p>
           <div className="mt-1 flex gap-1" aria-hidden="true">
-            {plan.steps.map((s, i) => <i key={s} className={cn('h-1 flex-1 rounded-full', i <= idx ? 'bg-primary' : 'bg-border')} />)}
+            {Array.from({ length: total }, (_, i) => <i key={i} className={cn('h-1 flex-1 rounded-full', i <= idx ? 'bg-primary' : 'bg-border')} />)}
           </div>
         </div>
       </div>

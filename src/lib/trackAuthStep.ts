@@ -31,8 +31,24 @@ export const AUTH_FUNNEL_STEPS = [
   'photo_picked',
   'photo_refused',
   'photo_saved',
+  // One per profile question screen (modules/setup-profile/MoreQuestionsFlow): shown, ok or skipped.
+  'q_nationality',
+  'q_year',
+  'q_partner',
+  'q_whatsapp',
+  'q_languages',
+  'q_styles',
+  'q_bio',
+  'q_instagram',
+  'q_surname',
+  'q_phone',
+  'q_display',
+  'q_songs',
+  'q_achievements',
+  'q_facebook',
+  'q_website',
 ] as const;
-export const AUTH_FUNNEL_OUTCOMES = ['ok', 'wrong', 'expired', 'timeout', 'fallback', 'refused', 'error'] as const;
+export const AUTH_FUNNEL_OUTCOMES = ['ok', 'wrong', 'expired', 'timeout', 'fallback', 'refused', 'error', 'shown', 'skipped'] as const;
 /** A landing state id, only valid with step 'landing'. */
 export const AUTH_FUNNEL_STATE_ID = /^S-[A-Z0-9-]{1,20}$/;
 

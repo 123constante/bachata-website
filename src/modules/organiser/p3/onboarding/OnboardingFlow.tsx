@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref } from '@/lib/authRouting';
 import { flags } from '@/lib/featureFlags';
 import { finishProfileHref } from '@/lib/profileCompletion';
+import { BeforeLeaving } from '@/modules/dancer-app/screens/onboarding/BeforeLeaving';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import { supportLinks } from '../../shared/support';
@@ -137,6 +138,8 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
   }, [arrival, homeReady, home.isError, firstOrg]);
 
   const at = params.get('at') ?? '';
+  /** Leaving the "your page is live" screen: the person's own must-answer questions come first, then this runs. */
+  const [afterLive, setAfterLive] = useState<{ go: () => void } | null>(null);
   const [stage, setStage] = useState<Stage>(() =>
     at === 'review' ? { kind: 'review' } : isPersonStep(at) ? { kind: 'person', step: at } : isPageStep(at) ? { kind: 'page', step: at } : { kind: 'page', step: 'welcome' },
   );
@@ -355,7 +358,8 @@ export default function OnboardingFlow({ reads = REAL_PAGE_READS, writes = REAL_
     );
   }
   if (stage.kind === 'live' && orgId) {
-    return <LiveScreen outcome={stage.outcome} name={held?.name || organiser.data?.name || ''} orgId={orgId} organiserDetail={organiserDetail} theme={theme} onHome={() => finish(0)} homeLabel={finishLabel(back, 0)} onPage={() => navigate(P3_PATHS.youPage)} />;
+    if (afterLive) return <BeforeLeaving mustsOnly target={null} onOver={afterLive.go} />;
+    return <LiveScreen outcome={stage.outcome} name={held?.name || organiser.data?.name || ''} orgId={orgId} organiserDetail={organiserDetail} theme={theme} onHome={() => setAfterLive({ go: () => finish(0) })} homeLabel={finishLabel(back, 0)} onPage={() => setAfterLive({ go: () => navigate(P3_PATHS.youPage) })} />;
   }
   if (stage.kind === 'elsewhere' && orgId) {
     const back = () => go({ kind: 'review' }, 'back');

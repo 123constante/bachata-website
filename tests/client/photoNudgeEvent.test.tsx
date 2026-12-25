@@ -76,6 +76,14 @@ describe('only the photo missing', () => {
     expect(readGoingIntent(localStorage, i.at + 119 * 60_000)).not.toBeNull();
     expect(readGoingIntent(localStorage, i.at + 121 * 60_000)).toBeNull();
   });
+  it('more than the photo missing: the tap is remembered on this route too', async () => {
+    mount({ status: 'incomplete', missing: ['based_city_id', 'avatar_url'] });
+    fireEvent.click(await go());
+    const link = [...(await screen.findByRole('dialog')).querySelectorAll('a')].pop()!;
+    expect(link.getAttribute('href')).toContain('/finish-profile');
+    fireEvent.click(link);
+    expect(readGoingIntent()).toMatchObject({ occurrenceId: OCC, userId: 'u1', profile: 'unfinished' });
+  });
   it('back with a photo after the pop-up: on the list with exactly one save', async () => {
     localStorage.setItem(GOING_INTENT_KEY, JSON.stringify({ eventId: 'e1', occurrenceId: OCC, at: Date.now() - 100 * 60_000, userId: 'u1', profile: 'unfinished' }));
     let going = false;
