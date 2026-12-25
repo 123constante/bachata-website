@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { parseRaffleBoard, type RaffleNight } from '@/lib/raffleBoard';
-import { clearRafflePoolJoined } from '@/lib/raffleSession';
+import { clearRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
 
 type RafflePastWinner = { firstName: string; avatarUrl: string | null; profileSlug: string | null };
 export type RaffleEventBox = {
@@ -106,7 +106,8 @@ export function useRaffleUnreachable(enabled = true): boolean {
         const { data, error } = await rpcLoose('get_raffle_pool_wa_status_v1', { p_pool_id: entry.poolId, p_session_id: entry.sessionId });
         // Not read, or a newer entry took its place meanwhile: say nothing, ask again next visit.
         if (!live || error || !isObj(data) || readPoolEntry()?.poolId !== entry.poolId) return;
-        if (data.found === false || data.wa_status === 'verified' || data.wa_status === 'skipped') clearRafflePoolEntry();
+        if (data.wa_status === 'verified' || data.wa_status === 'skipped') { markRafflePoolJoined(); clearRafflePoolEntry(); }
+        else if (data.found === false) clearRafflePoolEntry();
         else if (data.wa_status === 'failed') {
           clearRafflePoolJoined();
           setUnreachable(true);
