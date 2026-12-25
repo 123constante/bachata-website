@@ -45,8 +45,11 @@ describe("site structure S2b: server meta for client pages", () => {
     expect(pick(catchallMeta({ location: { pathname: "/city/x-gb/map" }, matches }) as never).canonical).toBe(`${O}/city/x-gb/map`);
   });
 
-  it(":night route gives /tonight its own head and keeps [] for unknown paths", () => {
-    expect(pick(nightMeta({ location: { pathname: "/tonight" } }) as never).title).toContain("Bachata Tonight in London");
-    expect(nightMeta({ location: { pathname: "/whatever" } })).toEqual([]);
+  it(":night route gives /tonight its own head and the root defaults for other paths", () => {
+    const rootMeta = [{ title: "root" }];
+    const matches = [{ id: "root", meta: rootMeta }, { id: "routes/event-night", meta: [] }];
+    expect(pick(nightMeta({ location: { pathname: "/tonight" }, matches }) as never).title).toContain("Bachata Tonight in London");
+    // One-segment pages served by ":night" keep the site title (it was wiped: empty tab).
+    expect(nightMeta({ location: { pathname: "/auth" }, matches })).toBe(rootMeta);
   });
 });

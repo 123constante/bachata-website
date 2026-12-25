@@ -9,8 +9,7 @@ import {
   parseEventHost,
   parseNightPath,
 } from "../lib/eventSubdomain";
-import CatchAll from "./catchall";
-import { clientPageMeta } from "../clientPageMeta";
+import CatchAll, { meta as catchallMeta } from "./catchall";
 import EventRoute, { headers as eventHeaders, loader as eventLoader, meta as eventMeta } from "./event";
 
 // "/<day>-<mon>[-<year>]" on an event subdomain (<label>.bachatacalendar.co.uk/19-dec)
@@ -61,11 +60,14 @@ export function headers(args: { loaderHeaders: Headers; [k: string]: unknown }) 
     : staticShellCacheHeaders();
 }
 
-export function meta(args: { data?: unknown; location?: { pathname: string }; [k: string]: unknown }) {
+export function meta(args: { data?: unknown; location?: { pathname: string }; matches?: unknown; [k: string]: unknown }) {
   if (args.data) return eventMeta(args as unknown as Parameters<typeof eventMeta>[0]);
-  // One-segment client pages (/tonight, /discounts, /search, /cities) land here,
-  // not on the catchall: give them their own head (site structure S2b).
-  return clientPageMeta(args.location?.pathname ?? "") ?? [];
+  // One-segment client pages (/tonight, /search, /auth, /profile) land here, not
+  // on the catchall: same head as the catchall, so they keep the root title.
+  return catchallMeta({
+    location: args.location ?? { pathname: "" },
+    matches: (args.matches ?? []) as Parameters<typeof catchallMeta>[0]["matches"],
+  });
 }
 
 export default function EventNightRoute(props: { loaderData?: unknown; params: { night?: string } }) {
