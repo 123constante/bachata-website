@@ -50,10 +50,10 @@ describe('one-off date sheet (frames ev-d-date-sheet, ev-d-date-empty)', () => {
   });
 });
 
-describe('repeats sheet (frames ev-d-repeats, ev-d-repeats-warn)', () => {
-  const lost = [{ id: 'n1', date: '2026-12-18', word: 'Own times' }];
+describe('repeats sheet (frame ev-d-repeats)', () => {
+  const ws = { series: { id: 's1', version: 1, format: 'recurring', lifecycle_status: 'live', recurrence_rule: null }, organiserIds: [], dates: [] };
   const rep = (onSave = vi.fn(), onClose = vi.fn()) => {
-    render(<RepeatSheetV2 day={1} endedOn={null} startDate="2026-12-01" today="2026-12-01" lostFor={() => lost} onSave={onSave} onClose={onClose} />);
+    render(<QueryClientProvider client={new QueryClient()}><RepeatSheetV2 ws={ws as never} day={1} endedOn={null} startDate="2026-12-01" today="2026-12-01" onSave={onSave} onClose={onClose} /></QueryClientProvider>);
     return { onSave, onClose };
   };
   it('shows seven day buttons, and an untouched Done sends nothing', () => {
@@ -64,21 +64,11 @@ describe('repeats sheet (frames ev-d-repeats, ev-d-repeats-warn)', () => {
     expect(onSave).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
-  it('warns with the dates, and Keep sends nothing', () => {
-    const { onSave, onClose } = rep();
-    fireEvent.click(screen.getByText('Fri'));
-    fireEvent.click(screen.getByTestId('repeat-done'));
-    expect(screen.getByText('Change repeat?')).toBeTruthy();
-    expect(screen.getByTestId('lost-row').textContent).toBe('Fri 18 Dec');
-    fireEvent.click(screen.getByTestId('repeat-keep'));
-    expect(onSave).not.toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
-  });
-  it('Change repeat sends the new day once', () => {
+  it('Done sends the new day once, with no second step', () => {
     const { onSave } = rep();
     fireEvent.click(screen.getByText('Fri'));
     fireEvent.click(screen.getByTestId('repeat-done'));
-    fireEvent.click(screen.getByTestId('repeat-change'));
+    expect(screen.queryByText('Change repeat?')).toBeNull();
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave).toHaveBeenCalledWith(5, null);
   });

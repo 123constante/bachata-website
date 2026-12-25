@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
@@ -20,6 +20,7 @@ vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEvent
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [], isPending: false }) }));
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [], useSeriesRole: () => ({ role: 'owner', loading: false, myPages: [] }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+vi.mock('../../data/repeat', () => ({ previewRepeat: async () => ({}) }));
 import { EveryBody } from '../EveryBody';
 import { OneOffRows } from '../OneOffBody';
 import { undoPlan, useSaveNow } from '../saveNow';
@@ -73,10 +74,11 @@ describe('slice 17k: End the event Undo wiring', () => {
     await act(async () => { h.result.current.toast!.onUndo!(); await Promise.resolve(); await Promise.resolve(); });
     expect(net.series).toHaveBeenCalledWith(expect.objectContaining({ kind: 'series.resume_run', payload: {} }), expect.anything(), expect.anything());
   });
-  it('Every, later last date: still set_recurrence, Undo restores the rule', () => {
+  it('Every, later last date: still set_recurrence, Undo restores the rule', async () => {
     const save = mountEvery(ws('live'));
     tapEnd();
     fireEvent.change(screen.getByLabelText('Last night (leave empty to end it today)'), { target: { value: '2026-12-10' } });
+    await waitFor(() => expect((screen.getByTestId('status-do') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByTestId('status-do'));
     const [steps, before] = save.mock.calls[0] as unknown as Call;
     expect(steps[0].command.kind).toBe('series.set_recurrence');

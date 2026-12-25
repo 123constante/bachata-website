@@ -4,19 +4,23 @@ import { V2 } from './copy';
 import type { LifeState } from './EndCard';
 import { venueReasonLabel, noReasonLabel, SoldWarning } from './CancelNight';
 import { useCancelReasons } from '../screens/CancelEventSheet';
+import type { EventWorkspace } from '../../events/eventModel';
+import { londonTodayKey } from '@/lib/londonDate';
+import { endPick, useRepeatDryRun } from './useRepeatDryRun';
 
 const E = V2.every;
 export type TodayAnswer = 'ran' | 'not_running';
 
 /** SH-STATUS: "Pause the event?" / "End the event?". Ending a weekly event takes a last night (empty = end today). */
-export function StatusSheet({ to, from, lastNight, tonight, error, onDo, onClose }: {
-  to: 'Paused' | 'Ended'; from: LifeState; lastNight: string; tonight: boolean; error?: string | null;
+export function StatusSheet({ to, ws, ruleDay = 0, from, lastNight, tonight, error, onDo, onClose }: {
+  to: 'Paused' | 'Ended'; /** Ended only: a new last night is checked (dry run) before it saves. */ ws?: EventWorkspace; ruleDay?: number; from: LifeState; lastNight: string; tonight: boolean; error?: string | null;
   onDo: (last: string, today: TodayAnswer | null) => void | Promise<unknown>; onClose: () => void;
 }) {
   const [last, setLast] = useState(lastNight);
   const [ans, setAns] = useState<TodayAnswer | null>(null);
   const ending = to === 'Ended';
   const needAns = ending && !last && tonight && !ans;
+  const dry = useRepeatDryRun(ws, ending && ws ? endPick(ws, last || null, ruleDay, londonTodayKey()) : null);
   return (
     <V2Sheet open title={ending ? E.endTitle : E.pauseTitle} onClose={onClose}>
       <div className="grp">
@@ -34,7 +38,8 @@ export function StatusSheet({ to, from, lastNight, tonight, error, onDo, onClose
           </div>
         )}
         {error && <p className="txt" role="alert" data-testid="status-error">{error}</p>}
-        <button type="button" className={ending ? 'btn dan solid' : 'btn pri'} data-testid="status-do" disabled={needAns} onClick={() => void onDo(ending ? last : '', ending && !last && tonight ? ans : null)}>{ending ? E.endRow : E.pauseRow}</button>
+        {dry.lines('v2')}
+        <button type="button" className={ending ? 'btn dan solid' : 'btn pri'} data-testid="status-do" disabled={needAns || dry.off} onClick={() => { if (!dry.hold()) void onDo(ending ? last : '', ending && !last && tonight ? ans : null); }}>{ending ? E.endRow : E.pauseRow}</button>
         <button type="button" className="btn sec" data-testid="status-keep" onClick={onClose}>{E.keepIt(from)}</button>
       </div>
     </V2Sheet>

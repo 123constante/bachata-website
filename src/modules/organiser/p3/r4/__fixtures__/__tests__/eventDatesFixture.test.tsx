@@ -40,7 +40,8 @@ const WORDS: Record<(typeof DATE_CASES)[number], string[]> = {
   'ev-d-date-empty': ['Add a date.', 'Save the date'],
   'ev-d-date-saved': ['Winter social', 'Saturday 9 January', 'Saved.'],
   'ev-d-repeats': ['Mon', 'Sun', 'Last date', 'Done'],
-  'ev-d-repeats-warn': ['Change repeat?', 'Change repeat', 'Keep the current repeat', 'Fri 18 Dec'],
+  // the frame's "Change repeat?" step is gone: a changed day now shows the dry-run lines on the same sheet
+  'ev-d-repeats-warn': ['Last date', 'No dates are added or removed.', 'Done'],
   'ev-d-repeats-saved': ['Weekly on Monday'],
 };
 

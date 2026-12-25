@@ -13,6 +13,7 @@ vi.mock('../../tickets/data', () => ({
   useSummary: () => ({ data: { ok: true, types: [] }, isSuccess: true, isError: false, refetch: () => {} }),
 }));
 vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), fetchDateDetail: async () => ({ cancellationReason: 'Venue closed' }), fetchDateDetailBatched: async () => ({ cancellationReason: 'Venue closed' }) }));
+vi.mock('../../data/repeat', () => ({ previewRepeat: async () => ({}) }));
 import { EveryBody } from '../EveryBody';
 import { CancelEventSheetV2 } from '../StatusSheets';
 
@@ -105,10 +106,11 @@ describe('status actions', () => {
     expect(steps[0].command).toEqual({ kind: 'series.end_run', payload: {} });
     expect(label).toBe('Event ended');
   });
-  it('end with a later last night keeps status: set_recurrence until_date', () => {
+  it('end with a later last night keeps status: set_recurrence until_date', async () => {
     const save = mount(ws('live'));
     tap('end');
     fireEvent.change(screen.getByLabelText('Last night (leave empty to end it today)'), { target: { value: '2026-12-10' } });
+    await waitFor(() => expect((screen.getByTestId('status-do') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByTestId('status-do'));
     const [steps, before, label] = save.mock.calls[0] as unknown as Call;
     expect(steps[0].command.kind).toBe('series.set_recurrence');
