@@ -11,6 +11,7 @@ interface FlyerDate {
   date_start: string | null;
   date_end: string | null;
   year_printed: boolean;
+  /** 0 = Sunday .. 6. The function sends the printed word ("Wednesday", "Thu", "Saturdays"): weekdayOrNull converts it. */
   weekday_printed: number | null;
   recurrence_text: string | null;
 }
@@ -50,6 +51,15 @@ const strOrNull = (v: unknown): string | null | undefined => (v === null || v ==
 const dateOrNull = (v: unknown): string | null | undefined => (v === null || v === undefined ? null : typeof v === 'string' && ISO.test(v) ? v : undefined);
 const timeOrNull = (v: unknown): string | null | undefined => (v === null || v === undefined ? null : typeof v === 'string' && HHMM.test(v) ? v : undefined);
 
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const WEEKDAY_WORD = /^(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?)(?:day)?s?\.?$/;
+/** A weekday word (full, short or plural) or 0-6 -> 0-6 (Sunday = 0). Anything else is null, never a refused reply. */
+function weekdayOrNull(v: unknown): number | null {
+  if (typeof v === 'number') return Number.isInteger(v) && v >= 0 && v <= 6 ? v : null;
+  const w = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  return WEEKDAY_WORD.test(w) ? WEEKDAYS.indexOf(w.slice(0, 3)) : null;
+}
+
 export function parseFlyerRead(raw: unknown): FlyerRead | null {
   try {
     if (!isObj(raw) || typeof raw.kind !== 'string' || !KINDS.includes(raw.kind)) return null;
@@ -67,10 +77,8 @@ export function parseFlyerRead(raw: unknown): FlyerRead | null {
     for (const d of datesIn) {
       if (!isObj(d)) return null;
       const a = dateOrNull(d.date_start), b = dateOrNull(d.date_end), rt = strOrNull(d.recurrence_text);
-      const wd = d.weekday_printed ?? null;
       if (a === undefined || b === undefined || rt === undefined) return null;
-      if (wd !== null && !(typeof wd === 'number' && Number.isInteger(wd) && wd >= 0 && wd <= 6)) return null;
-      dates.push({ date_start: a, date_end: b, year_printed: d.year_printed === true, weekday_printed: wd as number | null, recurrence_text: rt });
+      dates.push({ date_start: a, date_end: b, year_printed: d.year_printed === true, weekday_printed: weekdayOrNull(d.weekday_printed), recurrence_text: rt });
     }
     const sessions: FlyerSession[] = [];
     for (const s of sessIn) {

@@ -4,9 +4,11 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn(), fro
 
 import { flyerToDraft, applySessionChoices } from '../flyerToDraft';
 import { parseFlyerRead } from '../flyerReadShape';
-import { DATES_MAX, isUntouched } from '../model';
-import { ROWS, TODAY, VENUES, mk } from './flyerReadFixtures';
+import { flyerHandoff } from '../useFlyerRead';
+import { DATES_MAX, chosenDates, draftBlock, isUntouched, parseStoredDraft, savePlan } from '../model';
+import { REAL_REPLIES, ROWS, TODAY, VENUES, mk, realReply } from './flyerReadFixtures';
 
+const flyerFile = new File(['x'], 'flyer.jpg', { type: 'image/jpeg' });
 const dd = (a: string | null, b: string | null = null, wd: number | null = null) => ({ date_start: a, date_end: b, year_printed: true, weekday_printed: wd, recurrence_text: null });
 
 describe('flyerToDraft.matrix', () => {
@@ -29,8 +31,8 @@ describe('flyerToDraft.matrix', () => {
     expect(isUntouched(out.draft)).toBe(true);
   });
 
-  it('never moves a past date to next year', () => {
-    expect(flyerToDraft(mk({ dates: [dd('2026-10-31')] }), VENUES, TODAY).draft.firstDate).toBe('2026-10-31');
+  it('never moves a past date to next year, and never starts on it', () => {
+    expect(flyerToDraft(mk({ dates: [dd('2026-10-31')] }), VENUES, TODAY).draft.firstDate).toBe('');
   });
 
   describe('N1: printed date kept on repeating flyers', () => {
@@ -48,16 +50,16 @@ describe('flyerToDraft.matrix', () => {
         expect(out.doubtful).toContain('firstDate');
       }
     });
-    it('a dated past weekly keeps the printed date, doubtful, "this date has passed"', () => {
+    it('a dated past weekly starts on the next such weekday, doubtful, and says the date has passed', () => {
       const out = flyerToDraft(mk({ kind: 'weekly', title: 'W', dates: [rd('2026-10-03', 6)] }), VENUES, TODAY);
-      expect(out.draft.firstDate).toBe('2026-10-03');
+      expect(out.draft.firstDate).toBe('2026-11-14');
       expect(out.draft.repeat.weekdays).toEqual([6]);
       expect(out.doubtful).toContain('firstDate');
       expect(out.notes.map((n) => n.code)).toEqual(expect.arrayContaining(['repeats', 'past_date']));
     });
-    it('a dated past monthly keeps the printed date and its nth', () => {
+    it('a dated past monthly starts on the next such week and weekday', () => {
       const out = flyerToDraft(mk({ kind: 'monthly', title: 'M', dates: [rd('2026-10-03', 6, '1st Saturday')] }), VENUES, TODAY);
-      expect(out.draft.firstDate).toBe('2026-10-03');
+      expect(out.draft.firstDate).toBe('2026-12-05');
       expect(out.draft.repeat).toMatchObject({ monthBy: 'nth', nths: [1], weekday: 6 });
       expect(out.doubtful).toContain('firstDate');
       expect(out.notes.map((n) => n.code)).toContain('past_date');
@@ -149,7 +151,8 @@ describe('flyerToDraft.matrix', () => {
 
   it('caps a long range at DATES_MAX and says so', () => {
     const out = flyerToDraft(mk({ kind: 'festival', dates: [dd('2027-01-01', '2027-03-31')] }), VENUES, TODAY);
-    expect(out.draft.extraDates).toHaveLength(DATES_MAX);
+    expect(chosenDates(out.draft)).toHaveLength(DATES_MAX); // the first date counts: one more and Save draft refuses
+    expect(draftBlock({ ...flyerHandoff(out, flyerFile).draft, name: 'F' }, TODAY)).toBeNull();
     expect(out.notes.map((n) => n.code)).toContain('too_many_dates');
   });
 
@@ -172,5 +175,91 @@ describe('flyerToDraft.matrix', () => {
       expect(parseFlyerRead(bad)).toBeNull();
     }
     expect(parseFlyerRead({ kind: 'not_enough' })?.kind).toBe('not_enough');
+  });
+});
+
+/** A real reply through the whole path: parse -> draft -> the form's starting draft. */
+const through = (raw: unknown, today: string) => {
+  const read = parseFlyerRead(raw);
+  if (!read) throw new Error('reply rejected');
+  const result = flyerToDraft(read, VENUES, today);
+  return { read, result, draft: flyerHandoff(result, flyerFile).draft, codes: result.notes.map((n) => n.code) };
+};
+const real = (name: string, today: string) => through(realReply(name).read, today);
+
+describe('the ten real replies (2026-12-25)', () => {
+  const days = ['2026-06-10', '2026-12-17', '2026-12-25', '2027-01-01', '2027-03-01'];
+  it.each(REAL_REPLIES.flatMap((r) => days.map((t) => [r.name, t] as const)))('%s on %s: accepted, no past date, Save draft works (twice)', (name, today) => {
+    const { draft } = real(name, today);
+    expect(chosenDates(draft).filter((x) => x < today)).toEqual([]);
+    expect(draftBlock(draft, today)).toBeNull();
+    const input = { organiserId: 'org1', today, hasCover: true, coverUrl: null, cityId: 'c1', goLive: false };
+    const plan = savePlan(draft, input);
+    expect(plan.filter((s) => s.key === 'create')).toHaveLength(1);
+    expect(savePlan(parseStoredDraft(JSON.stringify(draft))!, input)).toEqual(plan);
+  });
+
+  it.each([
+    ['nye', '2026-12-25', 'other_dates', ['2026-12-31', '2027-01-01']],
+    ['nye', '2027-01-01', 'one_date', ['2027-01-01']],
+    ['fridays', '2026-12-25', 'one_date', []],
+    ['fridays', '2026-06-10', 'other_dates', ['2026-07-10', '2026-07-31']],
+    ['bachateame', '2026-12-25', 'weekly', ['2026-12-26']],
+    ['wild', '2026-12-25', 'weekly', ['2026-12-31']],
+    ['wednesday', '2026-12-17', 'weekly', ['2026-12-23']],
+    ['wednesday', '2026-12-25', 'weekly', ['2026-12-30']],
+    ['locura', '2026-12-25', 'one_date', []],
+    ['canary', '2026-12-25', 'one_date', []],
+    ['festival', '2026-12-25', 'other_dates', ['2027-02-05', '2027-02-06', '2027-02-07']],
+  ])('%s on %s is %s with %j', (name, today, kind, dates) => {
+    const { draft } = real(name, today);
+    expect(draft.kind).toBe(kind);
+    expect(chosenDates(draft)).toEqual(dates);
+  });
+
+  it('bachateame: one weekly night, no "3 events" note; a real list of events keeps the note', () => {
+    const b = real('bachateame', '2026-12-25');
+    expect(b.codes).toEqual(['repeats']);
+    expect(b.result.doubtful).toContain('firstDate');
+    expect(b.draft.repeat.weekdays).toEqual([6]);
+    expect(real('fridays', '2026-06-10').codes).toContain('many_events');
+    const two = { ...realReply('bachateame').read, dates: ['Fridays', 'Saturdays'].map((w) => ({ ...dd(null), weekday_printed: w })) };
+    expect(through(two, '2026-12-25').codes).toContain('many_events');
+    const monthly = { ...realReply('bachateame').read, dates: [{ ...dd(null), weekday_printed: 'Saturday', recurrence_text: 'First Saturday of the month' }] };
+    expect(through(monthly, '2026-12-25').draft.kind).toBe('one_date');
+  });
+
+  it('all dates past: says so, never "no date was found"', () => {
+    for (const n of ['fridays', 'locura', 'canary']) {
+      expect(real(n, '2026-12-25').codes).toContain('past_date');
+      expect(real(n, '2026-12-25').codes).not.toContain('no_date');
+    }
+  });
+
+  it('a session with no end keeps its start in the list, unticked', () => {
+    const w = real('wild', '2026-12-25');
+    expect(w.result.sessionChoices.map((c) => [c.start, c.end, c.ticked])).toEqual([['19:30', '', false], ['21:30', '', false]]);
+    expect(real('canary', '2026-12-25').draft.sessions.map((s) => [s.start, s.end])).toEqual([['18:45', '20:45']]);
+  });
+});
+
+describe('shapes near the real ones', () => {
+  it.each([['Wednesday', 3], ['Thu', 4], ['Saturdays', 6], ['SUN', 0], ['tues.', 2], ['Thurs', 4], [5, 5], ['Fri & Sat', null], ['someday', null], [9, null], [null, null]])('weekday %j -> %j', (w, want) => {
+    expect(parseFlyerRead({ kind: 'weekly', dates: [{ ...dd(null), weekday_printed: w }] })?.dates[0].weekday_printed).toBe(want);
+  });
+  it('a one-off list keeps every future date; a next-day end on a late night is kept and marked to check', () => {
+    const list = flyerToDraft(mk({ dates: ['2026-12-19', '2026-10-01', '2026-11-20'].map((x) => dd(x)) }), VENUES, TODAY);
+    expect(list.draft.kind).toBe('other_dates');
+    expect(chosenDates(list.draft)).toEqual(['2026-11-20', '2026-12-19']);
+    const night = flyerToDraft(mk({ dates: [dd('2026-11-20', '2026-11-21')], start_time: '21:00', end_time: '04:00', ends_after_midnight: true }), VENUES, TODAY);
+    expect(chosenDates(night.draft)).toEqual(['2026-11-20', '2026-11-21']);
+    expect(night.doubtful).toContain('extraDates');
+  });
+  it('no value the reader fills can block Save draft: odd times, an http link, an impossible date, a huge price', () => {
+    const { draft } = through({ kind: 'one_off', title: 'X', dates: [dd('2027-02-30')], ticket_url_visible: 'http://tix.example/a', price: { amount_pence: 1e12, currency: 'GBP' },
+      sessions: [['20:00', '20:00'], ['25:00', '26:00'], ['08:00', '23:00'], [null, null]].map(([start, end]) => ({ type: 'party', start, end, label: 'P' })) }, TODAY);
+    expect(draftBlock(draft, TODAY)).toBeNull();
+    expect(draft.firstDate).toBe('');
+    expect(draft.ticketUrl).toBe('https://tix.example/a');
   });
 });
