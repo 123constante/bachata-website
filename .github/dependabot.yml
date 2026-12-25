@@ -79,13 +79,6 @@ updates:
       - dependency-name: "@supabase/supabase-js"
         update-types: [version-update:semver-major]
 
-      # @hookform/resolvers is pinned ~5.2.2 (PR #540). 5.4+ declare optional peers
-      # (@typeschema/main -> valibot 0.39) that fail npm ERESOLVE against the valibot 1.x
-      # pulled in by @react-router/dev, so the grouped PR (#544) failed its Vercel build.
-      # Lift this ignore only once that peer chain resolves.
-      - dependency-name: "@hookform/resolvers"
-        versions: [">=5.3.0"]
-
       # MAJORS that fail npm ERESOLVE today (PRs #567, #569, 2026-10-06). Each needs a
       # deliberate migration, not an auto-PR:
       #   vitest 5: peer conflict against the current vite/vitest toolchain.
@@ -162,8 +155,6 @@ updates:
       - dependency-name: sharp
         update-types: [version-update:semver-minor]
       - dependency-name: class-variance-authority
-        update-types: [version-update:semver-minor]
-      - dependency-name: "@tailwindcss/typography"
         update-types: [version-update:semver-minor]
       - dependency-name: eslint-plugin-react-refresh
         update-types: [version-update:semver-minor]

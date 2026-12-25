@@ -21,6 +21,7 @@ import { fetchFestivalNight, festivalNightQueryKey, type FestivalNight } from "@
 import { FestivalGoing } from "@/pages/FestivalHubGoing";
 import { flags } from "@/lib/featureFlags";
 import { FestivalGridCard } from "@/pages/FestivalGridCard";
+import { useHomeNow } from "@/modules/home-map/homeClock";
 
 // signinPopup: the email and the code inside the popup, loaded on the tap.
 const FestivalSignIn = lazyWithRetry(() => import("@/pages/FestivalHubSignIn").then((m) => ({ default: m.FestivalSignIn })));
@@ -65,23 +66,19 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
   const [signIn, setSignIn] = useState<FestivalTap | null>(null);
   const askSignIn = (festival: FestivalListItem, night: FestivalNight | null | undefined, going: number | null) =>
     (flags.signinPopup && night ? setSignIn({ festival, night, going }) : setShowAuthModal(true));
-  const [, setTick] = useState(0);
   // The countdown is time-derived (getCountdown reads `now`), so its text differs
   // between the build-time prerender and the client's first render → React #425
   // hydration mismatch. (suppressHydrationWarning doesn't help: framer-motion's
   // motion.div drops that React-special prop.) Gate the pill on mount so server +
   // client-first-render agree (pill absent), then it appears + ticks client-side.
   const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // Nothing on this page shows seconds, so it redraws once a minute (and on tab return).
+  const clockMs = useHomeNow();
+  // Null until mounted (see above). Feeds both looks and "night ended".
+  const now = mounted ? new Date(clockMs) : null;
 
-  // Update countdown every second
-  useEffect(() => {
-    setMounted(true);
-    const interval = setInterval(() => setTick(t => t + 1), 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const getCountdown = (date: Date) => {
-    const now = new Date();
+  const getCountdown = (date: Date, now: Date) => {
     const diff = date.getTime() - now.getTime();
     if (diff <= 0) return "Now!";
 
@@ -125,9 +122,6 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
   // Keyed on the ids, not the query objects (useQueries returns a fresh array every render).
   const nightIdsKey = nightQueries.map((q) => q.data?.occurrenceId).filter(Boolean).join(',');
   const nightIds = useMemo(() => (nightIdsKey ? nightIdsKey.split(',') : []), [nightIdsKey]);
-  // The clock for "night ended", read after mount (see `mounted`).
-  const now = mounted ? new Date() : null;
-
   const floatingIcons = [Plane, Music, Heart, Star, Home, Users];
 
   return (
@@ -240,13 +234,13 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                         <p className="text-xs text-muted-foreground mt-0.5">{dateLabel} · {locationLabel}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1.5 shrink-0 ml-3">
-                        {mounted && (
+                        {now && (
                           <motion.div
                             animate={{ scale: [1, 1.1, 1] }}
                             transition={{ repeat: Infinity, duration: 2 }}
                             className="text-xs font-medium text-primary bg-primary/10 px-2 py-1 rounded-full"
                           >
-                            {startDate ? getCountdown(startDate) : 'TBA'}
+                            {startDate ? getCountdown(startDate, now) : 'TBA'}
                           </motion.div>
                         )}
                         {flags.festivalCardFlyer && (
