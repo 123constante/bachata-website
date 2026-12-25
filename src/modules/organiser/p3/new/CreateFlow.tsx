@@ -454,7 +454,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
         {problems.sessions && <p className="p3-error" data-testid="p3-new-sessions-problem">{problems.sessions}</p>}
       </LookCard>
       <LookCard label="WHERE" testId="p3-look-where">
-        <Row title="Where" value={d.venue ? [d.venue.name, d.venue.place].filter(Boolean).join(', ') : 'Not set'} action={d.venue ? 'Change' : 'Pick'} onClick={() => setSheet('venue')} disabled={busy} testId="p3-new-row-venue" />
+        <Row title="Venue" value={d.venue ? [d.venue.name, d.venue.place].filter(Boolean).join(', ') : 'Not set'} action={d.venue ? 'Change' : 'Pick'} onClick={() => setSheet('venue')} disabled={busy} testId="p3-new-row-venue" />
         {mark('venue')}
         {flyer?.venueSaid && !d.venue && <p className="p3-note" data-testid="p3-new-venue-said">Flyer says: {flyer.venueSaid}</p>}
       </LookCard>
@@ -491,7 +491,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       </div>
 
       <div className="p3-card p3-tight" data-testid="p3-new-rows">
-        <Row title="Where" value={d.venue ? [d.venue.name, d.venue.place].filter(Boolean).join(', ') : 'Not set'} action={d.venue ? 'Change' : 'Pick'} onClick={() => setSheet('venue')} disabled={busy} testId="p3-new-row-venue" />
+        <Row title="Venue" value={d.venue ? [d.venue.name, d.venue.place].filter(Boolean).join(', ') : 'Not set'} action={d.venue ? 'Change' : 'Pick'} onClick={() => setSheet('venue')} disabled={busy} testId="p3-new-row-venue" />
         {mark('venue')}
         {flyer?.venueSaid && !d.venue && <p className="p3-note" data-testid="p3-new-venue-said">Flyer says: {flyer.venueSaid}</p>}
         {kind.when === 'dates' ? (

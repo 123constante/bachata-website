@@ -8,7 +8,7 @@ export interface R4EventRow {
   name: string;
   /** "Friday 20 November, 21:00, Soho Dance Studio"; no next date = the place alone, or null. */
   when: string | null;
-  /** Second line: "Needs a place" (draft, no place), "3 dates coming up" (repeating), else null. */
+  /** Second line: "Needs a venue" (draft, no place), "3 dates coming up" (repeating), else null. */
   extra: string | null;
   pill: { word: string; tone: R4Tone };
   /** S2.5a: the event is a draft (lifecycle 'draft'; pending_review and rejected are not). */
@@ -37,13 +37,15 @@ function toneOf(key: P3Row['status']['key']): R4Tone {
   return key === 'live' ? 'ok' : key === 'warn' || key === 'review' ? 'live' : 'grey';
 }
 
+/** Second line of a draft with no venue. The night page leaves it out of its repeat line. */
+export const NEEDS_VENUE = 'Needs a venue';
 const REPEATS = new Set(['weekly', 'monthly', 'course', 'custom']);
 
 export function r4EventRowOf(r: P3Row): R4EventRow {
   const parts = r.next ? [shortDay(r.next.date), r.nextStart ? r.nextTime : null, r.place] : [r.place];
   const when = parts.filter(Boolean).join(', ') || null;
   let extra: string | null = null;
-  if (r.lifecycle === 'draft' && !r.place) extra = 'Needs a place';
+  if (r.lifecycle === 'draft' && !r.place) extra = NEEDS_VENUE;
   else if (!r.status.past && REPEATS.has(r.kind) && r.upcoming > 1) extra = `${r.upcoming} dates coming up`;
   return { id: r.id, name: r.name, when, extra, pill: { word: r.status.label, tone: toneOf(r.status.key) }, draft: r.lifecycle === 'draft' };
 }

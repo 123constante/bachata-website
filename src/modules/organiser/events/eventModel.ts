@@ -170,7 +170,7 @@ export function draftFromWorkspace(ws: EventWorkspace, today: string): EventDraf
 
 export type DraftField = keyof EventDraft;
 const FIELD_LABEL: Record<DraftField, string> = {
-  name: 'the name', description: 'the description', venueId: 'the place', ticketUrl: 'the ticket link',
+  name: 'the name', description: 'the description', venueId: 'the venue', ticketUrl: 'the ticket link',
   coverUrl: `the ${FLYER_WORD}`, gallery: 'the gallery', videos: 'the videos', styles: 'the music styles',
   startDate: 'the start date', shape: 'how it repeats', until: 'how long it is listed',
 };

@@ -42,8 +42,8 @@ describe('error copy', () => {
   it.each([
     ['slow_down', 'Too many lookups. Wait a minute and try again.'],
     ['lookup_unavailable', LOOKUP_FAILED_COPY],
-    ['bad_link', 'That link has no map pin. Open the place in Google Maps, tap Share, copy the link.'],
-    ['no_pin_in_link', 'That link has no map pin. Open the place in Google Maps, tap Share, copy the link.'],
+    ['bad_link', 'That link has no map pin. Open the venue in Google Maps, tap Share, copy the link.'],
+    ['no_pin_in_link', 'That link has no map pin. Open the venue in Google Maps, tap Share, copy the link.'],
     ['postcode_not_found', "We can't find that postcode. Check it, or paste a Google Maps link."],
     ['network down', LOOKUP_FAILED_COPY],
     ['', LOOKUP_FAILED_COPY],

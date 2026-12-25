@@ -132,7 +132,7 @@ export const V2 = {
   change: 'Change',
   onlyThisNight: 'Only this night',
   when: 'When',
-  where: 'Where',
+  where: 'Venue',
   price: 'Price',
   description: 'Description',
   noDescription: 'No description',

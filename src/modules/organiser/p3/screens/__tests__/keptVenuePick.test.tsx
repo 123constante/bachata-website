@@ -9,7 +9,7 @@ import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
 import { KEPT_BACK_STATE, keptDraft } from '../../onboarding/keptDraft';
 
 /*
- * keptVenuePick (P536, brief organiser-lost-save): a first event's Details, "Change the place", a venue picked, Save
+ * keptVenuePick (P536, brief organiser-lost-save): a first event's Details, "Change venue", a venue picked, Save
  * refused with onboarding_incomplete (contact_confirm). The gate sheet opens. Closed, or completed and "Back to your
  * event", the picked venue is still the one on screen. Red on main: the v2 editor's event page (organiserEditorV2,
  * weekly and one-off events) never passed the kept edit on to Details, so the venue came back as the stored one.

@@ -69,7 +69,7 @@ describe('organiserMatchFixtures', () => {
       await waitFor(() => expect(screen.getByText('Marco hasn\u2019t joined yet')).toBeTruthy());
       expect(screen.getByText('Teaching Beginners class at Bachata Fridays on Fri 11 Dec.')).toBeTruthy();
       expect(screen.getByText('Teaching Improvers class at Bachata Fridays on Fri 11 Dec. Their link has expired.')).toBeTruthy();
-      expect(screen.queryByText('Needs a place before it can go live.')).toBeNull();
+      expect(screen.queryByText('Needs a venue before it can go live.')).toBeNull();
       expect(screen.queryByText('No name yet')).toBeNull();
       expect(screen.getByText('3 answers left')).toBeTruthy();
     });

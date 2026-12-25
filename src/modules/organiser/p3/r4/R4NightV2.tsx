@@ -127,7 +127,7 @@ export function R4NightV2(p: R4NightV2Props) {
           </button>
         )}
         {!fest && p.ticketing && <RowLink to={`${P3_BASE}/tickets?${EVENT_PARAM}=${encodeURIComponent(id)}`} label="Tickets" testId="r4-night-tickets" />}
-        <RowLink to={P3_PATHS.eventEdit(id)} label="Edit this night" sub="Name, date, place, price, repeats" testId="r4-night-edit" />
+        <RowLink to={P3_PATHS.eventEdit(id)} label="Edit this night" sub="Name, date, venue, price, repeats" testId="r4-night-edit" />
         {!fest && p.headliners && <RowLink to={`${P3_PATHS.event(id)}/headliners`} label="Headliners" sub="Up to 6 names dancers see first" testId="r4-night-headliners" />}
         {!fest && <RowLink to={P3_PATHS.eventDetails(id)} label="Description and pictures" testId="r4-night-details" />}
         <RowLink to={P3_PATHS.eventDates(id)} label="All dates" testId="r4-night-dates" />

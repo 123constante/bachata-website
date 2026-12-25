@@ -284,12 +284,12 @@ describe('new look rules (flag ON only)', () => {
     expect(btn.textContent).toBe('Price and batches');
     expect(btn.getAttribute('href')).toContain('/events/s1/prices');
   });
-  it('stripe hero: the big button is orange and 52px tall', async () => {
+  it('stripe hero: the big button is dark and 52px tall', async () => {
     st.stripe = 'none'; setup();
     view();
     const go = await screen.findByTestId('stripe-card-go');
     expect(go.style.minHeight).toBe('52px');
-    expect(go.style.background).toBe('rgb(240, 112, 58)');
+    expect(go.style.background).toBe('rgb(29, 10, 3)');
   });
   it('flag OFF: no data-v2 anywhere', async () => {
     st.flagOn = false; setup();

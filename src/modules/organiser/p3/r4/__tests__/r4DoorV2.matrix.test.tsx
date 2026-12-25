@@ -240,7 +240,7 @@ describe('Night page with the guest list inside: one big number, one orange butt
     await screen.findByTestId('r4-guests-line');
     const all = Array.from(container.querySelectorAll<HTMLElement>('*'));
     expect(all.filter((e) => e.style.fontSize === '72px')).toHaveLength(1);
-    expect(all.filter((e) => e.style.minHeight === '52px' && e.style.background === 'rgb(240, 112, 58)')).toHaveLength(1);
+    expect(all.filter((e) => e.style.minHeight === '52px' && e.style.background === 'rgb(29, 10, 3)')).toHaveLength(1);
   });
   it.each([['tonight', '2026-12-10'], ['upcoming', '2026-12-01']])('%s: the checked-in fact shows exactly once (the guest list line)', async (_n, today) => {
     fl.organiserLookNight = true;

@@ -10,7 +10,7 @@ export type ScopeField = 'cover_image_url' | 'gallery' | 'venue' | 'passes';
 
 /** The one mapping of a field to the word the person reads. */
 export const FIELD_WORD: Record<ScopeField, string> = {
-  cover_image_url: 'pictures', gallery: 'pictures', venue: 'place', passes: 'prices',
+  cover_image_url: 'pictures', gallery: 'pictures', venue: 'venue', passes: 'prices',
 };
 
 /** The word(s) for the scoped fields that changed, e.g. "place" or "pictures and prices". One mapping: FIELD_WORD. */

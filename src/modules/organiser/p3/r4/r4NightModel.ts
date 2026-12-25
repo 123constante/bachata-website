@@ -1,5 +1,5 @@
 import type { P3Row } from '../data/home';
-import { r4EventRowOf } from './r4EventsModel';
+import { NEEDS_VENUE, r4EventRowOf } from './r4EventsModel';
 import type { R4Door, R4Tile, R4Tone } from './r4Model';
 
 /** Board R4Night: one night in focus. Every number is a real read; a stat with no read is not drawn. */
@@ -36,7 +36,7 @@ export const NO_NAME = 'No name yet';
 export function r4NightOf(i: R4NightInput): R4NightModel {
   const er = i.row ? r4EventRowOf(i.row) : null;
   const when = er?.when ?? i.place ?? null;
-  const repeatParts = [i.repeatWords?.trim().replace(/\.$/, '') || null, er?.extra && er.extra !== 'Needs a place' ? er.extra : null].filter(Boolean);
+  const repeatParts = [i.repeatWords?.trim().replace(/\.$/, '') || null, er?.extra && er.extra !== NEEDS_VENUE ? er.extra : null].filter(Boolean);
   const draft = i.row?.lifecycle === 'draft';
   const nightDate = i.row?.next && i.row.next.status !== 'cancelled' ? i.row.next.date : null;
   const tiles: R4Tile[] = [];

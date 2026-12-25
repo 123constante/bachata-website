@@ -27,7 +27,7 @@ const shape = (over: Partial<Shape>): Shape => ({ ...SHAPES.bare, ...over });
 const SCREEN = '/account/p3/you/get-paid';
 const START = '/account/p3/get-paid?o=org-1';
 const looks = () => document.querySelectorAll('[data-look="v2"]').length;
-const bigButtons = () => [...document.querySelectorAll('button, a')].filter((e) => (e as HTMLElement).style.minHeight === '52px' && (e as HTMLElement).style.background === 'rgb(240, 112, 58)');
+const bigButtons = () => [...document.querySelectorAll('button, a')].filter((e) => (e as HTMLElement).style.minHeight === '52px' && (e as HTMLElement).style.background === 'rgb(29, 10, 3)');
 const html = () => document.body.innerHTML;
 
 describe('flag OFF = today', () => {
