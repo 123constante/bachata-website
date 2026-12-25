@@ -10,7 +10,7 @@ Design: owner-approved drawing 2026-12-24 at commit 39853deb1 on origin/draw/raf
 Owner clicked "Build this". Move the drawing's after-win screens into main. Do not redraw or restyle.
 
 ## What main lacks
-- a lost reply is reported as "did not save" -- grep: rtl-cc
+- a lost reply is reported as "did not save" -- grep: Keep my event
 
 ## Files
 - src/modules/dancer-app/screens/home/RaffleCantCome.tsx
