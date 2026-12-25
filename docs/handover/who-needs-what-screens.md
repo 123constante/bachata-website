@@ -9,31 +9,42 @@ Brief: `docs/briefs/who-needs-what-screens.md` on `brief/who-needs-what-screens`
 - `HoldForMoreQuestions` stops the dancer-area redirect leaving `/finish-profile` while these are unanswered. No gate changed.
 - Drawing page, its route and the drawing lines are gone. `StopEmailsView.tsx` is not on this branch.
 
+- Fix round 1 (`docs/briefs/who-needs-what-screens-fix1.md`): the dancer-app onboarding asks the same three questions before every ending, in the cards, v3/neon and poster variants. `BeforeLeaving.tsx` loads `MoreBeforeLeaving.tsx` on demand, which reuses `useMoreQuestions` and `MoreQuestionsFlow`. In the poster variant they come before its finished screen.
+
+## Fix round 1: choices to know
+- A Home bio top-up (`/app/welcome?step=bio`) is not treated as an ending, so it does not ask. The code already did not count it as a finished setup.
+- A read that fails, or takes over 6 seconds, lets the person carry on without being asked.
+- Leaving removes the questions' own browser-history entries, so Back from Home does not re-open onboarding. `MoreQuestionsFlow` now counts entries left by a reload too.
+- The isolation check did not refuse the import. It refused this PR's other changed files, because touching `src/modules/dancer-app/` turns on its strict mode. 17 files were added as seams, each with a note, in `scripts/dancer-area-isolation-allowlist.json`.
+- Over the brief's size (6 files, 250 lines), mostly from the new test file and the allowlist.
+
 ## Left, needs a decision
-1. **The dancer-app onboarding (`/app/onboarding`) does not ask nationality or languages.** With the dancer area open, an unfinished dancer without the "Set up my profile" marker is sent there, so most ordinary sign-ups never see the new questions. It is outside the brief's file list and the dancer-area isolation check.
-2. On a plain visit to `/finish-profile`, the original four are still one form, not one per screen. `tests/regression/today/finishProfile.today.test.tsx` pins that form and says it must pass unchanged. The new three are one per screen.
-3. A winner whose phone number is on another account must give a different number; there is no other way on.
-4. `ExtraSteps` now asks only the optional dance-partner question after the lock; its year, styles and bio branches are no longer reached from `RaffleWin`.
+1. On a plain visit to `/finish-profile`, the original four are still one form, not one per screen. `tests/regression/today/finishProfile.today.test.tsx` pins that form and says it must pass unchanged. The new three are one per screen.
+2. A winner whose phone number is on another account must give a different number; there is no other way on.
+3. `ExtraSteps` now asks only the optional dance-partner question after the lock; its year, styles and bio branches are no longer reached from `RaffleWin`.
 
 ## Next steps
-Decide 1 and 2. Neither needs a database change.
+Paste the PR body below into #3652. Neither open decision needs a database change.
 
 ## State
-- tsc run on dd0d03d: 0 errors in branch files.
-- **The PR is not open.** `gh pr create` is refused in this session and the task forbids `gh api`. Title: "Finish profile asks seven things; raffle winners fill in every detail". The body below passed both PR body checks.
-- CI on the PR has not run. The Vercel preview was not checked: this session cannot reach Vercel.
+- tsc run on 2ad1150 (the last code commit; only this file changed after it): 0 errors in branch files.
+- The brief names PR #3652. Its body was not updated: this session may not use `gh api`, and `gh pr` is refused. The body below passed both PR body checks.
+- CI results and the Vercel preview were not seen from this session.
+- The repository's git hooks did not run on commit or push: git ignored them because they are not executable in this checkout. No separate `/code-review` was run.
 
 ## PR body
 
 Finishing a dancer profile now also asks nationality, languages and start year, and a raffle winner must fill in every detail before locking a night.
 
+- The dancer-app onboarding (`/app/onboarding`, `/app/welcome`): every ending asks the three questions first, only what is missing, in the cards, v3/neon and poster variants. A start year it already saved is not asked again. Not now carries on to where onboarding was going.
 - `/finish-profile` and "Set up my profile": the three new questions come one per screen, only when missing. "I don't dance yet" answers start year. Not now leaves, and no gate changed.
 - Raffle winner: start year, surname, Instagram (or "I don't have it"), phone, styles and bio, all required, before the lock. Coming back by the same link asks only what is left. After the lock only the optional dance-partner question remains.
 - If the profile read fails, `/finish-profile` lets the person carry on. The raffle page shows its Retry screen.
 - The drawing page and its route are removed.
 
 **Not as briefed**
-- `/app/onboarding` does not ask nationality or languages. With the dancer area open, unfinished dancers without the setup marker are sent there, so most ordinary sign-ups do not see the new questions. It is outside the brief's files.
+- A Home bio top-up (`/app/welcome?step=bio`) does not ask: it is an edit from Home, not an onboarding ending.
+- 17 of this PR's files were added to the dancer-area isolation allowlist, because the PR now touches the dancer app.
 - On a plain visit, the original four stay on one form, because `finishProfile.today.test.tsx` pins it. The new three are one per screen.
 - A winner whose phone is held by another account has to give a different number.
 
@@ -47,13 +58,14 @@ Undo: revert this PR.
 
 ## Verified on real data
 - Shapes surveyed: read-only on production, counts only. 390 profiles: 229 lack all three new answers, 65 lack nationality and languages, 48 have all three, 34 lack only start year, 14 are other mixes. Of surname, Instagram, phone and bio, 255 of the 383 in the 12 largest groups have none and 4 have all. Two nationalities are home-nation codes. Function bodies of `my_profile_missing_v2`, `my_profile_finish_save_v2` and `profile_missing_v2` were read on production.
-- Checks run: tsc 0 errors. Every unit test file reported; 17 tests in 5 files fail (integrityCouldNotRun and four contract files), and the same 17 fail on main here because they need network access. The full run did not exit by itself: 4 files were still queued and passed when run alone. Knip, dancer-area isolation, mojibake, integrity, legacy tables and legacy program RPCs pass. lint:architecture (50) and check:images (strict) fail with exactly the same output as main.
-- NOT verified: no save was made against the production database; the browser walk used a fake backend shaped from the live functions. Not tried on a real phone. Preview URL not checked.
+- Onboarding round, read-only on production, counts only, 392 profiles: of the 169 with the original four done, 56 lack only nationality and languages, 32 only start year, 29 all three, 45 nothing, 7 are other mixes. Read in the live functions: the onboarding save writes the start year where the new check reads it.
+- Checks run: tsc 0 errors. Every unit test file reported; 17 tests in 5 files fail, and the same 17 fail on clean main here (4 contract files need the live database, and integrityCouldNotRun fails in this sandbox). Removing the new onboarding step makes 13 of its 15 new tests fail. The onboarding, reachability and welcome-scroll e2e specs pass (25). Knip, dancer-area isolation, mojibake, integrity, hook lint, legacy tables and legacy program RPCs pass. The image audit (strict), lint:architecture, bundle-budget, lazy-route-css, first-load-requests and chunk-cycles fail here and fail on clean main too, so no first-load budget was measured.
+- NOT verified: no save was made against the production database; the browser walks used a fake backend. Not tried on a real phone. Preview URL and CI not seen.
 ## Phone QA
 - Sizes checked: 390x844 and 320x568, no sideways spill on any new screen.
-- Walked: nationality, languages and start year with a failed save and retry, Back and reload, dancer area open; the raffle winner's six questions, leaving half way and returning by the link, and a phone number another account holds.
-- Not verified: "Set up my profile" from an account with no profile, and the photo step, were not walked in the browser. Signed-out return was not walked; it uses the existing sign-in guard.
+- Walked: the dancer-app onboarding in all three variants (cards, v3/neon, poster) at both sizes: a failed save and retry, reload, Not now (cards), then Back from Home. Also nationality, languages and start year with a failed save and retry, Back and reload, dancer area open; the raffle winner's six questions, leaving half way and returning by the link, and a phone number another account holds.
+- Not verified: the poster finished screen was seen without its poster styling (that look has its own switch). "Set up my profile" from an account with no profile, and the photo step, were not walked in the browser. Signed-out return was not walked; it uses the existing sign-in guard.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WoGkiExenBwhYT871y3ReC
+https://claude.ai/code/session_01WoGkiAaEJDh7oDEk1dkiWJ
