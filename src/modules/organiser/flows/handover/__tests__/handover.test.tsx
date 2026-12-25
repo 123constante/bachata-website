@@ -91,6 +91,16 @@ describe('C31 confirm -> C32 Done', () => {
     await waitFor(() => expect(screen.getByTestId('handover-error').textContent).toContain('no longer on the team'));
   });
 
+  it('a second tap while saving sends one call', async () => {
+    mountAt(ORG_PATHS.handoverTo('maya-user'), routes);
+    const send = await screen.findByTestId('handover-send');
+    fireEvent.click(send);
+    await waitFor(() => expect((send as HTMLButtonElement).disabled).toBe(true));
+    fireEvent.click(send);
+    await screen.findByTestId('org-done-message');
+    expect(world.calls('organiser_transfer_ownership_v1')).toHaveLength(1);
+  });
+
   it('someone who cannot take over (no email / an owner / unknown) gets a way back, not a button', async () => {
     for (const id of ['noemail', 'other-owner', 'ghost']) {
       mountAt(ORG_PATHS.handoverTo(id), routes);

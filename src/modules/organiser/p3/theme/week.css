@@ -194,7 +194,7 @@ a.wk-wide, .wk .nb-root a.wk-wide { display: flex; align-items: center; justify-
    card) come from the shared layer with inline styles, so this block sets the layer's own --eip colours and
    uses only where an inline style has to give way. The whole chip is the tap target (the pencil's
    ::after covers it). Headings set their own colour (the global h2 is white here). */
-.wk.wk-page { --eip-accent: #b9481a; --eip-accent-bg: #fde8dc; --eip-ink: #8a3510; --eip-fg: #1d0a03; --eip-mut: #6b5f57; --eip-line: #e8e2dc; --eip-line-strong: #e8e2dc; --eip-chip-bg: #fff; --eip-chip-line: #e8e2dc; --eip-accent-soft: #fff; --eip-danger: #b3261e; }
+.wk.wk-page { --eip-accent: #b9481a; --eip-accent-bg: #fde8dc; --eip-ink: #8a3510; --eip-fg: #1d0a03; --eip-mut: #6b5f57; --eip-line: #e8e2dc; --eip-line-strong: #e8e2dc; --eip-chip-bg: #fff; --eip-chip-line: #e8e2dc; --eip-accent-soft: #fff; --eip-danger: #b3261e; --eip-dot-shadow: none; --eip-card-rule: 0; --eip-h-color: #1d0a03; --eip-h-size: 15px; --eip-h-margin: 0 0 2px; --eip-meta-display: contents; --eip-chip-h: 40px; --eip-chip-pad: 0 6px 0 12px; --eip-chip-bw: 1.5px; --eip-chip-size: 13px; }
 .wk.wk-page .nb-root .eip-pencil > span { box-shadow: none; }
 .wk.wk-page .nb-root .wk-pg-face { position: relative; width: 84px; height: 84px; margin: 0 auto 8px; }
 .wk.wk-page .nb-root .wk-pg-face > img, .wk.wk-page .nb-root .wk-pg-ini { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 99px; object-fit: cover; background: #0f766e; color: #fff; font: 800 26px 'Inter Variable', system-ui, sans-serif; }
@@ -219,7 +219,7 @@ a.wk-wide, .wk .nb-root a.wk-wide { display: flex; align-items: center; justify-
 /* Account (more/index.tsx as AccountScreen.tsx): centred title with the signed-in email, the contact card,
    every link a round chip (the three groups keep their test ids and take no box of their own), the red
    "Leave this page" is dimmed while it is refused, and "Sign out" is the orange word at the end. */
-.wk.wk-acct { --eip-accent: #b9481a; --eip-accent-bg: #fde8dc; --eip-ink: #8a3510; --eip-fg: #1d0a03; --eip-mut: #6b5f57; --eip-line: #e8e2dc; --eip-line-strong: #e8e2dc; --eip-chip-bg: #fff; --eip-chip-line: #e8e2dc; --eip-accent-soft: #fff; --eip-danger: #b3261e; }
+.wk.wk-acct { --eip-accent: #b9481a; --eip-accent-bg: #fde8dc; --eip-ink: #8a3510; --eip-fg: #1d0a03; --eip-mut: #6b5f57; --eip-line: #e8e2dc; --eip-line-strong: #e8e2dc; --eip-chip-bg: #fff; --eip-chip-line: #e8e2dc; --eip-accent-soft: #fff; --eip-danger: #b3261e; --eip-dot-shadow: none; --eip-card-rule: 0; --eip-h-color: #1d0a03; --eip-h-size: 15px; --eip-h-margin: 0 0 2px; }
 .wk.wk-acct .evs-l2 { overflow-wrap: anywhere; }
 /* The contact card is the same card as on the Organiser page, so it gets the same look (its rules, repeated). */
 .wk.wk-acct .nb-root .eip-pencil > span { box-shadow: none; }

@@ -40,7 +40,7 @@ const pencilStyle: CSSProperties = {
 };
 const pencilDot: CSSProperties = {
   width: 28, height: 28, borderRadius: '50%', background: ACCENT_BG, color: ON_ACCENT,
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.35)',
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--eip-dot-shadow, 0 2px 8px rgba(0,0,0,0.35))',
 };
 
 // Compact: the hero's name and chips. A 24px dot (14px glyph) in a 32x44 tap area on the
@@ -48,7 +48,7 @@ const pencilDot: CSSProperties = {
 // On /page (inside the organiser shell's .org-theme) the tap area is 44x44 (owner decision,
 // F-INT). The width lives in LAYER_CSS (.eip-pencil--compact) so the scope can set it.
 const pencilCompact: CSSProperties = { width: undefined, minWidth: undefined, height: 44 };
-const pencilDotCompact: CSSProperties = { width: 24, height: 24, boxShadow: '0 1px 4px rgba(0,0,0,0.35)' };
+const pencilDotCompact: CSSProperties = { width: 24, height: 24, boxShadow: 'var(--eip-dot-shadow, 0 1px 4px rgba(0,0,0,0.35))' };
 
 /** A 44px tap target holding a small gold pencil (`compact`: 32 wide on the public page, 44 on /page; always 44 high). */
 export function PencilButton({ field, onOpen, style, compact }: { field: FieldKey; onOpen: OpenSheet; style?: CSSProperties; compact?: boolean }) {
@@ -85,8 +85,8 @@ export function PhotoSlot({ drafted, onOpen }: { drafted: boolean; onOpen: OpenS
 }
 
 const chip: CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 32, padding: '0 0 0 10px', borderRadius: 999,
-  background: 'var(--eip-chip-bg, rgba(12,10,13,0.45))', border: '1px solid var(--eip-chip-line, rgba(231,190,110,0.35))', color: FG, fontSize: 12.5, fontWeight: 600,
+  display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 'var(--eip-chip-h, 32px)', padding: 'var(--eip-chip-pad, 0 0 0 10px)', borderRadius: 999,
+  background: 'var(--eip-chip-bg, rgba(12,10,13,0.45))', border: 'var(--eip-chip-bw, 1px) solid var(--eip-chip-line, rgba(231,190,110,0.35))', color: FG, fontSize: 'var(--eip-chip-size, 12.5px)', fontWeight: 600,
 };
 
 // The chip is 32px high; its pencil keeps a 44px hit area by overhanging 6px above and below.
@@ -107,7 +107,7 @@ export function MetaSlot({ year, category, city, drafted, onOpen }: {
   drafted: { year: boolean; category: boolean; city: boolean }; onOpen: OpenSheet;
 }) {
   return (
-    <span style={{ display: 'inline-flex', gap: '12px 6px', flexWrap: 'wrap', justifyContent: 'center' }} data-testid="eip-meta">
+    <span style={{ display: 'var(--eip-meta-display, inline-flex)', gap: '12px 6px', flexWrap: 'wrap', justifyContent: 'center' }} data-testid="eip-meta">
       <span style={chip} className={drafted.city ? 'eip-drafted' : undefined} data-testid="eip-city">
         {/* A drafted city whose name is still being looked up is a pick, not a missing city. */}
         {city ? city : drafted.city ? 'City picked' : 'Add city'}
@@ -164,8 +164,8 @@ export function LinkRows({ values, drafted, onOpen }: {
   onOpen: OpenSheet;
 }) {
   return (
-    <section aria-labelledby="eip-links-title" className="px-5 md:px-12 py-3" style={{ borderBottom: RULE }} data-testid="eip-links">
-      <h2 id="eip-links-title" style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 700, color: ACCENT }}>Your links</h2>
+    <section aria-labelledby="eip-links-title" className="px-5 md:px-12 py-3" style={{ borderBottom: `var(--eip-card-rule, ${RULE})` }} data-testid="eip-links">
+      <h2 id="eip-links-title" style={{ margin: 'var(--eip-h-margin, 0 0 4px)', fontSize: 'var(--eip-h-size, 13px)', fontWeight: 700, color: `var(--eip-h-color, ${ACCENT})` }}>Your links</h2>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxWidth: 480 }}>
         {LINK_FIELDS.map((f) => {
           const v = values[f as 'instagram'];
