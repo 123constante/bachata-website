@@ -97,12 +97,23 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
     expect(enter()).toBeNull();
   });
 
-  it.each([['verified', 'sent', 'verified'], ['sent, not confirmed', 'sent', 'timeout'], ['skipped', 'skipped', 'timeout']])('new number %s: saved', async (_n, sent, verdict) => {
+  it.each([['verified', 'sent', 'verified'], ['skipped on the delivery check', 'sent', 'skipped'], ['skipped', 'skipped', 'timeout']])('new number %s: saved', async (_n, sent, verdict) => {
     h.send.mockResolvedValue(sent); h.poll.mockResolvedValue(verdict);
     reply({ ok: true, already_in: false, pool_id: 'p1' });
     await submit();
     expect(await screen.findByTestId('raffle-done')).toBeTruthy();
     expect(isRafflePoolJoined()).toBe(true);
+  });
+
+  it.each(['timeout', 'unavailable'])('no answer in time (%s): Almost in, not saved, Enter offered after a reload', async (verdict) => {
+    h.poll.mockResolvedValue(verdict);
+    reply({ ok: true, already_in: false, pool_id: 'p1' });
+    await submit();
+    expect((await screen.findByTestId('raffle-done-heading')).textContent).toBe('Almost in');
+    expect(screen.getByTestId('raffle-done-text').textContent).toContain('When it arrives, you\u2019re in the draw.');
+    expect(isRafflePoolJoined()).toBe(false);
+    reload();
+    expect(enter()).toBeTruthy();
   });
 
   it('not saved while confirming; closing then counts them in, as before', async () => {
@@ -166,16 +177,16 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
   });
 
   it.each([
-    ['delivered', { data: { found: true, wa_status: 'verified' }, error: null }, false],
-    ['skipped', { data: { found: true, wa_status: 'skipped' }, error: null }, false],
-    ['another phone, or a removed row', { data: { found: false }, error: null }, false],
-    ['still pending', { data: { found: true, wa_status: 'pending' }, error: null }, true],
-    ['the read fails', { data: null, error: { message: 'x' } }, true],
-  ])('next visit, %s: nothing shown, still in', async (_n, answer, kept) => {
+    ['delivered', { data: { found: true, wa_status: 'verified' }, error: null }, false, true],
+    ['skipped', { data: { found: true, wa_status: 'skipped' }, error: null }, false, true],
+    ['another phone, or a removed row', { data: { found: false }, error: null }, false, false],
+    ['still pending', { data: { found: true, wa_status: 'pending' }, error: null }, true, false],
+    ['the read fails', { data: null, error: { message: 'x' } }, true, false],
+  ])('next visit, %s: nothing shown', async (_n, answer, kept, joined) => {
     await enterSlowly();
     await visit(answer);
     expect(screen.queryByTestId('raffle-unreachable')).toBeNull();
-    expect(isRafflePoolJoined()).toBe(true);
+    expect(isRafflePoolJoined()).toBe(joined);
     expect(stored() !== null).toBe(kept);
   });
 

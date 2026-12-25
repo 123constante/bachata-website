@@ -341,7 +341,9 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       }
       if (poolVerdict === 'verified') { clearRafflePoolEntry(); setPhase('success_verified'); celebrate('verified'); }
       else if (poolVerdict === 'failed') showWaFailed();
-      else { setNeutralVariant('sent_unconfirmed'); setPhase('success_neutral'); celebrate('neutral'); }
+      else if (poolVerdict === 'skipped') { setPhase('success_neutral'); celebrate('neutral'); }
+      // No answer yet: not marked as entered, so Enter stays on offer (useRaffleUnreachable marks it later).
+      else { setNeutralVariant('sent_unconfirmed'); setPhase('success_neutral'); }
       return;
     }
 
@@ -429,7 +431,6 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       // timeout / skipped / unavailable — confirmation dispatched, receipt slow.
       setNeutralVariant('sent_unconfirmed');
       setPhase('success_neutral');
-      celebrate('neutral');
     }
   };
 
@@ -476,10 +477,10 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
             <div data-testid="raffle-done">
               <div className="blk">
                 <p className="ey">Free raffle</p>
-                <DialogTitle className="rtl-h1" data-testid="raffle-done-heading">You&rsquo;re in!</DialogTitle>
+                <DialogTitle className="rtl-h1" data-testid="raffle-done-heading">{slow ? <>Almost in</> : <>You&rsquo;re in!</>}</DialogTitle>
                 <DialogDescription className="lead" data-testid="raffle-done-text">
                   {slow
-                    ? <>We&rsquo;ve sent you a WhatsApp confirmation &mdash; it may take a minute to arrive.</>
+                    ? <>We sent you a WhatsApp. When it arrives, you&rsquo;re in the draw. Nothing after a few minutes? Check your number and enter again.</>
                     : <>Your number is in the draw for every event. We&rsquo;ll WhatsApp you if you win.</>}
                 </DialogDescription>
               </div>
@@ -679,10 +680,10 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         ) : phase === 'success_neutral' ? (
           <div className="px-4 pb-5 pt-2 text-center">
             <div className="text-2xl mb-1" aria-hidden>🎉</div>
-            <div className="text-base font-semibold text-[#F5D563]">{flags.raffleV2 ? "You're in!" : "You're in! Good luck"}</div>
+            <div className="text-base font-semibold text-[#F5D563]">{neutralVariant === 'sent_unconfirmed' ? 'Almost in' : flags.raffleV2 ? "You're in!" : "You're in! Good luck"}</div>
             <div className="text-xs text-[#A59474] mt-1">
               {neutralVariant === 'sent_unconfirmed'
-                ? "We've sent you a WhatsApp confirmation — it may take a minute to arrive."
+                ? "We sent you a WhatsApp. When it arrives, you're in the draw. Nothing after a few minutes? Check your number and enter again."
                 : flags.raffleV2
                   ? "We'll message you on WhatsApp if you win. Good luck!"
                   : 'Winners are messaged on WhatsApp after the draw.'}
