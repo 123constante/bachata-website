@@ -66,10 +66,12 @@ function oneWeeklyNight(read: FlyerRead): boolean {
 }
 
 /** Every printed day from `today` on, soonest first; one more than DATES_MAX when there are too many. */
-function upcomingDays(dated: readonly RealDate[], today: string, ranges: boolean): string[] {
+function upcomingDays(dated: readonly RealDate[], today: string, ranges: boolean, overnight: boolean): string[] {
   const days = new Set<string>();
   for (const { date_start: start, date_end: end } of dated) {
-    const last = ranges && end && isRealDateKey(end) && end > start ? end : start;
+    // a late night printed as two days ("21:00 to 04:00") is one night, not two
+    const nextMorning = overnight && end === addDaysToKey(start, 1);
+    const last = ranges && !nextMorning && end && isRealDateKey(end) && end > start ? end : start;
     for (let d = start > today ? start : today, n = 0; d <= last && n <= DATES_MAX; d = addDaysToKey(d, 1), n += 1) days.add(d);
   }
   return [...days].sort().slice(0, DATES_MAX + 1);
@@ -134,7 +136,7 @@ export function flyerToDraft(read: FlyerRead, venues: readonly VenueOption[], to
   const asked = kindOf(read);
   const repeating = kindInfo(asked)?.when === 'repeat';
   const dated = read.dates.filter(hasRealDate);
-  const upcoming = upcomingDays(dated, today, !repeating);
+  const upcoming = upcomingDays(dated, today, !repeating, asked !== 'festival' && read.ends_after_midnight);
   // a list of dates that is not a pattern: "Other dates" is the kind that keeps every one
   const kind = !repeating && asked !== 'festival' && upcoming.length > 1 ? 'other_dates' : asked;
   let draft = blankCreate(kind);

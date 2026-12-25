@@ -247,13 +247,13 @@ describe('shapes near the real ones', () => {
   it.each([['Wednesday', 3], ['Thu', 4], ['Saturdays', 6], ['SUN', 0], ['tues.', 2], ['Thurs', 4], [5, 5], ['Fri & Sat', null], ['someday', null], [9, null], [null, null]])('weekday %j -> %j', (w, want) => {
     expect(parseFlyerRead({ kind: 'weekly', dates: [{ ...dd(null), weekday_printed: w }] })?.dates[0].weekday_printed).toBe(want);
   });
-  it('a one-off list keeps every future date; a next-day end on a late night is kept and marked to check', () => {
+  it('a one-off list keeps every future date; a late night ending the next morning is one night', () => {
     const list = flyerToDraft(mk({ dates: ['2026-12-19', '2026-10-01', '2026-11-20'].map((x) => dd(x)) }), VENUES, TODAY);
     expect(list.draft.kind).toBe('other_dates');
     expect(chosenDates(list.draft)).toEqual(['2026-11-20', '2026-12-19']);
     const night = flyerToDraft(mk({ dates: [dd('2026-11-20', '2026-11-21')], start_time: '21:00', end_time: '04:00', ends_after_midnight: true }), VENUES, TODAY);
-    expect(chosenDates(night.draft)).toEqual(['2026-11-20', '2026-11-21']);
-    expect(night.doubtful).toContain('extraDates');
+    expect(night.draft.kind).toBe('one_date');
+    expect(chosenDates(night.draft)).toEqual(['2026-11-20']);
   });
   it('no value the reader fills can block Save draft: odd times, an http link, an impossible date, a huge price', () => {
     const { draft } = through({ kind: 'one_off', title: 'X', dates: [dd('2027-02-30')], ticket_url_visible: 'http://tix.example/a', price: { amount_pence: 1e12, currency: 'GBP' },
