@@ -27,7 +27,7 @@ import { toast } from 'sonner';
 import { triggerMicroConfetti } from '@/lib/confetti';
 import { clearRafflePoolJoined, getRaffleSessionId, markRafflePoolJoined } from '@/lib/raffleSession';
 import { sendWaConfirmation, pollWaVerifyStatus, sendPoolWaConfirm, pollPoolWaStatus } from '@/lib/raffleWaVerify';
-import { clearRafflePoolEntry, saveRafflePoolEntry } from '@/hooks/useRaffleEventBox';
+import { clearRafflePoolEntry, rafflePoolEntryIsFor, saveRafflePoolEntry } from '@/hooks/useRaffleEventBox';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -303,8 +303,9 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         return;
       }
       // This entry replaces the one remembered on this phone; useRaffleUnreachable reads it next visit.
-      // already_in comes back with no pool_id: keep the remembered entry.
-      if (joined.pool_id) saveRafflePoolEntry(joined.pool_id, sessionId); else if (!joined.already_in) clearRafflePoolEntry();
+      // already_in comes back with no pool_id: keep the remembered entry only if it is for this number.
+      if (joined.pool_id) saveRafflePoolEntry(joined.pool_id, sessionId, phoneE164);
+      else if (!joined.already_in || !rafflePoolEntryIsFor(phoneE164)) clearRafflePoolEntry();
       if (joined.already_in) {
         // Absent on an older server: treated as reachable.
         if (joined.wa_failed === true) { showWaFailed(); return; }

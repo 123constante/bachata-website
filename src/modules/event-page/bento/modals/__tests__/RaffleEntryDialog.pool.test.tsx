@@ -62,8 +62,16 @@ describe('flag ON -> raffle_join_pool_v1', () => {
     expect(h.legacyRpc).not.toHaveBeenCalled();
   });
 
-  it('already_in with no pool id keeps the entry this phone remembers', async () => {
-    const saved = JSON.stringify({ poolId: 'p0', sessionId: 's0' });
+  it.each([['another number', '+447700900999'], ['no stored number', undefined]])('already_in with no pool id drops an entry made with %s', async (_label, phone) => {
+    window.localStorage.setItem(RAFFLE_POOL_ENTRY_KEY, JSON.stringify({ poolId: 'p0', sessionId: 's0', phone }));
+    h.rpcLoose.mockResolvedValue({ data: { ok: true, already_in: true, pool_id: null }, error: null });
+    await submit();
+    expect(await screen.findByTestId('raffle-already-in')).toBeTruthy();
+    expect(window.localStorage.getItem(RAFFLE_POOL_ENTRY_KEY)).toBeNull();
+  });
+
+  it('already_in with no pool id keeps the entry made with this number', async () => {
+    const saved = JSON.stringify({ poolId: 'p0', sessionId: 's0', phone: '+447700900123' });
     window.localStorage.setItem(RAFFLE_POOL_ENTRY_KEY, saved);
     h.rpcLoose.mockResolvedValue({ data: { ok: true, already_in: true, pool_id: null }, error: null });
     await submit();

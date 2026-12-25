@@ -142,7 +142,7 @@ describe.each(PAGES)('joined mark on $page', ({ ui, enter }) => {
     reply({ ok: true, already_in: false, pool_id: 'p1' });
     await submit();
     await screen.findByTestId('raffle-done');
-    expect(JSON.parse(stored()!)).toEqual({ poolId: 'p1', sessionId: window.sessionStorage.getItem('bcal_raffle_session') });
+    expect(JSON.parse(stored()!)).toEqual({ poolId: 'p1', sessionId: window.sessionStorage.getItem('bcal_raffle_session'), phone: expect.any(String) });
     window.sessionStorage.clear(); // a later visit: only localStorage survives
   };
 

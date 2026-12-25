@@ -78,10 +78,20 @@ export function clearRafflePoolEntry(): void {
   try { window.localStorage.removeItem(RAFFLE_POOL_ENTRY_KEY); } catch { /* storage blocked: nothing was stored */ }
 }
 
-export function saveRafflePoolEntry(poolId: string, sessionId: string): void {
+/** True when the remembered entry was made with this number. already_in names no row, so the number is the only match. */
+export function rafflePoolEntryIsFor(phone: string): boolean {
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(RAFFLE_POOL_ENTRY_KEY) ?? 'null');
+    return isObj(v) && str(v.phone) === phone;
+  } catch {
+    return false;
+  }
+}
+
+export function saveRafflePoolEntry(poolId: string, sessionId: string, phone: string): void {
   // The same row entered again keeps the session that sent its WhatsApp: only that one can read the answer.
   if (readPoolEntry()?.poolId === poolId) return;
-  try { window.localStorage.setItem(RAFFLE_POOL_ENTRY_KEY, JSON.stringify({ poolId, sessionId })); } catch { /* no-op */ }
+  try { window.localStorage.setItem(RAFFLE_POOL_ENTRY_KEY, JSON.stringify({ poolId, sessionId, phone })); } catch { /* no-op */ }
 }
 
 /** True when WhatsApp said, after the entry screen stopped waiting, that it cannot reach this phone's number. */
