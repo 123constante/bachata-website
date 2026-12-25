@@ -1,0 +1,1 @@
+node node_modules/vite/bin/vite.js build -c prototype/venue-find/vite.config.ts 2>&1 | grep -E "error|built in|rror:"; node prototype/venue-find/inline.mjs && node C:/Users/ecual/.claude/skills/design/prove.cjs prototype/venue-find/page.html 2>&1 | tail -30

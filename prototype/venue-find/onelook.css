@@ -1,0 +1,69 @@
+/* Owner 2026-12-22: every organiser screen looks like the event page. Rules: plans/venue-picker-mockups/STYLE-RULES.md */
+.p3-theme.p3-theme, .p3-theme.p3-theme[data-theme] {
+  --bg: #ffffff; --line: #e8e2dc; --mut: #6b5f57; --fg: #1d0a03;
+  --btn: #1d0a03; --btnfg: #ffffff; --r-ctl: 99px;
+  --font-ui: 'Inter Variable', system-ui, sans-serif;
+  font-family: var(--font-ui);
+}
+.p3-theme .p3-btn-line { border: 1.5px solid #e8e2dc; }
+/* festival: the programme is set by the team, as today */
+.mock-fest [data-testid=nb-add], .mock-fest [data-testid=nb-price] { display: none; }
+/* event panels: main button dark and round, choices round */
+.ev2-look.ev2-look:is(.ev2, .ev2-sheet) { font-family: 'Inter Variable', system-ui, sans-serif; }
+.ev2-look.ev2-look:is(.ev2, .ev2-sheet) :is(.ev2-btn, .btn) { border-radius: 99px; }
+.ev2-look.ev2-look:is(.ev2, .ev2-sheet) :is(.ev2-btn-primary, .btn.pri),
+.ev2-look.ev2-look.v2-page .v2-savebar [data-testid="v2-save"],
+.ev2-look.ev2-look .v2-btn:not(.v2-sec):not(:disabled) { background: #1d0a03; color: #ffffff; border-color: #1d0a03; border-radius: 99px; }
+.ev2-look.ev2-look:is(.ev2, .ev2-sheet) :is(.ev2-chip, .ev2-choice, .tchip, .fopt) { border: 1.5px solid #e8e2dc; border-radius: 99px; }
+
+/* Batch 2: Tickets and door */
+.p3-theme .r4-btn.r4-btn { border-radius: 99px; }
+.p3-theme .r4-btn.r4-btn:not(.r4-btn-quiet):not(.r4-btn-link):not(.r4-btn-line):not(.r4-btn-danger):not(:disabled) { background: #1d0a03; color: #ffffff; }
+.p3-theme .r4-card.r4-card { border-color: #e8e2dc; border-radius: 16px; }
+.p3-theme .r4-chip.r4-chip { border: 1.5px solid #e8e2dc; border-radius: 99px; background: #ffffff; color: #1d0a03; }
+.p3-theme .r4-chip.r4-chip[aria-pressed="true"] { border-color: #1d0a03; background: #1d0a03; color: #ffffff; }
+.tix3.tix3 { font-family: 'Inter Variable', system-ui, sans-serif; }
+.tix3.tix3 .tix3-card { border: 1.5px solid #e8e2dc; border-radius: 16px; }
+.tix3.tix3 .tix3-btn { border-radius: 99px; background: #1d0a03; color: #ffffff; border: 0; }
+.tix3.tix3 [data-testid="tix3-add"] { border-radius: 16px; background: #ffffff; color: #c2410c; border: 1.5px dashed #d9b8a6; }
+.p3-theme.p3-theme.p3-frame.r4-door { --btn: #1d0a03; --btnfg: #ffffff; --line: #e8e2dc; --r-ctl: 99px; font-family: 'Inter Variable', system-ui, sans-serif; }
+.p3-theme.p3-theme.r4-door .p3-btn { border-radius: 99px; background: #1d0a03; color: #ffffff; }
+.p3-theme.p3-theme.r4-door .p3-btn.p3-btn-line { background: #ffffff; color: #1d0a03; box-shadow: none; border: 1.5px solid #e8e2dc; }
+.p3-theme.p3-theme.r4-door .p3-card { border: 1.5px solid #e8e2dc; border-radius: 16px; }
+/* the big figure sits in a bordered tile */
+div:has(> div > [data-testid="door-big"]) { border: 1.5px solid #e8e2dc; border-radius: 16px; margin: 16px 16px 0; padding: 4px 0 8px; }
+/* The newer "look" screens set the orange button inline (BTN constant in Door, R4 V2 files): the build changes those constants; here the mockup overrides them. */
+:is(button, a)[style*="background: rgb(240, 112, 58)"] { background: #1d0a03 !important; color: #ffffff !important; border-radius: 99px !important; }
+
+/* Batch 3: event screens */
+.p3-theme.p3-theme textarea, .p3-theme.p3-theme textarea.p3-in, .p3-theme.p3-theme textarea.p3-input { border-radius: 16px; }
+.p3-theme .p3-seg.p3-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 0; background: none; border-radius: 0; }
+.p3-theme .p3-seg.p3-seg button { border: 1.5px solid #e8e2dc; border-radius: 99px; padding: 0 14px; min-height: 40px; box-shadow: none; }
+.p3-theme .p3-seg.p3-seg button[aria-pressed="true"] { background: #1d0a03; border-color: #1d0a03; color: #ffffff; }
+.p3-theme .p3-check-switch input:checked + .p3-switch { background: #1d0a03; }
+.p3-theme .p3-check-switch .p3-switch.p3-switch { width: 40px; height: 24px; border: 0; border-radius: 12px; }
+.p3-theme button.p3-switch[aria-checked="true"] { background: #1d0a03; border-color: #1d0a03; }
+.ev2-look.ev2-look [role="switch"][aria-checked="true"] { background: #1d0a03; border-color: #1d0a03; }
+.ev2-look.ev2-look [data-testid="every-add-date"], .ev2-look.ev2-look button[style*="background: rgb(189, 74, 28)"] { background: #1d0a03 !important; color: #ffffff !important; }
+/* Course / festival still use the old event screen: same round buttons and tiles as the event page */
+.p3-theme [data-testid="r4-night-rows"] { display: flex !important; flex-direction: column; gap: 8px; border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; overflow: visible !important; }
+.p3-theme [data-testid="r4-night-rows"] > * { border: 1.5px solid #e8e2dc !important; border-radius: 99px !important; padding: 10px 20px; min-height: 52px; }
+.ev2-look.ev2-look .adf-fab.adf-fab { background: #1d0a03; color: #ffffff; border-color: #1d0a03; }
+.adf-fab.adf-fab.adf-fab { background: #1d0a03 !important; color: #ffffff !important; }
+.p3-theme [data-testid="r4-night"] .r4-title-block { border: 0; box-shadow: none; background: none; text-align: center; padding: 0; }
+
+/* Batch 4: Home, New event, You, page and team (the build changes these rules where they live) */
+.r4-btn.r4-btn:not(.r4-btn-quiet):not(.r4-btn-link):not(.r4-btn-line):not(.r4-btn-danger):not(:disabled) { background: #1d0a03; color: #ffffff; border-color: #1d0a03; border-radius: 99px; }
+.r4-btn.r4-btn:is(.r4-btn-quiet, .r4-btn-line, .r4-btn-danger) { border-radius: 99px; }
+.you-look.you-look .you-share, .you-look.you-look .p3-btn:not(.p3-btn-link):not(.p3-btn-line):not(:disabled),
+.team-look.team-look .r4-btn:not(.r4-btn-quiet):not(.r4-btn-link):not(.r4-btn-danger):not(:disabled),
+.tix-look-page.tix-look-page .p3-btn:not(:disabled) { background: #1d0a03; color: #ffffff; border-color: #1d0a03; border-radius: 99px; }
+.am-ai.am-ai button { background: #ffffff; border: 1.5px solid #e8e2dc; border-radius: 99px; color: #1d0a03; }
+[style*="Outfit"] { font-family: 'Inter Variable', system-ui, sans-serif !important; }
+.p3-theme .p3-card.p3-card, .p3-theme .p3-list.p3-list { border: 1.5px solid #e8e2dc; border-radius: 16px; }
+.team-look.team-look .r4-btn.r4-btn-link[data-testid$="-add"], .team-look.team-look a[data-testid="person-hand-over"] { background: #1d0a03; color: #ffffff; border-color: #1d0a03; border-radius: 99px; text-decoration: none; }
+/* Home and My events: their own orange buttons (r4HomeMatch.css, r4EventsMatch.css). Filled = dark, outlined = white round. Orange words stay. */
+.r4mh.r4mh :is(.r4mh-main, .r4d2-main, .r4hb-retry), .r4me.r4me :is(.r4me-main, .r4me-bmain, .r4me-all) { background: #1d0a03; color: #ffffff; border-radius: 99px; }
+.r4mh.r4mh :is(.r4mh-ghost, .r4mh-share, .r4hb-btn, .r4d2-btn:not(.r4d2-del)), .r4me.r4me .r4me-bout { border: 1.5px solid #e8e2dc; border-radius: 99px; background: #ffffff; color: #1d0a03; }
+.r4mh.r4mh .r4mh-card { border: 1.5px solid #e8e2dc; }
+.r4me.r4me :is(.r4me-main, .r4me-all) b { color: #ffffff; }
