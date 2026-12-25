@@ -34,6 +34,7 @@ vi.mock('../../../shared/runCommands', async (orig) => {
   const React = await import('react');
   return { ...m, useEventWorkspace: () => { const [, set] = React.useState(0); gateWs.bump = () => set((n) => n + 1); return { data: gateWs.data, isPending: false, isError: false, error: null, refetch: () => {} }; } };
 });
+vi.mock('../../data/repeat', () => ({ previewRepeat: async () => ({}) }));
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 // EditorV2 (one-off page) saves through useSaveNow: hand it the test's spy.
 const editorSave = vi.hoisted(() => ({ fn: null as unknown as (...a: unknown[]) => unknown }));
@@ -148,6 +149,7 @@ describe('commands', () => {
     mountEvery(mk('recurring', 'live'));
     tap('evs-link');
     text('Thu 3 Dec');
+    await waitFor(() => expect((screen.getByTestId('evs-confirm') as HTMLButtonElement).disabled).toBe(false));
     tap('evs-confirm');
     await waitFor(() => expect(h.navigate).toHaveBeenCalled());
     expect(cmd().kind).not.toBe('series.end_run');
@@ -160,6 +162,7 @@ describe('commands', () => {
     const labels = Array.from(screen.getByTestId('evs-last').querySelectorAll('button')).map((b) => b.textContent);
     expect(labels).toEqual(['No more', 'Thu 26 Nov', 'Thu 3 Dec']);
     text('Thu 3 Dec');
+    await waitFor(() => expect((screen.getByTestId('evs-confirm') as HTMLButtonElement).disabled).toBe(false));
     tap('evs-confirm');
     await waitFor(() => expect(h.navigate).toHaveBeenCalled());
     expect(screen.queryByText(V2.lastDateWeekday('Thursday'))).toBeNull();

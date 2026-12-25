@@ -8,6 +8,8 @@ import {
   type SoldState, type StatusDate, type TonightAnswer,
 } from './eventStatusModel';
 import { WEEKDAY_NAMES } from '../../shared/dateWords';
+import type { EventWorkspace } from '../../events/eventModel';
+import { endPick, useRepeatDryRun } from './useRepeatDryRun';
 import './eventStatus.css';
 
 const TicketsEntry = lazy(() => import('../tickets/TicketsEntry').then((m) => ({ default: m.TicketsEntry })));
@@ -57,6 +59,8 @@ export interface EndSheetProps extends EventStatusCommon {
   weekly: boolean;
   tonight: boolean;
   paused: boolean;
+  /** A picked last night is checked (dry run) against this before it saves; absent = no check. */
+  ws?: EventWorkspace;
   /** The series dates and today (YYYY-MM-DD): the next two not-cancelled coming dates are offered as last night. */
   dates: readonly StatusDate[];
   today: string;
@@ -76,6 +80,7 @@ export function EndSheet(p: EndSheetProps) {
   const parts = endParts({ weekly: p.weekly, tonight: p.tonight, paused: p.paused, last, answer });
   // Coming = today onward; only dates on the series rule weekday (the end command refuses any other).
   const next = comingTwoDates(p.dates, p.today, p.ruleDay);
+  const dry = useRepeatDryRun(p.ws, p.weekly && p.ws ? endPick(p.ws, last, p.ruleDay, p.today) : null);
   return (
     <Sheet title={parts.title(p.name)} onClose={p.onClose}>
       <p className="evs-p">{EVS.endBody}</p>
@@ -92,8 +97,9 @@ export function EndSheet(p: EndSheetProps) {
       )}
       {parts.showAsk && <Ask answer={answer} onAnswer={setAnswer} />}
       <Alert error={p.error} />
+      {dry.lines('evs')}
       <button type="button" className="evs-main" style={{ marginTop: parts.mainTop }} data-testid="evs-confirm"
-        disabled={p.busy || parts.needsAnswer} onClick={() => p.onConfirm({ last, answer: parts.showAsk ? answer : null })}>{EVS.endGo}</button>
+        disabled={p.busy || parts.needsAnswer || dry.off} onClick={() => { if (!dry.hold()) p.onConfirm({ last, answer: parts.showAsk ? answer : null }); }}>{EVS.endGo}</button>
       {parts.showPause && <button type="button" className="evs-ghost pri" style={{ marginTop: 10 }} data-testid="evs-pause-instead" onClick={p.onPause}>{EVS.pauseInstead}</button>}
       {parts.showCancelAll && <button type="button" className="evs-quiet" data-testid="evs-cancelall-instead" onClick={p.onCancelAll}>{EVS.cancelAllInstead(p.weekday)}</button>}
       <button type="button" className="evs-quiet" data-testid="evs-remove-instead" onClick={p.onRemove}>{EVS.removeInstead}</button>

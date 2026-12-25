@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { addDaysToKey, londonDaysBetweenKeys } from '@/lib/londonDate';
 import { moveDateStep } from '../../shared/seriesCommands';
-import { fullDate } from '../../shared/dateWords';
 import { V2Sheet } from './V2Sheet';
 import './firstDate.css';
 
@@ -37,7 +36,6 @@ export const FD = {
 } as const;
 
 /** "Fri 18 Dec": the short date of the frames. */
-export const shortDate = (k: string): string => { const [w, ...r] = fullDate(k).split(' '); return `${w.slice(0, 3)} ${r[0]} ${r[1].slice(0, 3)}`; };
 
 /** The "First date" sheet: moves the first date of a draft (one series.restart_from) to today or later. Typed input stays on an error. */
 export function FirstDateSheet({ date, today, onSave, onClose }: {

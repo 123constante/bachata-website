@@ -144,7 +144,7 @@ export function EventStatus(p: Props) {
         {p.weekly ? STATUS_LINK.weekly(name) : STATUS_LINK.other}
       </button>
       {open === 'end' && (
-        <EndSheet name={name} weekly={p.weekly} tonight={plan.tonight} paused={false} dates={dates} today={today} weekday={day} ruleDay={seriesRuleDay(s, day)} error={error} busy={busy}
+        <EndSheet ws={ws} name={name} weekly={p.weekly} tonight={plan.tonight} paused={false} dates={dates} today={today} weekday={day} ruleDay={seriesRuleDay(s, day)} error={error} busy={busy}
           onClose={close} onConfirm={(pick) => void end(pick)} onPause={() => { setError(null); setOpen('pause'); }}
           onCancelAll={() => { if (p.weekly && p.cancellable === 0) { setError(`No coming ${day}s to cancel.`); return; } setError(null); setOpen('cancelall'); }} onRemove={() => { setError(null); setOpen('remove'); }} />
       )}

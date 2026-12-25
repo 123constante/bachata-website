@@ -29,10 +29,9 @@ import { VideoSheet } from './VideoSheet';
 import { NameSheet } from './NameSheet';
 import { MusicSheet } from './MusicSheet';
 import { OrgSheet } from './OrgSheet';
-import { RepeatSheetV2, type LostNight } from './RepeatSheetV2';
-import { dayChangeCommand } from '../../events/eventModel';
+import { RepeatSheetV2 } from './RepeatSheetV2';
+import { repeatCommand } from './useRepeatDryRun';
 import { WEEKDAY_NAMES } from '../../shared/dateWords';
-import { DATE_TAG_WORD, dateTagOf } from './editorModel';
 import type { OwnerCommand } from '../../shared/seriesCommands';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import { ownerWeeklyRule } from '@/modules/organiser/shared/eventState';
@@ -208,17 +207,8 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     if (r.ok) setSheet(null);
   };
   const ruleDay = seriesRuleDay(s, day);
-  /** Upcoming nights with their own changes (cancelled / changed) that the new day + end would stop producing. */
-  const lostFor = (wd: number, end: string | null): LostNight[] => {
-    const today = londonTodayKey();
-    return (ws.dates ?? [])
-      .filter((x) => x.occurrence_date >= today && (wd !== weekdayOfKey(x.occurrence_date) || (end !== null && x.occurrence_date > end)))
-      .flatMap((x) => { const t = dateTagOf(x, s.lifecycle_status ?? ''); return t === 'cancelled' || t === 'changed' ? [{ id: x.id, date: x.occurrence_date, word: DATE_TAG_WORD[t] }] : []; })
-      .sort((a, b) => a.date.localeCompare(b.date));
-  };
   const saveRepeat = async (wd: number, end: string | null) => {
-    const base = dayChangeCommand(s.recurrence_rule, wd);
-    const command = { ...base, payload: { ...base.payload, end: end ? { kind: 'until_date', date: end } : { kind: 'none' } } };
+    const command = repeatCommand(s.recurrence_rule, { day: wd, end });
     const step: WriteStep = { part: E.repeats, target: 'series', id: s.id, version: s.version, command, order: 1 };
     const old = s.recurrence_rule && typeof s.recurrence_rule === 'object' ? { ...(s.recurrence_rule as Record<string, unknown>) } : {};
     const r = await saveNow([step], [old], 'Saved', { showFail: true });
@@ -363,8 +353,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     if (last && weekdayOfKey(last) !== ruleDay) { const w = V2.lastDateWeekday(WEEKDAY_NAMES[ruleDay]); setStatusError(w); return { ok: false, error: w }; }
     const first = (ws.dates ?? []).map((x) => x.occurrence_date).filter((d) => d >= t).sort()[0];
     if (last && first && last >= first) {
-      const base = dayChangeCommand(s.recurrence_rule, ruleDay);
-      const command = { ...base, payload: { ...base.payload, end: { kind: 'until_date', date: last } } };
+      const command = repeatCommand(s.recurrence_rule, { day: ruleDay, end: last });
       const step: WriteStep = { part: E.repeats, target: 'series', id: s.id, version: s.version, command, order: 1 };
       const old = s.recurrence_rule && typeof s.recurrence_rule === 'object' ? { ...(s.recurrence_rule as Record<string, unknown>) } : {};
       const r = await saveNow([step], [old], E.toastEndsAfter(fullDate(last, t)));
@@ -467,7 +456,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       {pick && pickRows.length > 0 && <LiveAgainSheet rows={pickRows} today={londonTodayKey()} busy={pick.busy} error={pick.error} onBring={(ids) => void bringBack(ids)} onClose={() => setPick(null)} />}
       {sheet === 'pause' && <StatusSheet to="Paused" from={life} lastNight="" tonight={false} error={statusError} onDo={() => setLife('paused', E.toastPaused)} onClose={() => setSheet(null)} />}
       {sheet === 'cancel' && <CancelEventSheetV2 soldCount={soldCount} soldState={soldState} onRetrySold={retrySold} error={statusError} onCancel={cancelEventDo} onClose={() => setSheet(null)} />}
-      {sheet === 'end' && <StatusSheet to="Ended" from={life} lastNight={ws.endedOn ?? ''} tonight={!!tonightDate(ws, londonTodayKey())} error={statusError} onDo={endDo} onClose={() => setSheet(null)} />}
+      {sheet === 'end' && <StatusSheet to="Ended" ws={ws} ruleDay={ruleDay} from={life} lastNight={ws.endedOn ?? ''} tonight={!!tonightDate(ws, londonTodayKey())} error={statusError} onDo={endDo} onClose={() => setSheet(null)} />}
       {sheet === 'where' && flags.organiserMatchEventPage && <VenueFind mode={mode} dateWords={day} current={leftWords('where') ? null : s.default_venue_id ?? null} onSave={saveVenue} onClose={() => setSheet(null)} />}
       {sheet === 'where' && !flags.organiserMatchEventPage && <WhereSheet mode="usual" dateWords={day} current={s.default_venue_id ?? null} onSave={saveVenue} onClose={() => setSheet(null)} />}
       {sheet === 'about' && <AboutSheet mode="usual" dateWords={day} current={s.default_description ?? ''} usual={s.default_description} onSave={saveAbout} onClose={() => setSheet(null)}
@@ -475,7 +464,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       {sheet === 'name' && <NameSheet current={name} day={oneOff ? '' : day} onSave={saveName} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
-      {sheet === 'repeats' && <RepeatSheetV2 day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} lostFor={lostFor} onSave={saveRepeat} onClose={() => setSheet(null)} />}
+      {sheet === 'repeats' && <RepeatSheetV2 ws={ws} day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} onSave={saveRepeat} onClose={() => setSheet(null)} />}
       {sheet === 'video' && newStatus && <VideoSheet mode={mode} dateWords={day} gallery={ws.gallery ?? []} onGallery={saveGallery} onClose={() => setSheet(null)} />}
       {sheet === 'flyer' && <FlyerSheet mode={mode} dateWords={day} seriesId={s.id} flyer={flyer ?? null} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => setSheet(null)} />}
     </>

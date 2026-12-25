@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { EventWorkspace } from '../../../events/eventModel';
+const preview = vi.hoisted(() => vi.fn());
+vi.mock('../../data/repeat', () => ({ previewRepeat: preview }));
 import { V2Sheet } from '../V2Sheet';
 import { CancelAllSheet, EndSheet, PauseSheet, RemoveBlockedSheet, RemoveSheet } from '../EventStatusSheets';
 import { comingTwoDates, seriesRuleDay, refusalKind, shortDay, weekdayName, type SoldState } from '../eventStatusModel';
@@ -18,6 +22,7 @@ const base = { name: 'Ritmo', onClose: vi.fn() };
 const end = (o: Partial<React.ComponentProps<typeof EndSheet>> = {}) => render(
   <EndSheet {...base} weekly tonight={false} paused={false} dates={dates} today={TODAY} weekday="Friday" ruleDay={5}
     onConfirm={vi.fn()} onPause={vi.fn()} onCancelAll={vi.fn()} onRemove={vi.fn()} {...o} />,
+  { wrapper: ({ children }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider> },
 );
 const confirm = () => screen.getByTestId('evs-confirm') as HTMLButtonElement;
 
@@ -44,6 +49,40 @@ describe('model', () => {
     expect(refusalKind('series_has_sales tickets 2026-12-11').kind).toBe('tickets');
     expect(refusalKind('series_has_sales raffle 2026-12-11').kind).toBe('other');
     expect(refusalKind(null).kind).toBe('other');
+  });
+});
+
+describe('EndSheet dry run', () => {
+  const ws = {
+    series: { id: 's1', version: 3, format: 'recurring', lifecycle_status: 'live', recurrence_rule: { mode: 'weekly', interval: 1, weekdays: [5], end: { kind: 'none' } } },
+    organiserIds: [], endedOn: null, dates: dates.map((d) => ({ occurrence_date: d.date })),
+  } as unknown as EventWorkspace;
+  it('a picked last night is checked before it can be confirmed; No more is not', async () => {
+    preview.mockReset().mockResolvedValue({ will_remove: ['a', 'b'] });
+    const onConfirm = vi.fn();
+    end({ ws, onConfirm });
+    expect(screen.queryByTestId('dry-run')).toBeNull();
+    expect(confirm().disabled).toBe(false);
+    fireEvent.click(screen.getByText('Fri 25 Dec'));
+    expect(confirm().disabled).toBe(true);
+    await waitFor(() => expect(confirm().disabled).toBe(false));
+    expect(screen.getByTestId('dry-line-removed').textContent).toBe('This removes 2 dates already on the calendar.');
+    expect(preview.mock.calls[0][2].payload).toMatchObject({ weekdays: [5], end: { kind: 'until_date', date: '2026-12-25' }, dry_run: true });
+    fireEvent.click(confirm());
+    expect(onConfirm).toHaveBeenCalledWith({ last: '2026-12-25', answer: null });
+    fireEvent.click(screen.getByText('No more'));
+    expect(screen.queryByTestId('dry-run')).toBeNull();
+  });
+  it('a failed check keeps it off and the pick stays; a one-off is never checked', async () => {
+    preview.mockReset().mockRejectedValue(new Error('Failed to fetch'));
+    end({ ws });
+    fireEvent.click(screen.getByText('Fri 25 Dec'));
+    await waitFor(() => expect(screen.getByTestId('dry-error')).toBeTruthy());
+    expect(confirm().disabled).toBe(true);
+    expect(screen.getByText('Fri 25 Dec').getAttribute('aria-pressed')).toBe('true');
+    cleanup();
+    end({ ws, weekly: false });
+    expect(screen.queryByTestId('dry-run')).toBeNull();
   });
 });
 
