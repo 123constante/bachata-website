@@ -370,7 +370,8 @@
     "src/lib/signedInHint.ts",
     "src/modules/organiser/p3/shell/P3Routes.tsx",
     "src/lib/homeChunks.ts",
-    "src/lib/lazyWithRetry.ts"
+    "src/lib/lazyWithRetry.ts",
+    "src/modules/organiser/p3/__tests__/flagOff.test.ts"
   ],
   "seamNotes": {
     "src/modules/organiser/home/onboarding/dancer4/dancer4Model.ts": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
@@ -696,7 +697,8 @@
     "src/lib/signedInHint.ts": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
     "src/modules/organiser/p3/shell/P3Routes.tsx": "profile-tap (website#3657): one Profile tap spans the header, the organiser home and the dancer gate",
     "src/lib/homeChunks.ts": "profile-tap (website#3657): the two homes are one lazy instance each, fetched before the redirect",
-    "src/lib/lazyWithRetry.ts": "profile-tap (website#3657): the two homes are one lazy instance each, fetched before the redirect"
+    "src/lib/lazyWithRetry.ts": "profile-tap (website#3657): the two homes are one lazy instance each, fetched before the redirect",
+    "src/modules/organiser/p3/__tests__/flagOff.test.ts": "profile-tap (website#3657): follows the P3 lazy import into lib/homeChunks"
   },
   "protected": [
     "src/pages/Account.tsx",
