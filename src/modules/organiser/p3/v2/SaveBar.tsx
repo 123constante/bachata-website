@@ -4,16 +4,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { envelope, newIdempotencyKey } from '../../shared/seriesCommands';
 import { invalidatePublicEventCaches } from '@/modules/organiser/shared/publicCache';
 import { eventWorkspaceQueryKey, useSendOnce } from '../../shared/runCommands';
-import { dateDetailQueryKey, occurrenceProgrammeQueryKey, runDateCommands, runOccurrenceCommand, saveOccurrenceProgramme, saveOccurrenceProgrammes } from '../../shared/selfServeApi';
+import { goLiveCheckQueryKey } from '../../shared/goLiveCheck';
+import { ORGANISER_HOME_KEY, dateDetailQueryKey, occurrenceProgrammeQueryKey, runCommandBatch, seriesWorkspaceQueryKey, runDateCommands, runOccurrenceCommand, saveOccurrenceProgramme, saveOccurrenceProgrammes } from '../../shared/selfServeApi';
 import { commandErrorMessage, isNetworkFailure } from '../../shared/selfServeErrors';
 import { Sheet } from '../screens/Sheet';
 import { V2 } from './copy';
 import { runHeld, summaryOf, type SaveHold, type WriteStep } from './editorModel';
 
 /**
- * The v2 save run: the plan in order, one idempotency key per step kept across a retry (a retry after a
- * partial failure skips the steps that landed, even after a refetch reshapes the plan, and starts from the
- * series and occurrence versions they left; see runHeld). The same change on many nights is one batch call.
+ * The v2 save run: the plan in order, the idempotency key of a step that stopped kept for its retry (see runHeld).
+ * The same change on many nights is one batch call, and so is a `together` pair.
  */
 export function useV2Save(seriesId: string, seriesVersion: number) {
   const uid = useAuth().user?.id;
@@ -29,35 +29,50 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
   const [error, setError] = useState<string | null>(null);
   // The refusal as the server sent it, for a caller that words one refusal itself (pause until). Never shown.
   const rawError = useRef<{ text: string; network: boolean } | null>(null);
-  const run = async (steps: WriteStep[]): Promise<boolean> => {
+  /** The error itself, for a screen with its own refusal words (go live). */
+  const thrown = useRef<unknown>(null);
+  /** The event version the last good run left: its Undo may be tapped before the page has read the event again. */
+  const leftVersion = useRef<number | null>(null);
+  /** `atLeast`: a version known to be newer than the one a lost answer went against (a write that did land replays by its key, whatever the version). */
+  const run = async (steps: WriteStep[], atLeast: number | null = null): Promise<boolean> => {
     if (!steps.length || running.current) return false;
+    if (atLeast != null && held.current) held.current = { ...held.current, lost: undefined };
     running.current = true;
     lastRun.current = { landed: 0, total: 0 }; // never report an earlier run's counts for this one
     setBusy(true);
     setError(null);
     rawError.current = null;
+    thrown.current = null;
     try {
-      const r = await runHeld(steps, held.current, seriesVersion, async (step, v, occV, key) => {
+      const r = await runHeld(steps, held.current, Math.max(seriesVersion, atLeast ?? 0), async (step, v, occV, key) => {
         if (step.target === 'programme') return saveOccurrenceProgramme(step.id, occV ?? step.version ?? 0, step.payload ?? []);
         if (!step.command) return null;
         if (step.target === 'series') return once(step.command, v, key);
         return runOccurrenceCommand(envelope(step.id, occV, step.command, key));
-      }, newIdempotencyKey, async (group, versions, keys) => (group[0].target === 'programme'
+      }, newIdempotencyKey, async (group, versions, keys, v) => (group[0].together
+        // only the first event command carries the version; the server hands the next one the version it left
+        ? runCommandBatch(group.map((s, i) => envelope(s.id, s.target !== 'series' ? versions[i] : group.findIndex((x) => x.target === 'series') === i ? v : null, s.command!, keys[i])))
+        : group[0].target === 'programme'
         ? saveOccurrenceProgrammes(group.map((s, i) => ({ id: s.id, version: versions[i] ?? s.version ?? 0, sessions: s.payload ?? [] })))
         : runDateCommands(group.map((s, i) => envelope(s.id, versions[i], s.command!, keys[i])))));
       held.current = r.hold;
       lastRun.current = { landed: r.landed, total: steps.length };
       setFailed(r.failed);
       if (r.error) {
+        thrown.current = r.error;
         const m = (r.error as { message?: unknown } | null)?.message;
         rawError.current = { text: typeof m === 'string' ? m : '', network: isNetworkFailure(r.error) };
         setError(commandErrorMessage(r.error));
         return false;
       }
+      leftVersion.current = r.seriesVersion;
       return true;
     } finally {
       invalidatePublicEventCaches(qc);
       void qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(seriesId) });
+      if (steps.some((s) => s.together)) { // what a single event command reloads by itself (useSendOnce)
+        for (const queryKey of [seriesWorkspaceQueryKey(seriesId, uid), ORGANISER_HOME_KEY, goLiveCheckQueryKey(seriesId)]) void qc.invalidateQueries({ queryKey });
+      }
       for (const s of steps) {
         if (s.target === 'series') continue;
         void qc.invalidateQueries({ queryKey: occurrenceProgrammeQueryKey(s.id) });
@@ -68,7 +83,7 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
     }
   };
   const forget = () => { held.current = null; setFailed([]); setError(null); };
-  return { run, busy, failed, error, forget, lastRun, rawError };
+  return { run, busy, failed, error, forget, lastRun, rawError, thrown, leftVersion };
 }
 
 /** Finding 12: a toast above the save bar, at most 2 lines, shown at least 4 s. */

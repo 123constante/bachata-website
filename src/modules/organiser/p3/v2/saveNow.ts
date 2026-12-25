@@ -54,7 +54,7 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
   const save = useV2Save(seriesId, seriesVersion);
   const runRef = useRef(save.run);
   const errorRef = useRef<string | null>(null);
-  // Undo must use the latest series version, not the one at the tap
+  // Undo must use the latest series version, not the one at the tap (nor one older than its own save left)
   useEffect(() => { runRef.current = save.run; errorRef.current = save.error; });
   const seq = useRef(0);
   const [toast, setToast] = useState<V2ToastState | null>(null);
@@ -87,10 +87,11 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
       return { ...out, ...(ran ? { landed: part.landed, total: part.total } : {}) };
     }
     const inverse = opts.noUndo ? null : undoPlan(steps, before);
+    const left = save.leftVersion.current;
     const onUndo = inverse
       ? () => {
         void (async () => {
-          if (await runRef.current(inverse)) show(UNDONE_TEXT);
+          if (await runRef.current(inverse, left)) show(UNDONE_TEXT);
           else show(opts.undoFailedText ?? UNDO_FAILED_TEXT);
         })();
       }

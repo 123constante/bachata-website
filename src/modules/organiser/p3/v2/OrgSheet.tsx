@@ -3,11 +3,12 @@ import { flags } from '@/lib/featureFlags';
 import { V2Sheet } from './V2Sheet';
 import { PeopleGroup } from './PeopleGroup';
 import { V2 } from './copy';
+import { applyEdits, editList, type ListEdits } from './editorModel';
 import { ORG } from './copyOrg';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import './orgSheet.css';
 import {
-  ADD_NONE_LEFT, LAST_ORGANISER_REASON, addablePages, addOrganiser, organisersCommand, organisersOff, removeOff, removeOrganiser, type MyPage,
+  ADD_NONE_LEFT, LAST_ORGANISER_REASON, addablePages, organisersCommand, organisersOff, removeOff, type MyPage,
 } from '../../events/organisersModel';
 import { useSeriesRole } from '../../events/programmeSeriesApi';
 import type { OwnerCommand } from '../../shared/seriesCommands';
@@ -47,7 +48,12 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
   const { role, myPages: home } = useSeriesRole(seriesId);
   const myPages = home as unknown as MyPage[];
   const canEdit = role === 'owner' || role === 'manager';
-  const [ids, setIds] = useState<string[]>(stored);
+  // the taps, not a copy of the list: after a refused save they apply to the list as it is now (never down to nobody)
+  const [edits, setEdits] = useState<ListEdits>({});
+  const now = (e: ListEdits) => { const next = applyEdits(stored, e); return next.length ? next : stored; };
+  const ids = now(edits);
+  const put = (id: string) => setEdits((e) => editList(stored, e, id, true));
+  const takeOff = (id: string) => setEdits((e) => (removeOff(now(e)) ? e : editList(stored, e, id, false)));
   const [choice, setChoice] = useState('');
   const off = organisersOff({ lifecycle, canEdit });
   const offer = addablePages(myPages, ids);
@@ -66,7 +72,7 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
       setAsked(how === 'copied' ? 'Copied.' : how === 'manual' ? `Copy this and send it to the team: ${text}` : '');
     } catch { /* share cancelled: show nothing */ }
   };
-  const add = () => { if (choice) { setIds((c) => addOrganiser(c, choice)); setChoice(''); } };
+  const add = () => { if (choice) { put(choice); setChoice(''); } };
   const [askOpen, setAskOpen] = useState(false);
   const done = () => {
     const command = off ? null : organisersCommand(stored, ids);
@@ -79,9 +85,9 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
     const goneNames = stored.filter((id) => !ids.includes(id) && !offer.some((o) => o.id === id)).map(known);
     const tiles = [...ids.map((id) => ({ id, name: known(id), on: true })), ...offer.map((o) => ({ id: o.id, name: o.name, on: false }))];
     const tap = (t: { id: string; on: boolean }) => {
-      if (!t.on) { setIds((c) => addOrganiser(c, t.id)); return; }
+      if (!t.on) { put(t.id); return; }
       if (t.id === lock) { setOwnOpen((o) => !o); return; }
-      setIds((c) => removeOrganiser(c, t.id));
+      takeOff(t.id);
     };
     const back = () => setAskOpen(false);
     return (
@@ -127,7 +133,7 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
   }
   return (
     <V2Sheet open title={E.organisers} onClose={onClose}>
-      <PeopleGroup label={E.orgGroup} people={people} role={null} onIds={NONE} hint={off ?? (lastOff ? LAST_ORGANISER_REASON : undefined)} onAdd={() => undefined} onRemove={(id) => setIds((c) => removeOrganiser(c, id))} />
+      <PeopleGroup label={E.orgGroup} people={people} role={null} onIds={NONE} hint={off ?? (lastOff ? LAST_ORGANISER_REASON : undefined)} onAdd={() => undefined} onRemove={takeOff} />
       {ownLast && (
         <div data-testid="org-own">
           {ownOpen && (
