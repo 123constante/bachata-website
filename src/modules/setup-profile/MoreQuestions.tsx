@@ -49,7 +49,7 @@ export function MoreQuestions({
   const typed = kind === 'text' || kind === 'long';
   const empty = typed
     ? text.trim() === ''
-    : picked.length === 0 || groups.some((g) => !groupPicked[g.key]?.length);
+    : (picked.length === 0 && line.trim() === '') || groups.some((g) => !groupPicked[g.key]?.length);
   const off = empty || saving;
   const wanted = query.trim().toLowerCase();
   const shown = wanted ? options.filter((o) => o.name.toLowerCase().includes(wanted)) : options;
@@ -62,7 +62,7 @@ export function MoreQuestions({
   );
 
   return (
-    <form className="spf pq" data-testid="poster-questions" data-step={step} onSubmit={(e) => { e.preventDefault(); if (!off) onContinue(); }}>
+    <form className="spf pq" data-testid="poster-questions" data-step={step} onSubmit={(e) => { e.preventDefault(); if (off) return; addLine(); onContinue(); }}>
       <div className="top row2">
         <button type="button" className="bk" aria-label="Back" onClick={onBack}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
