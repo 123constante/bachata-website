@@ -63,14 +63,16 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
   const name = s.name ?? '';
   const music = (ws.musicStyles ?? []).length ? ws.musicStyles.join(', ') : E.noneYet;
   const orgs = orgIds.length === 0 ? E.noneYet : pages.data?.length ? pages.data.map((p) => p.name).join(', ') : E.organisersN(orgIds.length);
-  const send = async (part: string, payload: Record<string, unknown>, before: Record<string, unknown>) => {
+  /** `ownLine`: the sheet shows a failed save itself; otherwise the editor's error bar does. */
+  const send = async (part: string, payload: Record<string, unknown>, before: Record<string, unknown>, ownLine = false) => {
     const step: WriteStep = { part, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', ...payload }), order: 1 };
-    const r = await saveNow([step], [{ name: s.name ?? '', ...before }], label);
+    const r = await saveNow([step], [{ name: s.name ?? '', ...before }], label, ownLine ? undefined : { showFail: true });
     if (r.ok) setSheet(null);
+    return r;
   };
   const saveOrgs = async (command: OwnerCommand) => {
     const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
-    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label);
+    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, { showFail: true });
     if (r.ok) setSheet(null);
   };
   const setLife = (to: 'paused' | 'live', toast: string) => once(async () => {
@@ -98,7 +100,7 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
           </div>
         </V2Sheet>
       )}
-      {sheet === 'name' && <NameSheet current={name} day="" onSave={async (v) => { await send(E.name, { name: v }, {}); }} onClose={() => setSheet(null)} />}
+      {sheet === 'name' && <NameSheet current={name} day="" onSave={(v) => send(E.name, { name: v }, {}, true)} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={async (m) => { await send(E.music, { default_music_styles: m }, { default_music_styles: ws.musicStyles ?? [] }); }} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
     </>
@@ -149,7 +151,7 @@ export function OneOffRows({ ws, date, saveNow, onDateSaved }: { ws: EventWorksp
  */
 export function OneOffBody({ ws, saveNow, busy, onOpenTickets }: { ws: EventWorkspace; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void }) {
   const s = ws.series;
-  const { setSheet, setError, life, setLife, name, music, orgs, sheets } = useOneOffSave(ws, saveNow, busy);
+  const { sheet, setSheet, error, setError, life, setLife, name, music, orgs, sheets } = useOneOffSave(ws, saveNow, busy);
 
   // Go-live blocker taps: only the sheets this body owns; the rest (where/about/flyer/dates/prog live on NightHub) use the old fix screen.
   const openFix = (t: V2FixTarget): boolean => {
@@ -173,7 +175,8 @@ export function OneOffBody({ ws, saveNow, busy, onOpenTickets }: { ws: EventWork
         <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={onOpenTickets} />
       )}
       {!isDraftEvent(ws) && !(life === 'Live' && s.lifecycle_status === 'live' && flags.organiserMatchEventPage) && <EndCard oneOff status={life} endDate={null} reason={null}
-        onLive={() => void setLife('live', E.toastLive)} onPause={() => { setError(null); setSheet('pause'); }} onEnd={() => { setError(null); setSheet('end'); }} />}
+        onLive={() => { setError(null); void setLife('live', E.toastLive); }} onPause={() => { setError(null); setSheet('pause'); }} onEnd={() => { setError(null); setSheet('end'); }} />}
+      {error && !sheet && <p className="txt" role="alert" data-testid="status-error">{error}</p>}
       {sheets}
     </>
   );

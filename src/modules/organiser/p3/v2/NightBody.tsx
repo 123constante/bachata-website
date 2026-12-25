@@ -43,6 +43,7 @@ import { ownedKeys, backToUsualStep } from './NightCard';
 import { ChangedNote, NightUndo, SavedNote, UndoneNote, canUndo, ownsAnyFact, ownsUnresettable, programmeChanged, rowChanged } from './NightChanged';
 import { nightSessionsOff, type WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
+import { FAIL_TOP, NOT_SAVED_TEXT, throwIfFailed } from './saveNow';
 import { V2 } from './copy';
 import { SES } from './copySession';
 import './nightBody.css';
@@ -324,7 +325,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
 
   const detailNow = () => dt ?? qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
   const back = (fact: 'where' | 'about' | 'flyer', part: string) => async () => {
-    const b = backToUsualStep(date, fact, await detailNow(), part);
+    setProblem(null);
+    // The sheet has closed: a date that cannot be read says so on the page.
+    let d: Awaited<ReturnType<typeof detailNow>>;
+    try { d = await detailNow(); } catch { setProblem(NOT_SAVED_TEXT); return undefined; }
+    const b = backToUsualStep(date, fact, d, part);
     return b ? onBack(b.step, b.before, V2.backToUsualFor(dateWords)) : undefined;
   };
   const back2 = (fact: 'price', part: string) => async () => {
@@ -332,6 +337,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     return b ? onBack(b.step, b.before, V2.backToUsualFor(dateWords)) : undefined;
   };
   const saveVenue = async (id: string, picked?: PickedCity) => {
+    try { return await saveVenueNow(id, picked); } catch { return { ok: false, error: NOT_SAVED_TEXT }; } // a read failed: nothing was sent
+  };
+  const saveVenueNow = async (id: string, picked?: PickedCity) => {
     const d = await detailNow();
     if (venueToEvent) {
       const { city_id: city } = await venueOverridePatch(id, venueListFor(id, picked, venues.data));
@@ -355,14 +363,15 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     return r;
   };
   const saveAbout = async (value: string | null) => {
-    const d = await detailNow();
+    setProblem(null);
+    let d: Awaited<ReturnType<typeof detailNow>>;
+    try { d = await detailNow(); } catch { setProblem(NOT_SAVED_TEXT); return; }
     const step: WriteStep = { part: V2.nightAbout, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: { description: value } }, order: 1 };
-    const r = await onSave([step], [{ description: d.descriptionOverride }], savedLabel('night', dateWords));
+    const r = await onSave([step], [{ description: d.descriptionOverride }], savedLabel('night', dateWords), { showFail: true });
     if (r.ok) setSheet(null);
   };
   const mustSave = async (steps: WriteStep[], before: Parameters<OnSave>[1], label: string) => {
-    const r = await onSave(steps, before, label);
-    if (!r.ok) throw new Error(r.error ?? 'Not saved. Try again.');
+    throwIfFailed(await onSave(steps, before, label));
   };
   const saveFlyer = (url: string | null, label: string) => saveBoth(url, null, label);
   // ONE save run for a flyer change, and for a flyer + gallery change (`next`): a second run would send the first run's old version and be refused.
@@ -457,7 +466,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
         <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'} ownGallery={dt ? dt.galleryOverride != null : null}
           onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}
           onUsualGallery={saveUsualGallery} onVideoSaved={(w) => setVideoNote(w === 'added')} />
-        <Chip id="about" label="Description" onOpen={() => setSheet('about')} />
+        <Chip id="about" label="Description" onOpen={() => { setProblem(null); setSheet('about'); }} />
       </div>
       {children}
       <div className="nb-quiet" data-testid="nb-quiet">
@@ -481,7 +490,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           endOptional={rowToEvent(editing.row)}
           onDone={(r) => void onDone(r)} onRemove={(r) => void onRemove(r)} onClose={() => { setProblem(null); setEditing(null); }} />
       )}
-      {editing && problem && createPortal(<p className="nb-fail" role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
+      {(editing || sheet === 'about') && problem && createPortal(<p className="nb-fail" style={sheet === 'about' ? { top: FAIL_TOP } : undefined} role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
       {sheet === 'price' && (
         <NightPriceSheet ws={ws} date={date} detail={dt} weekly={!oneOff} long={fullDate(date.occurrence_date, today).replace(/ \d{4}$/, '')}
           day={fullDate(date.occurrence_date).split(' ')[0]} dateWords={dateWords} oneOff={oneOff} changed={mine && ownedKeys(date, 'price').length > 0} onSave={onSave}
@@ -489,7 +498,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           onLink={() => { setSheet(null); onChangeLink?.(); }} onClose={() => setSheet(null)} />
       )}
       {sheet === 'about' && (
-        <AboutSheet current={about ?? ''} usual={s.default_description} mode="night" dateWords={dateWords} changed={own.about} onSave={saveAbout} onBack={back('about', V2.nightAbout)} onClose={() => setSheet(null)}
+        <AboutSheet current={about ?? ''} usual={s.default_description} mode="night" dateWords={dateWords} changed={own.about} onSave={saveAbout} onBack={back('about', V2.nightAbout)} onClose={() => { setProblem(null); setSheet(null); }}
           facts={{ name: s.name ?? '', day: dateWords, start: dt?.start ?? undefined, end: dt?.end ?? undefined, venue: venues.data?.find((v) => v.id === venueId)?.name, music: ws.musicStyles ?? [], sessions: rows.filter((r) => !r.removed).map((r) => `${r.title || r.type} ${r.start.slice(0, 5)}${r.end ? `-${r.end.slice(0, 5)}` : ''}`) }} />
       )}
       {sheet === 'flyer' && (
