@@ -2,7 +2,7 @@ import { holdProps } from '@/lib/holdProps';
 import { clearInvitePrefill, readInvitePrefill } from "@/lib/invitePrefill";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +30,7 @@ import {
 } from "@/lib/profileCompletion";
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from "@/lib/saveMyDancerProfile";
 import { Dancer4Flow } from "@/modules/organiser/home/onboarding/dancer4/Dancer4Flow";
-import { readProfileFinish } from "@/modules/setup-profile/profileFinishApi";
+import { useMoreQuestions } from "@/modules/setup-profile/useMoreQuestions";
 import { useAuth } from "@/hooks/useAuth";
 import { clearSetupMarker, readSetupMarker } from "@/modules/setup-profile/setupMarker";
 
@@ -108,17 +108,8 @@ export const FinishProfileScreen = () => {
 
   // The three newer questions (nationality, languages, start year), asked after the gate's four. They never block:
   // while they load nothing reads as unfinished, and a failed read counts as nothing to ask.
-  const more = useQuery({
-    queryKey: ["profile-finish-more", user?.id ?? null, completion.profileId],
-    queryFn: readProfileFinish,
-    enabled: Boolean(user?.id && completion.profileId),
-    retry: false,
-    networkMode: "always",
-    refetchOnWindowFocus: false,
-    staleTime: Infinity,
-    gcTime: 0,
-  });
-  const moreMissing = more.data?.more ?? [];
+  const more = useMoreQuestions(user?.id, Boolean(completion.profileId));
+  const moreMissing = more.missing;
   const [fourDone, setFourDone] = useState(false);
   const [moreOver, setMoreOver] = useState(false);
   // How many of the four were asked in this visit, so the count carries on ("5 of 7").
@@ -133,7 +124,7 @@ export const FinishProfileScreen = () => {
     if (!marker) goBack();
   };
   // The four were just saved and there is nothing more to ask: back to where they came from.
-  const leaveNow = fourDone && !marker && !moreOver && !more.isLoading && moreMissing.length === 0;
+  const leaveNow = fourDone && !marker && !moreOver && !more.loading && moreMissing.length === 0;
   useEffect(() => {
     if (leaveNow) goBack();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -293,7 +284,7 @@ export const FinishProfileScreen = () => {
     );
   }
 
-  if (allSaved && !moreOver && (more.isLoading || leaveNow)) return POSTER_BLANK;
+  if (allSaved && !moreOver && (more.loading || leaveNow)) return POSTER_BLANK;
   if (allSaved && !moreOver && moreMissing.length > 0) {
     return (
       <Suspense fallback={POSTER_BLANK}>
