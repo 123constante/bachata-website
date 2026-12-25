@@ -6,7 +6,7 @@ import { GUEST_CHIPS, GUEST_COPY, chipCounts, filterGuests, guestRowOf, type Gue
 
 /** Guest list, new look (flag organiserLookNight). Same data and words as R4GuestList; all styles inline, light only. */
 const CARD: CSSProperties = { background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: '22px 20px 20px', color: '#1d0a03' };
-const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 20, border: 0, borderRadius: 15, background: '#f0703a', color: '#1d0a03', fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
+const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 20, border: 0, borderRadius: 99, background: '#1d0a03', color: '#ffffff', fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
 const NOTE: CSSProperties = { fontSize: 16, color: '#5f5248', margin: '8px 0 0' };
 const LINK: CSSProperties = { minHeight: 44, minWidth: 44, padding: 0, border: 0, background: 'none', color: '#a8461a', textDecoration: 'underline', fontSize: 16, fontFamily: 'inherit', cursor: 'pointer' };
 const PILL_IN: CSSProperties = { padding: '2px 10px', borderRadius: 99, background: '#e2f4ea', color: '#17663f', fontSize: 14, whiteSpace: 'nowrap' };

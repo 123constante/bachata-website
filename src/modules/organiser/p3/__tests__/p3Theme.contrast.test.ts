@@ -19,6 +19,12 @@ function block(selector: string): Record<string, string> {
   return out;
 }
 const light = block('.p3-theme');
+// The one look (oneLook.css) loads after p3.css and pins the light set on every P3 area, also with the phone set to dark.
+const lookCss = readFileSync(join(__dirname, '..', 'theme', 'oneLook.css'), 'utf8').replace(/\r\n/g, '\n');
+const weekCss = readFileSync(join(__dirname, '..', 'theme', 'week.css'), 'utf8').replace(/\r\n/g, '\n');
+const lookBody = /\.p3-theme\.p3-theme, \.p3-theme\.p3-theme\[data-theme\] \{([^}]*)\}/.exec(lookCss)?.[1] ?? '';
+const oneLook: Record<string, string> = {};
+for (const m of lookBody.matchAll(/(--[\w-]+):\s*([^;]+);/g)) oneLook[m[1]] = m[2].trim();
 const darkMedia = block('.p3-theme:not([data-theme="light"])');
 const darkForced = block('.p3-theme[data-theme="dark"]');
 
@@ -73,7 +79,8 @@ const PAIRS: Array<[string, string[]]> = [
 // Non-text edges, WCAG 1.4.11 (3:1): the .p3-in box edge against the sheet it sits on.
 const EDGES: Array<[string, string[]]> = [['--line-strong', ['--sheet']]];
 
-describe.each([['light', light], ['dark (phone setting)', darkMedia], ['dark (forced)', darkForced]] as const)('%s', (_n, T0) => {
+describe.each([['light', light], ['dark (phone setting)', darkMedia], ['dark (forced)', darkForced],
+  ['one look', oneLook], ['one look, phone set to dark', { ...darkMedia, ...oneLook }]] as const)('%s', (_n, T0) => {
   const T = { ...light, ...T0 };
   it.each(PAIRS)('%s on %j >= 4.5', (fg, ground) => {
     const r = ratio(composite(T, [fg]), composite(T, ground));
@@ -91,6 +98,24 @@ describe('one dark set', () => {
   });
   it('dark overrides only colours a light token also defines', () => {
     for (const k of Object.keys(darkForced)) expect(light[k], k).toBeDefined();
+  });
+});
+
+describe('one look: always light', () => {
+  it('pins every colour the dark set swaps, so no dark value is left on screen', () => {
+    for (const k of Object.keys(darkForced).filter((x) => x !== '--shadow')) expect(oneLook[k], k).toBeDefined();
+    expect(oneLook['--shadow']).toBe(light['--shadow']);
+    expect(lookBody).toContain('color-scheme: light;');
+  });
+  it('the main button is dark, and no rule needs !important', () => {
+    expect(oneLook['--btn']).toBe('#1d0a03');
+    expect(lookCss).not.toContain('!important');
+    expect(weekCss).not.toContain('!important');
+  });
+  it('loads week.css last and oneLook.css right before it', () => {
+    const order = [...readFileSync(join(__dirname, '..', 'theme', 'index.ts'), 'utf8').matchAll(/^import '(.+)';/gm)].map((m) => m[1]);
+    expect(order.slice(-2)).toEqual(['./oneLook.css', './week.css']);
+    expect(order.indexOf('../door/r4door.css')).toBeGreaterThan(-1);
   });
 });
 

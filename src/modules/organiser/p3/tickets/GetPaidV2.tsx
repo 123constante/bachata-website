@@ -13,12 +13,12 @@ const TAG_WARN: CSSProperties = { background: '#fde8dc', color: '#8a3510' };
 const TAG_QUIET: CSSProperties = { background: '#fff', color: MUTED, border: `1px solid ${LINE}` };
 const TAG_BY_STATE: Record<StripeState, CSSProperties> = { none: TAG_QUIET, started: TAG_WARN, waiting: TAG_WARN, connected: TAG_OK };
 
-const PAGE: CSSProperties = { background: '#fff', color: INK, fontFamily: 'Outfit, system-ui, sans-serif', minHeight: '100vh', boxSizing: 'border-box' };
+const PAGE: CSSProperties = { background: '#fff', color: INK, fontFamily: "'Inter Variable', system-ui, sans-serif", minHeight: '100vh', boxSizing: 'border-box' };
 const STACK: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 28, padding: '20px 16px 40px' };
 const CARD: CSSProperties = { background: '#fff', border: `1px solid ${LINE}`, borderRadius: 20, padding: 20, color: INK, boxSizing: 'border-box' };
 const HEAD: CSSProperties = { color: INK, fontSize: 28, fontWeight: 700, lineHeight: 1.15, margin: 0 };
 const SUB: CSSProperties = { fontSize: 16, color: MUTED, margin: '8px 0 0' };
-const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 16, border: 0, borderRadius: 15, background: '#f0703a', color: INK, fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
+const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 16, border: 0, borderRadius: 99, background: '#1d0a03', color: '#ffffff', fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
 const LINKBTN: CSSProperties = { minHeight: 44, padding: '0 4px', border: 0, background: 'none', color: ACC, textDecoration: 'underline', fontSize: 16, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', textAlign: 'left' };
 const TAG: CSSProperties = { display: 'inline-block', fontSize: 14, fontWeight: 600, padding: '4px 10px', borderRadius: 999 };
 const NOTE: CSSProperties = { fontSize: 16, color: MUTED, margin: '8px 0 0' };
@@ -46,7 +46,7 @@ export function StateV2({ title, testId, children }: { title: string; testId: st
     </section>
   );
 }
-export const RetryV2 = ({ onClick }: { onClick: () => void }) => <button type="button" onClick={onClick} style={{ ...BTN, background: '#fff', border: `1px solid ${LINE}` }}>Try again</button>;
+export const RetryV2 = ({ onClick }: { onClick: () => void }) => <button type="button" onClick={onClick} style={{ ...BTN, background: '#fff', color: '#1d0a03', border: `1px solid ${LINE}` }}>Try again</button>;
 export const LinkV2 = ({ to, testId, children }: { to: string; testId?: string; children: ReactNode }) => <Link to={to} data-testid={testId} style={LINKBTN}>{children}</Link>;
 
 export function BackToV2({ to, label, big }: { to: string | null; label: string; big?: boolean }) {

@@ -20,7 +20,7 @@ import { EventNameLink } from './R4HomeMatch';
 
 /** Organiser Home v2 (flag organiserHomeV2). All styles inline, light only (.claude/rules/dashboard-look.md). */
 const CARD: CSSProperties = { background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: 20, color: '#1d0a03' };
-const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, border: 0, borderRadius: 14, background: '#f0703a', color: '#1d0a03', fontSize: 17, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' };
+const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, border: 0, borderRadius: 99, background: '#1d0a03', color: '#ffffff', fontSize: 17, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' };
 const KICKER: CSSProperties = { color: '#a8461a', fontSize: 15, fontWeight: 600, margin: 0 };
 const NOTE: CSSProperties = { fontSize: 15, color: '#6b5a50', margin: '8px 0 0' };
 

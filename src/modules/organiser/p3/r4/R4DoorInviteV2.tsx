@@ -5,8 +5,8 @@ import { R4_DOOR_INVITE_COPY as C, type R4DoorInviteModel } from './r4DoorInvite
 
 /** Door invite link page, new look (flag organiserLookNight). Same model, words and handlers as R4DoorInvite; all styles inline, light only. */
 const CARD: CSSProperties = { background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: '22px 20px 20px', color: '#1d0a03' };
-const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 20, border: 0, borderRadius: 15, background: '#f0703a', color: '#1d0a03', fontSize: 17, fontWeight: 600, fontFamily: 'inherit', boxSizing: 'border-box', cursor: 'pointer' };
-const QUIET: CSSProperties = { ...BTN, background: '#fff', border: '1px solid #e4dbd2', marginTop: 12 };
+const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 20, border: 0, borderRadius: 99, background: '#1d0a03', color: '#ffffff', fontSize: 17, fontWeight: 600, fontFamily: 'inherit', boxSizing: 'border-box', cursor: 'pointer' };
+const QUIET: CSSProperties = { ...BTN, background: '#fff', color: '#1d0a03', border: '1px solid #e4dbd2', marginTop: 12 };
 const NOTE: CSSProperties = { fontSize: 16, color: '#5f5248', margin: '8px 0 0' };
 const LINK: CSSProperties = { display: 'inline-flex', alignItems: 'center', minHeight: 44, minWidth: 44, color: '#a8461a', textDecoration: 'none', fontSize: 16, fontFamily: 'inherit' };
 const ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '6px 20px', color: '#1d0a03', textDecoration: 'none', boxSizing: 'border-box', width: '100%', fontSize: 17, position: 'relative' };

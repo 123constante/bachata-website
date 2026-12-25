@@ -18,13 +18,13 @@ const BAND: Record<string, string> = { ok: '#1f7a3d', warn: ACC, bad: '#b3261e',
 const CARD: CSSProperties = { background: '#fff', border: `1px solid ${LINE}`, borderRadius: 20, padding: 20, color: INK, boxSizing: 'border-box' };
 const HEAD: CSSProperties = { color: INK, fontSize: 28, fontWeight: 700, lineHeight: 1.15, margin: 0 };
 const SUB: CSSProperties = { fontSize: 16, color: MUTED, margin: '8px 0 0' };
-const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 14, border: 0, borderRadius: 15, background: '#f0703a', color: INK, fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
-const QUIET: CSSProperties = { ...BTN, background: '#fff', border: `1px solid ${LINE}` };
+const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 14, border: 0, borderRadius: 99, background: '#1d0a03', color: '#ffffff', fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
+const QUIET: CSSProperties = { ...BTN, background: '#fff', color: '#1d0a03', border: `1px solid ${LINE}` };
 const LINKBTN: CSSProperties = { minHeight: 44, padding: '0 4px', border: 0, background: 'none', color: ACC, textDecoration: 'underline', fontSize: 16, fontFamily: 'inherit', cursor: 'pointer' };
 const PAD: CSSProperties = { padding: '0 16px', marginTop: 20 };
 const BANNER: CSSProperties = { margin: '16px 16px 0', padding: '14px 16px', border: `1px solid ${LINE}`, borderLeft: `6px solid ${ACC}`, borderRadius: 15, fontSize: 16, color: INK };
 
-export const lookV2Root: CSSProperties = { minHeight: '100vh', background: '#fff', color: INK, fontFamily: 'Outfit, system-ui, sans-serif', paddingBottom: 40 };
+export const lookV2Root: CSSProperties = { minHeight: '100vh', background: '#fff', color: INK, fontFamily: "'Inter Variable', system-ui, sans-serif", paddingBottom: 40 };
 
 export function HeaderV2({ seat, seriesId, nightName }: { seat: boolean; seriesId: string; nightName?: string | null }) {
   const name = nightName?.trim();

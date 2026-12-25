@@ -2,9 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import '../theme/p3.css';
-import './door.css';
-import './r4door.css';
+import '../theme';
 import { useEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { P3_PATHS } from '../shell/paths';
 import { ticketDoorCode } from './doorFlags';
