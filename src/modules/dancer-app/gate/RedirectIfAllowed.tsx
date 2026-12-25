@@ -3,6 +3,8 @@ import { useLocation } from 'react-router-dom';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+// Here, not only in the lazy half: the loading screen is never drawn before its styles.
+import '@/components/profile-loading/profileLoading.css';
 
 const AllowedRedirect = lazyWithRetry(() => import('./AllowedRedirect'));
 

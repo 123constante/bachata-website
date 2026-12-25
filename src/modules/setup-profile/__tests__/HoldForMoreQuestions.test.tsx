@@ -19,35 +19,44 @@ import { RedirectIfAllowed } from '@/modules/dancer-app/gate/RedirectIfAllowed';
 import { HoldForMoreQuestions } from '../HoldForMoreQuestions';
 
 const Where = () => <p data-testid="at">{useLocation().pathname}</p>;
-const mount = (path: string) => render(
-  <QueryClientProvider client={new QueryClient()}>
+const mount = (path: string) => {
+  const qc = new QueryClient();
+  // The answer the gate value above is published from (ProfileCompletionChrome).
+  qc.setQueryData(['profile-completion', 'u1'], { status: 'complete', missing: [], profileId: 'u1' });
+  return render(
+  <QueryClientProvider client={qc}>
     <MemoryRouter initialEntries={[path]}>
+      <Where />
       <ProfileGateContext.Provider value={{ status: 'complete', missing: [] } as never}>
         <Routes>
-          <Route path="/finish-profile" element={<HoldForMoreQuestions><RedirectIfAllowed><Where /></RedirectIfAllowed></HoldForMoreQuestions>} />
-          <Route path="*" element={<Where />} />
+          <Route path="/finish-profile" element={<HoldForMoreQuestions><RedirectIfAllowed><p data-testid="page" /></RedirectIfAllowed></HoldForMoreQuestions>} />
+          <Route path="*" element={null} />
         </Routes>
       </ProfileGateContext.Provider>
     </MemoryRouter>
   </QueryClientProvider>,
-);
+  );
+};
 const at = () => screen.getByTestId('at').textContent;
 const settle = () => new Promise((r) => setTimeout(r, 40));
 const FINISH = '/finish-profile?returnTo=%2Fevent%2Fe1';
 afterEach(cleanup);
 
 describe('the redirect around /finish-profile, gate fields complete', () => {
-  it('something left to ask: stays', async () => {
+  it('something left to ask: stays, with the page on screen', async () => {
     h.read.mockResolvedValue({ more: ['nationality'] });
     mount(FINISH);
-    await settle();
+    expect(await screen.findByTestId('page')).toBeTruthy();
+    expect(screen.queryByTestId('profile-loading')).toBeNull();
     expect(at()).toBe('/finish-profile');
   });
-  it('not known yet: stays', async () => {
+  it('not known yet: stays, on the loading screen', async () => {
     h.read.mockReturnValue(new Promise(() => {}));
     mount(FINISH);
     await settle();
     expect(at()).toBe('/finish-profile');
+    expect(screen.getByTestId('profile-loading')).toBeTruthy();
+    expect(screen.queryByTestId('page')).toBeNull();
   });
   it('a read that hangs: held for 6 seconds, then on', async () => {
     vi.useFakeTimers();

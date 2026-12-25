@@ -106,10 +106,13 @@ function lazyScreen(el: ReactNode, frame: P3RouteFrame, back: (p: Readonly<Param
  * The P3 organiser area (lazy chunk, mounted by AnimatedRoutes ONLY while
  * flags.organiserP3 and flags.organiserSelfServe are on). W1: Home, Events and Stats read screens; W2a: one event's page and its Status sheet; W2b: its date sheets and All dates; W4a: the You hub and the screens it pushes (Team, Switch page, Organiser page, Welcome), the R1 screens in P3's frame.
  */
+/** Full screen (fixed), so it looks the same alone and inside the frame. */
+const HOME_LOADING = <TimedProfileLoading shape="organiser" />;
+
 function P3Shell() {
-  // Home only: the loading screen the Profile button draws, until the frame AND Home are here.
+  // Home only: the loading screen the Profile button draws, while the frame's code loads.
   const onHome = useLocation().pathname.replace(/\/$/, '') === P3_PATHS.home;
-  return <Suspense fallback={onHome ? <TimedProfileLoading shape="organiser" /> : null}><R4Shell /></Suspense>;
+  return <Suspense fallback={onHome ? HOME_LOADING : null}><R4Shell /></Suspense>;
 }
 
 export default function P3Routes() {
@@ -130,7 +133,7 @@ export default function P3Routes() {
         {flags.organiserTicketing && <Route path="get-paid" element={lazyScreen(<GetPaidStart />, 'own', toHome)} />}
         {flags.organiserTicketing && <Route path="events/:seriesId/door" element={lazyScreen(<DoorScreen r4 />, 'own', toEvent)} />}
         <Route element={<P3Shell />}>
-          <Route index element={<R4Home />} />
+          <Route index element={<Suspense fallback={HOME_LOADING}><R4Home /></Suspense>} />
           <Route path="events" element={inSuspense(<R4Events />)} />
           <Route path="tickets" element={inSuspense(<R4Tickets />)} />
           <Route path="events/:seriesId" element={flags.organiserEditorV2 ? lazyScreen(<R4EditorGate fallback={<R4Night />} />, 'tab', toEvent) : inSuspense(<R4Night />)} />
