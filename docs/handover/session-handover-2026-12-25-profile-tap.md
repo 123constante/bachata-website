@@ -21,3 +21,9 @@ stayed green. `npm run build && npm run check:chunk-cycles` shows it.
 ## Dark flash (ticket dt_1da9145911a6)
 Done: the brief's patch plus the organiser `leave` path, the `/account/o` hop and Try again on a hanging fetch. tsc run on e1a8369: 0 errors in branch files.
 Left: PR text is in `profile-tap-pr-body.md`; Review label gate is red (needs a label); Perf Budget, Architecture Guard and Typecheck had not run on this PR.
+
+## Test types (ticket dt_2f980c1cff8e)
+Done: the two `vi.fn` generics in `homeCodeFirst.test.tsx`. tsc run on 7eac4c7: 0 errors in branch files; that test file 6/6.
+Red locally and also red on main bd9c7e5be: 8 lint-chain links (onboarding-write-doors, no-social-word, lint:architecture,
+rpc-typing, years-dancing x2, wallclock-brand, journey-grid). `test:unit`: 17 failures in 5 files under `tests/`
+(contract and integrity tests), 43534 passed. PR checks on GitHub were not read.
