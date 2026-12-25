@@ -84,7 +84,7 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
   const setupFocus = !ownChrome && (setupScreen || isFinishProfilePath(pathname));
   const focus = setupFocus || (!ownChrome && isSignupFocusPath(pathname, search, false, poster));
   // DRAWING ONLY (who needs what), removed before the build: the drawn screens are full pages.
-  const drawing = pathname.startsWith('/draw/') && !search.includes('s=blocked');
+  const drawing = pathname.startsWith('/draw/') && !/s=(blocked|surname|instagram|phone|styles|bio)/.test(search);
   const siteChrome = !ownChrome && !focus && !drawing;
   // `user` is null on the server and on the first client render alike (auth
   // resolves after hydration), so this cannot cause a hydration mismatch.

@@ -6,6 +6,9 @@ import { YEAR_BANDS } from '@/modules/raffle-win/profile/extraFields';
 import { MoreQuestions, type MoreQuestion } from '@/modules/setup-profile/MoreQuestions';
 import { GoingProfilePrompt } from '@/modules/event-page/bento/blocks/GoingProfilePrompt';
 import { GOING_COPY, unfinishedWords } from '@/modules/going/goingCopy';
+import { WinnerExtraStep, type WinnerQuestion } from '@/modules/raffle-win/profile/WinnerExtraStep';
+
+const WINNER: readonly WinnerQuestion[] = ['surname', 'instagram', 'phone', 'styles', 'bio'];
 
 // DRAWING ONLY (who needs what): made-up data, never saves, removed before the build.
 const ORDER: readonly MoreQuestion[] = ['nationality', 'languages', 'year'];
@@ -49,6 +52,28 @@ export default function DrawWnw() {
           to="/draw/who-needs-what?s=nationality"
         />
       </main>
+    );
+  }
+  // Screen 3: the raffle winner's five extra questions, all required; header and footer stay around them.
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [danceStyles, setDanceStyles] = useState<string[]>([]);
+  const [noInstagram, setNoInstagram] = useState(false);
+  const winnerAt = WINNER.indexOf(s as WinnerQuestion);
+  if (winnerAt >= 0) {
+    const q = WINNER[winnerAt];
+    const to = (i: number) => navigate(`/draw/who-needs-what?s=${WINNER[i]}`);
+    return (
+      <WinnerExtraStep
+        question={q}
+        chrome={{ index: winnerAt, total: WINNER.length, intro: 'Nearly there. A winner fills in every detail.', night: { date: 'Fri 8 Jan', title: 'Friday Bachata Social' }, onBack: () => to(winnerAt - 1), onBackToPick: () => navigate(-1) }}
+        text={typed[q] ?? ''}
+        onText={(v) => setTyped((p) => ({ ...p, [q]: v }))}
+        styles={danceStyles}
+        onToggleStyle={(x) => setDanceStyles((p) => (p.includes(x) ? p.filter((y) => y !== x) : [...p, x]))}
+        noInstagram={noInstagram}
+        onNoInstagram={setNoInstagram}
+        onContinue={() => { if (winnerAt + 1 < WINNER.length) to(winnerAt + 1); }}
+      />
     );
   }
   const go = (q: MoreQuestion) => navigate(`/draw/who-needs-what?s=${q}`);
