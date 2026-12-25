@@ -1,27 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
-import type { EventWorkspace } from '../../events/eventModel';
-import { endRunCommand } from '../../events/eventModel';
-import { fetchOrganiserPages } from '../../events/programmeSeriesApi';
-import { lifecycleCommand, upsertCommand, type OwnerCommand } from '../../shared/seriesCommands';
-import { V2 } from './copy';
-import type { WriteStep } from './editorModel';
-import { organisersPayload } from './editorModel';
-import { WhenSheet, type OnSave } from './WhenSheet';
-import { fullDate } from '../../shared/dateWords';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import { endRunCommand } from '@/modules/organiser/events/eventModel';
+import { fetchOrganiserPages } from '@/modules/organiser/events/programmeSeriesApi';
+import { lifecycleCommand, upsertCommand, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
+import { V2 } from '@/modules/organiser/p3/v2/copy';
+import type { WriteStep } from '@/modules/organiser/p3/v2/editorModel';
+import { organisersPayload } from '@/modules/organiser/p3/v2/editorModel';
+import { WhenSheet, type OnSave } from '@/modules/organiser/p3/v2/WhenSheet';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { londonTodayKey } from '@/lib/londonDate';
-import type { WorkspaceDate } from '../../shared/seriesModel';
-import { savedLabel } from './WhereSheet';
-import { NameSheet } from './NameSheet';
-import { MusicSheet } from './MusicSheet';
-import { OrgSheet } from './OrgSheet';
+import type { WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
+import { savedLabel } from '@/modules/organiser/p3/v2/WhereSheet';
+import { NameSheet } from '@/modules/organiser/p3/v2/NameSheet';
+import { MusicSheet } from '@/modules/organiser/p3/v2/MusicSheet';
+import { OrgSheet } from '@/modules/organiser/p3/v2/OrgSheet';
 import { flags } from '@/lib/featureFlags';
-import { EndCard, type LifeState } from './EndCard';
-import { isDraftEvent } from './GoLiveBar';
-import { StatusSheet } from './StatusSheets';
-import { V2Sheet } from './V2Sheet';
-import { useLeft, useLeftWords } from './leftMarks';
-import type { PlaceKey } from './whatsLeft';
+import { EndCard, type LifeState } from '@/modules/organiser/p3/v2/EndCard';
+import { isDraftEvent } from '@/modules/organiser/p3/v2/GoLiveBar';
+import { StatusSheet } from '@/modules/organiser/p3/v2/StatusSheets';
+import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
+import { dancerMessageUsUrl } from '@/lib/contactLinks';
+import { festivalRangeWords } from '@/modules/organiser/p3/r4/festivalDays';
+import { useFestivalDays } from '@/modules/organiser/p3/r4/useFestivalDays';
+import { useLeft, useLeftWords } from '@/modules/organiser/p3/v2/leftMarks';
+import type { PlaceKey } from '@/modules/organiser/p3/v2/whatsLeft';
 
 const E = V2.every;
 const O = V2.oneOff;
@@ -114,11 +117,16 @@ export function OneOffRows({ ws, date, saveNow, onDateSaved }: { ws: EventWorksp
   const [whenOpen, setWhenOpen] = useState(false);
   const { places, fix } = useLeft();
   // A passed date: the first date sheet (it moves a draft's date), else the date's own sheet.
+  const [ask, setAsk] = useState(false);
+  const festDays = useFestivalDays(ws, ws.series.format === 'festival' ? date.occurrence_date : null);
   const openDate = () => { if (!(places.some((p) => p.key === 'dates') && fix?.('dates'))) setWhenOpen(true); };
   return (
     <div className="nb-facts" data-testid="nb-facts">
       <FactRow id="name" label={E.name} value={o.name} onOpen={() => o.setSheet('name')} />
-      <FactRow id="date" label="Date" value={fullDate(date.occurrence_date)} onOpen={openDate} />
+      {festDays
+        ? <><FactRow id="date" label="Days" value={festivalRangeWords(festDays)} onOpen={() => setAsk(true)} />
+          <V2Sheet open={ask} title="Festival days" closeWord="Close" onClose={() => setAsk(false)}><p className="txt">Festival days and sessions are set by the Bachata Calendar team. Ask them to change them.</p><a className="btn pri" data-testid="fest-ask" href={dancerMessageUsUrl(`Hi! Please help with the days of my festival: ${ws.series.name ?? ''}`)} target="_blank" rel="noopener noreferrer">Ask the team</a></V2Sheet></>
+        : <FactRow id="date" label="Date" value={fullDate(date.occurrence_date)} onOpen={openDate} />}
       <FactRow id="music" label={E.music} value={o.music} onOpen={() => o.setSheet('music')} />
       <FactRow id="organisers" label={E.organisers} value={o.orgs} onOpen={() => o.setSheet('orgs')} />
       {off && <EndCard oneOff status={o.life} endDate={null} reason={null}

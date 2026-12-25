@@ -42,3 +42,13 @@ export function festivalRangeWords(days: string[]): string {
   const y = dm(z);
   return x.month === y.month ? `${w(a)} ${x.d} to ${w(z)} ${y.d} ${y.month}` : `${w(a)} ${x.d} ${x.month} to ${w(z)} ${y.d} ${y.month}`;
 }
+
+/** The page title: "Fri 18 to Sun 20 Dec"; across months "Fri 30 Jan to Sun 1 Feb"; one day "Fri 5 Feb". */
+export function festivalShortWords(days: string[]): string {
+  const a = days[0];
+  const z = days[days.length - 1];
+  const w = (k: string) => `${WEEKDAY_NAMES[weekdayOfKey(k)].slice(0, 3)} ${dm(k).d}`;
+  const m = (k: string) => dm(k).month.slice(0, 3);
+  if (a === z) return `${w(a)} ${m(a)}`;
+  return `${w(a)}${m(a) === m(z) ? '' : ` ${m(a)}`} to ${w(z)} ${m(z)}`;
+}

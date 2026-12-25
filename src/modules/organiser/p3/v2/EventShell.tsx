@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { EventWorkspace } from '../../events/eventModel';
-import type { WorkspaceDate } from '../../shared/seriesModel';
-import { MONTH_NAMES, WEEKDAY_NAMES } from '../../shared/dateWords';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import type { WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
+import { MONTH_NAMES, WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
 import { weekdayOfKey } from '@/lib/londonDate';
-import { P3_PATHS } from '../shell/paths';
-import { publicPageOf } from '../data/eventPage';
-import { V2 } from './copy';
-import { whatsappHref } from '../dash/shareLinks';
-import { allNightsCancelled } from './eventStatusModel';
-import { V2Sheet } from './V2Sheet';
-import './sessionSheet.css';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { publicPageOf } from '@/modules/organiser/p3/data/eventPage';
+import { V2 } from '@/modules/organiser/p3/v2/copy';
+import { whatsappHref } from '@/modules/organiser/p3/dash/shareLinks';
+import { allNightsCancelled } from '@/modules/organiser/p3/v2/eventStatusModel';
+import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
+import { festivalShortWords } from '@/modules/organiser/p3/r4/festivalDays';
+import { useFestivalDays } from '@/modules/organiser/p3/r4/useFestivalDays';
+import { useLeft } from '@/modules/organiser/p3/v2/leftMarks';
+import '@/modules/organiser/p3/v2/sessionSheet.css';
 import { flags } from '@/lib/featureFlags';
-import { useLeft } from './leftMarks';
-import './eventShell.css';
-import './datesSheet.css';
+import '@/modules/organiser/p3/v2/eventShell.css';
+import '@/modules/organiser/p3/v2/datesSheet.css';
 
 export type Pill = { word: string; color: string; bg: string; nowrap?: boolean };
 const GREY = { color: '#1d0a03', bg: '#e8e2dc', nowrap: true } as const;
@@ -101,13 +103,16 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
   const pill = pillOf(ws.series.lifecycle_status, night ? picked?.lifecycle_status === 'cancelled' : allNightsCancelled(coming));
   const name = ws.series.name ?? '';
   const idx = picked ? coming.findIndex((d) => d.id === picked.id) : -1;
-  const showArrows = weekly && night && !!picked;
   // A one-off shows its red date in its Date row; a repeating draft has no such row, so the date line says it.
   const { places, fix } = useLeft();
   const leftDate = weekly ? places.find((p) => p.key === 'dates')?.words ?? null : null;
+  const showArrows = weekly && night && !!picked;
   const prev = idx > 0 ? coming[idx - 1] : null;
   const next = idx >= 0 && idx < coming.length - 1 ? coming[idx + 1] : null;
-  const line1 = every ? `Every ${day}` : picked ? shortDate(picked.occurrence_date) : name;
+  // A festival's last day comes from the public event read; until it lands, the first day only.
+  const fest = ws.series.format === 'festival';
+  const festDays = useFestivalDays(ws, fest ? picked?.occurrence_date : null);
+  const line1 = festDays ? festivalShortWords(festDays) : every ? `Every ${day}` : picked ? shortDate(picked.occurrence_date) : name;
   const line2 = every || picked ? name : '';
 
   const pub = publicPageOf(ws);
@@ -116,7 +121,7 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const everyLink = everyLinkOf(sheetLink, pub.href, origin);
   const link = every ? everyLink : sheetLink ?? (pageHref ? `${origin}${pageHref}` : '');
-  const shareText = night && picked ? `Share ${shortDate(picked.occurrence_date)}` : 'Share the event';
+  const shareText = fest ? 'Share the festival' : night && picked ? `Share ${shortDate(picked.occurrence_date)}` : 'Share the event';
 
   return (
     <div className="evs">

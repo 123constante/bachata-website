@@ -1,8 +1,8 @@
 import { flags } from '@/lib/featureFlags';
-import { fullDate } from '../../shared/dateWords';
-import type { EventWorkspace } from '../../events/eventModel';
-import type { WorkspaceDate } from '../../shared/seriesModel';
-import { NightCancelArea, type CancelResult } from './CancelNight';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import type { WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
+import { NightCancelArea, type CancelResult } from '@/modules/organiser/p3/v2/CancelNight';
 
 /**
  * The cancel night area and its ended-series rule.
@@ -14,7 +14,7 @@ export function NightCancelled({ ws, date, soldCount, onOpenTickets, onPutBack, 
 }) {
   const s = ws.series;
   const w = fullDate(date.occurrence_date).split(' ');
-  const cancelWord = `Cancel ${w[0].slice(0, 3)} ${w[1]} ${(w[2] ?? '').slice(0, 3)}`;
+  const cancelWord = ws.series.format === 'festival' ? 'Cancel the festival' : `Cancel ${w[0].slice(0, 3)} ${w[1]} ${(w[2] ?? '').slice(0, 3)}`;
   return (
     <NightCancelArea noButtons={flags.organiserMatchEventPage && s.lifecycle_status === 'ended'} cancelLabel={cancelWord} eventCancelled={s.lifecycle_status === 'cancelled'} nightCancelled={date.lifecycle_status === 'cancelled'}
       nightReason={reason} dateLong={fullDate(date.occurrence_date).replace(/ \d{4}$/, '')} soldCount={soldCount} busy={busy}
