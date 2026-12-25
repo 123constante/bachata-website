@@ -216,11 +216,11 @@ describe('plain Drafts list is white', () => {
     st.choice = { loading: false, error: false, page: { id: 'o1', role: 'owner', series: (rows as { id: string }[]).map((r) => ({ id: r.id })) }, rows, today: '2026-12-11', retry: () => {}, eventId: null, event: null, choose: () => {}, noPage: false };
     return render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><R4Events /></MemoryRouter></QueryClientProvider>);
   };
-  it('the plain view carries r4me-plain; the normal list does not', () => {
+  it('the plain view shows the draft rows; the normal list does not', () => {
     const v = mount([row('d1')]);
-    expect(v.container.querySelector('[data-face="drafts-plain"]')?.classList.contains('r4me-plain')).toBe(true);
+    expect(v.container.querySelector('[data-face="drafts-plain"] [data-testid="r4-drafts-plain"]')).toBeTruthy();
     cleanup();
     const w = mount([row('d1'), { ...row('l1'), lifecycle: 'live', status: { key: 'live', past: false, label: 'Live' }, upcoming: 1, next: { date: '2026-12-18', status: 'scheduled' } }]);
-    expect(w.container.querySelector('.r4me-plain')).toBeNull();
+    expect(w.container.querySelector('[data-face="drafts-plain"]')).toBeNull();
   });
 });

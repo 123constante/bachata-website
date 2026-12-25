@@ -122,12 +122,12 @@ describe('flag on', () => {
     const chips = screen.getAllByTestId('r4me-chip');
     expect(chips[0].getAttribute('aria-pressed')).toBe('true');
     expect(chips[1].getAttribute('aria-pressed')).toBe('false');
-    expect(container.querySelector('.r4me-evp')).toBeTruthy();
+    expect(container.querySelector('[data-testid="r4-events"]')?.classList.contains('wk')).toBe(true);
   });
   it('flag off: no white-page marker', () => {
     ev.rows = [row('a', 'Bachata Fridays', '2026-12-18', 3)];
     const { container } = wrap();
-    expect(container.querySelector('.r4me-evp')).toBeNull();
+    expect(screen.queryByTestId('r4me-finished')).toBeNull();
   });
   it('finished without the router state: nothing new', () => {
     f.on = true;

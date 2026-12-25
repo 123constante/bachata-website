@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { KEPT_BACK_STATE, cameBackForKept, dropKept, keptDraft } from '../onboarding/keptDraft';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { hasEditor } from '../v2/editorModel';
 import { londonTodayKey } from '@/lib/londonDate';
 import { useEventWorkspace, useSendOnce } from '../../shared/runCommands';
 import { isAccessRefusal } from '../../shared/selfServeErrors';
@@ -444,7 +445,16 @@ export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, pla
   return <>{children(ws.data, row?.default_venue_name ?? null)}</>;
 }
 
-/** C3 event page: reads the R1 workspace; the Status sheet (W2a) and the date sheets (W2b) are its writes. */
+/**
+ * /events/:id/all. An event with the one event screen has no settings page of its own: it is the "Every <day>" tab there.
+ * The rest (a festival's own series, or the editor switch off) keep this page: the redirect would lead them nowhere.
+ */
 export function EventPage() {
-  return <WorkspaceGate>{(ws, place) => <Page ws={ws} place={place} />}</WorkspaceGate>;
+  return (
+    <WorkspaceGate>
+      {(ws, place) => (flags.organiserEditorV2 && hasEditor(ws.series)
+        ? <Navigate to={`${P3_PATHS.event(ws.series.id)}?tab=every`} replace />
+        : <Page ws={ws} place={place} />)}
+    </WorkspaceGate>
+  );
 }

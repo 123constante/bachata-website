@@ -1,23 +1,29 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { ORGANISER_HOME_KEY, type OrganiserHome } from '../../shared/selfServeApi';
+import { ORGANISER_HOME_KEY, type OrganiserHome } from '@/modules/organiser/shared/selfServeApi';
 import { flags } from '@/lib/featureFlags';
-import { L } from '../model';
-import type { P3Row } from '../data/home';
-import { useP3Home } from '../data/useP3Data';
-import { organiserOfSeries } from '../tickets/data';
-import { P3_PATHS } from '../shell/paths';
-import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
-import { useP3RefLink } from '../data/useP3RefLink';
-import { HomeNotices, RemovedToast } from './r4Notices';
-import { FinishedBlock, LastNightNote, LiveAgainLine, PausedBlock, RemovedBlock, useCarriedWords, useEndingSeries, useRestartStore } from './MatchStates';
-import type { EventChoice } from './EventChoice';
-import { r4EventsOf, shortDay, type R4EventRow } from './r4EventsModel';
-import { DeleteDraftSheet } from './DeleteDraftSheet';
-import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
-import { PastDateSheet, PastEventsSheet, type PastDate } from './PastSheets';
-import './r4EventsMatch.css';
+import { L } from '@/modules/organiser/p3/model';
+import type { P3Row } from '@/modules/organiser/p3/data/home';
+import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
+import { organiserOfSeries } from '@/modules/organiser/p3/tickets/data';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { captionOf, nightLinkOf, shareText } from '@/modules/organiser/p3/dash/shareLinks';
+import { useP3RefLink } from '@/modules/organiser/p3/data/useP3RefLink';
+import { HomeNotices, RemovedToast } from '@/modules/organiser/p3/r4/r4Notices';
+import { FinishedBlock, LastNightNote, LiveAgainLine, PausedBlock, RemovedBlock, useCarriedWords, useEndingSeries, useRestartStore } from '@/modules/organiser/p3/r4/MatchStates';
+import type { EventChoice } from '@/modules/organiser/p3/r4/EventChoice';
+import { r4EventsOf, shortDay, type R4EventRow } from '@/modules/organiser/p3/r4/r4EventsModel';
+import { DeleteDraftSheet } from '@/modules/organiser/p3/r4/DeleteDraftSheet';
+import { KitLoading, KitScreen, StateBlock } from '@/modules/organiser/ui/StateKit';
+import { PastDateSheet, PastEventsSheet, type PastDate } from '@/modules/organiser/p3/r4/PastSheets';
+import '@/modules/organiser/p3/r4/r4EventsMatch.css';
+import '@/modules/organiser/p3/v2/eventShell.css';
+import '@/modules/organiser/p3/v2/nightBody.css';
+import '@/modules/organiser/p3/v2/nightHub.css';
+// week.css is NOT imported here on purpose. screens/FinishedPopup imports this file statically, so the import pulled week.css
+// ahead of onelook.css in the bundle and four equal-weight rules flipped (.p3-card, .p3-tray .p3-btn: History and Raffle got a
+// border box). WeekShell and the other copies bring week.css in. At build: this screen needs week.css loaded, after onelook.css.
 
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m) => m.slice(0, 3));
@@ -34,18 +40,19 @@ interface Group { row: P3Row; r: R4EventRow; nights: Night[] }
 function Tile({ n, seriesId, name, onPast }: { n: Night; seriesId: string; name?: string; onPast?: (d: PastDate) => void }) {
   const p = parts(n.date);
   if (!p) return null;
+  // Prototype: a date is a round chip, as on the Weekly screen ("Fri 11 Dec"); a past date reads grey.
+  const day = `${p.dow.slice(0, 3)} ${p.day}`;
+  const tail = name ? ` \u00b7 ${name}` : '';
   if (onPast && n.old) {
     return (
-      <button type="button" onClick={() => onPast({ seriesId, date: n.date, occ: n.occ })} className="r4me-tile r4me-tile-old" data-testid="r4me-tile" data-date={n.date}>
-        {p.dow.slice(0, 3)}<b>{p.day}</b>{p.mon}
-        {name && <span className="r4me-tile-name">{name}</span>}
+      <button type="button" onClick={() => onPast({ seriesId, date: n.date, occ: n.occ })} className="nb-chip wk-go wk-mute" data-testid="r4me-tile" data-date={n.date}>
+        <span>{day} {p.mon}{tail}</span>
       </button>
     );
   }
   return (
-    <Link to={n.occ ? P3_PATHS.eventNight(seriesId, n.occ) : P3_PATHS.event(seriesId)} className={n.old ? 'r4me-tile r4me-tile-old' : 'r4me-tile'} data-testid="r4me-tile" data-date={n.date}>
-      {p.dow.slice(0, 3)}<b>{p.day}</b>{n.cancelled && !n.old ? <span className="r4me-tile-cancelled" data-testid="r4me-tile-cancelled">Cancelled</span> : n.changed && !n.old ? <span className="r4me-tile-changed" data-testid="r4me-tile-changed">Changed</span> : p.mon}
-      {name && <span className="r4me-tile-name">{name}</span>}
+    <Link to={n.occ ? P3_PATHS.eventNight(seriesId, n.occ) : P3_PATHS.event(seriesId)} className={n.old ? 'nb-chip wk-go wk-mute' : 'nb-chip wk-go'} data-testid="r4me-tile" data-date={n.date}>
+      <span>{day} {n.cancelled && !n.old ? <span className="wk-problem" data-testid="r4me-tile-cancelled">Cancelled</span> : n.changed && !n.old ? <span data-testid="r4me-tile-changed">Changed</span> : p.mon}{tail}</span>
     </Link>
   );
 }
@@ -101,10 +108,10 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
     const el = datesRef.current;
     if (!el) { stripKey.current = { el: null, key: '' }; return; }
     const tiles = Array.from(el.querySelectorAll<HTMLElement>('[data-testid="r4me-tile"]'));
-    const key = `${el.dataset.series ?? ''}|${tiles.map((x) => `${x.dataset.date}${x.classList.contains('r4me-tile-old') ? '-' : ''}${x.getAttribute('href') ?? ''}`).join(',')}`;
+    const key = `${el.dataset.series ?? ''}|${tiles.map((x) => `${x.dataset.date}${x.classList.contains('wk-mute') ? '-' : ''}${x.getAttribute('href') ?? ''}`).join(',')}`;
     if (stripKey.current.el === el && stripKey.current.key === key) return;
     stripKey.current = { el, key };
-    const t = el.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.r4me-tile-old)');
+    const t = el.querySelector<HTMLElement>('[data-testid="r4me-tile"]:not(.wk-mute)');
     const first = tiles[0];
     if (t && first) el.scrollLeft = Math.max(0, t.offsetLeft - first.offsetLeft - 46);
   });
@@ -191,158 +198,195 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   const plain = flags.organiserMatchDrafts && !onlyDrafts && !endedSeriesSource && groups.length > 0 && m.past.length === 0 && groups.every((g) => g.r.draft && g.nights.length === 0);
   const face = empty ? 'empty' : groups.length === 0 ? 'none-coming' : 'coming';
 
+  // Prototype: the Weekly screen's layout (centred name, pill, round chips, number tile, dashed add box, sticky bottom bar).
+  const KIND: Record<string, string> = { weekly: 'Weekly', monthly: 'Monthly', course: 'Course' };
+  const smallOf = (g: Group) => [KIND[g.row.kind], g.row.place].filter(Boolean).join(' \u00b7 ');
   const Pill = ({ g }: { g: Group }) => {
     const paused = isPaused(g);
     const live = evp && liveAgain.has(g.row.id);
-    const cn = g.r.draft ? 'r4me-pill r4me-pill-draft' : paused ? 'r4me-pill r4me-pill-paused' : 'r4me-pill';
-    return <span className={cn} data-testid="r4-event-pill" data-tone={live ? 'ok' : g.r.pill.tone}>{g.r.draft ? 'Draft' : paused ? 'Paused' : live ? 'Live' : g.r.pill.word}</span>;
+    return <span className="evs-pill" data-pill={g.r.draft ? 'draft' : paused ? 'paused' : undefined} data-testid="r4-event-pill" data-tone={live ? 'ok' : g.r.pill.tone}>{g.r.draft ? 'Draft' : paused ? 'Paused' : live ? 'Live' : g.r.pill.word}</span>;
   };
-  const top = (g: Group) => (
-    <>
-      <div className="r4me-name"><b data-testid="r4me-name">{g.r.name}</b><Pill g={g} /></div>
-      {fin && g === cur ? null : isPaused(g) ? (
-        <PausedBlock id={g.row.id} name={g.r.name} oneOff={!isSeries(g)} canRestart={canRestart} onLive={() => markLive(g.row.id)} store={store} />
-      ) : g.r.draft ? (
-        <button type="button" className="r4me-main" onClick={() => navigate(P3_PATHS.event(g.row.id))} data-testid="r4me-live">Put it live</button>
-      ) : (
-        <button type="button" className="r4me-ghost" disabled={!canShare(g)} onClick={() => void share(g)} data-testid="r4me-share">Share</button>
-      )}
-      {liveHead && g === head && <LiveAgainLine />}
-      {said && <p className="r4me-note" role="status">{said}</p>}
-      {draftDel && <button type="button" className="r4me-del" aria-label={`Delete draft ${g.r.name}`} onClick={() => { setDeleted(false); setAsking(g.r); }} data-testid="r4-delete-draft">Delete draft</button>}
-    </>
-  );
 
   const dlook = flags.organiserMatchDrafts;
   const sheet = asking && (
     <DeleteDraftSheet id={asking.id} name={asking.name === L.noName ? '' : asking.name} look={dlook} onClose={() => setAsking(null)}
       onDeleted={() => { setGone((g) => new Set(g).add(asking.id)); setAsking(null); setDeleted(true); }} />
   );
-  const cls = `${dlook ? 'r4me r4me-dlook' : 'r4me'}${evp ? ' r4me-evp' : ''}`;
+  const page = 'ev2 ev2-look ev2-page evs-page wk wk-tab wk-home wk-events';
+  // The state blocks keep their live look: their css is written under .r4me (the wrapper draws no box).
   const notices = (
     <>
-      {!evp && <RemovedToast />}
-      <HomeNotices confirmation={confirmation} />
-      {flags.organiserDraftV2 && <div role="status" style={{ display: deleted ? 'block' : 'contents' }}>{deleted && <p className="r4me-done" data-testid="r4-delete-done">Draft deleted.</p>}</div>}
-      {c.error && <p role="alert" className="r4me-note" data-testid="r4-events-error">We could not load your events. <button type="button" onClick={c.retry} className="r4me-link">Try again</button></p>}
+      <div className="r4me wk-state">
+        {!evp && <RemovedToast />}
+        <HomeNotices confirmation={confirmation} />
+      </div>
+      {flags.organiserDraftV2 && <div role="status" style={{ display: deleted ? 'block' : 'contents' }}>{deleted && <p className="nb-why wk-say" data-testid="r4-delete-done">Draft deleted.</p>}</div>}
+      {c.error && <p role="alert" className="nb-why wk-problem" data-testid="r4-events-error">We could not load your events. <button type="button" onClick={c.retry} className="wk-door-word">Try again</button></p>}
     </>
   );
+  const removed = evp && carried.removed ? <div className="r4me wk-state"><RemovedBlock text={carried.removed} /></div> : null;
 
   if (plain) {
     return (
-      <div className={`${cls} r4me-plain`} data-testid="r4-events" data-face="drafts-plain" data-v2="1" data-me="1">
-        {notices}
-        <h1 className="r4me-title r4me-big">My events</h1>
-        {evp && carried.removed && <RemovedBlock text={carried.removed} />}
-        <div data-testid="r4-drafts-plain">
-          {groups.map((g) => (
-            <div key={g.row.id}>
-              <Link to={P3_PATHS.event(g.row.id)} className="r4me-drow" data-testid="r4-event-row" data-id={g.row.id}>
-                <span className="r4me-dmain"><b>{g.r.name}</b><small>No date yet</small></span>
-                <span className="r4me-dtag" data-testid="r4-event-pill">Draft</span>
-              </Link>
-              {flags.organiserDraftV2 && ownedIds.has(g.row.id) && (
-                <button type="button" className="r4me-ddel" aria-label={`Delete draft ${g.r.name}`} onClick={() => { setDeleted(false); setAsking(g.r); }} data-testid="r4-delete-draft">Delete this draft</button>
-              )}
-            </div>
-          ))}
+      <div className={page} data-testid="r4-events" data-face="drafts-plain" data-v2="1" data-me="1">
+        <div className="evs-top"><span /></div>
+        <div className="evs-date"><div className="evs-mid"><h1 className="evs-l1">My events</h1></div></div>
+        <div className="nb-root">
+          {notices}
+          {removed}
+          <ul className="wk-door-list" data-testid="r4-drafts-plain">
+            {groups.map((g) => (
+              <li key={g.row.id}>
+                <Link to={P3_PATHS.event(g.row.id)} className="wk-door-name" data-testid="r4-event-row" data-id={g.row.id}><b>{g.r.name}</b><small>No date yet</small></Link>
+                <span className="wk-door-status" data-testid="r4-event-pill">Draft</span>
+                {flags.organiserDraftV2 && ownedIds.has(g.row.id) && (
+                  <button type="button" className="wk-red" aria-label={`Delete draft ${g.r.name}`} onClick={() => { setDeleted(false); setAsking(g.r); }} data-testid="r4-delete-draft">Delete</button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="nb-add" onClick={addNew} data-testid="r4-events-add">+ New event</button>
         </div>
-        <div className="r4me-fspace" aria-hidden="true" />
-        <div className="r4me-foot"><button type="button" className="r4me-new" onClick={addNew} data-testid="r4-events-add">+ New event</button></div>
         {sheet}
       </div>
     );
   }
 
+  // The event on show: its name is the page title, its buttons are the bottom bar.
+  const titled = head && !finShown ? head : null;
+  const showTop = !!titled && !(fin && titled === cur);
+  const paused = !!titled && isPaused(titled);
+  const canEdit = !!titled && !!cur && !fin && !liveFromPast;
+  const act = !titled || !showTop || paused ? null : titled.r.draft
+    ? <button type="button" className="evs-btn evs-share" onClick={() => navigate(P3_PATHS.event(titled.row.id))} data-testid="r4me-live">Put it live</button>
+    : <button type="button" className={canEdit ? 'evs-btn evs-see' : 'evs-btn evs-share'} disabled={!canShare(titled)} onClick={() => void share(titled)} data-testid="r4me-share">Share</button>;
+  const edit = canEdit && cur
+    ? <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className={act && cur.r.draft ? 'evs-btn evs-see' : 'evs-btn evs-share'} data-testid="r4me-edit-all">{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</Link>
+    : null;
+  const undated = groups.filter((g) => !g.nights.some((n) => !n.old) && g !== head && !(parties.length > 1 && !head));
+  const loneNight = lone ? lone.nights.find((n) => !n.old) : undefined;
+  const loneDay = loneNight ? parts(loneNight.date) : null;
+
   return (
-    <div className={cls} data-testid="r4-events" data-face={face} data-v2="1" data-me="1">
-      {notices}
-      {onlyDrafts && (
-        <div data-testid="r4-drafts-filter">
-          <p className="r4me-note" data-testid={coming.length + pastRows.length ? 'r4-drafts-only' : 'r4-drafts-none'}>{coming.length + pastRows.length ? 'Showing drafts only' : 'No drafts left.'}</p>
-          <button type="button" className="r4me-ghost" onClick={showAll} data-testid="r4-drafts-show-all">Show all events</button>
+    <div className={page} data-testid="r4-events" data-face={face} data-v2="1" data-me="1">
+      <div className="evs-top"><span />{titled && <Pill g={titled} />}</div>
+      <div className="evs-date">
+        <div className="evs-mid">
+          <h1 className="evs-l1" data-testid={titled ? 'r4me-name' : undefined}>{titled ? titled.r.name : 'My events'}</h1>
+          {titled && smallOf(titled) && <div className="evs-l2" data-testid="r4me-small">{smallOf(titled)}</div>}
         </div>
-      )}
-      <h1 className={face === 'empty' ? 'r4me-title r4me-big' : 'r4me-title'}>{face === 'empty' ? 'My events' : <strong>My events</strong>}</h1>
+      </div>
+      <div className="nb-root">
+        {notices}
+        {onlyDrafts && (
+          <div className="wk-sec" data-testid="r4-drafts-filter">
+            <p className="nb-why wk-say" data-testid={coming.length + pastRows.length ? 'r4-drafts-only' : 'r4-drafts-none'}>{coming.length + pastRows.length ? 'Showing drafts only' : 'No drafts left.'}</p>
+            <button type="button" className="wk-door-word wk-more" onClick={showAll} data-testid="r4-drafts-show-all">Show all events</button>
+          </div>
+        )}
 
-      {face === 'empty' && <p className="r4me-why" data-testid="r4-events-empty">No events yet.</p>}
-      {face === 'none-coming' && !finShown && <p className="r4me-why" data-testid="r4-events-none-coming">Nothing coming up. Open a past party to run it again.</p>}
+        {face === 'empty' && <p className="nb-why wk-say" data-testid="r4-events-empty">No events yet.</p>}
+        {face === 'none-coming' && !finShown && <p className="nb-why wk-say" data-testid="r4-events-none-coming">Nothing coming up. Open a past party to run it again.</p>}
 
-      {series.length + (ghost ? 1 : 0) > 1 && (
-        <div className="r4me-chips" role="group" aria-label="Your regular events" data-testid="r4me-chips">
-          {ghost && <button type="button" className="r4me-chip r4me-chip-on" aria-pressed={true} data-testid="r4me-chip">{`${ghost}s`}</button>}
-          {series.map((g) => (
-            <button key={g.row.id} type="button" className={(finShown ? g.row.id === finId : g === cur) ? 'r4me-chip r4me-chip-on' : 'r4me-chip'} aria-pressed={finShown ? g.row.id === finId : g === cur} onClick={() => setChosen(g.row.id)} data-testid="r4me-chip">
-              {weekday(g) ? `${weekday(g)}s` : g.r.name}
-            </button>
-          ))}
-        </div>
-      )}
+        {series.length + (ghost ? 1 : 0) > 1 && (
+          <div className="nb-chips" role="group" aria-label="Your regular events" data-testid="r4me-chips">
+            {ghost && <button type="button" className="nb-chip" aria-pressed={true} aria-current="true" data-testid="r4me-chip"><span>{`${ghost}s`}</span></button>}
+            {series.map((g) => {
+              const on = finShown ? g.row.id === finId : g === cur;
+              return (
+                <button key={g.row.id} type="button" className="nb-chip" aria-pressed={on} aria-current={on ? 'true' : undefined} onClick={() => setChosen(g.row.id)} data-testid="r4me-chip">
+                  <span>{weekday(g) ? `${weekday(g)}s` : g.r.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-      {evp && carried.removed && <RemovedBlock text={carried.removed} />}
-      {finShown && finId && finName && (
-        <FinishedBlock id={finId} name={finName} canRestart={canRestart} onAdd={addNew} onPast={() => (evp ? setPastList(finId) : setShowPast(true))} store={store}
-          onLive={() => { markLive(finId); setChosen(finId); carried.clearFinished(); }} />
-      )}
+        {removed}
+        {finShown && finId && finName && (
+          <div className="r4me wk-state">
+            <FinishedBlock id={finId} name={finName} canRestart={canRestart} onAdd={addNew} onPast={() => (evp ? setPastList(finId) : setShowPast(true))} store={store}
+              onLive={() => { markLive(finId); setChosen(finId); carried.clearFinished(); }} />
+          </div>
+        )}
 
-      {head && !finShown && (
-        <section data-testid="r4-events-week" aria-label={head.r.name}>
-          {top(head)}
-          {evp && cur && head === cur && ending.has(cur.row.id) && !fin && <LastNightNote id={cur.row.id} label={(iso) => { const p = parts(iso); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : null; }} />}
-          {cur && !fin && !liveFromPast && (
-            <>
-              <Link to={evp ? `${P3_PATHS.event(cur.row.id)}?tab=every` : P3_PATHS.event(cur.row.id)} className="r4me-all" data-testid="r4me-edit-all"><b>{weekday(cur) ? `Edit every ${weekday(cur)}` : 'Edit every date'}</b></Link>
-              <p className="r4me-h"><b>Or one event</b></p>
-              <div className="r4me-dates" data-testid="r4me-dates" data-series={cur.row.id} ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} onPast={evp ? setPastDate : undefined} />)}</div>
-            </>
-          )}
-          {lone && lone.nights.some((n) => !n.old) && (
-            <Link to={P3_PATHS.event(lone.row.id)} className="r4me-row" data-testid="r4-event-row" data-id={lone.row.id}>
-              <span><b>{(() => { const n = lone.nights.find((x) => !x.old) as Night; const p = parts(n.date); return p ? `${p.dow.slice(0, 3)} ${p.day} ${n.cancelled ? '' : p.mon}` : ''; })()}</b>{(lone.nights.find((x) => !x.old) as Night).cancelled ? <span data-testid="r4me-row-cancelled">Cancelled</span> : null}</span><i aria-hidden="true">&rsaquo;</i>
-            </Link>
-          )}
-        </section>
-      )}
-
-      {(cur || ghost) && parties.length > 0 && (
-        <section data-testid="r4-events-later" aria-label="Next party">
-          <p className="r4me-h"><b>Next party</b></p>
-          <div className="r4me-dates">{parties.map((g) => { const f = g.nights.find((n) => !n.old); return f ? <Tile key={g.row.id} n={f} seriesId={g.row.id} name={g.r.name} /> : null; })}</div>
-        </section>
-      )}
-      {!head && parties.length > 1 && (
-        <section data-testid="r4-events-later" aria-label="Next party">
-          <p className="r4me-h"><b>Next party</b></p>
-          <div className="r4me-dates">{parties.map((g) => { const f = g.nights.find((n) => !n.old); return f ? <Tile key={g.row.id} n={f} seriesId={g.row.id} name={g.r.name} /> : <Link key={g.row.id} to={P3_PATHS.event(g.row.id)} className="r4me-tile" data-testid="r4-event-row"><span className="r4me-tile-name">{g.r.name}</span></Link>; })}</div>
-        </section>
-      )}
-      {/* A coming event with no dated night yet is still reachable. */}
-      {groups.filter((g) => !g.nights.some((n) => !n.old) && g !== head && !(parties.length > 1 && !head)).map((g) => (
-        <Link key={g.row.id} to={P3_PATHS.event(g.row.id)} className="r4me-row" data-testid="r4-event-row" data-id={g.row.id}>
-          <span><b>{g.r.name}</b> &middot; {g.r.draft ? 'Draft' : g.r.pill.word}</span><i aria-hidden="true">&rsaquo;</i>
-        </Link>
-      ))}
-
-      {pastRows.length > 0 && (
-        <section aria-label="Past parties">
-          <button type="button" className="r4me-row" aria-expanded={showPast} onClick={() => setShowPast((v) => !v)} data-testid="r4-events-past-toggle">
-            <span><b>Past parties</b></span><i aria-hidden="true" className={showPast ? 'r4me-open' : undefined}>&rsaquo;</i>
-          </button>
-          {showPast && (
-            <div data-testid="r4-events-past">
-              {pastRows.map((r) => (
-                <Link key={r.id} to={P3_PATHS.event(r.id)} className="r4me-row" data-testid="r4-event-row" data-id={r.id}>
-                  <span><b>{r.name}</b>{r.when ? <> &middot; {r.when}</> : null}</span><i aria-hidden="true">&rsaquo;</i>
+        {titled && (
+          <section className="wk-sec" data-testid="r4-events-week" aria-label={titled.r.name}>
+            {showTop && paused && (
+              <div className="r4me wk-state">
+                <PausedBlock id={titled.row.id} name={titled.r.name} oneOff={!isSeries(titled)} canRestart={canRestart} onLive={() => markLive(titled.row.id)} store={store} />
+              </div>
+            )}
+            {liveHead && <div className="r4me wk-state"><LiveAgainLine /></div>}
+            {said && <p className="nb-why wk-say" role="status">{said}</p>}
+            {evp && cur && titled === cur && ending.has(cur.row.id) && !fin && (
+              <div className="r4me wk-state">
+                <LastNightNote id={cur.row.id} label={(iso) => { const p = parts(iso); return p ? `${p.dow.slice(0, 3)} ${p.day} ${p.mon}` : null; }} />
+              </div>
+            )}
+            {canEdit && cur && (
+              <>
+                <h3 className="wk-head">Or one date</h3>
+                <div className="nb-chips" data-testid="r4me-dates" data-series={cur.row.id} ref={datesRef}>{cur.nights.map((n) => <Tile key={n.date} n={n} seriesId={cur.row.id} onPast={evp ? setPastDate : undefined} />)}</div>
+                {cur.row.upcoming > 0 && (
+                  <div className="nh-tiles" data-cols="1" data-testid="r4me-tiles">
+                    <div className="nh-tile"><span className="nh-num">{cur.row.upcoming}</span><span className="nh-lab">{cur.row.upcoming === 1 ? 'Date coming' : 'Dates coming'}</span></div>
+                  </div>
+                )}
+              </>
+            )}
+            {lone && loneNight && loneDay && (
+              <div className="nb-chips">
+                <Link to={P3_PATHS.event(lone.row.id)} className="nb-chip wk-go" data-testid="r4-event-row" data-id={lone.row.id}>
+                  <span>{loneDay.dow.slice(0, 3)} {loneDay.day} {loneNight.cancelled ? <span className="wk-problem" data-testid="r4me-row-cancelled">Cancelled</span> : loneDay.mon}</span>
                 </Link>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+              </div>
+            )}
+            {showTop && draftDel && <button type="button" className="wk-door-word wk-problem wk-more" aria-label={`Delete draft ${titled.r.name}`} onClick={() => { setDeleted(false); setAsking(titled.r); }} data-testid="r4-delete-draft">Delete draft</button>}
+          </section>
+        )}
 
-      {(face === 'empty' || face === 'none-coming') && !finShown && (
-        <div className="r4me-foot"><button type="button" className="r4me-new" onClick={addNew} data-testid="r4-events-add">+ New event</button></div>
-      )}
+        {(cur || ghost) && parties.length > 0 && (
+          <section className="wk-sec" data-testid="r4-events-later" aria-label="Next party">
+            <h3 className="wk-head">Next party</h3>
+            <div className="nb-chips">{parties.map((g) => { const f = g.nights.find((n) => !n.old); return f ? <Tile key={g.row.id} n={f} seriesId={g.row.id} name={g.r.name} /> : null; })}</div>
+          </section>
+        )}
+        {!head && parties.length > 1 && (
+          <section className="wk-sec" data-testid="r4-events-later" aria-label="Next party">
+            <h3 className="wk-head">Next party</h3>
+            <div className="nb-chips">{parties.map((g) => { const f = g.nights.find((n) => !n.old); return f ? <Tile key={g.row.id} n={f} seriesId={g.row.id} name={g.r.name} /> : <Link key={g.row.id} to={P3_PATHS.event(g.row.id)} className="nb-chip wk-go" data-testid="r4-event-row"><span>{g.r.name}</span></Link>; })}</div>
+          </section>
+        )}
+        {/* A coming event with no dated night yet is still reachable. */}
+        {undated.length > 0 && (
+          <div className="nb-chips">
+            {undated.map((g) => (
+              <Link key={g.row.id} to={P3_PATHS.event(g.row.id)} className="nb-chip wk-go" data-testid="r4-event-row" data-id={g.row.id}>
+                <span>{g.r.name} &middot; {g.r.draft ? 'Draft' : g.r.pill.word}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {pastRows.length > 0 && (
+          <section className="wk-sec" aria-label="Past parties">
+            <button type="button" className="wk-door-word wk-more" aria-expanded={showPast} onClick={() => setShowPast((v) => !v)} data-testid="r4-events-past-toggle">Past parties</button>
+            {showPast && (
+              <ul className="wk-door-list" data-testid="r4-events-past">
+                {pastRows.map((r) => (
+                  <li key={r.id}>
+                    <Link to={P3_PATHS.event(r.id)} className="wk-door-name" data-testid="r4-event-row" data-id={r.id}><b>{r.name}</b>{r.when ? <small>{r.when}</small> : null}</Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {(face !== 'coming' || canRestart) && !finShown && <button type="button" className="nb-add" onClick={addNew} data-testid="r4-events-add">+ New event</button>}
+      </div>
+      {(act || edit) && <div className="evs-foot"><div className={act && edit ? 'evs-btns' : 'evs-btns wk-one'}>{titled?.r.draft ? <>{edit}{act}</> : <>{act}{edit}</>}</div></div>}
       {sheet}
       {evp && pastList && !pastDate && <PastEventsSheet seriesId={pastList} today={c.today} onPick={setPastDate} onClose={() => setPastList(null)} />}
       {evp && pastDate && <PastDateSheet d={pastDate} onClose={() => setPastDate(null)} />}

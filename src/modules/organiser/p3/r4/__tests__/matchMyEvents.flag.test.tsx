@@ -40,9 +40,9 @@ describe('organiserMatchMyEvents', () => {
     const chips = screen.getAllByTestId('r4me-chip').map((x) => x.textContent);
     expect(chips).toEqual(['Fridays', 'Sundays']);
     expect(screen.getByText('Edit every Friday')).toBeTruthy();
-    expect(screen.getByText('Or one event')).toBeTruthy();
+    expect(screen.getByText('Or one date')).toBeTruthy();
     expect(screen.getByText('Next party')).toBeTruthy();
-    expect(screen.getByText('Christmas Social')).toBeTruthy();
+    expect(screen.getByText(/Christmas Social/)).toBeTruthy();
     fireEvent.click(screen.getByText('Sundays'));
     expect(screen.getByText('Edit every Sunday')).toBeTruthy();
     fireEvent.click(screen.getByTestId('r4me-share'));
