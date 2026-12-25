@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { sanitizeReturnTo } from '@/lib/authRouting';
@@ -133,9 +134,10 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
 
 /** The teacher / DJ details edit page. */
 export function RoleProfilePage({ role, areaPath, blocked }: { role: Role; areaPath: string; blocked: BlockedPaths }) {
+  const uid = useAuth().user?.id;
   const qc = useQueryClient();
   const [announcement, announce] = useAnnounce();
-  const details = useQuery({ queryKey: roleDetailsQueryKey(role), queryFn: () => fetchMyRoleDetails(role) });
+  const details = useQuery({ queryKey: roleDetailsQueryKey(role, uid), queryFn: () => fetchMyRoleDetails(role) });
   // Bumped after each save so the form restarts from what the server now holds.
   const [formKey, setFormKey] = useState(0);
   const [toast, setToast] = useState(false);
@@ -143,7 +145,7 @@ export function RoleProfilePage({ role, areaPath, blocked }: { role: Role; areaP
   const save = useMutation({
     mutationFn: (patch: Record<string, unknown>) => saveMyRole(role, patch),
     onSuccess: (res) => {
-      qc.setQueryData<RoleDetails>(roleDetailsQueryKey(role), { role: res.role, personId: res.personId, details: res.details });
+      qc.setQueryData<RoleDetails>(roleDetailsQueryKey(role, uid), { role: res.role, personId: res.personId, details: res.details });
       setFormKey((k) => k + 1);
       // The public Teachers list shows the styles and keeps its answer for the visit.
       if (role === 'teacher') void qc.invalidateQueries({ queryKey: ['teachers-directory-list'] });
@@ -152,7 +154,7 @@ export function RoleProfilePage({ role, areaPath, blocked }: { role: Role; areaP
     },
   });
   // A role that is not added has no details page: the person goes to the area page, which says why and offers Add (F1).
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
   const progress = useProfileProgress(null);
   const name = ROLE_NAME[role];
   // A Go live gap link opens this page with ?returnTo= (the event or the Go live flow): Back goes there.

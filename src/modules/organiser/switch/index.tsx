@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
 import { useOrgSurface } from '../shell/surface';
@@ -39,7 +40,8 @@ const SHOWING = 'Showing';
 
 /** P3 (slice 1a): the teacher, DJ and dancer pages the person holds (my_roles_v1), under the organiser pages. Never badged. */
 function OtherPages() {
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
+  const uid = useAuth().user?.id;
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
   const held = otherPagesOf(roles.data);
   if (held.length === 0) return null;
   return (
@@ -66,8 +68,9 @@ function OtherPages() {
  * ONLY when picked at onboarding (switchR4Model, the sheet's one rule), never links; Dancer keeps its link.
  */
 function OtherPagesR4() {
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
-  const intent = useQuery({ queryKey: myRoleIntentQueryKey, queryFn: fetchMyRoleIntent });
+  const uid = useAuth().user?.id;
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
+  const intent = useQuery({ queryKey: myRoleIntentQueryKey(uid), queryFn: fetchMyRoleIntent });
   // Flag teacherSwitchLink: a held Teacher is a live link (loading / failed roles: no rows held, today's list).
   const linkOn = flags.teacherSwitchLink;
   const soon = comingSoonRolesFor(intent.data, roles.data, linkOn);

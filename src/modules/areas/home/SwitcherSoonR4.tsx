@@ -2,6 +2,7 @@
 // only when picked at onboarding, never a link) and the link card (Add a profile, Your areas, Account
 // settings). Read only while the sheet is open; a form with unsaved edits still asks "Discard changes?".
 import { useContext, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryClientContext, useQuery } from '@tanstack/react-query';
 import { AREA_PATHS } from '@/lib/areaPaths';
@@ -24,12 +25,13 @@ interface SwitcherSoonR4Props {
 }
 
 function Entries(props: SwitcherSoonR4Props) {
+  const uid = useAuth().user?.id;
   const { rowClass, headingClass, cardStyle, lineColor, mutedColor, chevron, onPick } = props;
   const navigate = useNavigate();
-  const intent = useQuery({ queryKey: myRoleIntentQueryKey, queryFn: fetchMyRoleIntent });
+  const intent = useQuery({ queryKey: myRoleIntentQueryKey(uid), queryFn: fetchMyRoleIntent });
   // Flag teacherSwitchLink: read the held roles only when on; loading or failed = no link, today's rows.
   const linkOn = flags.teacherSwitchLink;
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles, enabled: linkOn });
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles, enabled: linkOn });
   const soon = comingSoonRolesFor(intent.data, roles.data, linkOn);
   const teacherLink = linkOn && heldTeacher(roles.data);
   const pick = (to: string) => (e: MouseEvent) => {

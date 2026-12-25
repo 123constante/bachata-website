@@ -34,9 +34,12 @@ const getCityFromPath = (pathname: string, homeOnRoot = false): string | null =>
 export const CityProvider = ({
   children,
   homeOnRoot = false,
+  checkedCitySlug = null,
 }: {
   children: React.ReactNode;
   homeOnRoot?: boolean;
+  /** The slug the home loader has just checked in the DB (its normal answer only, never the degraded one). */
+  checkedCitySlug?: string | null;
 }) => {
   const location = useLocation();
   const [citySlug, setCitySlugState] = useState<string | null>(() => {
@@ -93,6 +96,8 @@ export const CityProvider = ({
 
       const fromPath = getCityFromPath(location.pathname, homeOnRoot);
       if (fromPath) {
+        // The server already asked is_valid_city_slug for this page: do not ask again.
+        if (checkedCitySlug && checkedCitySlug === fromPath.toLowerCase()) cityValidityCache.set(checkedCitySlug, true);
         const valid = await isValidCitySlug(fromPath);
         if (cancelled) return;
 
@@ -108,7 +113,7 @@ export const CityProvider = ({
     return () => {
       cancelled = true;
     };
-  }, [homeOnRoot, isAuthRoute, isValidCitySlug, location.pathname, setCitySlug]);
+  }, [checkedCitySlug, homeOnRoot, isAuthRoute, isValidCitySlug, location.pathname, setCitySlug]);
 
   const value = useMemo(
     () => ({

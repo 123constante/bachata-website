@@ -1,6 +1,7 @@
 // People arc file, once PINNED (D48: A-WEB1a and A-WEB1b created it byte-identical). The pin moved with the release
 // merge: it now exists once, on the release branch, and the fix pass (FIX-RELEASE-A-WEB) edits it in place.
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
 // my_profile_progress_v1 is not in the generated Database type yet: string-named boundary (check:rpc-typing).
@@ -44,7 +45,7 @@ export function parseProfileProgress(raw: unknown): ProfileProgress {
 /** The profile wizard route (built by A-WEB1b). `/account/o/profile` is an R1 legacy redirect: never reuse it. */
 export const PROFILE_WIZARD_PATH = '/account/o/complete';
 
-export const profileProgressQueryKey = (organiserId: string | null) => ['my-profile-progress', organiserId] as const;
+export const profileProgressQueryKey = (organiserId: string | null, userId: string | null | undefined) => ['my-profile-progress', organiserId, userId ?? null] as const;
 
 export async function fetchProfileProgress(organiserId: string | null): Promise<ProfileProgress> {
   const { data, error } = await rpc('my_profile_progress_v1', { p_organiser_id: organiserId });
@@ -53,7 +54,8 @@ export async function fetchProfileProgress(organiserId: string | null): Promise<
 }
 
 export function useProfileProgress(organiserId: string | null) {
-  return useQuery({ queryKey: profileProgressQueryKey(organiserId), queryFn: () => fetchProfileProgress(organiserId) });
+  const uid = useAuth().user?.id;
+  return useQuery({ queryKey: profileProgressQueryKey(organiserId, uid), queryFn: () => fetchProfileProgress(organiserId) });
 }
 
 /** The ONE "N left" wording for required profile answers. Home, My page, the go-live lock and row, and the wizard all

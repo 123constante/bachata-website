@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { useAccountGate } from '@/lib/accountGate';
@@ -6,7 +6,7 @@ import { photoOnly } from '@/lib/authRouting';
 import { hasOrganiserIntent, profileSides, type SidesState } from '@/lib/accountRouting';
 import type { ContinueFacts } from '@/lib/auth-otp-routing';
 import { completenessFact } from '@/lib/profileCompletion';
-import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
+import { accountPagesStaleTime, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { useDancerArea } from '@/modules/dancer-app/gate/useDancerArea';
 import { fetchMyDancerEdit } from '@/modules/dancer-app/api/rpc';
 import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
@@ -38,8 +38,9 @@ export type ProfileSidesResult = {
  */
 export function useProfileSides(): ProfileSidesResult {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const enabled = Boolean(user?.id);
-  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled });
+  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled, staleTime: (q) => accountPagesStaleTime(q.state.data, queryClient, user?.id) });
   const requests = useQuery({ queryKey: myAccessRequestsQueryKey(user?.id), queryFn: fetchMyAccessRequests, enabled });
   const completion = useProfileCompletion();
   // A deleted login lands on restore / the deleted card before any side (lib/accountGate: the one composition).

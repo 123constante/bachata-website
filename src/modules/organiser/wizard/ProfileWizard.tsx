@@ -7,6 +7,7 @@
 // nothing; a failed save keeps the answer on screen with the error. Back goes to
 // the previous question; "Finish later" leaves (the answers are already saved).
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
@@ -68,6 +69,7 @@ export interface ProfileWizardProps {
 }
 
 function WizardBody({ organiserId, userId, writers, uploadLogo }: { organiserId: string | null; userId: string } & Required<ProfileWizardProps>) {
+  const uid = useAuth().user?.id;
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [search] = useSearchParams();
@@ -82,8 +84,8 @@ function WizardBody({ organiserId, userId, writers, uploadLogo }: { organiserId:
   const contact = useQuery({ queryKey: organiserContactSettingsQueryKey(organiserId ?? undefined, userId), queryFn: () => fetchContactSettings(organiserId!), enabled: !!organiserId });
   // Teacher / DJ details: read only when the server lists a step of that area.
   const hasArea = (a: 'teacher' | 'dj') => !!progress.data?.steps.some((s) => s.area === a);
-  const teacher = useQuery({ queryKey: roleDetailsQueryKey('teacher'), queryFn: () => fetchMyRoleDetails('teacher'), enabled: hasArea('teacher') });
-  const dj = useQuery({ queryKey: roleDetailsQueryKey('dj'), queryFn: () => fetchMyRoleDetails('dj'), enabled: hasArea('dj') });
+  const teacher = useQuery({ queryKey: roleDetailsQueryKey('teacher', uid), queryFn: () => fetchMyRoleDetails('teacher'), enabled: hasArea('teacher') });
+  const dj = useQuery({ queryKey: roleDetailsQueryKey('dj', uid), queryFn: () => fetchMyRoleDetails('dj'), enabled: hasArea('dj') });
 
   const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
   const [history, setHistory] = useState<string[]>([]);

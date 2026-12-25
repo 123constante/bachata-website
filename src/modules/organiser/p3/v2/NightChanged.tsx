@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import { useRef, useState } from 'react';
 import type { EventWorkspace } from '../../events/eventModel';
 import { dateDetailQueryKey, fetchDateDetail, fetchOccurrenceProgramme, occurrenceProgrammeQueryKey } from '../../shared/selfServeApi';
@@ -154,6 +155,7 @@ export function UndoneNote({ date }: { date: Pick<WorkspaceDate, 'occurrence_dat
  * writes. If the programme fails after the facts landed, the sheet stays open and says so; tapping again sends only what is left.
  */
 export function NightUndo({ ws, date, onSave, onUndone }: { ws: EventWorkspace; date: WorkspaceDate; onSave: OnSave; onUndone: () => void }) {
+  const uid = useAuth().user?.id;
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -171,7 +173,7 @@ export function NightUndo({ ws, date, onSave, onUndone }: { ws: EventWorkspace; 
     setError(null);
     try {
       let detail: DateDetail;
-      try { detail = await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id), staleTime: 0 }); } catch { setError(NC.unreadable); return; }
+      try { detail = await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id), staleTime: 0 }); } catch { setError(NC.unreadable); return; }
       const facts = factsDone.current ? null : factsUndoStep(date, detail);
       if (facts) {
         const r = await onSave([facts.step], [facts.before], NC.undone(day, weekday), { noUndo: true, quiet: true });
@@ -189,7 +191,7 @@ export function NightUndo({ ws, date, onSave, onUndone }: { ws: EventWorkspace; 
       factsDone.current = false;
       setOpen(false);
       onUndone();
-      void qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id) });
+      void qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id, uid) });
       void qc.invalidateQueries({ queryKey: occurrenceProgrammeQueryKey(date.id) });
     } finally { running.current = false; setBusy(false); }
   };

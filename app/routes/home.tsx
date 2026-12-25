@@ -323,6 +323,9 @@ const loaderWithDeadline = withSsrLoaderTimeout("home-loader", async function lo
     {
       dehydratedState: dehydrate(qc),
       citySlug,
+      // isRealCitySlug said yes above. Root hands it to CityProvider so the browser does not ask
+      // again; the degraded document below never carries it (nothing was proven there).
+      checkedCitySlug: citySlug,
       cityDisplay: cityDisplayFromSlug(citySlug),
       seoEventLinks,
       todayKey,

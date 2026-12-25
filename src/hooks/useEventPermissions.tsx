@@ -16,12 +16,17 @@ interface EventPermissionsResult {
  * - canPublish: user is admin, OR user is event.created_by
  * 
  * IMPORTANT: Profile claiming does NOT grant event editing rights.
+ *
+ * `needed`: only a draft or unpublished event depends on the answer, so a published one asks nothing.
+ * `isLoading` then also covers sign-in still resolving and a paused (offline) read: until there is an
+ * answer the page must not say "unavailable" to the person who made it.
  */
-export const useEventPermissions = (eventId: string | undefined, createdBy: string | null | undefined): EventPermissionsResult => {
-  const { user } = useAuth();
+export const useEventPermissions = (eventId: string | undefined, createdBy: string | null | undefined, needed: boolean): EventPermissionsResult => {
+  const { user, isLoading: authLoading } = useAuth();
+  const ask = needed && !!user?.id;
 
   // Check if user is admin
-  const { data: userProfile, isLoading: profileLoading } = useQuery({
+  const { data: userProfile, isPending: profilePending } = useQuery({
     queryKey: ['profile-admin', user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
@@ -33,11 +38,11 @@ export const useEventPermissions = (eventId: string | undefined, createdBy: stri
       if (error) throw error;
       return data;
     },
-    enabled: !!user?.id,
+    enabled: ask,
   });
 
   // Check if user has explicit event_permissions row
-  const { data: eventPermission, isLoading: permissionLoading } = useQuery({
+  const { data: eventPermission, isPending: permissionPending } = useQuery({
     queryKey: ['event-permission', eventId, user?.id],
     queryFn: async () => {
       if (!user?.id || !eventId) return null;
@@ -50,7 +55,7 @@ export const useEventPermissions = (eventId: string | undefined, createdBy: stri
       if (error) throw error;
       return data;
     },
-    enabled: !!user?.id && !!eventId,
+    enabled: ask && !!eventId,
   });
 
   const isAdmin = userProfile?.is_admin === true;
@@ -60,6 +65,6 @@ export const useEventPermissions = (eventId: string | undefined, createdBy: stri
   return {
     canEdit: isAdmin || isCreator || hasExplicitPermission,
     canPublish: isAdmin || isCreator,
-    isLoading: profileLoading || permissionLoading,
+    isLoading: needed && (authLoading || (ask && (profilePending || (!!eventId && permissionPending)))),
   };
 };

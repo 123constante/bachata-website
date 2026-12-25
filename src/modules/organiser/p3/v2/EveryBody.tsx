@@ -1,4 +1,5 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import { LiveAgainSheet, type LiveAgainRow } from './LiveAgainSheet';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
@@ -93,6 +94,7 @@ function FixParamOpener({ open }: { open: (t: string) => void }) {
 }
 
 export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTickets, onOpenDates, pauseParam, onPauseParamUsed }: { ws: EventWorkspace; day: string; /** A one-off draft with no date to show: the same boxes, in one-event words, with a Date row in place of Repeats. */ oneOff?: boolean; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void; onOpenDates?: () => void; pauseParam?: 'keep' | 'pushback' | null; onPauseParamUsed?: () => void }) {
+  const uid = useAuth().user?.id;
   const s = ws.series;
   const inRouter = useInRouterContext();
   const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | 'video' | null>(null);
@@ -123,11 +125,11 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const allNightsCancelled = allCancelled(comingNights);
   const cancelled = s.lifecycle_status === 'cancelled' || allNightsCancelled;
   const firstCancelled = allNightsCancelled ? comingNights[0] : null;
-  const reasonQ = useQuery({ queryKey: dateDetailQueryKey(firstCancelled?.id ?? ''), queryFn: () => fetchDateDetail(firstCancelled!.id), enabled: !!firstCancelled });
+  const reasonQ = useQuery({ queryKey: dateDetailQueryKey(firstCancelled?.id ?? '', uid), queryFn: () => fetchDateDetail(firstCancelled!.id), enabled: !!firstCancelled });
   /** "Which events?" is open: the coming dates still cancelled (today counts), each with its own cancel reason. */
   const [pick, setPick] = useState<{ busy: boolean; error: string | null; partial: boolean } | null>(null);
   const pickNights = pick ? comingNights.filter((x) => x.lifecycle_status === 'cancelled') : [];
-  const pickReasons = useQueries({ queries: pickNights.map((x) => ({ queryKey: dateDetailQueryKey(x.id), queryFn: () => fetchDateDetailBatched(x.id) })) });
+  const pickReasons = useQueries({ queries: pickNights.map((x) => ({ queryKey: dateDetailQueryKey(x.id, uid), queryFn: () => fetchDateDetailBatched(x.id) })) });
   const pickRows: LiveAgainRow[] = pickNights.map((x, i) => {
     const q = pickReasons[i];
     // a re-read counts as reading (the stored reason may be old); a paused one (no signal) as unread, so the button is never stuck

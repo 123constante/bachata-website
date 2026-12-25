@@ -189,7 +189,7 @@ function clientOf(c: EventFixtureCase, userId: string | undefined) {
   qc.setQueryData(eventWorkspaceQueryKey(WS), parsed(WS, 'Winter social', 'one_off', ['2026-12-19'], 'live'));
   // The night card's read of each date (the date's own detail), so the page never fetches.
   for (const [sid, ds] of [[BF, FRIDAYS], [WS, ['2026-12-19']]] as const) {
-    ds.forEach((d, i) => qc.setQueryData(dateDetailQueryKey(`${sid}-${i}`), {
+    ds.forEach((d, i) => qc.setQueryData(dateDetailQueryKey(`${sid}-${i}`, userId), {
       occurrenceId: `${sid}-${i}`, date: d, version: 1, cancelled: false, cancellationReason: null, start: '20:00', end: '02:00', venueOverride: null, descriptionOverride: null,
       coverImageOverride: null, ticketUrlOverride: null, titleOverride: null, galleryOverride: null, passesOverride: null, venueId: null, ticketUrl: null, coverImageUrl: null, sessionCount: 0, noDoor: false,
     }));
@@ -255,7 +255,7 @@ function useStubbedRpc(c: EventFixtureCase | null, qc: QueryClient | null, userI
         if (own) return Promise.resolve(own);
       }
       if (isVenueCase(c)) {
-        const own = venueRpc(String(fn), args, qc, aboutCtx);
+        const own = venueRpc(String(fn), args, qc, { ...aboutCtx, userId });
         if (own) return Promise.resolve(own);
       }
       if (fn === 'series_command_p5' || fn === 'occurrence_command_p5') {

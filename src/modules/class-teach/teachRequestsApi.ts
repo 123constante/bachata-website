@@ -11,7 +11,7 @@ export interface MyTeachRequest {
 }
 export type RequestTeachResult = { status: 'pending'; request_id: string } | { status: 'already_teaching' };
 
-export const myTeachRequestsKey = (occurrenceId: string) => ['my-teach-requests', occurrenceId] as const;
+export const myTeachRequestsKey = (occurrenceId: string, userId: string | null | undefined) => ['my-teach-requests', occurrenceId, userId ?? null] as const;
 
 /** The error code after "permission_denied: " (e.g. no_teacher_profile), or the raw message. */
 export const codeOf = (e: unknown): string => {

@@ -17,8 +17,8 @@ const IS_ROLE: ReadonlySet<string> = new Set(AREA_ROLES);
 /** One my_roles_v1 row. Organiser `active` is the server's seat rule (C12): never person_roles.organising. */
 export interface RoleRow { role: AreaRole; active: boolean; complete: boolean }
 
-export const myRolesQueryKey = ['my-roles'] as const;
-export const myRoleIntentQueryKey = ['my-role-intent'] as const;
+export const myRolesQueryKey = (userId: string | null | undefined) => ['my-roles', userId ?? null] as const;
+export const myRoleIntentQueryKey = (userId: string | null | undefined) => ['my-role-intent', userId ?? null] as const;
 
 /** `returns table(role, active, complete)`: an array. A role the server does not know is left out, never shown as a code. */
 export function parseMyRoles(data: unknown): RoleRow[] {

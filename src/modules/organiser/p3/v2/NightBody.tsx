@@ -1,3 +1,4 @@
+import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -180,6 +181,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   onOpenTickets?: () => void;
   onCancelNight: (reason: string) => Promise<CancelResult>; onBringBack: () => Promise<CancelResult>;
 }) {
+  const uid = useAuth().user?.id;
   const qc = useQueryClient();
   const s = ws.series;
   const oneOff = s.format === 'one_off';
@@ -204,7 +206,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const rows = why ? [] : oneDraft ? draftRows(ws, 'oneOff', prog.data) : flags.organiserMatchEventPage ? shownRows(original) : visible(original);
   const long = fullDate(date.occurrence_date);
   const dateWords = fullDate(date.occurrence_date, today);
-  const detail = useQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
+  const detail = useQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
   const dt = detail.data;
   const venues = useVenueOptions();
   const venueId = oneDraft ? s.default_venue_id : dt?.venueId ?? s.default_venue_id;
@@ -320,7 +322,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     if (await save(original.map((r) => (r.key === row.key ? { ...r, removed: true } : r)))) setEditing(null);
   };
 
-  const detailNow = () => dt ?? qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
+  const detailNow = () => dt ?? qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
   const back = (fact: 'where' | 'about' | 'flyer', part: string) => async () => {
     const b = backToUsualStep(date, fact, await detailNow(), part);
     return b ? onBack(b.step, b.before, V2.backToUsualFor(dateWords)) : undefined;
@@ -400,7 +402,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     setNoDoorErr(false); setNoDoorOpt(next); setNoDoorPending(true);
     try {
       await setNightNoDoor(date.id, next);
-      await qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id) });
+      await qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id, uid) });
     } catch (e) {
       const g = gated(e, () => 'x');
       setNoDoorOpt(!next); if (g !== null) setNoDoorErr(true);

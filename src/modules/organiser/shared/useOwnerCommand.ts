@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import {
   ORGANISER_HOME_KEY,
   dateDetailQueryKey,
@@ -33,11 +34,12 @@ export interface OwnerCommandVars {
  * too; the caller keeps what the organiser typed.
  */
 export function useOwnerCommand(seriesId: string) {
+  const uid = useAuth().user?.id;
   const queryClient = useQueryClient();
   const reload = (occurrenceId?: string) => {
-    void queryClient.invalidateQueries({ queryKey: seriesWorkspaceQueryKey(seriesId) });
+    void queryClient.invalidateQueries({ queryKey: seriesWorkspaceQueryKey(seriesId, uid) });
     void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
-    if (occurrenceId) void queryClient.invalidateQueries({ queryKey: dateDetailQueryKey(occurrenceId) });
+    if (occurrenceId) void queryClient.invalidateQueries({ queryKey: dateDetailQueryKey(occurrenceId, uid) });
     invalidatePublicEventCaches(queryClient);
   };
 
@@ -51,12 +53,12 @@ export function useOwnerCommand(seriesId: string) {
     },
     onSuccess: (res, vars) => {
       if (vars.command.kind.startsWith('series.') && typeof res?.new_version === 'number') {
-        queryClient.setQueryData<SeriesWorkspace>(seriesWorkspaceQueryKey(seriesId), (old) =>
+        queryClient.setQueryData<SeriesWorkspace>(seriesWorkspaceQueryKey(seriesId, uid), (old) =>
           old ? { ...old, series: { ...old.series, version: res.new_version as number } } : old,
         );
       }
       if (vars.command.kind.startsWith('occurrence.') && typeof res?.new_version === 'number') {
-        queryClient.setQueryData<DateDetail>(dateDetailQueryKey(vars.targetId), (old) =>
+        queryClient.setQueryData<DateDetail>(dateDetailQueryKey(vars.targetId, uid), (old) =>
           old ? { ...old, version: res.new_version as number } : old,
         );
       }

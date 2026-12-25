@@ -1,0 +1,237 @@
+diff --git a/src/modules/dancer-app/gate/AllowedRedirect.tsx b/src/modules/dancer-app/gate/AllowedRedirect.tsx
+index 462baca..78eeb3b 100644
+--- a/src/modules/dancer-app/gate/AllowedRedirect.tsx
++++ b/src/modules/dancer-app/gate/AllowedRedirect.tsx
+@@ -1,9 +1,9 @@
+ import { useContext } from 'react';
+ import { Navigate, useLocation } from 'react-router-dom';
+-import { useQuery } from '@tanstack/react-query';
++import { useQuery, useQueryClient } from '@tanstack/react-query';
+ import { ProfileGateContext, useAuth } from '@/hooks/useAuth';
+ import { photoOnly } from '@/lib/authRouting';
+-import { ACCOUNT_HOME_PATH, RETURN_TO_PARAM, isLegacyAccountLink } from '@/lib/accountRouting';
++import { accountPagesStaleTime, ACCOUNT_HOME_PATH, RETURN_TO_PARAM, isLegacyAccountLink } from '@/lib/accountRouting';
+ import {
+   fetchMyAccessRequests,
+   fetchOrganiserHome,
+@@ -23,11 +23,12 @@ import { allowedRedirectTarget, oldDancerView, queryFact } from './redirectModel
+  */
+ const AllowedRedirect = () => {
+   const { user } = useAuth();
++  const queryClient = useQueryClient();
+   const { pathname, search, hash } = useLocation();
+   const gate = useContext(ProfileGateContext);
+   const legacyParams = pathname.toLowerCase() === ACCOUNT_HOME_PATH && isLegacyAccountLink(search, hash);
+   const enabled = Boolean(user?.id) && !legacyParams;
+-  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled });
++  const home = useQuery({ queryKey: organiserHomeQueryKey(user?.id), queryFn: fetchOrganiserHome, enabled, staleTime: (q) => accountPagesStaleTime(q.state.data, queryClient, user?.id) });
+   const requests = useQuery({ queryKey: myAccessRequestsQueryKey(user?.id), queryFn: fetchMyAccessRequests, enabled });
+ 
+   const target = allowedRedirectTarget({
+diff --git a/src/modules/dancer-app/gate/dancerAreaFreshness.test.tsx b/src/modules/dancer-app/gate/dancerAreaFreshness.test.tsx
+new file mode 100644
+index 0000000..821d621
+--- /dev/null
++++ b/src/modules/dancer-app/gate/dancerAreaFreshness.test.tsx
+@@ -0,0 +1,27 @@
++// @vitest-environment jsdom
++/** The dancer area answer is kept 5 minutes when allowed, 60 s when not. */
++import { afterEach, expect, it, vi } from 'vitest';
++import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
++import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
++import type { ReactNode } from 'react';
++
++const h = vi.hoisted(() => ({ allowed: true, reads: 0 }));
++vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
++vi.mock('../api/gateRpc', () => ({ fetchGateRaw: async () => { h.reads += 1; return { open: true, allowed: h.allowed }; } }));
++import { useDancerArea } from './useDancerArea';
++
++afterEach(() => { cleanup(); vi.restoreAllMocks(); });
++
++it.each([['allowed', true, 1], ['not allowed', false, 2]])('%s, 4 min later', async (_n, allowed, reads) => {
++  Object.assign(h, { allowed, reads: 0 });
++  const qc = new QueryClient();
++  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
++  const first = renderHook(() => useDancerArea(), { wrapper });
++  await waitFor(() => expect(first.result.current.status).toBe('ready'));
++  first.unmount();
++  const later = Date.now() + 4 * 60_000;
++  vi.spyOn(Date, 'now').mockReturnValue(later);
++  renderHook(() => useDancerArea(), { wrapper });
++  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
++  expect(h.reads).toBe(reads);
++});
+diff --git a/src/modules/dancer-app/gate/useDancerArea.ts b/src/modules/dancer-app/gate/useDancerArea.ts
+index 1f6b9c0..2c07a9a 100644
+--- a/src/modules/dancer-app/gate/useDancerArea.ts
++++ b/src/modules/dancer-app/gate/useDancerArea.ts
+@@ -12,12 +12,14 @@ import { fetchGateRaw } from '../api/gateRpc';
+  * - Signed out: NO request at all (the query is disabled), and the answer is
+  *   {ready, open: false, allowed: false}. A signed-out visitor never pays for
+  *   the gate.
+- * - Signed in: one react-query read per person, cached 60s.
++ * - Signed in: one react-query read per person, cached 5 minutes when
++ *   allowed, 60s when not (so an opened door is seen soon).
+  * - Error (network, RPC missing, odd shape): fails CLOSED, allowed false.
+  */
+ export type DancerAreaState = { status: 'loading' | 'ready' | 'error'; open: boolean; allowed: boolean };
+ 
+-const DANCER_AREA_STALE_MS = 60_000;
++const ALLOWED_STALE_MS = 5 * 60_000;
++const NOT_ALLOWED_STALE_MS = 60_000;
+ 
+ const dancerAreaGateKey = (userId: string | null | undefined) => ['dancer-area-gate', userId ?? 'anon'] as const;
+ 
+@@ -31,7 +33,7 @@ export function useDancerArea(wanted = true): DancerAreaState {
+     queryKey: dancerAreaGateKey(signedIn ? user?.id : null),
+     queryFn: fetchGateRaw,
+     enabled: signedIn && wanted,
+-    staleTime: DANCER_AREA_STALE_MS,
++    staleTime: (query) => (query.state.data?.allowed ? ALLOWED_STALE_MS : NOT_ALLOWED_STALE_MS),
+     retry: 1,
+   });
+ 
+diff --git a/src/modules/dancer-app/screens/home/MatchAskCard.tsx b/src/modules/dancer-app/screens/home/MatchAskCard.tsx
+index 9f2d833..80108f3 100644
+--- a/src/modules/dancer-app/screens/home/MatchAskCard.tsx
++++ b/src/modules/dancer-app/screens/home/MatchAskCard.tsx
+@@ -1,11 +1,12 @@
+ import { useState } from 'react';
++import { useAuth } from '@/hooks/useAuth';
+ import { useQuery } from '@tanstack/react-query';
+ import { Card } from '@/modules/organiser/ui';
+ import { answerMatch, fetchMatchCandidates, type MatchAnswer, type MatchCandidate } from '@/lib/profileMatch';
+ import { buttonStyle } from '../nights/nightsStyles';
+ import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
+ 
+-const MATCH_CANDIDATES_KEY = ['profile-match-candidates'] as const;
++const matchCandidatesKey = (userId: string | null | undefined) => ['profile-match-candidates', userId ?? null] as const;
+ 
+ const Photo = ({ c }: { c: MatchCandidate }) => <PersonAvatar photoUrl={c.avatar_url} name={c.name} size={64} />;
+ 
+@@ -54,7 +55,8 @@ const OneCandidate = ({ c, onHide }: { c: MatchCandidate; onHide: () => void })
+ 
+ /** Top of the signed-in dancer home. No candidates: renders nothing. */
+ export const MatchAskCard = () => {
+-  const q = useQuery({ queryKey: MATCH_CANDIDATES_KEY, queryFn: fetchMatchCandidates, staleTime: 60_000 });
++  const uid = useAuth().user?.id;
++  const q = useQuery({ queryKey: matchCandidatesKey(uid), queryFn: fetchMatchCandidates, staleTime: 60_000 });
+   // "No, not me" hides that card here, so the heading goes with the last one.
+   const [gone, setGone] = useState<string[]>([]);
+   const list = (q.data ?? []).filter((c) => !gone.includes(c.id));
+diff --git a/src/modules/dancer-app/screens/nights/PartyChatCard.tsx b/src/modules/dancer-app/screens/nights/PartyChatCard.tsx
+index 23973e5..de0783b 100644
+--- a/src/modules/dancer-app/screens/nights/PartyChatCard.tsx
++++ b/src/modules/dancer-app/screens/nights/PartyChatCard.tsx
+@@ -14,6 +14,7 @@ const BTN = 'min-h-[44px] w-full rounded-[12px] px-[12px] text-[15px] font-bold'
+  */
+ export const PartyChatCard = () => {
+   const { user } = useAuth();
++  const uid = user?.id;
+   const qc = useQueryClient();
+   const nav = useNavigate();
+   const profile = useMyDancerEdit();
+@@ -26,7 +27,7 @@ export const PartyChatCard = () => {
+ 
+   const c = card.data;
+   const unreadQ = useQuery({
+-    queryKey: [...UNREAD_KEY, c?.chat_id ?? null],
++    queryKey: [...UNREAD_KEY, c?.chat_id ?? null, uid ?? null],
+     queryFn: () => fetchPartyUnread(c?.chat_id as string),
+     enabled: !!user && c?.state === 'open' && !!c?.chat_id,
+     retry: false,
+diff --git a/src/modules/dancer-app/screens/nights/PartyWeekPicker.tsx b/src/modules/dancer-app/screens/nights/PartyWeekPicker.tsx
+index 09878b4..d20671c 100644
+--- a/src/modules/dancer-app/screens/nights/PartyWeekPicker.tsx
++++ b/src/modules/dancer-app/screens/nights/PartyWeekPicker.tsx
+@@ -89,6 +89,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
+   const quiet = where === 'home' && HOME_QUIET_ENABLED();
+   const [more, setMore] = useState(false);
+   const { user } = useAuth();
++  const uid = user?.id;
+   const qc = useQueryClient();
+   const nav = useNavigate();
+   const profile = useMyDancerEdit();
+@@ -124,7 +125,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
+   const openDays = (w?.days ?? []).filter((d, i, all) => d.state === 'open' && d.chatId && all.findIndex((x) => x.chatId === d.chatId) === i);
+   const unread = useQueries({
+     queries: openDays.map((d) => ({
+-      queryKey: [...UNREAD_KEY, d.chatId],
++      queryKey: [...UNREAD_KEY, d.chatId, uid ?? null],
+       queryFn: () => fetchPartyUnreadBatched(d.chatId as string),
+       retry: false,
+       staleTime: 0,
+diff --git a/src/modules/dancer-app/screens/options/NoProfileWayOut.tsx b/src/modules/dancer-app/screens/options/NoProfileWayOut.tsx
+index 7e8056e..fcb79f2 100644
+--- a/src/modules/dancer-app/screens/options/NoProfileWayOut.tsx
++++ b/src/modules/dancer-app/screens/options/NoProfileWayOut.tsx
+@@ -1,8 +1,8 @@
+-import { useQuery } from '@tanstack/react-query';
++import { useQuery, useQueryClient } from '@tanstack/react-query';
+ import { Card } from '@/modules/organiser/ui';
+ import { LinkRow } from '../blocks';
+ import { useAuth } from '@/hooks/useAuth';
+-import { APP_ACCOUNT_SETTINGS_PATH, ACCOUNT_SETTINGS_LABEL, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
++import { accountPagesStaleTime, APP_ACCOUNT_SETTINGS_PATH, ACCOUNT_SETTINGS_LABEL, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
+ import SignOutControl from './SignOutControl';
+ 
+ const ORGANISER_AREA_LABEL = 'Go to my organiser area';
+@@ -23,8 +23,9 @@ const fetchOrganiserHome = async () => (await import('@/modules/organiser/shared
+  */
+ const NoProfileWayOut = () => {
+   const { user } = useAuth();
++  const queryClient = useQueryClient();
+   // The same read (and cache key) the gate's organiser half uses. Loading or failed: no link.
+-  const home = useQuery({ queryKey: organiserHomeKey(user?.id), queryFn: fetchOrganiserHome, enabled: Boolean(user?.id) });
++  const home = useQuery({ queryKey: organiserHomeKey(user?.id), queryFn: fetchOrganiserHome, enabled: Boolean(user?.id), staleTime: (q) => accountPagesStaleTime(q.state.data, queryClient, user?.id) });
+   const isOrganiser = (home.data?.organisers.length ?? 0) > 0;
+   return (
+     <Card className="mt-[8px]" testId="no-profile-way-out">
+diff --git a/src/modules/dancer-app/screens/partychat/PartyChatScreen.tsx b/src/modules/dancer-app/screens/partychat/PartyChatScreen.tsx
+index 8f74fdd..95d2fcc 100644
+--- a/src/modules/dancer-app/screens/partychat/PartyChatScreen.tsx
++++ b/src/modules/dancer-app/screens/partychat/PartyChatScreen.tsx
+@@ -1,4 +1,5 @@
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
++import { useAuth } from '@/hooks/useAuth';
+ import { Navigate, useNavigate, useParams } from 'react-router-dom';
+ import { useQuery, useQueryClient } from '@tanstack/react-query';
+ import { ArrowLeft, MoreVertical } from 'lucide-react';
+@@ -74,6 +75,7 @@ const PAUSED_LINE = 'Party chat is paused for a little while. It will be back so
+ const Avatar = ({ m }: { m: ChatMsg }) => <PersonAvatar photoUrl={m.avatar_url} name={m.display_name} size={28} />;
+ 
+ const PartyChatScreen = () => {
++  const uid = useAuth().user?.id;
+   const { chatId = '' } = useParams();
+   const nav = useNavigate();
+   const [chat, setChat] = useState<ChatInfo | null>(null);
+@@ -93,7 +95,7 @@ const PartyChatScreen = () => {
+   const [notifOpen, setNotifOpen] = useState(false);
+   const [notifErr, setNotifErr] = useState(false);
+   const [notifBusy, setNotifBusy] = useState(false);
+-  const unreadQ = useQuery({ queryKey: [...UNREAD_KEY, chatId], queryFn: () => fetchPartyUnread(chatId), enabled: notifOpen, retry: false, staleTime: 0 });
++  const unreadQ = useQuery({ queryKey: [...UNREAD_KEY, chatId, uid ?? null], queryFn: () => fetchPartyUnread(chatId), enabled: notifOpen, retry: false, staleTime: 0 });
+   const muted = unreadQ.data?.muted === true;
+   const pickMuted = async (next: boolean) => {
+     if (notifBusy) return;
+diff --git a/src/modules/dancer-app/shell/DancerBell.tsx b/src/modules/dancer-app/shell/DancerBell.tsx
+index 50ac30a..60187de 100644
+--- a/src/modules/dancer-app/shell/DancerBell.tsx
++++ b/src/modules/dancer-app/shell/DancerBell.tsx
+@@ -55,6 +55,7 @@ const Row = ({ alert, unread, onTap }: { alert: BellAlert; unread: boolean; onTa
+  */
+ const DancerBell = () => {
+   const { user } = useAuth();
++  const uid = user?.id;
+   const userId = user?.id ?? null;
+   const my = useMyNights();
+   const ticketsOn = flags.publicTicketing;
+@@ -90,7 +91,7 @@ const DancerBell = () => {
+   // chat screen's invalidation clears it. null (failure) = today's "open" row.
+   const chatId = partyOn && pq.data && pq.data.state === 'open' ? pq.data.chat_id : null;
+   const uq = useQuery({
+-    queryKey: ['party-unread', chatId],
++    queryKey: ['party-unread', chatId, uid ?? null],
+     enabled: Boolean(chatId),
+     staleTime: 60_000,
+     retry: false,

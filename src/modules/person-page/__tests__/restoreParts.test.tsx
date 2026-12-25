@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const auth = vi.hoisted(() => ({ value: { user: null as unknown, isLoading: false } }));
 const roles = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
-vi.mock('@/modules/areas/home/rolesApi', () => ({ myRolesQueryKey: ['my-roles'], fetchMyRoles: roles.fetch }));
+vi.mock('@/modules/areas/home/rolesApi', () => ({ myRolesQueryKey: () => ['my-roles'], fetchMyRoles: roles.fetch }));
 import { JoinBox, joinKind } from '../restore/JoinBox';
 import { Card, Heading, Row } from '../restore/Card';
 import { Header, Tabs } from '../restore/Header';

@@ -76,7 +76,7 @@ export async function saveAnswer(
 export function invalidateAfterAnswer(qc: QueryClient, area: string, organiserId: string | null, userId: string | undefined): Promise<void> {
   const pending: Array<Promise<unknown>> = [];
   const inv = (queryKey: readonly unknown[]) => { pending.push(qc.invalidateQueries({ queryKey })); };
-  inv(profileProgressQueryKey(organiserId));
+  inv(profileProgressQueryKey(organiserId, userId));
   inv(['my-profile-progress']);
   inv(['p3-ob-status']);
   if (area === 'organiser' && organiserId) {
@@ -86,8 +86,8 @@ export function invalidateAfterAnswer(qc: QueryClient, area: string, organiserId
     inv(ORGANISER_HOME_KEY);
   }
   if (area === 'teacher' || area === 'dj') {
-    inv(roleDetailsQueryKey(area));
-    inv(myRolesQueryKey);
+    inv(roleDetailsQueryKey(area, userId));
+    inv(myRolesQueryKey(userId));
   }
   // Settled = the refetches finished, so the next answer builds its patch from what the server now holds.
   return Promise.all(pending).then(() => undefined, () => undefined);
