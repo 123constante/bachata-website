@@ -76,3 +76,6 @@ Tests changed on purpose: `RaffleBlock.board` (no raffle open anywhere now means
 
 https://claude.ai/code/session_01WoGkiEVY8NypTdi8MMJX6K
 ````
+
+After merging main again (#3627, #3628, #3629): typecheck 0 errors, 1008 of 1008 raffle and storage tests, knip, mojibake, isolation and
+integrity pass. The full unit suite was not re-run after that merge.
