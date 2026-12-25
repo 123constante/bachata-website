@@ -10,7 +10,7 @@ An organiser with two or more pages opens the night screen of an event of a page
 
 ## What main lacks
 - extends: R4Night finds the event only among the selected page's rows -- grep: c.rows.find
-- #3632 fixed the same lookup inline in R4Raffle.tsx -- grep: look on every page
+- extends: the fix of #3632 is inline in R4Raffle.tsx, so R4Night cannot use it -- grep: look on every page
 
 ## Files
 - src/modules/organiser/p3/r4/useRowOnAnyPage.ts (new: the one shared helper)
