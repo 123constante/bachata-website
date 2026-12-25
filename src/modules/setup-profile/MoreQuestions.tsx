@@ -49,7 +49,8 @@ export function MoreQuestions({
   text = '', onText, input, toggle, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null,
 }: MoreQuestionsProps) {
   const [query, setQuery] = useState('');
-  const [line, setLine] = useState('');
+  // A line typed but not yet added is the parent's text, so Back and return keep it.
+  const line = kind === 'lines' ? text : '';
   const typed = kind === 'text' || kind === 'long';
   const empty = typed
     ? text.trim() === ''
@@ -59,7 +60,7 @@ export function MoreQuestions({
   const shown = wanted ? options.filter((o) => o.name.toLowerCase().includes(wanted)) : options;
   const addLine = () => {
     if (line.trim() && !picked.includes(line.trim())) onPick?.(line.trim());
-    setLine('');
+    onText?.('');
   };
   const choice = (o: Choice, on: boolean, tap: () => void) => (
     <button key={o.id} type="button" className={on ? 'f sel' : 'f'} aria-pressed={on} onClick={tap}>{o.name}</button>
@@ -107,7 +108,7 @@ export function MoreQuestions({
             {picked.map((p) => (
               <button key={p} type="button" className="f sel" aria-label={`Remove ${p}`} onClick={() => onPick?.(p)}>{p} &times;</button>
             ))}
-            <input className="f" aria-label={title} placeholder={input?.placeholder} value={line} onChange={(e) => setLine(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLine(); } }} />
+            <input className="f" aria-label={title} placeholder={input?.placeholder} value={line} onChange={(e) => onText?.(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLine(); } }} />
             <button type="button" className="f ghost" disabled={!line.trim()} onClick={addLine}>+ Add</button>
           </>
         )}

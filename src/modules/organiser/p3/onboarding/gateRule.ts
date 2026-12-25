@@ -53,7 +53,9 @@ export function useGateAnswer(targets: readonly string[], enabled = true): { ans
   const { user } = useAuth();
   const on = enabled && !!user?.id;
   const q = useQuery({ queryKey: onboardingStatusKey(user?.id), queryFn: fetchOnboardingStatus, enabled: on, staleTime: 60_000, retry: false });
-  const answer: GateAnswer = !on || q.isError ? { s: 'unknown' } : q.isPending ? { s: 'checking' } : gateAnswerFrom(q.data, targets);
+  // Offline before the first read: React Query pauses it, so it is no answer (not "checking" for ever).
+  const noAnswer = !on || q.isError || (q.isPending && q.fetchStatus === 'paused');
+  const answer: GateAnswer = noAnswer ? { s: 'unknown' } : q.isPending ? { s: 'checking' } : gateAnswerFrom(q.data, targets);
   const recheck = async (): Promise<GateAnswer> => {
     if (!on) return { s: 'unknown' };
     const r = await q.refetch();

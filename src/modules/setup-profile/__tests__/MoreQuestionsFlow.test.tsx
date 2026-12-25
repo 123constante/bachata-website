@@ -187,6 +187,15 @@ describe('saving', () => {
     expect(saves()).toHaveLength(1);
   });
 
+  it('a song typed but not added is still there after Back and return', async () => {
+    mount([], ['bio', 'songs']);
+    await tap('Not now');
+    type('Your favourite songs?', 'Half');
+    await tap('Back');
+    await tap('Not now');
+    expect(((await screen.findByLabelText('Your favourite songs?')) as HTMLInputElement).value).toBe('Half');
+  });
+
   it('a half-typed song is added by Continue, after the ones already added', async () => {
     const { onDone } = mount([], ['songs']);
     type('Your favourite songs?', 'One');
