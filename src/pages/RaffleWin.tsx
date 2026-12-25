@@ -15,9 +15,11 @@ import { applyRefusal, type PickSelection } from '@/modules/raffle-win/pick/pick
 import { FALLBACK_TITLE, type PickRefusal, type ShownRefusal } from '@/modules/raffle-win/pick/pickCopy';
 import { PickScreen } from '@/modules/raffle-win/pick/PickScreen';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
-import { ProfileSteps, type ProfileValues } from '@/modules/raffle-win/profile/ProfileSteps';
+import type { ProfileValues } from '@/modules/raffle-win/profile/ProfileSteps';
+import { WinnerFlow } from '@/modules/raffle-win/profile/WinnerFlow';
+import { readProfileFinish, type WinnerKey } from '@/modules/setup-profile/profileFinishApi';
 import { ExtraSteps } from '@/modules/raffle-win/profile/ExtraSteps';
-import { extrasFrom } from '@/modules/raffle-win/profile/extraFields';
+import { extrasFrom, type ExtraField } from '@/modules/raffle-win/profile/extraFields';
 import BeenBeforeTickList from '@/modules/raffle-win/screens/BeenBeforeTickList';
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
 import HonestySheet, { nightParts } from '@/modules/raffle-win/screens/HonestySheet';
@@ -32,6 +34,9 @@ const FRESH_KEY = 'raffle_win_fresh';
 
 type Step = WinScreen | 'profile' | 'setup' | 'extras';
 const ALL_FIELDS: ProfileField[] = ['avatar_url', 'first_name', 'dance_role', 'based_city_id', 'nationality', 'languages'];
+
+// Optional, after the lock. Everything else is required before it (WinnerFlow).
+const AFTER_LOCK: readonly ExtraField[] = ['looking_for_partner'];
 
 const readFromAuth = (): boolean => { try { return sessionStorage.getItem(FROM_AUTH_KEY) === '1'; } catch { return false; } };
 const clearFromAuth = () => { try { sessionStorage.removeItem(FROM_AUTH_KEY); } catch { /* storage blocked */ } };
@@ -91,6 +96,7 @@ export default function RaffleWin() {
   const [firstName, setFirstName] = useState<string | null>(null);
   const [daysLeft, setDaysLeft] = useState<number | null>(null);
   const [missing, setMissing] = useState<ProfileField[]>([]);
+  const [winnerExtras, setWinnerExtras] = useState<WinnerKey[]>([]);
   const [isNew, setIsNew] = useState(false);
   const [initial, setInitial] = useState<Partial<ProfileValues>>({});
   const [dancers, setDancers] = useState<number | null>(null);
@@ -184,9 +190,13 @@ export default function RaffleWin() {
     setStep('loading');
     const { row, hidden } = await readProfileState();
     if (hidden) { setStep('setup'); return; }
+    // Not known = not asked for by guessing: the error screen has a retry.
+    let extras: WinnerKey[];
+    try { extras = (await readProfileFinish()).winner; } catch { setStep('error'); return; }
+    setWinnerExtras(extras);
     const miss = row ? missingProfileFields(row) : ALL_FIELDS;
     setInitial(initialFrom(row)); setMissing(miss); setIsNew(miss.length === ALL_FIELDS.length);
-    if (miss.length === 0) { profileDone.current = true; setStep('honest'); } else setStep('profile');
+    if (miss.length === 0 && extras.length === 0) { profileDone.current = true; setStep('honest'); } else setStep('profile');
   };
 
   const sendEmail = (id: string) => {
@@ -216,13 +226,13 @@ export default function RaffleWin() {
       const won = out.night ?? night;
       setNight(won); if (out.firstName) setFirstName(out.firstName);
       setFresh(); sendEmail(winId);
-      // After the lock, before the QR: the 4 optional questions the profile does not answer yet.
+      // After the lock, before the QR: the one optional question (dance partner), if not answered yet.
       // A failed read or nothing to ask goes straight to the QR; the lock is never at risk.
       setBusy(true);
       let row: Record<string, unknown> | null = null;
       try { row = await readProfile(); } catch { row = null; }
       setBusy(false);
-      if (row && extrasFrom(row).missing.length > 0) { setExtrasRow(row); setStep('extras'); } else setStep('share');
+      if (row && extrasFrom(row).missing.some((f) => AFTER_LOCK.includes(f))) { setExtrasRow(row); setStep('extras'); } else setStep('share');
       return;
     }
     if (out.kind === 'back-to-pick') {
@@ -235,7 +245,7 @@ export default function RaffleWin() {
       }
       setStep(left.length === 0 ? 'none' : 'pick'); return;
     }
-    if (out.kind === 'profile') { profileDone.current = false; setMissing(out.missing); setIsNew(false); setStep('profile'); return; }
+    if (out.kind === 'profile') { profileDone.current = false; setMissing(out.missing); setWinnerExtras([]); setIsNew(false); setStep('profile'); return; }
     if (out.kind === 'screen') { setStep(out.screen); return; }
     setAfterLock(true); setStep('error');
   };
@@ -286,12 +296,12 @@ export default function RaffleWin() {
     );
   } else if (step === 'profile' && user) {
     body = (
-      <ProfileSteps missing={missing} isNewAccount={isNew} userId={user.id} initial={initial}
+      <WinnerFlow missing={missing} extras={winnerExtras} isNewAccount={isNew} userId={user.id} initial={initial}
         night={night ? { date: nightParts(night.startLocal).long, title: night.title } : null}
         onDone={() => void reloadAfterProfile()} onBackToPick={() => setStep('pick')} />
     );
   } else if (step === 'extras' && night) {
-    body = <ExtraSteps row={extrasRow} night={{ date: (() => { const p = nightParts(night.startLocal); return `${p.long.slice(0, 3)} ${p.d} ${p.mon}`; })(), title: night.title }} onDone={() => setStep('share')} />;
+    body = <ExtraSteps row={extrasRow} only={AFTER_LOCK} night={{ date: (() => { const p = nightParts(night.startLocal); return `${p.long.slice(0, 3)} ${p.d} ${p.mon}`; })(), title: night.title }} onDone={() => setStep('share')} />;
   } else if (step === 'honest' && night && flags.raffleBeenHereWinner && which) {
     body = <BeenBeforeTickList organisers={which} ticked={whichTicked} busy={answering !== null} saveFailed={beenFailed}
       onToggle={(id) => setWhichTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]))}

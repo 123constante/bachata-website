@@ -1,15 +1,15 @@
+import { YEAR_OPTIONS } from '@/modules/setup-profile/moreQuestionData';
+import type { WinnerKey } from '@/modules/setup-profile/profileFinishApi';
 import { BIO_MAX, STYLE_OPTIONS } from './extraFields';
 import { ProfileStep, type ProfileChrome } from './ProfileStep';
 
-// Who needs what (drawing): the five things a raffle winner fills in after the seven, all required,
+// What a raffle winner fills in after the profile steps (start year, then five more), all required,
 // in the same raffle look. View only: the answer and the actions all come in as props.
 
-export type WinnerQuestion = 'surname' | 'instagram' | 'phone' | 'styles' | 'bio';
-
-export interface WinnerExtraStepProps {
-  question: WinnerQuestion;
+interface WinnerExtraStepProps {
+  question: WinnerKey;
   chrome: ProfileChrome;
-  /** Typed text (surname, Instagram, phone, bio). */
+  /** Typed text (surname, Instagram, phone, bio) or the picked year option. */
   text: string;
   onText: (next: string) => void;
   styles: readonly string[];
@@ -24,7 +24,8 @@ export interface WinnerExtraStepProps {
 const INPUT = 'h-[60px] w-full flex-none rounded-[18px] border-[1.5px] border-[rgba(247,236,217,.16)] bg-[rgba(247,236,217,.08)] px-[18px] text-[22px] font-bold text-[#f7ecd9] outline-none focus:border-[#ff5470] disabled:opacity-40';
 const HINT = 'm-0 text-[13.5px] leading-[1.3] text-[rgba(247,236,217,.68)]';
 
-const HEADING: Record<WinnerQuestion, string> = {
+const HEADING: Record<WinnerKey, string> = {
+  year: 'How long have you been dancing?',
   surname: 'What is your surname?',
   instagram: 'What is your Instagram?',
   phone: 'What is your phone number?',
@@ -48,6 +49,20 @@ export function WinnerExtraStep({ question, chrome, text, onText, styles, onTogg
       continueLabel={chrome.index + 1 >= chrome.total ? 'Finish' : undefined}
     >
       {error && <p role="alert" className="m-0 text-[14px] font-semibold text-[#ff5470]">{error}</p>}
+      {question === 'year' && (
+        <div className="flex flex-col gap-[8px]">
+          {YEAR_OPTIONS.map((o) => {
+            const on = text === o.id;
+            return (
+              <button key={o.id} type="button" aria-pressed={on} onClick={() => onText(o.id)}
+                className={`flex min-h-[56px] w-full items-center justify-between rounded-[16px] border-[1.5px] px-[16px] text-left text-[17px] font-bold ${on ? 'border-[#3ddbb4] bg-[rgba(61,219,180,.12)]' : 'border-[rgba(247,236,217,.16)]'}`}>
+                {o.name}
+                <b aria-hidden="true" className={`text-[#3ddbb4] ${on ? 'visible' : 'invisible'}`}>&#10003;</b>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {question === 'surname' && (
         <>
           <p className={HINT}>You can hide it from other dancers later in your profile.</p>

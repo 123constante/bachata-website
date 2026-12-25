@@ -27,11 +27,12 @@ const claim = (win: Record<string, unknown> = { id: 'w1', state: 'claimed' }, ni
   ({ data: { ok: true, win, open_nights: nights, first_name: 'Ana' }, error: null });
 const FULL = { profile_id: 'p', avatar_url: 'a', first_name: 'Ana', dance_role: 'Lead', based_city_id: 'c', nationality: 'ES', languages: ['en'], dance_started_year: 2020, favorite_styles: ['Zouk'], looking_for_partner: true, bio: 'hi' };
 
+const FINISHED = { data: { profile_id: 'p', missing: [], values: { surname: 'P', instagram: 'a', phone: '+44', dance_styles: ['Zouk'], bio: 'hi' } }, error: null };
 const lockOk = { data: { ok: true, win: { qr_token: 'qq', night: N1 } }, error: null };
 
 function setup(map: Record<string, unknown>) {
   h.rpc.mockImplementation(async (fn: string) => {
-    const v = map[fn];
+    const v = map[fn] ?? (fn === 'my_profile_missing_v2' ? FINISHED : undefined);
     return typeof v === 'function' ? (v as () => unknown)() : v ?? { data: null, error: { message: 'x' } };
   });
 }
@@ -99,13 +100,27 @@ describe('RaffleWin orchestrator', () => {
     expect(h.invoke).toHaveBeenCalledWith('raffle-win-email', { body: { win_id: 'w1' } });
     expect(h.navigate).toHaveBeenCalledWith('/app/home', { replace: true });
   });
-  it('extras unanswered: 4 skippable steps show after the lock, then share', async () => {
+  it('winner questions unanswered: all six come before the lock, none can be skipped', async () => {
+    const unanswered = { data: { profile_id: 'p', missing: ['start_year'], values: { dance_styles: [] } }, error: null };
+    setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: FULL, error: null }, my_profile_missing_v2: unanswered });
+    go(); await pickAndLock();
+    expect(await screen.findByText('How long have you been dancing?')).toBeTruthy();
+    expect(screen.getByText('Step 1 of 6')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+    expect(h.rpc.mock.calls.some((c) => c[0] === 'raffle_win_lock_v2')).toBe(false);
+  });
+  it('what is missing could not be read: the error screen with a retry, never a guess', async () => {
+    setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: FULL, error: null }, my_profile_missing_v2: { data: null, error: { message: 'x' } } });
+    go(); await pickAndLock();
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+  it('partner unanswered: the one skippable step shows after the lock, then share', async () => {
     const { dance_started_year: _a, favorite_styles: _b, looking_for_partner: _c, bio: _d, ...CORE } = FULL;
     setup({ raffle_win_claim_link_v1: claim(), my_dancer_edit_v1: { data: CORE, error: null }, raffle_win_lock_v2: lockOk });
     h.invoke.mockResolvedValue({ data: { ok: true, status: 'sent' }, error: null });
     go(); await pickAndLock(); await confirm();
-    expect(await screen.findByText('How long have you been dancing?')).toBeTruthy();
-    for (let i = 0; i < 4; i++) fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));
+    expect(await screen.findByText('Are you looking for a dance partner?')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));
     fireEvent.click(await screen.findByRole('button', { name: /skip, show my qr/i }));
     expect(h.navigate).toHaveBeenCalledWith('/app/home', { replace: true });
   });

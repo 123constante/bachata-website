@@ -29,6 +29,7 @@ function page(claimData: object, lock?: object, fromAuth = false) {
     if (name === 'raffle_win_claim_link_v1') return { data: claimData, error: null };
     if (name === 'my_dancer_edit_v1') return { data: { profile_id: 'p', avatar_url: 'a', first_name: 'Ana', dance_role: 'Lead', based_city_id: 'c', nationality: 'ES', languages: ['en'] }, error: null };
     if (name === 'raffle_win_lock_v2') return { data: lock, error: null };
+    if (name === 'my_profile_missing_v2') return { data: { profile_id: 'p', missing: [], values: { surname: 'P', instagram: 'a', phone: '+44', dance_styles: ['Zouk'], bio: 'hi' } }, error: null };
     return { data: null, error: null };
   });
   if (fromAuth) sessionStorage.setItem('raffle_win_from_auth', '1');

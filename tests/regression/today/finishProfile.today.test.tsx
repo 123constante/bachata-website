@@ -76,9 +76,11 @@ afterEach(cleanup);
 describe.each(VIEWPORTS)('/finish-profile at $name', (vp) => {
   beforeEach(() => setViewport(vp));
 
-  it.each(ROWS)('$name', ({ completion, expectForm }) => {
+  it.each(ROWS)('$name', async ({ completion, expectForm }) => {
     h.completion = completion;
     mount(`/finish-profile?returnTo=${encodeURIComponent('/event/e1')}`);
+    // Done shows once the newer questions are known to be answered (or could not be read).
+    if (completion.status === 'complete') await screen.findByText(/your profile is complete/i);
     expect(a11yTree()).toMatchSnapshot();
     if (!expectForm) return;
     // Save is disabled until a missing field is filled; nothing is asked that is not missing.

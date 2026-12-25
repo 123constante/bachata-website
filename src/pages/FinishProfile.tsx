@@ -1,8 +1,8 @@
 import { holdProps } from '@/lib/holdProps';
 import { clearInvitePrefill, readInvitePrefill } from "@/lib/invitePrefill";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/profileCompletion";
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from "@/lib/saveMyDancerProfile";
 import { Dancer4Flow } from "@/modules/organiser/home/onboarding/dancer4/Dancer4Flow";
+import { readProfileFinish } from "@/modules/setup-profile/profileFinishApi";
 import { useAuth } from "@/hooks/useAuth";
 import { clearSetupMarker, readSetupMarker } from "@/modules/setup-profile/setupMarker";
 
@@ -56,6 +57,9 @@ const SetupProfileScreens = lazyWithRetry(() => import("@/modules/setup-profile/
 const YoureIn = lazyWithRetry(() => import("@/modules/setup-profile/YoureIn").then((m) => ({ default: m.YoureIn })));
 const PosterQuestions = lazyWithRetry(() => import("@/modules/setup-profile/PosterQuestions").then((m) => ({ default: m.PosterQuestions })));
 
+const MoreQuestionsFlow = lazyWithRetry(() => import("@/modules/setup-profile/MoreQuestionsFlow").then((m) => ({ default: m.MoreQuestionsFlow })));
+
+const POSTER_BLANK = <div className="min-h-[100dvh]" style={{ background: "#f2eadb" }} aria-busy="true" />;
 const PILL = "w-full min-h-[44px] rounded-full font-semibold";
 /** The screen itself; exported for tests. The route renders the guarded default export. */
 export const FinishProfileScreen = () => {
@@ -90,8 +94,6 @@ export const FinishProfileScreen = () => {
   // P491 W3b: the person tapped "Set up my profile" (per user). Back on question 1 shows the Welcome again.
   const marker = readSetupMarker(user?.id);
   const [welcomeAgain, setWelcomeAgain] = useState(false);
-  // P491 W3c: the last question saved (the poster's onDone); "done" below covers a restore with nothing missing.
-  const [finishedSetup, setFinishedSetup] = useState(false);
 
   const mode = finishScreenMode(completion);
   const noProfile = mode.kind === "no_profile";
@@ -103,6 +105,39 @@ export const FinishProfileScreen = () => {
     skipFinishProfileForSession();
     goBack();
   };
+
+  // The three newer questions (nationality, languages, start year), asked after the gate's four. They never block:
+  // while they load nothing reads as unfinished, and a failed read counts as nothing to ask.
+  const more = useQuery({
+    queryKey: ["profile-finish-more", user?.id ?? null, completion.profileId],
+    queryFn: readProfileFinish,
+    enabled: Boolean(user?.id && completion.profileId),
+    retry: false,
+    networkMode: "always",
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const moreMissing = more.data?.more ?? [];
+  const [fourDone, setFourDone] = useState(false);
+  const [moreOver, setMoreOver] = useState(false);
+  // How many of the four were asked in this visit, so the count carries on ("5 of 7").
+  const asked = useRef(0);
+  if (fields.length > 0 && asked.current === 0) {
+    asked.current = fields.filter((f) => !(f === "based_city_id" && prefill?.cityId)).length;
+  }
+  const allSaved = mode.kind === "done" || (fourDone && mode.kind !== "error");
+  const endMore = () => {
+    void queryClient.invalidateQueries({ queryKey: [MY_DANCER_SUMMARY_ROOT] });
+    setMoreOver(true);
+    if (!marker) goBack();
+  };
+  // The four were just saved and there is nothing more to ask: back to where they came from.
+  const leaveNow = fourDone && !marker && !moreOver && !more.isLoading && moreMissing.length === 0;
+  useEffect(() => {
+    if (leaveNow) goBack();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaveNow]);
 
   const save = async () => {
     if (!pending || saving || photoBusy) return;
@@ -118,7 +153,7 @@ export const FinishProfileScreen = () => {
       // refetching it here is what lets the card open on return, with no reload.
       const fresh = await completion.refetch();
       if (fresh.status === "complete") {
-        goBack();
+        setFourDone(true);
         return;
       }
       setNotice(finishScreenNotice(fresh, true));
@@ -163,7 +198,7 @@ export const FinishProfileScreen = () => {
     );
   } else if (gated && completion.profileId) {
     // Arc 1 dancer 4: behind the dancer-first gate the four questions come one per screen.
-    body = <Dancer4Flow key={prefill ? "prefill" : "none"} missing={fields} profileId={completion.profileId} prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }} refetch={completion.refetch} onDone={goBack} onPhotoBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} />;
+    body = <Dancer4Flow key={prefill ? "prefill" : "none"} missing={fields} more={moreMissing.length} profileId={completion.profileId} prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }} refetch={completion.refetch} onDone={() => setFourDone(true)} onPhotoBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} />;
   } else {
     body = (
       <form
@@ -258,10 +293,19 @@ export const FinishProfileScreen = () => {
     );
   }
 
-  // P491 W3c: tapped and now COMPLETE (last save, or a restore with nothing missing): "You're in" until Carry on.
-  if (marker && (mode.kind === "done" || (finishedSetup && mode.kind !== "error"))) {
+  if (allSaved && !moreOver && (more.isLoading || leaveNow)) return POSTER_BLANK;
+  if (allSaved && !moreOver && moreMissing.length > 0) {
     return (
-      <Suspense fallback={<div className="min-h-[100dvh]" style={{ background: "#f2eadb" }} aria-busy="true" />}>
+      <Suspense fallback={POSTER_BLANK}>
+        <MoreQuestionsFlow missing={moreMissing} before={asked.current} onDone={endMore} onLeave={endMore} />
+      </Suspense>
+    );
+  }
+
+  // P491 W3c: tapped and now COMPLETE (last save, or a restore with nothing missing): "You're in" until Carry on.
+  if (marker && allSaved) {
+    return (
+      <Suspense fallback={POSTER_BLANK}>
         <YoureIn
           onCarryOn={() => {
             if (user?.id) clearSetupMarker(user.id);
@@ -274,29 +318,29 @@ export const FinishProfileScreen = () => {
 
   // P491 W3b: tapped, profile still incomplete -> the poster questions as a full page (or the Welcome again after Back on Q1).
   if (marker && mode.kind === "form" && completion.profileId) {
-    const fallback = <div className="min-h-[100dvh]" style={{ background: "#f2eadb" }} aria-busy="true" />;
     if (welcomeAgain) {
       return (
-        <Suspense fallback={fallback}>
+        <Suspense fallback={POSTER_BLANK}>
           <SetupProfileScreens
             gated={gated}
             returnTo={returnTo}
             onSkip={skip}
             refetchCompletion={completion.refetch}
-            resume={{ outcome: marker, missing: fields, profileId: completion.profileId, onContinue: () => setWelcomeAgain(false) }}
+            resume={{ outcome: marker, missing: fields, more: moreMissing, profileId: completion.profileId, onContinue: () => setWelcomeAgain(false) }}
           />
         </Suspense>
       );
     }
     return (
-      <Suspense fallback={fallback}>
+      <Suspense fallback={POSTER_BLANK}>
         <PosterQuestions
           key={prefill ? "prefill" : "none"}
           missing={fields}
           profileId={completion.profileId}
           prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }}
           refetch={completion.refetch}
-          onDone={() => setFinishedSetup(true)}
+          more={moreMissing.length}
+          onDone={() => setFourDone(true)}
           onBackFromFirst={() => setWelcomeAgain(true)}
           onPhotoBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined}
         />
@@ -307,7 +351,7 @@ export const FinishProfileScreen = () => {
   // P491 W2: no profile -> the full-height poster screens, no site chrome and no card (AppChrome skips the header too).
   if (noProfile) {
     return (
-      <Suspense fallback={<div className="min-h-[100dvh]" style={{ background: "#f2eadb" }} aria-busy="true" />}>
+      <Suspense fallback={POSTER_BLANK}>
         <SetupProfileScreens gated={gated} returnTo={returnTo} onSkip={skip} refetchCompletion={completion.refetch} />
       </Suspense>
     );

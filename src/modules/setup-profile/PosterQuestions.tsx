@@ -44,7 +44,7 @@ export function PosterQuestions(props: PosterQuestionsProps) {
 
 function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
   const q = useDancer4Questions(flowProps);
-  const { idx, setIdx, plan, answers, set, field, error, setError, saving, photoBusy, setPhotoBusy, reason, firstName } = q;
+  const { idx, setIdx, total, answers, set, field, error, setError, saving, photoBusy, setPhotoBusy, reason, firstName } = q;
   const city = useCityStep(q.setCityRequested);
   const tapped = useRef(false);
 
@@ -102,7 +102,7 @@ function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
     <form className="spf pq" data-testid="poster-questions" data-step={field} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <div className="top row2">
         <button type="button" className="bk" aria-label="Back" disabled={photoBusy} onClick={back}>{ARROW}</button>
-        <span className="n" data-testid="poster-count">{idx + 1} of {plan.steps.length}</span>
+        <span className="n" data-testid="poster-count">{idx + 1} of {total}</span>
       </div>
       <h1>{copy.title}</h1>
       <p className="lead">{copy.lead}</p>

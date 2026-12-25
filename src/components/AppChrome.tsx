@@ -83,9 +83,7 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
   // FocusHeader + its spacer, also with the poster flag on.
   const setupFocus = !ownChrome && (setupScreen || isFinishProfilePath(pathname));
   const focus = setupFocus || (!ownChrome && isSignupFocusPath(pathname, search, false, poster));
-  // DRAWING ONLY (who needs what), removed before the build: the drawn screens are full pages.
-  const drawing = pathname.startsWith('/draw/') && !/s=(blocked|surname|instagram|phone|styles|bio|stop)/.test(search);
-  const siteChrome = !ownChrome && !focus && !drawing;
+  const siteChrome = !ownChrome && !focus;
   // `user` is null on the server and on the first client render alike (auth
   // resolves after hydration), so this cannot cause a hydration mismatch.
   const { user } = useAuth();
@@ -100,12 +98,14 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
 
   // P491 W2: /finish-profile's poster screens (profile gate loading or no_profile) draw their own full-height page:
   // no FocusHeader and no spacer (and no flash of it before the gate answers).
-  const posterSetup = drawing || (
+  const posterSetup =
     isFinishProfilePath(pathname) &&
     signedIn &&
     (gateValue === 'loading' ||
       gateValue?.status === 'no_profile' ||
-      ((gateValue?.status === 'incomplete' || gateValue?.status === 'complete') && readSetupMarker(userId) !== null)));
+      // Complete: the nationality, languages and start year questions, or a short "done" card.
+      gateValue?.status === 'complete' ||
+      (gateValue?.status === 'incomplete' && readSetupMarker(userId) !== null));
 
   return (
     <ProfileGateContext.Provider value={gateValue}>

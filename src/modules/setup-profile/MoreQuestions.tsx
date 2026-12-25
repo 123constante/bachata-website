@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { FOCUS_NOT_NOW_LABEL } from '@/lib/focusMode';
 import './setupProfile.css';
 
-// Who needs what (drawing): the questions added after the four, in the same poster look.
+// Nationality, languages and start year, in the poster look of the other questions.
 // View only: the lists, the answer and the actions all come in as props.
 
 export type MoreQuestion = 'nationality' | 'languages' | 'year';
@@ -15,6 +16,11 @@ export interface MoreQuestionsProps {
   onPick: (id: string) => void;
   onBack: () => void;
   onContinue: () => void;
+  /** Leaves the questions for now. */
+  onSkip?: () => void;
+  loading?: boolean;
+  /** Set when the list did not load. */
+  onReload?: () => void;
   saving?: boolean;
   error?: string | null;
 }
@@ -25,7 +31,7 @@ const COPY: Record<MoreQuestion, { title: string; lead: string; reason: string; 
   year: { title: 'How long have you been dancing?', lead: 'A rough answer is fine.', reason: 'Pick one to continue.', search: null },
 };
 
-export function MoreQuestions({ question, count, options, picked, onPick, onBack, onContinue, saving = false, error = null }: MoreQuestionsProps) {
+export function MoreQuestions({ question, count, options, picked, onPick, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null }: MoreQuestionsProps) {
   const [query, setQuery] = useState('');
   const copy = COPY[question];
   const off = picked.length === 0 || saving;
@@ -52,11 +58,19 @@ export function MoreQuestions({ question, count, options, picked, onPick, onBack
           const on = picked.includes(o.id);
           return <button key={o.id} type="button" className={on ? 'f sel' : 'f'} aria-pressed={on} onClick={() => onPick(o.id)}>{o.name}</button>;
         })}
-        {shown.length === 0 && <p className="why">Nothing found.</p>}
+        {loading && <p className="why" role="status">Loading&hellip;</p>}
+        {!loading && onReload && (
+          <>
+            <p role="alert" className="err">We couldn&rsquo;t load the list. Check your connection and try again.</p>
+            <button type="button" className="f" onClick={onReload}>Try again</button>
+          </>
+        )}
+        {!loading && !onReload && shown.length === 0 && <p className="why">Nothing found.</p>}
       </div>
       {error && <p role="alert" className="err">{error}</p>}
-      <button type="submit" className={off ? 'go off' : 'go'} disabled={off}>{saving ? 'Saving…' : 'Continue'}</button>
+      <button type="submit" className={off ? 'go off' : 'go'} disabled={off}>{saving ? 'Saving\u2026' : 'Continue'}</button>
       {picked.length === 0 && <p className="why">{copy.reason}</p>}
+      {onSkip && <button type="button" className="q" disabled={saving} onClick={onSkip}>{FOCUS_NOT_NOW_LABEL}</button>}
     </form>
   );
 }

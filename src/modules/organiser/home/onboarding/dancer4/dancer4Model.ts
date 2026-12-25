@@ -1,9 +1,10 @@
 import { PROFILE_FIELDS, type ProfileField } from '@/lib/profileCompletion';
 
 /**
- * Dancer 4, one question per screen (Arc 1 slice A). The four fields are the
- * profile gate's whole definition (profile_complete_v1: first name, city, dance
- * role, photo); this module only decides ORDER, which questions are skipped, and
+ * Dancer 4, one question per screen (Arc 1 slice A). These fields are the
+ * profile gate's definition (profile_complete_v1: first name, city, dance role,
+ * photo). Nationality, languages and start year follow in MoreQuestionsFlow and
+ * gate nothing; this module only decides ORDER, which questions are skipped, and
  * the words. Pure: no React, no network.
  */
 

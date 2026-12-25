@@ -127,16 +127,16 @@ describe.each([
     h.check.mockResolvedValue(ans({ outcome: 'create' }));
     mount(at);
     await screen.findByTestId('setup-profile-create');
-    expect(screen.getByText(gated ? 'Set up your profile first, then your organiser page.' : '4 quick questions: name, city, dance role and a photo.')).toBeTruthy();
+    expect(screen.getByText(gated ? 'Set up your profile first, then your organiser page.' : '7 quick questions: name, city, dance role, a photo, nationality, languages and start year.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Account settings' })).toBeTruthy();
     await leaveCheck();
   });
 
-  it('restore: says how many questions', async () => {
+  it('restore: says only what is missing is asked', async () => {
     h.check.mockResolvedValue(ans({ outcome: 'restore', missing: ['based_city_id', 'dance_role'], profileId: 'p1' }));
     mount(at);
     await screen.findByTestId('setup-profile-restore');
-    if (!gated) expect(screen.getByText('Your old details are still here. 2 quick questions.')).toBeTruthy();
+    if (!gated) expect(screen.getByText('Your old details are still here. We only ask for what is missing.')).toBeTruthy();
     expect(screen.getByText('Your profile will show on the site again.')).toBeTruthy();
     await leaveCheck();
   });
@@ -175,7 +175,7 @@ it('restore with no name: "Good to see you" and the wave', async () => {
   mount(PLAIN);
   await screen.findByTestId('setup-profile-restore');
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Good to see you');
-  expect(screen.getByText('Your old details are still here.')).toBeTruthy();
+  expect(screen.getByText('Your old details are still here. We only ask for what is missing.')).toBeTruthy();
 });
 
 it('check error: Check failed, and Try again re-runs the check', async () => {
@@ -305,7 +305,7 @@ describe('P491 W3b: the marker and the questions', () => {
   });
 
   it.each([
-    ['restore', 'Your old details are still here. 2 quick questions.'],
+    ['restore', 'Your old details are still here. We only ask for what is missing.'],
     ['create', '2 quick questions: city and a photo.'],
   ] as const)('Back on Q1 (%s) shows the Welcome; its button returns, no second RPC', async (outcome, lead) => {
     localStorage.setItem('setup-profile:started:u1', outcome);

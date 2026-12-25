@@ -1,4 +1,3 @@
-import DrawWnw from '@/pages/DrawWnw';
 import { loadFinishProfile } from "@/lib/finishProfileChunk";
 import { Suspense } from "react";
 import { Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
@@ -349,8 +348,6 @@ export const AnimatedRoutes = () => {
             <Route path="/account/party-chat/:chatId" element={<PartyChatLegacyRedirect />} />
 
             <Route path="/erase/:token" element={<PageTransition><EraseGuestEntry /></PageTransition>} />
-            {/* DRAWING ONLY, removed before the build */}
-            <Route path="/draw/who-needs-what" element={<DrawWnw />} />
             <Route path="/stop-photo-emails" element={<PageTransition><StopPhotoEmails /></PageTransition>} />
             <Route path="/export/:token" element={<PageTransition><ExportGuestEntry /></PageTransition>} />
             <Route path="/search" element={<PageTransition><SearchResults /></PageTransition>} />
