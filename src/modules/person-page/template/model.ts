@@ -153,7 +153,7 @@ function linkRows(instagram: string | null | undefined, website: string | null |
       else if (wh !== handle) web = { label: `@${wh}`, href: instagramProfileUrl(wh), rel: PUBLIC_LINK_REL };
     }
   } else if (webHref) {
-    web = { label: webHref.replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, ''), href: webHref, rel: PUBLIC_LINK_REL };
+    web = { label: webHref.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, ''), href: webHref, rel: PUBLIC_LINK_REL };
   }
   return { instagram: handle ? igRow(handle) : null, website: web };
 }

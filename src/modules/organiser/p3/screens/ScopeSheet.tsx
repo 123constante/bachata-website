@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient } from '@tanstack/react-query';
 import { fullDate } from '../../shared/dateWords';
 import { eventWorkspaceQueryKey } from '../../shared/runCommands';
@@ -22,6 +23,7 @@ export type ScopedResult = { ok: true; done: ScopedDone } | { ok: false; error: 
  * closing and reopening the sheet keeps the key.
  */
 export function useScopedRun(seriesId: string) {
+  const uid = useAuth().user?.id;
   const held = useRef<HeldKey | null>(null);
   const qc = useQueryClient();
   const gated = useGatedCopy();
@@ -38,7 +40,7 @@ export function useScopedRun(seriesId: string) {
       return { ok: false, error: gated(e, commandErrorMessage), gated: isOnboardingRefusal(e) };
     } finally {
       void qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(seriesId) });
-      void qc.invalidateQueries({ queryKey: seriesWorkspaceQueryKey(seriesId) });
+      void qc.invalidateQueries({ queryKey: seriesWorkspaceQueryKey(seriesId, uid) });
       void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
     }
   };

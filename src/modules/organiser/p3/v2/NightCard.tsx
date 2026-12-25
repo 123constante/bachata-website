@@ -1,3 +1,4 @@
+import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { EventWorkspace } from '../../events/eventModel';
@@ -80,13 +81,14 @@ export function NightCard({ ws, date, onBack, onSave, busy, onCancelNight, onBri
   onSave?: OnSave;
   onBack: (step: WriteStep, before: Record<string, unknown> | null, label: string) => unknown;
 }) {
+  const uid = useAuth().user?.id;
   const qc = useQueryClient();
   const gated = useGatedCopy();
   const [whenOpen, setWhenOpen] = useState(false);
   useEffect(() => { if (openWhen && onSave) setWhenOpen(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
   const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'price' | null>(null);
   const s = ws.series;
-  const detail = useQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
+  const detail = useQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
   const dt = detail.data;
   const venues = useVenueOptions();
   const nightTypes = useSeriesTypes(ws.organiserIds?.[0], s.id, false, flags.waysInV2);
@@ -121,7 +123,7 @@ export function NightCard({ ws, date, onBack, onSave, busy, onCancelNight, onBri
     setNoDoorErr(false); setNoDoorOpt(next); setNoDoorPending(true);
     try {
       await setNightNoDoor(date.id, next);
-      await qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id) });
+      await qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id, uid) });
     } catch (e) {
       // An onboarding refusal opens the shared gate sheet and shows no error line.
       const noDoorGated = gated(e, () => 'x');
@@ -136,14 +138,14 @@ export function NightCard({ ws, date, onBack, onSave, busy, onCancelNight, onBri
   const start = hm(dt?.start ?? localAsZTime(date.materialised_start_utc) ?? firstSession?.start);
   const end = hm(dt?.end ?? (dt?.start || date.materialised_start_utc ? null : firstSession?.end));
   const back = (fact: FactId, part: string) => async () => {
-    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
+    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
     const b = backToUsualStep(date, fact, d, part);
     if (b) return onBack(b.step, b.before, V2.backToUsualFor(dateWords));
     return undefined;
   };
   const saveVenue = async (id: string, picked?: PickedCity) => {
     if (!onSave) return;
-    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
+    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
     // The city follows the venue, sent the way the old editor sends it; the old pair is what Undo puts back.
     // A just-added or nearby venue is not in the cached list yet: its city comes with the pick, never a silent null.
     const list = venueListFor(id, picked, venues.data);
@@ -156,7 +158,7 @@ export function NightCard({ ws, date, onBack, onSave, busy, onCancelNight, onBri
   };
   const saveAbout = async (value: string | null) => {
     if (!onSave) return;
-    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
+    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
     const step: WriteStep = { part: V2.nightAbout, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: { description: value } }, order: 1 };
     const r = await onSave([step], [{ description: d.descriptionOverride }], savedLabel('night', dateWords));
     if (r.ok) setSheet(null);
@@ -170,7 +172,7 @@ export function NightCard({ ws, date, onBack, onSave, busy, onCancelNight, onBri
   // ONE save run for a flyer change, and for a flyer + gallery change (`next`): a second run would send the first run's old version and be refused.
   const saveBoth = async (url: string | null, next: string[] | null, label: string) => {
     if (!onSave) return; // url null = REMOVE for this night: the server owns '' (no flyer), null would inherit
-    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
+    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
     const patch = next ? dateGalleryPatch(ws, d, next) : null;
     const step: WriteStep = { part: V2.flyer, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: { cover_image_url: url ?? '', ...(patch ?? {}) } }, order: 1 };
     const gal = patch ? { gallery: d.galleryOverride } : {};
@@ -190,7 +192,7 @@ export function NightCard({ ws, date, onBack, onSave, busy, onCancelNight, onBri
   };
   const saveGallery = async (next: string[], label: string) => {
     if (!onSave) return;
-    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id), queryFn: () => fetchDateDetail(date.id) });
+    const d = dt ?? await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
     const patch = dateGalleryPatch(ws, d, next);
     if (!patch) return;
     const step: WriteStep = { part: V2.gallery, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: patch }, order: 1 };

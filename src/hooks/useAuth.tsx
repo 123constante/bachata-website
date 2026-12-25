@@ -1,9 +1,9 @@
-import { createContext, startTransition, useCallback, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import type { User, Session } from "@supabase/supabase-js";
-import { QueryClientContext } from "@tanstack/react-query";
+import { QueryClientContext, type QueryClient } from "@tanstack/react-query";
 import { getSupabase } from "@/integrations/supabase/getSupabase";
 import type { ProfileCompletionStatus, ProfileField, RatingGate } from "@/lib/profileCompletion";
-import { clearPersonScopedStorage } from "@/lib/personScopedStorage";
+import { clearPersonScopedStorage, clearPreviousPersonStorage, isPublicQueryKey } from "@/lib/personScopedStorage";
 import { markSignedOut } from "@/lib/sharedSessionStorage";
 import { flags } from "@/lib/featureFlags";
 import { syncSignedInHint } from "@/lib/signedInHint";
@@ -98,6 +98,16 @@ export type ProfileGateValue = {
 };
 export const ProfileGateContext = createContext<ProfileGateValue | "loading" | null>(null);
 
+/** An event only its editors may read is personal, although its key is a public one. */
+const isUnpublishedEvent = (data: unknown): boolean => {
+  const event = (data as { event?: { isPublished?: boolean | null; status?: string | null } } | null | undefined)?.event;
+  return event?.isPublished === false || event?.status === "draft";
+};
+
+/** Drops every query that is not public. Not clear(): an open event page must keep its data. */
+const dropPersonalQueries = (client: QueryClient | undefined) =>
+  client?.removeQueries({ predicate: (q) => !isPublicQueryKey(q.queryKey) || isUnpublishedEvent(q.state.data) });
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -106,6 +116,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // itself on rejection, so a retry genuinely re-attempts the fetch rather than
   // re-reading a cached failure.
   const [attempt, setAttempt] = useState(0);
+  // The context, not useQueryClient(): a provider rendered without a QueryClient must not throw.
+  const queryClient = useContext(QueryClientContext);
+  // The last person the listener named. A ref, so it outlives a retry of the effect below.
+  const knownUserId = useRef<string | null>(null);
 
   useEffect(() => {
     // All of the ordering, deadline and status logic lives in
@@ -127,6 +141,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // signinHint: a resolved session keeps the cross-subdomain note in step
         // (set when signed in; cleared on a null session only where the session lives).
         if (flags.signinHint) syncSignedInHint(next);
+        // A KNOWN person is gone (expiry, another tab's sign-out) or is someone else now: their
+        // cached reads and stored details go before anyone renders. First resolution, a token
+        // refresh and the same id again never get here.
+        const previousId = knownUserId.current;
+        const nextId = next?.user?.id ?? null;
+        knownUserId.current = nextId;
+        if (previousId && previousId !== nextId) {
+          clearPreviousPersonStorage(nextId !== null);
+          dropPersonalQueries(queryClient);
+        }
         startTransition(() => {
           setSession(next);
           setUser(next?.user ?? null);
@@ -145,7 +169,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       },
     });
     return handle.cancel;
-  }, [attempt]);
+  }, [attempt, queryClient]);
+
+  // Between the listener and this commit a mounted screen may have re-asked under the previous
+  // person's id. Every such key carries that id, so only theirs go: the new person's stay.
+  const committedUserId = useRef<string | null>(null);
+  useEffect(() => {
+    const previousId = committedUserId.current;
+    committedUserId.current = user?.id ?? null;
+    if (previousId && previousId !== committedUserId.current) {
+      queryClient?.removeQueries({ predicate: (q) => q.queryKey.includes(previousId) && !isPublicQueryKey(q.queryKey) });
+    }
+  }, [user?.id, queryClient]);
 
   const retryAuth = useCallback(() => {
     setAuthStatus("resolving");
@@ -166,9 +201,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
    *
    * Structured as three explicit outcomes; see SignOutOutcome. */
   /* D1: the person's cached server reads go with them too (the next person on this
-   * browser must not see A's sides or profile for a frame). The context, not
-   * useQueryClient(): a provider rendered without a QueryClient must not throw. */
-  const queryClient = useContext(QueryClientContext);
+   * browser must not see A's sides or profile for a frame). */
   const forgetPerson = () => {
     clearPersonScopedStorage();
     queryClient?.clear();

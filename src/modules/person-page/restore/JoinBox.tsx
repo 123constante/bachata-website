@@ -37,10 +37,11 @@ const JOIN_COPY = {
 export function JoinBox() {
   const { pathname } = useLocation();
   const { user, isLoading } = useAuth();
+  const uid = user?.id;
   // false on the server and during hydration, true after: the cached HTML never carries a box.
   const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
   const signedIn = !!user && !showsJoinInvite(user);
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles, enabled: inBrowser && signedIn });
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles, enabled: inBrowser && signedIn });
   const kind = joinKind({ user, authLoading: isLoading }, { rows: roles.data, failed: roles.isError });
   if (!inBrowser || !kind) return null;
   const copy = JOIN_COPY[kind];

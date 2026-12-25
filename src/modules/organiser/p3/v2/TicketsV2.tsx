@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { ownerPassesFromStored, PRICE_RE, upsertCommand } from '../../shared/seriesCommands';
@@ -166,6 +167,7 @@ type StatusMove = { id: string; from: string; to: 'paused' | 'on_sale' };
 interface ChangeOpts { part: string; label: string; payload?: Record<string, unknown>; before?: Record<string, unknown>; pause?: string[]; reopen?: string[]; flag?: boolean }
 
 function TicketsLoaded({ ws }: { ws: EventWorkspace }) {
+  const uid = useAuth().user?.id;
   const s = ws.series;
   const orgId = ws.organiserIds?.[0];
   const oneOff = s.format === 'one_off';
@@ -424,7 +426,7 @@ function TicketsLoaded({ ws }: { ws: EventWorkspace }) {
   const [guideErr, setGuideErr] = useState<string | null>(null);
   const [skipOpen, setSkipOpen] = useState(false);
   const saveGuide = useWaysInGuideSave({ ws, organiserId: orgId, ticketCount: rows.length, change, say, refresh });
-  const nights = useQueries({ queries: coming.map((d) => ({ queryKey: dateDetailQueryKey(d.id), queryFn: () => fetchDateDetailBatched(d.id), enabled: rebuild && (skipOpen || (parsePayment(oldMethods).includes('door') && !oneOff && s.format !== 'festival')), staleTime: 30_000 })) });
+  const nights = useQueries({ queries: coming.map((d) => ({ queryKey: dateDetailQueryKey(d.id, uid), queryFn: () => fetchDateDetailBatched(d.id), enabled: rebuild && (skipOpen || (parsePayment(oldMethods).includes('door') && !oneOff && s.format !== 'festival')), staleTime: 30_000 })) });
   const nightsFailed = rebuild && skipOpen && nights.some((q) => q.isError && !q.isFetching);
   useEffect(() => { if (nightsFailed) { setSkipOpen(false); say(V2.waysInSummary.nightsLoadFail); } }, [nightsFailed]); // eslint-disable-line react-hooks/exhaustive-deps
   const nothingSet = types.data !== undefined && rows.length === 0 && parsePayment(oldMethods).length === 0 && !oldUrl;
@@ -486,7 +488,7 @@ function TicketsLoaded({ ws }: { ws: EventWorkspace }) {
         door={parsePayment(oldMethods).includes('door')} free={parsePayment(oldMethods).includes('free')} link={oldUrl} festival={s.format === 'festival'} busy={busy}
         stripeWarn={stripeWarn} onCheckAgain={ret.again} stripeBusy={onboard.busy} stripeNote={onboard.note} stripeOff={onboard.switchedOff}
         noDoorNights={noDoorNights}
-        on={{ ticket: openTicket, early: openTicket, newTicket: () => openTicket(), stripe: () => { void onboard.go(); }, door: openGuide, free: openGuide, link: openWaysLink, rerun: openGuide, skipDoor: () => { const redo = coming.filter((d) => qc.getQueryState(dateDetailQueryKey(d.id))?.status === 'error').map((d) => qc.resetQueries({ queryKey: dateDetailQueryKey(d.id), exact: true })); if (redo.length) void Promise.all(redo).then(() => setSkipOpen(true)); else setSkipOpen(true); } }} />
+        on={{ ticket: openTicket, early: openTicket, newTicket: () => openTicket(), stripe: () => { void onboard.go(); }, door: openGuide, free: openGuide, link: openWaysLink, rerun: openGuide, skipDoor: () => { const redo = coming.filter((d) => qc.getQueryState(dateDetailQueryKey(d.id, uid))?.status === 'error').map((d) => qc.resetQueries({ queryKey: dateDetailQueryKey(d.id, uid), exact: true })); if (redo.length) void Promise.all(redo).then(() => setSkipOpen(true)); else setSkipOpen(true); } }} />
       {guideErr ? <p className="err" role="alert" data-testid="ways-guide-err">{guideErr}</p> : null}
     </>
   );
@@ -523,7 +525,7 @@ function TicketsLoaded({ ws }: { ws: EventWorkspace }) {
       {!flags.waysInV2 && switchTo && <SwitchPaySheet busy={busy} sold={switchSold} onSwitch={() => { void doSwitch(); }} onKeep={() => setSwitchTo(null)} />}
       {rebuild && skipOpen && nights.every((q) => q.isSuccess) && (
         <SkipDoorSheet dates={coming.map((d, i) => ({ id: d.id, label: dayWords(d.occurrence_date), noDoor: nights[i].data?.noDoor === true }))}
-          onClose={() => setSkipOpen(false)} onSaved={() => { coming.forEach((d) => { void qc.invalidateQueries({ queryKey: dateDetailQueryKey(d.id) }); }); say(T.savedOne); }} />
+          onClose={() => setSkipOpen(false)} onSaved={() => { coming.forEach((d) => { void qc.invalidateQueries({ queryKey: dateDetailQueryKey(d.id, uid) }); }); say(T.savedOne); }} />
       )}
       <V2Toast toast={plain ?? toast} onDone={(q) => { setPlain(null); onToastDone(q); }} />
     </>

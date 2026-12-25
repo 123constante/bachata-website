@@ -108,5 +108,10 @@ export function filterUpcomingFestivals(
   rows: FestivalListItem[],
   londonTodayKey: string,
 ): FestivalListItem[] {
-  return rows.filter((f) => (f.date ?? '') >= londonTodayKey);
+  // Listed through the last programme day; no end (or one before the start) means one day.
+  return rows.filter((f) => {
+    const start = f.date ?? '';
+    const last = f.end_date && f.end_date > start ? f.end_date : start;
+    return last >= londonTodayKey;
+  });
 }

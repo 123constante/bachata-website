@@ -19,11 +19,12 @@ export const TeachThisButton = ({ session, occurrenceId, occurrenceCancelled }: 
   occurrenceCancelled?: boolean;
 }) => {
   const { user } = useAuth();
+  const uid = user?.id;
   const show = flags.teachRequests && Boolean(occurrenceId) && Boolean(user)
     && (session.type === 'class' || session.type === 'workshop') && !occurrenceCancelled;
   const qc = useQueryClient();
   const q = useQuery({
-    queryKey: myTeachRequestsKey(occurrenceId ?? ''),
+    queryKey: myTeachRequestsKey(occurrenceId ?? '', uid),
     queryFn: () => myTeachRequests(occurrenceId as string),
     enabled: show,
     staleTime: 60_000,
@@ -57,7 +58,7 @@ export const TeachThisButton = ({ session, occurrenceId, occurrenceCancelled }: 
     try {
       await withdrawTeach(id);
       setRequestId(null);
-      await qc.invalidateQueries({ queryKey: myTeachRequestsKey(occurrenceId) });
+      await qc.invalidateQueries({ queryKey: myTeachRequestsKey(occurrenceId, uid) });
       setPhase('idle');
     } catch { setPhase('pending'); }
   };

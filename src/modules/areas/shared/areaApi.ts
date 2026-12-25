@@ -14,8 +14,8 @@ const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as unknown
 
 export const MALFORMED = 'malformed_answer';
 
-export const roleDetailsQueryKey = (role: Role) => ['my-role-details', role] as const;
-export const lineupQueryKey = (role: Role) => ['my-lineup-appearances', role] as const;
+export const roleDetailsQueryKey = (role: Role, userId: string | null | undefined) => ['my-role-details', role, userId ?? null] as const;
+export const lineupQueryKey = (role: Role, userId: string | null | undefined) => ['my-lineup-appearances', role, userId ?? null] as const;
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);

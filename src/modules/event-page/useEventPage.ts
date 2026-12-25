@@ -1,13 +1,16 @@
 import { useMemo } from 'react';
 import { useEventPermissions } from '@/hooks/useEventPermissions';
-import { buildEventPageModel } from '@/modules/event-page/buildEventPageModel';
+import { buildEventPageModel, isHiddenEvent } from '@/modules/event-page/buildEventPageModel';
 import { useEventPageQuery } from '@/modules/event-page/useEventPageQuery';
 import { useFestivalDetailQuery } from '@/modules/event-page/useFestivalDetailQuery';
 import { sniffIsFestival } from '@/modules/event-page/festivalEventQuery';
 
 export const useEventPage = (eventId?: string | null, occurrenceId?: string | null) => {
   const query = useEventPageQuery(eventId, occurrenceId);
-  const { canEdit } = useEventPermissions(eventId ?? undefined, query.data?.event.createdBy ?? undefined);
+  // Published: nobody's rights change what the page shows, so nothing is asked (buildEventPageModel).
+  const hidden = Boolean(query.data) && isHiddenEvent(query.data!.event);
+  const { canEdit, isLoading: permissionLoading } = useEventPermissions(eventId ?? undefined, query.data?.event.createdBy ?? undefined, hidden);
+  const awaitingPermission = hidden && !canEdit && permissionLoading;
 
   // Always call get_public_festival_detail_v2 -- the RPC runs for every
   // published event, not just festivals. The isFestival gate lives in sniffIsFestival
@@ -20,7 +23,7 @@ export const useEventPage = (eventId?: string | null, occurrenceId?: string | nu
     const model = buildEventPageModel({
       snapshot: query.data ?? null,
       canEdit,
-      isLoading: query.isLoading,
+      isLoading: query.isLoading || awaitingPermission,
       hasError: Boolean(query.error),
     });
 
@@ -44,7 +47,7 @@ export const useEventPage = (eventId?: string | null, occurrenceId?: string | nu
     }
 
     return model;
-  }, [canEdit, query.data, query.error, query.isLoading, festivalQuery.data, isFestival]);
+  }, [canEdit, awaitingPermission, query.data, query.error, query.isLoading, festivalQuery.data, isFestival]);
 
   return {
     snapshot: query.data ?? null,
@@ -55,6 +58,6 @@ export const useEventPage = (eventId?: string | null, occurrenceId?: string | nu
     // Festivals use FestivalProgramSection instead.
     eventSchedule: !isFestival ? (festivalQuery.data?.schedule ?? null) : null,
     error: query.error ?? null,
-    isLoading: query.isLoading,
+    isLoading: query.isLoading || awaitingPermission,
   };
 };

@@ -2,6 +2,7 @@
 // has added (isAreaShown), with the same status dot and words as Your areas (areaStatus), then
 // one "Your areas" link. Read only while the sheet is open.
 import { useContext } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import type { MouseEvent } from 'react';
 import { isLeaveDirty, requestLeave } from '../shared/leaveGuard';
@@ -16,6 +17,7 @@ import { StatusDot } from './StatusDot';
 const SWITCHER_AREA_ROLES = ['teacher', 'dj'] as const;
 
 function Entries({ rowClass, mutedClass, onPick }: SwitcherAreasProps) {
+  const uid = useAuth().user?.id;
   const navigate = useNavigate();
   // A form with unsaved edits asks "Discard changes?" before the person leaves for another area (D119 #2).
   const pick = (to: string) => (e: MouseEvent) => {
@@ -25,8 +27,8 @@ function Entries({ rowClass, mutedClass, onPick }: SwitcherAreasProps) {
       requestLeave(() => navigate(to));
     } else onPick();
   };
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles });
-  const progress = useQuery({ queryKey: profileProgressQueryKey(null), queryFn: () => fetchProfileProgress(null) });
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
+  const progress = useQuery({ queryKey: profileProgressQueryKey(null, uid), queryFn: () => fetchProfileProgress(null) });
   // The same "added" rule as Your areas (isAreaShown): a teacher / DJ chosen at sign-up is listed too.
   const held = SWITCHER_AREA_ROLES.filter((r) => isAreaShown(r, roles.data?.find((row) => row.role === r), progress.data));
   return (

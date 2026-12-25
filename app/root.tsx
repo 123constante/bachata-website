@@ -7,6 +7,7 @@ import {
   isRouteErrorResponse,
   redirect,
   useLoaderData,
+  useMatches,
   useLocation,
   useRouteError,
   type LinksFunction,
@@ -246,6 +247,11 @@ export default function Root() {
   );
   const homeOnRoot = useLoaderData<typeof loader>()?.homeOnRoot === true;
   if (typeof window !== "undefined") noteHomeOnRoot(homeOnRoot);
+  // Read HERE, not in the home route: that route can hydrate after CityProvider's effect has already asked.
+  const checkedCitySlug =
+    useMatches()
+      .map((m) => (m.data as { checkedCitySlug?: string } | null | undefined)?.checkedCitySlug)
+      .find(Boolean) ?? null;
 
   // Event subdomains: in-site links must leave for www (the root loader's 302
   // never runs on client navs, shouldRevalidate is false). Click capture covers
@@ -302,7 +308,7 @@ export default function Root() {
           (useNavigation) but outside AppChrome so it overlays the whole
           document, header and bottom nav included. */}
       <NavigationSplash />
-      <CityProvider homeOnRoot={homeOnRoot}>
+      <CityProvider homeOnRoot={homeOnRoot} checkedCitySlug={checkedCitySlug}>
         <SearchProvider>
           <AppChrome>
             <Outlet />

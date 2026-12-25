@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '@/modules/areas/home/rolesApi';
 import { fetchProfileProgress, profileProgressQueryKey, type ProfileProgress } from '@/modules/organiser/shared/profileProgress';
 import { heldDj, heldTeacher } from './switchR4Model';
@@ -25,7 +26,8 @@ export function answersLeftByRole(progress: ProfileProgress | undefined, roles: 
 
 /** Reads roles and progress (needs a query client). Errors give {}: no dot, no line. */
 export function useAnswersLeft(enabled: boolean, hasDancer: boolean): AnswersLeft {
-  const roles = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles, enabled });
-  const progress = useQuery({ queryKey: profileProgressQueryKey(null), queryFn: () => fetchProfileProgress(null), enabled });
+  const uid = useAuth().user?.id;
+  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles, enabled });
+  const progress = useQuery({ queryKey: profileProgressQueryKey(null, uid), queryFn: () => fetchProfileProgress(null), enabled });
   return answersLeftByRole(progress.data, roles.data, hasDancer);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient } from '@tanstack/react-query';
 import { envelope, newIdempotencyKey } from '../../shared/seriesCommands';
 import { invalidatePublicEventCaches } from '@/modules/organiser/shared/publicCache';
@@ -15,6 +16,7 @@ import { runHeld, summaryOf, type SaveHold, type WriteStep } from './editorModel
  * series and occurrence versions they left; see runHeld). The same change on many nights is one batch call.
  */
 export function useV2Save(seriesId: string, seriesVersion: number) {
+  const uid = useAuth().user?.id;
   const once = useSendOnce(seriesId);
   const qc = useQueryClient();
   const held = useRef<SaveHold | null>(null);
@@ -59,7 +61,7 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
       for (const s of steps) {
         if (s.target === 'series') continue;
         void qc.invalidateQueries({ queryKey: occurrenceProgrammeQueryKey(s.id) });
-        void qc.invalidateQueries({ queryKey: dateDetailQueryKey(s.id) });
+        void qc.invalidateQueries({ queryKey: dateDetailQueryKey(s.id, uid) });
       }
       running.current = false;
       setBusy(false);

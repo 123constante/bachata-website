@@ -8,12 +8,13 @@ const festivalDayKey = (raw: string | null | undefined): string | null => {
   return Number.isNaN(d.getTime()) ? null : londonDateKey(d);
 };
 
-/** Countdown text for the poster-grid card. The list has no end date, so the start day reads "Today". */
+/** Countdown text for the poster-grid card. A started festival is only listed while it runs, so after day one it reads "On now". */
 export const festivalCountdownText = (raw: string | null | undefined, now: Date = new Date()): string => {
   const key = festivalDayKey(raw);
   if (!key) return 'Date to be announced';
   const days = londonDaysFromTodayForKey(key, now);
-  if (days <= 0) return 'Today';
+  if (days < 0) return 'On now';
+  if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
   return `${days} days to go`;
 };

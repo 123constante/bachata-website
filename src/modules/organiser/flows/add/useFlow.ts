@@ -21,12 +21,16 @@ export function useFlowHome() {
 }
 
 /** admin_event_workspace_p5: every date of the series with its own version, and the series version. */
-export const useSeriesWorkspace = (seriesId: string, enabled = true) =>
-  useQuery({ queryKey: seriesWorkspaceQueryKey(seriesId), queryFn: () => fetchSeriesWorkspace(seriesId), enabled: !!seriesId && enabled });
+export const useSeriesWorkspace = (seriesId: string, enabled = true) => {
+  const uid = useAuth().user?.id;
+  return useQuery({ queryKey: seriesWorkspaceQueryKey(seriesId, uid), queryFn: () => fetchSeriesWorkspace(seriesId), enabled: !!seriesId && enabled });
+};
 
 /** event_view_p5: one date as it stands, with the version an occurrence.* write is checked against. */
-export const useDateDetail = (occurrenceId: string, enabled: boolean) =>
-  useQuery({ queryKey: dateDetailQueryKey(occurrenceId), queryFn: () => fetchDateDetail(occurrenceId), enabled: !!occurrenceId && enabled });
+export const useDateDetail = (occurrenceId: string, enabled: boolean) => {
+  const uid = useAuth().user?.id;
+  return useQuery({ queryKey: dateDetailQueryKey(occurrenceId, uid), queryFn: () => fetchDateDetail(occurrenceId), enabled: !!occurrenceId && enabled });
+};
 
 /**
  * The write of a step, through useOwnerCommand (the S2 amendment): a series.*

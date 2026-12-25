@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient } from '@tanstack/react-query';
 import { dateDetailQueryKey, setNightNoDoor } from '../../shared/selfServeApi';
 import { useGatedCopy } from '../onboarding/gate';
@@ -9,6 +10,7 @@ export interface SkipDoorDate { id: string; label: string; noDoor: boolean }
 
 /** "Skip the door on one night": tick the nights with no "Pay at the door"; Done writes only the nights that changed. */
 export function SkipDoorSheet({ dates, onClose, onSaved }: { dates: SkipDoorDate[]; onClose: () => void; onSaved: (count: number) => void }) {
+  const uid = useAuth().user?.id;
   const qc = useQueryClient();
   const gated = useGatedCopy();
   const [ticks, setTicks] = useState<Record<string, boolean>>(() => Object.fromEntries(dates.map((d) => [d.id, d.noDoor])));
@@ -24,7 +26,7 @@ export function SkipDoorSheet({ dates, onClose, onSaved }: { dates: SkipDoorDate
         if (next === d.noDoor) continue;
         await setNightNoDoor(d.id, next);
         count += 1;
-        await qc.invalidateQueries({ queryKey: dateDetailQueryKey(d.id) });
+        await qc.invalidateQueries({ queryKey: dateDetailQueryKey(d.id, uid) });
       }
     } catch (e) {
       // An onboarding refusal opens the shared gate sheet and shows no error line; ticks stay.

@@ -15,6 +15,10 @@ import {
 export const profileCompletionQueryKey = (userId: string | null | undefined) =>
   ["profile-completion", userId ?? null] as const;
 
+/** A finished profile rarely changes (and every save invalidates this key); any other answer keeps the app's 60 s. */
+const COMPLETE_STALE_MS = 5 * 60_000;
+const DEFAULT_STALE_MS = 60_000;
+
 /**
  * The caller's profile completeness, asked of the SERVER about the caller's
  * RESOLVED persona:
@@ -75,8 +79,9 @@ export const useProfileCompletion = (opts: { paused?: boolean } = {}): UseProfil
         }),
       ),
     enabled: signedIn && !opts.paused,
-    // The app default (60 s, refetch on focus): other screens can complete a
-    // profile without invalidating this, so it must not linger.
+    // Unfinished: the app default (60 s, refetch on focus), because other screens can
+    // complete a profile without invalidating this, so it must not linger.
+    staleTime: (q) => (q.state.data?.status === "complete" ? COMPLETE_STALE_MS : DEFAULT_STALE_MS),
   });
 
   const refetch = async (): Promise<ProfileCompletion> => {

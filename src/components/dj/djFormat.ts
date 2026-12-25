@@ -22,8 +22,18 @@ export const instagramUrl = (raw: string | null | undefined): string | null => {
   return h ? `https://instagram.com/${h[1]}` : normalizeUrl(raw);
 };
 
-/** A bare domain gets https:// (as the contact panel has always done); blank = null. */
+// Schemes written without "//": with https:// in front they would still parse as a web address.
+const OTHER_SCHEME = /^(javascript|data|vbscript|mailto|tel|file):/i;
+
+/** A bare domain gets https:// (as the contact panel has always done); blank or not a web link = null. */
 export const normalizeUrl = (raw: string | null | undefined) => {
-  if (!raw?.trim()) return null;
-  return raw.trim().startsWith('http') ? raw.trim() : `https://${raw.trim()}`;
+  const t = raw?.trim();
+  if (!t || OTHER_SCHEME.test(t)) return null;
+  const href = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`;
+  try {
+    const { protocol } = new URL(href);
+    return protocol === 'http:' || protocol === 'https:' ? href : null;
+  } catch {
+    return null;
+  }
 };

@@ -95,7 +95,7 @@ const ROWS: Row[] = [
   { name: 'safe returnTo on a sign-up link, self-serve OFF: ignored, dancer home', mode: 'signup', returnTo: '/event/e1', selfServe: false, meta: { user_type: 'dancer' }, lands: '/', armed: true },
   { name: 'unsafe returnTo (other origin): ignored', returnTo: 'https://evil.example/x', meta: { user_type: 'dancer' }, lands: '/account/continue', armed: true },
   { name: 'pending return stashed, no returnTo: used and cleared', pending: '/dancers', meta: { user_type: 'dancer' }, lands: '/dancers', armed: true, pendingKept: false },
-  { name: 'returnTo beats the stashed pending return (which stays stashed)', returnTo: '/event/e1', pending: '/dancers', meta: { user_type: 'dancer' }, lands: '/event/e1', armed: true, pendingKept: true },
+  { name: 'returnTo beats the stashed pending return (which is cleared)', returnTo: '/event/e1', pending: '/dancers', meta: { user_type: 'dancer' }, lands: '/event/e1', armed: true, pendingKept: false },
   { name: 'organiser-type (metadata) SIGN-IN: Continue-as, not straight to /account/o', meta: { user_type: 'organiser' }, lands: '/account/continue', armed: true },
   { name: 'organiser-type sign-up (pending_profile_role): /account/o', mode: 'signup', pendingRole: 'organiser', meta: {}, lands: '/account/o', armed: true },
   { name: 'videographer-type sign-up, self-serve ON: /account/o', mode: 'signup', meta: { user_type: 'videographer' }, lands: '/account/o', armed: true },

@@ -1,4 +1,5 @@
 import { forwardRef, useContext, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryClientContext, useQuery } from '@tanstack/react-query';
@@ -82,7 +83,8 @@ const TAP = 'flex min-h-[64px] w-full items-center gap-[12px] rounded-[14px] px-
 
 /** Roles are read only while the sheet is open and only on a screen with a query client. */
 function useSheetRoles(open: boolean): RoleRow[] | undefined {
-  const q = useQuery({ queryKey: myRolesQueryKey, queryFn: fetchMyRoles, enabled: open });
+  const uid = useAuth().user?.id;
+  const q = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles, enabled: open });
   return q.data;
 }
 
