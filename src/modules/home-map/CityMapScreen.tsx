@@ -42,7 +42,9 @@ export function CityMapScreen(p: CityMapScreenProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const openVenue = p.card?.venue;
   useEffect(() => {
-    if (openVenue) cardRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (!openVenue) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    cardRef.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }, [openVenue]);
 
   if (p.emptyTown) {
@@ -109,7 +111,13 @@ export function CityMapScreen(p: CityMapScreenProps) {
                 <div key={e.id} className="flex min-w-0 items-center gap-[10px] border-t border-[#2a2d38] py-[6px]">
                   {e.flyer && (
                     <Link to={e.href} aria-label={e.name} className={cn('flex-none rounded-[8px]', focusRing)}>
-                      <img src={e.flyer} alt="" className="h-[80px] w-[64px] rounded-[8px] object-cover" />
+                      <img
+                        src={e.flyer}
+                        alt=""
+                        loading="lazy"
+                        onError={(ev) => ev.currentTarget.closest('a')?.setAttribute('hidden', '')}
+                        className="h-[80px] w-[64px] rounded-[8px] object-cover"
+                      />
                     </Link>
                   )}
                   <div className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center gap-[1px]">

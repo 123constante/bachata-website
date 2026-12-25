@@ -325,10 +325,10 @@ export function ListSkeleton({ rows = 6 }: { rows?: number }) {
 
 /** Error state with a retry action. Distinct from the empty state so a failed
  *  load reads as "something broke, try again", not "nothing on". */
-export function RetryNotice({ onRetry }: { onRetry?: () => void }) {
+export function RetryNotice({ onRetry, message }: { onRetry?: () => void; message?: string }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-      <p className="text-sm text-muted-foreground">We couldn&rsquo;t load events just now.</p>
+      <p className="text-sm text-muted-foreground">{message ?? <>We couldn&rsquo;t load events just now.</>}</p>
       {onRetry && (
         <button
           type="button"

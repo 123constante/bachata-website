@@ -1,39 +1,106 @@
-// DRAWING ONLY (branch draw/city-map): the screen on made-up data. Real data goes in at build.
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import { useCity } from '@/contexts/CityContext';
+import { useMapEvents } from '@/hooks/useMapEvents';
+import { useTodayKey } from '@/hooks/useTodayKey';
+import { supabase } from '@/integrations/supabase/client';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { cityCentre } from '@/lib/cityCentre';
 import { cityDisplayFromSlug } from '@/lib/cityDisplayName';
+import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { LONDON_TZ, addDaysToKey, keyToUtcNoon, minutesOfDayInTz } from '@/lib/londonDate';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
+import { asEventTimeZone } from '@/lib/time/wallClock';
+import { ListSkeleton, RetryNotice } from '@/modules/home-map/cards/cards';
 import { CityMapScreen } from '@/modules/home-map/CityMapScreen';
-import drawData from '@/modules/home-map/cityMapDrawData.json';
+import { cityMapDays } from '@/modules/home-map/cityMapDays';
 
 // Leaflet touches `window` at module load and this route is server-rendered.
 const CityDayMap = lazyWithRetry(() => import('@/modules/home-map/CityDayMap'));
 
-const DAYS = drawData.days.slice(0, 10);
+/** Same window as the home page, so the two share one cached response. */
+const HORIZON_DAYS = 90;
+const LONDON = 'london-gb';
+
+const dayFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+/** 'Sat 26 Dec' */
+const label = (key: string) => dayFormat.format(keyToUtcNoon(key)).replace(',', '');
+
+/** The city's own zone; London until it is known, or if it is not set. */
+function useCityTimeZone(citySlug: string) {
+  const { data } = useQuery({
+    queryKey: ['city-timezone', citySlug],
+    queryFn: async () => {
+      const { data: city, error } = await supabase
+        .from('cities')
+        .select('timezone')
+        .eq('slug', citySlug)
+        .maybeSingle();
+      if (error) throw error;
+      return asEventTimeZone(city?.timezone);
+    },
+    enabled: citySlug !== LONDON,
+    staleTime: 1000 * 60 * 60 * 24,
+  });
+  return data ?? LONDON_TZ;
+}
+
+/** Re-renders each minute so a finished event leaves the map. */
+function useMinutesOfDay(timeZone: string) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return minutesOfDayInTz(new Date(), timeZone);
+}
 
 export default function CityMap() {
   const { slug } = useParams<{ slug: string }>();
-  const citySlug = slug ?? 'london-gb';
+  const { citySlug: contextSlug } = useCity();
+  const citySlug = slug ?? contextSlug ?? LONDON;
+  const city = cityDisplayFromSlug(citySlug);
+  const timeZone = useCityTimeZone(citySlug);
+  const today = useTodayKey(timeZone);
+  const nowMin = useMinutesOfDay(timeZone);
   const [params, setParams] = useSearchParams();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
   useSeo(
     buildSeoForRoute('city.map', {
-      cityDisplay: cityDisplayFromSlug(citySlug),
+      cityDisplay: city,
       canonicalPath: `/city/${citySlug}/map`,
     }),
   );
 
-  const first = DAYS.find((d) => d.events.length) ?? DAYS[0];
-  const asked = DAYS.find((d) => d.date === params.get('day'));
-  const day = asked ?? first;
-  const selected = params.get('venue');
+  const { data: rows, isError, fetchStatus, refetch } = useMapEvents({
+    citySlug,
+    rangeStart: today,
+    rangeEnd: addDaysToKey(today, HORIZON_DAYS),
+  });
+  const model = useMemo(
+    () => (rows ? cityMapDays(rows, { today, nowMin, citySlug }) : null),
+    [rows, today, nowMin, citySlug],
+  );
+
+  // Held by value: a new array each minute would rebuild the map.
+  const [lat, lng] = model?.centre ?? cityCentre(citySlug);
+  const centre = useMemo<[number, number]>(() => [lat, lng], [lat, lng]);
+
+  const asked = model?.days.find((d) => d.key === params.get('day'));
+  const day = asked ?? model?.days.find((d) => d.key === model.openingKey);
+  const pins = useMemo(() => day?.pins ?? [], [day]);
+  const chosen = pins.find((p) => p.key === params.get('venue'));
 
   // Day and pin replace the URL, so Back leaves the page.
   const patch = (key: string, value: string | null) =>
@@ -47,90 +114,89 @@ export default function CityMap() {
       { replace: true },
     );
 
-  const { pins, byKey } = useMemo(() => {
-    const groups = new Map<string, typeof day.events>();
-    for (const e of day.events) {
-      const k = `${e.venue}|${e.lat}|${e.lng}`;
-      groups.set(k, [...(groups.get(k) ?? []), e]);
-    }
-    return {
-      byKey: groups,
-      pins: [...groups].map(([key, evs]) => ({
-        key,
-        venue: evs[0].venue,
-        lat: evs[0].lat,
-        lng: evs[0].lng,
-        off: evs.every((e) => e.cancelled),
-      })),
-    };
-  }, [day]);
-
-  const centre = useMemo(() => cityCentre(citySlug), [citySlug]);
-  const chosen = selected ? byKey.get(selected) : undefined;
-  const places = pins.length === 1 ? '1 place' : `${pins.length} places`;
-  const status = !day.events.length
-    ? `Nothing listed on ${day.label}. Pick another day.`
-    : !asked && day !== DAYS[0]
-      ? `Nothing on today. ${places} on ${day.label}.`
-      : `${places} on ${day.label}.`;
-
-  return (
+  const layout = (body: JSX.Element) => (
     <GlobalLayout
       breadcrumbs={buildBreadcrumbs('city.map')}
       showGradientBg={false}
       hero={{
         emoji: '\u{1F4CD}',
         titleWhite: 'Bachata in',
-        titleOrange: cityDisplayFromSlug(citySlug),
+        titleOrange: city ?? '',
         subtitle: 'Pick a day and see where to dance.',
       }}
     >
-      <CityMapScreen
-        emptyTown={citySlug !== 'london-gb'}
-        {...(citySlug === 'budapest-hu'
-          ? { emptyText: 'Next bachata in Budapest: Fri 26 Feb.', emptyLabel: 'See event', emptyHref: '#' }
-          : {
-              emptyText: `No bachata listed in ${cityDisplayFromSlug(citySlug)} yet.`,
-              emptyLabel: 'See London',
-              emptyHref: '/city/london-gb/map',
-            })}
-        days={DAYS.map((d, i) => {
-          const [dow, ...rest] = d.label.split(' ');
-          return { key: d.date, top: i === 0 ? 'Today' : dow, bottom: rest.join(' '), empty: !d.events.length };
-        })}
-        dayKey={day.date}
-        onDay={(key) => patch('day', key)}
-        status={status}
-        map={
-          mounted ? (
-            <Suspense fallback={null}>
-              <CityDayMap
-                centre={centre}
-                pins={pins}
-                fitKey={day.date}
-                selected={chosen ? selected : null}
-                onSelect={(k) => patch('venue', k)}
-              />
-            </Suspense>
-          ) : null
-        }
-        card={
-          chosen
-            ? {
-                venue: chosen[0].venue,
-                events: chosen.map((e) => ({
-                  id: `${e.name}|${e.start}`,
-                  name: e.name,
-                  time: e.end ? `${e.start}\u2013${e.end}` : e.start,
-                  cancelled: e.cancelled,
-                  flyer: e.flyer,
-                  href: '#',
-                })),
-              }
-            : null
-        }
-        hint={pins.length ? 'Tap a pin to see what\u2019s on there.' : ''}
-      />
+      {body}
     </GlobalLayout>
+  );
+
+  if (!model || !day) {
+    const offline =
+      fetchStatus === 'paused' || (isError && typeof navigator !== 'undefined' && !navigator.onLine);
+    if (offline || isError) {
+      return layout(<RetryNotice message={offline ? 'No signal' : undefined} onRetry={() => refetch()} />);
+    }
+    return layout(
+      <div className="mx-auto w-full max-w-[1100px] px-[12px] py-[10px]" role="status" aria-label="Loading">
+        <ListSkeleton rows={4} />
+      </div>,
+    );
+  }
+
+  const places = pins.length === 1 ? '1 place' : `${pins.length} places`;
+  const status = !pins.length
+    ? `Nothing listed on ${label(day.key)}. Pick another day.`
+    : !asked && day.key !== today
+      ? `Nothing on today. ${places} on ${label(day.key)}.`
+      : `${places} on ${label(day.key)}.`;
+  const empty = model.later
+    ? {
+        emptyText: `Next bachata in ${city}: ${label(model.later.key)}.`,
+        emptyLabel: 'See event',
+        emptyHref: model.later.href,
+      }
+    : {
+        emptyText: `No bachata listed in ${city} yet.`,
+        // "See London" would point at this same page when this is London.
+        emptyLabel: citySlug === LONDON ? 'See all events' : 'See London',
+        emptyHref: citySlug === LONDON ? '/' : `/city/${LONDON}/map`,
+      };
+
+  return layout(
+    <CityMapScreen
+      emptyTown={model.days.every((d) => !d.pins.length)}
+      {...empty}
+      days={model.days.map((d, i) => {
+        const [dow, ...rest] = label(d.key).split(' ');
+        return { key: d.key, top: i === 0 ? 'Today' : dow, bottom: rest.join(' '), empty: !d.pins.length };
+      })}
+      dayKey={day.key}
+      onDay={(key) => patch('day', key)}
+      status={status}
+      map={
+        mounted ? (
+          <Suspense fallback={null}>
+            <CityDayMap
+              centre={centre}
+              pins={pins}
+              fitKey={day.key}
+              selected={chosen?.key ?? null}
+              onSelect={(k) => patch('venue', k)}
+            />
+          </Suspense>
+        ) : null
+      }
+      card={
+        chosen
+          ? {
+              venue: chosen.venue,
+              events: chosen.events.map((e) => ({
+                ...e,
+                flyer: e.flyer ? optimizedImageUrl(e.flyer, srcWidthFor(64)) : null,
+              })),
+            }
+          : null
+      }
+      hint={pins.length ? 'Tap a pin to see what\u2019s on there.' : ''}
+    />,
   );
 }

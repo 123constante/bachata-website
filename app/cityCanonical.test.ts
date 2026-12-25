@@ -209,7 +209,7 @@ describe('citySubpageSeo copy is pinned to buildSeoForRoute', () => {
     // passes while saying nothing.
     const edge = citySubpageSeo('map', 'london-gb')!;
     expect(edge.title).toBe('Bachata Map of London');
-    expect(edge.description).toContain('Every bachata venue in London on one map');
+    expect(edge.description).toContain('Where to dance bachata in London');
     expect(edge.description.length).toBeLessThanOrEqual(160);
   });
 });

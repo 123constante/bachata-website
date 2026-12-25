@@ -86,7 +86,7 @@ const SPECS: Record<string, Spec> = {
   'city.map': {
     title: (c) => `Bachata Map of ${city(c)}`,
     description: (c) =>
-      `Every bachata venue in ${city(c)} on one map - find what's on near you, see each venue's regular nights, and filter by parties, classes or courses.`,
+      `Where to dance bachata in ${city(c)}: pick a day and see the venues with something on, on one map.`,
     // The real path carries the city slug, so the page passes canonicalPath and
     // this is only the fallback for a build with no city in hand.
     path: (c) => `/city/${c.entitySlug ?? 'london-gb'}/map`,
