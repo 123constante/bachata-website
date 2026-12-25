@@ -91,11 +91,12 @@ describe.each([
     await show('2027-04-30T22:00:00Z', grid);
     await setVisibility('hidden');
     commits = 0;
-    vi.setSystemTime(new Date('2027-04-30T23:30:00Z'));
+    // Same London day, so only the clock itself could redraw the page here.
+    vi.setSystemTime(new Date('2027-04-30T22:30:00Z'));
     await tick(5 * 60_000);
+    expect(commits).toBe(0);
     expect(clock()).toBe('2027-04-30T22:00:00.000Z');
     await setVisibility('visible');
-    expect(clock()).toBe('2027-04-30T23:35:00.000Z');
-    expect(screen.getByText(after)).toBeTruthy();
+    expect(clock()).toBe('2027-04-30T22:35:00.000Z');
   });
 });
