@@ -86,9 +86,14 @@ export default function CityMap() {
       }}
     >
       <CityMapScreen
-        cityName={cityDisplayFromSlug(citySlug)}
         emptyTown={citySlug !== 'london-gb'}
-        londonHref="/city/london-gb/map"
+        {...(citySlug === 'budapest-hu'
+          ? { emptyText: 'Next bachata in Budapest: Fri 26 Feb.', emptyLabel: 'See event', emptyHref: '#' }
+          : {
+              emptyText: `No bachata listed in ${cityDisplayFromSlug(citySlug)} yet.`,
+              emptyLabel: 'See London',
+              emptyHref: '/city/london-gb/map',
+            })}
         days={DAYS.map((d, i) => {
           const [dow, ...rest] = d.label.split(' ');
           return { key: d.date, top: i === 0 ? 'Today' : dow, bottom: rest.join(' '), empty: !d.events.length };

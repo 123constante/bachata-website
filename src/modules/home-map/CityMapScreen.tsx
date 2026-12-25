@@ -21,9 +21,10 @@ export interface CardEvent {
 }
 
 export interface CityMapScreenProps {
-  cityName: string;
   emptyTown: boolean;
-  londonHref: string;
+  emptyText: string;
+  emptyLabel: string;
+  emptyHref: string;
   days: DayButton[];
   dayKey: string;
   onDay: (key: string) => void;
@@ -48,9 +49,9 @@ export function CityMapScreen(p: CityMapScreenProps) {
     return (
       <div className="mx-auto w-full max-w-[1100px] pb-[14px] pt-[10px]">
         <div className="mx-[12px] rounded-[14px] border border-[#2a2d38] bg-[#171920] px-[12px] py-[14px]">
-          <p className="mb-[10px] text-[14px] text-[#c9cbd3]">No bachata listed in {p.cityName} yet.</p>
-          <Link to={p.londonHref} className={cn(see, focusRing)}>
-            See London
+          <p className="mb-[10px] text-[14px] text-[#c9cbd3]">{p.emptyText}</p>
+          <Link to={p.emptyHref} className={cn(see, focusRing)}>
+            {p.emptyLabel}
           </Link>
         </div>
       </div>
