@@ -1,5 +1,6 @@
 Brief-version: 2
 Branch: feat/organiser-look
+Size: 20 files, 4000 lines
 
 # Organiser one look, job 1 of 3: shared styles, words, create and event-editor screens
 
