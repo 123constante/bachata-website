@@ -1,3 +1,4 @@
+import { isNetworkFailure } from '../../shared/selfServeErrors';
 import type { OwnerCommand, OverridePatch } from '../../shared/seriesCommands';
 import { overrideCommand } from '../../shared/seriesCommands';
 import type { WorkspaceDate } from '../../shared/seriesModel';
@@ -161,6 +162,10 @@ function failedParts(left: readonly WriteStep[], error: unknown): string[] {
   return dedupe([...(refused ? [refused.part] : []), ...left.map((s) => s.part)]);
 }
 
+/** Versions only go up, so the higher one is the current one (a held version, or the refetched one). */
+const newerOf = (a: number | null | undefined, b: number | null | undefined): number | null =>
+  (a == null ? b ?? null : b == null ? a : Math.max(a, b));
+
 /**
  * Runs the plan in order from `from` (a retry starts after the steps that landed). Stops at the first
  * failure: the bar stays and names that part and every part after it ("Not saved: <part>").
@@ -172,7 +177,8 @@ export async function runPlan(steps: readonly WriteStep[], from: number, seriesV
   // a night's override and its sessions share the occurrence version: the second step sends what the first left
   // (a retry passes back `occ` from the run that stopped, so the sessions step still sends the bumped version)
   const occ: Record<string, number> = { ...occStart };
-  const versionOf = (s: WriteStep) => (s.target === 'series' ? null : occ[s.id] ?? s.version);
+  // someone else may have changed the night since: the newer of the two
+  const versionOf = (s: WriteStep) => (s.target === 'series' ? null : newerOf(occ[s.id], s.version));
   for (let i = from; i < steps.length;) {
     const group = sendGroup ? groupFrom(steps, i) : [steps[i]];
     try {
@@ -196,7 +202,9 @@ export async function runPlan(steps: readonly WriteStep[], from: number, seriesV
  * the steps that landed (never sent again, even when a refetch reshapes the plan), and the series and
  * occurrence versions those landed steps left. A step is known by its content, not its place in the plan.
  */
-export interface SaveHold { keys: Record<string, string>; landed: string[]; occ: Record<string, number>; seriesVersion: number | null }
+export interface SaveHold { keys: Record<string, string>; landed: string[]; occ: Record<string, number>; seriesVersion: number | null;
+  /** The series step whose answer never came, and the version it went against: sent again exactly as it was (it may have landed). */
+  lost?: { sig: string; version: number | null } }
 export const stepSig = (s: WriteStep): string => JSON.stringify([s.target, s.id, s.command, s.payload ?? null]);
 export type HeldSend = (step: WriteStep, seriesVersion: number | null, occurrenceVersion: number | null, key: string) =>
   ReturnType<StepSend>;
@@ -210,12 +218,18 @@ export async function runHeld(steps: readonly WriteStep[], hold: SaveHold | null
   const todo = steps.filter((s) => !h.landed.includes(sigs.get(s)!));
   const keys = { ...h.keys };
   for (const s of todo) keys[sigs.get(s)!] ??= newKey();
-  const r = await runPlan(todo, 0, h.seriesVersion ?? seriesVersion, (s, v, o) => send(s, v, o, keys[sigs.get(s)!]), h.occ,
+  const nextSeries = todo.find((s) => s.target === 'series');
+  const from = h.lost && nextSeries && sigs.get(nextSeries) === h.lost.sig ? h.lost.version : newerOf(h.seriesVersion, seriesVersion);
+  const r = await runPlan(todo, 0, from, (s, v, o) => send(s, v, o, keys[sigs.get(s)!]), h.occ,
     sendGroup && ((group, versions) => sendGroup(group, versions, group.map((s) => keys[sigs.get(s)!]))));
   if (!r.error) return { hold: null, failed: [], error: null, landed: steps.length };
   const landed = [...h.landed, ...todo.slice(0, r.done).map((s) => sigs.get(s)!)];
+  // Held only when a series step landed (now or before): a refused run must not pin the version it was refused for.
+  const heldVersion = todo.slice(0, r.done).some((s) => s.target === 'series') ? r.seriesVersion : h.seriesVersion;
+  const stopped = todo[r.done];
+  const lost = stopped.target === 'series' && isNetworkFailure(r.error) ? { sig: sigs.get(stopped)!, version: r.seriesVersion } : undefined;
   // `landed` counts the steps of THIS plan that are in, so a caller can say "3 of 5".
-  return { hold: { keys, landed, occ: r.occ, seriesVersion: r.seriesVersion }, failed: r.failed, error: r.error, landed: steps.filter((s) => landed.includes(sigs.get(s)!)).length };
+  return { hold: { keys, landed, occ: r.occ, seriesVersion: heldVersion, ...(lost && { lost }) }, failed: r.failed, error: r.error, landed: steps.filter((s) => landed.includes(sigs.get(s)!)).length };
 }
 
 /** Finding 15a: an end at or before the start saves as ends next day. Times 'HH:MM'. */

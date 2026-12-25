@@ -13,6 +13,7 @@ import { upsertCommand } from '../../shared/seriesCommands';
 import { V2 } from './copy';
 import { useSeriesTypes, useSummary } from '../tickets/data';
 import type { WriteStep } from './editorModel';
+import { NOT_SAVED_TEXT, throwIfFailed } from './saveNow';
 import { Fact, aboutShort, priceLabel, waysInLabel } from './Facts';
 import { flags } from '@/lib/featureFlags';
 import { ProgSheet, type OnSave } from './WhenSheet';
@@ -183,9 +184,10 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const repeats = repeatsWord ? repeatsWord : ws.endedOn ? E.repeatsEnds(day, fullDate(ws.endedOn, londonTodayKey())) : E.repeatsNoEnd(day);
   const orgs = orgIds.length === 0 ? E.noneYet : pages.data?.length ? pages.data.map((p) => p.name).join(', ') : E.organisersN(orgIds.length);
 
-  const send = async (part: string, payload: Record<string, unknown>, before: Record<string, unknown>) => {
+  /** `ownLine`: the sheet shows a failed save itself; otherwise the editor's error bar does. */
+  const send = async (part: string, payload: Record<string, unknown>, before: Record<string, unknown>, ownLine = false) => {
     const step: WriteStep = { part, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', ...payload }), order: 1 };
-    const r = await saveNow([step], [{ name: s.name ?? '', ...before }], label);
+    const r = await saveNow([step], [{ name: s.name ?? '', ...before }], label, ownLine ? undefined : { showFail: true });
     if (r.ok) setSheet(null);
     return r;
   };
@@ -194,15 +196,15 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     const patch = await venueOverridePatch(id, venueListFor(id, picked, venues.data));
     const city = patch.city_id;
     const oldCity = (s as unknown as SeriesBits).default_city_id ?? null;
-    // The result goes back to WhereSheet: a failed save shows its error line there.
-    return send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) });
+    // The result goes back to the sheet, which shows it. The old WhereSheet does so only for a new or nearby venue.
+    return send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) }, flags.organiserMatchEventPage || !!picked);
   };
   const saveAbout = async (value: string | null) => { await send(V2.nightAbout, { default_description: value }, { default_description: s.default_description ?? null }); };
-  const saveName = (v: string) => send(E.name, { name: v }, {});
+  const saveName = (v: string) => send(E.name, { name: v }, {}, true);
   const saveMusic = async (styles: string[]) => { await send(E.music, { default_music_styles: styles }, { default_music_styles: ws.musicStyles ?? [] }); };
   const saveOrgs = async (command: OwnerCommand, _ids: string[]) => {
     const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
-    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label);
+    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, { showFail: true });
     if (r.ok) setSheet(null);
   };
   const ruleDay = seriesRuleDay(s, day);
@@ -219,7 +221,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     const command = { ...base, payload: { ...base.payload, end: end ? { kind: 'until_date', date: end } : { kind: 'none' } } };
     const step: WriteStep = { part: E.repeats, target: 'series', id: s.id, version: s.version, command, order: 1 };
     const old = s.recurrence_rule && typeof s.recurrence_rule === 'object' ? { ...(s.recurrence_rule as Record<string, unknown>) } : {};
-    const r = await saveNow([step], [old], 'Saved');
+    const r = await saveNow([step], [old], 'Saved', { showFail: true });
     if (r.ok) setSheet(null);
   };
   const progTree = seriesTree(ws);
@@ -309,7 +311,13 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const liveAgain = async () => {
     if (s.lifecycle_status === 'ended') { await resumeEnded(); return; }
     const nights = comingNights.filter((x) => x.lifecycle_status === 'cancelled');
-    if (!allNightsCancelled || s.lifecycle_status === 'cancelled' || !nights.length) { void setLife('live', E.toastLive); return; }
+    if (!allNightsCancelled || s.lifecycle_status === 'cancelled' || !nights.length) {
+      if (reviving.current) return; // a second tap while the save runs sends nothing and shows no error
+      reviving.current = true;
+      setLiveError(null);
+      try { await setLife('live', E.toastLive); } finally { reviving.current = false; }
+      return;
+    }
     // two or more: the organiser picks which come back (an earlier one-night cancel must not come back unasked)
     if (nights.length > 1) { setLiveError(null); setPick({ busy: false, error: null, partial: false }); return; }
     const reason = reasonQ.isSuccess ? (reasonQ.data?.cancellationReason ?? '') : '';
@@ -343,7 +351,9 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const setLife = async (to: 'paused' | 'live', toast: string) => {
     const step: WriteStep = { part: toast, target: 'series', id: s.id, version: s.version, command: lifecycleCommand(to), order: 1 };
     const r = await saveNow([step], [{ to: s.lifecycle_status ?? 'live' }], toast);
-    if (r.ok) setSheet(null); else setStatusError(r.error);
+    if (r.ok) setSheet(null);
+    else if (to === 'live') setLiveError(r.error ?? NOT_SAVED_TEXT); // no sheet is open for this one
+    else setStatusError(r.error);
   };
   /** End: a later last night only sets the end date (status stays Live); otherwise series.end_run. */
   const endDo = async (last: string, today: TodayAnswer | null): Promise<StatusResult> => {
@@ -368,16 +378,16 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   };
   const saveFlyer = async (url: string | null, lab: string) => {
     const step: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url }), order: 1 };
-    await saveNow([step], [{ name: s.name ?? '', default_cover_image_url: flyer ?? null }], lab);
+    throwIfFailed(await saveNow([step], [{ name: s.name ?? '', default_cover_image_url: flyer ?? null }], lab));
   };
   // Flyer + gallery in ONE series command: two runs would send the first run's old version and be refused.
   const saveBoth = async (url: string | null, next: string[], lab: string) => {
     const step: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url, default_gallery: next }), order: 1 };
-    await saveNow([step], [{ name: s.name ?? '', default_cover_image_url: flyer ?? null, default_gallery: ws.gallery ?? [] }], lab);
+    throwIfFailed(await saveNow([step], [{ name: s.name ?? '', default_cover_image_url: flyer ?? null, default_gallery: ws.gallery ?? [] }], lab));
   };
   const saveGallery = async (next: string[], lab: string) => {
     const step: WriteStep = { part: V2.gallery, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_gallery: next }), order: 1 };
-    await saveNow([step], [{ name: s.name ?? '', default_gallery: ws.gallery ?? [] }], lab);
+    throwIfFailed(await saveNow([step], [{ name: s.name ?? '', default_gallery: ws.gallery ?? [] }], lab));
   };
 
   const weeklyWord = ws.endedOn ? repeats : `Weekly on ${day}`;

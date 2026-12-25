@@ -34,6 +34,67 @@ describe('finding 1: a retry keeps the series version the landed steps left', ()
   });
 });
 
+describe('P693: which version a retry sends', () => {
+  const two: WriteStep[] = [
+    { part: 'a', target: 'series', id: 'ser', version: null, command: nameCmd, order: 1 },
+    { part: 'b', target: 'series', id: 'ser', version: null, command: aboutCmd, order: 2 },
+  ];
+  const night: WriteStep = { part: 'n', target: 'occurrence', id: 'o1', version: 3, command: { kind: 'occurrence.set_override', payload: { title: 'T' } } as never, order: 1 };
+  /** Fails call number `failAt`, records every version sent. */
+  const sender = (failAt: number) => {
+    const sent: (number | null)[] = [];
+    const send = async (s: WriteStep, v: number | null, o: number | null) => { sent.push(s.target === 'series' ? v : o); if (sent.length === failAt) throw new Error('version_conflict'); return ok((s.target === 'series' ? v : o)! + 1); };
+    return { sent, send };
+  };
+  it('nothing landed: the hold keeps no version, the retry sends the refetched one under the same key', async () => {
+    const { sent, send } = sender(1);
+    const first = await runHeld(two, null, 10, send, newKey);
+    expect(first.hold!.seriesVersion).toBeNull();
+    const keys = { ...first.hold!.keys };
+    const second = await runHeld(two, first.hold, 12, async (s, v, o, k) => { expect(k).toBe(keys[stepSig(s)]); return send(s, v, o); }, newKey);
+    expect(second.error).toBeNull();
+    expect(sent).toEqual([10, 12, 13]);
+  });
+  it('a series step landed: the retry uses the version it left, even before the refetch', async () => {
+    const { sent, send } = sender(2);
+    const first = await runHeld(two, null, 10, send, newKey);
+    expect(first.hold!.seriesVersion).toBe(11);
+    await runHeld(two, first.hold, 10, send, newKey);
+    expect(sent).toEqual([10, 11, 11]);
+  });
+  it('landed, then someone else saved: the retry uses the newer refetched version', async () => {
+    const { sent, send } = sender(2);
+    const first = await runHeld(two, null, 10, send, newKey);
+    await runHeld(two, first.hold, 15, send, newKey);
+    expect(sent).toEqual([10, 11, 15]);
+  });
+  it('the answer was lost: the same step goes again exactly as it was; once refused, the next try uses the refetched version', async () => {
+    const seen: (number | null)[] = [];
+    const answers = [new TypeError('Failed to fetch'), new Error('version_conflict: expected 10, got 12')];
+    const send = async (_s: WriteStep, v: number | null) => { seen.push(v); const e = answers.shift(); if (e) throw e; return ok(v! + 1); };
+    const a = await runHeld([two[0]], null, 10, send, newKey);
+    const b = await runHeld([two[0]], a.hold, 12, send, newKey);
+    const c = await runHeld([two[0]], b.hold, 12, send, newKey);
+    expect(seen).toEqual([10, 10, 12]);
+    expect(c.error).toBeNull();
+  });
+  it('the answer was lost, then a DIFFERENT change: it goes against the refetched version', async () => {
+    const seen: (number | null)[] = [];
+    const send = async (_s: WriteStep, v: number | null) => { seen.push(v); if (seen.length === 1) throw new TypeError('Failed to fetch'); return ok(v! + 1); };
+    const a = await runHeld([two[0]], null, 10, send, newKey);
+    await runHeld([two[1]], a.hold, 11, send, newKey);
+    expect(seen).toEqual([10, 11]);
+  });
+  it('only a night landed before the event step failed: the event version is not held; a newer night version wins', async () => {
+    const { sent, send } = sender(2);
+    const first = await runHeld([night, two[0]], null, 10, send, newKey);
+    expect(first.hold).toMatchObject({ seriesVersion: null, occ: { o1: 4 } });
+    const other = { ...night, version: 8, command: { kind: 'occurrence.set_override', payload: { title: 'Z' } } as never };
+    await runHeld([other, two[0]], first.hold, 12, send, newKey);
+    expect(sent).toEqual([3, 10, 8, 12]);
+  });
+});
+
 describe('finding 2: a refetch that drops a landed step does not resend the others', () => {
   it('landed night override is not re-sent; the sessions step keeps the bumped version; keys are reused', async () => {
     const draft: EditorDraft = { event: {}, nights: { o1: { title: 'X' } }, sessions: { o1: sess(3) } };

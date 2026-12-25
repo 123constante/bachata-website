@@ -5,7 +5,7 @@ import type { V2ToastState } from './V2Toast';
 
 export const SAVED_TEXT = 'Saved';
 export const UNDONE_TEXT = 'Undone';
-const NOT_SAVED_TEXT = 'Not saved. Try again.';
+export const NOT_SAVED_TEXT = 'Not saved. Try again.';
 export const UNDO_FAILED_TEXT = "Couldn't undo. Reload and try again.";
 
 export interface SaveNowOpts {
@@ -18,7 +18,17 @@ export interface SaveNowOpts {
   ranNothing?: (raw: { text: string; network: boolean }) => boolean;
   /** The toast when this save's Undo fails (default UNDO_FAILED_TEXT). */
   undoFailedText?: string;
+  /** For a caller whose sheet has no error line of its own: a failure shows in the editor's error bar (above any open sheet). */
+  showFail?: boolean;
 }
+
+/** A failed save must not look saved: throws, so the flyer and video sheets stay open and show the words. */
+export const throwIfFailed = (r: { ok: boolean; error: string | null }): void => {
+  if (!r.ok) throw new Error(r.error || NOT_SAVED_TEXT);
+};
+const FAIL_MS = 8000;
+/** px: the error bar sits under the 57px header of the full-height Description sheet, so Close and Publish stay free. */
+export const FAIL_TOP = 57;
 
 /** The inverse steps, in the order Undo runs them (reverse), or null when any step has none. */
 export function undoPlan(steps: readonly WriteStep[], before: readonly (StepBefore | null | undefined)[]): WriteStep[] | null {
@@ -38,7 +48,7 @@ export function undoPlan(steps: readonly WriteStep[], before: readonly (StepBefo
 /**
  * Save at once (editor v2): runs the steps through the existing useV2Save runner, then shows the toast. If every
  * step has an inverse the toast carries Undo, which runs the inverses in reverse order and shows "Undone" (no Undo).
- * A failure shows no toast and returns the error text; the runner keeps its idempotency keys for a retry.
+ * A failure shows no toast and returns the error text (`showFail`: also `fail`, for the editor's error bar); the runner keeps its idempotency keys for a retry.
  */
 export function useSaveNow(seriesId: string, seriesVersion: number) {
   const save = useV2Save(seriesId, seriesVersion);
@@ -49,12 +59,20 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
   const seq = useRef(0);
   const [toast, setToast] = useState<V2ToastState | null>(null);
   const show = useCallback((text: string, onUndo?: () => void) => { seq.current += 1; setToast({ seq: seq.current, text, onUndo }); }, []);
+  const [fail, setFail] = useState<string | null>(null);
+  const clearFail = useCallback(() => setFail(null), []);
+  useEffect(() => {
+    if (!fail) return undefined;
+    const t = window.setTimeout(clearFail, FAIL_MS);
+    return () => window.clearTimeout(t);
+  }, [fail, clearFail]);
   const done = useCallback((n: number) => setToast((t) => (t && t.seq === n ? null : t)), []);
 
   const saveNow = async (
     steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: SaveNowOpts = {},
   ): Promise<{ ok: boolean; error: string | null; landed?: number; total?: number; raw?: { text: string; network: boolean } | null }> => {
     if (!steps.length) return { ok: false, error: null };
+    setFail(null);
     const ok = await runRef.current(steps);
     if (!ok) {
       // run() reports the text through state; let that render land, then read it (a second tap during the run returns false with none)
@@ -64,7 +82,9 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
       const raw = save.rawError.current;
       const out = { ok: false, error: errorRef.current ?? NOT_SAVED_TEXT, raw };
       if (raw && opts.ranNothing?.(raw)) save.forget();
-      return { ...out, ...(part.total === steps.length ? { landed: part.landed, total: part.total } : {}) };
+      const ran = part.total === steps.length;
+      if (opts.showFail && ran) setFail(out.error);
+      return { ...out, ...(ran ? { landed: part.landed, total: part.total } : {}) };
     }
     const inverse = opts.noUndo ? null : undoPlan(steps, before);
     const onUndo = inverse
@@ -79,5 +99,5 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
     if (opts.quiet) setToast(null); else show(label, onUndo);
     return { ok: true, error: null };
   };
-  return { saveNow, toast, onToastDone: done, busy: save.busy, error: save.error, failed: save.failed, forget: save.forget };
+  return { saveNow, fail, clearFail, toast, onToastDone: done, busy: save.busy, error: save.error, failed: save.failed, forget: save.forget };
 }

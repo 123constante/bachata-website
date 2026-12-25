@@ -10,7 +10,8 @@ import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import { P3_PATHS } from '../shell/paths';
 import { DATE_TAG_WORD, UPCOMING_PAGE, dateTagOf, nightSessionsOff, upcomingOf } from './editorModel';
 import { V2Toast, type V2ToastState } from './V2Toast';
-import { useSaveNow } from './saveNow';
+import { createPortal } from 'react-dom';
+import { FAIL_TOP, useSaveNow } from './saveNow';
 import { NightCard } from './NightCard';
 import { NightBody, badClassesOf, draftRows } from './NightBody';
 import { LeftProvider } from './leftMarks';
@@ -95,7 +96,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   };
   // Only the sign-in trip reopens the form by itself, and only while the add button is shown and not greyed.
   useEffect(() => { clearAddDateReopen(ws.series.id); }, [ws.series.id]);
-  const { saveNow: saveOnly, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
+  const { saveNow: saveOnly, fail, clearFail, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
   const qc = useQueryClient();
   const draft = isDraftEvent(ws);
   setDraftOnScreen(draft);
@@ -127,6 +128,10 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     void qc.invalidateQueries({ queryKey: dateDetailQueryKey(picked.id, uid) });
   };
   const saveNow: OnSave = async (...args) => { const r = await saveOnly(...args); if (draft) recheck(); return r; };
+  /** Back to usual: the where / about / flyer sheets close at once, so a failure shows in the error bar. The price sheet stays open with its own line. */
+  const backToUsual = (step: WriteStep, before: Record<string, unknown> | null, label: string) => saveNow([step], [before], label, { showFail: !shell || step.part !== V2.price });
+  /** The night card's Where and Description sheets have no error line for a refused save. */
+  const saveCard: OnSave = (steps, before, label, opts) => saveNow(steps, before, label, { ...opts, showFail: steps[0]?.part === V2.venue || steps[0]?.part === V2.nightAbout });
   // Back from Tickets or Get paid: what was fixed there must not still be red here.
   useEffect(() => { if (draft && qc.getQueryData(goLiveCheckQueryKey(ws.series.id))) void qc.invalidateQueries({ queryKey: goLiveCheckQueryKey(ws.series.id) }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // ?open=when (flag organiserHomeClassesWeek): open that night's When sheet once, then drop the param
@@ -329,14 +334,14 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       <RemoveExtraProvider value={every ? null : removeCtx}>
       <div data-ev2-slot={every ? 'every' : 'night'}>
         {!every && picked && shell && (
-          <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={(step, before, label) => saveNow([step], [before], label)}
+          <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={backToUsual}
             undoneId={note?.kind === 'undone' ? note.id : null} onUndone={(id) => setNote({ kind: 'undone', id })} savedId={note?.kind === 'saved' ? note.id : null}
             after={!weekly && !isDraftEvent(ws) && ws.series.lifecycle_status === 'live' ? <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} /> : undefined}>
             {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} onDateSaved={(id) => setNote({ kind: 'saved', id })} />}
           </NightBody>
         )}
         {!every && picked && !shell && (
-          <NightCard openWhen={openWhen} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} ws={ws} date={picked} busy={busy} onCancelNight={cancelNight} onBringBack={bringBack} onSave={saveNow} onBack={(step, before, label) => saveNow([step], [before], label)} />
+          <NightCard openWhen={openWhen} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} ws={ws} date={picked} busy={busy} onCancelNight={cancelNight} onBringBack={bringBack} onSave={saveCard} onBack={backToUsual} />
         )}
         {!every && picked && !shell && hubEl}
         {boxes && <EveryBody oneOff onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day="" saveNow={saveNow} busy={busy} />}
@@ -352,6 +357,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       {extraOn && addFormOpen && !every && (
         <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
       )}
+      {fail && createPortal(<p className="nb-fail" style={{ top: FAIL_TOP }} role="alert" data-testid="save-fail" onClick={clearFail}>{fail}</p>, document.body)}
       <V2Toast toast={plain ?? toast} onDone={(q) => { setPlain(null); onToastDone(q); }} />
     </div>
     </LeftProvider>
