@@ -1,32 +1,36 @@
+import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { addDateButton, addDateProblem, addDateRequest, penceLabel, sendAddDate, type AddDateProblem } from '../../shared/addDate';
-import { ownerPassesFromStored, type OverridePatch } from '../../shared/seriesCommands';
-import { venueOverridePatch } from '../../dates/venueOverride';
-import { dateGalleryOf } from '../data/dateFields';
-import { isVersionConflict } from '../../shared/selfServeErrors';
-import { fullDate } from '../../shared/dateWords';
-import { newIdempotencyKey } from '../../shared/seriesCommands';
-import { eventWorkspaceQueryKey } from '../../shared/runCommands';
-import { invalidatePublicEventCaches } from '../../shared/publicCache';
-import { useVenueOptions, venueName } from '../../shared/publicVenues';
+import { addDateButton, addDateProblem, addDateRequest, penceLabel, sendAddDate, type AddDateProblem } from '@/modules/organiser/shared/addDate';
+import { ownerPassesFromStored, type OverridePatch } from '@/modules/organiser/shared/seriesCommands';
+import { venueOverridePatch } from '@/modules/organiser/dates/venueOverride';
+import { dateGalleryOf } from '@/modules/organiser/p3/data/dateFields';
+import { isVersionConflict } from '@/modules/organiser/shared/selfServeErrors';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
+import { newIdempotencyKey } from '@/modules/organiser/shared/seriesCommands';
+import { eventWorkspaceQueryKey } from '@/modules/organiser/shared/runCommands';
+import { invalidatePublicEventCaches } from '@/modules/organiser/shared/publicCache';
+import { useVenueOptions, venueName } from '@/modules/organiser/shared/publicVenues';
 import { buildSignInHref, stashPendingReturnTo } from '@/lib/authRouting';
 import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
-import type { EventWorkspace } from '../../events/eventModel';
-import { allItems } from '../../events/programmeSeriesModel';
-import { peopleOfItem, seriesTree } from '../data/sessions';
-import { waysInLabel } from './Facts';
-import { doorPriceOf } from './payMode';
-import { useStripe } from '../tickets/data';
-import { AddDatePriceSheet, type PriceSheetResult } from './AddDatePriceSheet';
-import { SessionSheetV2 } from './SessionSheetV2';
-import { buildPayload, changesOf, endsNextDay, peopleChanged, type DraftSession } from '../../shared/programmeModel';
-import { BringBackSheet, type CancelResult } from './CancelNight';
-import { savedLabel, venueListFor, WhereSheet, type PickedCity } from './WhereSheet';
-import { AboutSheet } from './AboutSheet';
-import { FlyerSheet } from './FlyerSheet';
-import { addMonthsKey } from '../model/repeat';
-import './addDate.css';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import { allItems } from '@/modules/organiser/events/programmeSeriesModel';
+import { peopleOfItem, seriesTree } from '@/modules/organiser/p3/data/sessions';
+import { waysInLabel } from '@/modules/organiser/p3/v2/Facts';
+import { doorPriceOf } from '@/modules/organiser/p3/v2/payMode';
+import { useStripe } from '@/modules/organiser/p3/tickets/data';
+import { AddDatePriceSheet, type PriceSheetResult } from '@/modules/organiser/p3/v2/AddDatePriceSheet';
+import { SessionSheetV2 } from '@/modules/organiser/p3/v2/SessionSheetV2';
+import { buildPayload, changesOf, endsNextDay, peopleChanged, type DraftSession } from '@/modules/organiser/shared/programmeModel';
+import { BringBackSheet, type CancelResult } from '@/modules/organiser/p3/v2/CancelNight';
+import { savedLabel, venueListFor, type PickedCity } from '@/modules/organiser/p3/v2/WhereSheet';
+import { AboutSheet } from '@/modules/organiser/p3/v2/AboutSheet';
+import { FlyerSheet } from '@/modules/organiser/p3/v2/FlyerSheet';
+import { addMonthsKey } from '@/modules/organiser/p3/model/repeat';
+import '@/modules/organiser/p3/v2/addDate.css';
+import { NightTimeline } from '@/modules/organiser/p3/new/SheetSession';
+import { nightPerson } from '@/modules/organiser/p3/v2/NightBody';
+import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
 
 /** First day from tomorrow that has no date (a cancelled or removed date also counts as taken). */
 export function defaultAddDate(ws: Pick<EventWorkspace, 'dates' | 'series'>, today: string): string {
@@ -351,62 +355,55 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
     } finally { setBringing(false); }
   };
 
+  const chips: [SheetKind, string, boolean, string][] = [
+    ['venue', 'Venue', changedVenue, 'adf-venue'], ['price', 'Price', changedPrice, 'adf-price'],
+    ['flyer', 'Flyer', changedFlyer, 'adf-flyer'], ['about', 'Description', changedAbout, 'adf-about'],
+  ];
   return (
-    <div className="adf" role="dialog" aria-modal="true" aria-label="Add a date" data-testid="adf-form">
+    <div className="adf adf-week" role="dialog" aria-modal="true" aria-label="Add a date" data-testid="adf-form">
       <div className="adf-scroll">
-        <div className="adf-nav">
-          <button type="button" className="adf-link" data-testid="adf-close" onClick={close}>&lsaquo; Close</button>
-          <b className="adf-title">Add a date</b>
-        </div>
-        <p className="adf-note">Filled in like your usual event. Change only what is different. Dancers see nothing until you tap Add.</p>
-        <label className="adf-label">Date
-          <input type="date" className="adf-input" data-testid="adf-date" value={date} min={today} max={max}
-            onChange={(e) => { setDate(e.target.value); setProblem(null); setBringBackError(null); }} />
-        </label>
-        <div className="adf-blocks" data-testid="adf-blocks">
-          {shownRows.map((r) => {
-            const it = sessions.find((x) => x.key === r.key)!;
-            const changed = r.key in extras.rows;
-            return (
-              <button type="button" key={r.key} className={`${r.type === 'party' ? 'adf-block adf-party' : 'adf-block'} adf-tap${changed ? ' adf-changed' : ''}`} data-testid="adf-block" onClick={() => openTime(r)}>
-                <b>{r.title || (r.type === 'party' ? 'Bachata Party' : 'Bachata Class')}</b>
-                <small>{r.start ? `${r.start} ${r.end ? `to ${r.end}` : 'till late'}${changed ? ' \u00B7 changed' : ''}` : 'No time yet'}</small>
-              </button>
-            );
-          })}
-        </div>
-        {Object.keys(extras.rows).length > 0 && (
-          <button type="button" className="adf-ghost" data-testid="adf-times-back" onClick={timesBack}>Back to the usual times</button>
-        )}
-        <div className="adf-facts">
-          <button type="button" className={changedVenue ? 'adf-fact adf-tap adf-changed' : 'adf-fact adf-tap'} data-testid="adf-venue" onClick={() => openSheet('venue')}>
-            <small>{changedVenue ? 'Venue \u00B7 changed' : 'Venue'}</small><b>{venue}</b></button>
-          <button type="button" className={changedPrice ? 'adf-fact adf-tap adf-changed' : 'adf-fact adf-tap'} data-testid="adf-price" onClick={() => openSheet('price')}>
-            <small>{changedPrice ? 'Price \u00B7 changed' : 'Price'}</small><b>{price.m}{price.s ? ` \u00B7 ${price.s}` : ''}</b></button>
-          <button type="button" className={changedFlyer ? 'adf-fact adf-tap adf-changed' : 'adf-fact adf-tap'} data-testid="adf-flyer" onClick={() => openSheet('flyer')}>
-            <small>{changedFlyer ? 'Flyer \u00B7 changed' : 'Flyer'}</small>
-            {flyer ? <span className="adf-thumb" style={{ backgroundImage: `url(${flyer})` }} /> : <b>No flyer yet</b>}
-          </button>
-          <button type="button" className={changedAbout ? 'adf-fact adf-tap adf-changed' : 'adf-fact adf-tap'} data-testid="adf-about" onClick={() => openSheet('about')}>
-            <small>{changedAbout ? 'Description \u00B7 changed' : 'Description'}</small>
-            <b>{changedAbout ? (about ? 'Changed for this date' : 'No description') : s.default_description ? 'Same as usual' : 'No description yet'}</b></button>
-        </div>
-        {onSaleTypes.length > 0 && <p className="adf-note adf-online" data-testid="adf-online">Online tickets go on sale for this date as soon as you add it.</p>}
-        {shown && (
-          <p className={bad ? 'adf-bad' : 'adf-warn'} role="alert" data-testid="adf-problem">{shown.line}</p>
-        )}
-        {shown?.action === 'open' && shown.occurrenceId && (
-          <button type="button" className="adf-ghost" data-testid="adf-open" onClick={() => { writeStored(seriesId, null); onOpenNight(shown.occurrenceId as string); }}>Open that date</button>
-        )}
-        {shown?.action === 'bring_back' && shown.occurrenceId && (
-          <button type="button" className="adf-ghost" data-testid="adf-bring" disabled={bringing} onClick={() => { setBringBackError(null); setBringOpen(true); }}>Bring it back</button>
-        )}
-        {bringBackError && <p className="adf-bad" role="alert" data-testid="adf-bring-error">{bringBackError}</p>}
+        <WeekShell back="Close" onBack={close} backTestId="adf-close" title={day || 'Add a date'} small={`${s.name ?? ''} \u00B7 new date`}>
+          <p className="p3-note">Filled in like your usual event. Change only what is different. Dancers see nothing until you tap Add.</p>
+          <label className="p3-field">Date
+            <input type="date" className="p3-in" data-testid="adf-date" value={date} min={today} max={max}
+              onChange={(e) => { setDate(e.target.value); setProblem(null); setBringBackError(null); }} />
+          </label>
+          <div data-testid="adf-blocks">
+            <NightTimeline
+              sessions={shownRows.map((r) => ({ type: r.type, title: r.title, start: r.start, end: r.end, levels: r.levels, roomId: null, people: (r.people ?? []).filter((p) => !p.removed).map((p) => ({ profileId: p.id, name: p.name, role: p.role })) }))}
+              onOpen={(i) => openTime(shownRows[i])}
+              mark={(i) => ({ room: shownRows[i].key in extras.rows ? 'changed' : null })}
+              person={(p) => nightPerson(p, null)} />
+          </div>
+          {Object.keys(extras.rows).length > 0 && (
+            <button type="button" className="wk-wide" data-testid="adf-times-back" onClick={timesBack}>Back to the usual times</button>
+          )}
+          <p className="p3-note" data-testid="adf-now">{venue} {'\u00B7'} {price.m}{price.s ? ` \u00B7 ${price.s}` : ''}</p>
+          <div className="nb-chips">
+            {chips.map(([kind, label, changed, id]) => (
+              <button type="button" key={kind} className="nb-chip" data-testid={id} onClick={() => openSheet(kind)}>{changed ? `${label} \u00B7 changed` : label}</button>
+            ))}
+          </div>
+          {onSaleTypes.length > 0 && <p className="p3-note" data-testid="adf-online">Online tickets go on sale for this date as soon as you add it.</p>}
+          {shown && (
+            <p className={bad ? 'p3-note p3-danger-t' : 'p3-note'} role="alert" data-testid="adf-problem">{shown.line}</p>
+          )}
+          {shown?.action === 'open' && shown.occurrenceId && (
+            <button type="button" className="wk-wide" data-testid="adf-open" onClick={() => { writeStored(seriesId, null); onOpenNight(shown.occurrenceId as string); }}>Open that date</button>
+          )}
+          {shown?.action === 'bring_back' && shown.occurrenceId && (
+            <button type="button" className="wk-wide" data-testid="adf-bring" disabled={bringing} onClick={() => { setBringBackError(null); setBringOpen(true); }}>Bring it back</button>
+          )}
+          {bringBackError && <p className="p3-note p3-danger-t" role="alert" data-testid="adf-bring-error">{bringBackError}</p>}
+          <div className="p3-tray">
+            <button type="button" className="p3-btn" data-testid="adf-main" disabled={mainOff} onClick={onMain}>{mainLabel}</button>
+          </div>
+        </WeekShell>
       </div>
       <BringBackSheet open={bringOpen} dateLong={fullDate(date)} busy={bringing} onKeep={() => setBringOpen(false)}
         onBack={async () => { const r = await bringBack(); if (r.ok) setBringOpen(false); return r; }} />
       {sheet === 'venue' && (
-        <WhereSheet current={venueId ?? null} mode="night" dateWords={dateWords} changed={changedVenue} onSave={saveVenue}
+        <VenueFind current={venueId ?? null} mode="night" dateWords={dateWords} changed={changedVenue} onSave={saveVenue}
           onBack={() => patchOv({ venue_id: undefined, city_id: undefined })} onClose={closeSheet} />
       )}
       {sheet === 'about' && (
@@ -425,9 +422,6 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
           onDone={savePrice} onBack={priceBack} onClose={closeSheet} />
       )}
       {sheet === 'time' && editRow && <SessionSheetV2 row={editRow} count={shownRows.length} ctx="night" dayLabel={dateWords} onDone={saveTime} onRemove={removeSession} onClose={closeSheet} />}
-      <div className="adf-foot">
-        <button type="button" className="adf-main" data-testid="adf-main" disabled={mainOff} onClick={onMain}>{mainLabel}</button>
-      </div>
     </div>
   );
 }

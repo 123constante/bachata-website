@@ -1,35 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
-import { checkFlyerFile, FLYER_PROBLEM_COPY } from '../../shared/flyerModel';
-import type { HomeOrganiser } from '../../shared/selfServeApi';
-import { P3Link, RetryButton, StateCard } from '../screens/parts';
-import { P3_PATHS, p3StartReview } from '../shell/paths';
-import { P3_TICKET_PATHS } from '../tickets/paths';
-import { useStripe } from '../tickets/data';
-import { canSetUpPayouts } from '../../tickets/ticketModel';
-import { useOrganiserChoice } from '../../switch/useOrganiserChoice';
+import { checkFlyerFile, FLYER_PROBLEM_COPY } from '@/modules/organiser/shared/flyerModel';
+import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
+import { P3Link, RetryButton, StateCard } from '@/modules/organiser/p3/screens/parts';
+import { P3_PATHS, p3StartReview } from '@/modules/organiser/p3/shell/paths';
+import { P3_TICKET_PATHS } from '@/modules/organiser/p3/tickets/paths';
+import { useStripe } from '@/modules/organiser/p3/tickets/data';
+import { canSetUpPayouts } from '@/modules/organiser/tickets/ticketModel';
+import { useOrganiserChoice } from '@/modules/organiser/switch/useOrganiserChoice';
 import { flags } from '@/lib/featureFlags';
-import { NoSignalBanner } from '../../ui/StateKit';
-import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
+import { NoSignalBanner } from '@/modules/organiser/ui/StateKit';
+import { DELETE_DRAFT_TO, QUOTA_COPY } from '@/modules/organiser/p3/new/serverDraft';
 import { useQuery } from '@tanstack/react-query';
-import { rowsOf } from '../data/home';
-import { latestTeachers } from './lastTeachers';
-import { SessionsSheetLook } from './SessionsSheetLook';
+import { rowsOf } from '@/modules/organiser/p3/data/home';
+import { latestTeachers } from '@/modules/organiser/p3/new/lastTeachers';
+import { SessionsSheetLook } from '@/modules/organiser/p3/new/SessionsSheetLook';
 import {
   COPY, RESULT_COPY, addChosenDate, backOf, blankCreate, chosenDates, descriptionLine, draftBlock, isUntouched, leaveSheetNeeded, liveBlock, notSavedLine,
   priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, togglePay, whenLine, withFirstDate, DRAFT_STORE_KEY, NAME_MAX,
   type CreateDraft, type CreateKind, type KindInfo,
-} from './model';
-import { LANDED_PARAM, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from './useCreateSave';
-import { DescriptionSheet, PriceSheet, RepeatSheetNew, SessionsSheet, VenueSheet } from './sheets';
-import { Sheet } from '../screens/Sheet';
-import { fullDate } from '../../shared/dateWords';
-import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
-import { useKeptFlyer } from './flyerStore';
-import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
-import { ChoiceTile, Field, KindTilesStep, LOOK, LookRow, Shell, bigBtn, fieldInput, fieldLabel, headline, problemLine, quietBtn, storedDraft, sub, whyLine } from './CreateStepsV2.parts';
-import './create.css';
+} from '@/modules/organiser/p3/new/model';
+import { LANDED_PARAM, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from '@/modules/organiser/p3/new/useCreateSave';
+import { DescriptionSheet, PriceSheet, RepeatSheetNew, SessionsSheet, VenueSheet } from '@/modules/organiser/p3/new/sheets';
+import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
+import { applySessionChoices, type DraftFieldKey, type SessionChoice } from '@/modules/organiser/p3/new/flyerToDraft';
+import { useKeptFlyer } from '@/modules/organiser/p3/new/flyerStore';
+import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from '@/modules/organiser/p3/new/useFlyerRead';
+import { Field, KindTilesStep, Shell, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
+import '@/modules/organiser/p3/new/create.css';
 
 export { KindTilesStep };
 
@@ -135,7 +135,8 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK ? organiser.id : undefined).state;
   // S2.12 F1: Back (link and phone back) keeps the query as it is, `sid` included, the way goStep does
   const stepUrl = (n: number) => { const q = new URLSearchParams(params); q.set('step', String(n)); return `${pathname}?${q.toString()}`; };
-  const title = `Step ${step} of ${TOTAL}`;
+  const title = step === 2 ? 'Name and date' : step === 3 ? 'Tickets' : 'Ready to go live?';
+  const small = `New event \u00b7 step ${step} of ${TOTAL}`;
   const back = step === 1 ? { to: P3_PATHS.events, label: 'Back' } : { to: stepUrl(step - 1), label: 'Back' };
   const goStep = (n: number) => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; });
   const cancel = () => {
@@ -194,7 +195,6 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       </Sheet>
     )}
   </>);
-  const end = <button type="button" className="p3-link p3-new-top-end" onClick={cancel} disabled={busy} data-testid="p3-new-cancel">Cancel</button>;
 
   if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
   if (step === 1) return <><KindTilesStep organiserId={organiser.id} pageCount={pageCount} current={kind.kind} />{leaveSheet}</>;
@@ -210,7 +210,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   if (save.state.s === 'partial' || save.state.s === 'discarding' || save.state.s === 'discardFailed') {
     const st = save.state;
     return (
-      <Shell title={title} back={{ to: P3_PATHS.events, label: 'Events' }} testId="p3-new-form">
+      <Shell title={title} small={small} back={{ to: P3_PATHS.events, label: 'Events' }} testId="p3-new-form">
         <StateCard title={RESULT_COPY.partTitle} testId="p3-new-partial-error">
           {st.s === 'partial' && <p data-testid="p3-new-partial-left">{notSavedLine(st.left, today)}</p>}
           {st.s === 'partial' && st.message && <p>{st.message}</p>}
@@ -229,7 +229,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   }
   if (save.state.s === 'details') {
     return (
-      <Shell title={title} back={{ to: P3_PATHS.events, label: 'Events' }} testId="p3-new-form">
+      <Shell title={title} small={small} back={{ to: P3_PATHS.events, label: 'Events' }} testId="p3-new-form">
         <StateCard title={RESULT_COPY.detailsTitle} testId="p3-new-details">
           <p>{RESULT_COPY.detailsBody(d.name)}</p>
           <div className="p3-stack-s">
@@ -269,7 +269,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   );
 
   return (
-    <Shell title={title} back={back} end={end} testId="p3-new-form">
+    <Shell title={title} small={small} back={back} testId="p3-new-form">
       {failedCard}
       {/* S2.12 F3 (organiserDraftV2): the early create was refused; as FormStep, every typed character stays */}
       {save.early.s === 'refused' && !failed && (
@@ -290,131 +290,130 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
         </div>
       )}
 
-      {step === 2 && (<div style={{ display: 'grid', gap: 20 }} data-testid="p3-steps-details">
-        <h2 style={headline}>Name and date</h2>
-        <Field label="Name" htmlFor="p3-new-name" note={problems.name ? <p style={problemLine} data-testid="p3-new-name-problem">{problems.name}</p> : <p style={{ ...whyLine, marginTop: 6 }}>Up to {NAME_MAX} letters. Needed to save.</p>}>
+      {step === 2 && (<div className="wk-blocks" style={{ gap: 14 }} data-testid="p3-steps-details">
+        <Field label="Name" htmlFor="p3-new-name" note={problems.name ? <p className="p3-note wk-problem" data-testid="p3-new-name-problem">{problems.name}</p> : <p className="p3-note">Up to {NAME_MAX} letters. Needed to save.</p>}>
           {mark('name')}
-          <input id="p3-new-name" style={fieldInput} value={d.name} maxLength={NAME_MAX} disabled={busy} placeholder="For example Friday Bachata at The Loft"
+          <input id="p3-new-name" className="p3-in" value={d.name} maxLength={NAME_MAX} disabled={busy} placeholder="For example Friday Bachata at The Loft"
             onChange={(e) => set({ name: e.target.value })} data-testid="p3-new-name" />
         </Field>
         {kind.when === 'dates' ? (
-          <div style={{ display: 'grid', gap: 12 }} data-testid="p3-new-dates">
-            <span style={fieldLabel}>Dates</span>
-            <p style={whyLine}>Each date gets the same sessions. Change one date later on the event page.</p>
-            {chosenDates(d).length === 0 && <p style={whyLine} data-testid="p3-new-dates-empty">{COPY.noDates} Up to 30 upcoming dates can be listed at once.</p>}
+          <div className="wk-blocks" data-testid="p3-new-dates">
+            <p className="wk-head">Dates</p>
+            <p className="p3-note">Each date gets the same sessions. Change one date later on the event page.</p>
+            {chosenDates(d).length === 0 && <p className="p3-note" data-testid="p3-new-dates-empty">{COPY.noDates} Up to 30 upcoming dates can be listed at once.</p>}
             {chosenDates(d).map((x) => (
-              <div key={x} style={{ ...fieldInput, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }} data-testid="p3-new-date">
+              <div key={x} className="wk-person" style={{ display: 'flex' }} data-testid="p3-new-date">
                 <span>{fullDate(x, today)}</span>
-                <button type="button" disabled={busy} onClick={() => setD((v) => removeChosenDate(v, x))}
-                  style={{ minHeight: 44, minWidth: 44, background: 'none', border: 0, color: LOOK.accentText, fontSize: 16, cursor: 'pointer' }}>Remove</button>
+                <button type="button" className="nb-cancel" disabled={busy} onClick={() => setD((v) => removeChosenDate(v, x))}>Remove</button>
               </div>
             ))}
-            <Field label="Add a date" htmlFor="p3-new-add-date" note={!addDate ? <p style={{ ...whyLine, marginTop: 6 }} id="p3-new-add-why">Pick a date above, then tap Add.</p> : null}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
-                <input id="p3-new-add-date" style={fieldInput} type="date" min={today} value={addDate} disabled={busy} onChange={(e) => setAddDate(e.target.value)} data-testid="p3-new-add-date" />
-                <button type="button" style={{ ...quietBtn, width: 'auto', padding: '0 20px', opacity: !addDate || busy ? 0.5 : 1 }} disabled={!addDate || busy} aria-describedby={!addDate ? 'p3-new-add-why' : undefined}
-                  onClick={() => { setD((v) => addChosenDate(v, addDate)); setAddDate(''); }} data-testid="p3-new-add-date-go">Add</button>
-              </div>
+            <Field label="Add a date" htmlFor="p3-new-add-date" note={!addDate ? <p className="p3-note" id="p3-new-add-why">Pick a date above, then tap Add.</p> : null}>
+              <input id="p3-new-add-date" className="p3-in" type="date" min={today} value={addDate} disabled={busy} onChange={(e) => setAddDate(e.target.value)} data-testid="p3-new-add-date" />
+              <button type="button" className="nb-add" disabled={!addDate || busy} aria-describedby={!addDate ? 'p3-new-add-why' : undefined}
+                onClick={() => { setD((v) => addChosenDate(v, addDate)); setAddDate(''); }} data-testid="p3-new-add-date-go">Add</button>
             </Field>
           </div>
         ) : (
-          <Field label={whenTitle} htmlFor="p3-new-first" note={d.firstDate ? <p style={{ ...whyLine, marginTop: 6 }}>{whenLine(d, today)}</p> : null}>
-            <input id="p3-new-first" style={fieldInput} type="date" min={today} value={d.firstDate} disabled={busy}
+          <Field label={whenTitle} htmlFor="p3-new-first" note={d.firstDate ? <p className="p3-note">{whenLine(d, today)}</p> : null}>
+            <input id="p3-new-first" className="p3-in" type="date" min={today} value={d.firstDate} disabled={busy}
               onChange={(e) => setD((v) => withFirstDate(v, e.target.value))} data-testid="p3-new-first" />
           </Field>
         )}
         {mark('firstDate', 'extraDates')}
-        {problems.when && <p style={problemLine} data-testid="p3-new-when-problem">{problems.when}</p>}
-        <div style={{ display: 'grid', gap: 8 }}>
-          <LookRow title="Doors" value={noTimes ? 'Party, no times yet' : sessionsLine(d)} action={d.sessions.length ? 'Change' : 'Add'} onClick={() => setSheet('sessions')} disabled={busy} testId="p3-new-row-sessions" />
-          {(!d.sessions.length || d.sessions.some((x) => !x.start || !x.end)) && <p style={whyLine} data-testid="p3-new-sess-need">Add a start and end time before going live.</p>}
+        {problems.when && <p className="p3-note wk-problem" data-testid="p3-new-when-problem">{problems.when}</p>}
+        <div>
+          {!noTimes && <button type="button" className="nnt-block wk-block" onClick={() => setSheet('sessions')} disabled={busy}><b>{sessionsLine(d)}</b></button>}
+          <button type="button" className="nb-add" onClick={() => setSheet('sessions')} disabled={busy} data-testid="p3-new-row-sessions">{noTimes ? '+ Add a class or party' : 'Change classes and parties'}</button>
+          {(!d.sessions.length || d.sessions.some((x) => !x.start || !x.end)) && <p className="nb-why wk-say" data-testid="p3-new-sess-need">Add a start and end time before going live.</p>}
+          {noTimes && <p className="p3-note">Party, no times yet</p>}
           {mark('sessions')}
           {showTicks && (
-            <div style={{ display: 'grid', gap: 4 }} data-testid="p3-new-ticks">
-              <span style={whyLine}>Sessions on the flyer: only the ticked ones are added.</span>
+            <div data-testid="p3-new-ticks">
+              <p className="p3-note">Sessions on the flyer: only the ticked ones are added.</p>
               {choices.map((c) => (
-                <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 16 }}>
+                <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 15 }}>
                   <input type="checkbox" checked={c.ticked} disabled={busy} onChange={() => toggle(c.id)} data-testid={`p3-new-tick-${c.id}`} />
                   <span>{c.label}{c.start ? ` ${c.start}${c.end ? `\u2013${c.end}` : ''}` : ''}</span>
                 </label>
               ))}
             </div>
           )}
-          {problems.sessions && <p style={problemLine} data-testid="p3-new-sessions-problem">{problems.sessions}</p>}
+          {problems.sessions && <p className="p3-note wk-problem" data-testid="p3-new-sessions-problem">{problems.sessions}</p>}
         </div>
-        <div style={{ display: 'grid', gap: 8 }} data-testid="p3-new-rows">
-          <LookRow title="Place" value={venueLine} action={d.venue ? 'Change' : 'Pick'} onClick={() => setSheet('venue')} disabled={busy} testId="p3-new-row-venue" />
+        <div data-testid="p3-new-rows">
+          <div className="nb-chips">
+            <button type="button" className={d.venue ? 'nb-chip nb-chip-done' : 'nb-chip'} onClick={() => setSheet('venue')} disabled={busy} data-testid="p3-new-row-venue">Venue</button>
+            {kind.when === 'repeat' && <button type="button" className="nb-chip" onClick={() => setSheet('repeat')} disabled={busy} data-testid="p3-new-row-repeat">Repeats</button>}
+          </div>
+          <p className="p3-note">{d.venue ? venueLine : 'No venue yet'}{kind.when === 'repeat' ? ` \u00b7 ${repeatLine(d, today)}` : ''}</p>
           {mark('venue')}
-          {flyer?.venueSaid && !d.venue && <p style={whyLine} data-testid="p3-new-venue-said">Flyer says: {flyer.venueSaid}</p>}
-          {kind.when === 'repeat' && <LookRow title="Repeats" value={repeatLine(d, today)} action="Change" onClick={() => setSheet('repeat')} disabled={busy} testId="p3-new-row-repeat" />}
+          {flyer?.venueSaid && !d.venue && <p className="p3-note" data-testid="p3-new-venue-said">Flyer says: {flyer.venueSaid}</p>}
         </div>
-        <div style={{ display: 'grid', gap: 8 }} data-testid="p3-new-photo">
-          <span style={fieldLabel}>Cover photo</span>
-          {preview && <img className="p3-new-cover" src={preview} alt="Your cover photo" loading="lazy" decoding="async" data-testid="p3-new-cover-preview" />}
-          {!preview && cover && <p style={whyLine} data-testid="p3-new-cover-picked">Photo picked: {cover.name}</p>}
-          <label style={{ ...quietBtn, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: busy ? 0.5 : 1 }} data-testid="p3-new-cover-label">
-            {cover ? 'Choose a different photo' : 'Add a photo'}
+        <div data-testid="p3-new-photo">
+          {preview && <img className="p3-cover" src={preview} alt="Your cover photo" loading="lazy" decoding="async" data-testid="p3-new-cover-preview" />}
+          {!preview && cover && <p className="p3-note" data-testid="p3-new-cover-picked">Photo picked: {cover.name}</p>}
+          <label className="nb-add" data-testid="p3-new-cover-label">
+            {cover ? 'Choose a different photo' : '+ Add a photo'}
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} style={{ display: 'none' }} onChange={(e) => pickCover(e.target.files?.[0])} data-testid="p3-new-cover-input" />
           </label>
-          {cover && !d.created && <button type="button" style={quietBtn} disabled={busy} onClick={removeCover} data-testid="p3-new-cover-remove">Remove photo</button>}
-          {coverError ? <p style={problemLine} data-testid="p3-new-cover-error">{coverError}</p> : <p style={whyLine}>{cover ? `${COPY.photoNote} Needed to go live.` : `A flyer is required to go live. ${COPY.photoNote}`}</p>}
+          {cover && !d.created && <button type="button" className="nb-cancel" disabled={busy} onClick={removeCover} data-testid="p3-new-cover-remove">Remove photo</button>}
+          {coverError ? <p className="p3-note wk-problem" data-testid="p3-new-cover-error">{coverError}</p> : <p className="p3-note">{cover ? `${COPY.photoNote} Needed to go live.` : `A flyer is required to go live. ${COPY.photoNote}`}</p>}
         </div>
       </div>)}
 
-      {step === 3 && (<div style={{ display: 'grid', gap: 20 }} data-testid="p3-steps-tickets">
-        <h2 style={headline}>Tickets</h2>
-        <div style={{ display: 'grid', gap: 12 }} data-testid="p3-steps-pay-tiles">
-          <ChoiceTile title="Free, with a list" hint="People reserve a place" selected={freeOn} disabled={busy} testId="p3-steps-tile-free"
-            onClick={() => { if (!freeOn) set({ pay: togglePay(d.pay, 'free') }); }} />
-          <ChoiceTile title="Paid tickets" hint="People pay online" selected={paidOn} disabled={busy} testId="p3-steps-tile-paid" onClick={() => setSheet('price')} />
+      {step === 3 && (<div className="wk-blocks" style={{ gap: 14 }} data-testid="p3-steps-tickets">
+        <div className="nb-chips" data-testid="p3-steps-pay-tiles">
+          <button type="button" className="nb-chip" aria-pressed={freeOn} disabled={busy} data-testid="p3-steps-tile-free"
+            onClick={() => { if (!freeOn) set({ pay: togglePay(d.pay, 'free') }); }}>Free, with a list</button>
+          <button type="button" className="nb-chip" aria-pressed={paidOn} disabled={busy} data-testid="p3-steps-tile-paid" onClick={() => setSheet('price')}>Paid tickets</button>
         </div>
-        <Field label="Places" htmlFor="p3-steps-places" note={<p style={{ ...whyLine, marginTop: 6 }} id="p3-steps-places-why" data-testid="p3-steps-places-why">Places are set by the team for now. You can ask them to change it.</p>}>
-          <input id="p3-steps-places" style={{ ...fieldInput, opacity: 0.6 }} disabled aria-describedby="p3-steps-places-why" placeholder="Not set" data-testid="p3-steps-places" />
+        <Field label="Places" htmlFor="p3-steps-places" note={<p className="p3-note" id="p3-steps-places-why" data-testid="p3-steps-places-why">Places are set by the team for now. You can ask them to change it.</p>}>
+          <input id="p3-steps-places" className="p3-in" style={{ opacity: 0.6 }} disabled aria-describedby="p3-steps-places-why" placeholder="Not set" data-testid="p3-steps-places" />
         </Field>
-        <div style={{ display: 'grid', gap: 8 }} data-testid="p3-new-more-rows">
-          <LookRow title="Price" value={priceLine(d)} action={d.pay.length ? 'Change' : 'Pick'} onClick={() => setSheet('price')} disabled={busy} testId="p3-new-row-price" />
-          {mark('prices', 'ticketUrl')}
-          {problems.price && <p style={problemLine} data-testid="p3-new-price-row-problem">{problems.price}</p>}
-          {d.pay.includes('ticket_link') && <LookRow title="Ticket link" value={d.ticketUrl.trim() || 'Not set'} action={d.ticketUrl.trim() ? 'Change' : 'Add'} onClick={() => setSheet('price')} disabled={busy} testId="p3-steps-row-ticket" />}
-          <LookRow title="Description" value={descriptionLine(d)} action="Change" onClick={() => setSheet('description')} disabled={busy} testId="p3-new-row-description" />
-        </div>
-        <div style={{ border: `1px solid ${LOOK.line}`, borderRadius: 15, minHeight: 52, padding: '8px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div style={{ minWidth: 0 }}>
-            <p style={{ margin: 0, fontSize: 17 }} data-testid="p3-new-raffle-label">{d.raffle ? 'Raffle: On' : 'Raffle: Off'}</p>
-            <p style={whyLine}>Dancers can enter a free draw for your guest list.</p>
+        <div data-testid="p3-new-more-rows">
+          <div className="nb-chips">
+            <button type="button" className={d.pay.length ? 'nb-chip nb-chip-done' : 'nb-chip'} onClick={() => setSheet('price')} disabled={busy} data-testid="p3-new-row-price">Price</button>
+            {d.pay.includes('ticket_link') && <button type="button" className={d.ticketUrl.trim() ? 'nb-chip nb-chip-done' : 'nb-chip'} onClick={() => setSheet('price')} disabled={busy} data-testid="p3-steps-row-ticket">Ticket link</button>}
+            <button type="button" className={d.description.trim() ? 'nb-chip nb-chip-done' : 'nb-chip'} onClick={() => setSheet('description')} disabled={busy} data-testid="p3-new-row-description">Description</button>
           </div>
-          <button type="button" role="switch" aria-checked={!!d.raffle} aria-label="Raffle" disabled={busy} onClick={() => set({ raffle: !d.raffle })} data-testid="p3-new-raffle-switch"
-            className="shrink-0 min-h-[44px] min-w-[52px] px-2 flex items-center justify-center disabled:opacity-50">
-            <span className="block h-[26px] w-[44px] rounded-full relative" style={{ background: d.raffle ? LOOK.accent : '#6b7280' }}>
-              <span className="absolute top-[3px] h-[20px] w-[20px] rounded-full bg-white" style={{ left: d.raffle ? 21 : 3 }} />
-            </span>
-          </button>
+          <p className="p3-note">{priceLine(d)}{d.pay.includes('ticket_link') ? ` \u00b7 ${d.ticketUrl.trim() || 'No ticket link yet'}` : ''} {'\u00b7'} {descriptionLine(d)}</p>
+          {mark('prices', 'ticketUrl')}
+          {problems.price && <p className="p3-note wk-problem" data-testid="p3-new-price-row-problem">{problems.price}</p>}
         </div>
+        <button type="button" className="nb-chip wk-wide" role="switch" aria-checked={!!d.raffle} aria-pressed={!!d.raffle} aria-label="Raffle" disabled={busy} onClick={() => set({ raffle: !d.raffle })} data-testid="p3-new-raffle-switch">
+          <span data-testid="p3-new-raffle-label">{d.raffle ? 'Raffle: On' : 'Raffle: Off'}</span>
+        </button>
+        <p className="p3-note">Dancers can enter a free draw for your guest list.</p>
       </div>)}
 
-      {step === 4 && (<div style={{ display: 'grid', gap: 20 }} data-testid="p3-steps-review">
-        <h2 style={headline}>Ready to go live?</h2>
-        <div style={{ border: `1px solid ${LOOK.line}`, borderRadius: 15, padding: 20, display: 'grid', gap: 8 }} data-testid="p3-steps-summary">
-          <p style={{ ...sub, fontWeight: 700, color: LOOK.ink }}>{d.name.trim() || 'No name yet'}</p>
-          <p style={sub}>{whenLine(d, today)}</p>
-          <p style={sub}>{sessionsLine(d)}</p>
-          <p style={sub}>{venueLine}</p>
-          <p style={sub}>{priceLine(d)}</p>
+      {step === 4 && (<div className="wk-blocks" style={{ gap: 14 }} data-testid="p3-steps-review">
+        <div className="nnt-block wk-block" data-testid="p3-steps-summary">
+          <b>{d.name.trim() || 'No name yet'}</b>
+          <small>{whenLine(d, today)}</small>
+          <small>{sessionsLine(d)}</small>
+          <small>{venueLine}</small>
+          <small>{priceLine(d)}</small>
         </div>
         {busy && <p className="p3-ok" role="status" data-testid="p3-new-saving">Saving&hellip;</p>}
-        <p style={whyLine} id="p3-new-live-why" data-testid="p3-new-live-why">{liveWhy ?? 'Ready to go live.'}</p>
-        {draftWhy && <p style={whyLine} id="p3-new-draft-why" data-testid="p3-new-draft-why">{draftWhy}</p>}
-        <button type="button" style={{ ...bigBtn, opacity: busy || liveWhy ? 0.5 : 1 }} disabled={busy || !!liveWhy} aria-describedby="p3-new-live-why" onClick={() => void save.run(true)} data-testid="p3-new-go-live">Go live</button>
-        <button type="button" style={{ ...quietBtn, opacity: busy || draftWhy ? 0.5 : 1 }} disabled={busy || !!draftWhy} aria-describedby="p3-new-draft-why" onClick={() => void save.run(false)} data-testid="p3-new-save-draft">Save as draft</button>
+        <p className="p3-note" id="p3-new-live-why" data-testid="p3-new-live-why">{liveWhy ?? 'Ready to go live.'}</p>
+        {draftWhy && <p className="p3-note" id="p3-new-draft-why" data-testid="p3-new-draft-why">{draftWhy}</p>}
+        <button type="button" className="nb-chip wk-wide" onClick={cancel} disabled={busy} data-testid="p3-new-cancel">Cancel</button>
+        <div className="p3-tray"><div className="p3-tray-row">
+          <button type="button" className="p3-link" disabled={busy || !!draftWhy} aria-describedby="p3-new-draft-why" onClick={() => void save.run(false)} data-testid="p3-new-save-draft">Save as draft</button>
+          <button type="button" className="p3-btn" disabled={busy || !!liveWhy} aria-describedby="p3-new-live-why" onClick={() => void save.run(true)} data-testid="p3-new-go-live">Go live</button>
+        </div></div>
       </div>)}
 
-      {step < TOTAL && (<div style={{ display: 'grid', gap: 8 }}>
-        {stepWhy && <p style={whyLine} id="p3-steps-why" data-testid="p3-steps-why">{stepWhy}</p>}
-        <button type="button" style={{ ...bigBtn, opacity: busy || stepWhy ? 0.5 : 1 }} disabled={busy || !!stepWhy} aria-describedby={stepWhy ? 'p3-steps-why' : undefined}
-          onClick={() => goStep(step + 1)} data-testid="p3-steps-next">Next</button>
-      </div>)}
+      {step < TOTAL && (<>
+        {stepWhy && <p className="p3-note" id="p3-steps-why" data-testid="p3-steps-why">{stepWhy}</p>}
+        <div className="p3-tray"><div className="p3-tray-row">
+          <button type="button" className="p3-link" onClick={cancel} disabled={busy} data-testid="p3-new-cancel">Cancel</button>
+          <button type="button" className="p3-btn" disabled={busy || !!stepWhy} aria-describedby={stepWhy ? 'p3-steps-why' : undefined}
+            onClick={() => goStep(step + 1)} data-testid="p3-steps-next">Next</button>
+        </div></div>
+      </>)}
 
-      {sheet === 'venue' && <VenueSheet onPick={(v) => { set({ venue: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {sheet === 'venue' && <VenueSheet current={d.venue} onPick={(v) => { set({ venue: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'repeat' && <RepeatSheetNew d={d} today={today} onChange={(r) => set({ repeat: r })} onClose={() => setSheet(null)} />}
       {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'sessions' && !CREATE_LOOK && <SessionsSheet d={d} today={today} teachers={false} onChange={(s) => set({ sessions: s })} onClose={() => setSheet(null)} />}
