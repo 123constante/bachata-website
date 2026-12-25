@@ -32,7 +32,7 @@ import { EventPage } from '../EventPage';
 import { DetailsScreen } from '../DetailsScreen';
 import { PricesScreen } from '../PricesScreen';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 const refetch = vi.fn();
 const VENUE_SHAPES = {
@@ -81,6 +81,7 @@ describe('F-17 place sheets x venue list shape', () => {
   beforeEach(() => { refetch.mockReset(); shape = SHAPES.weekly; });
   for (const [sheet, open] of Object.entries(OPEN)) {
     it.each(Object.keys(VENUE_SHAPES) as (keyof typeof VENUE_SHAPES)[])(`${sheet}: %s says what is possible (a failed list: its line and Try again)`, async (k) => {
+      vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); // as production
       venues.value = VENUE_SHAPES[k];
       await open();
       if (k === 'empty') {

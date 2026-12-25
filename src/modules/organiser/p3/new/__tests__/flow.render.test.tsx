@@ -72,7 +72,7 @@ beforeEach(() => {
     return { data: null, error: { message: 'unexpected ' + fn } };
   });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 function Where() {
   const { pathname, search, state } = useLocation();
@@ -374,6 +374,7 @@ describe('failure midway: the draft exists, the screen says what did not save an
 
 describe('the sheets', () => {
   it('venue not found: says what to do, and every control it names is there (Skip for now)', async () => {
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); // as production
     at(form('weekly'));
     fireEvent.click(await screen.findByTestId('p3-new-row-venue'));
     for (const how of ['name', 'postcode', 'link']) expect(await screen.findByTestId(`vf-how-${how}`)).toBeTruthy();

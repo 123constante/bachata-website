@@ -18,6 +18,7 @@ afterEach(() => { cleanup(); setVenueSaveInFlight(false); vi.unstubAllEnvs(); })
 
 describe('VenueSheet while a venue save is in flight (P239)', () => {
   it('a second add is refused with words while saving; after it, the add sheet opens', async () => {
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true');
     render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><VenueSheet onPick={vi.fn()} onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
     await findVenueRow('ritmo', /Ritmo/);
     act(() => setVenueSaveInFlight(true));

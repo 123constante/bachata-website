@@ -35,7 +35,7 @@ const CASES: Case[] = [
   { name: 'save in flight', term: '', saving: true },
 ];
 
-// The new-event sheet is the "Find it by" search now: neither add switch changes it, and adding starts from a search.
+// The new-event sheet is the "Find it by" search now: with venue add off it has no link lookup and no add; the top switch changes nothing.
 describe.each([['false', 'false'], ['true', 'false'], ['false', 'true'], ['true', 'true']])('new-event VenueSheet, venue add %s, top flag %s', (add, top) => {
   it.each(CASES)('$name', async (c) => {
     vi.stubEnv('VITE_ENABLE_VENUE_ADD', add);
@@ -43,7 +43,8 @@ describe.each([['false', 'false'], ['true', 'false'], ['false', 'true'], ['true'
     state.isError = !!c.error;
     mount();
     if (c.saving) act(() => setVenueSaveInFlight(true));
-    for (const how of ['name', 'postcode', 'link']) expect((screen.getByTestId(`vf-how-${how}`) as HTMLButtonElement).disabled).toBe(false);
+    for (const how of ['name', 'postcode']) expect((screen.getByTestId(`vf-how-${how}`) as HTMLButtonElement).disabled).toBe(false);
+    expect(!!screen.queryByTestId('vf-how-link')).toBe(add === 'true');
     expect(screen.getByTestId('p3-new-venue-skip').textContent).toBe('Skip for now');
     expect(!!screen.queryByTestId('p3-venues-retry')).toBe(!!c.error);
     if (c.error) return;
@@ -53,7 +54,8 @@ describe.each([['false', 'false'], ['true', 'false'], ['false', 'true'], ['true'
     if (!c.term) { expect(await screen.findByTestId('vf-type-first')).toBeTruthy(); return; }
     if (c.name === 'matches') {
       const rows = await screen.findAllByTestId('vf-row');
-      expect(before(screen.getByTestId('vf-results'), screen.getByTestId('vf-none'))).toBe(true);
+      if (add === 'true') expect(before(screen.getByTestId('vf-results'), screen.getByTestId('vf-none'))).toBe(true);
+      else expect(screen.queryByTestId('vf-none')).toBeNull();
       expect(rows[0].textContent).toContain('Ritmo Club');
     } else {
       // nothing listed and no map answer: a plain line, and the typed name stays in the box
@@ -64,6 +66,7 @@ describe.each([['false', 'false'], ['true', 'false'], ['false', 'true'], ['true'
 });
 
 it('"None of these" opens the add sheet', async () => {
+  vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true');
   mount();
   await findVenueRow('ritmo', /Ritmo/);
   fireEvent.click(screen.getByTestId('vf-none'));
