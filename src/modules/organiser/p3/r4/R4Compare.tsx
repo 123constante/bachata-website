@@ -6,7 +6,7 @@ import { flags } from '@/lib/featureFlags';
 import { fetchNightCountBatched } from '../dash/pastNights';
 import { fetchRaffleNights, raffleNightsQueryKey } from '../events/raffle/raffleApi';
 import { P3_PATHS } from '../shell/paths';
-import { useEventChoice } from './EventChoice';
+import { useLinkedEventChoice } from './useLinkedEventChoice';
 import { R4Chevron } from './R4Shell';
 import { pastToReadOf, r4CompareMoneyOf, r4CompareOf } from './r4CompareModel';
 import { fetchNightMoney, nightMoneyQueryKey } from './r4MoneyApi';
@@ -28,7 +28,7 @@ function BySwitch({ by, setBy }: { by: 'people' | 'money'; setBy: (b: 'people' |
 
 /** Board R4Compare (flag organiserR4): the chosen event's past nights, ranked by people who came or by money in. Read only. */
 export function R4Compare() {
-  const c = useEventChoice();
+  const c = useLinkedEventChoice();
   const { user } = useAuth();
   const ev = c.event;
   const today = c.today;
