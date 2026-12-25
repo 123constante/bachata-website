@@ -104,9 +104,18 @@ const isUnpublishedEvent = (data: unknown): boolean => {
   return event?.isPublished === false || event?.status === "draft";
 };
 
+/** useOwnPage copies the owner's row (draft or not) into the public ['entity', id] key: those go too.
+ *  The key string is compared here: an import would pull another module into this first-load chunk. */
+const dropOwnPageCopies = (client: QueryClient | undefined) => {
+  const own = client?.getQueryCache().findAll({ queryKey: ["own-organiser-entity"] }) ?? [];
+  own.forEach((q) => client?.removeQueries({ queryKey: ["entity", q.queryKey[1]], exact: true }));
+};
+
 /** Drops every query that is not public. Not clear(): an open event page must keep its data. */
-const dropPersonalQueries = (client: QueryClient | undefined) =>
+const dropPersonalQueries = (client: QueryClient | undefined) => {
+  dropOwnPageCopies(client); // first: the ids are read from keys the next line removes
   client?.removeQueries({ predicate: (q) => !isPublicQueryKey(q.queryKey) || isUnpublishedEvent(q.state.data) });
+};
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -178,6 +187,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const previousId = committedUserId.current;
     committedUserId.current = user?.id ?? null;
     if (previousId && previousId !== committedUserId.current) {
+      dropOwnPageCopies(queryClient);
       queryClient?.removeQueries({ predicate: (q) => q.queryKey.includes(previousId) && !isPublicQueryKey(q.queryKey) });
     }
   }, [user?.id, queryClient]);
