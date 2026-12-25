@@ -13,3 +13,5 @@
 .pl-plain .pl-fail { padding-top: 120px; }
 .pl-btn { min-height: 52px; min-width: 220px; margin-top: 12px; border: 0; border-radius: 14px; background: #b9481a; color: #fff; font-size: 16px; font-weight: 700; }
 .dancer-app .pl-btn { background: #c42d19; border-radius: 26px; }
+/* Over the site header (z 60). */
+.pl-cover { position: fixed; inset: 0; z-index: 70; overflow-y: auto; overflow-x: hidden; background: #fff; }

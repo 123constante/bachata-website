@@ -4,6 +4,9 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { flags } from '@/lib/featureFlags';
+import { TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
+import '../theme/p3.css';
+import '../r4/r4.css';
 import { P3PushedSurface, P3YouSurface } from '../you/surface';
 import { youGetPaidRoute } from './youTickets';
 import { P3_BASE, P3_PATHS } from './paths';
@@ -104,7 +107,9 @@ function lazyScreen(el: ReactNode, frame: P3RouteFrame, back: (p: Readonly<Param
  * flags.organiserP3 and flags.organiserSelfServe are on). W1: Home, Events and Stats read screens; W2a: one event's page and its Status sheet; W2b: its date sheets and All dates; W4a: the You hub and the screens it pushes (Team, Switch page, Organiser page, Welcome), the R1 screens in P3's frame.
  */
 function P3Shell() {
-  return inSuspense(<R4Shell />);
+  // Home only: the loading screen the Profile button draws, until the frame AND Home are here.
+  const onHome = useLocation().pathname.replace(/\/$/, '') === P3_PATHS.home;
+  return <Suspense fallback={onHome ? <TimedProfileLoading shape="organiser" /> : null}><R4Shell /></Suspense>;
 }
 
 export default function P3Routes() {
@@ -125,7 +130,7 @@ export default function P3Routes() {
         {flags.organiserTicketing && <Route path="get-paid" element={lazyScreen(<GetPaidStart />, 'own', toHome)} />}
         {flags.organiserTicketing && <Route path="events/:seriesId/door" element={lazyScreen(<DoorScreen r4 />, 'own', toEvent)} />}
         <Route element={<P3Shell />}>
-          <Route index element={inSuspense(<R4Home />)} />
+          <Route index element={<R4Home />} />
           <Route path="events" element={inSuspense(<R4Events />)} />
           <Route path="tickets" element={inSuspense(<R4Tickets />)} />
           <Route path="events/:seriesId" element={flags.organiserEditorV2 ? lazyScreen(<R4EditorGate fallback={<R4Night />} />, 'tab', toEvent) : inSuspense(<R4Night />)} />

@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
 import { buildSignInHref, sanitizeEventReturnUrl } from '@/lib/authRouting';
-import { DANCER_HOME_PATH } from '@/lib/accountRouting';
+import { ACCOUNT_HOME_PATH } from '@/lib/accountRouting';
 
 const SIGNED_IN_HINT_COOKIE = 'bc_hint';
 const SITE_DOMAIN = 'bachatacalendar.co.uk';
@@ -101,8 +101,8 @@ export function syncSignedInHint(session: SessionLike, host: string = currentHos
   if (!isEventSubdomain(host)) clearSignedInHint();
 }
 
-/** www owns the session, so the Account target on a subdomain is always this absolute URL (dancer home: /account would send organisers to their dashboard). */
-const WWW_DANCER_HOME_URL = `https://www.${SITE_DOMAIN}${DANCER_HOME_PATH}`;
+/** www owns the session, so the Account target on a subdomain is always this absolute URL. /account decides there: an organiser reaches the organiser home, a dancer the dancer home. */
+const WWW_ACCOUNT_URL = `https://www.${SITE_DOMAIN}${ACCOUNT_HOME_PATH}`;
 
 /**
  * One reading of the hint for every surface (header, both menus). Flag `signinHint`
@@ -123,5 +123,5 @@ export function useSignedInHint(here: string): { hintAccount: boolean; signInHre
   const signInHref = eventHere
     ? `/auth?mode=signin&returnTo=${encodeURIComponent(eventHere)}`
     : buildSignInHref(here);
-  return { hintAccount, signInHref, accountHref: WWW_DANCER_HOME_URL };
+  return { hintAccount, signInHref, accountHref: WWW_ACCOUNT_URL };
 }

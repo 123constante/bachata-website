@@ -15,7 +15,8 @@ import { setFakeBackend } from '@/modules/dancer-app/api/rpc';
 import { createFakeBackend } from '@/modules/dancer-app/api/fakeBackend';
 import { DancerAppRoutes } from '@/modules/dancer-app/shell/DancerAppRoutes';
 import { DancerAppShell } from '@/modules/dancer-app/shell/DancerAppShell';
-import { ProfileLoading, type HomeShape } from './ProfileLoading';
+import { ProfileLoading } from '@/components/profile-loading/ProfileLoading';
+import type { HomeShape } from '@/lib/profileHomeShape';
 
 // nothing leaves the page: any read the made-up data does not cover gets an empty answer
 window.fetch = async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
