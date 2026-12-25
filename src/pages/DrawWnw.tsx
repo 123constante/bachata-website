@@ -4,6 +4,8 @@ import { loadCountries, type Country } from '@/constants/countries';
 import { LANGUAGES } from '@/modules/dancer-app/screens/edit/languages';
 import { YEAR_BANDS } from '@/modules/raffle-win/profile/extraFields';
 import { MoreQuestions, type MoreQuestion } from '@/modules/setup-profile/MoreQuestions';
+import { GoingProfilePrompt } from '@/modules/event-page/bento/blocks/GoingProfilePrompt';
+import { GOING_COPY, unfinishedWords } from '@/modules/going/goingCopy';
 
 // DRAWING ONLY (who needs what): made-up data, never saves, removed before the build.
 const ORDER: readonly MoreQuestion[] = ['nationality', 'languages', 'year'];
@@ -28,6 +30,27 @@ export default function DrawWnw() {
       ? commonFirst(LANGUAGES.map((n) => ({ id: n, name: n })), COMMON_LANGUAGES)
       : [...YEAR_BANDS.map((b) => ({ id: b.id, name: b.label })), { id: 'none', name: 'I don’t dance yet' }];
   const at = ORDER.indexOf(question);
+  // Screen 2: the real "I'm going" pop-up, asking only for what is missing; header and tabs stay around it.
+  const [blockedOpen, setBlockedOpen] = useState(true);
+  if (s === 'blocked') {
+    return (
+      <main className="mx-auto w-full max-w-md px-4 py-6">
+        <p className="text-[13px] text-muted-foreground">Friday 8 January &middot; 8pm &middot; London</p>
+        <h1 className="mb-4 text-[24px] font-bold text-foreground">Friday Bachata Social</h1>
+        <button type="button" onClick={() => setBlockedOpen(true)} className="flex h-[48px] w-full items-center justify-center rounded-full bg-primary text-[14px] font-bold text-black">
+          {GOING_COPY.go}
+        </button>
+        <GoingProfilePrompt
+          open={blockedOpen}
+          onOpenChange={setBlockedOpen}
+          title={GOING_COPY.signInTitle}
+          words={unfinishedWords('nationality, languages and start year')}
+          button={GOING_COPY.finishLink}
+          to="/draw/who-needs-what?s=nationality"
+        />
+      </main>
+    );
+  }
   const go = (q: MoreQuestion) => navigate(`/draw/who-needs-what?s=${q}`);
 
   return (
