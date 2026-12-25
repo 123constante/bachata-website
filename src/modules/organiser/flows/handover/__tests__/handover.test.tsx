@@ -55,8 +55,9 @@ describe('C30 to whom', () => {
   it('nobody eligible -> an empty state with one action (Add someone)', async () => {
     members = [row('me', 'owner', { is_self: true })];
     mountAt(ORG_PATHS.handover, routes);
-    const empty = await screen.findByTestId('handover-empty');
-    expect(within(empty).getByTestId('handover-add').getAttribute('href')).toBe(ORG_PATHS.teamAdd);
+    await screen.findByTestId('handover-empty');
+    // The drawn screen puts the one action in the bottom bar, under the empty words.
+    expect(screen.getByTestId('handover-add').getAttribute('href')).toBe(ORG_PATHS.teamAdd);
   });
 
   it('a manager cannot hand over', async () => {
