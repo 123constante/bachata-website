@@ -60,6 +60,16 @@ describe('cityMapDays', () => {
     expect(todayNames([tonight, lastNight], 23 * 60)).toEqual(['late']);
   });
 
+  it('lists a festival once while last night is still running', () => {
+    const day = (instance_date: string, end: string) =>
+      row({ name: 'fest', occurrence_id: 'f', instance_date, end_time: end });
+    const rows = [
+      day('2026-12-24', '2026-12-25 02:00:00+00'),
+      day(TODAY, '2026-12-26 02:00:00+00'),
+    ];
+    expect(todayNames(rows, 60)).toEqual(['fest']);
+  });
+
   it('hides a finished event today but keeps one with no end time', () => {
     const done = row({ name: 'done', start_time: `${TODAY} 10:00:00+00`, end_time: `${TODAY} 11:00:00+00` });
     const open = row({ name: 'open', start_time: `${TODAY} 10:00:00+00`, end_time: null });

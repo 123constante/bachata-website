@@ -24,7 +24,7 @@ import '@/modules/home-map/cityDayMap.css';
 // Leaflet touches `window` at module load and this route is server-rendered.
 const CityDayMap = lazyWithRetry(() => import('@/modules/home-map/CityDayMap'));
 
-/** Same window as the home page, so the two share one cached response. */
+/** As far ahead as the home page looks. */
 const HORIZON_DAYS = 90;
 const LONDON = 'london-gb';
 

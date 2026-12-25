@@ -111,7 +111,10 @@ export function cityMapDays(rows: MapEvent[], { today, nowMin, citySlug }: Args)
     // A later end date (festival, party past midnight) outranks the end time.
     const running = (e: MapEvent) =>
       (e.end_time?.slice(0, 10) ?? '') > today || (endsAt(e) ?? Infinity) > nowMin;
-    if (i === 0) own = [...stillOn, ...own.filter(running)];
+    // A festival has one row per day under one id: list it once.
+    const listed = new Set(stillOn.map((e) => e.occurrence_id));
+    if (i === 0)
+      own = [...stillOn, ...own.filter((e) => running(e) && !listed.has(e.occurrence_id))];
     return { key, pins: pinsFor(own) };
   });
 
