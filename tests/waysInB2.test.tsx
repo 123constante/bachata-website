@@ -8,7 +8,7 @@ import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 const h = vi.hoisted(() => ({ on: true, types: [] as unknown[], check: { data: undefined, isError: false } as { data?: unknown; isError: boolean }, nav: vi.fn() }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = (await orig()) as { flags: object };
-  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'waysInV2' ? h.on : (t as Record<string | symbol, unknown>)[k]) }) };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'waysInV2' ? h.on : k === 'organiserMatchEventPage' ? true : (t as Record<string | symbol, unknown>)[k]) }) };
 });
 vi.mock('react-router-dom', async (orig) => ({ ...((await orig()) as object), useNavigate: () => h.nav }));
 vi.mock('@/modules/organiser/shared/goLiveCheck', async (orig) => ({ ...((await orig()) as object), useGoLiveCheck: () => h.check }));
@@ -21,11 +21,12 @@ vi.mock('@/modules/organiser/shared/selfServeApi', () => ({
   runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
 }));
 vi.mock('@/modules/organiser/shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [], isPending: false }) }));
-vi.mock('@/modules/organiser/p3/tickets/data', () => ({ useSeriesTypes: () => ({ data: h.types }), useSummary: () => ({ data: undefined }), useStripe: () => ({ state: 'connected', query: { refetch: vi.fn() } }) }));
+vi.mock('@/modules/organiser/p3/tickets/data', async (orig) => ({ ...((await orig()) as object), useSeriesTypes: () => ({ data: h.types }), useSummary: () => ({ data: undefined }), useStripe: () => ({ state: 'connected', query: { refetch: vi.fn() } }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+vi.mock('@/modules/organiser/p3/data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 import { waysInLabel } from '@/modules/organiser/p3/v2/Facts';
 import { EditorV2 } from '@/modules/organiser/p3/v2/EditorV2';
-import { NightCard } from '@/modules/organiser/p3/v2/NightCard';
+import { NightBody } from '@/modules/organiser/p3/v2/NightBody';
 
 const L = (onSaleTypes: { pricePence: number }[], paymentMethods: string | null = null, link: string | null = null) => waysInLabel({ onSaleTypes, paymentMethods, link });
 
@@ -58,36 +59,36 @@ const wrap = (n: React.ReactNode) => render(<QueryClientProvider client={new Que
 afterEach(() => { cleanup(); h.on = true; h.types = []; h.nav.mockClear(); h.check = { data: undefined, isError: false }; });
 
 describe('draft with no way to pay', () => {
+  /** The go-live button scrolls to the red place; tapping the place opens what fixes it. */
+  const tapPay = () => { fireEvent.click(screen.getByTestId('golive-btn')); fireEvent.click(document.querySelector('[data-left="pay"]')!); };
   const noPay = () => { h.check = { data: { ready: false, eventMissing: [{ code: 'no_payment', section: 'payment' }], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false }; };
   it('ways in on: the tap goes to /tickets', () => {
     noPay(); wrap(<EditorV2 ws={ws()} />);
-    fireEvent.click(screen.getByTestId('golive-btn'));
+    tapPay();
     expect(h.nav).toHaveBeenCalledWith(expect.stringMatching(/\/events\/s1\/tickets$/));
     expect(screen.queryByTestId('howtopay')).toBeNull();
   });
   it('ways in off: the tap opens HowToPaySheet', () => {
     h.on = false; noPay(); wrap(<EditorV2 ws={ws()} />);
-    fireEvent.click(screen.getByTestId('golive-btn'));
+    tapPay();
     expect(screen.getByTestId('howtopay')).toBeTruthy();
     expect(h.nav).not.toHaveBeenCalled();
   });
 });
 
-describe('NightCard price fact', () => {
-  const card = (onOpenTickets: () => void) => wrap(<NightCard ws={ws({ lifecycle_status: 'live' })} date={ws().dates[0]} onBack={vi.fn()} onSave={vi.fn(async () => ({ ok: true, error: null }))} onOpenTickets={onOpenTickets} />);
-  const price = () => screen.getByTestId('fact-price').querySelector('button') as HTMLButtonElement;
-  it('no on-sale ticket for the night: shows Add a way in and calls onOpenTickets', () => {
+describe('night page price link', () => {
+  const body = (onOpenTickets: () => void) => wrap(<NightBody ws={ws({ lifecycle_status: 'live' })} date={ws().dates[0]} onBack={vi.fn()} onSave={vi.fn(async () => ({ ok: true, error: null }))} onCancelNight={vi.fn()} onBringBack={vi.fn()} onOpenTickets={onOpenTickets} />);
+  it('no on-sale ticket for the night: calls onOpenTickets', () => {
     h.types = [{ status: 'on_sale', pricePence: 500, occurrenceId: 'other' }];
-    const open = vi.fn(); card(open);
-    expect(price().textContent).toContain('Add a way in');
-    fireEvent.click(price());
+    const open = vi.fn(); body(open);
+    fireEvent.click(screen.getByTestId('nb-price'));
     expect(open).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('v2-sheet')).toBeNull();
   });
   it('on-sale ticket for the night: opens the night price sheet, not onOpenTickets', () => {
     h.types = [{ status: 'on_sale', pricePence: 500, occurrenceId: 'o1' }];
-    const open = vi.fn(); card(open);
-    expect(price().textContent).toContain('Online ticket £5');
-    fireEvent.click(price());
+    const open = vi.fn(); body(open);
+    fireEvent.click(screen.getByTestId('nb-price'));
     expect(open).not.toHaveBeenCalled();
     expect(screen.getByTestId('v2-sheet')).toBeTruthy();
   });

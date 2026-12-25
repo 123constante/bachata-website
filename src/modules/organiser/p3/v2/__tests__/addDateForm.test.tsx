@@ -29,6 +29,11 @@ vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
   runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
 }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? true : t[k as string]) }) };
+});
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 import { EditorV2 } from '../EditorV2';
 import { AddDateButton, AddDateForm, defaultAddDate } from '../AddDateForm';
 import { addMonthsKey } from '../../model/repeat';

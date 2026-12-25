@@ -10,7 +10,14 @@ vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: str
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
   runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
+  fetchOccurrenceProgramme: () => new Promise(() => undefined),
 }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? true : t[k as string]) }) };
+});
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('../../../shared/goLiveCheck', async (orig) => ({ ...((await orig()) as object), useGoLiveCheck: () => ({ data: { ready: false, eventMissing: [{ code: 'upcoming_date', section: 'dates' }], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false }) }));
 import { EditorV2 } from '../EditorV2';
 import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
 import { flags } from '@/lib/featureFlags';
@@ -23,10 +30,21 @@ const ws = {
   series: { id: 's1', name: 'Fridays', format: 'weekly', lifecycle_status: 'live', version: 7, recurrence_rule: { freq: 'weekly' }, default_venue_id: null, default_description: 'Words', default_cover_image_url: null, payment_methods: null, default_ticket_url: null, removed_dates: [] },
   dates, program: null, organiserIds: ['o1'],
 } as unknown as EventWorkspace;
+// The new page opens All dates from a draft's missing-date box. A draft has no "+ Add a date" in the list.
+const draftWs = { ...ws, series: { ...ws.series, lifecycle_status: 'draft' } } as EventWorkspace;
 const night = () => new URLSearchParams(window.location.search).get('night');
 const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
-const mount = () => render(<QueryClientProvider client={new QueryClient()}><BrowserRouter><EditorV2 ws={ws} /></BrowserRouter></QueryClientProvider>);
-const openList = async () => { fireEvent.click(screen.getByTestId('ev2-more-dates')); await tick(); };
+const mount = (w = draftWs) => render(<QueryClientProvider client={new QueryClient()}><BrowserRouter><EditorV2 ws={w} /></BrowserRouter></QueryClientProvider>);
+const openList = async () => { fireEvent.click(screen.getByTestId('evs-left-date')); await tick(); };
+// No button on the new page opens the list on a live event, where "+ Add a date" shows. Push the same
+// history entry the editor pushes itself, so the list's own add flow is still covered.
+const openListByHistory = async () => {
+  await act(async () => {
+    window.history.pushState({ usr: { datesPage: true }, key: 'list', idx: 1 }, '', window.location.href);
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+  });
+  await tick();
+};
 const back = async () => { act(() => { window.history.back(); }); await tick(); };
 
 beforeEach(() => { F.organiserExtraDate = true; sessionStorage.clear(); window.history.replaceState(null, '', '/event/s1'); });
@@ -59,7 +77,7 @@ describe('All dates list, real router', () => {
     expect(screen.queryByTestId('dates-row')).toBeNull();
   });
   it('+ Add a date closes the list and the real form stays open, even after a late history event', async () => {
-    mount(); await openList();
+    mount(ws); await openListByHistory();
     fireEvent.click(screen.getByTestId('dates-add-open')); await tick(); await tick();
     expect(screen.queryByTestId('dates-row')).toBeNull();
     expect(screen.getByTestId('adf-form')).toBeTruthy();

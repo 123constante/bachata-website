@@ -21,11 +21,18 @@ vi.mock('../../../shared/selfServeApi', () => ({
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [] }) }));
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
-vi.mock('../../tickets/data', () => ({
+vi.mock('../../tickets/data', async (orig) => ({
+  ...((await orig()) as object),
   useStripe: () => ({ state: h.stripe, query: { refetch: vi.fn() } }),
   useSeriesTypes: () => ({ data: h.types }),
   useSummary: () => ({ data: undefined }),
 }));
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? true : t[k as string]) }) };
+});
+vi.mock('../../../events/eventsApi', () => ({ useOrganiserHome: () => ({ data: undefined }) }));
 import { EditorV2 } from '../EditorV2';
 import { PriceSheet } from '../PriceSheet';
 
@@ -39,7 +46,7 @@ function Where() { const l = useLocation(); return <output data-testid="where">{
 const mount = (w: EventWorkspace) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter initialEntries={['/events/s1']}><EditorV2 ws={w} /><Where /></MemoryRouter></QueryClientProvider>);
-const open = async () => { fireEvent.click(screen.getByText('Price').closest('button') as HTMLElement); await screen.findByTestId('price-sheet'); };
+const open = async () => { fireEvent.click(screen.getByTestId('nb-price')); await screen.findByTestId('price-sheet'); };
 const q = (id: string) => screen.queryByTestId(id);
 beforeEach(() => {
   h.stripe = 'connected'; h.types = []; h.detail = { start: '19:30', end: '00:00', venueId: null, venueOverride: null, descriptionOverride: null, coverImageOverride: null, ticketUrlOverride: null, titleOverride: null, passesOverride: null, coverImageUrl: null, ticketUrl: null };

@@ -21,6 +21,12 @@ vi.mock('../../../shared/selfServeApi', () => ({
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Club Uno', neighbourhood: 'Soho', city_name: 'London' }] }) }));
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? true : t[k as string]) }) };
+});
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('../../../events/eventsApi', () => ({ useOrganiserHome: () => ({ data: undefined }) }));
 import { EditorV2 } from '../EditorV2';
 import { SoldWarning, noReasonLabel, venueReasonLabel } from '../CancelNight';
 import { V2 } from '../copy';
@@ -39,18 +45,20 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const off = () => (screen.getByTestId('cancel-go') as HTMLButtonElement).disabled;
+
 describe('cancel a night: buttons', () => {
-  it('live night: red button and line', () => {
+  it('live night: cancel button with the date', () => {
     at(ws(date()));
-    expect(screen.getByTestId('cancel-open').textContent).toBe('Cancel this night');
-    expect(screen.getByText('Dancers see it as cancelled.')).toBeTruthy();
+    expect(screen.getByTestId('cancel-open').textContent).toBe('Cancel Thu 26 Nov');
     expect(screen.queryByTestId('bring-open')).toBeNull();
   });
-  it('cancelled night: Bring this night back and the reason', async () => {
+  it('cancelled night: put back button and the reason', async () => {
     at(ws(date({ lifecycle_status: 'cancelled' })));
-    expect(screen.getByTestId('bring-open').textContent).toBe('Bring this night back');
+    expect(screen.getByTestId('bring-open').textContent).toBe('Put Thu 26 Nov back on');
+    expect(screen.getByText('This date is cancelled.')).toBeTruthy();
     expect(screen.queryByTestId('cancel-open')).toBeNull();
-    await waitFor(() => expect(screen.getByText('Cancelled. Reason: Bad weather.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Dancers see: Bad weather')).toBeTruthy());
   });
   it('whole event cancelled: a line and no button', () => {
     at(ws(date(), { lifecycle_status: 'cancelled' }));
@@ -61,76 +69,66 @@ describe('cancel a night: buttons', () => {
 });
 
 describe('cancel sheet', () => {
-  it('copy, default radio, venue label matched case-insensitively', async () => {
+  it('copy, no reason choice, sends the No reason label, no toast or Undo', async () => {
     at(ws(date()));
     fireEvent.click(screen.getByTestId('cancel-open'));
-    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Cancel Thursday 26 November?');
-    expect(screen.getByText('Dancers see this night as cancelled, with your reason.')).toBeTruthy();
-    expect(screen.getByText('This takes effect straight away.')).toBeTruthy();
-    expect((screen.getByLabelText('Venue not available') as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Cancel Thu 26 Nov?');
+    expect(screen.getByText('Dancers will see this date is cancelled.')).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByTestId('cancel-sold')).toBeNull();
-    await waitFor(() => expect((screen.getByTestId('cancel-go') as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByTestId('cancel-go'));
-    await waitFor(() => expect(net.occ).toHaveBeenCalled());
-    expect(JSON.stringify(net.occ.mock.calls[0][0])).toContain('"reason":"venue not available"');
-    await waitFor(() => expect(screen.getByTestId('v2-toast').textContent).toContain('Cancelled Thursday 26 November'));
-    expect(screen.getByTestId('v2-toast').textContent).not.toContain('Undo');
-    expect(screen.queryByTestId('v2-sheet')).toBeNull();
-  });
-  it('No reason sends the No reason label, never empty', async () => {
-    at(ws(date()));
-    fireEvent.click(screen.getByTestId('cancel-open'));
-    fireEvent.click(screen.getByLabelText('No reason'));
-    await waitFor(() => expect((screen.getByTestId('cancel-go') as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(off()).toBe(false));
     fireEvent.click(screen.getByTestId('cancel-go'));
     await waitFor(() => expect(net.occ).toHaveBeenCalled());
     expect(JSON.stringify(net.occ.mock.calls[0][0])).toContain('"reason":"No reason"');
+    await waitFor(() => expect(screen.queryByTestId('v2-sheet')).toBeNull());
+    expect(screen.queryByText(/Cancelled Thursday 26 November/)).toBeNull();
+    expect(screen.queryByTestId('v2-undo')).toBeNull();
   });
-  it('Keep this night saves nothing and closes', () => {
+  it('Close saves nothing and closes', () => {
     at(ws(date()));
     fireEvent.click(screen.getByTestId('cancel-open'));
-    fireEvent.click(screen.getByTestId('cancel-keep'));
+    fireEvent.click(screen.getByTestId('v2-sheet-close'));
     expect(screen.queryByTestId('v2-sheet')).toBeNull();
     expect(net.occ).not.toHaveBeenCalled();
     expect(net.series).not.toHaveBeenCalled();
   });
-  it('a one-off uses series.cancel_one_off', async () => {
+  it('a one-off picks a reason, then uses series.cancel_one_off', async () => {
     at(ws(date(), { format: 'one_off' }));
     fireEvent.click(screen.getByTestId('cancel-open'));
-    await waitFor(() => expect((screen.getByTestId('cancel-go') as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click((await screen.findByText('Bad weather')).closest('button')!);
     fireEvent.click(screen.getByTestId('cancel-go'));
     await waitFor(() => expect(net.series).toHaveBeenCalled());
     expect(JSON.stringify(net.series.mock.calls[0][0])).toContain('series.cancel_one_off');
+    expect(JSON.stringify(net.series.mock.calls[0][0])).toContain('Bad weather');
     expect(net.occ).not.toHaveBeenCalled();
   });
-  it('both buttons are disabled while the call runs', async () => {
+  it('the send button and close are blocked while the call runs', async () => {
     let done: (v: unknown) => void = () => undefined;
     net.occ.mockReset().mockImplementation(() => new Promise((r) => { done = r; }));
     at(ws(date()));
     fireEvent.click(screen.getByTestId('cancel-open'));
-    await waitFor(() => expect((screen.getByTestId('cancel-go') as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(off()).toBe(false));
     fireEvent.click(screen.getByTestId('cancel-go'));
-    await waitFor(() => expect((screen.getByTestId('cancel-keep') as HTMLButtonElement).disabled).toBe(true));
-    expect((screen.getByTestId('cancel-go') as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(off()).toBe(true));
+    fireEvent.click(screen.getByTestId('v2-sheet-close'));
+    expect(screen.getByTestId('v2-sheet')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('cancel-go'));
+    expect(net.occ).toHaveBeenCalledTimes(1);
     done({ ok: true, new_version: 4 });
     await waitFor(() => expect(screen.queryByTestId('v2-sheet')).toBeNull());
   });
 });
 
 describe('bring back', () => {
-  it('copy, uncancel, toast without Undo', async () => {
+  it('one tap uncancels, no toast or Undo', async () => {
     at(ws(date({ lifecycle_status: 'cancelled' })));
-    fireEvent.click(screen.getByTestId('bring-open'));
-    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Bring Thursday 26 November back?');
-    expect(screen.getByText('Dancers see this night again.')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('bring-keep'));
     expect(net.occ).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('bring-open'));
-    fireEvent.click(screen.getByTestId('bring-go'));
     await waitFor(() => expect(net.occ).toHaveBeenCalled());
     expect(JSON.stringify(net.occ.mock.calls[0][0])).toContain('"cancelled":false');
-    await waitFor(() => expect(screen.getByTestId('v2-toast').textContent).toContain('Brought back Thursday 26 November'));
-    expect(screen.getByTestId('v2-toast').textContent).not.toContain('Undo');
+    await waitFor(() => expect((screen.getByTestId('bring-open') as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByText(/Brought back/)).toBeNull();
+    expect(screen.queryByTestId('v2-undo')).toBeNull();
   });
 });
 

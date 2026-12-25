@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 const fl = vi.hoisted(() => ({ on: true }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { get organiserHomeClassesWeek() { return fl.on; } } }));
+vi.mock('@/lib/featureFlags', () => ({ flags: { organiserMatchEventPage: true, get organiserHomeClassesWeek() { return fl.on; } } }));
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn() }));
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id],
@@ -53,12 +54,10 @@ describe('ToEditor open=when', () => {
 });
 
 describe('EditorV2 open=when', () => {
-  it('flag on: opens the When sheet for o1, removes open, no reopen after close', async () => {
+  // The new event page opens no When sheet for this param (only the removed night card did); it only drops it.
+  it('flag on: removes open and opens no sheet', async () => {
     editor('/e?night=o1&open=when');
-    await screen.findByTestId('v2-sheet');
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?night=o1'));
-    fireEvent.click(screen.getByTestId('v2-sheet-close'));
-    await waitFor(() => expect(screen.queryByTestId('v2-sheet')).toBeNull());
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByTestId('v2-sheet')).toBeNull();
   });

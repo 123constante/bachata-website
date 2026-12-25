@@ -12,9 +12,16 @@ vi.mock('../../screens/StatusSheet', () => ({ StatusSheet: () => <div data-testi
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [], isPending: false }) }));
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [], useSeriesRole: () => ({ role: 'owner', loading: false, myPages: [] }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+const shell = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? shell.on : t[k as string]) }) };
+});
+vi.mock('../../tickets/data', async (orig) => ({ ...((await orig()) as object), useStripe: () => ({ state: 'connected', query: { refetch: () => undefined } }), useSeriesTypes: () => ({ data: [] }), useSummary: () => ({ data: undefined }) }));
 import { MemoryRouter } from 'react-router-dom';
+import { EditorV2 } from '../EditorV2';
 import { EveryBody } from '../EveryBody';
-import { OneOffBody } from '../OneOffBody';
 import { firstGoLiveReason, COVER_REASON, DRAFT_NOTE } from '../GoLiveBar';
 import { LeftProvider } from '../leftMarks';
 import { whatsLeft } from '../whatsLeft';
@@ -25,7 +32,7 @@ const ws = (life: string, format = 'recurring') => ({
 }) as unknown as EventWorkspace;
 const wrap = (n: React.ReactNode) => render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><LeftProvider value={{ places: whatsLeft((check.value.data as { eventMissing: never[] } | undefined)?.eventMissing ?? [], [], null), autoFrom: null }}>{n}</LeftProvider></QueryClientProvider></MemoryRouter>);
 const every = (life: string) => wrap(<EveryBody ws={ws(life)} day="Thursday" saveNow={vi.fn(async () => ({ ok: true, error: null }))} />);
-afterEach(() => { cleanup(); check.value = { data: undefined, isError: false }; });
+afterEach(() => { shell.on = false; cleanup(); check.value = { data: undefined, isError: false }; });
 
 describe('draft go-live', () => {
   it('cover reason says where to fix it, others use the shared label', () => {
@@ -48,9 +55,11 @@ describe('draft go-live', () => {
     fireEvent.click(screen.getByTestId('golive-btn'));
     expect(screen.queryByTestId('status-sheet')).toBeNull();
   });
-  it('one-off draft: no Pause/End, bar shown', () => {
-    wrap(<OneOffBody ws={ws('draft', 'one_off')} saveNow={vi.fn(async () => ({ ok: true, error: null }))} />);
+  it.each([['no date', []], ['a date', [{ id: 'o1', occurrence_date: '2026-12-05', lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, version: 1 }]]])('one-off draft with %s: no Pause/End, bar shown', (_n, dates) => {
+    shell.on = true;
+    wrap(<EditorV2 ws={{ ...ws('draft', 'one_off'), dates } as unknown as EventWorkspace} />);
     expect(screen.queryByTestId('oneoff-end')).toBeNull();
+    expect(screen.queryByTestId('evs-link')).toBeNull();
     expect(screen.getByTestId('golive-bar')).toBeTruthy();
   });
   it.each(['live', 'paused', 'ended', 'pending', 'hidden', 'cancelled'])('%s renders as today (no draft pieces, status card kept)', (life) => {

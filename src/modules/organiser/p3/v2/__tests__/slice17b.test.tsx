@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { EventWorkspace } from '../../../events/eventModel';
@@ -24,6 +24,13 @@ vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data:
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [], useSeriesRole: () => ({ role: 'owner', loading: false, myPages: [] }) }));
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+const flag = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? flag.on : t[k as string]) }) };
+});
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('../../tickets/data', async (orig) => ({ ...((await orig()) as object), useStripe: () => ({ state: 'connected', query: { refetch: () => undefined } }), useSeriesTypes: () => ({ data: [] }), useSummary: () => ({ data: undefined }) }));
 const PROG = vi.hoisted(() => ({ n: 2 }));
 vi.mock('../../data/sessions', async (orig) => ({
   ...(await orig<typeof import('../../data/sessions')>()),
@@ -53,16 +60,19 @@ describe('row 83.1 End with no date', () => {
   });
 });
 
-describe('X-09 night Price fact', () => {
-  it('a pay-at-the-door night says Pay at the door', async () => {
-    at(ws({ passes: PASS })); fireEvent.click(screen.getByTestId('ev2-tab-night'));
-    await waitFor(() => expect(screen.getByTestId('fact-price').textContent).toContain('Pay at the door'));
-    expect(within(screen.getByTestId('fact-price')).getByText('£10')).toBeTruthy();
+describe('X-09 night price', () => {
+  beforeEach(() => { flag.on = true; });
+  afterEach(() => { flag.on = false; });
+  const openPrice = async () => { await waitFor(() => expect(net.detail).toHaveBeenCalled()); fireEvent.click(screen.getByTestId('nb-price')); };
+  it('a pay-at-the-door night shows the door price', async () => {
+    at(ws({ passes: PASS })); await openPrice();
+    await waitFor(() => expect(screen.getByTestId('price-sheet').getAttribute('data-state')).toBe('door'));
+    expect((screen.getByLabelText('Price at the door (£)') as HTMLInputElement).value).toBe('10');
   });
-  it('a night with a ticket link is unchanged', async () => {
-    at(ws({ passes: PASS, default_ticket_url: 'https://x.co' })); fireEvent.click(screen.getByTestId('ev2-tab-night'));
-    await waitFor(() => expect(within(screen.getByTestId('fact-price')).getByText('Tickets on another site')).toBeTruthy());
-    expect(screen.queryByText('Pay at the door')).toBeNull();
+  it('a night with a ticket link shows the link, not a door price', async () => {
+    at(ws({ passes: PASS, default_ticket_url: 'https://x.co' })); await openPrice();
+    await waitFor(() => expect(screen.getByTestId('price-link-text').textContent).toContain('https://x.co'));
+    expect(screen.queryByLabelText('Price at the door (£)')).toBeNull();
   });
 });
 

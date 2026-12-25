@@ -30,7 +30,7 @@ vi.mock('../../tickets/data', () => ({
 vi.mock('../../screens/EventPage', () => ({ WorkspaceGate: ({ children }: { children: (w: unknown) => React.ReactNode }) => <>{children(h.ws)}</> }));
 vi.mock('../../../tickets/ticketsApi', async (orig) => ({ ...((await orig()) as object), setTicketStatus: (id: string, s: string) => h.status(id, s) }));
 import { TicketsV2 } from '../TicketsV2';
-import { NightCard } from '../NightCard';
+import { NightBody } from '../NightBody';
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 const mk = (format: string, series: Record<string, unknown> = {}) => ({
@@ -162,18 +162,13 @@ describe('How dancers pay (SH-PAY-05/06)', () => {
   });
 });
 
-describe('one-off Tickets row (tap 27)', () => {
-  it('shows only on a one-off night and calls onOpenTickets', () => {
+describe('one-off Tickets (tap 27)', () => {
+  it('the night page Tickets chip calls onOpenTickets', () => {
     const f = vi.fn();
     const date = { id: 'd1', occurrence_date: '2026-11-26', lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, version: 1 };
-    const w = (fmt: string) => ({ ...mk(fmt), gallery: [], musicStyles: [], endedOn: null, dates: [date] }) as unknown as EventWorkspace;
-    const ui = (fmt: string) => <QueryClientProvider client={new QueryClient()}><MemoryRouter><NightCard ws={w(fmt)} date={date as never} onBack={vi.fn()} onOpenTickets={f} /></MemoryRouter></QueryClientProvider>;
-    render(ui('one_off'));
-    expect(screen.getByTestId('row-goTickets').textContent).toContain('Prices and how dancers pay');
-    fireEvent.click(screen.getByTestId('row-goTickets').querySelector('button')!);
+    const w = { ...mk('one_off'), gallery: [], musicStyles: [], endedOn: null, dates: [date] } as unknown as EventWorkspace;
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><NightBody ws={w} date={date as never} onSave={vi.fn()} onBack={vi.fn()} onCancelNight={vi.fn()} onBringBack={vi.fn()} onOpenTickets={f} /></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(screen.getByTestId('nb-chip-tickets'));
     expect(f).toHaveBeenCalledTimes(1);
-    cleanup();
-    render(ui('recurring'));
-    expect(screen.queryByTestId('row-goTickets')).toBeNull();
   });
 });

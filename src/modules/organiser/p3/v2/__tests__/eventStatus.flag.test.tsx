@@ -23,7 +23,8 @@ vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data:
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [] }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
 vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => h.reasons }));
-vi.mock('../../tickets/data', () => ({
+vi.mock('../../tickets/data', async (orig) => ({
+  ...((await orig()) as object),
   useSeriesTypes: () => ({ data: [], isSuccess: true, isError: false, refetch: () => {} }),
   useSummary: () => ({ data: { ok: true, types: [] }, isSuccess: true, isError: false, refetch: () => {} }),
 }));
@@ -34,10 +35,14 @@ vi.mock('../../../shared/runCommands', async (orig) => {
   return { ...m, useEventWorkspace: () => { const [, set] = React.useState(0); gateWs.bump = () => set((n) => n + 1); return { data: gateWs.data, isPending: false, isError: false, error: null, refetch: () => {} }; } };
 });
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+// EditorV2 (one-off page) saves through useSaveNow: hand it the test's spy.
+const editorSave = vi.hoisted(() => ({ fn: null as unknown as (...a: unknown[]) => unknown }));
+vi.mock('../saveNow', async (orig) => ({ ...((await orig()) as object), useSaveNow: () => ({ saveNow: (...a: unknown[]) => editorSave.fn(...a), toast: null, onToastDone: () => undefined, busy: false, fail: null, clearFail: () => undefined }) }));
 import { WorkspaceGate } from '../../screens/EventPage';
 import { P3_PATHS } from '../../shell/paths';
 import { EveryBody } from '../EveryBody';
-import { OneOffBody } from '../OneOffBody';
+import { OneOffRows } from '../OneOffBody';
+import { EditorV2 } from '../EditorV2';
 import { V2 } from '../copy';
 
 const RULE = { mode: 'weekly', interval: 1, weekdays: [4], end: { kind: 'none' } };
@@ -53,7 +58,7 @@ type Res = { ok: boolean; error: string | null };
 let saveNow: ReturnType<typeof vi.fn>;
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const mountEvery = (w: EventWorkspace) => render(<QueryClientProvider client={client()}><EveryBody ws={w} day="Thursday" saveNow={saveNow as never} onOpenTickets={h.tickets} /></QueryClientProvider>);
-const mountOne = (w: EventWorkspace) => render(<QueryClientProvider client={client()}><OneOffBody ws={w} saveNow={saveNow as never} onOpenTickets={h.tickets} /></QueryClientProvider>);
+const mountOne = (w: EventWorkspace) => { editorSave.fn = (...a) => saveNow(...a); return render(<QueryClientProvider client={client()}><MemoryRouter><EditorV2 ws={w} /></MemoryRouter></QueryClientProvider>); };
 const cmd = (n = 0) => (saveNow.mock.calls[n][0] as { command: { kind: string; payload: Record<string, unknown> } }[])[0].command;
 const link = () => screen.getByTestId('evs-link');
 const tap = (id: string) => fireEvent.click(screen.getByTestId(id));
@@ -99,14 +104,16 @@ describe('the quiet link', () => {
     mountOne(mk('one_off', 'live'));
     expect(link().textContent).toBe('Pause or end it');
   });
-  it('one-off flag off and non-live keep the End card', () => {
-    h.on = false;
+  it('one-off: live has the link and no End card; paused has the End card and no link', async () => {
     mountOne(mk('one_off', 'live'));
-    expect(screen.getByTestId('oneoff-end')).toBeTruthy();
+    expect(screen.getByTestId('evs-link')).toBeTruthy();
+    expect(screen.queryByTestId('oneoff-end')).toBeNull();
     cleanup();
-    h.on = true;
     mountOne(mk('one_off', 'paused'));
     expect(screen.queryByTestId('evs-link')).toBeNull();
+    expect(screen.getByTestId('oneoff-end')).toBeTruthy();
+    cleanup();
+    render(<QueryClientProvider client={client()}><OneOffRows ws={mk('one_off', 'paused')} date={FUTURE[0] as never} saveNow={saveNow as never} /></QueryClientProvider>);
     expect(screen.getByTestId('oneoff-end')).toBeTruthy();
   });
 });
@@ -202,6 +209,7 @@ describe('commands', () => {
     tap('evs-link'); tap('evs-confirm');
     await waitFor(() => expect(h.navigate).toHaveBeenCalled());
     expect(cmd(1).kind).toBe('series.end_run');
+    expect(saveNow.mock.calls[1][3]).toEqual({ noUndo: true });
   });
 });
 

@@ -197,11 +197,10 @@ describe('night and one-off', () => {
     tap('nb-chip-about'); tap('about-back');
     expect((await screen.findByTestId('save-fail')).textContent).not.toBe('');
   });
-  it.each([true, false])('one-off name (new look %s): the sheet keeps the typed name and shows why', async (on) => {
-    net.on = on;
+  it('one-off name: the sheet keeps the typed name and shows why', async () => {
     net.series.mockRejectedValue(dropped());
     mount(ws({ format: 'one_off', recurrence_rule: null }), '/e');
-    if (on) tap('nb-fact-name'); else fireEvent.click(screen.getByTestId('row-name').querySelector('button')!);
+    tap('nb-fact-name');
     typeName('New name'); tap('name-done');
     await screen.findByTestId('name-refused');
     expect(nameValue()).toBe('New name');

@@ -36,17 +36,6 @@ import { EventShell } from '../EventShell';
 const at = (w: EventWorkspace, url = '/e') => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[url]}><EditorV2 ws={w} /><Where /></MemoryRouter></QueryClientProvider>);
 afterEach(() => { cleanup(); hoisted.on = false; });
 
-describe('flag off', () => {
-  it('keeps tabs, chips, title and back link', () => {
-    at(ws('recurring', weekly));
-    expect(screen.getByTestId('ev2-back')).toBeTruthy();
-    expect(screen.getByTestId('ev2-tab-night')).toBeTruthy();
-    expect(screen.getByTestId('ev2-chips')).toBeTruthy();
-    expect(screen.getByTestId('ev2-title')).toBeTruthy();
-    expect(screen.queryByTestId('evs-foot')).toBeNull();
-  });
-});
-
 describe('pillOf', () => {
   const rows: Array<[string, string, string | null]> = [
     ['live', 'Live', '#e6f4ea'], ['paused', 'Paused', '#b3261e'], ['draft', 'Draft', '#e8e2dc'], ['ended', 'Finished', '#e8e2dc'],
