@@ -7,7 +7,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ProfileLoadingCover, TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
 import { photoOnly } from '@/lib/authRouting';
 import { flags } from '@/lib/featureFlags';
-import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { DancerApp, OrganiserP3Area, R4Home, R4Shell } from '@/lib/homeChunks';
 import { myPersonaQueryKey } from '@/lib/myPersona';
 import { readHomeShape, rememberHomeShape } from '@/lib/profileHomeShape';
 import { accountPagesStaleTime, ACCOUNT_HOME_PATH, RETURN_TO_PARAM, isLegacyAccountLink } from '@/lib/accountRouting';
@@ -25,13 +25,14 @@ import type { DancerAreaState } from './useDancerArea';
 import '@/modules/organiser/p3/theme/p3.css';
 import '@/modules/organiser/p3/r4/r4.css';
 
-// The dancer shape sits in the real dancer shell. Same chunk as the dancer home, so drawing it preloads the home.
-const DancerApp = lazyWithRetry(() => import('../dancer-app'));
-
 /** The organiser home's code, asked for while /account is still deciding. A miss is retried by the home itself. */
-const preloadOrganiserHome = () => {
-  if (!flags.organiserP3) return;
-  for (const load of [() => import('@/modules/organiser/p3/shell/P3Routes'), () => import('@/modules/organiser/p3/r4/R4Shell'), () => import('@/modules/organiser/p3/r4/R4Home')]) load().catch(() => undefined);
+const preloadOrganiserHome = (): Promise<unknown> =>
+  flags.organiserP3 ? Promise.all([OrganiserP3Area.preload(), R4Shell.preload(), R4Home.preload()]) : Promise.resolve();
+
+/** The code of the home a redirect lands on, when it is one of the two. */
+const preloadHome = (to: string): Promise<unknown> => {
+  if (to.startsWith('/app')) return DancerApp.preload();
+  return to.startsWith('/account/p3') ? preloadOrganiserHome() : Promise.resolve();
 };
 
 /**
@@ -91,12 +92,13 @@ const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: 
   }, [userId, goingHome]);
   const organiserNext = shape === 'organiser' || goingHome === 'organiser';
   useEffect(() => {
-    if (organiserNext) preloadOrganiserHome();
+    if (organiserNext) preloadOrganiserHome().catch(() => undefined);
   }, [organiserNext]);
 
   const retry = () => {
-    // No answer from the profile check's own code (its chunk did not load): only a reload asks again.
-    if (gate === null) return window.location.reload();
+    // No answer from the profile check's own code (its chunk did not load), or the home's code is
+    // still on its way: only a reload asks again.
+    if (gate === null || target) return window.location.reload();
     const roots = new Set(['dancer-area-gate', ...[organiserHomeQueryKey(userId), myAccessRequestsQueryKey(userId), profileCompletionQueryKey(userId), myPersonaQueryKey(userId)].map((k) => k[0])]);
     const unanswered = (q: Query) => roots.has(String(q.queryKey[0])) && q.state.data === undefined;
     // Cancel first: a request that hangs would only be joined again.
@@ -105,6 +107,20 @@ const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: 
 
   const covered = !shown && step.kind !== 'stay';
   const target = shown ? (facts.area === 'allowed' && !facts.setupMarker ? allowedRedirectTarget(facts, view) : null) : step.kind === 'go' ? step.to : null;
+  // The home's code first: the loading screen stays until the next page can draw at once.
+  // A miss goes on too: the route asks again, or says so.
+  const [arrived, setArrived] = useState<string | null>(null);
+  useEffect(() => {
+    if (!target) return;
+    let live = true;
+    const go = () => {
+      if (live) setArrived(target);
+    };
+    preloadHome(target).then(go, go);
+    return () => {
+      live = false;
+    };
+  }, [target]);
   const plain = <TimedProfileLoading shape={shape} failed={step.kind === 'failed'} onRetry={retry} />;
   return (
     <>
@@ -118,7 +134,7 @@ const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: 
         </ProfileLoadingCover>
       )}
       {(shown || sending || step.kind === 'stay' || step.kind === 'leave') && <Suspense fallback={covered ? null : <ProfileLoadingCover>{plain}</ProfileLoadingCover>}>{children}</Suspense>}
-      {target && <Navigate to={target} replace />}
+      {target && arrived === target && <Navigate to={target} replace />}
     </>
   );
 };

@@ -10,7 +10,7 @@
 // up fresh HTML instead. Detection + the once-per-session reload flag live in
 // `lib/staleChunk.ts`, shared with the vite:preloadError handler (main.tsx).
 
-import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import { createElement, lazy, useState, type ComponentType, type LazyExoticComponent } from "react";
 import {
   isStaleChunkError,
   attemptChunkReloadOnce,
@@ -42,4 +42,29 @@ export function lazyWithRetry<T extends ComponentType<unknown>>(
   // Delegate to safeDynamicImport so the heal logic lives in ONE place; a
   // never-settling promise keeps React's Suspense fallback up until the reload.
   return lazy(() => safeDynamicImport(factory));
+}
+
+// A lazy component whose code can be fetched ahead of it. Once fetched it draws
+// at once: plain lazy() suspends on its first draw even then, flashing the fallback.
+export function preloadableLazy<P extends object>(factory: () => Promise<{ default: ComponentType<P> }>) {
+  let loaded: ComponentType<P> | undefined;
+  let pending: Promise<{ default: ComponentType<P> }> | undefined;
+  const preload = () =>
+    (pending ??= safeDynamicImport(factory).then(
+      (mod) => {
+        loaded = mod.default;
+        return mod;
+      },
+      (err: unknown) => {
+        pending = undefined;
+        throw err;
+      },
+    ));
+  const Lazy = lazy(preload) as unknown as ComponentType<P>;
+  function Preloadable(props: P) {
+    // Chosen once: swapping later would remount the screen.
+    const [Screen] = useState<ComponentType<P>>(() => loaded ?? Lazy);
+    return createElement(Screen, props);
+  }
+  return Object.assign(Preloadable, { preload });
 }
