@@ -89,11 +89,12 @@ describe.each([
 
   it('stops while the tab is hidden and catches up on return', async () => {
     await show('2027-04-30T22:00:00Z', grid);
+    await tick(60_000);
     await setVisibility('hidden');
     // Same London day, so a clock that moved here could only be the minute timer.
     vi.setSystemTime(new Date('2027-04-30T22:30:00Z'));
     await tick(5 * 60_000);
-    expect(clock()).toBe('2027-04-30T22:00:00.000Z');
+    expect(clock()).toBe('2027-04-30T22:01:00.000Z');
     await setVisibility('visible');
     expect(clock()).toBe('2027-04-30T22:35:00.000Z');
   });
