@@ -12,9 +12,12 @@ Brief: `docs/briefs/p698-p699-checkout-client.md` on branch `brief/p698-p699-cli
 - `request_mismatch` / `checkout_closed`: sent once more with a new id. `checkout_in_progress`: asked again twice, 1.5 s apart.
 
 ## Left
+- Open the PR: this worker may not use `gh api`, and `gh pr create` is refused in cloud sessions (HTTP 403). The body is ready in
+  `docs/handover/p698-p699-client-pr-body.md`; add the preview URL to it. No CI job has run yet.
 - Owner phone test on live: Back from the real Stripe page, on iPhone Safari and Android Chrome.
 - The classic page (not the picker) loses typed name and email on a full reload, as before this change.
 
 ## Checks
-- tsc run on the head of this branch: 0 errors in branch files.
+- tsc run on ff7bc39 (last code commit): 0 errors in branch files.
 - `ownHold.matrix.test.tsx`: 27 of 31 fail on main, 31 pass here.
+- Unit suite: 43313 pass, 17 fail; the same 17 fail on main in this sandbox.
