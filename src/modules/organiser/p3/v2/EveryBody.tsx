@@ -32,7 +32,6 @@ import { OrgSheet } from './OrgSheet';
 import { RepeatSheetV2 } from './RepeatSheetV2';
 import { repeatCommand } from './useRepeatDryRun';
 import { WEEKDAY_NAMES } from '../../shared/dateWords';
-import { DATE_TAG_WORD, dateTagOf } from './editorModel';
 import type { OwnerCommand } from '../../shared/seriesCommands';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import { ownerWeeklyRule } from '@/modules/organiser/shared/eventState';

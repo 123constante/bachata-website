@@ -133,6 +133,16 @@ describe('Repeats sheet', () => {
     await waitFor(() => expect(screen.getByTestId('dry-error').textContent).toContain('2 years'));
     expect(button().disabled).toBe(true);
   });
+  it('a setup-gate refusal is held: no more checks, and Done saves nothing', async () => {
+    h.preview.mockRejectedValue({ message: 'onboarding_incomplete', details: '{"missing":[],"organiser_id":"o1"}' });
+    const save = mount();
+    pick('Friday');
+    await waitFor(() => expect(screen.getByTestId('dry-held').textContent).toBe(REPEAT_COPY.gateHeld));
+    pick('Saturday');
+    fireEvent.click(button());
+    expect(save).not.toHaveBeenCalled();
+    expect(h.preview).toHaveBeenCalledTimes(1);
+  });
   it('a change put back previews nothing and closes', () => {
     const save = mount();
     pick('Friday');
