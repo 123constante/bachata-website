@@ -35,19 +35,21 @@ export function MoreQuestionsFlow({ missing, before, onDone, onLeave }: Props) {
   });
 
   // Browser Back = the arrow, one history entry per question (the same as PosterQuestions).
+  // `smq` counts every entry these questions added, a reload's included, so the caller can take them all away again.
+  const [base] = useState(() => ((window.history.state as { smq?: number } | null)?.smq ?? -1) + 1);
   const live = useRef({ idx, onLeave });
   useEffect(() => { live.current = { idx, onLeave }; });
   useEffect(() => {
-    window.history.pushState({ smq: 0 }, '');
+    window.history.pushState({ smq: base }, '');
     const onPop = () => {
-      if (busy.current) { window.history.pushState({ smq: live.current.idx }, ''); return; }
+      if (busy.current) { window.history.pushState({ smq: base + live.current.idx }, ''); return; }
       setError(null);
       if (live.current.idx > 0) setIdx(live.current.idx - 1);
       else live.current.onLeave();
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [base]);
 
   const pick = (id: string) => setPicks((p) => ({
     ...p,
@@ -74,7 +76,7 @@ export function MoreQuestionsFlow({ missing, before, onDone, onLeave }: Props) {
       setSaving(false);
     }
     if (idx + 1 >= start.steps.length) { onDone(); return; }
-    window.history.pushState({ smq: idx + 1 }, '');
+    window.history.pushState({ smq: base + idx + 1 }, '');
     setIdx(idx + 1);
   };
 

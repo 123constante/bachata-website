@@ -13,6 +13,7 @@ import { BUYER_ROLES, type BuyerRole, type DancerDelta, type MyDancerEdit } from
 import { resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { daConfetti } from '../../shell/confetti';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
+import { BeforeLeaving } from './BeforeLeaving';
 import { firstRequiredStage, type RequiredStage } from './model';
 import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, partnerPosterBase, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
@@ -263,6 +264,8 @@ const OnboardingV3 = () => {
   // Poster bio step: the link box was refused (client rule or the server's invalid_handle); editing either box clears it.
   const [badLink, setBadLink] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  /** Nationality, languages and start year are answered, put off, or could not be read. A Home bio top-up is not an ending. */
+  const [asked, setAsked] = useState(bioOnly);
   // Funnel counter: a finished setup (the last save or the bio skip) counts once per visit. An already-complete
   // profile (leaving set on arrival), the back button and a Home bio top-up (?step=bio) do not.
   const finishRecorded = useRef(false);
@@ -376,15 +379,18 @@ const OnboardingV3 = () => {
   useEffect(() => {
     if (!leaving) return;
     flag('clear');
+    if (!asked) return;
     if (poster) inFlow('clear', userId);
     leaveFor(qc, navigate, landing ?? end);
-  }, [leaving, qc, navigate, end, landing, poster, userId]);
+  }, [leaving, asked, qc, navigate, end, landing, poster, userId]);
   // Question 8 with no photo yet counts as reached (coming back to it with a photo does not).
   const askingPhoto = step === 'photo' && Boolean(profile) && !profile?.avatar_url;
   useEffect(() => {
     if (askingPhoto) countPhoto('photo_reached', 'ok');
   }, [askingPhoto]);
 
+  // Every ending: before the poster finished screen, or before leaving where there is none.
+  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={setAsked} loading={poster ? <PosterLoading /> : undefined} />;
   if (leaving) return null;
 
   if (isError) {
