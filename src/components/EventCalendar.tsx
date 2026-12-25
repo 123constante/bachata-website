@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { addMonths } from 'date-fns';
 import { CalendarDays, ChevronLeft, ChevronRight, List, Rss, Check, Copy, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { addDaysToKey, londonDayRangeUtc } from '@/lib/londonDate';
@@ -147,11 +148,7 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
   );
 
   const navigateMonth = (direction: 'prev' | 'next') => {
-    setCurrentDate((prev) => {
-      const next = new Date(prev);
-      next.setMonth(next.getMonth() + (direction === 'next' ? 1 : -1));
-      return next;
-    });
+    setCurrentDate((prev) => addMonths(prev, direction === 'next' ? 1 : -1));
     setSelectedDay(null);
   };
 
