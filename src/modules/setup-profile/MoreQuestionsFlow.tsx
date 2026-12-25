@@ -36,7 +36,7 @@ export function MoreQuestionsFlow({ missing, before, onDone, onLeave }: Props) {
 
   // Browser Back = the arrow, one history entry per question (the same as PosterQuestions).
   const live = useRef({ idx, onLeave });
-  live.current = { idx, onLeave };
+  useEffect(() => { live.current = { idx, onLeave }; });
   useEffect(() => {
     window.history.pushState({ smq: 0 }, '');
     const onPop = () => {

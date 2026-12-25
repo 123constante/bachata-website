@@ -1,6 +1,6 @@
 import { holdProps } from '@/lib/holdProps';
 import { clearInvitePrefill, readInvitePrefill } from "@/lib/invitePrefill";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -113,10 +113,8 @@ export const FinishProfileScreen = () => {
   const [fourDone, setFourDone] = useState(false);
   const [moreOver, setMoreOver] = useState(false);
   // How many of the four were asked in this visit, so the count carries on ("5 of 7").
-  const asked = useRef(0);
-  if (fields.length > 0 && asked.current === 0) {
-    asked.current = fields.filter((f) => !(f === "based_city_id" && prefill?.cityId)).length;
-  }
+  const [asked, setAsked] = useState<number | null>(null);
+  if (fields.length > 0 && asked === null) setAsked(fields.filter((f) => !(f === "based_city_id" && prefill?.cityId)).length);
   const allSaved = mode.kind === "done" || (fourDone && mode.kind !== "error");
   const endMore = () => {
     void queryClient.invalidateQueries({ queryKey: [MY_DANCER_SUMMARY_ROOT] });
@@ -288,7 +286,7 @@ export const FinishProfileScreen = () => {
   if (allSaved && !moreOver && moreMissing.length > 0) {
     return (
       <Suspense fallback={POSTER_BLANK}>
-        <MoreQuestionsFlow missing={moreMissing} before={asked.current} onDone={endMore} onLeave={endMore} />
+        <MoreQuestionsFlow missing={moreMissing} before={asked ?? 0} onDone={endMore} onLeave={endMore} />
       </Suspense>
     );
   }
