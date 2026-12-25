@@ -120,14 +120,14 @@ describe('R4TeamR2 list (R2 on)', () => {
     ['non-owner seat', base({ members: three, viewerRole: 'manager' }), people3],
     ['waiting invite', base(), { people: [person('me', 'owner')], invites: [{ expiresAt: '2026-12-20T10:00:00Z' }] }],
     ['join request', base(), null],
-  ])('flag off is the markup of main, flag on adds only the class: %s', async (name, ctx, ppl) => {
+  ])('the drawn screen does not depend on the look switch: %s', async (name, ctx, ppl) => {
     if (ppl) h.people.mockResolvedValue(ppl);
     if (name === 'join request') h.requests.mockResolvedValue([req]);
     const off = clean(await mount(true, false, ctx));
     cleanup();
     const on = await mount(true, true, ctx, 'r4-team-r2');
-    expect(on.querySelector('[data-testid="r4-team-r2"]')?.classList.contains('team-look')).toBe(true);
-    expect(stripLook(on)).toBe(off);
+    expect(on.querySelector('[data-testid="r4-team-r2"]')?.classList.contains('wk-team')).toBe(true);
+    expect(clean(on)).toBe(off);
   });
   it('flag on shows the count of people and keeps Add someone', async () => {
     h.people.mockResolvedValue(people3);
