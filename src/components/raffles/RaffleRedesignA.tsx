@@ -181,7 +181,9 @@ export const RaffleRedesignA = () => {
   // Pool count the board showed when this visit's entry went in: while the board still says that, show +1.
   const [entryBase, setEntryBase] = useState<number | null>(null);
   const joinedRef = useRef(joined);
-  useEffect(() => { if (unreachable) { setJoined(false); joinedRef.current = false; } }, [unreachable]);
+  const [toldUnreachable, setToldUnreachable] = useState(false);
+  if (unreachable && !toldUnreachable) { setToldUnreachable(true); setJoined(false); }
+  useEffect(() => { if (unreachable) joinedRef.current = false; }, [unreachable]);
   const poolRef = useRef<number | null>(null);
   const confetti = useRef<Burster | null>(null);
   const timers = useRef<number[]>([]);

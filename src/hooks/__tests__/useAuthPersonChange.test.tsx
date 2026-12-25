@@ -125,7 +125,7 @@ const MUST_SURVIVE = [
   'organiser-full-profile', 'organiser-public-contact', 'organiser-public-team', 'organiser-public-team-flags',
   'organiser-picker-teacher-list', 'ambassador-link-public', 'ambassador-link-city', 'cancellation-reasons',
   'city-search', 'city-search-any', 'org-city-search', 'p3-ob-city', 'door-towns',
-  'dancer4-city-chips', 'dancer4-city-search', 'party-cities', 'party-week-cities',
+  'dancer4-city-chips', 'dancer4-city-search', 'party-cities', 'party-week-cities', 'raffle-box',
 ];
 // Look public, but the answer can differ by viewer (the reason is beside each).
 const NEAR_PUBLIC: [string, string][] = [
