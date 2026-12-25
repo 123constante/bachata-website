@@ -48,7 +48,7 @@ function placeNames(map: L.Map, pins: Pin[], markers: Map<string, L.Marker>, sel
   });
   items.sort((a, b) => Number(b.key === selected) - Number(a.key === selected) || b.w - a.w);
   // The first box is the button stack; no name may sit under it.
-  const taken: Box[] = [{ x: size.x - 60, y: size.y - 164, w: 60, h: 164 }];
+  const taken: Box[] = [{ x: size.x - 60, y: size.y - 180, w: 60, h: 180 }];
   for (const it of items) {
     const { w, h, pt } = it;
     const g = 13;
@@ -170,7 +170,7 @@ export default function CityDayMap({ centre, pins, fitKey, selected, onSelect }:
   return (
     <>
       <div ref={host} className="absolute inset-0 bg-[#47474a]" />
-      <div className="absolute bottom-[8px] right-[8px] z-[1000] grid gap-[6px]">
+      <div className="absolute bottom-[24px] right-[8px] z-[1000] grid gap-[6px]">
         <button type="button" aria-label="Zoom in" className={ctrl} onClick={() => map?.zoomIn(1)}>
           <Plus className="h-[20px] w-[20px]" aria-hidden="true" />
         </button>
