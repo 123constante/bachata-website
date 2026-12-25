@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -20,8 +20,13 @@ vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data:
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [], useSeriesRole: () => ({ role: 'owner', loading: false, myPages: [] }) }));
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+const shell = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? shell.on : t[k as string]) }) };
+});
 import { EveryBody } from '../EveryBody';
-import { OneOffBody } from '../OneOffBody';
 import { EditorV2 } from '../EditorV2';
 import { goLiveFixHref } from '../../../shared/goLiveCheck';
 import { goLiveFixParam } from '../GoLiveBar';
@@ -93,29 +98,35 @@ describe('?fix= on arrival', () => {
   });
 });
 
+/** The go-live button scrolls to the red place (jsdom: no scroll); tapping the place opens what fixes it. */
+const tapPlace = (key: string) => { fireEvent.click(screen.getByTestId('golive-btn')); fireEvent.click(document.querySelector(`[data-left="${key}"]`)!); };
 describe('EditorV2 This night tab', () => {
-  it('venue blocker -> Every tab with the Where sheet open', () => {
+  beforeEach(() => { shell.on = true; });
+  afterEach(() => { shell.on = false; });
+  it('venue blocker -> the venue sheet opens on this page, no navigation', () => {
     first('venue', 'venue');
-    wrap(<EditorV2 ws={ws()} />, '/e?night=o1'); tap();
-    expect(screen.getByTestId('where-rows')).toBeTruthy();
+    wrap(<EditorV2 ws={ws()} />, '/e?night=o1'); tapPlace('where');
+    expect(screen.getByTestId('venue-find')).toBeTruthy();
     const loc = screen.getByTestId('loc').textContent ?? '';
-    expect(loc).toContain('tab=every');
     expect(loc).toContain('night=o1');
     expect(loc).not.toContain('fix=');
     expect(nav).not.toHaveBeenCalled();
   });
   it('dates blocker -> Dates sheet in place', () => {
     first('upcoming_date', 'dates');
-    wrap(<EditorV2 ws={ws()} />); tap();
+    wrap(<EditorV2 ws={ws()} />); tapPlace('dates');
     expect(screen.getAllByTestId('dates-row').length).toBeGreaterThan(0);
   });
 });
 
-describe('OneOffBody', () => {
-  const oneOff = () => wrap(<OneOffBody ws={ws('one_off')} saveNow={save} />);
-  it('name -> Name sheet', () => { first('name', 'basics'); oneOff(); tap(); expect(screen.getByTestId('name-done')).toBeTruthy(); });
-  it('venue -> old fix screen', () => {
-    first('venue', 'venue'); oneOff(); tap();
-    expect(nav).toHaveBeenCalledWith(goLiveFixHref('venue', 's1'));
+describe('EditorV2 one-off', () => {
+  beforeEach(() => { shell.on = true; });
+  afterEach(() => { shell.on = false; });
+  const oneOff = () => wrap(<EditorV2 ws={ws('one_off')} />);
+  it('name -> Name sheet', () => { first('name', 'basics'); oneOff(); tapPlace('name'); expect(screen.getByTestId('name-done')).toBeTruthy(); expect(nav).not.toHaveBeenCalled(); });
+  it('venue -> venue sheet in place', () => {
+    first('venue', 'venue'); oneOff(); tapPlace('where');
+    expect(screen.getByTestId('venue-find')).toBeTruthy();
+    expect(nav).not.toHaveBeenCalled();
   });
 });

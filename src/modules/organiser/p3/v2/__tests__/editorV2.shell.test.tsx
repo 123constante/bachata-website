@@ -11,8 +11,15 @@ vi.mock('../../../shared/selfServeApi', () => ({
 }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [] }) }));
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
+vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: undefined, isError: false, refetch: () => undefined }) }));
+vi.mock('../../../events/eventsApi', () => ({ useOrganiserHome: () => ({ data: undefined }) }));
 import { EditorV2 } from '../EditorV2';
 import { V2Sheet } from '../V2Sheet';
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? true : t[k as string]) }) };
+});
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
 
@@ -27,33 +34,32 @@ const at = (w: EventWorkspace, url = '/e') => render(<QueryClientProvider client
 afterEach(cleanup);
 
 describe('EditorV2', () => {
-  it('weekly: tabs use the weekday, 6 chips + More dates, tags, title', () => {
+  it('weekly: first coming night, arrows, cancelled pill', () => {
     at(ws('recurring', weeklyDates));
-    expect(screen.getByTestId('ev2-tab-every').textContent).toBe('Every Thursday');
-    expect(screen.getAllByTestId('ev2-chip')).toHaveLength(6);
-    expect(screen.getByTestId('ev2-more-dates')).toBeTruthy();
-    expect(screen.getByText('Cancelled')).toBeTruthy();
-    expect(screen.getByText('Changed')).toBeTruthy();
-    expect(screen.getByTestId('ev2-title').textContent).toBe('Thursday 26 November');
+    expect(screen.getByTestId('evs-l1').textContent).toBe('Thu 26 Nov');
+    expect(screen.getByTestId('evs-l2').textContent).toBe('Thursdays');
     expect(document.querySelector('[data-ev2-slot="night"]')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('evs-next'));
+    expect(screen.getByTestId('evs-pill').textContent).toBe('Cancelled');
   });
-  it('chip pick sets ?night= and keeps the tab; tab every drops chips', () => {
-    at(ws('recurring', weeklyDates), '/e?tab=every');
-    expect(screen.queryByTestId('ev2-chips')).toBeNull();
-    expect(screen.getByTestId('ev2-title').textContent).toBe('Every Thursday');
-    fireEvent.click(screen.getByTestId('ev2-tab-night'));
-    fireEvent.click(screen.getAllByTestId('ev2-chip')[2]);
+  it('arrow pick sets ?night=; the every view has no arrows and keeps ?night=', () => {
+    at(ws('recurring', weeklyDates));
+    fireEvent.click(screen.getByTestId('evs-next'));
+    fireEvent.click(screen.getByTestId('evs-next'));
     expect(screen.getByTestId('where').textContent).toBe('?night=o2');
-    expect(screen.getByTestId('ev2-title').textContent).toBe('Thursday 10 December');
-    fireEvent.click(screen.getByTestId('ev2-tab-every'));
-    expect(screen.getByTestId('where').textContent).toContain('tab=every');
-    expect(screen.getByTestId('where').textContent).toContain('night=o2');
+    expect(screen.getByTestId('evs-l1').textContent).toBe('Thu 10 Dec');
+    cleanup();
+    at(ws('recurring', weeklyDates), '/e?tab=every&night=o2');
+    expect(screen.getByTestId('evs-l1').textContent).toBe('Every Thursday');
+    expect(screen.queryByTestId('evs-next')).toBeNull();
+    expect(document.querySelector('[data-ev2-slot="every"]')).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toBe('?tab=every&night=o2');
   });
-  it('one-off: no tabs, no chips, long date title', () => {
+  it('one-off: no tabs, no arrows, date title', () => {
     at(ws('one_off', [date('o9', '2026-12-05')]));
     expect(screen.queryByRole('tablist')).toBeNull();
-    expect(screen.queryByTestId('ev2-chips')).toBeNull();
-    expect(screen.getByTestId('ev2-title').textContent).toBe('Saturday 5 December');
+    expect(screen.queryByTestId('evs-next')).toBeNull();
+    expect(screen.getByTestId('evs-l1').textContent).toBe('Sat 5 Dec');
   });
 });
 
@@ -63,19 +69,17 @@ describe('EditorV2 repeating day with a hand-added date', () => {
     date('x1', '2026-11-28', { added_by_hand: true }),
     date('o2', '2026-12-03', all ? { added_by_hand: true } : {}),
   ]);
-  it('picking the hand-added Saturday: tab says Every Thursday, title keeps Saturday', () => {
+  it('picking the hand-added Saturday: title keeps Saturday', () => {
     at(withExtra(), '/e?night=x1');
-    expect(screen.getByTestId('ev2-tab-every').textContent).toBe('Every Thursday');
-    expect(screen.getByTestId('ev2-title').textContent).toMatch(/^Saturday/);
+    expect(screen.getByTestId('evs-l1').textContent).toMatch(/^Sat /);
   });
-  it('?tab=every&night=<Saturday id>: title and scope line say Thursday', () => {
+  it('?tab=every&night=<Saturday id>: title says Thursday', () => {
     at(withExtra(), '/e?tab=every&night=x1');
-    expect(screen.getByTestId('ev2-title').textContent).toBe('Every Thursday');
-    expect(document.body.textContent).toContain('Changes here are for every Thursday.');
+    expect(screen.getByTestId('evs-l1').textContent).toBe('Every Thursday');
   });
   it('every coming date hand-added: falls back to the picked date weekday', () => {
-    at(withExtra(true), '/e?night=x1');
-    expect(screen.getByTestId('ev2-tab-every').textContent).toBe('Every Saturday');
+    at(withExtra(true), '/e?tab=every&night=x1');
+    expect(screen.getByTestId('evs-l1').textContent).toBe('Every Saturday');
   });
 });
 

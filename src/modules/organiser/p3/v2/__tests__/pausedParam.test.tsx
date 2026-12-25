@@ -14,8 +14,11 @@ vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEvent
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-12-15' }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = (await orig()) as { flags: Record<string, unknown> };
-  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'pauseUntil' ? (globalThis as { __pu?: boolean }).__pu !== false : t[k as string]) }) };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? true : k === 'pauseUntil' ? (globalThis as { __pu?: boolean }).__pu !== false : t[k as string]) }) };
 });
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: undefined, isError: false, refetch: () => undefined }) }));
+vi.mock('../../../events/eventsApi', () => ({ useOrganiserHome: () => ({ data: undefined }) }));
 import { EditorV2 } from '../EditorV2';
 
 afterEach(cleanup);
@@ -51,13 +54,14 @@ describe('?pause= on a paused weekly series', () => {
     at(mk('paused', true), '/e?pause=keep');
     expect(screen.queryByTestId('paused-card')).toBeNull();
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(''));
-    expect(screen.getByTestId('ev2-title')).toBeTruthy();
+    expect(screen.getByTestId('evs-l1')).toBeTruthy();
+    expect(screen.getByTestId('night-body')).toBeTruthy();
   });
   it('a live series ignores the param: no card, no picker, stays on its tab', async () => {
     at(mk('live'), '/e?pause=pushback');
     expect(screen.queryByTestId('paused-card')).toBeNull();
     expect(screen.queryByTestId('evs-quick')).toBeNull();
-    expect(screen.getByTestId('ev2-title').textContent).toBe('Wednesday 16 December');
+    expect(screen.getByTestId('evs-l1').textContent).toBe('Wed 16 Dec');
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(''));
   });
   it('flag OFF: no paused card, param untouched', () => {

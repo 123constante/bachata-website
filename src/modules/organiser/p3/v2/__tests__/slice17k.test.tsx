@@ -21,7 +21,7 @@ vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data:
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async () => [], useSeriesRole: () => ({ role: 'owner', loading: false, myPages: [] }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
 import { EveryBody } from '../EveryBody';
-import { OneOffBody } from '../OneOffBody';
+import { OneOffRows } from '../OneOffBody';
 import { undoPlan, useSaveNow } from '../saveNow';
 import type { WriteStep } from '../editorModel';
 
@@ -40,7 +40,7 @@ const mountEvery = (w: EventWorkspace) => {
 };
 const mountOne = (w: EventWorkspace) => {
   const saveNow = vi.fn(async () => ({ ok: true, error: null }));
-  render(<QueryClientProvider client={new QueryClient()}><OneOffBody ws={w} saveNow={saveNow} /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><OneOffRows ws={w} date={w.dates[0] as never} saveNow={saveNow} /></QueryClientProvider>);
   return saveNow;
 };
 const tapEnd = () => fireEvent.click(screen.getByTestId('end-end').querySelector('button')!);
@@ -83,7 +83,7 @@ describe('slice 17k: End the event Undo wiring', () => {
     expect(before).toEqual([RULE]);
     expect(undoPlan(steps, before as never)![0].command.kind).toBe('series.set_recurrence');
   });
-  it.each([['live'], ['paused']])('one-off %s, End: before {to}, Undo is set_lifecycle back', (life) => {
+  it.each([['paused']])('one-off %s, End: before {to}, Undo is set_lifecycle back', (life) => {
     const save = mountOne(ws(life, 'one_off'));
     tapEnd();
     fireEvent.click(screen.getByTestId('status-do'));

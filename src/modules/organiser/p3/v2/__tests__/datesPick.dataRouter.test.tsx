@@ -10,7 +10,14 @@ vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: str
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
   runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
+  fetchOccurrenceProgramme: () => new Promise(() => undefined),
 }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? true : t[k as string]) }) };
+});
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('../../../shared/goLiveCheck', async (orig) => ({ ...((await orig()) as object), useGoLiveCheck: () => ({ data: { ready: false, eventMissing: [{ code: 'upcoming_date', section: 'dates' }], recommended: [], profileRuleApplies: false, profileMissing: [] }, isError: false }) }));
 import { EditorV2 } from '../EditorV2';
 import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
 import { flags } from '@/lib/featureFlags';
@@ -23,6 +30,8 @@ const ws = {
   series: { id: 's1', name: 'Fridays', format: 'weekly', lifecycle_status: 'live', version: 7, recurrence_rule: { freq: 'weekly' }, default_venue_id: null, default_description: 'Words', default_cover_image_url: null, payment_methods: null, default_ticket_url: null, removed_dates: [] },
   dates, program: null, organiserIds: ['o1'],
 } as unknown as EventWorkspace;
+// The new page opens All dates from a draft's missing-date box. A draft has no "+ Add a date" in the list.
+const draftWs = { ...ws, series: { ...ws.series, lifecycle_status: 'draft' } } as EventWorkspace;
 const night = () => null;
 const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
 // Same timing as HydratedRouter: an async pass-through dataStrategy, so navigate() writes history a few microtasks late.
@@ -31,13 +40,22 @@ const dataStrategy = async ({ matches }: { matches: Array<{ route: { id: string 
   await Promise.all(matches.map(async (m) => { out[m.route.id] = await m.resolve(); }));
   return out;
 };
-const mount = (appLike = false) => {
-  const router = createBrowserRouter([{ path: '/event/:id', element: <EditorV2 ws={ws} /> }], { dataStrategy: dataStrategy as never });
+const mount = (appLike = false, w = draftWs) => {
+  const router = createBrowserRouter([{ path: '/event/:id', element: <EditorV2 ws={w} /> }], { dataStrategy: dataStrategy as never });
   // As in the app: navigate() gives back nothing to wait on, and its history write lands later than the call.
   if (appLike) { const orig = router.navigate.bind(router); (router as { navigate: unknown }).navigate = ((...a: unknown[]) => { if (!(a[1] as { replace?: boolean } | undefined)?.replace) return orig(...(a as Parameters<typeof orig>)); setTimeout(() => void (orig as (...x: unknown[]) => unknown)(...a), 200); return undefined; }) as never; }
   return render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
 };
-const openList = async () => { fireEvent.click(screen.getByTestId('ev2-more-dates')); await tick(); };
+const openList = async () => { fireEvent.click(screen.getByTestId('evs-left-date')); await tick(); };
+// No button on the new page opens the list on a live event, where "+ Add a date" shows. Push the same
+// history entry the editor pushes itself, so the list's own add flow is still covered.
+const openListByHistory = async () => {
+  await act(async () => {
+    window.history.pushState({ usr: { datesPage: true }, key: 'list', idx: 1 }, '', window.location.href);
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+  });
+  await tick();
+};
 const back = async () => { act(() => { window.history.back(); }); await tick(); };
 
 beforeEach(() => { F.organiserExtraDate = true; sessionStorage.clear(); window.history.replaceState(null, '', '/event/s1'); });
@@ -45,7 +63,7 @@ afterEach(() => { F.organiserExtraDate = false; cleanup(); });
 
 describe('All dates list, data router with async timing', () => {
   it('+ Add a date, then phone Back: closes the form only; the list does not reopen', async () => {
-    mount(); await openList();
+    mount(false, ws); await openListByHistory();
     fireEvent.click(screen.getByTestId('dates-add-open')); await tick(); await tick();
     expect(screen.getByTestId('adf-form')).toBeTruthy();
     await back();
@@ -54,7 +72,7 @@ describe('All dates list, data router with async timing', () => {
     expect(window.location.pathname).toBe('/event/s1');
   });
   it('+ Add a date: the list entry is replaced before the form pushes its own', async () => {
-    mount(true); await openList();
+    mount(true, ws); await openListByHistory();
     const log: string[] = [];
     const push = vi.spyOn(window.history, 'pushState').mockImplementation(function (this: History, ...a) { log.push(`push ${JSON.stringify(a[0]?.addDateForm ? 'form' : 'other')}`); return Reflect.apply(Object.getPrototypeOf(window.history).pushState, this, a); });
     const rep = vi.spyOn(window.history, 'replaceState').mockImplementation(function (this: History, ...a) { log.push('replace'); return Reflect.apply(Object.getPrototypeOf(window.history).replaceState, this, a); });
@@ -68,7 +86,7 @@ describe('All dates list, data router with async timing', () => {
     expect(screen.queryByTestId('dates-row')).toBeNull();
   });
   it('Add a date, X, then phone Back: the list does not reopen', async () => {
-    mount(); await openList();
+    mount(false, ws); await openListByHistory();
     fireEvent.click(screen.getByTestId('dates-add-open')); await tick(); await tick();
     fireEvent.click(screen.getByTestId('adf-close')); await tick(); await tick();
     expect(screen.queryByTestId('adf-form')).toBeNull();
@@ -78,7 +96,7 @@ describe('All dates list, data router with async timing', () => {
   });
   it('a double tap on All dates pushes one entry', async () => {
     mount(); const push = vi.spyOn(window.history, 'pushState');
-    const btn = screen.getByTestId('ev2-more-dates');
+    const btn = screen.getByTestId('evs-left-date');
     fireEvent.click(btn); fireEvent.click(btn); await tick();
     expect(push).toHaveBeenCalledTimes(1);
     push.mockRestore();
@@ -89,6 +107,6 @@ describe('All dates list, data router with async timing', () => {
     fireEvent.click(btn); fireEvent.click(btn); await tick(); await tick();
     expect(screen.queryByTestId('dates-row')).toBeNull();
     expect(window.location.pathname).toBe('/event/s1');
-    expect(screen.getByTestId('ev2-title')).toBeTruthy();
+    expect(screen.getByTestId('evs-l1')).toBeTruthy();
   });
 });

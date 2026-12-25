@@ -28,6 +28,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   const flags = new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? hoisted.on : t[k as string]) });
   return { ...m, flags };
 });
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 import { EditorV2 } from '../EditorV2';
 import { NightBody } from '../NightBody';
 
@@ -59,11 +60,6 @@ describe.each(['recurring', 'one_off'])('night view (%s)', (format) => {
     await waitFor(() => expect((screen.getByTestId('nb-add') as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByTestId('nn-timeline')).toBeNull();
     expect(screen.getByTestId('nb-chips').children).toHaveLength(5);
-  });
-  it('flag off: the night card as today', () => {
-    at(ws(format));
-    expect(screen.getByTestId('night-card')).toBeTruthy();
-    expect(screen.queryByTestId('night-body')).toBeNull();
   });
 });
 

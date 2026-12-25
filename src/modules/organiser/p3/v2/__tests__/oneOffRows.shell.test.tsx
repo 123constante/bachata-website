@@ -26,6 +26,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   const flags = new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? hoisted.on : t[k as string]) });
   return { ...m, flags };
 });
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 import { EditorV2 } from '../EditorV2';
 import { OneOffRows } from '../OneOffBody';
 
@@ -69,9 +70,5 @@ describe('one-off rows (flag on)', () => {
     await screen.findByTestId('night-body');
     expect(screen.queryByTestId('nb-facts')).toBeNull();
     expect(screen.queryByTestId('evs-link')).toBeNull();
-  });
-  it('flag off: no rows', () => {
-    wrap(<EditorV2 ws={ws('one_off')} />);
-    expect(screen.queryByTestId('nb-facts')).toBeNull();
   });
 });

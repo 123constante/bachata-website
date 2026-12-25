@@ -16,10 +16,8 @@ import { NameSheet } from './NameSheet';
 import { MusicSheet } from './MusicSheet';
 import { OrgSheet } from './OrgSheet';
 import { flags } from '@/lib/featureFlags';
-import { EventStatus } from './useEventStatus';
 import { EndCard, type LifeState } from './EndCard';
-import { GoLiveBar, isDraftEvent } from './GoLiveBar';
-import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
+import { isDraftEvent } from './GoLiveBar';
 import { StatusSheet } from './StatusSheets';
 import { V2Sheet } from './V2Sheet';
 import { useLeft, useLeftWords } from './leftMarks';
@@ -28,22 +26,9 @@ import type { PlaceKey } from './whatsLeft';
 const E = V2.every;
 const O = V2.oneOff;
 
-/** One raised one-line row (prototype factLn). */
-function Line({ id, label, value, onOpen }: { id: string; label: string; value: ReactNode; onOpen: () => void }) {
-  return (
-    <div className="fwrap" data-testid={`row-${id}`}>
-      <button type="button" className="fbtn ln" onClick={onOpen}>
-        <span className="lt">{label}</span>
-        <span className="lv"><b>{value}</b></span>
-        <span className="fgo">&rsaquo;</span>
-      </button>
-    </div>
-  );
-}
-
 type OneOffSheet = 'name' | 'music' | 'orgs' | 'pause' | 'end' | null;
 
-/** The ONE copy of the one-off save code: OneOffBody (flag off) and OneOffRows (flag on) both use it. */
+/** The one-off save code and its sheets, used by OneOffRows. */
 function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
   const s = ws.series;
   const [sheet, setSheet] = useState<OneOffSheet>(null);
@@ -149,35 +134,3 @@ export function OneOffRows({ ws, date, saveNow, onDateSaved }: { ws: EventWorksp
  * "The event" group of a one-off (slice 15, O-09..O-11): Name, Music, Tickets, Organisers (no Description, no Repeats),
  * then the End card (Pause / End / Make it live again; no Cancel the event). Every save toasts "Saved".
  */
-export function OneOffBody({ ws, saveNow, busy, onOpenTickets }: { ws: EventWorkspace; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void }) {
-  const s = ws.series;
-  const { sheet, setSheet, error, setError, life, setLife, name, music, orgs, sheets } = useOneOffSave(ws, saveNow, busy);
-
-  // Go-live blocker taps: only the sheets this body owns; the rest (where/about/flyer/dates/prog live on NightHub) use the old fix screen.
-  const openFix = (t: V2FixTarget): boolean => {
-    if (t === 'name' || t === 'orgs') { setSheet(t); return true; }
-    if (t === 'tickets') { onOpenTickets?.(); return true; }
-    return false;
-  };
-  return (
-    <>
-      <div className="grp" data-testid="oneoff-event">
-        <div className="lab hd">{O.eventHead}</div>
-        <div className="card"><div className="fb-list">
-          <Line id="name" label={E.name} value={name} onOpen={() => setSheet('name')} />
-          <Line id="music" label={E.music} value={music} onOpen={() => setSheet('music')} />
-          <Line id="goTickets" label={V2.ticketsPay.rowLabel} value={O.ticketsValue} onOpen={() => onOpenTickets?.()} />
-          <Line id="organisers" label={E.organisers} value={orgs} onOpen={() => setSheet('orgs')} />
-        </div></div>
-      </div>
-      {isDraftEvent(ws) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
-      {!isDraftEvent(ws) && life === 'Live' && s.lifecycle_status === 'live' && flags.organiserMatchEventPage && (
-        <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={onOpenTickets} />
-      )}
-      {!isDraftEvent(ws) && !(life === 'Live' && s.lifecycle_status === 'live' && flags.organiserMatchEventPage) && <EndCard oneOff status={life} endDate={null} reason={null}
-        onLive={() => { setError(null); void setLife('live', E.toastLive); }} onPause={() => { setError(null); setSheet('pause'); }} onEnd={() => { setError(null); setSheet('end'); }} />}
-      {error && !sheet && <p className="txt" role="alert" data-testid="status-error">{error}</p>}
-      {sheets}
-    </>
-  );
-}

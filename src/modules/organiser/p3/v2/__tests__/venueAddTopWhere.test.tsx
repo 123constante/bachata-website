@@ -34,11 +34,19 @@ vi.mock('../../../shared/VenueAddSheet', () => ({
   },
 }));
 vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async ({ venueCityName }: { venueCityName: string }) => `city-${venueCityName}` }));
-vi.mock('../../../shared/selfServeApi', () => ({ dateDetailQueryKey: (id: string) => ['d', id], fetchDateDetail: (id: string) => net.detail(id), fetchCancellationReasons: async () => [] }));
+vi.mock('../../../shared/selfServeApi', () => ({ dateDetailQueryKey: (id: string) => ['d', id], fetchDateDetail: (id: string) => net.detail(id), fetchCancellationReasons: async () => [], occurrenceProgrammeQueryKey: (id: string) => ['p', id], fetchOccurrenceProgramme: () => new Promise(() => undefined) }));
+vi.mock('../../tickets/data', async (orig) => ({ ...((await orig()) as object), useSeriesTypes: () => ({ data: [] }) }));
+const shell = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? shell.on : t[k as string]) }) };
+});
+vi.mock('../../../shared/venueAdd', async (orig) => ({ ...((await orig()) as object), lookupSearch: async () => ({ ok: true, value: [{ name: 'Map Place', street: '1 St', city: 'Leeds', postcode: 'LS1 1AA', lat: 1, lng: 1 }], reason: '' }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
 
 import { WhereSheet, type SheetMode } from '../WhereSheet';
-import { NightCard } from '../NightCard';
+import { MemoryRouter } from 'react-router-dom';
+import { NightBody } from '../NightBody';
 import { EveryBody } from '../EveryBody';
 import { setVenueSaveInFlight } from '../../../shared/venueAdd';
 
@@ -169,30 +177,41 @@ describe('callers send the picked city, never a silent null', () => {
   const date = { id: 'o1', occurrence_date: '2026-11-26', version: 3, lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0 } as unknown as WorkspaceDate;
   const openWhere = () => fireEvent.click(screen.getByTestId('fact-where').querySelector('button')!);
 
+  const night = async (onSave: unknown) => {
+    shell.on = true;
+    render(<QueryClientProvider client={qc()}><MemoryRouter><NightBody ws={ws()} date={date} onSave={onSave as never} onBack={vi.fn()} onCancelNight={vi.fn()} onBringBack={vi.fn()} /></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(net.detail).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.click(screen.getByTestId('nb-chip-venue'));
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+  };
+  const find = async (text: string) => {
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: text } });
+    fireEvent.click(screen.getByTestId('vf-go'));
+    return screen.findAllByTestId('vf-row');
+  };
+  afterEach(() => { shell.on = false; });
+
   // B1: nearby rows come with no city. In the cache: the cached city. Not in the cache: no city from the pick (null = inherit).
   it.each([
     ['new', 'new1', 'new1', 'city-Leeds'],
     ['nearby', 'v3', 'v3', 'city-Bristol'],
     ['nearby', 'near1', 'near1', null],
-  ])('NightCard %s pick (%s): occurrence override carries the right city', async (btn, nearbyId, id, city) => {
+  ])('night page %s pick (%s): occurrence override carries the right city', async (btn, nearbyId, id, city) => {
     flag(true); net.nearbyId = nearbyId;
     const onSave = vi.fn(async () => ({ ok: true, error: null }));
-    render(<QueryClientProvider client={qc()}><NightCard ws={ws()} date={date} onSave={onSave} onBack={vi.fn()} /></QueryClientProvider>);
-    await screen.findByText('Club Uno');
-    openWhere();
-    fireEvent.click(screen.getByTestId('where-add'));
+    await night(onSave);
+    fireEvent.click((await find('zzz'))[0]); // a map result opens the add sheet
     fireEvent.click(screen.getByText(btn));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const steps = (onSave.mock.calls[0] as unknown as [Step[]])[0];
     expect(steps[0].command.payload).toEqual({ venue_id: id, city_id: city });
   });
-  it('NightCard listed pick keeps today’s path (null city row sends null)', async () => {
+  it('night page listed pick keeps today’s path (null city row sends null)', async () => {
     flag(true);
     const onSave = vi.fn(async () => ({ ok: true, error: null }));
-    render(<QueryClientProvider client={qc()}><NightCard ws={ws()} date={date} onSave={onSave} onBack={vi.fn()} /></QueryClientProvider>);
-    await screen.findByText('Club Uno');
-    openWhere();
-    fireEvent.click(screen.getByText("O'Neill's Bar"));
+    await night(onSave);
+    fireEvent.click((await find('neill'))[0]);
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect((onSave.mock.calls[0] as unknown as [Step[]])[0][0].command.payload).toEqual({ venue_id: 'v2', city_id: null });
   });

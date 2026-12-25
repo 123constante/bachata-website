@@ -30,6 +30,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   return { ...m, flags };
 });
 vi.mock('../saveNow', async (orig) => ({ ...((await orig()) as object), useSaveNow: () => ({ saveNow: hoisted.saveNow, toast: null, onToastDone: () => undefined, busy: false, error: null, failed: false, forget: () => undefined }) }));
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
 import { EditorV2 } from '../EditorV2';
 import { NightBody } from '../NightBody';
 
@@ -67,22 +68,12 @@ describe('ev-cancel: cancelled date page (item 3)', () => {
 });
 
 describe('ev-cancel: no toast on bring back (item 4)', () => {
-  const run = async (on: boolean) => {
-    hoisted.on = on; hoisted.saveNow = vi.fn(async () => ({ ok: true, error: null }));
+  it('quiet save', async () => {
+    hoisted.on = true; hoisted.saveNow = vi.fn(async () => ({ ok: true, error: null }));
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/e']}><EditorV2 ws={ws('recurring')} /></MemoryRouter></QueryClientProvider>);
     fireEvent.click(await screen.findByTestId('bring-open'));
-    if (!on) fireEvent.click(await screen.findByTestId('bring-go'));
-    else await waitFor(() => expect((hoisted.saveNow as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1));
-    return (hoisted.saveNow as ReturnType<typeof vi.fn>).mock.calls[0];
-  };
-  it('flag on: quiet save', async () => {
-    const c = await run(true);
-    expect(c[3]).toEqual({ noUndo: true, quiet: true });
-  });
-  it('flag off: toast kept', async () => {
-    const c = await run(false);
-    expect(c[2]).toMatch(/^Brought back/);
-    expect(c[3]).toEqual({ noUndo: true, quiet: false });
+    await waitFor(() => expect((hoisted.saveNow as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1));
+    expect((hoisted.saveNow as ReturnType<typeof vi.fn>).mock.calls[0][3]).toEqual({ noUndo: true, quiet: true });
   });
 });
 

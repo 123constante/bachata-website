@@ -9,6 +9,8 @@ const net = vi.hoisted(() => ({ series: vi.fn(), occ: vi.fn(), detail: vi.fn() }
 vi.mock('../../tickets/data', () => ({
   useSeriesTypes: () => ({ data: [{ id: 't1', occurrenceId: null }, { id: 't2', occurrenceId: 'o2' }] }),
   useSummary: () => ({ data: { ok: true, types: [{ id: 't1', ticketsSold: 4, grossPence: 5000 }, { id: 't2', ticketsSold: 3, grossPence: 1000 }] } }),
+  useStripe: () => ({ state: null }),
+  organiserOfSeries: () => null,
 }));
 vi.mock('../../../shared/runCommands', () => ({
   eventWorkspaceQueryKey: (id: string) => ['ws', id],
@@ -20,11 +22,17 @@ vi.mock('../../../shared/selfServeApi', () => ({
   runOccurrenceCommand: (env: unknown) => net.occ(env),
   saveOccurrenceProgramme: vi.fn(),
   fetchDateDetail: (id: string) => net.detail(id),
-  fetchCancellationReasons: async () => [],
+  fetchCancellationReasons: async () => [{ key: 'a', label: 'Bad weather' }],
 }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Club Uno', neighbourhood: 'Soho', city_name: 'London' }] }) }));
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const m = (await orig()) as { flags: Record<string, unknown> };
+  return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? true : t[k as string]) }) };
+});
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('../../../events/eventsApi', () => ({ useOrganiserHome: () => ({ data: { organisers: [{ role: 'owner', series: [{ id: 's1' }] }] } }) }));
 import { EditorV2 } from '../EditorV2';
 import { EndCard } from '../EndCard';
 import { V2 } from '../copy';
@@ -46,41 +54,37 @@ beforeEach(() => { net.series.mockReset(); net.occ.mockReset().mockResolvedValue
 afterEach(cleanup);
 
 describe('one-off page', () => {
-  it('O-01/02/03/05: one page, long date title, own label, no tags or back-to-usual', async () => {
+  it('O-01/02/03/05: one page, date title, no arrows or tags or back-to-usual', async () => {
     at(one());
-    expect(screen.queryByTestId('ev2-tab-night')).toBeNull();
-    expect(screen.queryByTestId('ev2-chips')).toBeNull();
-    expect(screen.queryByTestId('ev2-scope')).toBeNull();
-    expect(screen.getByTestId('ev2-title').textContent).toMatch(/5 December/);
-    expect(screen.getByText('What dancers see. Tap to change.')).toBeTruthy();
-    await screen.findByTestId('night-name');
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByTestId('evs-prev')).toBeNull();
+    expect(screen.queryByTestId('evs-next')).toBeNull();
+    expect(screen.getByTestId('evs-l1').textContent).toBe('Sat 5 Dec');
+    expect(screen.getByTestId('nb-fact-date').textContent).toContain('Saturday 5 December');
+    await waitFor(() => expect(net.detail).toHaveBeenCalled());
     expect(screen.queryByText(/Only this night/i)).toBeNull();
     expect(screen.queryByText(/Back to usual/i)).toBeNull();
   });
-  it('O-07: tiles show the real sold count and money (all types of the event)', async () => {
+  it('O-07: the Sold tile shows the real sold count (all types of the event)', () => {
     at(one());
-    expect(screen.getByTestId('hub-sold').textContent).toBe('7');
-    expect(screen.getByTestId('hub-money').textContent).toBe('£60');
+    expect(screen.getByTestId('hub-sold').textContent).toBe('7Sold');
   });
-  it('O-09/10: The event group has Name, Music, Tickets, Organisers and nothing else', () => {
+  it('O-09/10: the rows are Name, Date, Music, Organisers; Tickets is a chip', () => {
     at(one());
-    const g = screen.getByTestId('oneoff-event');
-    expect(g.textContent).toContain('The event');
-    expect(within(g).getByTestId('row-name')).toBeTruthy();
-    expect(within(g).getByTestId('row-music').textContent).toContain('Bachata');
-    expect(within(g).getByTestId('row-goTickets').textContent).toContain('Prices and how dancers pay');
-    expect(within(g).getByTestId('row-organisers')).toBeTruthy();
-    expect(within(g).queryByTestId('row-about')).toBeNull();
-    expect(within(g).queryByTestId('row-repeats')).toBeNull();
+    const g = screen.getByTestId('nb-facts');
+    expect([...g.querySelectorAll('.nb-fact-l')].map((l) => l.textContent)).toEqual(['Name', 'Date', 'Music', 'Organisers']);
+    expect(within(g).getByTestId('nb-fact-music').textContent).toContain('Bachata');
+    expect(screen.getByTestId('nb-chip-tickets')).toBeTruthy();
   });
-  it('O-11: End card has Pause and End (Dancers see it as ended.), no Cancel the event', () => {
+  it('O-11: the quiet link offers Pause and End, no Cancel the event', async () => {
     at(one());
-    const e = screen.getByTestId('oneoff-end');
-    expect(e.textContent).toContain('Pause the event');
-    expect(e.textContent).toContain('End the event');
-    expect(e.textContent).toContain('Dancers see it as ended.');
+    expect(screen.queryByTestId('oneoff-end')).toBeNull();
+    fireEvent.click(screen.getByTestId('evs-link'));
+    const e = await screen.findByRole('dialog');
+    expect(within(e).getByTestId('evs-pause-instead')).toBeTruthy();
+    expect(within(e).getByTestId('evs-confirm')).toBeTruthy();
+    expect(within(e).queryByTestId('evs-cancelall-instead')).toBeNull();
     expect(e.textContent).not.toContain('Cancel the event');
-    expect(screen.queryByTestId('end-cancel')).toBeNull();
   });
   it('End card, paused one-off: Make it live again, no Cancel row', () => {
     at(ws('one_off', [date('o1', '2026-12-05')], { lifecycle_status: 'paused' }));
@@ -94,18 +98,23 @@ describe('one-off page', () => {
     expect(screen.getByTestId('every-end').textContent).not.toContain('Dancers see it as ended.');
   });
   it('O-06/cancel sheet shows the real sold count and cancels through series.cancel_one_off', async () => {
+    net.series.mockResolvedValue({ ok: true, new_version: 8 });
     at(one());
-    fireEvent.click(await screen.findByRole('button', { name: /Cancel this night/ }));
-    expect((await screen.findByTestId('cancel-sold')).textContent).toMatch(/7/);
+    fireEvent.click(screen.getByTestId('cancel-open'));
+    fireEvent.click((await screen.findByText('Bad weather')).closest('button')!);
+    expect(screen.getByTestId('cancel-sold').textContent).toMatch(/7/);
+    fireEvent.click(screen.getByTestId('cancel-go'));
+    await waitFor(() => expect(net.series).toHaveBeenCalled());
+    expect(JSON.stringify(net.series.mock.calls[0][0])).toContain('series.cancel_one_off');
   });
-  it('O-12: Share this night at the bottom', () => {
+  it('O-12: Share this date at the bottom', () => {
     at(one());
-    expect(screen.getByTestId('hub-share').textContent).toBe('Share this night');
+    expect(screen.getByTestId('evs-share').textContent).toBe('Share Sat 5 Dec');
   });
   it('O-13: a Name save toasts Saved, never "for every"', async () => {
     net.series.mockResolvedValue({ ok: true, new_version: 8 });
     at(one());
-    fireEvent.click(within(screen.getByTestId('row-name')).getByRole('button'));
+    fireEvent.click(screen.getByTestId('nb-fact-name'));
     fireEvent.change(await screen.findByLabelText(V2.every.nameField), { target: { value: 'New name' } });
     fireEvent.click(screen.getByTestId('name-done'));
     await waitFor(() => expect(net.series).toHaveBeenCalled());
@@ -114,7 +123,7 @@ describe('one-off page', () => {
   });
   it('weekly night counts only types tied to that night', () => {
     at(ws('recurring', [date('o2', '2026-12-03')], { name: 'Thursdays' }));
-    expect(screen.getByTestId('hub-sold').textContent).toBe('3');
-    expect(screen.queryByTestId('oneoff-event')).toBeNull();
+    expect(screen.getByTestId('hub-sold').textContent).toBe('3Sold');
+    expect(screen.queryByTestId('nb-facts')).toBeNull();
   });
 });

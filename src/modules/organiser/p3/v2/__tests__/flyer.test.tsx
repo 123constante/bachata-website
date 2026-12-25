@@ -14,11 +14,16 @@ vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id],
   fetchDateDetail: (id: string) => net.detail(id),
   fetchCancellationReasons: async () => [],
+  occurrenceProgrammeQueryKey: (id: string) => ['p', id],
+  fetchOccurrenceProgramme: () => new Promise(() => undefined),
 }));
+vi.mock('../../tickets/data', () => ({ useSeriesTypes: () => ({ data: [] }) }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Club Uno', neighbourhood: 'Soho', city_name: 'London' }], isPending: false }) }));
 vi.mock('../../../events/media', () => ({ uploadEventPicture: (...a: unknown[]) => net.upload(...a) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
-import { NightCard, ownedKeys } from '../NightCard';
+import { MemoryRouter } from 'react-router-dom';
+import { ownedKeys } from '../NightCard';
+import { NightBody } from '../NightBody';
 import { FlyerSheet, countWord } from '../FlyerSheet';
 import { MAX_GALLERY } from '../../../events/eventModel';
 
@@ -34,46 +39,49 @@ const pick = (id: string, files: File[]) => fireEvent.change(screen.getByTestId(
 const card = (d = date(), w = ws()) => {
   const onSave = vi.fn(async () => ({ ok: true, error: null }));
   const onBack = vi.fn();
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NightCard ws={w} date={d} onSave={onSave} onBack={onBack} /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><NightBody ws={w} date={d} onSave={onSave} onBack={onBack} onCancelNight={vi.fn()} onBringBack={vi.fn()} /></MemoryRouter></QueryClientProvider>);
   return { onSave, onBack };
 };
-const openSheet = async () => { await screen.findByText('Thursdays'); fireEvent.click(screen.getByTestId('fact-flyer')); };
-beforeEach(() => { net.detail.mockReset().mockResolvedValue(detail()); net.upload.mockReset(); });
+/** Night page: wait for the date to load, then tap the Flyer chip (flag organiserMatchEventPage). */
+const openSheet = async () => { await waitFor(() => expect(net.detail).toHaveBeenCalled()); await new Promise((r) => setTimeout(r, 0)); fireEvent.click(screen.getByTestId('nb-chip-flyer')); };
+const firstPick = () => { fireEvent.click(screen.getByTestId('fl-add-tile')); pick('gallery-file', [file()]); };
+/** A night with no flyer of its own showing. */
+const blank = () => net.detail.mockResolvedValue(detail({ coverImageOverride: '', coverImageUrl: '' }));
 afterEach(cleanup);
 
-describe('Flyer and photos on the night card', () => {
-  it('pill opens the sheet with the night texts and an empty hint', async () => {
+describe('Flyer and photos on the night page', () => {
+  beforeEach(() => { net.on = true; net.detail.mockReset().mockResolvedValue(detail()); net.upload.mockReset(); });
+  afterEach(() => { net.on = false; });
+  it('chip opens the sheet with the night words and an empty state', async () => {
     card(date(), ws([], null));
     await openSheet();
     expect(screen.getByRole('dialog', { name: 'Flyer and photos' })).toBeTruthy();
-    expect(screen.getByText('Photos and videos from this night')).toBeTruthy();
-    expect(screen.getByText('Photos and videos from this night only. Dancers see them on this night, with the event gallery.')).toBeTruthy();
-    expect(screen.getByText('Nothing here yet.')).toBeTruthy();
-    expect(screen.getByTestId('flyer-preview').textContent).toBe('No flyer');
+    expect(screen.getByText('Start with your flyer.')).toBeTruthy();
+    expect(screen.getByText('This changes Thu 26 Nov only.')).toBeTruthy();
+    expect(screen.queryByTestId('flyer-preview')).toBeNull();
     expect(screen.queryByTestId('flyer-remove')).toBeNull();
-    expect(screen.getByTestId('flyer-required')).toBeTruthy();
     expect(screen.queryByTestId('flyer-back')).toBeNull();
   });
-  it('choose flyer: one night step with cover_image_url, before, night toast', async () => {
-    net.upload.mockResolvedValue('https://x.test/new.jpg');
-    net.detail.mockResolvedValue(detail({ coverImageOverride: 'https://x.test/old.jpg' }));
+  it('replace the flyer: one night step with cover_image_url, before, night toast', async () => {
+    net.detail.mockResolvedValue(detail({ coverImageOverride: 'https://x.test/old.jpg', coverImageUrl: 'https://x.test/old.jpg', galleryOverride: [P(1)] }));
     const { onSave } = card();
     await openSheet();
-    pick('flyer-file', [file()]);
+    fireEvent.click(await screen.findByTestId('gallery-tile'));
+    fireEvent.click(screen.getByTestId('fl-make-main'));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const [steps, before, label] = onSave.mock.calls[0] as unknown as Call;
-    expect(net.upload).toHaveBeenCalledWith('s1', expect.any(File));
     expect(steps).toHaveLength(1);
-    expect(steps[0]).toMatchObject({ target: 'occurrence', id: 'o1', part: 'Flyer', command: { kind: 'occurrence.set_override', payload: { cover_image_url: 'https://x.test/new.jpg' } } });
-    expect(before).toEqual([{ cover_image_url: 'https://x.test/old.jpg' }]);
+    expect(steps[0]).toMatchObject({ target: 'occurrence', id: 'o1', part: 'Flyer', command: { kind: 'occurrence.set_override', payload: { cover_image_url: P(1), gallery: ['https://x.test/old.jpg'] } } });
+    expect(before).toEqual([{ cover_image_url: 'https://x.test/old.jpg', gallery: [P(1)] }]);
     expect(label).toBe('Saved for Thursday 26 November only');
   });
   it('recurring, series cover empty: the night flyer also sets the series cover (two steps)', async () => {
     net.upload.mockResolvedValue('https://x.test/new.jpg');
     const { onSave } = card(date(), ws([], null));
     await openSheet();
-    pick('flyer-file', [file()]);
+    firstPick();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(net.upload).toHaveBeenCalledWith('s1', expect.any(File));
     const [steps, before] = onSave.mock.calls[0] as unknown as Call;
     expect(steps).toHaveLength(2);
     expect(steps[0]).toMatchObject({ target: 'occurrence', command: { payload: { cover_image_url: 'https://x.test/new.jpg' } } });
@@ -82,19 +90,21 @@ describe('Flyer and photos on the night card', () => {
   });
   it('recurring, series cover already set: override only, series untouched', async () => {
     net.upload.mockResolvedValue('https://x.test/new.jpg');
+    blank();
     const { onSave } = card();
     await openSheet();
-    pick('flyer-file', [file()]);
+    firstPick();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const [steps] = onSave.mock.calls[0] as unknown as Call;
     expect(steps).toHaveLength(1);
-    expect(steps[0].target).toBe('occurrence');
+    expect(steps[0]).toMatchObject({ target: 'occurrence', command: { payload: { cover_image_url: 'https://x.test/new.jpg' } } });
   });
   it('one-off keeps setting both steps (#2010/#2015)', async () => {
     net.upload.mockResolvedValue('https://x.test/new.jpg');
+    blank();
     const { onSave } = card(date(), ws([], 'https://x.test/series.jpg', 'one_off'));
     await openSheet();
-    pick('flyer-file', [file()]);
+    firstPick();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect((onSave.mock.calls[0] as unknown as Call)[0]).toHaveLength(2);
   });
@@ -102,24 +112,22 @@ describe('Flyer and photos on the night card', () => {
     net.upload.mockRejectedValue(new Error('boom'));
     const { onSave } = card(date(), ws([], null));
     await openSheet();
-    pick('flyer-file', [file()]);
+    firstPick();
     await waitFor(() => expect(screen.getByText('boom')).toBeTruthy());
     expect(onSave).not.toHaveBeenCalled();
   });
-  it('upload error shows under the button, nothing saved', async () => {
+  it('upload error shows in the sheet, nothing saved', async () => {
     net.upload.mockRejectedValue(new Error('That file is too big.'));
     const { onSave } = card();
     await openSheet();
-    pick('flyer-file', [file()]);
+    firstPick();
     expect((await screen.findByTestId('flyer-error')).textContent).toBe('That file is too big.');
     expect(onSave).not.toHaveBeenCalled();
   });
   it('Back to the usual flyer shows only when changed, and runs back()', async () => {
     net.detail.mockResolvedValue(detail({ coverImageOverride: 'https://x.test/o.jpg' }));
     const { onBack } = card(date({ override_keys: ['cover_image_url'] }));
-    await screen.findByText('Thursdays');
-    await waitFor(() => expect(screen.getByTestId('fact-flyer')).toBeTruthy());
-    fireEvent.click(screen.getByTestId('fact-flyer'));
+    await openSheet();
     fireEvent.click(screen.getByTestId('flyer-back'));
     await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1));
     const [step, before, label] = onBack.mock.calls[0];
@@ -132,6 +140,7 @@ describe('Flyer and photos on the night card', () => {
     net.upload.mockResolvedValueOnce(P(8)).mockResolvedValueOnce(P(9));
     const { onSave } = card(date(), ws([P(1)]));
     await openSheet();
+    fireEvent.click(screen.getByTestId('fl-add-tile'));
     pick('gallery-file', [file('a.jpg'), file('b.jpg')]);
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const [steps, before] = onSave.mock.calls[0] as unknown as Call;
@@ -145,7 +154,7 @@ describe('Flyer and photos on the night card', () => {
     await openSheet();
     await waitFor(() => expect(screen.getAllByTestId('gallery-tile')).toHaveLength(2));
     const tiles = screen.getAllByTestId('gallery-tile');
-    expect(tiles[1].getAttribute('aria-label')).toBe('Photo 2, tap to see it large or remove it');
+    expect(tiles[1].getAttribute('aria-label')).toBe('Photo 2');
     fireEvent.click(tiles[0]);
     expect(screen.getByRole('dialog', { name: 'Photo' })).toBeTruthy();
     fireEvent.click(screen.getByTestId('photo-remove'));
@@ -154,21 +163,20 @@ describe('Flyer and photos on the night card', () => {
     expect(steps[0].command.payload).toEqual({ gallery: [P(2)] });
     expect(before).toEqual([{ gallery: [P(1), P(2)] }]);
     expect(label).toBe('Photo removed');
-    expect(screen.getByRole('dialog', { name: 'Flyer and photos' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Flyer and photos' })).toBeTruthy();
   });
-  it('video tile: Video sheet with link box, Back returns, "Video removed"', async () => {
+  it('video tile: Video sheet, Back returns, "Video removed"', async () => {
     net.detail.mockResolvedValue(detail({ galleryOverride: [P(1), YT] }));
     const { onSave } = card();
     await openSheet();
     await waitFor(() => expect(screen.getAllByTestId('gallery-tile')).toHaveLength(2));
-    expect(screen.getAllByTestId('gallery-tile')[1].getAttribute('aria-label')).toBe('Video 2, tap to see it large or remove it');
+    expect(screen.getAllByTestId('gallery-tile')[1].getAttribute('aria-label')).toBe('Video 2');
     fireEvent.click(screen.getAllByTestId('gallery-tile')[1]);
     expect(screen.getByRole('dialog', { name: 'Video' })).toBeTruthy();
-    expect(screen.getByTestId('photo-link').getAttribute('href')).toBe(YT);
-    fireEvent.click(screen.getByTestId('photo-back'));
+    fireEvent.click(screen.getByTestId('fl-back'));
     expect(screen.getByRole('dialog', { name: 'Flyer and photos' })).toBeTruthy();
     fireEvent.click(screen.getAllByTestId('gallery-tile')[1]);
-    fireEvent.click(screen.getByText('Remove this video'));
+    fireEvent.click(screen.getByTestId('photo-remove'));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect((onSave.mock.calls[0] as unknown as Call)[2]).toBe('Video removed');
   });
