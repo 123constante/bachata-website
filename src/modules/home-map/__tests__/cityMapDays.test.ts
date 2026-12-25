@@ -64,7 +64,7 @@ describe('cityMapDays', () => {
     const done = row({ name: 'done', start_time: `${TODAY} 10:00:00+00`, end_time: `${TODAY} 11:00:00+00` });
     const open = row({ name: 'open', start_time: `${TODAY} 10:00:00+00`, end_time: null });
     expect(todayNames([done, open], 12 * 60)).toEqual(['open']);
-    expect(run([open]).days[0].pins[0].events[0].time).toBe('10:00am');
+    expect(run([open]).days[0].pins[0].events[0].time).toBe('10:00');
   });
 
   it('keeps an event whose end date is later than today', () => {
