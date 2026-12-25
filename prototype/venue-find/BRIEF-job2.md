@@ -19,7 +19,7 @@ Job 1 (shared styles, words, create and event-editor screens) is done on this br
 - extends: the home and events screens use the drawn layout -- src/modules/organiser/p3/r4/R4HomeMatch.tsx
 - extends: the ticket, price, door and compare screens use the drawn layout -- src/modules/organiser/p3/r4/R4TicketsV2.tsx
 - extends: the team screens use the drawn layout -- src/modules/organiser/p3/r4/R4TeamR2.tsx
-- new: Home hides "Set up payouts" until a paid ticket exists -- src/modules/organiser/p3/r4/r4HomeV2Model.ts
+- extends: Home hides "Set up payouts" until a paid ticket exists -- src/modules/organiser/p3/r4/r4HomeV2Model.ts
 
 ## What to build
 1. Port the screens in `## Files`, one commit per group (home, events, tickets, door, team). Keep real behaviour,
