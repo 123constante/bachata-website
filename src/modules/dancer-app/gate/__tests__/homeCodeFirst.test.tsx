@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const code = vi.hoisted(() => ({ preload: vi.fn<() => Promise<unknown>>(), organisers: [] as unknown[] }));
+const code = vi.hoisted(() => ({ preload: vi.fn<[], Promise<unknown>>(), organisers: [] as unknown[] }));
 vi.mock('@/lib/featureFlags', async (importOriginal) => {
   const { flags } = await importOriginal<typeof import('@/lib/featureFlags')>();
   return { flags: { ...flags, organiserP3: true } };
@@ -69,7 +69,7 @@ describe('preloadableLazy', () => {
   });
 
   it('a failed fetch is asked again', async () => {
-    const factory = vi.fn<() => Promise<{ default: () => null }>>().mockRejectedValueOnce(new Error('down')).mockResolvedValue({ default: () => null });
+    const factory = vi.fn<[], Promise<{ default: () => null }>>().mockRejectedValueOnce(new Error('down')).mockResolvedValue({ default: () => null });
     const Screen = preloadableLazy(factory);
     await expect(Screen.preload()).rejects.toThrow('down');
     await Screen.preload();
