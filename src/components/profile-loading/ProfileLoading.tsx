@@ -54,7 +54,7 @@ const ICON = {
   You: (<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>),
 };
 
-export function ProfileLoading({ shape, failed = false, onRetry }: Props) {
+function ProfileLoading({ shape, failed = false, onRetry }: Props) {
   if (shape === 'dancer') {
     // The real dancer shell (top bar, tabs) wraps this; only the middle is drawn here.
     return failed ? <Failed onRetry={onRetry} /> : (
@@ -82,7 +82,7 @@ export function ProfileLoading({ shape, failed = false, onRetry }: Props) {
 }
 
 /** Longer than this and the person gets Try again instead of a grey screen. */
-export const LOADING_LIMIT_MS = 15_000;
+const LOADING_LIMIT_MS = 15_000;
 
 /** The drawing, failed after 15 seconds. Without `onRetry`, Try again reloads the page. */
 export function TimedProfileLoading({ shape, failed = false, onRetry }: Props) {

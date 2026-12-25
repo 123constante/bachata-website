@@ -8,16 +8,17 @@
  *   closed + unlisted, listed, open, error;
  * - RedirectIfAllowed matrix on /account, /account/dancer, /finish-profile:
  *   allowed complete -> /app/home, incomplete -> /app/welcome, organiser-type
- *   or open request or old organiser link -> stays, failed reads -> stays,
- *   gate loading -> today's page, never a blank screen;
+ *   or open request or old organiser link -> the page (which sends them on),
+ *   failed reads -> Try again, still deciding -> the ONE loading screen;
  * - funnel events are never sent for a signed-out visitor.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 
+import { rememberHomeShape } from '@/lib/profileHomeShape';
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { FAKE_USER_ID } from '@/modules/dancer-app/api/fixtures';
 import { clearSetupMarker, writeSetupMarker } from '@/modules/setup-profile/setupMarker';
@@ -133,6 +134,33 @@ describe('gate matrix on /app/home', () => {
     expect(screen.queryByTestId('dancer-app-shell')).toBeNull();
   });
 
+  it('gate error: /account shows Try again and never loops back; Try again asks once more and goes Home', async () => {
+    const backend = createFakeBackend({ gate: { open: true, allowed: true } });
+    const real = backend.fetchGate;
+    let reads = 0;
+    backend.fetchGate = () => { reads += 1; return Promise.reject(new Error('network down')); };
+    const { location } = renderInShell({ path: '/app/home', backend });
+    expect(await screen.findByText('We could not load this')).toBeTruthy();
+    const settled = reads;
+    await new Promise((r) => setTimeout(r, 80));
+    expect(reads).toBe(settled);
+    expect(location()).toBe('/account');
+    expect(screen.queryByTestId('today-account')).toBeNull();
+    backend.fetchGate = real;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(location()).toBe('/app/home'));
+  });
+
+  it('gate loading for an account known as a dancer: the /account loading shape, in the real shell', async () => {
+    rememberHomeShape(FAKE_USER_ID, 'dancer');
+    const backend = createFakeBackend();
+    backend.fetchGate = () => new Promise(() => {});
+    const { container } = renderInShell({ path: '/app/home', backend });
+    expect(await screen.findByTestId('dancer-app-shell')).toBeTruthy();
+    expect(container.querySelector('.pl-dancer')).toBeTruthy();
+    localStorage.clear();
+  });
+
   it('one failed gate read is retried once; a recovered read lets the person in', async () => {
     const backend = createFakeBackend({ gate: { open: false, allowed: true } });
     backend.failNextWith('unknown');
@@ -177,7 +205,7 @@ describe('RedirectIfAllowed on today\'s account pages', () => {
       expect(location()).toBe(path);
     });
 
-    it('gate error (every attempt fails): today\'s page (fails closed)', async () => {
+    it('gate error (every attempt fails): Try again, never the old page (/finish-profile draws as today)', async () => {
       const backend = createFakeBackend({ gate: { open: true, allowed: true } });
       let attempts = 0;
       backend.fetchGate = () => {
@@ -188,14 +216,19 @@ describe('RedirectIfAllowed on today\'s account pages', () => {
       await waitFor(() => expect(attempts).toBe(2));
       await new Promise((r) => setTimeout(r, 30));
       expect(location()).toBe(path);
-      expect(screen.getByTestId(`today-${stub}`)).toBeTruthy();
+      const old = path === '/finish-profile';
+      expect(Boolean(screen.queryByTestId(`today-${stub}`))).toBe(old);
+      expect(Boolean(screen.queryByText('We could not load this'))).toBe(!old);
     });
 
-    it('gate loading: today\'s page is on screen (never blank)', async () => {
+    it('gate loading: the loading screen, not the old page (never blank)', async () => {
       const backend = createFakeBackend();
       backend.fetchGate = () => new Promise(() => {});
       const { location } = renderInShell({ path, backend });
-      expect(await screen.findByTestId(`today-${stub}`)).toBeTruthy();
+      expect(await screen.findByTestId('profile-loading')).toBeTruthy();
+      await new Promise((r) => setTimeout(r, 30));
+      expect(screen.getByTestId('profile-loading')).toBeTruthy();
+      expect(screen.queryByTestId(`today-${stub}`)).toBeNull();
       expect(location()).toBe(path);
     });
 
@@ -210,12 +243,13 @@ describe('RedirectIfAllowed on today\'s account pages', () => {
     });
 
     it.each([
-      ['organiser', { organisers: 1 }],
-      ['open access request', { openRequests: 1 }],
-      ['organiser read failed', { organisers: 'fail' as const }],
-      ['requests read failed', { openRequests: 'fail' as const }],
-      ['organiser read still loading', { organisers: 'pending' as const }],
-    ])('allowed but %s: /account/dancer opens the app (it IS the dancer side); the others stay', async (_l, extra) => {
+      // /account draws: the page under the loading screen (it sends them on), Try again, or loading only.
+      ['organiser', { organisers: 1 }, 'leaving'],
+      ['open access request', { openRequests: 1 }, 'leaving'],
+      ['organiser read failed', { organisers: 'fail' as const }, 'failed'],
+      ['requests read failed', { openRequests: 'fail' as const }, 'failed'],
+      ['organiser read still loading', { organisers: 'pending' as const }, 'loading'],
+    ])('allowed but %s: /account/dancer opens the app (it IS the dancer side); the others are not redirected here', async (_l, extra, drawn) => {
       const backend = createFakeBackend({ gate: { open: true, allowed: true } });
       const { location } = renderInShell({ path, backend, ...extra });
       await waitFor(() => expect(gateCalls(backend)).toBe(1));
@@ -226,7 +260,10 @@ describe('RedirectIfAllowed on today\'s account pages', () => {
       }
       await new Promise((r) => setTimeout(r, 30));
       expect(location()).toBe(path);
-      expect(screen.getByTestId(`today-${stub}`)).toBeTruthy();
+      const resolve = path === '/account';
+      expect(Boolean(screen.queryByTestId(`today-${stub}`))).toBe(resolve ? drawn === 'leaving' : drawn !== 'loading');
+      expect(Boolean(screen.queryByTestId('profile-loading'))).toBe(resolve || drawn === 'loading');
+      expect(Boolean(screen.queryByText('We could not load this'))).toBe(resolve && drawn === 'failed');
     });
 
     it.each([

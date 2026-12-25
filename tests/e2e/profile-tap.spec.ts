@@ -35,7 +35,7 @@ async function open(page: Page, who: Who, path = START) {
   await page.route(`${RPC}dancer_area_gate_v1`, (r) => slow(r, { open: false, allowed: who.allowed ?? true }));
   await page.route(`${RPC}_my_dancer_profile_id_v1`, (r) => slow(r, 'persona-1'));
   await page.route(`${RPC}profile_complete_v1`, (r) => slow(r, complete));
-  if (who.request) await page.route('**/rest/v1/organiser_access_requests**', (r) => slow(r, [{ id: 'r1', status: 'open', organiser_name: 'Test', created_at: '2026-11-01T10:00:00Z' }]));
+  if (who.request) await page.route(`${RPC}list_organiser_access_requests_v1`, (r) => slow(r, [{ request_id: 'r1', organiser_id: 'o1', organiser_name: 'Test', status: 'open', created_at: '2026-11-01T10:00:00Z' }]));
   await page.route('**/rest/v1/dancer_profiles**', (r) => {
     const out = { id: 'persona-1', ...row, city: { name: CITY.name } };
     return slow(r, (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object') ? out : [out]);

@@ -15,7 +15,7 @@ import { setFakeBackend } from '@/modules/dancer-app/api/rpc';
 import { createFakeBackend } from '@/modules/dancer-app/api/fakeBackend';
 import { DancerAppRoutes } from '@/modules/dancer-app/shell/DancerAppRoutes';
 import { DancerAppShell } from '@/modules/dancer-app/shell/DancerAppShell';
-import { ProfileLoading } from '@/components/profile-loading/ProfileLoading';
+import { TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
 import type { HomeShape } from '@/lib/profileHomeShape';
 
 // nothing leaves the page: any read the made-up data does not cover gets an empty answer
@@ -54,7 +54,7 @@ function Deciding({ c, onRetried }: { c: Case; onRetried: () => void }) {
     }, 1500);
     return () => window.clearTimeout(t);
   }, [c, failed, navigate]);
-  return <ProfileLoading shape={shape} failed={failed} onRetry={() => { setFailed(false); onRetried(); }} />;
+  return <TimedProfileLoading shape={shape} failed={failed} onRetry={() => { setFailed(false); onRetried(); }} />;
 }
 
 function Journey({ c, onRetried }: { c: Case; onRetried: () => void }) {
