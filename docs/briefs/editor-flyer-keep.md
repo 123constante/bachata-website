@@ -1,5 +1,20 @@
 # Organiser create screen: keep the picked flyer across a reload
 
+Brief-version: 2
+Size: 7 files, 300 lines
+
+## What main lacks
+- changes: the picked flyer is held in memory only and lost on reload -- grep: heldCover
+- changes: the typed create draft is not cleared on sign-out -- grep: p3-create-draft
+
+## Files
+src/modules/organiser/p3/new/sheetsD.tsx
+src/modules/organiser/p3/new/NewNightPage.tsx
+src/modules/organiser/p3/new/useCreateSave.ts
+src/modules/organiser/p3/new/CreateFlow.tsx
+src/lib/personScopedStorage.ts
+one new shared helper and tests for the above
+
 ## Aim
 A picked flyer survives a reload or Back on the create screen.
 Logic only. No screen, layout or copy design change. No new switch. No database change (stop and report if one is needed).
@@ -23,9 +38,13 @@ Keep the picked file with the draft (IndexedDB or equivalent) in ONE shared help
 ## Also test
 Created draft whose cover upload failed, then reload.
 
-## Situations to cover, each with a test or a line in the PR saying why it cannot happen
-signed out; no signal (including reply lost after the server applied it); reload or back; second save / double tap;
-account type (organiser, admin, non-owner refused); off or not loaded.
+## Six situations
+- Signed out: an expired session keeps the flyer; a chosen sign-out deletes it and the typed draft
+- No signal: the flyer stays stored until the cover upload is confirmed, including a lost reply
+- Reload or Back: the flyer comes back with the draft
+- Second save: a retry or double tap uploads the same file once and never attaches it to another event
+- Account type: stored by user id, so organiser and admin never see each other's flyer; server permissions unchanged
+- Off or not loaded: if storage or the user id is not ready, the screen works as today
 
 ## Done
 - A test for the bug that fails on current main and passes with the fix.
