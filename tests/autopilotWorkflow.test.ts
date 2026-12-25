@@ -44,11 +44,11 @@ for (const [label, text] of VARIANTS) {
     it('the bot token is the queue\'s secret, passed only through env, never echoed', () => {
       const step = wf.jobs.autopilot.steps.find((s: { run?: string }) => s.run);
       expect(step.env.BOT_TOKEN).toBe('${{ secrets.BOT_PR_TOKEN }}');
-      // r4: the merge lane's credential is the automerge secret. Slice 2 PART 3 (A30): its switch
+      // r4: the merge lane's credential is the bot secret. Slice 2 PART 3 (A30): its switch
       // is arming.json on main; the old repo VARIABLE reaches the step only as a drift input.
       expect(step.env.ARMING_VAR_AUTOPILOT_MERGE_MODE).toBe('${{ vars.AUTOPILOT_MERGE_MODE }}');
       expect(step.env.AUTOPILOT_MERGE_MODE).toBeUndefined();
-      expect(step.env.AUTOMERGE_TOKEN).toBe('${{ secrets.AUTOMERGE_TOKEN }}');
+      expect(step.env.AUTOMERGE_TOKEN).toBe('${{ secrets.BOT_PR_TOKEN }}');
       expect(text).not.toMatch(/pull_request_target|pull_request:/);
       expect(text).not.toMatch(/echo[^\n]*secrets\./);
     });

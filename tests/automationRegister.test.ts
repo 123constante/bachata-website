@@ -63,15 +63,14 @@ describe('the register file (.github/automation/secrets-register.json)', () => {
   });
   it('the 6.1 rows are all present (Website-relevant), future ones with exists:false', () => {
     const names = r.entries.map((e: Any) => e.name);
-    for (const n of ['AUTOMERGE_TOKEN', 'BOT_PR_TOKEN', 'AUTOMATION_PAUSE_TOKEN', 'GITHUB_TOKEN', 'APPROVER_APP', 'VERCEL_READ_TOKEN', 'VERCEL_AUTOMATION_BYPASS_SECRET', 'SENTRY_READ_TOKEN', 'CANARY_TEST_USER']) {
+    for (const n of ['BOT_PR_TOKEN', 'AUTOMATION_PAUSE_TOKEN', 'GITHUB_TOKEN', 'APPROVER_APP', 'VERCEL_READ_TOKEN', 'VERCEL_AUTOMATION_BYPASS_SECRET', 'SENTRY_READ_TOKEN', 'CANARY_TEST_USER']) {
       expect(names).toContain(n);
     }
     for (const n of ['AUTOMATION_PAUSE_TOKEN', 'APPROVER_APP', 'VERCEL_READ_TOKEN', 'CANARY_TEST_USER']) expect(entry(r, n).exists).toBe(false);
     expect(entry(r, 'GITHUB_TOKEN').acts_as).toBe('github-actions[bot]');
-    // Measured 2026-11-05 by the identity check (run 41990183311); AUTOMERGE_TOKEN has no secret here.
+    // Measured 2026-11-05 by the identity check (run 41990183311); the merge lane uses it too.
     expect(entry(r, 'BOT_PR_TOKEN').acts_as).toBe('kiki-claude-bot');
-    expect(entry(r, 'AUTOMERGE_TOKEN').exists).toBe(false);
-    expect(entry(r, 'AUTOMERGE_TOKEN').acts_as).toBeNull();
+    expect(names).not.toContain('AUTOMERGE_TOKEN');
   });
   it('BOT_PR_TOKEN: the contract minimum is bot-pr.yml; every other measured reader is grandfathered with a dated reason', () => {
     const e = entry(r, 'BOT_PR_TOKEN');
@@ -175,8 +174,8 @@ describe('checkRegister: each rule (a)-(f) fires on its own mutant', () => {
   });
   it('(b) a new reader of a register secret that is not in readers_allowed', () => {
     const { register } = base();
-    const measured = measureWorkflows([...WORKFLOWS, wf('sneaky.yml', SCHED + '      - env: { X: "${{ secrets.AUTOMERGE_TOKEN }}" }\n        run: "true"\n')]);
-    expect(checkRegister({ register, measured }).violations).toContain('(b) AUTOMERGE_TOKEN: measured reader sneaky.yml is not in readers_allowed');
+    const measured = measureWorkflows([...WORKFLOWS, wf('sneaky.yml', SCHED + '      - env: { X: "${{ secrets.BOT_PR_TOKEN }}" }\n        run: "true"\n')]);
+    expect(checkRegister({ register, measured }).violations).toContain('(b) BOT_PR_TOKEN: measured reader sneaky.yml is not in readers_allowed');
   });
   it('(b) a stale readers_allowed entry (nothing reads it any more) is refused', () => {
     const { register, measured } = base();
@@ -193,17 +192,17 @@ describe('checkRegister: each rule (a)-(f) fires on its own mutant', () => {
   });
   it('(c) a register secret read by a pull_request workflow', () => {
     const { register } = base();
-    entry(register, 'AUTOMERGE_TOKEN').readers_allowed.push('pr.yml');
-    entry(register, 'AUTOMERGE_TOKEN').contract_readers.push('pr.yml');
-    const measured = measureWorkflows([...WORKFLOWS, wf('pr.yml', 'on: { pull_request: {} }\njobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - env: { X: "${{ secrets.AUTOMERGE_TOKEN }}" }\n        run: "true"\n')]);
-    expect(checkRegister({ register, measured }).violations).toContain('(c) AUTOMERGE_TOKEN: pr.yml reads it and is reachable from pull_request (not grandfathered)');
+    entry(register, 'BOT_PR_TOKEN').readers_allowed.push('pr.yml');
+    entry(register, 'BOT_PR_TOKEN').contract_readers.push('pr.yml');
+    const measured = measureWorkflows([...WORKFLOWS, wf('pr.yml', 'on: { pull_request: {} }\njobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - env: { X: "${{ secrets.BOT_PR_TOKEN }}" }\n        run: "true"\n')]);
+    expect(checkRegister({ register, measured }).violations).toContain('(c) BOT_PR_TOKEN: pr.yml reads it and is reachable from pull_request (not grandfathered)');
   });
   it('(c) static half of A34: a register secret read by a workflow pushed from a non-main branch', () => {
     const { register } = base();
-    entry(register, 'AUTOMERGE_TOKEN').readers_allowed.push('br.yml');
-    entry(register, 'AUTOMERGE_TOKEN').contract_readers.push('br.yml');
-    const measured = measureWorkflows([...WORKFLOWS, wf('br.yml', 'on: { push: { branches: ["claude/**"] } }\njobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - env: { X: "${{ secrets.AUTOMERGE_TOKEN }}" }\n        run: "true"\n')]);
-    expect(checkRegister({ register, measured }).violations).toContain('(c) AUTOMERGE_TOKEN: br.yml reads it and is reachable from push (branches: claude/**) (not grandfathered)');
+    entry(register, 'BOT_PR_TOKEN').readers_allowed.push('br.yml');
+    entry(register, 'BOT_PR_TOKEN').contract_readers.push('br.yml');
+    const measured = measureWorkflows([...WORKFLOWS, wf('br.yml', 'on: { push: { branches: ["claude/**"] } }\njobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - env: { X: "${{ secrets.BOT_PR_TOKEN }}" }\n        run: "true"\n')]);
+    expect(checkRegister({ register, measured }).violations).toContain('(c) BOT_PR_TOKEN: br.yml reads it and is reachable from push (branches: claude/**) (not grandfathered)');
   });
   it('(c) removing a grandfather for an untrusted reader turns it red; a stale untrusted grandfather is refused too', () => {
     // P144 W7 left no real push-reachable BOT_PR_TOKEN reader, so build a fake one.
@@ -222,8 +221,8 @@ describe('checkRegister: each rule (a)-(f) fires on its own mutant', () => {
   });
   it('(d) acts_as equal to the owner login (any case) = red', () => {
     const { register, measured } = base();
-    entry(register, 'AUTOMERGE_TOKEN').acts_as = '123Constante';
-    expect(checkRegister({ register, measured }).violations).toContain('(d) AUTOMERGE_TOKEN: acts_as 123Constante equals owner_login 123constante');
+    entry(register, 'BOT_PR_TOKEN').acts_as = '123Constante';
+    expect(checkRegister({ register, measured }).violations).toContain('(d) BOT_PR_TOKEN: acts_as 123Constante equals owner_login 123constante');
   });
   it('(e) a self-hosted runner reachable from an untrusted trigger = red', () => {
     const { register } = base();
@@ -232,15 +231,15 @@ describe('checkRegister: each rule (a)-(f) fires on its own mutant', () => {
   });
   it('(f) actual_scope: NOT VERIFIED or a subset of the minimum passes; a wider recorded scope fails; junk fails', () => {
     const { register, measured } = base();
-    const e = entry(register, 'AUTOMERGE_TOKEN');
+    const e = entry(register, 'BOT_PR_TOKEN');
     e.actual_scope = ['contents:write', 'pull-requests:read'];
     expect(checkRegister({ register, measured }).violations).toEqual([]);
     e.actual_scope = ['contents:write', 'pull-requests:write', 'workflows:write'];
-    expect(checkRegister({ register, measured }).violations).toContain('(f) AUTOMERGE_TOKEN: actual_scope workflows:write exceeds required_minimum_scope');
+    expect(checkRegister({ register, measured }).violations).toContain('(f) BOT_PR_TOKEN: actual_scope workflows:write exceeds required_minimum_scope');
     e.actual_scope = ['administration:read'];
-    expect(checkRegister({ register, measured }).violations).toContain('(f) AUTOMERGE_TOKEN: actual_scope administration:read exceeds required_minimum_scope');
+    expect(checkRegister({ register, measured }).violations).toContain('(f) BOT_PR_TOKEN: actual_scope administration:read exceeds required_minimum_scope');
     e.actual_scope = 'everything';
-    expect(checkRegister({ register, measured }).violations).toContain('(f) AUTOMERGE_TOKEN: actual_scope is neither "NOT VERIFIED" nor a list of permission tokens');
+    expect(checkRegister({ register, measured }).violations).toContain('(f) BOT_PR_TOKEN: actual_scope is neither "NOT VERIFIED" nor a list of permission tokens');
   });
   it('parseScope: read < write; malformed tokens are null', () => {
     expect(parseScope(['contents:write'])).toEqual([{ perm: 'contents', level: 2 }]);
@@ -437,16 +436,16 @@ describe('expiry (automation-token-expiry.yml): 7 days, 1 day, past', () => {
     expect(decideExpiry(reg(), '2026-11-04')).toEqual({ notices: [], expired: [], errors: [] });
   });
   it('8 days ahead = silent; 7 days = one 7d notice; 1 day = one 1d notice; today = 1d; yesterday = expired', () => {
-    expect(decideExpiry(withExpiry('AUTOMERGE_TOKEN', '2026-11-12'), '2026-11-04').notices).toEqual([]);
-    expect(decideExpiry(withExpiry('AUTOMERGE_TOKEN', '2026-11-11'), '2026-11-04').notices.map((n: Any) => n.key)).toEqual(['expiry:AUTOMERGE_TOKEN:2026-11-11:7d']);
-    expect(decideExpiry(withExpiry('AUTOMERGE_TOKEN', '2026-11-05'), '2026-11-04').notices.map((n: Any) => n.key)).toEqual(['expiry:AUTOMERGE_TOKEN:2026-11-05:1d']);
-    expect(decideExpiry(withExpiry('AUTOMERGE_TOKEN', '2026-11-04'), '2026-11-04').notices.map((n: Any) => n.key)).toEqual(['expiry:AUTOMERGE_TOKEN:2026-11-04:1d']);
-    const past = decideExpiry(withExpiry('AUTOMERGE_TOKEN', '2026-11-03'), '2026-11-04');
-    expect(past.expired).toEqual(['AUTOMERGE_TOKEN']);
-    expect(past.notices.map((n: Any) => n.key)).toEqual(['expiry:AUTOMERGE_TOKEN:2026-11-03:past']);
+    expect(decideExpiry(withExpiry('BOT_PR_TOKEN', '2026-11-12'), '2026-11-04').notices).toEqual([]);
+    expect(decideExpiry(withExpiry('BOT_PR_TOKEN', '2026-11-11'), '2026-11-04').notices.map((n: Any) => n.key)).toEqual(['expiry:BOT_PR_TOKEN:2026-11-11:7d']);
+    expect(decideExpiry(withExpiry('BOT_PR_TOKEN', '2026-11-05'), '2026-11-04').notices.map((n: Any) => n.key)).toEqual(['expiry:BOT_PR_TOKEN:2026-11-05:1d']);
+    expect(decideExpiry(withExpiry('BOT_PR_TOKEN', '2026-11-04'), '2026-11-04').notices.map((n: Any) => n.key)).toEqual(['expiry:BOT_PR_TOKEN:2026-11-04:1d']);
+    const past = decideExpiry(withExpiry('BOT_PR_TOKEN', '2026-11-03'), '2026-11-04');
+    expect(past.expired).toEqual(['BOT_PR_TOKEN']);
+    expect(past.notices.map((n: Any) => n.key)).toEqual(['expiry:BOT_PR_TOKEN:2026-11-03:past']);
   });
   it('a malformed expiry is an error, never silence', () => {
-    expect(decideExpiry(withExpiry('AUTOMERGE_TOKEN', 'soon'), '2026-11-04').errors.length).toBe(1);
+    expect(decideExpiry(withExpiry('BOT_PR_TOKEN', 'soon'), '2026-11-04').errors.length).toBe(1);
   });
   const run = async (r: Any, post: Any, env: Any = { GH_TOKEN: 't', GITHUB_REPOSITORY: 'o/r' }) => {
     const q = quiet();
@@ -456,9 +455,9 @@ describe('expiry (automation-token-expiry.yml): 7 days, 1 day, past', () => {
   it('CLI: within 7 days posts ONE notice through postPauseNotice with the dedup key, exit 0', async () => {
     const calls: Any[] = [];
     const post = async (a: Any) => { calls.push(a); return { posted: true, skipped: false, error: null }; };
-    const { code } = await run(withExpiry('AUTOMERGE_TOKEN', '2026-11-10'), post);
+    const { code } = await run(withExpiry('BOT_PR_TOKEN', '2026-11-10'), post);
     expect(code).toBe(0);
-    expect(calls.map((c) => c.key)).toEqual(['expiry:AUTOMERGE_TOKEN:2026-11-10:7d']);
+    expect(calls.map((c) => c.key)).toEqual(['expiry:BOT_PR_TOKEN:2026-11-10:7d']);
     expect(calls[0].repo).toBe('o/r');
   });
   it('CLI: past expiry = notice + exit 1 (the arc stops, never silently continues)', async () => {
@@ -469,8 +468,8 @@ describe('expiry (automation-token-expiry.yml): 7 days, 1 day, past', () => {
   });
   it('CLI: a notice that cannot be posted = exit 2; no token with a notice due = exit 2', async () => {
     const post = async () => ({ posted: false, skipped: false, error: 'HTTP 500' });
-    expect((await run(withExpiry('AUTOMERGE_TOKEN', '2026-11-10'), post)).code).toBe(2);
-    expect((await run(withExpiry('AUTOMERGE_TOKEN', '2026-11-10'), post, {})).code).toBe(2);
+    expect((await run(withExpiry('BOT_PR_TOKEN', '2026-11-10'), post)).code).toBe(2);
+    expect((await run(withExpiry('BOT_PR_TOKEN', '2026-11-10'), post, {})).code).toBe(2);
   });
   it('CLI: nothing due = exit 0 and no post at all', async () => {
     let n = 0;
@@ -495,20 +494,21 @@ describe('identity check (drill A36): GET /user per credential, fake fetch', () 
     };
     return { f, seen };
   };
-  const env = { BOT_PR_TOKEN: TOK_A, AUTOMERGE_TOKEN: TOK_B };
+  const env = { BOT_PR_TOKEN: TOK_A, MERGE_PAT: TOK_B };
   const run = async (logins: Record<string, string | number>, r: Any = reg(), e: Any = env) => {
     const q = quiet();
     const { f, seen } = fakeFetch(logins);
     const code = await identityMain([], e, q.log, { fetch: f, registerText: JSON.stringify(r) });
     return { code, out: q.lines.join('\n'), seen };
   };
-  // MECHANISM fixture, independent of the shipped register's choices: both PATs exist, acts_as is
-  // null, and author / merge are kept apart. The owner dropped that pair from the SHIPPED register
+  // MECHANISM fixture, independent of the shipped register's choices: two PATs (MERGE_PAT is
+  // synthetic) exist, acts_as is null, and author / merge are kept apart. The owner dropped that pair from the SHIPPED register
   // on 2026-11-05 (pinned in the next describe); the mechanism itself must still work.
   const fixture = (): Any => {
     const r = reg();
     r.separate_roles = [['author', 'merge'], ['author', 'approver'], ['merge', 'approver']];
-    for (const n of ['BOT_PR_TOKEN', 'AUTOMERGE_TOKEN']) Object.assign(entry(r, n), { exists: true, acts_as: null, acts_as_state: 'to record' });
+    r.entries.push({ ...clone(entry(r, 'BOT_PR_TOKEN')), name: 'MERGE_PAT', role: 'merge' });
+    for (const n of ['BOT_PR_TOKEN', 'MERGE_PAT']) Object.assign(entry(r, n), { exists: true, acts_as: null, acts_as_state: 'to record' });
     return r;
   };
   it('distinct automation logins, acts_as null = loud "to record" lines, exit 0', async () => {
@@ -526,11 +526,11 @@ describe('identity check (drill A36): GET /user per credential, fake fetch', () 
   it('A36: two roles kept apart by separate_roles (fixture: author, merge) resolving to one login = red', async () => {
     const { code, out } = await run({ [TOK_A]: 'kiki-claude-bot', [TOK_B]: 'kiki-claude-bot' }, fixture());
     expect(code).toBe(1);
-    expect(out).toContain('roles author (BOT_PR_TOKEN) and merge (AUTOMERGE_TOKEN) resolve to one login kiki-claude-bot');
+    expect(out).toContain('roles author (BOT_PR_TOKEN) and merge (MERGE_PAT) resolve to one login kiki-claude-bot');
   });
   it('a recorded acts_as that differs from GET /user = red', async () => {
     const r = fixture();
-    entry(r, 'AUTOMERGE_TOKEN').acts_as = 'kiki-merge-bot';
+    entry(r, 'MERGE_PAT').acts_as = 'kiki-merge-bot';
     expect((await run({ [TOK_A]: 'kiki-claude-bot', [TOK_B]: 'someone-else' }, r)).code).toBe(1);
     expect((await run({ [TOK_A]: 'kiki-claude-bot', [TOK_B]: 'kiki-merge-bot' }, r)).code).toBe(0);
   });
@@ -550,7 +550,7 @@ describe('identity check (drill A36): GET /user per credential, fake fetch', () 
   });
   it('judgeIdentities is pure: owner login, shared role, mismatch each named', () => {
     const r = fixture();
-    const v = judgeIdentities({ register: r, resolved: { BOT_PR_TOKEN: '123constante', AUTOMERGE_TOKEN: '123constante' } });
+    const v = judgeIdentities({ register: r, resolved: { BOT_PR_TOKEN: '123constante', MERGE_PAT: '123constante' } });
     expect(v.violations.length).toBeGreaterThanOrEqual(3);
   });
   it('--offline (the lint-chain link) judges the recorded acts_as only: real register 0, owner-acting entry 1', async () => {
@@ -566,7 +566,7 @@ describe('identity check (drill A36): GET /user per credential, fake fetch', () 
 
 describe('the SHIPPED register after the owner decision of 2026-11-05 (author/merge separation dropped)', () => {
   const TOK = ['tok', 'en', 'S', 'value'].join('-');
-  const runShipped = async (login: string | number, env: Any = { BOT_PR_TOKEN: TOK, AUTOMERGE_TOKEN: '' }) => {
+  const runShipped = async (login: string | number, env: Any = { BOT_PR_TOKEN: TOK }) => {
     const q = quiet();
     const f = async () => (typeof login === 'number' ? new Response('{}', { status: login }) : new Response(JSON.stringify({ login }), { status: 200 }));
     const code = await identityMain([], env, q.log, { fetch: f, registerText: REGISTER_TEXT });
@@ -575,13 +575,11 @@ describe('the SHIPPED register after the owner decision of 2026-11-05 (author/me
   it('separate_roles is exactly author/approver and merge/approver', () => {
     expect(reg().separate_roles).toEqual([['author', 'approver'], ['merge', 'approver']]);
   });
-  it('AUTOMERGE_TOKEN is recorded absent, with a dated note and dated absent_readers', () => {
-    const e = entry(reg(), 'AUTOMERGE_TOKEN');
-    expect(e.exists).toBe(false);
-    expect(e.note).toMatch(/2026-11-05/);
-    expect(Object.keys(e.absent_readers).sort()).toEqual(['automation-identity-check.yml', 'autopilot.yml']);
+  it('the old merge secret is gone: not in the register, not read by any workflow', () => {
+    expect(JSON.stringify(reg())).not.toContain('AUTOMERGE_TOKEN');
+    expect(measureWorkflows(WORKFLOWS).readers.AUTOMERGE_TOKEN).toBeUndefined();
   });
-  it('the CI shape (BOT_PR_TOKEN set, AUTOMERGE_TOKEN empty) resolving to kiki-claude-bot = exit 0, no "to record"', async () => {
+  it('the CI shape (BOT_PR_TOKEN set) resolving to kiki-claude-bot = exit 0, no "to record"', async () => {
     const { code, out } = await runShipped('kiki-claude-bot');
     expect(code).toBe(0);
     expect(out).not.toMatch(/TO RECORD -- BOT_PR_TOKEN/);
@@ -601,8 +599,8 @@ describe('the SHIPPED register after the owner decision of 2026-11-05 (author/me
   });
   it('(a) an absent_readers entry for a workflow that no longer reads the secret = red (stale)', () => {
     const r = reg();
-    entry(r, 'AUTOMERGE_TOKEN').absent_readers['gone.yml'] = 'measured 2026-11-05';
-    expect(checkRegister({ register: r, measured: measureWorkflows(WORKFLOWS) }).violations).toContain('(a) AUTOMERGE_TOKEN: absent_readers gone.yml is not a measured reader (stale)');
+    Object.assign(entry(r, 'AUTOMATION_PAUSE_TOKEN'), { absent_readers: { 'gone.yml': 'measured 2026-11-05' } });
+    expect(checkRegister({ register: r, measured: measureWorkflows(WORKFLOWS) }).violations).toContain('(a) AUTOMATION_PAUSE_TOKEN: absent_readers gone.yml is not a measured reader (stale)');
   });
 });
 
@@ -619,7 +617,7 @@ describe('isOwnerAction: the owner-login controls ignore every registered automa
   });
   it('fail closed: a register in which an automation credential acts as the owner makes NOTHING an owner action', () => {
     const bad = clone(r);
-    entry(bad, 'AUTOMERGE_TOKEN').acts_as = '123constante';
+    entry(bad, 'BOT_PR_TOKEN').acts_as = '123constante';
     expect(isOwnerAction('123constante', bad)).toBe(false);
     expect(isOwnerAction('123constante', null as Any)).toBe(false);
   });
@@ -700,16 +698,16 @@ for (const file of ['automation-identity-check.yml', 'automation-token-expiry.ym
   }
 }
 
-describe('automation-identity-check.yml passes exactly the two PATs, by env only', () => {
+describe('automation-identity-check.yml passes exactly the one PAT, by env only', () => {
   const w = parse(readFileSync(path.join(WF_DIR, 'automation-identity-check.yml'), 'utf8'));
   it('push to main only on the register file; weekly schedule', () => {
     const on = w.on ?? w[true as unknown as string];
     expect(on.push.paths).toEqual(['.github/automation/secrets-register.json']);
   });
-  it('the identity step env holds BOT_PR_TOKEN and AUTOMERGE_TOKEN from secrets and runs the script', () => {
+  it('the identity step env holds only BOT_PR_TOKEN from secrets and runs the script', () => {
     const steps = (Object.values(w.jobs)[0] as Any).steps;
     const s = steps.find((x: Any) => /check-identity-register\.mjs/.test(String(x.run || '')));
-    expect(s.env).toEqual({ BOT_PR_TOKEN: '${{ secrets.BOT_PR_TOKEN }}', AUTOMERGE_TOKEN: '${{ secrets.AUTOMERGE_TOKEN }}' });
+    expect(s.env).toEqual({ BOT_PR_TOKEN: '${{ secrets.BOT_PR_TOKEN }}' });
     expect(String(s.run).trim()).toBe('node scripts/check-identity-register.mjs');
   });
 });

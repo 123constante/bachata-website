@@ -45,7 +45,7 @@ name: Autopilot
 # OFF unless arming.json's autopilot_merge_mode is exactly `docs-canary` or `soft`. When on,
 # a `ready`, no-screen, non-hard-tier kiki-claude-bot PR that passes every condition of
 # scripts/lib/autopilot-merge.mjs mergeVerdict() is squash-merged pinned to its head sha with
-# secrets.AUTOMERGE_TOKEN (never GITHUB_TOKEN: its merge fires no push workflows on main). Caps: 3
+# secrets.BOT_PR_TOKEN (never GITHUB_TOKEN: its merge fires no push workflows on main). Caps: 3
 # merges per run, 6 per rolling 24 h; it pauses itself while main is red after its last merge.
 # The loop never writes a variable or secret. No new trigger, permission or step.
 #
@@ -140,7 +140,7 @@ jobs:
           # r4 merge lane: the merge credential. Its switch is autopilot_merge_mode in arming.json,
           # read by the script from this main checkout; the old variable is drift input only (A30).
           ARMING_VAR_AUTOPILOT_MERGE_MODE: ${{ vars.AUTOPILOT_MERGE_MODE }}
-          AUTOMERGE_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          AUTOMERGE_TOKEN: ${{ secrets.BOT_PR_TOKEN }}
           # Fail safe (N1) + r5 ships OFF: a schedule is live only when arming.json says
           # autopilot_live: true (job `arming`); a dispatch only when dry_run is exactly false.
           # Anything else (file off or unreadable, empty or odd input) is a dry run.
