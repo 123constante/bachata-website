@@ -2,17 +2,19 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
-import { useOrgSurface } from '../shell/surface';
-import { Card, Chip, ErrorState, SkeletonRows } from '../ui';
+import { useOrgSurface } from '@/modules/organiser/shell/surface';
+import { Chip, ErrorState, SkeletonRows } from '@/modules/organiser/ui';
 import { lifecycleTag } from '@/modules/organiser/shared/eventState';
-import { rememberChoice, useOrganiserChoice } from './useOrganiserChoice';
+import { rememberChoice, useOrganiserChoice } from '@/modules/organiser/switch/useOrganiserChoice';
 import { fetchMyRoleIntent, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey } from '@/modules/areas/home/rolesApi';
 import { AREA_HREF, AREA_NAME } from '@/modules/areas/home/areaStatus';
 import { otherPagesOf, roleWordOf, todosOf } from '@/modules/organiser/p3/model/strip';
 import { L } from '@/modules/organiser/p3/model/labels';
-import { AddProfileCard } from './AddProfileCard';
+import { AddProfileCard } from '@/modules/organiser/switch/AddProfileCard';
 import { flags } from '@/lib/featureFlags';
 import { COMING_SOON_LABEL, COMING_SOON_NAME, comingSoonRolesFor } from '@/components/account/profiles/switchR4Model';
+import '@/modules/organiser/p3/v2/eventShell.css';
+import '@/modules/organiser/p3/v2/nightBody.css';
 
 /**
  * A row of chips, one per organiser, shown only when there are several (the
@@ -38,81 +40,54 @@ export function OrganiserSwitcher({ organisers, selectedId, onChoose }: {
 /** P3's mark on the page You shows. */
 const SHOWING = 'Showing';
 
-/** P3 (slice 1a): the teacher, DJ and dancer pages the person holds (my_roles_v1), under the organiser pages. Never badged. */
-function OtherPages() {
-  const uid = useAuth().user?.id;
-  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
-  const held = otherPagesOf(roles.data);
-  if (held.length === 0) return null;
-  return (
-    <>
-      <h2 className="mt-[16px] mb-[8px] text-[14px] font-semibold text-[var(--mut)]">{L.strip.otherPages}</h2>
-      <Card testId="switch-other-pages">
-        {held.map((role) => (
-          <Link
-            key={role}
-            to={AREA_HREF[role]}
-            data-testid={`switch-area-${role}`}
-            className="flex min-h-[56px] w-full items-center border-b border-[var(--line)] px-[16px] py-[8px] text-[15px] font-semibold text-[var(--fg)] last:border-b-0"
-          >
-            {AREA_NAME[role]}
-          </Link>
-        ))}
-      </Card>
-    </>
-  );
-}
-
 /**
- * Dashboard switch, Round-4 (flag dashboardSwitchR4): Teacher / DJ are grey Coming soon rows, shown
- * ONLY when picked at onboarding (switchR4Model, the sheet's one rule), never links; Dancer keeps its link.
+ * The teacher, DJ and dancer pages the person holds (my_roles_v1), under the organiser pages. Never badged.
+ * Round-4 (flag dashboardSwitchR4): Teacher / DJ are greyed Coming soon chips, shown ONLY when picked at
+ * onboarding (switchR4Model, the sheet's one rule), never links; Dancer keeps its link; a held Teacher is a
+ * link under flag teacherSwitchLink. Flag off: every held page is a link, as before.
  */
-function OtherPagesR4() {
+function OtherPages() {
+  const r4 = flags.dashboardSwitchR4;
   const uid = useAuth().user?.id;
   const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
-  const intent = useQuery({ queryKey: myRoleIntentQueryKey(uid), queryFn: fetchMyRoleIntent });
+  const intent = useQuery({ queryKey: myRoleIntentQueryKey(uid), queryFn: fetchMyRoleIntent, enabled: r4 });
   // Flag teacherSwitchLink: a held Teacher is a live link (loading / failed roles: no rows held, today's list).
   const linkOn = flags.teacherSwitchLink;
-  const soon = comingSoonRolesFor(intent.data, roles.data, linkOn);
-  const links = otherPagesOf(roles.data).filter((r) => (r !== 'teacher' || linkOn) && r !== 'dj');
+  const soon = r4 ? comingSoonRolesFor(intent.data, roles.data, linkOn) : [];
+  const held = otherPagesOf(roles.data);
+  const links = r4 ? held.filter((r) => (r !== 'teacher' || linkOn) && r !== 'dj') : held;
   if (soon.length === 0 && links.length === 0) return null;
   return (
     <>
-      <h2 className="mt-[16px] mb-[8px] font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[var(--mut)]">{L.strip.otherPages}</h2>
-      <Card testId="switch-other-pages" className="rounded-[11px]">
+      <h3 className="wk-head">{L.strip.otherPages}</h3>
+      <div className="nb-chips" data-testid="switch-other-pages">
         {soon.map((role) => (
-          <div
-            key={role}
-            aria-disabled="true"
-            data-testid={`switch-soon-${role}`}
-            className="flex min-h-[52px] w-full cursor-not-allowed items-center gap-[12px] px-[16px] text-[13px] text-[var(--mut)]"
-          >
-            <span className="min-w-0 flex-1 truncate font-medium">{COMING_SOON_NAME[role]}</span>
-            <span className="shrink-0 rounded-full border border-[var(--line)] px-[7px] py-[3px] font-mono text-[11px] uppercase leading-none tracking-[0.07em]">{COMING_SOON_LABEL}</span>
-          </div>
+          <span key={role} aria-disabled="true" data-testid={`switch-soon-${role}`} className="nb-chip wk-sw-soon">
+            {COMING_SOON_NAME[role]}
+            <small>{COMING_SOON_LABEL}</small>
+          </span>
         ))}
         {links.map((role) => (
-          <Link
-            key={role}
-            to={AREA_HREF[role]}
-            data-testid={`switch-area-${role}`}
-            className="flex min-h-[52px] w-full items-center px-[16px] text-[13px] font-medium text-[var(--fg)]"
-          >
+          <Link key={role} to={AREA_HREF[role]} data-testid={`switch-area-${role}`} className="nb-chip wk-go">
             {AREA_NAME[role]}
           </Link>
         ))}
-      </Card>
+      </div>
     </>
   );
 }
 
 /**
- * /account/o/switch (C35): the login's pages as rows -- name, role, a Live chip
- * when live (D22: the one status mark). Tap = choose, and Home opens on it.
+ * /account/o/switch (C35): the login's pages -- name, role, Live when live (D22: the one status mark).
+ * Tap = choose, and Home opens on it.
+ * Weekly layout (owner 2026-12-23). Same data, rules, words and test ids as before: centred title with the page
+ * You shows as the small line, each page is a block (role, Live and Showing in its small line), the other pages
+ * are round chips and "Add a page" is the dashed box.
+ * No './week.css' import here (css order, see week.css).
  */
 export default function SwitchPage() {
   const navigate = useNavigate();
-  const { kind, Shell, hub, addPage } = useOrgSurface();
+  const { kind, hub, addPage } = useOrgSurface();
   const { user, home, organisers, selected } = useOrganiserChoice();
   const choose = (id: string) => {
     rememberChoice(user?.id, id);
@@ -121,84 +96,64 @@ export default function SwitchPage() {
   const r4 = flags.dashboardSwitchR4;
   const failed = (home.isError || (home.isPending && home.isPaused)) && !home.data;
   return (
-    <Shell title="Switch page" back={hub} testId="org-page-switch">
-      {home.isPending && !home.isPaused ? (
-        <SkeletonRows count={2} label="Loading your pages" testId="switch-loading" />
-      ) : failed ? (
-        <ErrorState
-          title={home.isPaused ? <>You&rsquo;re offline</> : 'Your pages did not load'}
-          onRetry={() => void home.refetch()}
-          retrying={home.isFetching}
-          testId="switch-error"
-        />
-      ) : (
-        <Card testId="switch-list" className={r4 ? 'rounded-[11px]' : undefined}>
-          {organisers.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => choose(o.id)}
-              aria-current={o.id === selected?.id ? 'true' : undefined}
-              data-testid="switch-row"
-              className="flex min-h-[56px] w-full items-center gap-[12px] border-b border-[var(--line)] px-[16px] py-[8px] text-left last:border-b-0"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold text-[var(--fg)]">{o.name}</span>
-                <span className="block text-[13px] text-[var(--mut)]">{roleWordOf(o.role)}</span>
-              </span>
-              {/* P3: an OTHER organiser page with to-dos carries its count; the open page and a page with none carry nothing. */}
-              {kind === 'p3' && home.data && o.id !== selected?.id && todosOf(home.data, o.id) > 0 && (
-                <span
-                  className="inline-flex min-w-[20px] items-center justify-center rounded-[999px] bg-[var(--btn)] px-[6px] text-[12px] font-bold leading-[20px] text-[var(--btnfg)]"
-                  data-testid="switch-todo-badge"
-                  aria-label={L.strip.pageTodos(todosOf(home.data, o.id))}
+    <main className="p3-main" data-testid="org-page-switch">
+      <div className="ev2 ev2-look ev2-page evs-page wk wk-team wk-sw">
+        <div className="evs-top">
+          <Link className="evs-back" to={hub.to} data-testid="org-back">{'\u2039'} {hub.label}</Link>
+          <span />
+        </div>
+        <div className="evs-date">
+          <div className="evs-mid">
+            <h1 className="evs-l1">Switch page</h1>
+            {kind === 'p3' && selected && <div className="evs-l2" data-testid="switch-showing-name">{SHOWING} {selected.name}</div>}
+          </div>
+        </div>
+        <div className="nb-root">
+          {home.isPending && !home.isPaused ? (
+            <SkeletonRows count={2} label="Loading your pages" testId="switch-loading" />
+          ) : failed ? (
+            <ErrorState
+              title={home.isPaused ? <>You&rsquo;re offline</> : 'Your pages did not load'}
+              onRetry={() => void home.refetch()}
+              retrying={home.isFetching}
+              testId="switch-error"
+            />
+          ) : (
+            <div className="wk-sw-list" data-testid="switch-list">
+              {organisers.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => choose(o.id)}
+                  aria-current={o.id === selected?.id ? 'true' : undefined}
+                  data-testid="switch-row"
+                  className="nnt-block wk-block wk-sw-row"
                 >
-                  {todosOf(home.data, o.id)}
-                </span>
-              )}
-              {o.lifecycle_status === 'live' && (
-                <span className="rounded-[8px] bg-[var(--ok-bg)] px-[8px] py-[2px] text-[12px] font-semibold text-[var(--ok-fg)]">{lifecycleTag('live').label}</span>
-              )}
-              {/* P3: Switch decides which page You, Team and the page editor show; say which one that is. */}
-              {kind === 'p3' && o.id === selected?.id && (
-                <span
-                  className={r4
-                    ? 'shrink-0 rounded-full border border-[var(--btn)] px-[7px] py-[3px] text-[11px] font-semibold uppercase leading-none tracking-[0.07em] text-[var(--btn)]'
-                    : 'rounded-[8px] bg-[var(--btn)] px-[8px] py-[2px] text-[12px] font-semibold text-[var(--btnfg)]'}
-                  data-testid="switch-showing"
-                >
-                  {SHOWING}
-                </span>
-              )}
-            </button>
-          ))}
-        </Card>
-      )}
-      {kind === 'p3' && (r4 ? <OtherPagesR4 /> : <OtherPages />)}
-      {/* Round-4 (option B): Add a page is one card row; the Add a profile card leaves this page for the sheet's + Add a profile. */}
-      {r4 ? (
-        <Card className="mt-[16px] rounded-[11px]">
-          <Link
-            to={addPage}
-            data-testid="switch-add-page"
-            className="flex min-h-[52px] w-full items-center gap-[12px] px-[16px] text-[13px] font-medium text-[var(--gold-fg)]"
-          >
-            <span aria-hidden="true" className="text-[18px] leading-none">+</span>
-            Add a page
-          </Link>
-        </Card>
-      ) : (<>
-      <Link
-        to={addPage}
-        data-testid="switch-add-page"
-        // P3: the terracotta text-link token (--gold-fg), as P3's other text links; --gold is for fills (2.69:1 on cream).
-        className={`mt-[12px] flex min-h-[44px] items-center justify-center text-[15px] font-semibold ${kind === 'p3' ? 'text-[var(--gold-fg)]' : 'text-[var(--gold)]'}`}
-      >
-        Add a page
-      </Link>
-      {/* P3 (slice 1c): the roles the person lacks, last on the page. Flag off (R1) = today's Switch. */}
-      {kind === 'p3' && <AddProfileCard key={user?.id ?? 'signed-out'} userId={user?.id} organiserPages={organisers.length} addPage={addPage} />}
-      </>)}
-    </Shell>
+                  <span>
+                    <b>{o.name}</b>
+                    <small>
+                      {roleWordOf(o.role)}
+                      {o.lifecycle_status === 'live' && <> &middot; {lifecycleTag('live').label}</>}
+                      {/* P3: Switch decides which page You, Team and the page editor show; say which one that is. */}
+                      {kind === 'p3' && o.id === selected?.id && <> &middot; <span data-testid="switch-showing">{SHOWING}</span></>}
+                    </small>
+                  </span>
+                  {/* P3: an OTHER organiser page with to-dos carries its count; the open page and a page with none carry nothing. */}
+                  {kind === 'p3' && home.data && o.id !== selected?.id && todosOf(home.data, o.id) > 0 && (
+                    <span className="wk-sw-todo" data-testid="switch-todo-badge" aria-label={L.strip.pageTodos(todosOf(home.data, o.id))}>
+                      {todosOf(home.data, o.id)}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          {kind === 'p3' && <OtherPages />}
+          <Link to={addPage} data-testid="switch-add-page" className="nb-add">+ Add a page</Link>
+          {/* Round-4 (option B): the Add a profile card leaves this page for the sheet's + Add a profile. Flag off (R1): it stays, last on the page. */}
+          {!r4 && kind === 'p3' && <AddProfileCard key={user?.id ?? 'signed-out'} userId={user?.id} organiserPages={organisers.length} addPage={addPage} />}
+        </div>
+      </div>
+    </main>
   );
 }

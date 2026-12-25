@@ -5,17 +5,17 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Plus } from 'lucide-react';
 import { searchClaimableOrganisers, type ClaimCandidate, type MyAccessRequest } from '@/modules/organiser/shared/selfServeApi';
 import type { ClaimHint } from '@/modules/organiser/shared/claimHint';
-import { declinedRequests } from '@/modules/organiser/shared/accessRequestModel';
-import { Card, ErrorState, GhostButton, PrimaryButton, SearchField, SheetLookProvider, SkeletonRows, useDebounced, type SheetLook } from '../../ui';
-import { askedOn, rowAction } from './onboardingModel';
-import { askedToJoinDone, hintRowText } from './claimStates';
-import { DeclinedRequestsCard } from '../../shared/components/DeclinedRequestsCard';
-import { useOrgSurface } from '../../shell/surface';
-import { goDone } from '../../flows/doneState';
-import { OrganiserSheet, type DoorTask, type SheetTask } from './OrganiserSheet';
-import { tapGate } from './profileGate';
-import { SignOutLine } from './SignOutLine';
-import { BETA_NOTE } from '../../flows/newpage/cannotCreate';
+import { askAgainFrom, declinedRequests } from '@/modules/organiser/shared/accessRequestModel';
+import { Card, ErrorState, GhostButton, PrimaryButton, SearchField, SheetLookProvider, SkeletonRows, useDebounced, type SheetLook } from '@/modules/organiser/ui';
+import { askedOn, declinedNextLine, rowAction } from '@/modules/organiser/home/onboarding/onboardingModel';
+import { askedToJoinDone, hintRowText } from '@/modules/organiser/home/onboarding/claimStates';
+import { useOrgSurface } from '@/modules/organiser/shell/surface';
+import { goDone } from '@/modules/organiser/flows/doneState';
+import { OrganiserSheet, type DoorTask, type SheetTask } from '@/modules/organiser/home/onboarding/OrganiserSheet';
+import { tapGate } from '@/modules/organiser/home/onboarding/profileGate';
+import { SignOutLine } from '@/modules/organiser/home/onboarding/SignOutLine';
+import { DeclinedRequestsCard } from '@/modules/organiser/shared/components/DeclinedRequestsCard';
+import { BETA_NOTE } from '@/modules/organiser/flows/newpage/cannotCreate';
 import { cn } from '@/lib/utils';
 
 export interface OnboardingViewProps {
@@ -35,6 +35,12 @@ export interface OnboardingViewProps {
    * on P3 Home with its confirmation.
    */
   look?: SheetLook;
+  /**
+   * Weekly layout (owner 2026-12-23; p3/you/AddPageScreen passes it): the screen draws the centred title and
+   * the "Signed in as" small line, this draws the page column (.nb-root) and the bottom bar (.evs-foot).
+   * Same reads, taps, words and test ids as the other face.
+   */
+  week?: boolean;
 }
 
 
@@ -43,7 +49,7 @@ export interface OnboardingViewProps {
  * probably already list and claim it or ask to join, or create a new one.
  * Requests waiting for an answer, and recent declines, show underneath.
  */
-export function OnboardingView({ user, mailboxProven, myOrganiserIds, requests, firstRun, onChanged, look: lookProp }: OnboardingViewProps) {
+export function OnboardingView({ user, mailboxProven, myOrganiserIds, requests, firstRun, onChanged, look: lookProp, week }: OnboardingViewProps) {
   const surface = useOrgSurface();
   const look = lookProp ?? surface.kind;
   const p3 = look === 'p3';
@@ -125,6 +131,172 @@ export function OnboardingView({ user, mailboxProven, myOrganiserIds, requests, 
   const openYours = (org: ClaimCandidate) => openTask({ kind: 'yours', org });
   const startCreate = () => openTask({ kind: 'create', name: query.trim() });
   const searchFailed = searched && !search.isFetching && !search.data && (search.isError || search.isPaused);
+
+  // Weekly layout: the wrapper only carries the test id (display: contents in week.css); the column and the
+  // bar sit in the screen's page. A found page is a block with its action as a round chip; the two request
+  // lists are blocks under a small heading; "Create a new page" is the one button of the bottom bar.
+  if (week) {
+    return (
+      <SheetLookProvider value={look}>
+      <div className="wk-ap-body" data-testid="org-onboarding" data-look={look}>
+        <div className="nb-root">
+          {firstRun && (
+            <ol className="wk-ap-steps" aria-label="Steps">
+              <li>
+                <Check aria-hidden="true" /> Signed in
+              </li>
+              <li aria-hidden="true">&rsaquo;</li>
+              <li aria-current="step">Your organiser</li>
+              <li aria-hidden="true">&rsaquo;</li>
+              <li>Your events</li>
+            </ol>
+          )}
+
+          {done && (
+            <p ref={doneRef} tabIndex={-1} role="status" data-testid="onboarding-done" className="nb-why wk-say wk-ap-done">
+              <Check aria-hidden="true" /> {done}
+            </p>
+          )}
+
+          {firstRun && <h3 className="wk-head">Find your page</h3>}
+          {/* W2 walk fix 8: the beta up front, before any name or city. */}
+          <p className="nb-why" data-testid="onboarding-beta-note">{BETA_NOTE}</p>
+
+          <label className="wk-ta-field">
+            <span>Search pages by name</span>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search pages by name" enterKeyHint="search" autoComplete="off" data-testid="onboarding-search" />
+          </label>
+
+          <p className="sr-only" role="status" data-testid="onboarding-search-status">
+            {searched && search.data ? (results.length === 1 ? '1 organiser found' : `${results.length} organisers found`) : ''}
+          </p>
+
+          {searched && search.isFetching && !search.data && <SkeletonRows count={3} label="Searching organisers" testId="onboarding-searching" />}
+
+          {searchFailed && (
+            <ErrorState
+              quiet
+              title={search.isPaused ? <>You&rsquo;re offline</> : 'The search did not work'}
+              body="We cannot tell if this organiser is listed until the search works. Check your connection, then try again."
+              onRetry={() => void search.refetch()}
+              retrying={search.isFetching}
+              testId="onboarding-search-error"
+            />
+          )}
+
+          {searched && search.data && results.length === 0 && (
+            <p className="nb-why" data-testid="onboarding-no-match">
+              No organiser matches &ldquo;{term.trim()}&rdquo;. Check the spelling, or{' '}
+              <button type="button" onClick={startCreate} className="wk-door-word wk-ap-in" data-testid="onboarding-create-from-search">
+                create it as a new organiser
+              </button>
+              .
+            </p>
+          )}
+
+          {rows.length > 0 && (
+            <ul className="wk-ta-list" data-testid="onboarding-results">
+              {rows.map(({ org, hint, action }) => (
+                <li key={org.id}>
+                  <div className="nnt-block wk-block wk-ta-row wk-ap-row" data-testid="onboarding-result" data-org={org.id}>
+                    <span>
+                      <b className="wk-ap-name">{org.name}</b>
+                      <small data-testid="onboarding-hint">{hintRowText(hint)}</small>
+                    </span>
+                    {action === 'claim' && (
+                      <button type="button" className="nb-chip wk-go" onClick={() => startClaim(org)} data-testid="onboarding-claim">
+                        Claim
+                      </button>
+                    )}
+                    {action === 'request' && (
+                      <button type="button" className="nb-chip wk-go" onClick={() => startRequest(org, hint)} data-testid="onboarding-request">
+                        Ask to join
+                      </button>
+                    )}
+                    {action === 'home' && (
+                      <button type="button" className="nb-chip wk-go" onClick={() => openYours(org)} data-testid="onboarding-home">
+                        Home
+                      </button>
+                    )}
+                    {action === 'requested' && <small className="wk-ap-asked" data-testid="onboarding-requested">Asked</small>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {open.length > 0 && (
+            <>
+              <h3 className="wk-head">Waiting for an answer</h3>
+              <ul className="wk-ta-list" data-testid="onboarding-pending">
+                {open.map((r) => (
+                  <li key={r.requestId}>
+                    <div className="nnt-block wk-block wk-ta-row" data-testid="onboarding-pending-row">
+                      <span>
+                        <b>{r.organiserName ?? 'An organiser'}</b>
+                        <small>Asked {askedOn(r.createdAt)}</small>
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {declined.length > 0 && (
+            <>
+              <h3 className="wk-head">Request declined</h3>
+              <ul className="wk-ta-list" data-testid="onboarding-declined">
+                {declined.map((r) => (
+                  <li key={r.requestId}>
+                    <div className="nnt-block wk-block wk-ta-row wk-ap-row" data-testid="onboarding-declined-row">
+                      <span>
+                        <b>
+                          {r.organiserName ?? 'An organiser'} said no on {askedOn(r.resolvedAt ?? r.createdAt)}.
+                        </b>
+                        {r.decisionNote ? <small>Their note: &ldquo;{r.decisionNote}&rdquo;</small> : null}
+                        <small data-testid="declined-ask-again">{declinedNextLine(askAgainFrom(r.resolvedAt, r.createdAt))}</small>
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {firstRun && (
+            <Link to="/" className="wk-door-word wk-ap-out" data-testid="onboarding-browse">
+              Just here to dance? Browse events
+            </Link>
+          )}
+
+          <SignOutLine email={user.email} word />
+        </div>
+
+        <div className="evs-foot">
+          <div className="evs-btns wk-one">
+            <button type="button" className="evs-btn evs-share" onClick={startCreate} data-testid="onboarding-create">
+              Create a new page
+            </button>
+          </div>
+        </div>
+
+        <OrganiserSheet
+          task={task}
+          onTaskChange={setTask}
+          email={user.email ?? ''}
+          userId={user.id}
+          mailboxProven={mailboxProven}
+          onClaimed={finish}
+          onRequested={requested}
+          onCreated={created}
+          onFindPage={findPage}
+          onHome={() => navigate(surface.paths.home)}
+        />
+      </div>
+      </SheetLookProvider>
+    );
+  }
 
   return (
     <SheetLookProvider value={look}>

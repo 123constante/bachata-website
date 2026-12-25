@@ -57,8 +57,8 @@ describe('route matrix: each screen renders inside P3, one top bar, Back stays i
     // The first row pays the cold lazy import of its screen; the 1s default ran out on a busy runner (P578).
     const page = await screen.findByTestId(testId, undefined, { timeout: 10_000 });
     expect(screen.getByTestId('r4-shell').contains(page)).toBe(true);
-    // Organisers is on the Weekly frame: its back word and title are the page's own, with no second bar
-    expect(container.querySelectorAll('header').length).toBe(name.includes('Organisers') ? 0 : 1);
+    // Organisers, Account and Help are on the Weekly frame: their back word and title are the page's own, with no second bar
+    expect(container.querySelectorAll('header').length).toBe(/Organisers|Account|Help/.test(name) ? 0 : 1);
     expect(container.querySelectorAll('main').length).toBe(1);
     expect(screen.getByTestId('org-back').getAttribute('href')).toBe(back);
     for (const a of container.querySelectorAll('a[href^="/account/"]')) expect(a.getAttribute('href')).toMatch(/^\/account\/(p3|settings)(\/|\?|$)/);

@@ -56,7 +56,7 @@ const SHAPES: Shape[] = [
   { name: 'brand new (28 of 42)', organisers: [], requests: [], title: 'Welcome', back: false },
   { name: 'open request (2)', organisers: [], requests: [req('open')], title: 'Welcome', back: false },
   { name: 'declined request', organisers: [], requests: [req('declined')], title: 'Welcome', back: false },
-  { name: 'one page already (Add a page)', organisers: [page('a')], requests: [], title: 'Add a page', back: true },
+  { name: 'one page already (Add a page)', organisers: [page('a')], requests: [], title: 'Add another page', back: true },
 ];
 
 function mount(path: string = P3_PATHS.youAdd, state?: unknown) {
@@ -93,12 +93,13 @@ describe.each(SHAPES)('Welcome / Add a page, shape: $name', (shape) => {
     expect(!!screen.queryByTestId('org-back')).toBe(shape.back);
     const view = screen.getByTestId('org-onboarding');
     expect(view.getAttribute('data-look')).toBe('p3');
-    expect(view.className).toContain('p3-onb');
+    expect(view.className).toContain('wk-ap-body');
     // Search first, then Create (option A, today's order).
     const search = screen.getByTestId('onboarding-search');
     const create = screen.getByTestId('onboarding-create');
     expect(search.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(view.textContent).toContain(shape.title === 'Welcome' ? 'Find your page' : 'Add another page');
+    // The drawn screen: "Add another page" is the screen title (checked above); only a first run has a second heading.
+    expect(!!screen.queryByRole('heading', { name: 'Find your page' })).toBe(shape.title === 'Welcome');
     // Steps and Browse only on a first run.
     expect(!!screen.queryByTestId('onboarding-browse')).toBe(shape.title === 'Welcome');
     if (shape.requests.length) {

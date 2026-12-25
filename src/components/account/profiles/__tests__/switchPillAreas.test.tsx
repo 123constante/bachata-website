@@ -108,9 +108,9 @@ describe('switchPillAreas', () => {
     expect(screen.getByTestId('switch-pill-avatar').textContent).toBe('A');
   });
 
-  it('organiser pill unchanged', () => {
+  it('organiser pill: a white chip, the orange initial circle kept', () => {
     mount({ area: 'organiser', organiserId: 'o1' });
-    expect(screen.getByTestId('profile-switcher-button').style.background).toBe('rgb(184, 90, 20)');
+    expect(screen.getByTestId('profile-switcher-button').style.background).toBe('rgb(255, 255, 255)');
     expect(screen.getByTestId('switch-pill-avatar').style.background).toBe('rgb(143, 69, 16)');
   });
 

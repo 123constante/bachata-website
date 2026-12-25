@@ -255,7 +255,7 @@ describe('Switch page, Organiser page, Welcome in P3', () => {
     pages = [page('org-1', 'Bachata Sensual London', 'owner'), page('org-2', LONG, 'manager', 'draft')];
     at(P3_PATHS.youSwitch);
     const rows = await screen.findAllByTestId('switch-row');
-    expect(rows.map((r) => r.textContent)).toEqual([`Bachata Sensual London${ROLE_LABEL.owner}LiveShowing`, `${LONG}${ROLE_LABEL.manager}`]);
+    expect(rows.map((r) => r.textContent)).toEqual([`Bachata Sensual London${ROLE_LABEL.owner} \u00b7 Live \u00b7 Showing`, `${LONG}${ROLE_LABEL.manager}`]);
     expect(screen.getByTestId('switch-add-page').getAttribute('href')).toBe(P3_PATHS.youAdd);
     fireEvent.click(rows[1]);
     expect(await screen.findByTestId('p3-you-page-name')).toHaveProperty('textContent', LONG);
@@ -383,11 +383,13 @@ describe('W4a fix 1 (b): no title is clipped under the top bar', () => {
     }
   });
 
-  it('Organiser page: the page name (a clipped, truncating heading) carries its own line-height', async () => {
+  it('Organiser page: the page name is a wrapping title (never clipped), styled by the event screens', async () => {
     pages = [page('org-1', 'test org', 'owner')];
     at(P3_PATHS.youPage);
     const name = await screen.findByTestId('page-name');
-    expect(name.className).toMatch(/leading-\[(2[4-9]|3\d)px\]/);
+    expect(name.className).toBe('evs-l1');
+    const css = readFileSync(join(__dirname, '..', '..', 'v2', 'eventShell.css'), 'utf8');
+    expect(/\.evs-page \.evs-l1 \{([^}]*)\}/.exec(css)![1]).not.toMatch(/nowrap|ellipsis|overflow:\s*hidden/);
   });
 });
 
@@ -449,7 +451,7 @@ describe('W4a fix 1 (c): Done in P3 is P3 and returns into P3', () => {
 // ---- W4a fix 2 (the orchestrator's re-walk of 3319e20 at 390x844) -------------------------------
 
 describe('the Team line in You counts door helpers, as Team does', () => {
-  const helper = () => member('door-1', 'door', { display_name: 'Dee Door' });
+  const helper = () => member('door-1', 'door' as Role, { display_name: 'Dee Door' });
   it('members plus a door helper', async () => {
     members = [ME('owner'), ...others(4), helper()];
     at(P3_PATHS.you);
@@ -483,36 +485,39 @@ describe('W4a fix 2: the page name, the first card and "Add a page" are readable
   /** The ground under an element: the nearest ancestor that paints a token, else the frame's --bg. */
   const ground = (el: Element) => { for (let n = el.parentElement; n; n = n.parentElement) { const t = own(n, 'bg'); if (t) return t; } return '--bg'; };
 
-  it.each([['test org'], [LONG]])('a. Organiser page: the name "%s" sets its own P3 colour (index.css paints every h2 the site foreground) and reads >= 3:1 on its card, light and dark', async (name) => {
+  it.each([['test org'], [LONG]])('a. Organiser page: the name "%s" is the one title, in the dark word colour on white', async (name) => {
     pages = [page('org-1', name, 'owner')];
     at(P3_PATHS.youPage);
     // The first case pays for the lazy chunks' cold import.
-    const h2 = await screen.findByTestId('page-name', {}, { timeout: 5000 });
-    const fg = own(h2, 'text');
-    expect(fg, 'page-name carries text-[var(--token)]').not.toBeNull();
-    const bg = ground(h2);
-    expect(bg).toBe('--card');
-    for (const [scheme, T] of SCHEMES) expect(ratio(T[fg!], T[bg]), `${scheme}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
+    const h1 = await screen.findByTestId('page-name', {}, { timeout: 5000 });
+    expect(h1.tagName).toBe('H1');
+    expect(h1.closest('.wk')).not.toBeNull();
+    const week = readFileSync(join(__dirname, '..', '..', 'theme', 'week.css'), 'utf8');
+    const fg = /\.wk \.evs-l1 \{[^}]*color:\s*(#[0-9a-f]{6})/.exec(week)![1];
+    expect(ratio(fg, '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([['Organiser page', P3_PATHS.youPage, 'page-facts'], ['Switch page', P3_PATHS.youSwitch, 'switch-add-page']])(
-    'b. %s: the pushed page sits in a main with top padding clear of the bar (>= 16px)',
+    'b. %s: no top bar over the page; its own back word and title open it',
     async (_n, path, ready) => {
       at(path);
       const first = (await screen.findAllByTestId(ready))[0];
       const main = first.closest('main')!;
-      expect(main.classList.contains('p3-main-pushed'), main.className).toBe(true);
-      expect(parseInt(tokens('.p3-theme .p3-main-pushed')['padding-top'] ?? '0', 10)).toBeGreaterThanOrEqual(16);
+      expect(main.classList.contains('p3-main'), main.className).toBe(true);
+      expect(screen.getByTestId('r4-shell').querySelectorAll('header')).toHaveLength(0);
+      expect(main.querySelector('.evs-top [data-testid="org-back"]')).not.toBeNull();
     },
   );
 
-  it('c. Switch page: "Add a page" is the terracotta text-link token, >= 4.5:1 on the page ground, light and dark, at a 44px tap height', async () => {
+  it('c. Switch page: "Add a page" is the dashed box, >= 4.5:1 on white, at least 44px tall', async () => {
     pages = [page('org-1', 'Bachata Sensual London', 'owner'), page('org-2', 'test org', 'manager')];
     at(P3_PATHS.youSwitch);
     const add = await screen.findByTestId('switch-add-page');
-    expect(own(add, 'text')).toBe('--gold-fg');
-    expect(add.className).toMatch(/min-h-\[(4[4-9]|[5-9]\d)px\]/);
-    for (const [scheme, T] of SCHEMES) expect(ratio(T['--gold-fg'], T[ground(add)]), `${scheme}: --gold-fg on ${ground(add)}`).toBeGreaterThanOrEqual(4.5);
+    expect(add.classList.contains('nb-add')).toBe(true);
+    const night = readFileSync(join(__dirname, '..', '..', 'v2', 'nightBody.css'), 'utf8');
+    const rule = /\.nb-root \.nb-add \{([^}]*)\}/.exec(night)![1];
+    expect(Number(/min-height:\s*(\d+)px/.exec(rule)![1])).toBeGreaterThanOrEqual(44);
+    expect(ratio(/(?:^|;)\s*color:\s*(#[0-9a-f]{6})/.exec(rule)![1], '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 });
 

@@ -84,7 +84,8 @@ describe('every fact is a row that opens the existing sheet', () => {
 
   it('shows the stored values and a Live chip, and no review card or status copy (D22)', async () => {
     mount();
-    expect((await screen.findByTestId('page-name')).textContent).toBe('Ritmo');
+    await screen.findByTestId('page-facts');
+    expect(screen.getByTestId('page-name').textContent).toBe('Ritmo');
     expect(screen.getByTestId('page-about').textContent).toContain('Salsa and bachata in Leeds');
     expect(screen.getByTestId('page-live-chip').textContent).toBe('Live');
     expect(screen.queryByText(/send for review/i)).toBeNull();
