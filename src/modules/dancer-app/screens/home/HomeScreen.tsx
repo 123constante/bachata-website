@@ -17,7 +17,8 @@ import { RateNudge } from './RateNudge';
 import type { HomeGoing } from './homeParts';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { HomeAView } from './homeOptionA';
-import { HomeBError, HomeBLoading, HomeBView, HomeCView } from './homeOptionB';
+import { HomeBError, HomeBView, HomeCView } from './homeOptionB';
+import { TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
 import { DANCER_DASH_B_ENABLED } from './dashBFlag';
 import { DANCER_LAYOUT_C_ENABLED } from './layoutCFlag';
 import { flags } from '@/lib/featureFlags';
@@ -261,7 +262,8 @@ const HomeScreen = () => {
 
   let body: ReactNode;
   if (profile.isLoading) {
-    body = B_CARDS ? <HomeBLoading /> : <Message>Loading your home&hellip;</Message>;
+    // Same grey shapes as the Profile tap, so the person sees one loading screen, not two.
+    body = B_CARDS ? <TimedProfileLoading shape="dancer" /> : <Message>Loading your home&hellip;</Message>;
   } else if (profile.error instanceof DancerApiError && profile.error.code === 'no_profile') {
     // D4 (unclaimed): the claim button re-runs the existing no-arg claim; its answer is drawn in the card.
     // Walk bug 1: never trapped here -- NoProfileWayOut gives Account settings, Sign out, the organiser area.

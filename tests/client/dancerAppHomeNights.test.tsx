@@ -151,7 +151,8 @@ describe('Home x profile shapes', () => {
   it.each(DANCER_SHAPE_NAMES.filter((n) => DANCER_SHAPES[n].signedIn))('renders for shape %s without throwing', async (shape) => {
     home({ backend: { shape } });
     await screen.findByTestId('dancer-screen-home');
-    await waitFor(() => expect(screen.queryByText(/Loading your home/)).toBeNull());
+    await waitFor(() => expect(document.querySelector('.pl-dancer')).toBeNull());
+    expect(screen.queryByText(/Loading your home/)).toBeNull();
   });
 
   it('unfinished profile: the checklist shows the server-side steps and one next step', async () => {
