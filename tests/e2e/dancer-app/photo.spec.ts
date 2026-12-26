@@ -50,8 +50,8 @@ async function setup(page: Page, opts: { avatar?: string | null; uploadFails?: n
 }
 
 /** A real JPEG made in the page (a 600x800 portrait gradient), as bytes. */
-async function makeJpeg(page: Page, w = 600, h = 800) {
-  const b64 = await page.evaluate(([W, H]) => {
+async function makeJpeg(page: Page, w = 600, h = 800, noise = 0) {
+  const b64 = await page.evaluate(([W, H, N]) => {
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const g = c.getContext('2d')!;
@@ -59,8 +59,13 @@ async function makeJpeg(page: Page, w = 600, h = 800) {
     grad.addColorStop(0, '#d58be6'); grad.addColorStop(1, '#ff7a66');
     g.fillStyle = grad; g.fillRect(0, 0, W, H);
     g.fillStyle = '#fff'; g.beginPath(); g.ellipse(W / 2, H * 0.38, W * 0.17, H * 0.2, 0, 0, 7); g.fill();
+    if (N) { // grain, so the file weighs what a real phone photo does
+      const d = g.getImageData(0, 0, W, H);
+      for (let i = 0; i < d.data.length; i += 1) if (i % 4 !== 3) d.data[i] += (Math.random() - 0.5) * N;
+      g.putImageData(d, 0, 0);
+    }
     return c.toDataURL('image/jpeg', 0.9).split(',')[1];
-  }, [w, h]);
+  }, [w, h, noise]);
   return Buffer.from(b64, 'base64');
 }
 
@@ -103,6 +108,7 @@ test.describe('photo screen 390x844', () => {
     await setup(page);
     await page.goto('/app/me/photo');
     await page.getByTestId('photo-input-library').setInputFiles({ name: 'a.heic', mimeType: 'image/heic', buffer: Buffer.from('x') });
+    await expect(page.getByTestId('photo-refusal')).toContainText('This phone photo type (HEIC) cannot be opened here.');
     await expect(page.getByTestId('photo-refusal')).toContainText('Pick another photo');
     await page.screenshot({ path: `${SHOTS}/4-refused.png` });
   });
@@ -119,6 +125,29 @@ test.describe('photo screen 390x844', () => {
     await page.getByTestId('photo-use').click();
     await expect(page).toHaveURL(/\/app\/me$/);
     expect(order.map((o) => o.split(':')[0])).toEqual(['upload', 'upload', 'save', 'delete']);
+  });
+
+  test('sign-up with a real 8-12 MB photo: no signal keeps the crop, then a retry saves', async ({ page }) => {
+    const { order } = await setup(page, { avatar: null });
+    await page.goto('/app/me/photo?return=/app/welcome');
+    const buffer = await makeJpeg(page, 3024, 4032, 180);
+    expect(buffer.length / 1024 / 1024).toBeGreaterThan(8);
+    expect(buffer.length / 1024 / 1024).toBeLessThan(12);
+    await page.getByTestId('photo-input-library').setInputFiles({ name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer });
+    await page.getByTestId('photo-crop-done').click();
+    const sent: number[] = [];
+    await page.route('**/functions/v1/storage-sign-upload', (r) => {
+      sent.push(r.request().postDataBuffer()?.length ?? 0);
+      return sent.length === 1 ? r.abort('internetdisconnected') : r.fallback();
+    });
+    await page.getByTestId('photo-use').click();
+    await expect(page.getByTestId('photo-failure')).toHaveText('Photo upload failed. Check your connection and try again.');
+    await expect(page.getByTestId('photo-preview')).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await page.screenshot({ path: `${SHOTS}/8-big-no-signal.png` });
+    await page.getByTestId('photo-use').click();
+    await expect.poll(() => order.map((o) => o.split(':')[0])).toEqual(['upload', 'save']);
+    expect(Math.max(...sent)).toBeLessThan(5 * 1024 * 1024);
   });
 
   test('save fails: INTERFACE copy, old photo never deleted', async ({ page }) => {
@@ -142,7 +171,8 @@ test.describe('photo screen 390x844', () => {
     await page.screenshot({ path: `${SHOTS}/7-offline.png` });
     await context.setOffline(false);
     await page.getByTestId('photo-use').click();
-    await expect(page).toHaveURL(/\/app\/home$/);
-    expect(order.map((o) => o.split(':')[0])).toEqual(['upload', 'save']);
+    // The pick URL also ends in /app/home (?return=), so wait for the calls and the path, not the string.
+    await expect.poll(() => order.map((o) => o.split(':')[0])).toEqual(['upload', 'save']);
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/app/home');
   });
 });
