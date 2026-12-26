@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // A3 (P743): the export page and its JSON never carry staff fields.
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
