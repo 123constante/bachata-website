@@ -208,7 +208,11 @@ export const loader = withSsrLoaderTimeout("event-loader", async function loader
     const night = url.searchParams.get("night")?.replace(/^\/+|\/+$/g, "");
     const path = night && parseNightPath(night) ? night : "";
     const qs = subdomainRedirectQuery(occurrenceId, url.searchParams);
-    throw redirect(`${eventSubdomainOrigin(resolved!.slug as string)}/${path}${qs}`, 301);
+    // Revalidate: a rename back to an old label must not loop on a cached 301.
+    throw redirect(`${eventSubdomainOrigin(resolved!.slug as string)}/${path}${qs}`, {
+      status: 301,
+      headers: { "Cache-Control": "public, max-age=0, must-revalidate" },
+    });
   }
 
   // Night page (<label>.<domain>/19-dec): map the London calendar date onto one

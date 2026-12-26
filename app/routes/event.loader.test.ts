@@ -113,6 +113,7 @@ describe("event loader: oldSubdomainRedirect", () => {
     const { thrown } = await runHost(label, suffix);
     expect((thrown as Response).status).toBe(301);
     expect(location(thrown)).toBe(target);
+    expect((thrown as Response).headers.get("Cache-Control")).toContain("must-revalidate");
     expect(rpc).not.toHaveBeenCalled();
   });
 
