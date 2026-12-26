@@ -29,12 +29,8 @@ const PHOTO_CSS = readFileSync('src/modules/dancer-app/screens/photo/posterPhoto
 const ctxStub = { setTransform: vi.fn(), clearRect: vi.fn(), drawImage: vi.fn() };
 const fakeDecoded = { source: {} as ImageBitmap, rawW: 800, rawH: 600, orientation: 1 as const, w: 800, h: 600 };
 
-const savedFrame = photoScreenDeps.frame;
-
 beforeEach(() => {
   photoScreenDeps.decode = vi.fn(async () => fakeDecoded);
-  // The photo check answers ok: these tests are about the screen around it (photoFace2.test covers the check).
-  photoScreenDeps.frame = (async () => ({ kind: 'ok' })) as typeof savedFrame;
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctxStub as never);
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (cb: BlobCallback) {
     cb(new Blob(['jpeg'], { type: 'image/jpeg' }));
@@ -50,7 +46,6 @@ afterEach(() => {
   h.on = false;
   photoScreenDeps.flow = realPhotoDeps;
   photoScreenDeps.decode = decodePhoto;
-  photoScreenDeps.frame = savedFrame;
 });
 
 const norm = (html: string) => html.replace(/:r[0-9a-z]+:/g, ':rN:');
@@ -158,11 +153,17 @@ const drivePhoto = async (phase: PhotoPhase) => {
   }
   return r;
 };
+const photoHtml = () => norm(screen.getByTestId('dancer-screen-photo').outerHTML);
+
 describe.each(PHOTO_PHASES)('Photo poster look: %s', (phase) => {
-  // Poster off now draws the photo screen as its own spec card (title and buttons inside), so no same-DOM check.
-  it('flag on: keeps the hooks', async () => {
+  it('renders the same DOM with the flag on and off, and keeps the hooks', async () => {
+    h.on = false;
+    const off = await drivePhoto(phase);
+    const htmlOff = photoHtml();
+    off.unmount(); cleanup(); resetShell();
     h.on = true;
     await drivePhoto(phase);
+    expect(photoHtml()).toBe(htmlOff);
     const root = screen.getByTestId('dancer-screen-photo');
     expect(root.className).toContain('photo-poster');
     expect(root.querySelector('.photo-poster-card')).toBeTruthy();

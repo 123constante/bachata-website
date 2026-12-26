@@ -3,6 +3,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
+const h = vi.hoisted(() => ({ face2: false }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const real = await orig<typeof import('@/lib/featureFlags')>();
+  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto2' ? h.face2 : k === 'facePhoto' ? false : Reflect.get(t, k)) }) };
+});
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 
@@ -22,8 +27,7 @@ let upload: ReturnType<typeof vi.fn>;
 let save: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  // The photo check answers ok: these tests are about the screen around it (photoFace2.test covers the check).
-  photoScreenDeps.frame = (async (): Promise<FrameResult> => ({ kind: 'ok' })) as never;
+  h.face2 = false;
   upload = vi.fn(async () => 'https://img.example/new.jpg');
   save = vi.fn(saved.flow.save);
   photoScreenDeps.decode = async () => ({ source: {} as ImageBitmap, rawW: 800, rawH: 600, orientation: 1, w: 800, h: 600 });
@@ -162,6 +166,7 @@ describe('session ended', () => {
     await checkSignIn(r);
   });
   it('on the zoom step too', async () => {
+    h.face2 = true;
     const square = new Blob(['z'], { type: 'image/jpeg' });
     photoScreenDeps.frame = (async (): Promise<FrameResult> => ({ kind: 'zoom', square: { x: 0, y: 0, side: 400 }, width: 1024, height: 1024, blob: square })) as never;
     const r = await open(URL_TICKETS);
@@ -190,7 +195,5 @@ describe('session ended', () => {
 it('finished in another tab: today\u2019s change-photo screen, Back as before', async () => {
   await open('/app/me/photo?return=%2Fapp%2Fhome', 'completeAllExtras');
   expect(screen.getByTestId('photo-back').getAttribute('href')).toBe('/app/home');
-  // A saved photo: the rule without the examples.
-  await waitFor(() => expect(screen.queryByTestId('face-examples')).toBeNull());
-  expect(screen.getByTestId('face-rule')).toBeTruthy();
+  expect(await screen.findByText(/Your current photo stays until you save a new one/)).toBeTruthy();
 });

@@ -1,5 +1,6 @@
 import { APP_HOME_PATH, APP_WELCOME_PATH, sendsUnfinishedBack } from '@/lib/accountRouting';
 import { sanitizeReturnTo } from '@/lib/authRouting';
+import { checkFacePhoto } from '@/lib/facePhoto';
 import { frameFacePhoto } from '@/lib/faceFrame';
 import { decodePhoto } from './decodeImage';
 import { realPhotoDeps, type PhotoFlowDeps } from './photoFlow';
@@ -21,10 +22,11 @@ export const backPathFor = (back: string | null, ret: string | null, unfinished:
   return safe && !sendsUnfinishedBack(safe) ? safe : APP_HOME_PATH;
 };
 
-/** The photo flow's dependencies, swappable by tests (the real ones are upload + save + delete and the frame
- * check). */
-export const photoScreenDeps: { flow: PhotoFlowDeps; decode: typeof decodePhoto; frame: typeof frameFacePhoto } = {
+/** The photo flow's dependencies, swappable by tests (the real ones are upload + save + delete, the face check and,
+ * flags.facePhoto2, the frame check). */
+export const photoScreenDeps: { flow: PhotoFlowDeps; decode: typeof decodePhoto; check: typeof checkFacePhoto; frame: typeof frameFacePhoto } = {
   flow: realPhotoDeps,
   decode: decodePhoto,
+  check: checkFacePhoto,
   frame: frameFacePhoto,
 };

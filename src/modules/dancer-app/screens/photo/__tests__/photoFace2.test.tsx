@@ -1,22 +1,20 @@
 // @vitest-environment jsdom
 /**
- * Brief face-photo2-s4: the dancer photo screen FRAMES the crop at Next (never the original
+ * Brief face-photo2-s4: with flags.facePhoto2 on, the dancer photo screen FRAMES the crop at Next (never the original
  * file). ok = today's preview; refused = the refused card (specs 3-6: reason + one button), nothing uploads; zoom = "We zoomed in",
  * and only the zoomed square is saved, only after "Use this photo". Late answers are ignored. Flag off = main.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { FrameResult } from '@/lib/faceFrame';
 
-const h = vi.hoisted(() => ({ flags: { signupPoster: false } }));
+const h = vi.hoisted(() => ({ flags: { facePhoto: false, facePhoto2: true, signupPoster: false } }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
   return {
     ...real,
     flags: new Proxy(real.flags, {
-      get: (t, k) => (k === 'dancerSignupPoster' ? h.flags.signupPoster : Reflect.get(t, k)),
+      get: (t, k) => (k === 'facePhoto' ? h.flags.facePhoto : k === 'facePhoto2' ? h.flags.facePhoto2 : k === 'dancerSignupPoster' ? h.flags.signupPoster : Reflect.get(t, k)),
     }),
   };
 });
@@ -28,6 +26,7 @@ import { makeProfile, CITY_LONDON } from '@/modules/dancer-app/api/fixtures';
 import { photoScreenDeps } from '../photoScreenDeps';
 import { realPhotoDeps } from '../photoFlow';
 import { decodePhoto } from '../decodeImage';
+import { checkFacePhoto } from '@/lib/facePhoto';
 import { frameFacePhoto, judgeFrame } from '@/lib/faceFrame';
 import { OUTPUT_SIZE } from '../cropModel';
 
@@ -41,14 +40,19 @@ let uploaded: Blob[] = [];
 let undo: Array<() => void> = [];
 let crops: Blob[] = [];
 let frame: ReturnType<typeof vi.fn>;
+let check: ReturnType<typeof vi.fn>;
 const savedFlow = { ...realPhotoDeps };
 
 beforeEach(() => {
+  h.flags.facePhoto = false;
+  h.flags.facePhoto2 = true;
   h.flags.signupPoster = false;
   uploaded = [];
   crops = [];
   frame = vi.fn(async (): Promise<FrameResult> => ({ kind: 'ok' }));
+  check = vi.fn(async () => 'ok' as const);
   photoScreenDeps.frame = frame as typeof frameFacePhoto;
+  photoScreenDeps.check = check as typeof checkFacePhoto;
   photoScreenDeps.decode = vi.fn(async () => fakeDecoded);
   // Stubbed upload: nothing reaches storage.
   photoScreenDeps.flow = {
@@ -75,6 +79,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   photoScreenDeps.flow = realPhotoDeps;
   photoScreenDeps.decode = decodePhoto;
+  photoScreenDeps.check = checkFacePhoto;
   photoScreenDeps.frame = frameFacePhoto;
 });
 
@@ -137,6 +142,7 @@ describe('Next frames the crop', () => {
     expect(uploaded).toEqual([crops[0]]);
     expect(backend.writes).toBe(1);
     expect(frame).toHaveBeenCalledTimes(1);
+    expect(check).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -400,45 +406,31 @@ describe('stale answers', () => {
   });
 });
 
-describe('one check at a time (ported from the face-photo-s5 tests)', () => {
-  it('the face rule keeps its 14px/19.6px rule on the dancer screen', () => {
-    // The shared FaceRule sets 15px inline; this comes from a scoped !important rule (jsdom does not load css).
-    const css = readFileSync(resolve(__dirname, '../posterPhoto.css'), 'utf8');
-    expect(css).toMatch(/\[data-testid="face-rule"\]\s*\{\s*font-size: 14px !important;\s*line-height: 19\.6px !important;/);
-  });
-
-  it('while checking: the crop is frozen, Back stays live, Choose another carries the checking marker', async () => {
-    const d = deferred<FrameResult>();
-    frame.mockReturnValueOnce(d.promise);
-    await open('/app/me/photo?return=/app/welcome');
+describe('flag off', () => {
+  it('facePhoto2 off: no frame check, the pick words and buttons are main', async () => {
+    h.flags.facePhoto2 = false;
+    const { location } = await open();
+    expect(screen.queryByTestId('face-rule')).toBeNull();
+    expect(screen.getByText(/Choose from my photos/)).toBeTruthy();
+    expect(screen.getByTestId('photo-input-camera')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Your photo');
     await toCrop();
-    const mark = () => screen.getByTestId('photo-crop-another').hasAttribute('data-checking');
-    expect(mark()).toBe(false);
+    expect(screen.getByTestId('photo-crop-another').textContent).toBe('Choose a different photo');
     await next();
-    expect(mark()).toBe(true);
-    const zoom = screen.getByTestId('photo-zoom') as HTMLInputElement;
-    expect(zoom.disabled).toBe(true);
-    const before = zoom.value;
-    fireEvent.keyDown(screen.getByTestId('photo-crop-box'), { key: '+' });
-    expect(zoom.value).toBe(before);
-    expect(screen.getByTestId('photo-back').getAttribute('href')).toBe('/app/welcome');
-    expect(screen.getByTestId('photo-back').hasAttribute('data-checking')).toBe(false);
-    await act(async () => { d.resolve({ kind: 'ok' }); });
     await screen.findByTestId('photo-preview');
-    expect(screen.getByTestId('photo-another').hasAttribute('data-checking')).toBe(false);
+    await act(async () => { fireEvent.click(screen.getByTestId('photo-use')); });
+    await waitFor(() => expect(location()).toBe('/app/me'));
+    expect(frame).not.toHaveBeenCalled();
+    expect(check).not.toHaveBeenCalled();
   });
 
-  it('a double tap on Next starts one check', async () => {
-    const d = deferred<FrameResult>();
-    frame.mockReturnValueOnce(d.promise);
+  it('facePhoto2 wins over facePhoto: only the frame check runs', async () => {
+    h.flags.facePhoto = true;
     await open();
     await toCrop();
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('photo-crop-done'));
-      fireEvent.click(screen.getByTestId('photo-crop-done'));
-    });
-    await act(async () => { d.resolve({ kind: 'ok' }); });
+    await next();
     await screen.findByTestId('photo-preview');
     expect(frame).toHaveBeenCalledTimes(1);
+    expect(check).not.toHaveBeenCalled();
   });
 });
