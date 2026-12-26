@@ -2,8 +2,8 @@ import { Switch } from '@/components/ui/switch';
 
 /** Why the switch cannot be used right now, or null when it can. One mapping for the screen and the tests. */
 export const hideSurnameDisabledReason = (s: {
-  /** The read behind name, city and switch: nothing about them is known until it is ready. */
-  load: 'loading' | 'failed' | 'ready';
+  /** The read behind name, city and switch: nothing about them is known until it is ready. Omitted = 'ready'. */
+  load?: 'loading' | 'failed' | 'ready';
   isSaving: boolean;
   firstName: string;
   cityId: string;
