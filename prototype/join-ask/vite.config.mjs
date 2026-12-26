@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
-      { find: /^@\/lib\/joinAsk$/, replacement: path.join(import.meta.dirname, 'mockJoinAsk.ts') },
+      { find: /^@\/components\/JoinAsk$/, replacement: path.join(import.meta.dirname, 'VariantCard.tsx') },
       { find: '@', replacement: path.join(root, 'src') },
     ],
   },
