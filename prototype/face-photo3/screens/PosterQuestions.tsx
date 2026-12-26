@@ -141,12 +141,12 @@ function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
       )}
 
       {field === 'avatar_url' && (
-        <div className="photo-up">
+        <div className="photo-up" style={{ padding: '0 4px 6px 0' }}>
           <AvatarUpload circle required value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} userId={q.profileId} name={firstName} />
         </div>
       )}
 
-      {field !== 'based_city_id' && <div className="sp" />}
+      {field !== 'based_city_id' && field !== 'avatar_url' && <div className="sp" />}
       {field === 'based_city_id' && !city.asking && (
         <button type="button" className="why ask-link" onClick={() => { city.setAsking(true); city.setRequestName(city.query.trim()); }}>Not listed? Message us and we add your city</button>
       )}
