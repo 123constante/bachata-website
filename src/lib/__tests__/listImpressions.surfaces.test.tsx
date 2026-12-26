@@ -54,7 +54,7 @@ const expectOneBatch = (surface: string, ids: string[]) => {
 describe('rendered surfaces send one batched call', () => {
   it('venue', async () => {
     const ev = (n: string) => ({ event_id: n, occurrence_id: `o${n}`, instance_start: '2026-11-01T20:00:00Z', name: n, poster_url: null, type: null });
-    const { unmount } = render(<MemoryRouter><VenueWhatsOnList events={[ev('v1'), ev('v2')]} venueName="V" onSeeAll={() => {}} /></MemoryRouter>);
+    const { unmount } = render(<MemoryRouter><VenueWhatsOnList events={[ev('v1'), ev('v2')]} venueName="V" /></MemoryRouter>);
     await seeAllThenLeave(unmount);
     expectOneBatch('venue', ['v1', 'v2']);
   });
