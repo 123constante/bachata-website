@@ -137,13 +137,15 @@ describe('ClassJoinPage', () => {
     expect(screen.getByText('Back to the calendar').getAttribute('href')).toBe('/');
     expect(screen.queryByText('Last step: your teacher details')).toBeNull();
   });
-  it('another fetch failure keeps the details step', async () => {
+  it('another fetch failure offers a retry: no name form, nothing saved', async () => {
     auth.user = { id: 'u' };
     redeemQueue = [{ error: { message: 'permission_denied: no_teacher_profile' } }];
     edit.mockRejectedValue(new Error('network'));
     mount();
     fireEvent.click(await screen.findByText('Show me on the class'));
-    expect(await screen.findByText('Last step: your teacher details')).toBeTruthy();
+    expect(await screen.findByText('Try again')).toBeTruthy();
+    expect(screen.queryByText('Last step: your teacher details')).toBeNull();
+    expect(saveProfile).not.toHaveBeenCalled();
   });
   it('name fields are hidden when the profile already has a first name', async () => {
     auth.user = { id: 'u' };

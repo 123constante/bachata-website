@@ -88,12 +88,14 @@ export default function ClassJoinPage() {
       setStep('done');
     } catch (e) {
       if (codeOf(e) === 'no_teacher_profile') {
-        let mine: Awaited<ReturnType<typeof fetchMyDancerEdit>> | null = null;
+        let mine: Awaited<ReturnType<typeof fetchMyDancerEdit>>;
         try {
           mine = await fetchMyDancerEdit();
         } catch (fe) {
           // Ensure ran but the account's own row is hidden: only the setup flow can bring it back.
-          if (toDancerError(fe).code === 'no_profile') { setStep('setup'); return; }
+          // Any other failure says nothing about the name: asking here would save over it.
+          setStep(toDancerError(fe).code === 'no_profile' ? 'setup' : 'retry');
+          return;
         }
         const empty = !mine?.first_name;
         const s = splitName(peek?.displayName ?? null);
