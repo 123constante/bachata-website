@@ -103,6 +103,18 @@ describe('SSR: /teachers/:slug', { timeout: 30_000 }, () => {
     expect(html).toContain(JOURNEY);
   });
 
+  it('a phone number in the RPC row never reaches the server HTML or the dehydrated state', async () => {
+    const PHONE = '+447700900123';
+    rpc.mockResolvedValue({ data: [{ ...row, phone: PHONE }], error: null });
+    const loaded = await load();
+    expect(queryKeys(loaded)).toContainEqual(['teacher-profile', ID]);
+    expect(JSON.stringify(loaded.data)).not.toContain(PHONE);
+
+    const html = await render(loaded.data);
+    expect(html).toMatch(H1_WITH_NAME);
+    expect(html).not.toContain(PHONE);
+  });
+
   it('a failed read still loads the page, with no teacher data and no edge cache', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'connection reset' } });
     const loaded = await load();

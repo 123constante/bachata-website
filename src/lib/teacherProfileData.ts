@@ -98,7 +98,7 @@ export async function fetchTeacherProfile(id: string): Promise<TeacherRow> {
     facebook: row.facebook,
     website: row.website,
     public_email: row.email,
-    phone: row.phone,
+    phone: null, // no consent check in the RPC
     nationality: row.nationality,
     nationality_code: row.nationality_code ?? null,
     languages: row.languages,
