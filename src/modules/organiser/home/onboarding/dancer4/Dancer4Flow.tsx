@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useForwardBusy } from '@/lib/useForwardBusy';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
@@ -117,7 +117,7 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
   // The step on screen now, and whether the flow is still mounted: a slow save must not move a person who has
   // gone Back since they tapped (hunt_w3_b58_fixed).
   const idxRef = useRef(idx);
-  idxRef.current = idx;
+  useLayoutEffect(() => { idxRef.current = idx; }, [idx]);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -178,9 +178,12 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
   // The last save, then the server's word on whether the profile is now complete.
   const finish = async (upTo: number) => {
     if ((await persist(upTo)) !== 'ok') return;
-    if (upTo >= 0 && (!alive.current || idxRef.current !== upTo)) return;
+    // Back works during the save and during the check, so both are followed by the same question (hunt_w3_misc_r1_fixed).
+    const left = () => upTo >= 0 && (!alive.current || idxRef.current !== upTo);
+    if (left()) return;
     try {
       const fresh = await refetch();
+      if (left()) return;
       if (fresh.status === 'complete') {
         clearInvitePrefill();
         onDone();
@@ -188,7 +191,7 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
       }
       setError(finishScreenNotice(fresh, true));
     } catch {
-      setError(SAVE_FAILED);
+      if (!left()) setError(SAVE_FAILED);
     }
   };
 

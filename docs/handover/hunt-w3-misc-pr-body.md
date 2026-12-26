@@ -2,7 +2,7 @@ Hunt wave 3: share cancel, Back during a save, profile page views, raffle wordin
 
 ## Bugs
 - B30 fixed: event page and organiser dashboard share use `shareLink`; a closed sheet copies nothing and counts nothing. Left: the two admin pages (`AdminPeopleWaitingPage`, `AdminTeachersUnclaimedPage`) still copy after a cancel (file cap). No lint ban; a test freezes the list of direct `navigator.share` callers instead.
-- B58 fixed in the shared Dancer4 hook (both looks): a save that lands after Back no longer moves the screen or finishes the flow.
+- B58 fixed in the shared Dancer4 hook (both looks): a save or finish check that lands after Back no longer moves the screen or finishes the flow.
 - B65 fixed: `useProfilePageView` on dancer, teacher, DJ, organiser and vendor pages. There is no videographer detail page. Past views cannot be recovered.
 - B73 fixed: the banner now says `That night is no longer open. Pick another.`
 - B74 fixed: with `VITE_ENABLE_RAFFLE_WIN_EXPIRY` on, the gate says the win runs out after 60 days; off, it only says to keep the link private. Left: the win's own end date (the gate has no signed-out read); check the flag is on in Vercel production; the admin repo and WhatsApp templates were not searched.

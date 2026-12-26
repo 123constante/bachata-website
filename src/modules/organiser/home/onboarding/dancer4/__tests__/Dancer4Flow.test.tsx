@@ -32,6 +32,7 @@ const mount = (props: Partial<React.ComponentProps<typeof Dancer4Flow>> = {}) =>
   );
   return { onDone, refetch };
 };
+type Land = { answer: (c: ProfileCompletion) => void; fail: (e: Error) => void };
 const title = () => screen.getByTestId('dancer4-title').textContent;
 const next = () => screen.getByRole('button', { name: /^(Next|Finish)$/ }) as HTMLButtonElement;
 
@@ -198,6 +199,30 @@ describe('Dancer4Flow', () => {
     fireEvent.click(next());
     expect(await screen.findByTestId('dancer4-error')).toBeTruthy();
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['answers complete', (land: Land) => land.answer(complete)],
+    ['fails', (land: Land) => land.fail(new Error('offline'))],
+  ])('Back during the finish check is kept when the check %s, and the edit is saved (B58)', async (_name, settle) => {
+    let land!: Land;
+    const refetch = vi.fn().mockImplementationOnce(() => new Promise<ProfileCompletion>((answer, fail) => { land = { answer, fail }; }));
+    refetch.mockResolvedValue(complete);
+    const { onDone } = mount({ missing: ['first_name', 'dance_role'], refetch });
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Marta' } });
+    fireEvent.click(next());
+    await waitFor(() => expect(title()).toBe('Do you lead or follow?'));
+    fireEvent.click(screen.getByRole('radio', { name: /lead/i }));
+    fireEvent.click(next());
+    await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByTestId('dancer4-back'));
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Maria' } });
+    await act(async () => { settle(land); });
+    expect(onDone).not.toHaveBeenCalled();
+    expect(title()).toBe('Your first name');
+    expect(screen.queryByTestId('dancer4-error')).toBeNull();
+    fireEvent.click(next());
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith({ first_name: 'Maria' }));
   });
 
   it('Back returns to the previous question and is absent on the first', async () => {
