@@ -303,7 +303,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
       </div>
       </RemoveExtraProvider>
-      {!weekly && !boxes && <EventLinks seriesId={ws.series.id} settings />}
+      {!weekly && !boxes && <div className="nb-root"><EventLinks seriesId={ws.series.id} settings /></div>}
       {firstDateOpen && firstDate && <FirstDateSheet date={firstDate} today={today} onSave={moveFirst} onClose={() => setFirstDateOpen(false)} />}
       {paying && <HowToPaySheet ws={ws} send={async ([command]) => (await sendDraft(command)).ok} onClose={() => setPaying(false)} />}
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}

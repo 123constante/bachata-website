@@ -116,15 +116,23 @@ describe('VenueFind', () => {
 });
 
 describe('VenueFind with venue add off', () => {
-  it.each(['nowhere', 'vaults'])('%s: offers no new venue and searches only the list', async (term) => {
+  it.each(['nowhere', 'vaults'])('%s: offers no new venue', async (term) => {
+    h.search.mockResolvedValue({ ok: true, value: [{ name: 'Map Place', street: '1 St', city: 'Leeds', postcode: 'LS1 1AA', lat: 1, lng: 1 }], reason: '' });
     vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'false');
     open({ current: 'other' });
-    expect(screen.queryByText('Google Maps link')).toBeNull();
     fireEvent.click(screen.getByTestId('vf-how-name'));
     fireEvent.change(screen.getByTestId('vf-input'), { target: { value: term } }); fireEvent.click(screen.getByTestId('vf-go'));
     await waitFor(() => screen.getByTestId(term === 'vaults' ? 'vf-row' : 'vf-error'));
     expect(screen.queryByTestId('add-sheet')).toBeNull();
     expect(screen.queryByTestId('vf-none')).toBeNull();
-    expect(h.search).not.toHaveBeenCalled();
+    expect(screen.queryByText('Map Place')).toBeNull();
+  });
+  it('a map result at a listed venue\u2019s postcode offers that venue', async () => {
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'false');
+    h.search.mockResolvedValue({ ok: true, value: [{ name: 'Map Place', street: '1 St', city: 'London', postcode: 'W11AA', lat: 1, lng: 1 }], reason: '' });
+    open({ current: 'other' });
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'zzz' } }); fireEvent.click(screen.getByTestId('vf-go'));
+    expect((await screen.findByTestId('vf-row')).textContent).toContain('The Vaults Bar');
   });
 });

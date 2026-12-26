@@ -97,17 +97,24 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
       .slice(0, 5).map((v) => ({ key: v.id, name: v.name, sub: `${area(v)}${DOT}${FIND.listed}`, listed: v }));
     const addr = (r: { street?: string; postcode: string }) => [r.street, r.postcode].filter(Boolean).join(', ');
     let found: Row[] = [];
-    if (addOn && how === 'name') {
+    if (how === 'name') {
       const r = await lookupSearch(text);
       if (r.ok) found = r.value.slice(0, 3).map((m: MapResult, i) => ({ key: `m${i}`, name: m.name || m.street, sub: addr(m), map: m }));
       else if (!listed.length) { setBusy(false); if (req.current === mine) setError(lookupErrorCopy(r.reason)); return; }
-    } else if (addOn) {
+    } else {
       const r = how === 'link' ? await lookupLink(text) : await lookupPostcode(text);
       if (r.ok) found = [{ key: 'p', name: r.value.name || r.value.postcode, sub: addr(r.value), map: r.value as MapResult }];
       else if (!listed.length) { setBusy(false); if (req.current === mine) setError(lookupErrorCopy(r.reason)); return; }
     }
     setBusy(false);
     if (req.current !== mine) return;
+    if (!addOn) {
+      // A map result cannot be added, so it only helps find a listed venue at the same postcode.
+      const codes = new Set(found.map((f) => norm(f.map?.postcode ?? '')).filter(Boolean));
+      listed.push(...(venues.data ?? []).filter((v) => codes.has(norm(v.postcode ?? '')) && !listed.some((l) => l.key === v.id))
+        .map((v) => ({ key: v.id, name: v.name, sub: `${area(v)}${DOT}${FIND.listed}`, listed: v })));
+      found = [];
+    }
     if (!listed.length && !found.length) { if (!addOn) { setError(FIND.notListed); return; } if (look) { setError(FIND.nothing); return; } openAdd(text); return; }
     setRows([...listed, ...found]);
   };
