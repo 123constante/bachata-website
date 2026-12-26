@@ -17,7 +17,14 @@ const clean = (s: string | null | undefined): string | null => (s && s.trim() !=
 
 export const NO_NAME_YET = 'No name yet';
 
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+// Letters NFD leaves whole but the database's unaccent rewrites.
+const UNACCENT: Record<string, string> = {
+  '\u00f8': 'o', '\u0142': 'l', '\u0111': 'd', '\u00df': 'ss', '\u00e6': 'ae', '\u0153': 'oe', '\u0131': 'i',
+};
+
+const fold = (s: string) =>
+  s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[\u00f8\u0142\u0111\u00df\u00e6\u0153\u0131]/g, (c) => UNACCENT[c]);
 
 /** Mirrors the database's _display_name_shows_surname_v1: true when nothing can be checked. */
 const showsSurname = (typed: string, surname: string | null): boolean => {
