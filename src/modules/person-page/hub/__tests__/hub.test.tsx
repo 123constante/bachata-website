@@ -194,6 +194,8 @@ describe('model rules', () => {
     expect(factsOf(null, null)).toEqual([]);
     expect(factsOf('0', [])).toEqual([]);
     expect(factsOf('1', ['English'])).toEqual(['1 year dancing', 'English']);
+    // B103: stored codes are named, never shown raw.
+    expect(factsOf(null, ['es', 'en'])).toEqual(['Spanish, English']);
   });
 
   it('zero visible roles: no cards (the route 404s before the hub renders)', () => {

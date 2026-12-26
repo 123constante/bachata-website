@@ -18,7 +18,7 @@ import { languageNames } from '@/lib/languageNames';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import type { PersonRole } from '@/lib/searchEntities';
 import type { PersonSnapshot } from '../reads';
-import { plural, yearsDancingLine } from '../facts';
+import { languageLine, plural, yearsDancingLine } from '../facts';
 
 /** The DJ read (get_public_dj_v1, cached by the loader under ['dj-profile', id]): only the fields the hub shows. */
 export type HubDjRow = {
@@ -104,7 +104,7 @@ export async function readDancerOwnLanguages(profileId: string): Promise<string[
 export function factsOf(yearsDancing: string | null, languages: readonly string[] | null | undefined): string[] {
   return [
     yearsDancingLine(yearsDancing),
-    languages && languages.length ? languages.join(', ') : null,
+    languageLine(languages), // hunt_w3_b103_fixed: names, never raw codes
   ].filter((x): x is string => !!x);
 }
 

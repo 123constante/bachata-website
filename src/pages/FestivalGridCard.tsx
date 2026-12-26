@@ -56,7 +56,7 @@ export const FestivalGridCard = ({ name, city, posterUrl, dateRaw, now, onOpen, 
           </div>
         )}
       </div>
-      <div className="flex flex-col flex-1 gap-[3px] md:gap-[5px] px-2 pt-2 pb-2.5 md:px-3 md:pt-[11px] md:pb-[13px]">
+      <div className="flex flex-col flex-1 gap-[3px] md:gap-[5px] px-0.5 pt-2 pb-2.5 md:px-3 md:pt-[11px] md:pb-[13px]">
         <h4 className="font-semibold text-foreground leading-[1.25] break-words text-[11px] md:text-[13px]">{name}</h4>
         <p className="text-muted-foreground mt-auto pt-0.5 text-[10px] md:text-[12px]">{city || "Location TBA"}</p>
         {children}
