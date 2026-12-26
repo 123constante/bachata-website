@@ -127,7 +127,7 @@ describe('who sees what', () => {
     reload(); await title('Check your email');
     expect(await screen.findByTestId('email-code-input')).toBeTruthy();
     expect(h.otp).toHaveBeenCalledTimes(1);
-    h.verify.mockResolvedValueOnce({ error: { message: 'bad' } });
+    h.verify.mockResolvedValueOnce({ error: { message: 'Token has expired or is invalid', status: 403 } });
     type('The code from your email', '123456'); fireEvent.click(screen.getByTestId('email-code-verify'));
     await screen.findByText(/That code did not work/);
     expect(screen.getByText('Ana@example.com')).toBeTruthy();

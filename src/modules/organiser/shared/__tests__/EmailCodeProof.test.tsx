@@ -7,6 +7,7 @@ const auth = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth } }));
 
 import { EmailCodeProof, codeProofPlain } from '../components/EmailCodeProof';
+import { OTP_RATE_LIMITED_MESSAGE } from '@/lib/auth-otp-routing';
 
 async function mountSent(onProven = vi.fn()) {
   render(<EmailCodeProof email="a@b.example" onProven={onProven} />);
@@ -140,6 +141,35 @@ describe('EmailCodeProof createUser (P464)', () => {
     fireEvent.change(await screen.findByTestId('email-code-input'), { target: { value: '12345678' } });
     confirm();
     expect((await screen.findByRole('alert')).textContent).toMatch(/did not work/i);
+  });
+});
+
+describe('EmailCodeProof verify errors, every variant (B41)', () => {
+  const errors = [
+    ['wrong code', { message: 'Token has expired or is invalid', status: 403 }, /did not work|didn\u2019t work|not right|wrong|expired/i],
+    ['network', { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 }, /^We could not check that code\. Please try again\.$/],
+    ['rate limit', { message: 'x', status: 429 }, OTP_RATE_LIMITED_MESSAGE],
+  ] as const;
+  const variants = [['default', {}], ['look', { look: codeProofPlain }]] as const;
+
+  describe.each(variants)('%s', (_v, props) => {
+    it.each(errors)('%s', async (kind, error, words) => {
+      auth.verifyOtp.mockResolvedValueOnce({ error });
+      const onProven = vi.fn();
+      render(<EmailCodeProof email="a@b.example" onProven={onProven} {...props} />);
+      fireEvent.click(screen.getByTestId('email-code-send'));
+      const input = (await screen.findByTestId('email-code-input')) as HTMLInputElement;
+      fireEvent.change(input, { target: { value: '12345678' } });
+      confirm();
+      const said = (await screen.findByRole('alert')).textContent ?? '';
+      if (typeof words === 'string') expect(said).toBe(words);
+      else expect(said).toMatch(words);
+      if (kind !== 'wrong code') expect(said).not.toMatch(/did not work/i);
+      expect(input.value).toBe('12345678');
+      // A second Confirm with the same code goes through.
+      confirm();
+      await waitFor(() => expect(onProven).toHaveBeenCalled());
+    });
   });
 });
 

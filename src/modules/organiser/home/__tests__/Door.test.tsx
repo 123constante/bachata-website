@@ -208,7 +208,8 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     // sign-in doors 3: opt-in cream prop (the cream box, flag signinDoors); without it the words, calls and markup are untouched
     // sign-in doors fixes: a refused code in the cream box uses the shared words (signinDoorsWrongCode) and its send time; the old render keeps its words
     // sign-in doors fixes: the mount time is read in a useState initializer (hook purity lint), same value
-    expect(proof).toBe('429fc8fe69f40a381cd79d1385f70a4d55555dd70b8c9529bb70c182b3ca1da4');
+    // bug hunt B41: every variant classifies a verify error, so a network or rate-limit failure is not called a wrong code
+    expect(proof).toBe('c3a05d491c532219065e8d120e7609f48dcf6eee9174ffffee4bd0de44522e41');
   });
 
   it('the sheet imports the shared component; no parallel copy is left', () => {
