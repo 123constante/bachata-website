@@ -193,6 +193,7 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                   >
                     {GOING_CHECKIN_ENABLED && (
                       <FestivalGoing
+                        compact
                         festivalId={festival.id}
                         night={nightQuery?.data}
                         nightFailed={Boolean(nightQuery?.isError)}

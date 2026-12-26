@@ -52,7 +52,12 @@ export type FestivalGoingProps = {
   onSignIn: (going: number | null) => void;
   /** signinPopup: a sign-in box is open, so a remembered tap waits. */
   signingIn?: boolean;
+  /** The one-third-width grid card: button and count only. The sign-in box explains. */
+  compact?: boolean;
 };
+
+// About 60px of text width at 320: the count and the button's label each stay on one line.
+const COMPACT_CLASS = 'mb-3 [&_p]:!text-[11px] [&_button]:!px-0.5 [&_button]:!text-[11px]';
 
 // signinPopup only: never loaded while the switch is off.
 const SaveRememberedTap = lazyWithRetry(() => import('@/pages/FestivalHubSignIn').then((m) => ({ default: m.SaveRememberedTap })));
@@ -61,7 +66,7 @@ const SaveRememberedTap = lazyWithRetry(() => import('@/pages/FestivalHubSignIn'
  * One festival card's going: the count, up to 8 people and the "I'm going"
  * button for its ONE night. Words, rules and states are the going module's.
  */
-export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, batchIds, ready, now, onSignIn, signingIn = false }: FestivalGoingProps) => {
+export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, batchIds, ready, now, onSignIn, signingIn = false, compact = false }: FestivalGoingProps) => {
   const viewer = useGoingViewer();
   const status = goingNightStatus(
     {
@@ -80,7 +85,7 @@ export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, ba
     viewer,
   });
   const retry = (onRetry: () => void) => (
-    <p className="mb-3 flex items-center gap-2 text-[12px] text-muted-foreground" data-testid="festival-going-error">
+    <p className="mb-3 flex flex-wrap items-center gap-x-2 text-[12px] text-muted-foreground" data-testid="festival-going-error">
       {GOING_COPY.peopleLoadFailed}
       <button type="button" onClick={onRetry} className="min-h-[44px] px-2 font-semibold text-foreground underline">
         {GOING_COPY.retry}
@@ -92,7 +97,7 @@ export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, ba
   if (!night) return null;
   return (
     // A tap anywhere in here must not open the festival card.
-    <div className="mb-3" onClick={(e) => e.stopPropagation()} data-testid="festival-going" data-festival={festivalId} data-state={going.view.state}>
+    <div className={compact ? COMPACT_CLASS : 'mb-3'} onClick={(e) => e.stopPropagation()} data-testid="festival-going" data-festival={festivalId} data-state={going.view.state}>
       <div className="mb-2 min-h-[20px]">
         {going.peopleError ? (
           retry(going.refetchPeople)
@@ -116,7 +121,8 @@ export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, ba
           <SaveRememberedTap occurrenceId={signingIn ? null : night.occurrenceId} night={status} viewer={viewer} view={going.view} mineError={going.mineError} tap={going.tap} />
         </Suspense>
       )}
-      <GoingButton view={going.view} onTap={going.tap} onSignIn={() => onSignIn(going.countKnown ? going.count : null)} theme={HUB_GOING_THEME} testId="festival-going-button" onRetry={going.mineError ? going.retryMine : undefined} />
+      {/* hunt_w3_b102_fixed: the sign-in sentence does not fit a narrow card. */}
+      <GoingButton hideMessage={compact && going.view.control.action === 'sign_in'} view={going.view} onTap={going.tap} onSignIn={() => onSignIn(going.countKnown ? going.count : null)} theme={HUB_GOING_THEME} testId="festival-going-button" onRetry={going.mineError ? going.retryMine : undefined} />
     </div>
   );
 };

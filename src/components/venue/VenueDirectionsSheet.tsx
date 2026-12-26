@@ -178,7 +178,7 @@ export default function VenueDirectionsSheet({
               >
                 {app.icon}
               </span>
-              <span className="flex-1">
+              <span className="min-w-0 flex-1">
                 <span
                   className="block text-[15px] font-bold"
                   style={{ color: 'var(--va-text)' }}
@@ -216,7 +216,8 @@ export default function VenueDirectionsSheet({
             >
               <CopyIcon className="h-5 w-5" />
             </span>
-            <span className="flex-1">
+            {/* hunt_w3_b107_fixed: without min-w-0 a long address widens the row. */}
+            <span className="min-w-0 flex-1">
               <span
                 className="block text-[15px] font-bold"
                 style={{ color: 'var(--va-text)' }}

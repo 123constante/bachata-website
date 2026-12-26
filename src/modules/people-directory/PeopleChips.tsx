@@ -1,6 +1,7 @@
 // People & places chip row (site structure S4a). One shared row across the directory lists so they read
 // as one directory. Heights are px (phone root font ~13.5px).
 
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { flags } from '@/lib/featureFlags';
@@ -46,9 +47,20 @@ export function PeopleChips() {
   const rows = peopleChipRows(pathname, {
     organisers: flags.organisersDirectory,
   });
+  // hunt_w3_b104_fixed: bring the selected chip into the row's view. scrollLeft, not
+  // scrollIntoView, so the page itself never moves.
+  const rowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = rowRef.current;
+    const chip = row?.querySelector('[aria-current="page"]');
+    if (!row || !chip) return;
+    const r = row.getBoundingClientRect();
+    const c = chip.getBoundingClientRect();
+    row.scrollLeft += c.left - r.left - (r.width - c.width) / 2;
+  }, [pathname]);
   return (
     <nav aria-label="People and places">
-      <div className="flex gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={rowRef} className="flex gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {rows.map((r) => (
           <Link
             key={r.id}

@@ -59,14 +59,14 @@ describe('hubModel', () => {
   const base = { person: snap(['dancer', 'dj']), dancerRow: dancerRow(), dj: DJ, appearances: [], opts: { teacherPagesOpen: true } };
   it('off: DJ languages, no new keys', () => {
     const m = hubModel(base);
-    expect(m.facts).toContain('fr');
+    expect(m.facts).toContain('French');
     expect('styles' in m).toBe(false);
     expect('achievements' in m).toBe(false);
   });
   it('on: the dancer\'s own languages win over the DJ record', () => {
     const m = hubModel({ ...base, ownLanguages: ['English'] });
     expect(m.facts).toContain('English');
-    expect(m.facts.join()).not.toContain('fr');
+    expect(m.facts.join()).not.toContain('French');
     expect(m.styles).toBe('Sensual, Dominican');
     expect(m.achievements).toEqual(['Winner 2024', 'Finalist 2023']);
   });
@@ -75,7 +75,7 @@ describe('hubModel', () => {
 describe('PersonHub render', () => {
   it('off: today\'s hub (DJ languages, no styles/achievements, no extras read)', () => {
     renderHub(snap(['dancer', 'dj']), dancerRow(), DJ);
-    expect(screen.getByTestId('hub-facts').textContent).toContain('fr');
+    expect(screen.getByTestId('hub-facts').textContent).toContain('French');
     expect(screen.queryByTestId('hub-styles')).toBeNull();
     expect(screen.queryByTestId('hub-achievements')).toBeNull();
   });
@@ -104,7 +104,7 @@ describe('PersonHub render', () => {
     h.flags.hubDancerFields = true;
     renderHub(snap(['dancer', 'dj']), dancerRow(), DJ);
     await waitFor(() => expect(screen.getByTestId('hub-facts').textContent).toContain('English'));
-    expect(screen.getByTestId('hub-facts').textContent).not.toContain('fr');
+    expect(screen.getByTestId('hub-facts').textContent).not.toContain('French');
   });
   it.each([['rpc error', { data: null, error: { message: 'x' }, throws: false }], ['throws', { data: null, error: null, throws: true }]])(
     'on, extras read fails (%s): hub renders without languages', async (_n, ex) => {
@@ -119,7 +119,7 @@ describe('PersonHub render', () => {
     h.flags.hubDancerFields = true;
     renderHub(snap(['dj']), dancerRow(), DJ);
     expect(screen.queryByTestId('hub-styles')).toBeNull();
-    expect(screen.getByTestId('hub-facts').textContent).toContain('fr');
+    expect(screen.getByTestId('hub-facts').textContent).toContain('French');
   });
   it('on, html-looking achievement shows literally; no contact text', async () => {
     h.flags.hubDancerFields = true;
