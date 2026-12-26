@@ -20,6 +20,7 @@ import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { fetchFestivalNight, festivalNightQueryKey, type FestivalNight } from "@/pages/festivalHubNights";
 import { FestivalGoing } from "@/pages/FestivalHubGoing";
 import { flags } from "@/lib/featureFlags";
+import { LoadFailedBox } from "@/modules/person-page/restore/StateBoxes";
 import { FestivalGridCard } from "@/pages/FestivalGridCard";
 import { useHomeNow } from "@/modules/home-map/homeClock";
 
@@ -92,7 +93,7 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
     [todayKey],
   );
 
-  const { data: festivals = [] } = useQuery({
+  const { data: festivals = [], isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: FESTIVALS_LIST_QUERY_KEY,
     queryFn: fetchPublicFestivalsList,
     // Matches the ISR edge window (s-maxage=3600) -- the /festivals loader
@@ -104,6 +105,8 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
     // home rail) keeps upcoming only. select re-runs on render, so London midnight rolls over.
     select: selectUpcoming,
   });
+
+  const failed = festivals.length === 0 && (isError || isPaused);
 
   const festivalIds = useMemo(() => festivals.map((festival) => festival.id), [festivals]);
 
@@ -167,7 +170,11 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
 
       {/* Festival Cards Grid */}
       <section id="festivals" className="px-4 mb-24 relative z-10">
-        {flags.festivalCardGrid ? (
+        {isLoading ? (
+          <p role="status" className="py-8 text-center text-[14px] text-muted-foreground">Loading festivals&hellip;</p>
+        ) : failed ? (
+          <LoadFailedBox onRetry={() => void refetch()} />
+        ) : flags.festivalCardGrid ? (
           <div
             data-testid="festival-grid"
             className="grid grid-cols-3 gap-x-[18px] gap-y-5 p-5 items-stretch md:grid-cols-[repeat(auto-fill,150px)] md:justify-start md:gap-x-[22px] md:gap-y-[26px] md:p-[26px]"

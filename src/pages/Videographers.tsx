@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import GlobalLayout from "@/components/layout/GlobalLayout";
+import { LoadFailedBox } from '@/modules/person-page/restore/StateBoxes';
 import { PeopleChips } from "@/modules/people-directory/PeopleChips";
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { optimizedImageUrl } from '@/lib/imageCdn';
@@ -40,7 +41,7 @@ const Videographers = () => {
   const [activeCategory, setActiveCategory] = useState('socials');
   const navigate = useNavigate();
 
-  const { data: videographers = [], isLoading } = useQuery({
+  const { data: videographers = [], isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: ['videographers'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -53,6 +54,7 @@ const Videographers = () => {
     },
     staleTime: 1000 * 60 * 10,
   });
+  const failed = videographers.length === 0 && (isError || isPaused);
 
   return (
     <GlobalLayout
@@ -102,8 +104,10 @@ const Videographers = () => {
           </div>
         )}
 
+        {failed && <LoadFailedBox onRetry={() => void refetch()} />}
+
         {/* Empty State */}
-        {!isLoading && videographers.length === 0 && (
+        {!isLoading && !failed && videographers.length === 0 && (
           <div className="text-center py-16">
             <Video className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold mb-2">No Videographers Yet</h3>

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs, renderBreadcrumbListJsonLd } from '@/lib/breadcrumbs';
+import { LoadFailedBox } from '@/modules/person-page/restore/StateBoxes';
 import { useEntitySlugOrId, useCanonicalReplaceState, SITE_ORIGIN } from '@/lib/seo';
 import { useProfileProgramAppearances } from '@/hooks/useProfileProgramAppearances';
 import { useAuth } from '@/hooks/useAuth';
@@ -196,7 +197,7 @@ const DJProfile = () => {
   const worlds = flags.personWorlds;
   const person = usePersonSnapshot(worlds ? id : undefined);
 
-  const { data: dj, isLoading, error, refetch } = useQuery({
+  const { data: dj, isLoading: djLoading, isPaused, error, refetch } = useQuery({
     queryKey: ['dj-profile', id],
     queryFn: async () => {
       if (!id) throw new Error('DJ ID is required');
@@ -224,6 +225,10 @@ const DJProfile = () => {
   // resolvePublicName rejects an id-shaped candidate; the RPC's own COALESCE is
   // fixed separately (admin repo migration), and this guard stands regardless so
   // the id can never reach the page again.
+  const isLoading = djLoading || resolved.isLoading;
+  // The address lookup or the profile read failed: "did not load", never "not found".
+  const lookupFailed = resolved.isError || (isPaused && !dj);
+  const retry = () => (resolved.isError ? resolved.refetch() : void refetch());
   const resolvedName = dj ? resolvePublicName(dj) : null;
   const displayName = resolvedName ?? 'DJ';
 
@@ -268,10 +273,17 @@ const DJProfile = () => {
 
   // Dancer restore (flags.dancerRestore && flags.personTemplate): every state, not-found and failed too, in the restored page.
   if (flags.dancerRestore && flags.personTemplate) {
-    const status = restoreStatus(isLoading || resolved.isLoading, error, !!(dj && id), 'DJ not found');
+    const status = restoreStatus(isLoading, lookupFailed || error, !!(dj && id), 'DJ not found');
     const rows = { data: appearances, isLoading: !appearancesFetched && !appearancesFailed, isError: appearancesFailed, rows: appearances };
     if (status === 'ready' && dj && id) return <DjTemplatePage id={id} slug={resolved.slug} dj={dj} appearances={rows} restore />;
-    return <RestoreRolePage role="dj" id={id} slug={resolved.slug} status={status} onRetry={() => void refetch()} />;
+    return <RestoreRolePage role="dj" id={id} slug={resolved.slug} status={status} onRetry={retry} />;
+  }
+  if (lookupFailed) {
+    return (
+      <GlobalLayout breadcrumbs={djBreadcrumbs} backHref="/djs" gradientPalette="dj">
+        <div className="mx-auto max-w-xl px-4 py-10"><LoadFailedBox onRetry={retry} /></div>
+      </GlobalLayout>
+    );
   }
   // Person template (flags.personTemplate ON; wins over personWorlds). Missing/error falls
   // through to the existing not-found states. Flag OFF: skipped, the page is as before.

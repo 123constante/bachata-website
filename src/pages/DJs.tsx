@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { flags } from '@/lib/featureFlags';
 import { usePeopleBadges } from '@/modules/person-page/badges';
+import { LoadFailedBox } from '@/modules/person-page/restore/StateBoxes';
 import { DjsWall } from '@/modules/person-page/wall/lists';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -37,7 +38,7 @@ const DJs = () => {
   const { citySlug } = useCity();
   const city = resolvePageCity(urlSlug ?? citySlug);
   useSeo(buildSeoForRoute('djs', { cityDisplay: city.name }));
-  const { data: djs = [], isLoading } = useQuery({
+  const { data: djs = [], isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: ['dj-profiles-directory'],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('list_public_djs_v1', {
@@ -50,6 +51,7 @@ const DJs = () => {
     staleTime: 5 * 60 * 1000,
   });
 
+  const failed = djs.length === 0 && (isError || isPaused);
   const teacherPagesOpen = flags.teacherDetail;
   const { badges, isError: badgesFailed } = usePeopleBadges(useMemo(() => djs.map((d) => d.id), [djs]));
 
@@ -61,7 +63,7 @@ const DJs = () => {
   };
 
   // Global list: when nobody is in the page city, say so and offer "Tell us".
-  const cityNote = !isLoading && cityHasNoRows(djs, city, (d) => d.city_name) ? (
+  const cityNote = !isLoading && !failed && cityHasNoRows(djs, city, (d) => d.city_name) ? (
     <div className="max-w-6xl mx-auto px-4 mb-3">
       <EmptyCityNote cityName={city.name} citySlug={city.slug} footnote={djs.length > 0 ? SHOWING_EVERYONE : undefined} />
     </div>
@@ -72,7 +74,9 @@ const DJs = () => {
     <GlobalLayout showSubheader={false} gradientPalette="dj" hero={hero}>
       <PeopleChips />
       {cityNote}
-      <DjsWall djs={djs} isLoading={isLoading} badges={badges} badgesFailed={badgesFailed} teacherPagesOpen={teacherPagesOpen} />
+      {failed
+        ? <div className="px-4"><LoadFailedBox onRetry={() => void refetch()} /></div>
+        : <DjsWall djs={djs} isLoading={isLoading} badges={badges} badgesFailed={badgesFailed} teacherPagesOpen={teacherPagesOpen} />}
     </GlobalLayout>
   );
 };

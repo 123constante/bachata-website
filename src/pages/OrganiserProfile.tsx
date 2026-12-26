@@ -495,7 +495,7 @@ const OrganiserProfile = () => {
   const [pastListOpen, setPastListOpen] = useState(false);
   const [activePastYear, setActivePastYear] = useState<string | null>(null);
   const [bioExpanded, setBioExpanded] = useState(false);
-  const { data: entity, isLoading: entityLoadingRaw, error, refetch: refetchEntity, isFetching: entityFetching } = useQuery({
+  const { data: entity, isLoading: entityLoadingRaw, error, refetch: refetchEntity, isFetching: entityFetching, isPaused: entityPaused } = useQuery({
     queryKey: organiserEntityQueryKey(id),
     queryFn: () => fetchOrganiserEntity(id as string),
     enabled: !!id,
@@ -503,8 +503,10 @@ const OrganiserProfile = () => {
   });
 
   // The entity error screen stays up (pending) while its Try again runs (LOW-6).
-  const { failed: entityFailed, retrying: entityRetrying } = useStickyFailure(!!error, entityFetching);
-  const isLoading = entityLoadingRaw && !entityFailed;
+  const { failed: entityReadFailed, retrying: entityRetrying } = useStickyFailure(!!error, entityFetching);
+  // A failed address lookup, or a read waiting for signal, is the same "couldn't load" as a failed read.
+  const entityFailed = entityReadFailed || resolved.isError || (entityPaused && !entity);
+  const isLoading = (entityLoadingRaw || resolved.isLoading) && !entityFailed;
 
   // A page that is not found (retired, archived, or never existed) is kept out of search.
   // A transient read ERROR is not "not found" (E8): no noindex for it.
@@ -817,7 +819,7 @@ const OrganiserProfile = () => {
               Check your connection and try again.
             </p>
             <RetryButton
-              onRetry={() => void refetchEntity()}
+              onRetry={() => (resolved.isError ? resolved.refetch() : void refetchEntity())}
               pending={entityRetrying}
               style={{ background: D.gold, color: D.black, borderRadius: 100, padding: '0 16px' }}
             />

@@ -9,6 +9,7 @@ import { HOME_ANNOUNCE_HREF } from '@/lib/homeAnnounceBanner';
 import { flags } from '@/lib/featureFlags';
 import { onlyDancers } from '@/components/dancers/dancerListModel';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import { LoadFailedBox } from '@/modules/person-page/restore/StateBoxes';
 import { PeopleChips } from '@/modules/people-directory/PeopleChips';
 import CommunityPage from '@/modules/community-page/CommunityPage';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
@@ -44,6 +45,8 @@ const DancersLegacy = () => {
   const { toast } = useToast();
   const [dancers, setDancers] = useState<Dancer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const teacherPagesOpen = flags.teacherDetail;
   const dancerIds = useMemo(() => dancers.map((d) => d.id), [dancers]);
   const { badges, isLoading: badgesLoading, isError: badgesFailed } = usePeopleBadges(dancerIds);
@@ -79,6 +82,7 @@ const DancersLegacy = () => {
           looking_for_partner: row.dancing_role_details?.looking_for_partner ?? null,
         })));
       } catch (error: any) {
+        setFailed(true);
         toast({
           title: 'Error loading dancers',
           description: error.message,
@@ -90,7 +94,7 @@ const DancersLegacy = () => {
     };
 
     fetchDancers();
-  }, [toast]);
+  }, [toast, attempt]);
 
   // Same resolver the detail page and its loader use. Without it the listing
   // showed "Dancer" for every card whose name lives in `display_name`, so the
@@ -147,12 +151,14 @@ const DancersLegacy = () => {
       </div>
 
       {/* Browse Dancers Directory */}
-      {!isLoading && cityHasNoRows(shownDancers, city, (d) => d.cities?.name) && (
+      {!isLoading && !failed && cityHasNoRows(shownDancers, city, (d) => d.cities?.name) && (
         <div className="px-4 mb-3">
           <EmptyCityNote cityName={city.name} citySlug={city.slug} footnote={shownDancers.length > 0 ? SHOWING_EVERYONE : undefined} />
         </div>
       )}
-      <DancersWall dancers={shownDancers} getName={getDisplayName} isLoading={isLoading || badgesLoading} badges={badges} badgesFailed={badgesFailed} teacherPagesOpen={teacherPagesOpen} />
+      {failed
+        ? <div className="px-4"><LoadFailedBox onRetry={() => { setFailed(false); setIsLoading(true); setAttempt((n) => n + 1); }} /></div>
+        : <DancersWall dancers={shownDancers} getName={getDisplayName} isLoading={isLoading || badgesLoading} badges={badges} badgesFailed={badgesFailed} teacherPagesOpen={teacherPagesOpen} />}
 
       {/* Footer */}
     </GlobalLayout>

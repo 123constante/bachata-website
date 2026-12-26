@@ -31,7 +31,11 @@ export interface ResolvedEntity {
   id: string | null;
   slug: string | null;
   isLoading: boolean;
+  /** The lookup SUCCEEDED and found nothing. A failed lookup is isError, never this. */
   notFound: boolean;
+  /** The lookup failed (or is waiting for signal) and there is no id to show. */
+  isError: boolean;
+  refetch: () => void;
   /** True iff the URL param was a UUID. Drives the canonical replaceState. */
   arrivedViaUuid: boolean;
 }
@@ -47,7 +51,7 @@ export function useEntitySlugOrId(
   // not a valid UUID and won't match any slug either; skip the DB round-trip.
   const isMalformedUuid = !arrivedViaUuid && Boolean(param && UUID_PREFIX_RE.test(param));
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: ['entity-resolve', table, idColumn, param],
     queryFn: async () => {
       if (!param) return null;
@@ -55,17 +59,17 @@ export function useEntitySlugOrId(
       // resolvePublicEventRef wraps resolve_public_event_ref_v1, which reads the
       // now-canonical event_series_p5.slug and returns {id, slug} (id =
       // COALESCE(legacy_event_id, series id)), branching slug-vs-uuid internally on
-      // the client UUID regex, SQL NULL on a miss. SWALLOW errors here (unchanged)
-      // -- app/detailLoader.ts is the throwing mirror. Sharing one definition is
+      // the client UUID regex, SQL NULL on a miss. Errors THROW, as in
+      // app/detailLoader.ts: a swallowed one was cached as "not found". Sharing one definition is
       // what keeps the two byte-equal, so the dehydrated cache entry hydrates.
       // Other tables have no P5 resolver and stay on .from(table).
       if (table === 'events') {
-        return resolvePublicEventRef(param, 'swallow');
+        return resolvePublicEventRef(param, 'throw');
       }
       // Organisers: uuid / current slug / old slug via the shared resolver
       // (app/detailLoader.ts is the throwing mirror).
       if (table === 'organiser_profiles') {
-        return resolvePublicOrganiserRef(param, 'swallow');
+        return resolvePublicOrganiserRef(param, 'throw');
       }
       // Type-only: whereCol is the caller's id column or 'slug'; the generated
       // types cannot prove a runtime-chosen column exists on every EntityTable.
@@ -77,7 +81,8 @@ export function useEntitySlugOrId(
         .select(selectCols)
         .eq(whereCol as 'slug', param)
         .maybeSingle();
-      if (error || !row) return null;
+      if (error) throw error;
+      if (!row) return null;
       const r = row as unknown as Record<string, unknown>;
       return {
         id: (r[idColumn] as string | null) ?? null,
@@ -89,8 +94,12 @@ export function useEntitySlugOrId(
   });
 
   if (isMalformedUuid) {
-    return { id: null, slug: null, isLoading: false, notFound: true, arrivedViaUuid: false };
+    return { id: null, slug: null, isLoading: false, notFound: true, isError: false, refetch: () => {}, arrivedViaUuid: false };
   }
+
+  // Nothing cached and the read failed or is paused offline. A failed REFETCH keeps `data`.
+  const failed = data === undefined && (isError || isPaused);
+  const passthroughId = arrivedViaUuid && table !== 'events' ? (param as string) : null;
 
   return {
     // Events: the resolver is the authority AND the visibility gate
@@ -98,10 +107,12 @@ export function useEntitySlugOrId(
     // archived event opened by uuid renders instead of reporting notFound.
     // Non-events resolution defers not-found to the content query, so those keep
     // the uuid passthrough. Mirrors app/detailLoader.ts.
-    id: data?.id ?? (arrivedViaUuid && table !== 'events' ? (param as string) : null),
+    id: data?.id ?? passthroughId,
     slug: data?.slug ?? (arrivedViaUuid ? null : (param as string)),
     isLoading,
-    notFound: !isLoading && Boolean(param) && !data,
+    notFound: !isLoading && !failed && Boolean(param) && !data,
+    isError: failed && !passthroughId,
+    refetch: () => void refetch(),
     arrivedViaUuid,
   };
 }

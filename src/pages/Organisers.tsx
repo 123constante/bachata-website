@@ -15,6 +15,7 @@ import { useLondonToday } from '@/hooks/useLondonToday';
 import { resolvePageCity } from '@/lib/pageCity';
 import { useCity } from '@/contexts/CityContext';
 import EmptyCityNote, { cityHasNoRows, SHOWING_EVERYONE } from '@/components/listing/EmptyCityNote';
+import { LoadFailedBox } from '@/modules/person-page/restore/StateBoxes';
 import { PeopleChips } from '@/modules/people-directory/PeopleChips';
 import { fetchDirectoryOrganisers, type OrgRow } from '@/lib/organiserDirectoryList';
 
@@ -268,19 +269,22 @@ const Organisers = () => {
   // day-anchored queries below) over at midnight instead of freezing at mount.
   const todayKey = useLondonToday();
 
-  const { data: organisers = [], isLoading } = useQuery({
+  const { data: organisers = [], isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: ['entities-organisers'],
     queryFn: fetchDirectoryOrganisers,
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: eventCounts = {} } = useQuery({
+  const failed = organisers.length === 0 && (isError || isPaused);
+
+  // These three THROW: a swallowed error was cached as "nobody has events" (B17).
+  const { data: eventCounts } = useQuery({
     queryKey: ['organiser-event-counts-all'],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_organiser_event_counts' as any, {
         p_city_slug: null,
       });
-      if (error) return {} as Record<string, number>;
+      if (error) throw error;
       const counts: Record<string, number> = {};
       (data as any[] | null)?.forEach((item) => {
         if (item?.entity_id) counts[item.entity_id] = item.event_count ?? 0;
@@ -290,13 +294,13 @@ const Organisers = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: nextEventDates = {} } = useQuery({
+  const { data: nextEventDates } = useQuery({
     // Keyed by London-day so a tab open across midnight refetches: the RPC's
     // "next event" answer changes when the calendar day does.
     queryKey: ['organiser-next-event-dates', todayKey],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_organiser_next_event_dates' as any);
-      if (error) return {} as Record<string, string>;
+      if (error) throw error;
       const dates: Record<string, string> = {};
       (data as any[] | null)?.forEach((item) => {
         if (item?.entity_id && item?.next_event_date) {
@@ -308,7 +312,7 @@ const Organisers = () => {
     staleTime: 15 * 60 * 1000,
   });
 
-  const { data: lastEventDates = {} } = useQuery({
+  const { data: lastEventDates } = useQuery({
     // Keyed by London-day to match the next-dates query: the "past" boundary the
     // RPC applies moves when the London calendar day does.
     queryKey: ['organiser-last-event-dates-v2', todayKey],
@@ -318,7 +322,7 @@ const Organisers = () => {
       // organiser per event). The P5-native RPC does the aggregation server-side
       // with the London-day boundary applied there (M2).
       const { data, error } = await supabase.rpc('get_organiser_last_event_dates_v1' as any);
-      if (error) return {} as Record<string, string>;
+      if (error) throw error;
       const best: Record<string, string> = {};
       (data as any[] | null)?.forEach((item) => {
         if (item?.entity_id && item?.last_event_date) {
@@ -355,12 +359,23 @@ const Organisers = () => {
     return list;
   }, [organisers, searchFilter, selectedCats]);
 
+  // Until both grouping reads are in, everyone is one plain A-Z list with no status words.
+  const grouped = Boolean(eventCounts && nextEventDates);
+  const quietLabel = (id: string) => {
+    if (!grouped || !lastEventDates) return '';
+    return lastEventDates[id] ? `Last seen ${formatLastSeen(lastEventDates[id])}` : 'No events yet';
+  };
+
   const { upcoming, recentlyActive, dormant } = useMemo(() => {
     const upcoming: UpcomingOrg[] = [];
     const recentlyActive: OrgRow[] = [];
     const dormant: OrgRow[] = [];
 
     filteredOrganisers.forEach((org) => {
+      if (!eventCounts || !nextEventDates) {
+        dormant.push(org);
+        return;
+      }
       const nextDate = nextEventDates[org.id];
       // next_event_date is a London calendar date key; days < 0 only happens
       // when the cached RPC data has aged past midnight — that event already
@@ -407,9 +422,9 @@ const Organisers = () => {
     setSearchParams(next, { replace: true });
   };
 
-  const isEmpty = !isLoading && upcoming.length + recentlyActive.length + dormant.length === 0;
+  const isEmpty = !isLoading && !failed && upcoming.length + recentlyActive.length + dormant.length === 0;
   // Global list: when no organiser is in the page city, say so and offer "Tell us".
-  const cityNote = !isLoading && cityHasNoRows(organisers, city, (o) => o.cities?.name) ? (
+  const cityNote = !isLoading && !failed && cityHasNoRows(organisers, city, (o) => o.cities?.name) ? (
     <div style={{ marginBottom: 12 }}>
       <EmptyCityNote cityName={city.name} citySlug={city.slug} footnote={organisers.length > 0 ? SHOWING_EVERYONE : undefined} />
     </div>
@@ -457,7 +472,7 @@ const Organisers = () => {
                       background: 'rgba(211,168,76,.2)', color: D_GOLD,
                       padding: '2px 7px', borderRadius: 99,
                     }}>
-                      {organisers.length}
+                      {failed ? null : organisers.length}
                     </span>
                   )}
                 </Link>
@@ -540,7 +555,7 @@ const Organisers = () => {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1 }}>Organisers</div>
               <div style={{ fontSize: 11, fontWeight: 500, color: '#5b5a60', marginTop: 2 }}>
-                {totalFiltered} {city.isLondon ? 'in London' : 'everywhere'} &middot; soonest first
+                {failed ? null : <>{totalFiltered} {city.isLondon ? 'in London' : 'everywhere'} &middot; {grouped ? 'soonest first' : 'A to Z'}</>}
               </div>
             </div>
 
@@ -570,7 +585,7 @@ const Organisers = () => {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, background: D_CARD, border: '1px solid rgba(211,168,76,.2)', borderRadius: 9, padding: '7px 13px' }}>
+              <div style={{ display: grouped && !failed ? 'flex' : 'none', alignItems: 'center', gap: 7, background: D_CARD, border: '1px solid rgba(211,168,76,.2)', borderRadius: 9, padding: '7px 13px' }}>
                 <span className="relative flex-none inline-flex w-[7px] h-[7px]">
                   <span className="absolute inset-0 rounded-full animate-ping opacity-75" style={{ background: D_GOLD }} />
                   <span className="relative block w-full h-full rounded-full" style={{ background: D_GOLD }} />
@@ -596,6 +611,8 @@ const Organisers = () => {
                   </div>
                 ))}
               </div>
+            ) : failed ? (
+              <LoadFailedBox onRetry={() => void refetch()} />
             ) : isEmpty ? (
               <div style={{ paddingTop: 48, textAlign: 'center' }}>
                 <Users style={{ margin: '0 auto 12px', width: 40, height: 40, opacity: 0.2, color: '#86858c' }} />
@@ -638,7 +655,7 @@ const Organisers = () => {
                         <DesktopOrgPill
                           key={org.id}
                           org={org}
-                          statusLabel={`Last seen ${formatLastSeen(lastEventDates[org.id]) || 'recently'}`}
+                          statusLabel={`Last seen ${formatLastSeen(lastEventDates?.[org.id]) || 'recently'}`}
                           status="active"
                         />
                       ))}
@@ -648,13 +665,13 @@ const Organisers = () => {
 
                 {dormant.length > 0 && (
                   <div style={{ marginBottom: 32 }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 14 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.15em', textTransform: 'uppercase', color: '#5b5a60' }}>Quiet for now</div>
+                    <div style={{ display: grouped ? 'flex' : 'none', alignItems: 'baseline', gap: 10, marginBottom: 14 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.15em', textTransform: 'uppercase', color: '#5b5a60' }}>{grouped && 'Quiet for now'}</div>
                       <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 11, fontWeight: 700, color: '#36353a' }}>{dormant.length}</div>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
                       {dormant.map((org) => (
-                        <DesktopOrgPill key={org.id} org={org} statusLabel={lastEventDates[org.id] ? `Last seen ${formatLastSeen(lastEventDates[org.id])}` : 'No events yet'} status="dormant" />
+                        <DesktopOrgPill key={org.id} org={org} statusLabel={quietLabel(org.id)} status="dormant" />
                       ))}
                     </div>
                   </div>
@@ -744,6 +761,8 @@ const Organisers = () => {
                   </div>
                 ))}
               </div>
+            ) : failed ? (
+              <LoadFailedBox onRetry={() => void refetch()} />
             ) : isEmpty ? (
               <div className="py-12 text-center">
                 <Users className="mx-auto mb-3 h-10 w-10 text-muted-foreground/30" />
@@ -783,7 +802,7 @@ const Organisers = () => {
                         <OrgPill
                           key={org.id}
                           org={org}
-                          statusLabel={`Last seen ${formatLastSeen(lastEventDates[org.id]) || 'recently'}`}
+                          statusLabel={`Last seen ${formatLastSeen(lastEventDates?.[org.id]) || 'recently'}`}
                         />
                       ))}
                     </div>
@@ -792,10 +811,10 @@ const Organisers = () => {
 
                 {dormant.length > 0 && (
                   <div className={upcoming.length > 0 || recentlyActive.length > 0 ? 'mt-5 mb-1' : 'mb-1'}>
-                    <SectionLabel>Quiet for now</SectionLabel>
+                    {grouped && <SectionLabel>Quiet for now</SectionLabel>}
                     <div className="grid grid-cols-2 gap-2">
                       {dormant.map((org) => (
-                        <OrgPill key={org.id} org={org} statusLabel={lastEventDates[org.id] ? `Last seen ${formatLastSeen(lastEventDates[org.id])}` : 'No events yet'} />
+                        <OrgPill key={org.id} org={org} statusLabel={quietLabel(org.id)} />
                       ))}
                     </div>
                   </div>
