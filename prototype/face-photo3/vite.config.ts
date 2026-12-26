@@ -47,7 +47,7 @@ export default defineConfig({
         }
         // Anything in the app that asks for one of the five real screens gets the copy.
         const name = /(^|\/)(\w+)$/.exec(source)?.[2] ?? '';
-        if (COPIES[name] && !copy) {
+        if (COPIES[name] && copy?.[1] !== name) {
           const r = await this.resolve(source, importer, { ...opts, skipSelf: true });
           return r && slash(r.id).endsWith(`/src/${COPIES[name]}/${name}.tsx`) ? here(`screens/${name}.tsx`) : null;
         }

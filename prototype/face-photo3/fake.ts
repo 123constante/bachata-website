@@ -125,7 +125,8 @@ export const fetchMyDancerEdit = async () => dancer;
 export const useMyDancerEdit = () => (scene.profileError
   ? { data: undefined, isLoading: false, isPending: false, isError: true, isSuccess: false, isFetching: false, error: new Error('made-up'), refetch: async () => ({ data: undefined }) }
   : { data: dancer, isLoading: false, isPending: false, isError: false, isSuccess: true, isFetching: false, error: null, refetch: async () => ({ data: dancer }) });
-export const usePutMyDancerEdit = () => ({ mutateAsync: async () => dancer, mutate: () => undefined, isPending: false, reset: () => undefined });
+// The real hook hands back the cache write itself (PhotoScreen calls it with the saved profile).
+export const usePutMyDancerEdit = () => Object.assign(() => undefined, { mutateAsync: async () => dancer, mutate: () => undefined, isPending: false, reset: () => undefined });
 export const resetDancerGate = () => undefined;
 export const writeMyDancerEdit = () => undefined;
 export const resetStrength70ForTests = () => undefined;
