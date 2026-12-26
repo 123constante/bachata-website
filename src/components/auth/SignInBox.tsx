@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { DIALOG_CLOSE_44 } from '@/lib/auth-labels';
-import { CodeBoxes } from '@/modules/tickets/CodeBoxes';
+import { CodeBoxes, useCorrectedCode } from '@/modules/tickets/CodeBoxes';
 
 type SignInStep = 'email' | 'code' | 'finishing';
 
@@ -53,6 +53,7 @@ const BAD = 'text-[13px] font-semibold text-[#b3261e]';
 const COLORS = { ink: '#161412', line: '#111111', bad: '#b3261e', bg: '#fffaf0' };
 
 export function SignInBox(p: SignInBoxProps) {
+  const fix = useCorrectedCode(p.digits, p.onDigits, p.onCode);
   return (
     <Dialog open={p.open} onOpenChange={(next) => { if (!next) p.onClose(); }}>
       {/* Top sheet over the event page: the person stays where they were. */}
@@ -95,10 +96,10 @@ export function SignInBox(p: SignInBoxProps) {
 
         {p.step === 'code' && (
           <div className="flex min-w-0 flex-col gap-[10px]">
-            <CodeBoxes digits={p.digits} onDigits={p.onDigits} onComplete={p.onCode} busy={p.busy || p.locked} bad={!!p.error} shake={false} boxes={p.boxes} colors={COLORS} />
+            <CodeBoxes digits={p.digits} onDigits={fix.onDigits} onComplete={fix.onComplete} busy={p.busy || p.locked} bad={!!p.error} shake={false} boxes={p.boxes} colors={COLORS} />
             {p.error && <p role="alert" className={BAD}>{p.error}</p>}
             {p.locked && <Button type="button" className={GOLD} disabled={p.resending} onClick={p.onResend}>{p.resending ? 'Sending…' : 'Send a new code'}</Button>}
-            {!p.locked && p.retry && <Button type="button" className={GOLD} disabled={p.busy} onClick={() => p.onCode(p.digits.join(''))}>{p.busy ? 'Checking…' : 'Try again'}</Button>}
+            {!p.locked && (p.retry || (fix.edited && !(p.error && fix.unchanged))) && <Button type="button" className={GOLD} disabled={p.busy} onClick={() => fix.onComplete(p.digits.join(''))}>{p.busy ? 'Checking…' : 'Try again'}</Button>}
             {!p.locked && <p role="status" className="text-center text-[13px] text-[#6b675f]">{p.busy ? 'Checking code…' : 'Use the code to stay on this page. Can’t see it? Check spam.'}</p>}
             <div className="flex flex-wrap justify-center gap-x-[8px]">
               {!p.locked && <button type="button" className={QUIET} disabled={p.wait > 0 || p.busy || p.resending} onClick={p.onResend}>{p.resending ? 'Sending a new code…' : p.wait > 0 ? `Send again in ${p.wait}s` : 'Send it again'}</button>}

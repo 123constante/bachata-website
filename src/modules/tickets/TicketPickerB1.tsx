@@ -20,7 +20,7 @@ const EARLY_BIRD_RAN_OUT = 'Early bird tickets just ran out. Check the new price
 const EARLY = '#c2410c';
 import { PRICE_CONFIRM_LABEL, parsePriceChanged, priceChangedText, stepReasonCopy } from './priceSteps';
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_OF_SALE } from './legalCopy';
-import { CodeBoxes } from './CodeBoxes';
+import { CodeBoxes, useCorrectedCode } from './CodeBoxes';
 import {
   CANCELLED_NOTE, CODE_LENGTH, ORDER_CAP_NOTE, RESEND_SECONDS, TRUST_LINE_BOLD, basketKey, basketTotals, buildPickerBody,
   basketSummaryLines, cleanBasket, CODE_STEP_MODE, CODE_STEP_TIMEOUT_MS, codeSendLine, codeVerifyLine, isSendRateLimited, resendSecsLeft, countLabel, isFreeOnly, dateOnly, heldFrom, isEmail, loadBasket, perLine, roomFor, saveBasket, sendCodeError, verifyCodeError,
@@ -470,6 +470,9 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     boxes.current[0]?.focus();
   }
 
+  // A fault keeps the digits: a corrected code waits for the Try again tap.
+  const fix = useCorrectedCode(digits, (n) => { setDigits(n); setCodeErr(''); setCodeKind(''); if (codeStep) setSendErr(''); }, (c) => void checkCode(c));
+
   const date = dateOnly(dateLine);
   const outline = { border: `1px solid ${LINE}`, color: INK, background: '#fff' } as const;
   const btn = 'h-[46px] w-full rounded-[10px] text-[14px] font-semibold disabled:opacity-100';
@@ -682,10 +685,10 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
               <div>
                 <h2 id="picker-card-title" className="mb-1 text-[17px] font-semibold" style={{ color: INK }}>Enter the {CODE_LENGTH}-digit code</h2>
                 <p className="mb-[14px] break-words" style={{ color: SUB }}>We sent it to {email.trim()}.</p>
-                <CodeBoxes digits={digits} onDigits={(n) => { setDigits(n); setCodeErr(''); setCodeKind(''); if (codeStep) setSendErr(''); }} onComplete={(c) => void checkCode(c)} busy={busy} bad={codeStep ? codeKind === 'wrong' : Boolean(codeErr)} shake={shake} boxes={boxes} />
+                <CodeBoxes digits={digits} onDigits={fix.onDigits} onComplete={fix.onComplete} busy={busy} bad={codeStep ? codeKind === 'wrong' : Boolean(codeErr)} shake={shake} boxes={boxes} />
                 <div role="alert" data-testid="code-error" className="mt-[6px] min-h-[34px] text-[12px]" style={{ color: BAD }}>{codeErr || (codeStep ? sendErr : '')}</div>
-                {codeStep && codeKind === 'retry' && (
-                  <button type="button" data-testid="code-try-again" onClick={() => void checkCode(digits.join(''))} disabled={busy} className={`${btn} mb-[3.375px]`} style={primary(false)}>Try again</button>
+                {codeStep && (codeKind === 'retry' || fix.edited) && (
+                  <button type="button" data-testid="code-try-again" onClick={() => fix.onComplete(digits.join(''))} disabled={busy} className={`${btn} mb-[3.375px]`} style={primary(false)}>Try again</button>
                 )}
                 <div className="flex items-center justify-between text-[12px]" style={{ color: SUB }}>
                   {secs > 0 ? <span>Send a new code in {secs}s</span> : <button type="button" onClick={() => void sendCode()} disabled={codeStep && busy} className="min-h-[40px] underline" style={{ color: BRAND }}>Send a new code</button>}
