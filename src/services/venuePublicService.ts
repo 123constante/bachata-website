@@ -50,9 +50,10 @@ export async function fetchPublicVenue(venueId: string): Promise<PublicVenue | n
     p_venue_id: venueId,
   });
 
-  if (error || !data) return null;
+  // A failed read throws (retry / 500); null is the true miss (404).
+  if (error) throw error;
 
-  return data as unknown as PublicVenue;
+  return data ? (data as unknown as PublicVenue) : null;
 }
 
 export interface PublicVenueListItem {

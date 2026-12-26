@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
@@ -17,7 +18,6 @@ export interface VenueWhatsOnEvent {
 interface VenueWhatsOnListProps {
   events: VenueWhatsOnEvent[];
   venueName: string;
-  onSeeAll?: () => void;
 }
 
 const POSTER_FALLBACKS = [
@@ -63,11 +63,11 @@ function countdown(iso: string): string {
 export default function VenueWhatsOnList({
   events,
   venueName,
-  onSeeAll,
 }: VenueWhatsOnListProps) {
   const track = useListImpressions('venue');
+  const [showAll, setShowAll] = useState(false);
   if (events.length === 0) return null;
-  const visible = events.slice(0, 3);
+  const visible = showAll ? events : events.slice(0, 3);
 
   return (
     <div
@@ -86,7 +86,7 @@ export default function VenueWhatsOnList({
           return (
             <Link
               key={ev.occurrence_id}
-              ref={track(ev.event_id)}
+              ref={track(ev.event_id, ev.occurrence_id)}
               to={buildHref(ev)}
               className="flex items-center gap-3 rounded-2xl border p-2.5 no-underline"
               style={{
@@ -158,10 +158,10 @@ export default function VenueWhatsOnList({
           );
         })}
       </div>
-      {events.length > 3 && onSeeAll ? (
+      {events.length > 3 && !showAll ? (
         <button
           type="button"
-          onClick={onSeeAll}
+          onClick={() => setShowAll(true)}
           className="mt-3 flex h-[46px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[13px] border text-[14px] font-bold"
           style={{
             background: 'var(--va-surface2)',
