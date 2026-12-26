@@ -1,6 +1,7 @@
 import { Music, Sparkles } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import JoinAsk from '@/components/JoinAsk';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { EventCalendar } from '@/components/EventCalendar';
@@ -56,6 +57,8 @@ const Parties = ({ serverTodayKey }: { serverTodayKey?: string }) => {
           .
         </ListingIntro>
       )}
+
+      <JoinAsk />
 
       {/* What's On Section */}
       <section id="calendar" className="px-4 mb-8">

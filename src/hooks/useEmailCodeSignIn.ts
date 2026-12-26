@@ -17,6 +17,7 @@ import { buildSignInHref, sanitizeEventReturnUrl, sanitizeReturnTo } from '@/lib
 import { classifySendKind, readRaw, rememberCodeStep, write } from '@/lib/codeStep';
 import { flags } from '@/lib/featureFlags';
 import { trackAuthStep } from '@/lib/trackAuthStep';
+import { carryJoinSource } from '@/lib/joinAsk';
 
 /** Wrong codes accepted before the box stops and asks for a new code. */
 const MAX_WRONG_CODES = 3;
@@ -162,6 +163,8 @@ export function useEmailCodeSignIn({
   const callbackParams = new URLSearchParams({ mode });
   const carried = safeReturn(returnTo, fullReturnOnEventHost);
   if (carried) callbackParams.set('returnTo', carried);
+  // A join link's source rides the emailed link too: it opens in a new tab.
+  if (typeof window !== 'undefined') carryJoinSource(callbackParams, window.location.search);
   const callbackHref = `/auth/callback?${callbackParams.toString()}`;
 
   /** A new code is on its way: forget everything about the old one. */

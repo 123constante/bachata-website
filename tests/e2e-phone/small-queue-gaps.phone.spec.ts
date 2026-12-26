@@ -72,8 +72,12 @@ for (const path of GAP_ROUTES) {
   });
 }
 
+// A signed-out visitor who has not closed the join card scrolls past it (components/JoinAsk, above the
+// shell); the shell itself is measured as that visitor sees it after Close. The card's page is covered
+// by the '/' gap test above.
 test('home fits the screen: no scroll, so no band to scroll into', async ({ page }) => {
   await fakeSupabase(page);
+  await page.addInitScript(() => localStorage.setItem('join-ask-dismissed-at', String(Date.now())));
   await page.goto('/');
   await settled(page);
   const m = await gapAboveNav(page);

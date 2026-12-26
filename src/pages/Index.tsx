@@ -30,6 +30,7 @@ import { useSeo, buildSeoForRoute, SITE_ORIGIN } from '@/lib/seo';
 // it (HomeMapCard), so the map's bytes are still off the critical path.
 import HomeMapShell from '@/modules/home-map/HomeMapShell';
 import HomeAnnounceBanner from '@/components/HomeAnnounceBanner';
+import JoinAsk from '@/components/JoinAsk';
 import { homeOnRootOnClient } from '@/lib/homeOnRoot';
 
 // Stable empty fallback so useMapList's memoised derivations don't churn while
@@ -229,6 +230,7 @@ const Index = ({
           sr-only duplicate because the visible one was locked inside the
           client-only mobile surface. */}
       <HomeAnnounceBanner />
+      <JoinAsk />
       <HomeClockProvider serverNowMs={serverNowMs ?? Date.now()}>
         <HomeMapShell
           state={state}

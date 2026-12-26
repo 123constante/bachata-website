@@ -13,6 +13,8 @@ import {
   type AuthStatus,
 } from "@/lib/authResolution";
 
+import { forgetEntryReferrer, hasSignedIn, noteSignedIn } from "@/lib/entryReferrer";
+
 export type { AuthStatus } from "@/lib/authResolution";
 export { AUTH_RESOLVE_TIMEOUT_MS } from "@/lib/authResolution";
 
@@ -129,6 +131,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const queryClient = useContext(QueryClientContext);
   // The last person the listener named. A ref, so it outlives a retry of the effect below.
   const knownUserId = useRef<string | null>(null);
+  const firstUserId = useRef<string | null>(null);
 
   useEffect(() => {
     // All of the ordering, deadline and status logic lives in
@@ -156,6 +159,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const previousId = knownUserId.current;
         const nextId = next?.user?.id ?? null;
         knownUserId.current = nextId;
+        const person = next?.user;
+        // Someone real was here and has left or been replaced: drop the arrival held for them.
+        if (previousId && previousId !== nextId && hasSignedIn()) forgetEntryReferrer();
+        if (person && !person.is_anonymous) {
+          noteSignedIn();
+          firstUserId.current ??= person.id;
+          // A new account (under 24 h): save where it came from. Lazy and deferred, so it never
+          // blocks sign-in or calls Supabase inside the auth listener.
+          if (Date.now() - Date.parse(person.created_at) < 24 * 60 * 60 * 1000) {
+            const swapped = firstUserId.current !== person.id;
+            setTimeout(() => {
+              void import("@/lib/signupSource").then(
+                (m) => m.saveSignupSource(person.id, swapped),
+                () => undefined,
+              );
+            }, 0);
+          }
+        }
         if (previousId && previousId !== nextId) {
           clearPreviousPersonStorage(nextId !== null);
           dropPersonalQueries(queryClient);
