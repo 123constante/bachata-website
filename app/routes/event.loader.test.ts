@@ -21,6 +21,7 @@ vi.mock("@/modules/event-page/useFestivalDetailQuery", () => ({
 vi.mock("../detailLoader", () => ({
   cacheHeaders: () => ({}),
   resolveOgCardImage: async () => "og",
+  resolveOgCardImageSized: async () => ({ url: "og", width: 1200, height: 630 }),
   taggedData: (d: unknown) => d,
 }));
 
@@ -72,5 +73,73 @@ describe("event loader: hidden series 404/410", () => {
     const { thrown } = await run(ID);
     expect((thrown as Response).status).toBe(301);
     expect((thrown as Response).headers.get("Location")).toBe(`/event/${SLUG}`);
+  });
+});
+
+// An event host: <label>.bachatacalendar.co.uk, path "" (root) or a night.
+async function runHost(label: string, suffix = "") {
+  const { loader } = await import("./event");
+  const request = new Request(`https://${label}.bachatacalendar.co.uk/${suffix}`);
+  try {
+    return { result: await loader({ params: { id: label.toLowerCase() }, request } as never) };
+  } catch (thrown) {
+    return { thrown };
+  }
+}
+
+const location = (thrown: unknown) => (thrown as Response | undefined)?.headers?.get("Location");
+
+describe("event loader: oldSubdomainRedirect", () => {
+  const OCC = "0b0f8a3e-1111-4222-8333-944444444444";
+
+  beforeEach(() => {
+    resolvePublicEventRef.mockReset().mockResolvedValue({ id: ID, slug: "newname" });
+    hiddenEventLifecycle.mockReset().mockResolvedValue(null);
+    // The snapshot read fails quietly (prefetchQuery): these cases stop at the redirect.
+    rpc.mockReset().mockResolvedValue({ data: null, error: { message: "unused" } });
+  });
+
+  it.each([
+    ["old label root", "oldname", "", "https://newname.bachatacalendar.co.uk/"],
+    ["old label night path", "oldname", "?night=23-dec", "https://newname.bachatacalendar.co.uk/23-dec"],
+    [
+      "occurrenceId and ref only",
+      "oldname",
+      `?occurrenceId=${OCC}&ref=abc123&utm_source=x`,
+      `https://newname.bachatacalendar.co.uk/?occurrenceId=${OCC}&ref=abc123`,
+    ],
+    ["junk night is dropped", "oldname", "?night=%2F%2Fevil.example", "https://newname.bachatacalendar.co.uk/"],
+  ])("%s -> 301 in one hop", async (_name, label, suffix, target) => {
+    const { thrown } = await runHost(label, suffix);
+    expect((thrown as Response).status).toBe(301);
+    expect(location(thrown)).toBe(target);
+    expect((thrown as Response).headers.get("Cache-Control")).toContain("must-revalidate");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["current label", "newname", "newname"],
+    ["current label, host in capitals", "NewName", "newname"],
+    ["non-label slug", "oldname", "new-name"],
+    ["reserved slug", "oldname", "admin"],
+  ])("%s -> no redirect", async (_name, label, slug) => {
+    resolvePublicEventRef.mockResolvedValue({ id: ID, slug });
+    const { thrown, result } = await runHost(label);
+    expect(thrown).toBeUndefined();
+    expect(result).toBeDefined();
+  });
+
+  it("unresolved label keeps the 302 to home", async () => {
+    resolvePublicEventRef.mockResolvedValue(null);
+    const { thrown } = await runHost("oldname");
+    expect((thrown as Response).status).toBe(302);
+    expect(location(thrown)).toBe("https://www.bachatacalendar.co.uk/");
+  });
+
+  it("transient resolver error -> thrown error, never a redirect", async () => {
+    resolvePublicEventRef.mockRejectedValue(new Error("db blip"));
+    const { thrown } = await runHost("oldname");
+    expect(thrown).toBeDefined();
+    expect(location(thrown)).toBeFalsy();
   });
 });
