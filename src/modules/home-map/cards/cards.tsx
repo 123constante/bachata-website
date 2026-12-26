@@ -20,7 +20,7 @@ import { flags } from '@/lib/featureFlags';
 import { formatNearMiles } from '@/lib/geo/nearMeFix';
 import { memo, useState, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, MapPinOff, RotateCw } from 'lucide-react';
+import { MapPin, MapPinOff } from 'lucide-react';
 import { toggleStampDistance, useStampDistance } from '@/lib/stampMode';
 import { cn } from '@/lib/utils';
 import { optimizedImageUrl } from '@/lib/imageCdn';
@@ -323,28 +323,7 @@ export function ListSkeleton({ rows = 6 }: { rows?: number }) {
   );
 }
 
-/** Error state with a retry action. Distinct from the empty state so a failed
- *  load reads as "something broke, try again", not "nothing on". */
-export function RetryNotice({ onRetry, message }: { onRetry?: () => void; message?: string }) {
-  return (
-    <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-      <p className="text-sm text-muted-foreground">{message ?? <>We couldn&rsquo;t load events just now.</>}</p>
-      {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className={cn(
-            'inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-bold text-primary transition-colors hover:bg-primary/20',
-            focusRing,
-          )}
-        >
-          <RotateCw className="h-4 w-4" aria-hidden="true" />
-          Try again
-        </button>
-      )}
-    </div>
-  );
-}
+export { RetryNotice } from './RetryNotice';
 
 interface RowProps {
   event: MapEvent;

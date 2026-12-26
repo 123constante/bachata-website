@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { eventHref } from '@/lib/seo/eventHref';
+import { RetryNotice, loadFailure } from '@/modules/home-map/cards/RetryNotice';
 import { useListImpressions } from '@/lib/listImpressions';
 import type { CalendarEventRow } from '@/integrations/supabase/eventRpcs';
 import { formatWallClockTime, wallClockDateKey, wallClockTimeKey } from '@/lib/time/wallClock';
@@ -98,7 +99,10 @@ const flipCls = 'mx-[16px] mt-[14px] min-h-[48px] w-[calc(100%-32px)] rounded-[1
 export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTodayKey: string; calendar: ReactNode }) {
   const trackImpression = useListImpressions('city');
   const todayKey = useLondonToday(serverTodayKey);
-  const { data: events = [] } = useSeoLandingEvents(todayKey, SEO_LANDING_WINDOWS.guide);
+  const eventsQuery = useSeoLandingEvents(todayKey, SEO_LANDING_WINDOWS.guide);
+  const { data: events = [] } = eventsQuery;
+  const failure = loadFailure(eventsQuery);
+  const failed = failure ? <RetryNotice failure={failure} onRetry={() => void eventsQuery.refetch()} /> : null;
   const [mode, setMode] = useState<'week' | 'new'>('week');
   const [nowKey, setNowKey] = useState<string | null>(null);
   const switchRef = useRef<HTMLDivElement>(null);
@@ -166,12 +170,12 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
   return (
     <div className="text-white text-[14px] leading-[1.4]" data-testid="classes-two-doors">
       <p className="px-[16px] text-[13px] text-[#ababab]" data-testid="updated-line">
-        {nClasses} this week{updated ? <> &middot; updated {updated}</> : null}
+        {failure ? null : <>{nClasses} this week{updated ? <> &middot; updated {updated}</> : null}</>}
       </p>
 
       <div ref={switchRef} className="sticky top-[var(--app-header-h,60px)] z-[5] bg-black px-[16px] py-[10px] border-b border-[#262626] mt-[10px] scroll-mt-[var(--app-header-h,60px)]">
         <div role="tablist" aria-label="Classes" className="grid grid-cols-2 bg-[#161616] border border-[#2b2b2b] rounded-[14px] p-[4px]">
-          {tab('week', 'This week', `${nClasses} by day`)}
+          {tab('week', 'This week', failure ? 'Day by day' : `${nClasses} by day`)}
           {tab('new', 'First class', 'New to bachata')}
         </div>
       </div>
@@ -179,7 +183,7 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
       <div role="tabpanel" id="panel-week" aria-labelledby="tab-week" hidden={mode !== 'week'}>
         <section id="this-week">
           <h2 className="px-[16px] pt-[20px] text-[19px] font-extrabold leading-[1.2]">This week&rsquo;s bachata classes</h2>
-          {n === 0 ? (
+          {failed ? failed : n === 0 ? (
             <div className="px-[16px] mt-[10px]">
               <p className="text-[13px] text-[#ababab]">No classes listed for the next seven days.</p>
               <a href="#calendar" className={`${flipCls} !mx-0 !w-full`}>See the full calendar</a>
@@ -276,11 +280,13 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
             {[
               [
                 'Pick a beginners class',
-                beginners.length === 0
-                  ? 'None is listed this week. The guide below helps you choose.'
-                  : beginners.length === 1
-                    ? '1 night this week runs one. It is listed below.'
-                    : `${beginners.length} nights this week run one. They are listed below.`,
+                failure
+                  ? 'The guide below helps you choose.'
+                  : beginners.length === 0
+                    ? 'None is listed this week. The guide below helps you choose.'
+                    : beginners.length === 1
+                      ? '1 night this week runs one. It is listed below.'
+                      : `${beginners.length} nights this week run one. They are listed below.`,
               ],
               ['Come on your own', 'The class rotates partners every few minutes.'],
               ['Wear what you can move in', 'Comfortable clothes, shoes that turn easily. No dance shoes needed.'],
@@ -300,7 +306,7 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
         </section>
         <section id="beginners">
           <h2 className="px-[16px] pt-[20px] text-[19px] font-extrabold leading-[1.2]">Beginner bachata classes this week</h2>
-          {beginners.length === 0 ? (
+          {failed ? failed : beginners.length === 0 ? (
             <p className="px-[16px] mt-[10px] text-[13px] text-[#ababab]">
               No beginners slot listed this week.{' '}
               <Link to="/learn-bachata-london" className="text-[#FFA600] underline">Read the beginner&rsquo;s guide</Link>
@@ -335,7 +341,7 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
           Read the full beginner&rsquo;s guide &rsaquo;
         </Link>
         <button type="button" onClick={() => go('week')} className={flipCls}>
-          See all {nClasses} this week
+          {failure ? <>See this week&rsquo;s classes</> : <>See all {nClasses} this week</>}
         </button>
       </div>
 
