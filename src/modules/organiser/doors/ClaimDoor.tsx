@@ -154,7 +154,7 @@ export default function ClaimDoor({ token }: { token: string }) {
     return (
       <GlobalLayout breadcrumbs={buildBreadcrumbs('invite.redeem')}>
         <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-6 pt-3" data-testid="claim-step" data-step="about">
-          <AboutYouScreen userId={user.id} signInEmail={user.email ?? null} onSaved={on} onSkip={on} onBack={on} />
+          <AboutYouScreen userId={user.id} signInEmail={user.email ?? null} onSaved={on} onSkip={on} />
         </div>
       </GlobalLayout>
     );
