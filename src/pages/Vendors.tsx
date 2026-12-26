@@ -74,6 +74,8 @@ const Vendors = () => {
   };
 
   const clearFilters = () => change({ search: "", city: "", category: "", page: 1 });
+  // A page past the end is as recoverable as a filter: both offer Reset.
+  const filtered = Boolean(search.trim() || city.trim() || category.trim()) || page > 1;
 
   return (
     <GlobalLayout
@@ -202,8 +204,21 @@ const Vendors = () => {
           </Card>
         ) : vendors.length === 0 ? (
           <Card>
-            <CardContent className="pt-6 text-center text-muted-foreground">
-              No vendors found for the current filters.
+            {/* hunt_w3_b105_fixed: blame filters only when there are some. */}
+            <CardContent className="pt-6 text-center text-muted-foreground space-y-3">
+              {filtered ? (
+                <>
+                  <p>No vendors found for the current filters.</p>
+                  <Button variant="outline" onClick={clearFilters}>Reset filters</Button>
+                </>
+              ) : (
+                <>
+                  <p>No vendors listed yet.</p>
+                  <Button asChild variant="outline">
+                    <Link to="/tonight">See what&rsquo;s on tonight</Link>
+                  </Button>
+                </>
+              )}
             </CardContent>
           </Card>
         ) : (
@@ -319,19 +334,21 @@ const Vendors = () => {
           </div>
         )}
 
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Page {page} of {pageCount}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" disabled={page <= 1 || loading} onClick={() => change({ page: page - 1 }, false)}>
-              Previous
-            </Button>
-            <Button variant="outline" disabled={page >= pageCount || loading} onClick={() => change({ page: page + 1 }, false)}>
-              Next
-            </Button>
+        {pageCount > 1 && (
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              Page {page} of {pageCount}
+            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" disabled={page <= 1 || loading} onClick={() => change({ page: page - 1 }, false)}>
+                Previous
+              </Button>
+              <Button variant="outline" disabled={page >= pageCount || loading} onClick={() => change({ page: page + 1 }, false)}>
+                Next
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </GlobalLayout>
   );
