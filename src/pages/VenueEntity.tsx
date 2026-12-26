@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, X as XIcon } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, X as XIcon } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { supabase } from '@/integrations/supabase/client';
@@ -106,6 +106,22 @@ const parseStrArray = (val: unknown): string[] | null => {
   }
   return null;
 };
+
+// Same look as the retry block on /venues; px tap target (phone root font is small).
+const LoadError = ({ message, onRetry }: { message: React.ReactNode; onRetry: () => void }) => (
+  <div className="py-14 text-center">
+    <Building2 className="mx-auto mb-2 h-8 w-8 text-white/30" />
+    <p className="text-sm text-white/60">{message}</p>
+    <button
+      type="button"
+      onClick={onRetry}
+      className="mt-3 min-h-[44px] rounded-lg px-[16px] text-[14px] font-bold"
+      style={{ background: 'linear-gradient(180deg, #f7e08a, #b38a4e)', color: '#1a1206' }}
+    >
+      Try again
+    </button>
+  </div>
+);
 
 const parseFromEventParam = (search: string): string | null => {
   const raw = new URLSearchParams(search).get('from');
@@ -376,7 +392,13 @@ const VenueEntity = () => {
   const fromOccurrenceId =
     new URLSearchParams(location.search).get('occ') ?? null;
 
-  const { data: venue, isLoading } = useQuery({
+  const {
+    data: venue,
+    isLoading,
+    isError,
+    fetchStatus,
+    refetch,
+  } = useQuery({
     queryKey: ['public-venue', id],
     queryFn: () => fetchPublicVenue(id!),
     enabled: !!id,
@@ -397,26 +419,33 @@ const VenueEntity = () => {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const { data: eventsData } = useQuery({
+  const {
+    data: eventsData,
+    isError: eventsError,
+    fetchStatus: eventsFetchStatus,
+    refetch: refetchEvents,
+  } = useQuery({
     queryKey: ['venue-upcoming-events', id, fromEventId, fromOccurrenceId],
     queryFn: async () => {
       const now = new Date().toISOString();
       const sixtyDaysLater = new Date(
         Date.now() + 60 * 86400000,
       ).toISOString();
-      const { data } = await supabase.rpc('calendar_events_dto' as never, {
+      const { data, error } = await supabase.rpc('calendar_events_dto' as never, {
         p_from: now,
         p_to: sixtyDaysLater,
         p_city_id: null,
         p_venue_id: id,
       } as never);
+      // Throw, or the failure is cached as a successful empty list.
+      if (error) throw error;
       const rows = (data as VenueWhatsOnEvent[] | null) ?? [];
       const filtered = fromOccurrenceId
         ? rows.filter((r) => r.occurrence_id !== fromOccurrenceId)
         : fromEventId
         ? rows.filter((r) => r.event_id !== fromEventId)
         : rows;
-      return { all: rows, list: filtered.slice(0, 12) };
+      return { all: rows, list: filtered };
     },
     enabled: mounted && !!id && !!venue,
   });
@@ -462,6 +491,8 @@ const VenueEntity = () => {
 
   // Band 1 at-a-glance derived facts.
   const whatsOn = events ?? [];
+  // 'paused' (offline) counts as failed, or the skeleton never ends.
+  const eventsFailed = !eventsData && (eventsError || eventsFetchStatus === 'paused');
   // Hero + lightbox only: real photos, else earliest upcoming event poster.
   // Unfiltered rows so a visit from the only event still finds its flyer.
   const { heroPhotos, jsonLdImage, isFlyerFallback } = buildVenueImageModel(photos, eventsData?.all);
@@ -507,6 +538,29 @@ const VenueEntity = () => {
   }
 
   // ----------------------------------------------------------
+  // Failed read (not a miss); a venue already held stays on screen
+  // ----------------------------------------------------------
+  if (!venue && (isError || fetchStatus === 'paused')) {
+    return (
+      <GlobalLayout
+        breadcrumbs={buildBreadcrumbs('venue.detail', { entityName: 'Venue' })}
+        backHref="/venues"
+        showGradientBg={false}
+      >
+        <div
+          className="min-h-screen px-6 py-24"
+          style={{ background: '#0E0F13', color: '#fff' }}
+        >
+          <LoadError
+            message={<>Couldn&rsquo;t load this venue.</>}
+            onRetry={() => refetch()}
+          />
+        </div>
+      </GlobalLayout>
+    );
+  }
+
+  // ----------------------------------------------------------
   // Not found
   // ----------------------------------------------------------
   if (!venue) {
@@ -545,7 +599,9 @@ const VenueEntity = () => {
     !!(venue.phone || venue.email || venue.website || venue.instagram || venue.facebook);
   // Opening hours only earn a slot when there is nothing live on the calendar
   // - they are a fallback "the venue is real" signal, not a primary section.
-  const showHoursFallback = whatsOn.length === 0 && hoursRows.length > 0;
+  // Only a successful, unfiltered, empty read may say there is nothing on.
+  const showHoursFallback =
+    !!eventsData && eventsData.all.length === 0 && hoursRows.length > 0;
 
   const copyAddress = async () => {
     try {
@@ -639,14 +695,28 @@ const VenueEntity = () => {
           </section>
 
           {/* ---------- Band 2: confirm the decision ---------- */}
-          {whatsOn.length > 0 ? (
+          {!eventsData || whatsOn.length > 0 ? (
             <section className="va-bento-whatson">
               <VenueSectionTitle>What&rsquo;s on here</VenueSectionTitle>
-              <VenueWhatsOnList
-                events={whatsOn}
-                venueName={venue.name}
-                onSeeAll={() => toast.message('Showing all events at this venue')}
-              />
+              {eventsData ? (
+                <VenueWhatsOnList
+                  key={venue.id}
+                  events={whatsOn}
+                  venueName={venue.name}
+                />
+              ) : eventsFailed ? (
+                <LoadError
+                  message={<>Couldn&rsquo;t load what&rsquo;s on.</>}
+                  onRetry={() => refetchEvents()}
+                />
+              ) : (
+                // Roughly the height of the three-row list.
+                <div className="space-y-2.5" data-testid="whats-on-loading">
+                  {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="h-[80px] w-full rounded-2xl bg-white/10" />
+                  ))}
+                </div>
+              )}
             </section>
           ) : null}
 
