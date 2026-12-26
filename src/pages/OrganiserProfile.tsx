@@ -1,6 +1,7 @@
 ﻿import React from 'react';
 import { heroBio } from '@/modules/profile/organiserHeroBio';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useProfilePageView } from '@/lib/useProfilePageView';
 import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { cn } from '@/lib/utils';
@@ -501,6 +502,8 @@ const OrganiserProfile = () => {
     enabled: !!id,
     staleTime: 5 * 60 * 1000,
   });
+
+  useProfilePageView(entity ? id : undefined, 'organiser');
 
   // The entity error screen stays up (pending) while its Try again runs (LOW-6).
   const { failed: entityReadFailed, retrying: entityRetrying } = useStickyFailure(!!error, entityFetching);

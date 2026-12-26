@@ -55,7 +55,13 @@ describe('ClassJoinPage', () => {
     mount();
     expect(screen.getByRole('status')).toBeTruthy();
   });
-  it.each(['claimed', 'revoked', 'expired', 'invalid'])('not open (%s)', async (status) => {
+  it('hunt_w3_b90_fixed: claimed, signed out: sign in with the way back, not a dead end', async () => {
+    peekAnswer = { valid: false, status: 'claimed' };
+    mount();
+    expect((await screen.findByRole('link', { name: 'Sign in' })).getAttribute('href')).toBe(joinAuthHref('tok', 'signin'));
+    expect(screen.queryByText(/work any more/)).toBeNull();
+  });
+  it.each(['revoked', 'expired', 'invalid'])('not open (%s)', async (status) => {
     peekAnswer = { valid: false, status };
     mount();
     expect(await screen.findByText('This link doesn’t work any more')).toBeTruthy();

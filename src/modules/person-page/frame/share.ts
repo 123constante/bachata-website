@@ -17,13 +17,14 @@ export function shareUrlFor(current: PersonRole, slug: string | null | undefined
 export type ShareOutcome = 'shared' | 'copied' | 'closed' | 'failed';
 
 /** navigator.share where there is one, else copy the link; reports the outcome and shows nothing itself. */
-export async function shareLink(title: string, url: string): Promise<ShareOutcome> {
+export async function shareLink(title: string, url: string, text?: string): Promise<ShareOutcome> {
   if (typeof navigator !== 'undefined' && navigator.share) {
     try {
-      await navigator.share({ title, url });
+      await navigator.share(text ? { title, text, url } : { title, url });
       return 'shared';
     } catch (err) {
       // The person closed the sheet: nothing to say. Any other failure falls through to copying the link.
+      // hunt_w3_b30_fixed: every caller that falls back must stop here, so none copies after a cancel.
       if ((err as { name?: string } | null)?.name === 'AbortError') return 'closed';
     }
   }

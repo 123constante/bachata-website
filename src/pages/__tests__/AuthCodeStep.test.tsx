@@ -123,8 +123,10 @@ describe('3 wrong codes: the box stops accepting and offers "Send a new code"', 
     await typeWrongCodes(user, 3);
     await waitFor(() => expect(box().disabled).toBe(true));
     expect(screen.getByRole('alert').textContent).toMatch(/Send a new code/);
-    const send = screen.getByRole('button', { name: 'Send a new code' }) as HTMLButtonElement;
-    // Offered at once, not after the resend cooldown.
+    // B44: the mail server refuses a second email inside the minute, so the button counts it down.
+    expect((screen.getByRole('button', { name: /^Send a new code in \d+s$/ }) as HTMLButtonElement).disabled).toBe(true);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
+    const send = await screen.findByRole('button', { name: 'Send a new code' }, { timeout: 3000 }) as HTMLButtonElement;
     expect(send.disabled).toBe(false);
     await user.type(box(), '11111111');
     expect(mocks.verifyOtp).toHaveBeenCalledTimes(3);
@@ -151,7 +153,7 @@ describe('3 wrong codes: the box stops accepting and offers "Send a new code"', 
     reload();
     await screen.findByText('Check your email');
     expect(box().disabled).toBe(true);
-    expect(screen.getByRole('button', { name: 'Send a new code' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Send a new code/ })).toBeTruthy();
   });
 });
 

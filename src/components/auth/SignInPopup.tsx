@@ -73,16 +73,19 @@ const SignInPopup = ({ door, answer, night, returnTo, onRemember, onClose, onSig
     skipRefusedCode: true,
     tellBlockedDomain: true,
     verifiedRoute: (u) => (isFirstSignIn(u) ? 'new' : 'returning'),
-    onVerified: async (u) => {
+    onVerified: async (u, handOver) => {
       done.current = true;
       setFinishing(isFirstSignIn(u) ? 'new' : 'known');
       forgetCodeStep();
       if (!closed.current) onRemember?.();
       // As /auth: the line under the button is the consent; /auth/callback records it again without this mark.
-      if (await acceptTerms()) {
-        try { sessionStorage.setItem('terms_recorded_this_signup', '1'); } catch { /* recorded twice: harmless */ }
-      }
-      onSignedIn(auth.callbackHref);
+      const recorded = await acceptTerms();
+      handOver(() => {
+        if (recorded) {
+          try { sessionStorage.setItem('terms_recorded_this_signup', '1'); } catch { /* recorded twice: harmless */ }
+        }
+        onSignedIn(auth.callbackHref);
+      });
     },
   });
   const { codeFault, locked } = auth;

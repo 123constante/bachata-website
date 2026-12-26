@@ -3,7 +3,7 @@ import type { MutableRefObject, ReactNode } from 'react';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { CodeBoxes } from '@/modules/tickets/CodeBoxes';
+import { CodeBoxes, useCorrectedCode } from '@/modules/tickets/CodeBoxes';
 
 type SignInStep = 'email' | 'code' | 'finishing';
 
@@ -68,6 +68,7 @@ const PAGE = 'flex min-h-screen flex-col gap-[14px] bg-[#f3ecdc] px-[16px] pb-[2
 const INLINE = 'flex flex-col gap-[12px] rounded-[20px] bg-[#f3ecdc] px-[16px] py-[16px] text-[#161412]';
 
 export function SignInPanel(p: SignInPanelProps) {
+  const fix = useCorrectedCode(p.digits, p.onDigits, p.onCode);
   const title = p.step === 'code' ? 'Check your email' : p.step === 'finishing' ? 'You\u2019re in' : p.title;
   const line = p.step === 'code' ? <>Type the 8-digit code we sent to <strong className="block text-[#161412] [overflow-wrap:anywhere]">{p.email}</strong></> : p.step === 'finishing' ? (p.questionsNext ? 'A few quick questions next.' : 'Taking you back\u2026') : p.hint ?? 'Free, with no password. We email you a code.';
   return (
@@ -101,10 +102,10 @@ export function SignInPanel(p: SignInPanelProps) {
 
         {p.step === 'code' && (
           <div className="flex min-w-0 flex-col gap-[10px]">
-            <CodeBoxes digits={p.digits} onDigits={p.onDigits} onComplete={p.onCode} busy={p.busy || p.locked} bad={!!p.error} shake={false} boxes={p.boxes} colors={COLORS} />
+            <CodeBoxes digits={p.digits} onDigits={fix.onDigits} onComplete={fix.onComplete} busy={p.busy || p.locked} bad={!!p.error} shake={false} boxes={p.boxes} colors={COLORS} />
             {p.error && <p role="alert" className={BAD}>{p.error}</p>}
-            {p.locked && <Button type="button" className={GOLD} disabled={p.resending} onClick={p.onResend}>{p.resending ? 'Sending…' : 'Send a new code'}</Button>}
-            {!p.locked && p.retry && <Button type="button" className={GOLD} disabled={p.busy} onClick={() => p.onCode(p.digits.join(''))}>{p.busy ? 'Checking…' : 'Try again'}</Button>}
+            {p.locked && <Button type="button" className={GOLD} disabled={p.resending || p.wait > 0} onClick={p.onResend}>{p.resending ? 'Sending…' : p.wait > 0 ? `Send a new code in ${p.wait}s` : 'Send a new code'}</Button>}
+            {!p.locked && (p.retry || (fix.edited && !(p.error && fix.unchanged))) && <Button type="button" className={GOLD} disabled={p.busy} onClick={() => fix.onComplete(p.digits.join(''))}>{p.busy ? 'Checking…' : 'Try again'}</Button>}
             {!p.locked && <p role="status" className="text-center text-[13px] text-[#6b675f]">{p.busy ? 'Checking code…' : p.note ?? 'Use the code to stay on this page. Can’t see it? Check spam.'}</p>}
             <div className="flex flex-wrap justify-center gap-x-[8px]">
               {!p.locked && <button type="button" className={QUIET} disabled={p.wait > 0 || p.busy || p.resending} onClick={p.onResend}>{p.resending ? 'Sending a new code…' : p.wait > 0 ? `Send again in ${p.wait}s` : 'Send it again'}</button>}

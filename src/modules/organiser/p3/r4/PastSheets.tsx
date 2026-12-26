@@ -117,8 +117,9 @@ export function PastDateSheet({ d, onClose, onBack, name }: {
   );
 }
 
+const PAST_PAGE = 12;
 const pastNightsOf = (nights: readonly RaffleNight[], today: string): RaffleNight[] =>
-  nights.filter((n) => n.date < today && n.chip !== 'cancelled').sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 12);
+  nights.filter((n) => n.date < today && n.chip !== 'cancelled').sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
 /** The party's past events, newest first, by month. Tap one to open it. */
 export function PastEventsSheet({ seriesId, today, onPick, onClose, name }: {
@@ -127,7 +128,9 @@ export function PastEventsSheet({ seriesId, today, onPick, onClose, name }: {
   name?: string;
 }) {
   const q = useQuery({ queryKey: raffleNightsQueryKey(seriesId), queryFn: () => fetchRaffleNights(seriesId), staleTime: 60_000, retry: 1 });
-  const nights = q.data?.kind === 'ok' ? pastNightsOf(q.data.read.nights, today) : [];
+  const [upTo, setUpTo] = useState(PAST_PAGE);
+  const all = q.data?.kind === 'ok' ? pastNightsOf(q.data.read.nights, today) : [];
+  const nights = all.slice(0, upTo);
   const months: { m: string; rows: RaffleNight[] }[] = [];
   for (const n of nights) {
     const m = monthOf(n.date);
@@ -162,6 +165,7 @@ export function PastEventsSheet({ seriesId, today, onPick, onClose, name }: {
                 </ol>
               </div>
             ))}
+            {all.length > upTo && <button type="button" className="more" data-testid="pst-older" onClick={() => setUpTo((n) => n + PAST_PAGE)}>Show older <span aria-hidden="true">&darr;</span></button>}
           </div>
         )}
       </div>

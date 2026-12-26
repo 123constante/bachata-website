@@ -97,7 +97,13 @@ describe('claim page', () => {
     await waitFor(() => expect(api.redeem).toHaveBeenCalledWith('abc'));
     await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t'));
   });
-  it.each(['used', 'expired', 'revoked', 'invalid'])('peek %s shows the dead-link copy', async (status) => {
+  it('hunt_w3_b90_fixed: peek used, signed out: sign in with the way back', async () => {
+    api.peek.mockResolvedValue({ status: 'used', displayName: null });
+    render(at());
+    expect((await screen.findByRole('link', { name: 'Sign in' })).getAttribute('href')).toMatch(/^\/auth\?mode=signin&returnTo=%2Fclaim%2Fteacher-link%2F/);
+    expect(screen.queryByTestId('claim-dead')).toBeNull();
+  });
+  it.each(['expired', 'revoked', 'invalid'])('peek %s shows the dead-link copy', async (status) => {
     api.peek.mockResolvedValue({ status, displayName: null });
     render(at());
     expect((await screen.findByTestId('claim-dead')).textContent).toContain('Ask the person who sent it for a new one.');

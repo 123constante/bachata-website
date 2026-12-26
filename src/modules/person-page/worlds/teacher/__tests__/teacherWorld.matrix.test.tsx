@@ -262,11 +262,11 @@ describe('/teachers/:id, flag ON: the teacher world on the shared frame', () => 
     expect(q('world-page')?.getAttribute('data-world')).toBe('teacher');
   });
 
-  it('the untouched page sends nothing: reads only', async () => {
+  it('the untouched page sends nothing but its view count (B65): otherwise reads only', async () => {
     mount();
     await settle();
     expect(h.rpcNames.length).toBeGreaterThan(0);
-    for (const fn of h.rpcNames) expect(fn).toMatch(/^get_/);
+    for (const fn of h.rpcNames) expect(fn).toMatch(/^get_|^record_profile_view_v1$/);
   });
 
   it('no copy points at a control that is not on screen', async () => {

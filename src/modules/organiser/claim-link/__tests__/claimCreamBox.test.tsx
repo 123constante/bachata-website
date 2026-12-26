@@ -115,7 +115,7 @@ describe.each(LOOKS)('claim link, %s look', (look, page) => {
   });
   it('resend waits out the cooldown', async () => {
     open(page); await toCode();
-    const resend = screen.getByRole('button', { name: /^Send again in (30|29)s$/ }) as HTMLButtonElement;
+    const resend = screen.getByRole('button', { name: /^Send again in (60|59)s$/ }) as HTMLButtonElement;
     expect(resend.disabled).toBe(true); fireEvent.click(resend);
     expect(h.otp).toHaveBeenCalledTimes(1);
   });

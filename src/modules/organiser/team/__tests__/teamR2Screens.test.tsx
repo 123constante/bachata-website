@@ -54,7 +54,8 @@ describe('AddSomeoneR2', () => {
     fireEvent.click(screen.getByTestId('role-chip-manager'));
     expect(screen.getByTestId('add-search')).toBeTruthy();
   });
-  it('mints ONCE across WhatsApp and Copy and builds the wa.me url', async () => {
+  it('hunt_w3_b89_fixed: WhatsApp then Copy give two different links, and the screen says each is for one person', async () => {
+    h.link.mockResolvedValueOnce({ token: 'tok1', expiresAt: null }).mockResolvedValueOnce({ token: 'tok2', expiresAt: null });
     const tab = { opener: {} as unknown, location: { href: '' }, close: vi.fn() };
     const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
@@ -65,8 +66,11 @@ describe('AddSomeoneR2', () => {
     expect(tab.location.href.startsWith('https://wa.me/?text=')).toBe(true);
     expect(tab.opener).toBeNull();
     fireEvent.click(screen.getByTestId('add-copy-link'));
+    fireEvent.click(screen.getByTestId('add-copy-link')); // a double tap uses up one link, not two
     await screen.findByText('Link copied');
-    expect(h.link).toHaveBeenCalledTimes(1);
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringContaining('/invite/tok2'));
+    expect(h.link).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('add-one-person').textContent).toBe('This link works for one person.');
   });
   it('too_many_open_links shows the plain line', async () => {
     h.link.mockRejectedValue({ message: 'too_many_open_links' });

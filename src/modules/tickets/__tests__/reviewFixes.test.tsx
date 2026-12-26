@@ -24,6 +24,7 @@ vi.mock('../ticketCheckoutApi', async (orig) => {
 
 import * as wire from '../ticketCheckoutApi';
 import { TicketsBlock } from '../TicketsBlock';
+import { useCheckoutReturn } from '@/hooks/useCheckoutReturn';
 import TicketThanksPage from '../TicketThanksPage';
 import { parseCheckoutReply, reasonCopy, thanksCopy, type PublicTicketType } from '../ticketCheckoutModel';
 
@@ -35,13 +36,19 @@ const mk = (id: string, p: Partial<PublicTicketType> = {}): PublicTicketType => 
   id, occurrenceId: null, name: `Type ${id}`, pricePence: 1200, status: 'on_sale', remaining: 30, salesOpenAt: null, salesCloseAt: null, ...p,
 });
 
+/** The event page's half (B33): it reads the cancel marker and forgets the unpaid order. */
+function Page({ origin }: { origin?: string }) {
+  useCheckoutReturn(() => {}, true);
+  return <TicketsBlock seriesId="e1" occurrenceId="n1" organiserId="org1" now={NOW} origin={origin ?? PROD} />;
+}
+
 function renderBlock(types: PublicTicketType[], opts: { origin?: string; path?: string } = {}) {
   api.fetchPublicTicketTypes.mockResolvedValue(types);
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[opts.path ?? '/event/e1']}>
         <Routes>
-          <Route path="/event/:id" element={<TicketsBlock seriesId="e1" occurrenceId="n1" organiserId="org1" now={NOW} origin={opts.origin ?? PROD} />} />
+          <Route path="/event/:id" element={<Page origin={opts.origin} />} />
           <Route path="/tickets/thanks" element={<TicketThanksPage />} />
         </Routes>
       </MemoryRouter>
@@ -128,7 +135,7 @@ describe('finding 5: a real form, so Return submits', () => {
 
 describe('finding 6: rate_limited explains held tickets', () => {
   it.each([[null], ['Too many ticket requests. Please wait a while and try again.']])('message %s', (message) => {
-    expect(reasonCopy('rate_limited', message).text).toMatch(/If you cancelled a checkout just now, those tickets are held for about 30 minutes\.$/);
+    expect(reasonCopy('rate_limited', message).text).toMatch(/If you cancelled a checkout just now, those tickets are held for up to 15 minutes\.$/);
   });
 });
 
@@ -173,7 +180,7 @@ describe('nit 9: a cancel return forgets the unpaid order id', () => {
     window.sessionStorage.setItem('bc.ticketOrderId', ORDER);
     renderBlock([mk('a')], { path: '/event/e1?tickets=cancelled' });
     await screen.findByText(/Checkout cancelled/);
-    expect(window.sessionStorage.getItem('bc.ticketOrderId')).toBeNull();
+    await waitFor(() => expect(window.sessionStorage.getItem('bc.ticketOrderId')).toBeNull());
   });
 });
 

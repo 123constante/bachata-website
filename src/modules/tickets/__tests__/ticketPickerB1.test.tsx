@@ -10,6 +10,8 @@ const sb = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { ...sb, getSession: async () => ({ data: { session: null } }) }, rpc } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth.user, authStatus: auth.user ? 'signed_in' : 'signed_out' }) }));
 const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn(), previewPromo: vi.fn() }));
+const finish = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/finishSignIn', () => ({ finishInPageSignIn: finish }));
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
 
 import { SHEET_BACK_DRIFT_PX, SHEET_DRAG_CLOSE_PX, TicketPickerB1 } from '../TicketPickerB1';
@@ -310,6 +312,8 @@ describe('TicketPickerB1', () => {
     expect(api.postTicketCheckout.mock.calls[0][0]).toMatchObject({ expected_total_pence: 0, promo_code: 'FREE100' });
   });
   it('signed out: email, code, then Stripe; account via OTP create', async () => {
+    // hunt_w3_b45_fixed: the claims start once, and their never answering holds nothing up.
+    finish.mockReset().mockReturnValue(new Promise(() => {}));
     sb.signInWithOtp.mockResolvedValue({ error: null });
     sb.verifyOtp.mockResolvedValue({ error: null });
     api.postTicketCheckout.mockResolvedValue({ kind: 'redirect', url: 'https://checkout.stripe.com/x', orderId: '11111111-1111-4111-8111-111111111111' });
@@ -343,6 +347,7 @@ describe('TicketPickerB1', () => {
     typeCode('41802755');
     await waitFor(() => expect(sb.verifyOtp).toHaveBeenLastCalledWith({ email: 'me@x.co', token: '41802755', type: 'email' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/x'));
+    await waitFor(() => expect(finish).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId('picker-opening').textContent).toMatch(/Opening secure payment/);
     // The FULL wire body: the basket on screen, its expected prices and total, and no promo_code.
     expect(api.postTicketCheckout).toHaveBeenCalledTimes(1);

@@ -41,8 +41,7 @@ export function rowAction(hint: ClaimHint | null, requested: boolean): RowAction
 /** The code length differs by project (prod uses 8, the default is 6), so accept 6 to 10 digits. */
 const EMAIL_CODE_PATTERN = /^\d{6,10}$/;
 const EMAIL_CODE_MAX_LENGTH = 10;
-/** Seconds before another code can be sent; the mail provider rate-limits sends. */
-const RESEND_COOLDOWN_SECONDS = 30;
+
 
 /** "Tuesday 6 October" from an ISO timestamp, London time, with the year when not this year (the shared formatter). */
 export const askedOn = (iso: string, now: Date = new Date()) => instantDateLabel(iso, now) ?? '';

@@ -510,7 +510,7 @@ describe('fix 1 (MED-1, MED-2): Team flags and role-aware links, as on main', ()
     expect(document.querySelector('[data-team-person] [data-nationality-flag]')?.getAttribute('data-nationality-flag')).toBe('ES');
     if (a) {
       fireEvent.click(a);
-      expect(emit.calls.map((c) => [c.personId, c.profileType, c.context])).toEqual([[ID, type, 'organiser:team']]);
+      expect(emit.calls.filter((c) => c.context !== 'profile-page').map((c) => [c.personId, c.profileType, c.context])).toEqual([[ID, type, 'organiser:team']]);
     }
     if (!open) expect(document.body.innerHTML).not.toContain('/teachers/');
   });
@@ -520,7 +520,7 @@ describe('fix 1 (MED-1, MED-2): Team flags and role-aware links, as on main', ()
     const a = document.querySelector('[data-team-person] a')!;
     expect(a.getAttribute('href')).toBe(`/dancers/${ID}`);
     fireEvent.click(a);
-    expect(emit.calls.map((c) => [c.personId, c.profileType])).toEqual([[ID, 'dancer']]);
+    expect(emit.calls.filter((c) => c.context !== 'profile-page').map((c) => [c.personId, c.profileType])).toEqual([[ID, 'dancer']]);
   });
 });
 

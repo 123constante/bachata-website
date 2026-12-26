@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { rpcLoose } from "@/integrations/supabase/rpcLoose";
 import { fetchMyPersonaId } from "@/lib/myPersona";
-import { claimOrganisersAtSignIn, type ClaimedOrganiser } from "@/lib/claimMyOrganisers";
+import { claimOrganisersAtSignIn, stashClaimNotice, type ClaimedOrganiser } from "@/lib/claimMyOrganisers";
 import { claimLandingPath, claimToastProps, shouldToastClaim } from "@/lib/claimSignInLanding";
 import { toast } from "@/hooks/use-toast";
 import { ORG_PATHS } from "@/modules/organiser/shell/paths";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { saveMyDancerProfile } from "@/lib/saveMyDancerProfile";
 import { resolveCanonicalCity } from "@/lib/city-canonical";
 import { AUTH_PENDING_RETURN_TO_KEY, eventReturnBridgeHref, eventSignupQuestionsActive, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
+import { readAuthLinkError } from "@/lib/authCallbackError";
 import { signInDeletionTarget } from "@/lib/accountDeletion";
 import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/onboardingStatus";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -59,16 +60,21 @@ const VALID_ROLES: Record<string, string> = {
   videographer: "/",
 };
 
+/** B43: once signed in, the person leaves this page within this long, whatever any read below does. */
+const ROUTING_DEADLINE_MS = 15_000;
+/** The move to the main account has its own limits (lib/accountSwap, about 40 s in all); this is the backstop. */
+const SWAP_DEADLINE_MS = 45_000;
+
 /** Neither sign-up read below holds a sign-in longer than this. */
 const SIGNUP_READ_TIMEOUT_MS = 4000;
 
-const withTimeout = async <T,>(work: PromiseLike<T>): Promise<T | "timeout"> => {
+const withTimeout = async <T,>(work: PromiseLike<T>, ms = SIGNUP_READ_TIMEOUT_MS): Promise<T | "timeout"> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       work,
       new Promise<"timeout">((resolve) => {
-        timer = setTimeout(() => resolve("timeout"), SIGNUP_READ_TIMEOUT_MS);
+        timer = setTimeout(() => resolve("timeout"), ms);
       }),
     ]);
   } finally {
@@ -127,6 +133,9 @@ const AuthCallback = () => {
   // by window.location.assign (leaveForEvent), never navigate. Flag off: null.
   const eventReturn = flags.signinHint && !safeReturnTo ? sanitizeEventReturnUrl(searchParams.get("returnTo")) : null;
   const callbackMode = searchParams.get("mode");
+  const { hash, search } = useLocation();
+  // B42: the server already refused this link (used or run out).
+  const linkError = readAuthLinkError({ hash, search });
 
   // Signed in, but the profile could not be filled in. This used to go to
   // /onboarding?authFallback=<reason>, and /onboarding was retired on
@@ -137,6 +146,10 @@ const AuthCallback = () => {
   const claimNoticeShown = useRef(false);
   // signinHint N1 / P517: the consent save in flight; a leave for the event page waits for it.
   const termsSaveRef = useRef<Promise<boolean> | null>(null);
+  // The first landing wins: a read that answers after the deadline never moves the person again.
+  const landed = useRef(false);
+  const deadline = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(deadline.current), []);
   // What the sign-up chose and whether it holds an organiser seat, kept for the fallback landing.
   const signupRolesRef = useRef<SignupRole[] | null>(null);
   const holdsSeatRef = useRef<boolean | null>(null);
@@ -159,7 +172,9 @@ const AuthCallback = () => {
   // Every signed-in landing goes through here. On Home the notice is Home's own line, so no toast
   // covers its rows (review finding 7). Anywhere else (a return path wins, D37) a SHORT toast says
   // it on that page too; never Infinity, because the shared toast sits mid-screen.
-  const land = (target: string) => {
+  const land = (target: string, continued = false) => {
+    if (landed.current && !continued) return;
+    landed.current = true;
     // Every completed sign-in ends here: a stored return path left behind (a URL returnTo won) would
     // send a later plain sign-in to the old page.
     localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
@@ -188,7 +203,24 @@ const AuthCallback = () => {
     navigate(path, { replace: true });
   };
 
+  // An e-mailed-link sign-up saw the clickwrap but never passed the typed-code screen, so record the
+  // consent here (idempotent server-side, so a typed-code sign-up that already did is harmless). Once per page load.
+  // Not awaited: it never holds the person back (acceptTerms has its own timeout and never throws);
+  // only the leave for an event page waits for it (signinHint N1: a full page load would cancel the save).
+  const termsStarted = useRef(false);
+  const recordTerms = () => {
+    if (termsStarted.current) return;
+    termsStarted.current = true;
+    let alreadyRecorded = false;
+    try {
+      alreadyRecorded = sessionStorage.getItem("terms_recorded_this_signup") === "1";
+      sessionStorage.removeItem("terms_recorded_this_signup");
+    } catch { /* unreadable: record again, harmless */ }
+    if ((callbackMode === "signup" || flags.dancerSignupPoster || flags.signinDoors) && !alreadyRecorded) termsSaveRef.current = acceptTerms();
+  };
+
   const navigateToSignedInFallback = () => {
+    if (landed.current) return;
     const claimPath = claimLanding();
     const pendingReturnTo = sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY));
     localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
@@ -224,12 +256,14 @@ const AuthCallback = () => {
     land(signupIntentLanding({ roles: signupRolesRef.current, holdsOrganiserSeat: holdsSeatRef.current, todays }));
   };
 
-  const navigateToSignInFallback = (reason: "expired" | "invalid" | "manual" | "timeout") => {
+  const navigateToSignInFallback = (reason: "expired" | "invalid" | "manual" | "timeout", stopped = false) => {
     recordCallback(reason === "timeout" ? "timeout" : "error");
     // signinHint PR3: an event return survives the "try again" bounce (eventReturn is null with the flag off).
     const retryReturnTo = safeReturnTo ?? eventReturn;
     const returnToParam = retryReturnTo ? `&returnTo=${encodeURIComponent(retryReturnTo)}` : "";
-    navigate(`/auth?mode=signin&callbackError=${reason}${returnToParam}`, { replace: true });
+    // The person's own choice of sign-up is kept: only their tap on "Sign in" drops it (and the roles stored with it).
+    // B47: /auth sends a session that arrives late back here, except after a stop (that would go round for ever).
+    navigate(`/auth?mode=${callbackMode === "signup" ? "signup" : "signin"}&callbackError=${reason}${returnToParam}`, { replace: true, ...(stopped ? { state: { stopped } } : {}) });
   };
 
   const resolveRolePreference = (pendingRole: string | null, metaRoleRaw: unknown) => {
@@ -271,12 +305,13 @@ const AuthCallback = () => {
         let after = null;
         try {
           const { sessionAfterSwap } = await import("@/lib/accountSwap");
-          after = await sessionAfterSwap();
+          const swap = await withTimeout(sessionAfterSwap(), SWAP_DEADLINE_MS);
+          after = swap === "timeout" ? null : swap;
         } catch {
           after = null;
         }
         if (!after?.user) {
-          navigateToSignInFallback("manual");
+          navigateToSignInFallback("manual", true);
           return;
         }
         current = after;
@@ -287,6 +322,12 @@ const AuthCallback = () => {
       // refined below once the pending storage is read.
       organiserAccount.current = !!readSignupRoles(null, user.user_metadata?.[ROLE_INTENT_META_KEY])?.includes('organiser')
         || normalizeLandingRole(user.user_metadata?.user_type) === 'organiser';
+      // One limit round everything below, not one per call: no read added here later can hold the page.
+      deadline.current = setTimeout(() => {
+        if (landed.current) return;
+        recordTerms();
+        navigateToSignedInFallback();
+      }, ROUTING_DEADLINE_MS);
       // Self-claim FIRST (every sign-in; never throws, never holds the sign-in
       // past its timeout), so the persona read below is the linked profile.
       const claim = await claimAtSignIn(queryClient);
@@ -316,6 +357,8 @@ const AuthCallback = () => {
       // so the restore page's Continue still gets there. A failed read carries on (lib/accountDeletion).
       const restoreTo = await signInDeletionTarget(safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY)));
       if (restoreTo) {
+        if (landed.current) return;
+        landed.current = true;
         localStorage.removeItem(AUTH_PENDING_RETURN_TO_KEY);
         recordLanding();
         navigate(restoreTo, { replace: true });
@@ -326,13 +369,15 @@ const AuthCallback = () => {
       // admin recorded this email against (automatic, no confirm screen). Never throws and never
       // holds the sign-in; empty on any failure.
       claimedRef.current = await claimOrganisersAtSignIn(user.id);
+      // Too late for this landing: organiser Home says it on the next visit.
+      if (landed.current && claimedRef.current.length > 0) stashClaimNotice(claimedRef.current);
 
       // Sign-up poster: a FIRST sign-in whose dancer profile is unfinished goes to the questions. A failed or
       // slow completeness read (or any non-"incomplete" answer) keeps today's landing; it never blocks the sign-in.
-      if (flags.dancerSignupPoster && !doorReturn && isFirstSignIn(user)) {
+      if (flags.dancerSignupPoster && !landed.current && !doorReturn && isFirstSignIn(user)) {
         try {
           const completion = await withTimeout(fetchProfileCompletion());
-          posterWelcome.current = completion !== "timeout" && completion.status === "incomplete";
+          posterWelcome.current = !landed.current && completion !== "timeout" && completion.status === "incomplete";
         } catch {
           posterWelcome.current = false;
         }
@@ -379,18 +424,7 @@ const AuthCallback = () => {
           alreadyListedPending.current = !posterWelcome.current && showsAlreadyListedStep({ roles: signupRoles, claimStatus: claim.status })
             && !((TEACHER_CLAIM_SIGNUP_ENABLED || CLAIM_ANYONE_ENABLED) && isTeacherClaimReturnTo(safeReturnTo));
         }
-        // An e-mailed-link sign-up saw the clickwrap but never passed the typed-code screen, so record the
-        // consent here (idempotent server-side, so a typed-code sign-up that already did is harmless).
-        // Not awaited here: it never holds the person back (acceptTerms has its own timeout and never throws);
-        // only the leave for an event page waits for it (routeOnwards below).
-        let alreadyRecorded = false;
-        try {
-          alreadyRecorded = sessionStorage.getItem("terms_recorded_this_signup") === "1";
-          sessionStorage.removeItem("terms_recorded_this_signup");
-        } catch { /* unreadable: record again, harmless */ }
-        // signinHint N1: kept so the event leaves can wait for it (a full page load would cancel the save).
-        const termsSave: Promise<boolean> | null = (callbackMode === "signup" || flags.dancerSignupPoster || flags.signinDoors) && !alreadyRecorded ? acceptTerms() : null;
-        termsSaveRef.current = termsSave;
+        recordTerms();
         const meta = user.user_metadata || {};
         // Called for its side effect (it persists a metadata role); routing reads the role itself.
         resolveRolePreference(pendingRole, meta.user_type);
@@ -430,6 +464,7 @@ const AuthCallback = () => {
         // The routing tail, which used to be spelled out twice -- once per
         // branch -- and had to be kept in step by hand.
         const routeOnwards = async () => {
+          if (landed.current) return;
           // An explicit returnTo, then the stashed path, still wins over the claim landing (D37).
           const claimPath = claimLanding();
           // A sign-up honours returnTo too once self-serve is on, so "Sign in
@@ -445,7 +480,7 @@ const AuthCallback = () => {
           if (eventReturn && honours(eventReturn)) {
             // Leaving this origin cancels in-flight requests: let the consent save settle first (acceptTerms has
             // its own 2.5 s timeout and never rejects).
-            if (termsSave) await termsSave;
+            if (termsSaveRef.current) await termsSaveRef.current;
             land(eventReturn);
             return;
           }
@@ -572,6 +607,11 @@ const AuthCallback = () => {
     void supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         void resolveSession(session);
+      } else if (linkError && !resolved.current) {
+        // Nothing is on its way: no wait.
+        resolved.current = true;
+        clearTimeout(timeout);
+        navigateToSignInFallback(linkError);
       }
     });
 
@@ -585,7 +625,7 @@ const AuthCallback = () => {
       clearTimeout(timeout);
       subscription.unsubscribe();
     };
-  }, [callbackMode, navigate, safeReturnTo, eventReturn, queryClient]);
+  }, [callbackMode, navigate, safeReturnTo, eventReturn, queryClient, linkError]);
 
   useEffect(() => {
     if (resolved.current) return;
@@ -642,7 +682,7 @@ const AuthCallback = () => {
             >
               {ALREADY_LISTED_LINK_LABEL}
             </a>
-            <Button className="w-full min-h-[44px] rounded-full font-semibold" onClick={() => land(alreadyListedTo)}>
+            <Button className="w-full min-h-[44px] rounded-full font-semibold" onClick={() => land(alreadyListedTo, true)}>
               Continue
             </Button>
           </section>

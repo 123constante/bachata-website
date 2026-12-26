@@ -7,12 +7,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { fetchPublicTicketTypes, postTicketCheckout, publicTicketKeys, runCheckout, useReleaseOnReturn } from './ticketCheckoutApi';
-import { PROMO_MAX_LENGTH, isCodeReason, normaliseCode, promoView, type PromoState } from './promo';
+import { PROMO_MAX_LENGTH, codeFromSearch, isCodeReason, normaliseCode, promoView, type PromoState } from './promo';
 import { NO_PAID_LINES, REPRICE_DEBOUNCE_MS, basketPromoPreview, discountedTotal, pickerPromoKey, previewBasketPromo, promoLines } from './pickerPromo';
 import {
-  CANCELLED_PARAM, MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
+  MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
 } from './ticketCheckoutModel';
+import { useCancelledNote } from '@/hooks/useCheckoutReturn';
 import { flags } from '@/lib/featureFlags';
+import { OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
 import { forgetCodeStep, readCodeStep, rememberCodeStep, withTimeout } from '@/lib/codeStep';
 
 /** Early bird (flag ticketEarlyBird, needs ticketPriceSteps): the refusal when the early tickets ran out. */
@@ -20,9 +22,9 @@ const EARLY_BIRD_RAN_OUT = 'Early bird tickets just ran out. Check the new price
 const EARLY = '#c2410c';
 import { PRICE_CONFIRM_LABEL, parsePriceChanged, priceChangedText, stepReasonCopy } from './priceSteps';
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_OF_SALE } from './legalCopy';
-import { CodeBoxes } from './CodeBoxes';
+import { CodeBoxes, useCorrectedCode } from './CodeBoxes';
 import {
-  CANCELLED_NOTE, CODE_LENGTH, ORDER_CAP_NOTE, RESEND_SECONDS, TRUST_LINE_BOLD, basketKey, basketTotals, buildPickerBody,
+  CANCELLED_NOTE, CODE_LENGTH, ORDER_CAP_NOTE, TRUST_LINE_BOLD, basketKey, basketTotals, buildPickerBody,
   basketSummaryLines, cleanBasket, CODE_STEP_MODE, CODE_STEP_TIMEOUT_MS, codeSendLine, codeVerifyLine, isSendRateLimited, resendSecsLeft, countLabel, isFreeOnly, dateOnly, heldFrom, isEmail, loadBasket, perLine, roomFor, saveBasket, sendCodeError, verifyCodeError,
   type Basket, type PickerHeld,
 } from './pickerModel';
@@ -100,7 +102,8 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   const [busy, setBusy] = useState(false);
   const [sendErr, setSendErr] = useState('');
   const [secs, setSecs] = useState(0);
-  const [promoInput, setPromoInput] = useState('');
+  // A `?code=` link pre-fills the box, as on the classic page; only a tap applies it (hunt_w3_b37_fixed).
+  const [promoInput, setPromoInput] = useState(() => codeFromSearch(location.search));
   const [promo, setPromo] = useState<PromoState>({ status: 'idle' });
   // The stub row stays up while an applied code is re-priced for a new basket.
   const [stubbed, setStubbed] = useState(false);
@@ -116,7 +119,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   // The error belongs to one signed-in address: a different (or no) address means it is stale.
   useEffect(() => { setNotYouErr(''); }, [knownEmail]);
   const [showTerms, setShowTerms] = useState(false);
-  const [cancelled] = useState(() => new URLSearchParams(location.search).get(CANCELLED_PARAM) === 'cancelled');
+  const cancelled = useCancelledNote();
   const inFlight = useRef(false);
   const boxes = useRef<Array<HTMLInputElement | null>>([]);
   // Flag ticketCodeStep. codeKind: how the code card shows its line (wrong = red + cleared; retry = Try again).
@@ -359,7 +362,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
       const { error } = await supabase.auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } });
       setBusy(false);
       if (error) { setSendErr(sendCodeError(error)); return; }
-      setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setSecs(RESEND_SECONDS); setStage('code');
+      setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setSecs(OTP_RESEND_COOLDOWN_SECONDS); setStage('code');
       return;
     }
     // A failed resend shows its own line, not the code card's old one.
@@ -378,7 +381,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const error = r ? r.error : null;
     const prior = timedOutSend.current;
     // Sent; or rate limited right after a timed-out send to this address (that one did go).
-    const sentAt = r && !error ? at : r && prior && prior.email === v && at - prior.at <= RESEND_SECONDS * 1000 && isSendRateLimited(error) ? prior.at : null;
+    const sentAt = r && !error ? at : r && prior && prior.email === v && at - prior.at <= OTP_RESEND_COOLDOWN_SECONDS * 1000 && isSendRateLimited(error) ? prior.at : null;
     if (sentAt !== null) { timedOutSend.current = null; rememberCodeStep(v, CODE_STEP_MODE, sentAt); openCodeCard(sentAt); return; }
     if (!r) timedOutSend.current = { email: v, at };
     setSendErr(codeSendLine(error));
@@ -388,7 +391,13 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setCodeKind(''); setSecs(resendSecsLeft(at, Date.now())); setStage('code');
   }
 
+  // B45: this sign-in ends here, not on /auth/callback, so its claims run from here. Never awaited: payment never waits on it.
+  function linkAdminPages() {
+    void import('@/lib/finishSignIn').then((m) => m.finishInPageSignIn(queryClient)).catch(() => { /* the next sign-in tries again */ });
+  }
+
   function codePassed(v: string) {
+    linkAdminPages();
     if (codeStep) forgetCodeStep();
     setCodeErr(''); setCodeKind(''); setVerifiedEmail(v); void startPayment(v);
   }
@@ -414,11 +423,12 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
       const buyer = await buyerAfterSwap(email.trim());
       setBusy(false);
       if (!buyer) return;
+      linkAdminPages();
       setCodeErr(''); setVerifiedEmail(buyer); void startPayment(buyer);
       return;
     }
     setBusy(false);
-    if (!error) { setCodeErr(''); setVerifiedEmail(email.trim()); void startPayment(email.trim()); return; }
+    if (!error) { linkAdminPages(); setCodeErr(''); setVerifiedEmail(email.trim()); void startPayment(email.trim()); return; }
     setCodeErr(verifyCodeError(error));
     setShake(true); setTimeout(() => setShake(false), 300); buzz([40, 60, 40]);
     setDigits(Array(CODE_LENGTH).fill(''));
@@ -469,6 +479,9 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     setDigits(Array(CODE_LENGTH).fill(''));
     boxes.current[0]?.focus();
   }
+
+  // A fault keeps the digits: a corrected code waits for the Try again tap.
+  const fix = useCorrectedCode(digits, (n) => { setDigits(n); setCodeErr(''); setCodeKind(''); if (codeStep) setSendErr(''); }, (c) => void checkCode(c));
 
   const date = dateOnly(dateLine);
   const outline = { border: `1px solid ${LINE}`, color: INK, background: '#fff' } as const;
@@ -682,10 +695,10 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
               <div>
                 <h2 id="picker-card-title" className="mb-1 text-[17px] font-semibold" style={{ color: INK }}>Enter the {CODE_LENGTH}-digit code</h2>
                 <p className="mb-[14px] break-words" style={{ color: SUB }}>We sent it to {email.trim()}.</p>
-                <CodeBoxes digits={digits} onDigits={(n) => { setDigits(n); setCodeErr(''); setCodeKind(''); if (codeStep) setSendErr(''); }} onComplete={(c) => void checkCode(c)} busy={busy} bad={codeStep ? codeKind === 'wrong' : Boolean(codeErr)} shake={shake} boxes={boxes} />
+                <CodeBoxes digits={digits} onDigits={fix.onDigits} onComplete={fix.onComplete} busy={busy} bad={codeStep ? codeKind === 'wrong' : Boolean(codeErr)} shake={shake} boxes={boxes} />
                 <div role="alert" data-testid="code-error" className="mt-[6px] min-h-[34px] text-[12px]" style={{ color: BAD }}>{codeErr || (codeStep ? sendErr : '')}</div>
-                {codeStep && codeKind === 'retry' && (
-                  <button type="button" data-testid="code-try-again" onClick={() => void checkCode(digits.join(''))} disabled={busy} className={`${btn} mb-[3.375px]`} style={primary(false)}>Try again</button>
+                {codeStep && (codeKind === 'retry' || fix.edited) && (
+                  <button type="button" data-testid="code-try-again" onClick={() => fix.onComplete(digits.join(''))} disabled={busy} className={`${btn} mb-[3.375px]`} style={primary(false)}>Try again</button>
                 )}
                 <div className="flex items-center justify-between text-[12px]" style={{ color: SUB }}>
                   {secs > 0 ? <span>Send a new code in {secs}s</span> : <button type="button" onClick={() => void sendCode()} disabled={codeStep && busy} className="min-h-[40px] underline" style={{ color: BRAND }}>Send a new code</button>}

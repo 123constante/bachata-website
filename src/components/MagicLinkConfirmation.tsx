@@ -92,7 +92,7 @@ export const sendingLabel = (stillSending: boolean) => (stillSending ? <>Still s
 const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, onVerified, showConsent, extraAction, raffleClaim = false, poster = false, surface = 'auth_page' }: MagicLinkConfirmationProps) => {
   const {
     code, setCode, codeFault, clearCodeFault, verify, isVerifying, locked, expired, lastTried,
-    resend, isResending, countdown, resting, tooSoon,
+    resend, isResending, countdown, resting,
   } = useEmailCodeSignIn({
     surface,
     codeEmail: email,
@@ -181,10 +181,10 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
           <button
             type="button"
             className="ap-go"
-            disabled={dead ? isResending || tooSoon : notReady}
+            disabled={dead ? isResending || resting : notReady}
             onClick={() => (dead ? void handleResend() : void verify(code))}
           >
-            {dead ? (isResending ? sendingLabel(stillSending) : tooSoon ? `Send a new code (${countdown}s)` : 'Send a new code') : isVerifying ? <>Checking&hellip;</> : 'Sign me in'}
+            {dead ? (isResending ? sendingLabel(stillSending) : resting ? `Send a new code in ${countdown}s` : 'Send a new code') : isVerifying ? <>Checking&hellip;</> : 'Sign me in'}
           </button>
         }
       >
@@ -260,7 +260,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
           </button>
           <div className="nauth-links">
             <button type="button" className="lnk" disabled={resting || isResending} onClick={handleResend}>
-              {isResending ? 'Sending\u2026' : locked || expired ? 'Send a new code' : resting ? `Resend code (${countdown}s)` : 'Resend code'}
+              {isResending ? 'Sending\u2026' : locked || expired ? (resting ? `Send a new code in ${countdown}s` : 'Send a new code') : resting ? `Resend code (${countdown}s)` : 'Resend code'}
             </button>
             <span aria-hidden="true">&middot;</span>
             <button type="button" className="lnk" onClick={onChangeEmail}>Use a different email</button>
@@ -347,7 +347,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
           disabled={resting || isResending}
           onClick={handleResend}
         >
-          {isResending ? sendingLabel(stillSending) : locked || expired ? 'Send a new code' : countdown > 0 ? `Send a new code in ${countdown}s` : 'Send a new code'}
+          {isResending ? sendingLabel(stillSending) : countdown > 0 ? `Send a new code in ${countdown}s` : 'Send a new code'}
         </Button>
 
         <Button variant="ghost" className="w-full min-h-[44px] text-muted-foreground" onClick={onChangeEmail}>
