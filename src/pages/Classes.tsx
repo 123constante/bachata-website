@@ -38,6 +38,18 @@ const Classes = ({ serverTodayKey }: { serverTodayKey?: string }) => {
         titleOrange: `in ${city.name}`,
         floatingIcons: [Star, Sparkles],
       }}
+      // Straight under the title, as drawn: the negative margin takes back the hero&rsquo;s bottom padding.
+      heroAfter={
+        city.isLondon ? (
+          <p className="relative z-10 -mt-4 mb-4 px-4 text-center text-sm sm:-mt-10 sm:mb-10">
+            Not sure of the count?{' '}
+            <Link to="/bachata-counter" className="text-primary underline">
+              Try the bachata counter
+            </Link>
+            .
+          </p>
+        ) : null
+      }
     >
       {city.isLondon ? (
         <ListingIntro>

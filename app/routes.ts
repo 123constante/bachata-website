@@ -55,6 +55,7 @@ export default [
   // needs an explicit unique id.
   // For organisers page (site structure S3c-2).
   route("for-organisers", "routes/for-organisers.tsx"),
+  route("bachata-counter", "routes/bachata-counter.tsx"),
   // People & places list pages, server-rendered head (site structure S4b-3).
   // Build-time gate: unset = the catchall keeps serving them (rollback = flag off + redeploy).
   ...(process.env.VITE_ENABLE_PEOPLE_SSR === "true"

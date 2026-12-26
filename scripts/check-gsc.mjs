@@ -92,7 +92,7 @@ const INTENTIONAL_REDIRECTS = new Set([
 
 // Indexable routes we spot-check every run (the full prerender set).
 const INSPECT_ROUTES = [
-  '/', '/learn-bachata-london',
+  '/', '/learn-bachata-london', '/bachata-counter',
   '/bachata-london-monday', '/bachata-london-tuesday', '/bachata-london-wednesday',
   '/bachata-london-thursday', '/bachata-london-friday', '/bachata-london-saturday',
   '/bachata-london-sunday',
