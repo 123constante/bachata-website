@@ -256,13 +256,14 @@ const AuthCallback = () => {
     land(signupIntentLanding({ roles: signupRolesRef.current, holdsOrganiserSeat: holdsSeatRef.current, todays }));
   };
 
-  const navigateToSignInFallback = (reason: "expired" | "invalid" | "manual" | "timeout") => {
+  const navigateToSignInFallback = (reason: "expired" | "invalid" | "manual" | "timeout", stopped = false) => {
     recordCallback(reason === "timeout" ? "timeout" : "error");
     // signinHint PR3: an event return survives the "try again" bounce (eventReturn is null with the flag off).
     const retryReturnTo = safeReturnTo ?? eventReturn;
     const returnToParam = retryReturnTo ? `&returnTo=${encodeURIComponent(retryReturnTo)}` : "";
     // The person's own choice of sign-up is kept: only their tap on "Sign in" drops it (and the roles stored with it).
-    navigate(`/auth?mode=${callbackMode === "signup" ? "signup" : "signin"}&callbackError=${reason}${returnToParam}`, { replace: true });
+    // B47: /auth sends a session that arrives late back here, except after a stop (that would go round for ever).
+    navigate(`/auth?mode=${callbackMode === "signup" ? "signup" : "signin"}&callbackError=${reason}${returnToParam}`, { replace: true, ...(stopped ? { state: { stopped } } : {}) });
   };
 
   const resolveRolePreference = (pendingRole: string | null, metaRoleRaw: unknown) => {
@@ -310,7 +311,7 @@ const AuthCallback = () => {
           after = null;
         }
         if (!after?.user) {
-          navigateToSignInFallback("manual");
+          navigateToSignInFallback("manual", true);
           return;
         }
         current = after;

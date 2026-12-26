@@ -1,6 +1,6 @@
 import { RequestAccess } from "@/components/auth/RequestAccess";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, Calendar, Check, GraduationCap, Mail, Music, Sparkles, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -186,6 +186,9 @@ const AuthContent = () => {
     fullReturnOnEventHost: false,
   });
 
+  const location = useLocation();
+  const resumeHref = callbackError && !(location.state as { stopped?: boolean } | null)?.stopped ? callbackHref : null;
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   // A send pending over 3s says so instead of a silent "Sending...".
   const stillSending = useStillSending(isSubmitting);
@@ -217,12 +220,18 @@ const AuthContent = () => {
     // An anonymous session (dev auth bypass) is not a sign-in: keep the form, like every other signed-in check.
     if (authLoading || !signedInUser || signedInUser.is_anonymous || handingOver) return;
     if (flags.signinDoors) forgetCodeStep();
+    // B47: the emailed link's session arrived after /auth/callback gave up on it. Go back there: it runs the claims,
+    // the consent and the sign-up steps, then the return.
+    if (resumeHref) {
+      navigate(resumeHref, { replace: true });
+      return;
+    }
     if (eventReturnUrl) {
       leaveForEvent(eventReturnUrl, navigate);
       return;
     }
     navigate(returnTo, { replace: true });
-  }, [authLoading, signedInUser, handingOver, navigate, returnTo, eventReturnUrl]);
+  }, [authLoading, signedInUser, handingOver, navigate, returnTo, eventReturnUrl, resumeHref]);
 
   const [stepDirection, setStepDirection] = useState(1);
   const [step2Touched, setStep2Touched] = useState(false);
