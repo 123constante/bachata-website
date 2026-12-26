@@ -28,7 +28,7 @@ beforeEach(() => {
   h.toast.mockReset();
   vi.stubGlobal('open', open);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('share outcomes', () => {
   it.each([

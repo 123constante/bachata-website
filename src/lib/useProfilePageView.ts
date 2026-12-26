@@ -12,6 +12,11 @@ export function useProfilePageView(
 ): void {
   useEffect(() => {
     if (!profileId) return;
-    emitProfileView({ personId: profileId, profileType, context: 'profile-page' });
+    // Telemetry never takes the page down with it.
+    try {
+      emitProfileView({ personId: profileId, profileType, context: 'profile-page' });
+    } catch {
+      // Not counted.
+    }
   }, [profileId, profileType]);
 }
