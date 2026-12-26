@@ -172,6 +172,15 @@ export const frameFacePhoto = async (_file: Blob, opts?: { faces?: 1 | 2; scale?
   if (reply === 'zoom') return { kind: 'zoom', square: { x: 352, y: 310, side: 320 }, width: 1024, height: 1024, blob: await pictureBlob('front') };
   return { kind: 'refused', reason: reply };
 };
+/** Where the face sits in each made-up picture, as a fraction of it. Left out: no face found. */
+const FACE_AT: Partial<Record<PictureKind, [number, number]>> = {
+  front: [512, 440], side: [530, 440], far: [512, 470], cut: [70, 440],
+  group: [512, 470], couple: [330, 470], 'couple-far': [360, 470], crowd: [390, 480],
+};
+export const findFace = async (_photo: unknown) => {
+  const at = FACE_AT[scene.picture];
+  return at ? { x: at[0] / 1024, y: at[1] / 1024 } : null;
+};
 export const judgeFrame = () => ({ kind: 'ok' });
 export const mergeBoxes = <T,>(boxes: T[]) => boxes;
 export const ovalOffPicture = () => false;

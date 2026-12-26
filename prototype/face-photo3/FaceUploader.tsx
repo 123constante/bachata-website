@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
+import { findFace, frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import {
@@ -8,7 +8,6 @@ import {
   OUTPUT_SIZE,
   clampView,
   cropRect,
-  initialView,
   panView,
   renderCrop,
   zoomView,
@@ -222,12 +221,17 @@ export function FaceUploader({
     try {
       const photo = await photoScreenDeps.decode(file);
       if (!alive.current) return;
+      // The box opens on the face, found on the whole picture; no face found = near the top. Never blocks.
+      const mine = run.current;
+      const face = await findFace(photo).catch(() => null);
+      if (!alive.current || run.current !== mine) return;
       refused.clear();
       setZoom(null);
       setOut(null);
       setDecoded(photo);
       // Starts a little zoomed in, so the photo can be dragged at once (a square photo cannot move at zoom 1).
-      setView(clampView(photo.w, photo.h, { ...initialView(photo.w, photo.h), zoom: START_ZOOM }));
+      const at = face ? { cx: face.x * photo.w, cy: face.y * photo.h } : { cx: photo.w / 2, cy: 0 };
+      setView(clampView(photo.w, photo.h, { ...at, zoom: START_ZOOM }));
       setPhase('move');
     } catch (err) {
       if (alive.current) backToStart(err instanceof DecodeError ? err.message : CANNOT_OPEN);
@@ -521,8 +525,8 @@ export function FaceUploader({
     actions = (
       <>
         {act('primary', ANOTHER, openPicker, 'face-another', disabled)}
-        {/* A face cut by the edge can be fixed here: back to the box, same photo. */}
-        {reason === 'cut' && act('second', 'Move the photo', () => { refused.clear(); setPhase('move'); }, 'face-move')}
+        {/* No face, cut, far or other people: moving and zooming can fix it. Back to the box, same photo. */}
+        {(reason === 'none' || reason === 'cut' || reason === 'far' || reason === 'many') && act('second', 'Move the photo', () => { refused.clear(); setPhase('move'); }, 'face-move')}
       </>
     );
   } else if (phase === 'zoom' && zoom) {
