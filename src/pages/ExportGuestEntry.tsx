@@ -32,8 +32,16 @@ interface EntryPayload {
   phone_e164?: string | null;
   consent_version?: string | null;
   consent_at?: string | null;
-  admin_note?: string | null;
 }
+
+// The only fields a dancer is shown or downloads. Anything else in the reply (staff notes) is dropped.
+const EXPORT_FIELDS = [
+  "kind", "id", "event_id", "first_name", "status", "created_at", "deleted_at",
+  "phone_e164", "consent_version", "consent_at",
+] as const;
+
+const pickExportFields = (raw: EntryPayload): EntryPayload =>
+  Object.fromEntries(EXPORT_FIELDS.filter((k) => k in raw).map((k) => [k, raw[k]])) as unknown as EntryPayload;
 
 type Phase = "loading" | "ready" | "consumed" | "invalid";
 
@@ -79,7 +87,7 @@ export default function ExportGuestEntry() {
         }
         return;
       }
-      setEntry(payload.entry ?? null);
+      setEntry(payload.entry ? pickExportFields(payload.entry) : null);
       setPhase("ready");
     })();
     return () => {
@@ -155,7 +163,6 @@ export default function ExportGuestEntry() {
                 )}
                 <Row label="Joined at" value={new Date(entry.created_at).toISOString()} />
                 <Row label="Status" value={entry.status} />
-                {entry.admin_note && <Row label="Admin note" value={entry.admin_note} />}
               </div>
 
               <div className="flex flex-col gap-2">

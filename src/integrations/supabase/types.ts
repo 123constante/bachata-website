@@ -16147,6 +16147,7 @@ export type Database = {
           bio: string
           city: string
           city_id: string
+          display_name: string
           entity_id: string
           facebook: string
           faq: string
@@ -16179,6 +16180,7 @@ export type Database = {
           achievements_timeline: Json
           city: string
           city_id: string
+          display_name: string
           entity_id: string
           facebook: string
           first_name: string
@@ -16200,6 +16202,7 @@ export type Database = {
         Returns: {
           city: string
           city_id: string
+          display_name: string
           entity_id: string
           first_name: string
           hide_surname: boolean
@@ -16226,6 +16229,7 @@ export type Database = {
           city: string
           city_id: string
           city_slug: string
+          display_name: string
           entity_id: string
           first_name: string
           hide_surname: boolean

@@ -63,7 +63,8 @@ export const QueryGate = ({ q, id }: { q: UseQueryResult<MyDancerEdit>; id: stri
       </Card>
     );
   }
-  if (q.isError) {
+  // failedRefreshKeepsForm (P741 B62): only with no data held; a failed refresh keeps the form and its typed text.
+  if (q.isError && !q.data) {
     const err = toDancerError(q.error);
     // A profile the server cannot find (or match) is not fixed by retrying: its copy says
     // "Message us", so the control is Message us (as Onboarding's, audit M23).

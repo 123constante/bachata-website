@@ -123,7 +123,8 @@ const OnboardingCards = () => {
 
   if (leaving) return asked ? null : <BeforeLeaving onOver={askedOver} target={end} />;
 
-  if (isError) {
+  // failedRefreshKeepsForm (P741 B62): only with no data held; a failed refresh keeps the form and its typed text.
+  if (isError && !profile) {
     // Audit M23: never a dead end. Try again re-reads; the calendar is always a way out. A profile the
     // server cannot find (or match) is not fixed by retrying, so its copy's "Message us" is a real link.
     const failure = toDancerError(loadError);
