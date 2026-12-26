@@ -1,5 +1,5 @@
 {
- "sha": "f5a9653ac87c49234bf6edf683697f7563608d7b1a5a2b332413ffca5c01b843",
+ "sha": "d6049f5dfc8cc95514af01259dfe7f073b852a4e95b67c97ac60c8674b195d8d",
  "ok": true,
  "shots": [
   "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\1.png",
@@ -14,7 +14,10 @@
   "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\10.png",
   "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\11.png",
   "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\12.png",
-  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\13.png"
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\13.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\14.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\15.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\16.png"
  ],
  "names": [
   "Email 1",
@@ -29,6 +32,9 @@
   "Snoozed",
   "Stopped",
   "Stop tap fails",
-  "Daily email"
+  "Daily email",
+  "Third email",
+  "Stop only",
+  "Wrong account"
  ]
 }
