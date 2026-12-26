@@ -5,6 +5,10 @@ Branch `claude/hunt-b81-b92`. Brief: `docs/briefs/BRIEF-hunt-b81-b92.md` on `bri
 **PR NOT OPENED:** the task forbids `gh api`, the only way to write to GitHub from this worker.
 Open it from the branch with the body below. The Vercel preview URL is on the branch's deployment.
 
+tsc run on 508e423: 0 errors in branch files.
+`npm run test:unit`: 17 tests fail in 5 files this branch does not touch (`eventViewCompat`, `latestEvents`,
+`occurrenceProgram`, `publicEventPageLineup` contract tests and `integrityCouldNotRun`); not compared with main.
+
 ## Left to do
 - Open the PR (body below) and watch CI. CI has not run on this branch.
 - Not in this PR (outside the five listed files):
