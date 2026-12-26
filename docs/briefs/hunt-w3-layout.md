@@ -30,7 +30,6 @@ Inventory first: before editing, list every screen and save you will touch (INVE
 - `src/components/venue/VenueDirectionsSheet.tsx`
 - `src/pages/VenueEntity.tsx`
 
-- tests beside the files above (new)
 
 ## Bugs
 ### B102 Festival cards squeeze the 'I'm going' text into 65px columns
