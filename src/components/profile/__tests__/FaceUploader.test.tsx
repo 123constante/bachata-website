@@ -88,6 +88,29 @@ describe('the move box', () => {
     expect(drawn()).toEqual({ side, ...at });
   });
 
+  it('a finger left on the box when the check starts does not turn the next drag into a zoom', async () => {
+    h.frame.mockResolvedValue({ kind: 'refused', reason: 'cut' });
+    mount();
+    await pick();
+    fireEvent.pointerDown(screen.getByTestId('face-move-box'), { pointerId: 1, clientX: 10, clientY: 10 });
+    await tap('face-next');
+    await tap('face-move');
+    const before = drawn();
+    const again = screen.getByTestId('face-move-box');
+    fireEvent.pointerDown(again, { pointerId: 2, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(again, { pointerId: 2, clientX: 100, clientY: 60 });
+    expect(drawn().side).toBe(before.side);
+    expect(drawn().cy).toBeGreaterThan(before.cy);
+  });
+
+  it('a see-through PNG is saved on white, not black', async () => {
+    mount();
+    await toPreview();
+    const ctx = document.createElement('canvas').getContext('2d') as unknown as { fillStyle: string; fillRect: { mock: { calls: number[][] } } };
+    expect(ctx.fillStyle).toBe('#ffffff');
+    expect(ctx.fillRect.mock.calls).toContainEqual([0, 0, 1024, 1024]);
+  });
+
   it('a face finder that throws still opens the box', async () => {
     h.find.mockRejectedValue(new Error('no model'));
     mount();

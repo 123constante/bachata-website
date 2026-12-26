@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { findFace, frameFacePhoto, warmFaceFinder, type FrameRefusal } from '@/lib/faceFrame';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
@@ -111,6 +111,12 @@ const toBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not prepare the photo'))), 'image/jpeg', OUTPUT_QUALITY),
   );
 
+/** White under the photo: a see-through PNG would turn black when saved as a JPEG. */
+const paper = (ctx: CanvasRenderingContext2D, size: number) => {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+};
+
 const BUTTON: React.CSSProperties = {
   display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: 48, minHeight: 48, boxSizing: 'border-box',
   borderRadius: 8, fontSize: 15, lineHeight: '21px', fontFamily: 'inherit', padding: '0 14px', textAlign: 'center',
@@ -181,7 +187,7 @@ export function FaceUploader({
 
   const stage: FaceStage = saving ? 'saving' : checking || opening ? 'checking' : limit ? 'tomorrow' : phase;
   const stageCb = useRef(onStage);
-  stageCb.current = onStage;
+  useLayoutEffect(() => { stageCb.current = onStage; });
   useEffect(() => { stageCb.current?.(stage); }, [stage]);
   useEffect(() => () => { stageCb.current?.('idle'); }, []);
   // Fit: when the step changes, the step's main button is brought on screen (a long page, a sheet, a short phone).
@@ -199,9 +205,12 @@ export function FaceUploader({
     const ctx = el.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, el.width, el.height);
+    paper(ctx, el.width);
     renderCrop(ctx, decoded.source, decoded.rawW, decoded.rawH, decoded.orientation, view, el.width);
   }, [phase, decoded, view]);
+
+  // A finger still down when the box goes away never lifts on it: it must not count as half a pinch later.
+  useEffect(() => { pointers.current.clear(); pinch.current = null; }, [phase]);
 
   const locked = opening || checking || saving;
   const boxPx = () => box.current?.clientWidth || BOX;
@@ -253,6 +262,7 @@ export function FaceUploader({
     el.height = OUTPUT_SIZE;
     const ctx = el.getContext('2d');
     if (!ctx) throw new Error('no canvas');
+    paper(ctx, OUTPUT_SIZE);
     renderCrop(ctx, photo.source, photo.rawW, photo.rawH, photo.orientation, clampView(photo.w, photo.h, view), OUTPUT_SIZE);
     return toBlob(el);
   };
@@ -466,7 +476,7 @@ export function FaceUploader({
     content = (
       <>
         {has && livePhoto}
-        <FaceRefusal verdict="none" words={TOMORROW} photoUrl={refused.refusal?.url ?? null} canZoom={false} tone={tone} showHelp />
+        <FaceRefusal shared verdict="none" words={TOMORROW} photoUrl={refused.refusal?.url ?? null} canZoom={false} tone={tone} showHelp />
         <p data-testid="face-tomorrow" style={{ ...note, fontWeight: 700 }}>{has ? OLD_STAYS : required ? TOMORROW_NEEDED : TOMORROW_FREE}</p>
         {/* The reason the button under it is off. */}
         <p data-testid="face-pick-off" style={quiet}>{TOMORROW_OFF}</p>
@@ -480,7 +490,7 @@ export function FaceUploader({
         {/* While the check runs its panel takes the place of the rule and the hint, above the photo. */}
         {checking ? <FaceChecking couple={couple} tone={tone} /> : (
           <>
-            <FaceRule v2 />
+            <FaceRule shared />
             <p style={quiet}>{MOVE_HINT}</p>
           </>
         )}
@@ -530,8 +540,8 @@ export function FaceUploader({
     content = (
       <>
         {offline}
-        <FaceRule v2 />
-        <FaceRefusal verdict="none" words={frameWords(reason, true)} photoUrl={refused.refusal.url} canZoom tone={tone} showHelp={refused.refusals >= 2} />
+        <FaceRule shared />
+        <FaceRefusal shared verdict="none" words={frameWords(reason, true)} photoUrl={refused.refusal.url} canZoom tone={tone} showHelp={refused.refusals >= 2} />
         {coupleShown && <CoupleTick checked={couple} onChange={tickCouple} disabled={locked || disabled} tone={tone} />}
       </>
     );
@@ -622,8 +632,8 @@ export function FaceUploader({
       <>
         {offline}
         {livePhoto}
-        <FaceRule v2 />
-        <FaceExamples v2 />
+        <FaceRule shared />
+        <FaceExamples shared />
         {wrongLine}
       </>
     );

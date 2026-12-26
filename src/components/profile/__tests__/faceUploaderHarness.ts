@@ -8,7 +8,7 @@ export const crop = new Blob(['crop'], { type: 'image/jpeg' });
 
 /** A canvas that draws nothing, blob URLs, and a decoder that answers a 1200 x 1600 photo. */
 export function stubFaceBrowser() {
-  const ctx = { setTransform: vi.fn(), clearRect: vi.fn(), drawImage: vi.fn() };
+  const ctx = { setTransform: vi.fn(), fillRect: vi.fn(), drawImage: vi.fn(), fillStyle: '' };
   HTMLCanvasElement.prototype.getContext = vi.fn(() => ctx) as never;
   HTMLCanvasElement.prototype.toBlob = function toBlob(cb: BlobCallback) { cb(crop); };
   let n = 0;
