@@ -1,7 +1,7 @@
 // Teacher onboarding S2b: the profile check INSIDE the teacher area. Switch:
 // VITE_ENABLE_TEACHER_PROFILE_CHECK (flag.ts). No redirect, no Skip. Saved with the
 // one self-serve write path (lib/saveMyDancerProfile), only the fields that were missing.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -34,7 +34,6 @@ const EXISTING_TEACHER_ASK: Record<ProfileField, string> = {
   dance_role: 'Choose your role',
 };
 const existingTeacherNote = (field: ProfileField): string => `One thing is missing. ${EXISTING_TEACHER_ASK[field]} to keep using your teacher area.`;
-const PHOTO_ERROR = 'The photo did not upload. Your other answers are kept. Try again.';
 const SAVE_ERROR = 'We could not save. Your answers are kept. Try again.';
 const LABEL: Record<ProfileField, string> = { first_name: 'First name', based_city_id: 'City', dance_role: 'Role', avatar_url: 'Photo' };
 const PILL = 'min-h-[44px] w-full rounded-full text-sm font-semibold';
@@ -60,14 +59,8 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
   const [cityName, setCityName] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [zoomWait, setZoomWait] = useState(false);
-  const [photoError, setPhotoError] = useState(false);
-  // The photo block already shows its own red refusal (face check): then ours is not shown twice.
-  const [photoRefused, setPhotoRefused] = useState(false);
-  const photoRef = useRef<HTMLDivElement>(null);
-  // Before paint, on each busy/error change (the block shows or clears its refusal inside a busy cycle), so a second note never flashes.
-  useLayoutEffect(() => {
-    setPhotoRefused(photoError && !!photoRef.current?.querySelector('[data-testid="face-refusal"]'));
-  }, [photoError, photoBusy]);
+  // The photo block went idle without a photo (refused, cancelled): offer Message us. It says itself what went wrong.
+  const [photoHelp, setPhotoHelp] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   // The re-check after a save did not say complete: the form stays, with what is left.
@@ -80,10 +73,9 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
 
   const onBusy = (busy: boolean) => {
     setPhotoBusy(busy);
-    if (busy) { gotUrl.current = false; setPhotoError(false); return; }
-    // The photo block ended without handing us a url: the upload failed (or the face check refused it).
+    if (busy) { gotUrl.current = false; setPhotoHelp(false); return; }
     // Its url arrives (onChange) before it reports idle, so a late check is not needed.
-    if (!gotUrl.current) setPhotoError(true);
+    if (!gotUrl.current) setPhotoHelp(true);
   };
 
   const save = async () => {
@@ -144,14 +136,11 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
         </>
       ) : tick('dance_role')}
       {need('avatar_url') ? (
-        <div className="space-y-2" ref={photoRef}>
-          <AvatarUpload value={a.avatar_url || null} onChange={(url) => { gotUrl.current = true; set('avatar_url', url); setPhotoError(false); }} onBusyChange={onBusy} onZoomWaitChange={setZoomWait} userId={completion.profileId ?? ''} name={a.first_name.trim() || null} allowCouple />
+        <div className="space-y-2">
+          <AvatarUpload value={a.avatar_url || null} onChange={(url) => { gotUrl.current = true; set('avatar_url', url); setPhotoHelp(false); }} onBusyChange={onBusy} onZoomWaitChange={setZoomWait} userId={completion.profileId ?? ''} name={a.first_name.trim() || null} allowCouple />
           {!a.avatar_url && !photoBusy && <p className="text-sm text-muted-foreground">+ Add a photo of your face</p>}
-          {photoError && (
-            <div role="alert" className="space-y-1 text-sm text-destructive" data-testid="teacher-check-photo-error">
-              {!photoRefused && <p>{PHOTO_ERROR}</p>}
-              <a className="inline-block text-muted-foreground underline" href={dancerMessageUsUrl(PROFILE_HELP_MESSAGE)} target="_blank" rel="noreferrer">Cannot add a photo? Message us</a>
-            </div>
+          {photoHelp && (
+            <a className="inline-block text-sm text-muted-foreground underline" href={dancerMessageUsUrl(PROFILE_HELP_MESSAGE)} target="_blank" rel="noreferrer">Cannot add a photo? Message us</a>
           )}
         </div>
       ) : tick('avatar_url')}

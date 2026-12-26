@@ -163,14 +163,16 @@ describe('TeacherProfileCheck', () => {
     expect(btn().disabled).toBe(true);
   });
 
-  it('photo error keeps the typed values and offers Message us', () => {
+  it('photo block ends with no photo (Cancel after a failed upload): no photo error of our own, answers kept, Message us offered', () => {
     mount();
     fillAll('photo');
     fireEvent.click(screen.getByTestId('photo-fail'));
-    expect(screen.getByText('The photo did not upload. Your other answers are kept. Try again.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/did not upload/)).toBeNull();
     expect(screen.getByText('Cannot add a photo? Message us')).toBeTruthy();
     expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
     expect(screen.getByRole('radio', { name: 'Leader' }).getAttribute('aria-checked')).toBe('true');
+    expect(btn().disabled).toBe(true);
   });
 
   it('photo refused by the face check: ONE red note (the refusal), Message us kept, answers kept, save disabled', () => {
@@ -178,29 +180,25 @@ describe('TeacherProfileCheck', () => {
     fillAll('photo');
     fireEvent.click(screen.getByTestId('photo-refuse'));
     expect(screen.getByTestId('face-refusal')).toBeTruthy();
-    expect(screen.queryByText('The photo did not upload. Your other answers are kept. Try again.')).toBeNull();
+    expect(screen.getAllByRole('alert').length).toBe(1);
+    expect(screen.queryByText(/did not upload/)).toBeNull();
     expect(screen.getByText('Cannot add a photo? Message us')).toBeTruthy();
     expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
     expect(btn().disabled).toBe(true);
   });
 
-  it('photo upload network error (no refusal shown): the upload-failed line is the one note, save disabled', () => {
-    mount();
-    fillAll('photo');
-    fireEvent.click(screen.getByTestId('photo-fail'));
-    expect(screen.queryByTestId('face-refusal')).toBeNull();
-    expect(screen.getAllByText('The photo did not upload. Your other answers are kept. Try again.').length).toBe(1);
-    expect(btn().disabled).toBe(true);
-  });
-
-  it('refused, then a network error on the next try: the refusal goes and the upload-failed line comes back', async () => {
+  it('refused, then another pick that ends with no photo: no page photo error, Message us and answers kept', async () => {
     mount();
     fillAll('photo');
     fireEvent.click(screen.getByTestId('photo-refuse'));
     fireEvent.click(screen.getByTestId('photo-retry-fail'));
+    expect(screen.queryByText('Cannot add a photo? Message us')).toBeNull(); // hidden while the block is busy
     await act(() => new Promise((r) => setTimeout(r, 5)));
-    expect(screen.queryByTestId('face-refusal')).toBeNull();
-    expect(screen.getByText('The photo did not upload. Your other answers are kept. Try again.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/did not upload/)).toBeNull();
+    expect(screen.getByText('Cannot add a photo? Message us')).toBeTruthy();
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
+    expect(btn().disabled).toBe(true);
   });
 
   it('city name not known (city already on the profile): the banner reads as one sentence', async () => {

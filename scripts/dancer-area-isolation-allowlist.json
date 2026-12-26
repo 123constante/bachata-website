@@ -11,6 +11,7 @@
     "docs/design/profile-tap/"
   ],
   "seams": [
+    "src/components/profile/FaceUploader.tsx",
     "src/modules/organiser/home/onboarding/dancer4/dancer4Model.ts",
     "src/modules/tickets/ticketCheckoutApi.ts",
     "src/modules/tickets/__tests__/orderStatus.test.tsx",
@@ -376,6 +377,7 @@
     "src/modules/organiser/p3/__tests__/flagOff.test.ts"
   ],
   "seamNotes": {
+    "src/components/profile/FaceUploader.tsx": "face-photo3: the one shared photo uploader reuses the dancer photo screen's crop maths, decoder and test seams (cropModel, decodeImage, photoScreenDeps)",
     "src/modules/tickets/ticketCheckoutApi.ts": "order status retry (B32): the dancer ticket card and the guest thanks page share one poll loop",
     "src/modules/tickets/__tests__/orderStatus.test.tsx": "order status retry (B32): the dancer ticket card and the guest thanks page share one poll loop",
     "src/modules/tickets/TicketThanksPage.tsx": "order status retry (B32): the dancer ticket card and the guest thanks page share one poll loop",

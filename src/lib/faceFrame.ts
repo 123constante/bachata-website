@@ -4,7 +4,9 @@
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { cached, detector, draw, LANDMARKER_MODEL, OVAL, vision, type Box } from '@/lib/facePhoto';
 
-export type FrameRefusal = 'none' | 'many' | 'cut' | 'far' | 'one-small' | 'too-many';
+/** turned: not looking at the camera. drawn: a drawing or AI picture (no check answers this yet).
+ * Both only with `strict` (the shared uploader). */
+export type FrameRefusal = 'none' | 'many' | 'cut' | 'far' | 'one-small' | 'too-many' | 'turned' | 'drawn';
 /** Pixels of the upright original. */
 export type Square = { x: number; y: number; side: number };
 export type FrameResult =
@@ -23,6 +25,10 @@ const LIFT = 0.05; // zoom centre moves up by this x side (room for hair, less c
 const PAIR_WIDTH = 0.25; // couple: each box width / square side
 const PAIR_PAD = 0.4; // couple: union box grows by this x the larger face width, each side
 const MIN_SIDE = 200; // a zoom square under this many pixels of the person's own picture is too blurry: far
+const MIN_FACE = 100; // strict: a face under this many of the person's own pixels is blurry however it is zoomed
+const MAX_YAW = 35; // strict: degrees a head may turn left or right
+const TURN_CROP = 2; // the turn is measured on a square this x the face box, not on the whole picture
+const FIND_MS = 1500; // the move box waits this long for findFace, then opens without it
 const SQUARE_MAX = 1000;
 const WHOLE_MAX = 1600;
 const OUT_MAX = 1024;
@@ -44,8 +50,9 @@ function place(cx: number, cy: number, side: number, W: number, H: number): Squa
 
 /** The pure decision. Boxes are in pixels of the judged picture; outside is a fraction of its short side.
  * scale: pixels of the judged picture per pixel of the person's own picture (default 1), so "far"
- * is measured on their own pixels even when the judged picture was resized first. */
-export function judgeFrame(input: { width: number; height: number; boxes: Box[]; meshCount: number; outside: number | null; faces: 1 | 2; scale?: number }): FrameJudgement {
+ * is measured on their own pixels even when the judged picture was resized first.
+ * strict: the shared uploader's blur rules, for a photo the person may have zoomed by hand. */
+export function judgeFrame(input: { width: number; height: number; boxes: Box[]; meshCount: number; outside: number | null; faces: 1 | 2; scale?: number; strict?: boolean }): FrameJudgement {
   const { width: W, height: H, boxes, meshCount, outside, faces } = input;
   // never under 1: the zoom square is saved as cut, so it is never under MIN_SIDE of the judged picture
   const minSide = MIN_SIDE * Math.max(1, input.scale ?? 1);
@@ -59,10 +66,14 @@ export function judgeFrame(input: { width: number; height: number; boxes: Box[];
   const s = Math.min(W, H);
   const cx0 = (W - s) / 2;
   const cy0 = (H - s) / 2;
+  const blurry = (b: Box) => input.strict === true && b.width < MIN_FACE * Math.max(1, input.scale ?? 1);
+  // "As is" sends the whole centre square, so a hand-zoomed one needs as many own pixels as our own zoom does.
+  const squareBlurry = input.strict === true && s < minSide;
   const inCentre = (b: Box) => within(b, cx0, cy0, s, SLACK * s);
 
   if (people === 1) {
     const b = boxes[0];
+    if (blurry(b) || squareBlurry) return refuse('far');
     if (b.width / s >= OK_WIDTH && inCentre(b)) return { kind: 'ok' };
     const want = Math.min(b.width / FILL, s);
     const sq = place(b.originX + b.width / 2, b.originY + b.height / 2 - LIFT * want, want, W, H);
@@ -74,6 +85,8 @@ export function judgeFrame(input: { width: number; height: number; boxes: Box[];
   // Two people. The detector must see both heads to frame them.
   if (boxes.length < 2) return refuse('one-small');
   const [a, b] = boxes;
+  if (blurry(a) || blurry(b)) return refuse('one-small');
+  if (squareBlurry) return refuse('far');
   if (inCentre(a) && inCentre(b) && a.width / s >= PAIR_WIDTH && b.width / s >= PAIR_WIDTH) return { kind: 'ok' };
   const pad = PAIR_PAD * Math.max(a.width, b.width);
   const x0 = Math.min(a.originX, b.originX) - pad;
@@ -117,31 +130,57 @@ export function ovalOffPicture(marks: Mark[], W: number, H: number): number | nu
   return worst;
 }
 
-type Landmarker = { detect(i: unknown): { faceLandmarks?: Mark[][] } };
+/** Degrees the head is turned left or right, from MediaPipe's 4x4 face matrix (column by column); null when unreadable. */
+export function yawOf(matrix: ArrayLike<number> | undefined): number | null {
+  if (!matrix || matrix.length < 11) return null;
+  const yaw = Math.abs((Math.atan2(matrix[8], matrix[10]) * 180) / Math.PI);
+  return Number.isFinite(yaw) ? yaw : null;
+}
+
+/** The turn rule for a one-face photo. points: face points were found. yaw null: not measured, never blocks. */
+export const isTurnedAway = (look: { points: boolean; yaw: number | null }): boolean =>
+  !look.points || (look.yaw !== null && look.yaw > MAX_YAW);
+
+type Landmarker = { detect(i: unknown): { faceLandmarks?: Mark[][]; facialTransformationMatrixes?: Array<{ data: ArrayLike<number> }> } };
 type MeshMp = { FaceLandmarker: { createFromOptions(fs: unknown, o: unknown): Promise<Landmarker> } };
 const meshes = cached(async () => {
   const { mp, fs } = await vision.get();
   return (mp as unknown as MeshMp).FaceLandmarker.createFromOptions(fs, {
     baseOptions: { modelAssetPath: LANDMARKER_MODEL },
     numFaces: 4,
+    outputFacialTransformationMatrixes: true,
   });
 });
 
-async function frameFile(file: Blob, faces: 1 | 2, scale: number): Promise<FrameResult> {
+/** How the one face looks, on a square crop around it. */
+function lookAt(mesh: Landmarker, bmp: ImageBitmap, face: Box): { points: boolean; yaw: number | null } {
+  const sq = place(face.originX + face.width / 2, face.originY + face.height / 2, TURN_CROP * Math.max(face.width, face.height), bmp.width, bmp.height);
+  const side = Math.min(sq.side, SQUARE_MAX);
+  const seen = mesh.detect(draw(bmp, sq.x, sq.y, sq.side, sq.side, side, side));
+  return { points: (seen.faceLandmarks?.length ?? 0) > 0, yaw: yawOf(seen.facialTransformationMatrixes?.[0]?.data) };
+}
+
+/** The faces in one square of the picture, in the picture's own pixels. */
+function boxesIn(face: Awaited<ReturnType<typeof detector.get>>, bmp: ImageBitmap, x0: number, y0: number, s: number): Box[] {
+  const side = Math.min(s, SQUARE_MAX);
+  const k = s / side;
+  return face.detect(draw(bmp, x0, y0, s, s, side, side)).detections.flatMap((d) =>
+    d.boundingBox
+      ? [{ originX: x0 + d.boundingBox.originX * k, originY: y0 + d.boundingBox.originY * k, width: d.boundingBox.width * k, height: d.boundingBox.height * k }]
+      : [],
+  );
+}
+
+type FrameRules = { faces: 1 | 2; scale: number; strict: boolean };
+
+async function frameFile(file: Blob, { faces, scale, strict }: FrameRules): Promise<FrameResult> {
   const face = await detector.get();
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
     const W = bmp.width;
     const H = bmp.height;
     const s = Math.min(W, H);
-    const side = Math.min(s, SQUARE_MAX);
-    const k = s / side;
-    const look = (x0: number, y0: number): Box[] =>
-      face.detect(draw(bmp, x0, y0, s, s, side, side)).detections.flatMap((d) =>
-        d.boundingBox
-          ? [{ originX: x0 + d.boundingBox.originX * k, originY: y0 + d.boundingBox.originY * k, width: d.boundingBox.width * k, height: d.boundingBox.height * k }]
-          : [],
-      );
+    const look = (x0: number, y0: number) => boxesIn(face, bmp, x0, y0, s);
     let boxes = look((W - s) / 2, (H - s) / 2);
     // An off-centre face, or a partner outside the centre square: look at both end squares too.
     if (W !== H && (boxes.length === 0 || (faces === 2 && boxes.length < 2))) {
@@ -160,7 +199,11 @@ async function frameFile(file: Blob, faces: 1 | 2, scale: number): Promise<Frame
         if (o !== null) outside = Math.max(outside ?? 0, o);
       }
     }
-    const v = judgeFrame({ width: W, height: H, boxes, meshCount, outside, faces, scale });
+    const v = judgeFrame({ width: W, height: H, boxes, meshCount, outside, faces, scale, strict });
+    // A couple act is exempt from the turn rule.
+    if (strict && faces === 1 && v.kind !== 'refused' && isTurnedAway(lookAt(await meshes.get(), bmp, boxes[0]))) {
+      return { kind: 'refused', reason: 'turned' };
+    }
     if (v.kind !== 'zoom') return v;
     const out = Math.min(v.square.side, OUT_MAX);
     const c = draw(bmp, v.square.x, v.square.y, v.square.side, v.square.side, out, out);
@@ -172,10 +215,10 @@ async function frameFile(file: Blob, faces: 1 | 2, scale: number): Promise<Frame
   }
 }
 
-async function measure(file: Blob, faces: 1 | 2, scale: number): Promise<FrameResult> {
+async function measure(file: Blob, rules: FrameRules): Promise<FrameResult> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const run = frameFile(file, faces, scale).catch((): FrameResult => ({ kind: 'unchecked' }));
+    const run = frameFile(file, rules).catch((): FrameResult => ({ kind: 'unchecked' }));
     const timeout = new Promise<FrameResult>((res) => {
       timer = setTimeout(() => {
         // a hung loader must not block the next pick
@@ -194,11 +237,49 @@ async function measure(file: Blob, faces: 1 | 2, scale: number): Promise<FrameRe
 }
 
 /** Never throws. faces: 2 for a couple act. scale: pixels of `file` per pixel of the person's own
- * picture, when `file` is a resized crop of it (default 1: `file` is their own picture). */
-export async function frameFacePhoto(file: Blob, opts?: { faces?: 1 | 2; scale?: number }): Promise<FrameResult> {
-  const r = await measure(file, opts?.faces ?? 1, opts?.scale ?? 1);
+ * picture, when `file` is a resized crop of it (default 1: `file` is their own picture).
+ * strict: also the shared uploader's rules (looking at the camera, no blurry face after a hand zoom). */
+export async function frameFacePhoto(file: Blob, opts?: { faces?: 1 | 2; scale?: number; strict?: boolean }): Promise<FrameResult> {
+  const r = await measure(file, { faces: opts?.faces ?? 1, scale: opts?.scale ?? 1, strict: opts?.strict ?? false });
   // Fixed tag only: never a file name, user id, message or photo.
   if (r.kind === 'refused') reportClientErrorLazy(new Error(`face_photo2:${r.reason}`), 'error');
   if (r.kind === 'unchecked') reportClientErrorLazy(new Error('face_photo2:unchecked'), 'error');
   return r;
+}
+
+/** Starts loading the small face detector, so findFace has it when a photo is picked. Never throws. */
+export function warmFaceFinder(): void {
+  detector.get().catch(() => undefined);
+}
+
+/** A decoded photo: w and h are its upright size, orientation what is still to be applied (1 = upright). */
+type PickedPhoto = { source: ImageBitmap; w: number; h: number; orientation: number };
+
+/**
+ * Where the biggest face is, as fractions of the whole picked photo; null when none is found.
+ * The small detector only (never the 3.8 MB face points model). Never throws, never over 1.5 s.
+ */
+export async function findFace({ source, w, h, orientation }: PickedPhoto): Promise<{ x: number; y: number } | null> {
+  if (orientation !== 1) return null; // a browser that ignored the photo's rotation: the face lies sideways
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const search = async () => {
+    const face = await detector.get();
+    // Squares along the long side, half over each other, so together they cover the whole picture.
+    const s = Math.min(w, h);
+    const over = Math.max(w, h) - s;
+    const steps = Math.ceil(over / (s / 2));
+    let best: Box | null = null;
+    for (let i = 0; i <= steps; i += 1) {
+      const at = steps === 0 ? 0 : Math.round((over * i) / steps);
+      for (const b of boxesIn(face, source, w > h ? at : 0, w > h ? 0 : at, s)) if (!best || b.width > best.width) best = b;
+    }
+    return best && { x: (best.originX + best.width / 2) / w, y: (best.originY + best.height / 2) / h };
+  };
+  try {
+    return await Promise.race([search(), new Promise<null>((res) => { timer = setTimeout(() => res(null), FIND_MS); })]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
