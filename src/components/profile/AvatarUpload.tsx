@@ -1,13 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Upload, X, Loader2 } from 'lucide-react';
+import { X, Loader2 } from 'lucide-react';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
-import { flags } from '@/lib/featureFlags';
-import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
 import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
 import { CoupleTick, FaceExamples, FaceRefusal, FaceRule, frameWords, type FaceTone } from './FacePhotoParts';
 import { useFaceRefusal } from './useFaceRefusal';
@@ -25,7 +23,7 @@ interface AvatarUploadProps {
   onZoomWaitChange?: (waiting: boolean) => void;
   /** Optional: no new photo can be picked (the caller is saving and will leave). */
   disabled?: boolean;
-  /** flags.facePhoto2: after a "more than one person" refusal, offer "We are a couple act". */
+  /** After a "more than one person" refusal, offer "We are a couple act". */
   allowCouple?: boolean;
   /** Opt-in: render one 190px circle that IS the upload (no button, hint, rule or examples). */
   circle?: boolean;
@@ -52,12 +50,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
 }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
-  // flags.facePhoto2 wins over flags.facePhoto; both share the block, the busy rules and the tone.
-  const face2 = flags.facePhoto2;
-  const face = flags.facePhoto || face2;
   const [isChecking, setIsChecking] = useState(false);
-  const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
-  const [accepted, setAccepted] = useState(false);
   const [tone, setTone] = useState<FaceTone>('light');
   const rootRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
@@ -65,7 +58,6 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   const mountedRef = useRef(true);
   const busyCbRef = useRef(onBusyChange);
   useLayoutEffect(() => { busyCbRef.current = onBusyChange; });
-  // flags.facePhoto2 only.
   const frame = useFaceRefusal<FrameRefusal>();
   const [zoom, setZoom] = useState<{ original: File; blob: Blob; faces: 1 | 2 } | null>(null);
   const [coupleShown, setCoupleShown] = useState(false);
@@ -74,7 +66,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   const pickRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useLayoutEffect(() => { if (face) setTone(toneOf(rootRef.current)); }, [face]);
+  useLayoutEffect(() => { setTone(toneOf(rootRef.current)); }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -82,91 +74,10 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       mountedRef.current = false;
       // A check still running: nothing will follow, so release the caller now. An upload
       // still running releases it itself, after onChange (the caller must not save without the photo).
-      // The zoom-confirm step (facePhoto2) is the same: nothing uploads without a tap.
+      // The zoom-confirm step is the same: nothing uploads without a tap.
       if (busyRef.current && phaseRef.current !== 'uploading') busyCbRef.current?.(false);
     };
   }, []);
-
-  const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    try {
-      setIsUploading(true);
-      onBusyChange?.(true);
-      
-      if (!event.target.files || event.target.files.length === 0) {
-        throw new Error('You must select an image to upload.');
-      }
-
-      const file = event.target.files[0];
-      const check = validateImageFile(file);
-      if (check.ok === false) throw new Error(check.message);
-
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${userId}-${Math.random()}.${fileExt}`;
-      const filePath = `${fileName}`;
-
-      const publicUrl = await uploadToR2(file, 'avatars', filePath);
-
-      // No message on success: the picture in the frame is the proof (P580).
-      onChange(publicUrl);
-    } catch (error: unknown) {
-      toast({
-        title: "Upload failed",
-        description: uploadErrorMessage(error),
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploading(false);
-      onBusyChange?.(false);
-    }
-  };
-
-  // flags.facePhoto: the one-face check runs BEFORE the upload; a refused photo is never uploaded.
-  const handleFaceUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
-    event.target.value = ''; // picking the same file again re-checks it
-    if (busyRef.current) return;
-    busyRef.current = true;
-    phaseRef.current = 'checking';
-    clearRefusal();
-    setIsChecking(true);
-    onBusyChange?.(true);
-    try {
-      if (!file) throw new Error('You must select an image to upload.');
-      const check = validateImageFile(file);
-      if (check.ok === false) throw new Error(check.message);
-
-      const verdict = await checkFacePhoto(file);
-      if (!mountedRef.current) return;
-      if (isFaceRefusal(verdict)) {
-        refuse(verdict, file);
-        return;
-      }
-
-      phaseRef.current = 'uploading';
-      setIsChecking(false);
-      setIsUploading(true);
-      const fileExt = file.name.split('.').pop();
-      const publicUrl = await uploadToR2(file, 'avatars', `${userId}-${Math.random()}.${fileExt}`);
-      // The check passed: the photo reaches the caller even if this block unmounted (as flag off).
-      onChange(publicUrl);
-      if (!mountedRef.current) return;
-      setAccepted(true);
-    } catch (error: unknown) {
-      if (!mountedRef.current) return;
-      toast({ title: "Upload failed", description: uploadErrorMessage(error), variant: "destructive" });
-    } finally {
-      const wasUploading = phaseRef.current === 'uploading';
-      busyRef.current = false;
-      phaseRef.current = null;
-      if (mountedRef.current) {
-        setIsChecking(false);
-        setIsUploading(false);
-        busyCbRef.current?.(false);
-      } else if (wasUploading) {
-        busyCbRef.current?.(false); // unmounted mid-upload: released only now, after onChange
-      }
-    }
-  };
 
   /** Ends a check or upload: busy off (an unmounted block releases only after an upload). */
   const settle = () => {
@@ -192,10 +103,9 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
     if (!mountedRef.current) return;
     refusedRef.current = null;
     setZoom(null);
-    setAccepted(true);
   };
 
-  // flags.facePhoto2: frame the photo BEFORE the upload; ok goes up as picked, zoom waits for
+  // Frame the photo BEFORE the upload; ok goes up as picked, zoom waits for
   // "Use this photo", refused never uploads. Busy holds from the pick through the zoom step.
   const checkFrame = async (file: File | null, faces: 1 | 2, recheck = false) => {
     if (busyRef.current) return;
@@ -270,11 +180,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   };
 
   const handleRemove = () => {
-    if (face) {
-      clearRefusal();
-      frame.clear();
-      refusedRef.current = null; // the tick must never re-check a photo no longer shown
-    }
+    frame.clear();
+    refusedRef.current = null; // the tick must never re-check a photo no longer shown
     onChange('');
   };
 
@@ -287,26 +194,25 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   useEffect(() => () => { zoomCbRef.current?.(false); }, []);
   const locked = busy || disabled;
   // Spec cases 12/14: plain no-photo disc, 26px red Remove, full-opacity weight-400 button.
-  // facePhoto2 (specs 11/19/21/22): a see-through grey disc on the page.
-  const DISC = face2 ? 'rgba(136, 136, 136, 0.267)' : 'rgb(33, 33, 33)';
+  // Specs 11/19/21/22: a see-through grey disc on the page.
+  const DISC = 'rgba(136, 136, 136, 0.267)';
 
   const row = (
-    <div className={face ? 'flex items-center' : 'flex items-center gap-6'} style={face ? { gap: 18 } : undefined}>
+    <div className="flex items-center" style={{ gap: 18 }}>
       <div className="relative group">
-        {face && !value ? (
+        {!value ? (
           <div
             data-testid={isChecking ? 'avatar-upload-checking' : 'avatar-upload-empty'}
             style={{ width: 88, height: 88, borderRadius: '50%', background: DISC }}
           />
         ) : (
-          /* The ONE PersonAvatar: its no-photo disc is the site's muted tone, never a see-through blank. */
+          /* The ONE PersonAvatar draws the saved photo. */
           <PersonAvatar
-            photoUrl={value || null}
+            photoUrl={value}
             name={name}
             size={88}
             loading="eager"
             imgTestId="avatar-upload-photo"
-            placeholderTestId="avatar-upload-empty"
           />
         )}
         
@@ -314,30 +220,28 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
           <button
             type="button"
             onClick={handleRemove}
-            disabled={face && busy}
+            disabled={busy}
             aria-label="Remove photo"
-            className={face
-              ? 'absolute flex items-center justify-center rounded-full text-white'
-              : 'absolute -top-2 -right-2 p-1.5 bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/90 transition-colors'}
-            style={face ? { top: -6, right: -6, width: 26, height: 26, padding: 0, background: 'rgb(192, 54, 44)' } : undefined}
+            className="absolute flex items-center justify-center rounded-full text-white"
+            style={{ top: -6, right: -6, width: 26, height: 26, padding: 0, background: 'rgb(192, 54, 44)' }}
           >
-            <X className="w-3 h-3" style={face ? { width: 14, height: 14 } : undefined} />
+            <X className="w-3 h-3" style={{ width: 14, height: 14 }} />
           </button>
         )}
       </div>
 
-      <div className={face ? 'flex-1' : 'flex-1 space-y-2'}>
-        <div className="flex items-center gap-3" aria-live={face ? 'polite' : undefined}>
+      <div className="flex-1">
+        <div className="flex items-center gap-3" aria-live="polite">
           <Button 
             type="button" 
             variant="outline" 
             disabled={locked}
             className="relative min-h-[44px] overflow-hidden"
-            style={face ? {
-              height: face2 ? 48 : 44, padding: '0 16px', fontSize: 15, lineHeight: '21px', fontWeight: 400, borderRadius: 8, opacity: 1,
+            style={{
+              height: 48, padding: '0 16px', fontSize: 15, lineHeight: '21px', fontWeight: 400, borderRadius: 8, opacity: 1,
               // specs 11-22: see-through with a #777 border, not the host theme's outline box
-              ...(face2 ? { background: 'transparent', border: '1px solid #777777', color: tone === 'dark' ? '#f5f5f5' : '#17141a' } : {}),
-            } : undefined}
+              background: 'transparent', border: '1px solid #777777', color: tone === 'dark' ? '#f5f5f5' : '#17141a',
+            }}
           >
             {isChecking ? (
               <>Checking your photo&hellip;</>
@@ -348,7 +252,6 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
               </>
             ) : (
               <>
-                {!face && <Upload className="w-4 h-4 mr-2" />}
                 Upload Photo
               </>
             )}
@@ -357,12 +260,12 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
               className="absolute inset-0 opacity-0 cursor-pointer" 
               accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
               ref={inputRef}
-              onChange={face2 ? handleFramePick : face ? handleFaceUpload : handleUpload}
+              onChange={handleFramePick}
               disabled={locked}
             />
           </Button>
         </div>
-        <p className="text-[10px] text-muted-foreground" style={face ? { fontSize: 11, lineHeight: '15.4px', margin: face2 ? '6px 0 0' : 0 } : undefined}>
+        <p className="text-[10px] text-muted-foreground" style={{ fontSize: 11, lineHeight: '15.4px', margin: '6px 0 0' }}>
           Recommended: Square JPG or PNG.
         </p>
       </div>
@@ -370,7 +273,6 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   );
 
   if (circle) {
-    const onPick = face2 ? handleFramePick : face ? handleFaceUpload : handleUpload;
     const status = isChecking ? <>Checking your photo&hellip;</> : isUploading ? <>Uploading...</> : null;
     return (
       <div ref={rootRef} data-testid="face-photo-block" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
@@ -403,7 +305,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
                 accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                 ref={inputRef}
-                onChange={onPick}
+                onChange={handleFramePick}
                 disabled={locked}
               />
             </div>
@@ -411,7 +313,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
               <button
                 type="button"
                 onClick={handleRemove}
-                disabled={face && busy}
+                disabled={busy}
                 aria-label="Remove photo"
                 className="absolute flex items-center justify-center rounded-full text-white"
                 style={{ top: 4, right: 4, width: 44, height: 44, padding: 0, background: 'rgb(192, 54, 44)', zIndex: 1 }}
@@ -421,62 +323,44 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
             )}
           </div>
         )}
-        {!zoom && face2 && frame.refusal && (
+        {!zoom && frame.refusal && (
           <FaceRefusal verdict="none" words={frameWords(frame.refusal.verdict, false)} photoUrl={frame.refusal.url} canZoom={false} tone={tone} showHelp={frame.refusals >= 2} />
         )}
-        {!zoom && !face2 && face && refusal && (
-          <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone={tone} showHelp={refusals >= 2} />
-        )}
-        {!zoom && face2 && coupleShown && <CoupleTick checked={couple} onChange={tickCouple} disabled={locked} tone={tone} />}
-      </div>
-    );
-  }
-
-  if (!face) return row;
-
-  if (face2) {
-    return (
-      <div ref={rootRef} data-testid="face-photo-block" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {zoom ? (
-          <ZoomConfirm
-            original={zoom.original}
-            zoomed={zoom.blob}
-            faces={zoom.faces}
-            tone={tone}
-            busy={isUploading || disabled}
-            onUse={() => void sendZoomed()}
-            onChooseAnother={chooseAnother}
-          />
-        ) : (
-          <>
-            <FaceRule v2 />
-            {/* No saved photo only (specs 11/19/21/22 show them, 12/14 do not); back after Remove. */}
-            {!value && <FaceExamples v2 />}
-            {row}
-            {frame.refusal && (
-              <FaceRefusal
-                verdict="none" /* unused: words given */
-                words={frameWords(frame.refusal.verdict, false)}
-                photoUrl={frame.refusal.url}
-                canZoom={false}
-                tone={tone}
-                showHelp={frame.refusals >= 2}
-              />
-            )}
-            {coupleShown && <CoupleTick checked={couple} onChange={tickCouple} disabled={locked} tone={tone} />}
-          </>
-        )}
+        {!zoom && coupleShown && <CoupleTick checked={couple} onChange={tickCouple} disabled={locked} tone={tone} />}
       </div>
     );
   }
 
   return (
     <div ref={rootRef} data-testid="face-photo-block" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <FaceRule />
-      {!accepted && <FaceExamples />}
-      {row}
-      {refusal && (
-        <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone={tone} showHelp={refusals >= 2} />
+      {zoom ? (
+        <ZoomConfirm
+          original={zoom.original}
+          zoomed={zoom.blob}
+          faces={zoom.faces}
+          tone={tone}
+          busy={isUploading || disabled}
+          onUse={() => void sendZoomed()}
+          onChooseAnother={chooseAnother}
+        />
+      ) : (
+        <>
+          <FaceRule />
+          {/* No saved photo only (specs 11/19/21/22 show them, 12/14 do not); back after Remove. */}
+          {!value && <FaceExamples />}
+          {row}
+          {frame.refusal && (
+            <FaceRefusal
+              verdict="none" /* unused: words given */
+              words={frameWords(frame.refusal.verdict, false)}
+              photoUrl={frame.refusal.url}
+              canZoom={false}
+              tone={tone}
+              showHelp={frame.refusals >= 2}
+            />
+          )}
+          {coupleShown && <CoupleTick checked={couple} onChange={tickCouple} disabled={locked} tone={tone} />}
+        </>
       )}
     </div>
   );
