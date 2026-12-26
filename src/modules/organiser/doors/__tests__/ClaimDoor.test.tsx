@@ -82,8 +82,8 @@ describe('signed out', () => {
       await wait(5); await enterCode(); await screen.findByText(/Someone already looks after this page/);
       const resend = screen.getByTestId('email-code-resend') as HTMLButtonElement;
       expect(resend.disabled).toBe(true);
-      expect(resend.textContent).toMatch(/^Resend in 2[3-5]s$/);
-      await wait(26);
+      expect(resend.textContent).toMatch(/^Resend in 5[3-5]s$/);
+      await wait(56);
       expect([resend.disabled, resend.textContent, h.otp.mock.calls.length]).toEqual([false, 'Resend', 1]);
     } finally { vi.useRealTimers(); }
   });

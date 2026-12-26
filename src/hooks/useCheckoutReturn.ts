@@ -24,7 +24,7 @@ export function useCheckoutReturn(open: () => void, ready: boolean): void {
     if (!isCancelled(search)) return;
     cancelledHere = true;
     // That checkout was not paid: never show its reference on a later thank-you page.
-    import('./orderStorage').then((m) => m.forgetOrderRef()).catch(() => undefined);
+    import('@/modules/tickets/orderStorage').then((m) => m.forgetOrderRef()).catch(() => undefined);
     const q = new URLSearchParams(search);
     q.delete(CANCELLED_PARAM);
     const rest = q.toString();

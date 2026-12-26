@@ -12,7 +12,7 @@ import { NO_PAID_LINES, REPRICE_DEBOUNCE_MS, basketPromoPreview, discountedTotal
 import {
   MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
 } from './ticketCheckoutModel';
-import { useCancelledNote } from './checkoutReturn';
+import { useCancelledNote } from '@/hooks/useCheckoutReturn';
 import { flags } from '@/lib/featureFlags';
 import { OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
 import { forgetCodeStep, readCodeStep, rememberCodeStep, withTimeout } from '@/lib/codeStep';

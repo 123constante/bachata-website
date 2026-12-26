@@ -19,7 +19,7 @@ const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheck
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
 
 import { TicketsBlock } from '../TicketsBlock';
-import { useCheckoutReturn } from '../checkoutReturn';
+import { useCheckoutReturn } from '@/hooks/useCheckoutReturn';
 import TicketThanksPage from '../TicketThanksPage';
 import { REASON_COPY, WAY_LABEL, type PublicTicketType } from '../ticketCheckoutModel';
 

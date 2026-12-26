@@ -92,7 +92,7 @@ import type {
 import { buildEventJsonLd } from "@/lib/buildEventJsonLd";
 import { flags } from "@/lib/featureFlags";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
-import { useCheckoutReturn } from "@/modules/tickets/checkoutReturn";
+import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { festivalInSiteTicketing, festivalJsonLdOffers, festivalNightId, festivalTicketCta } from "@/modules/event-page/utils/festivalTicketing";
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { FestivalPhoto } from '@/components/festival/FestivalPhoto';

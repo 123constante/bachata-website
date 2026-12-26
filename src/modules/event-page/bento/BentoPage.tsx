@@ -60,7 +60,7 @@ import { getRaffleSessionId } from '@/lib/raffleSession';
 import { buildEventJsonLd } from '@/lib/buildEventJsonLd';
 import { buildJsonLdOffers } from './utils/ticketOfferUrl';
 import type { LiveOffer } from '@/modules/tickets/ticketCheckoutApi';
-import { useCheckoutReturn } from '@/modules/tickets/checkoutReturn';
+import { useCheckoutReturn } from '@/hooks/useCheckoutReturn';
 import { ENDED_DOOR_LABEL } from '@/lib/seo/eventPageSeoPolicy';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import { flags } from '@/lib/featureFlags';

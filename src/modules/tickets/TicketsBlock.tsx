@@ -30,7 +30,7 @@ import { SYMBOL_GRADIENT, ticketSymbol } from './ticketSymbol';
 import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref } from '@/lib/authRouting';
 import { TICKET_WHERE } from './myTicketsModel';
-import { CANCELLED_PARAM, useCancelledNote } from './checkoutReturn';
+import { CANCELLED_PARAM, useCancelledNote } from '@/hooks/useCheckoutReturn';
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_CHECKBOX_LABEL, TERMS_OF_SALE } from './legalCopy';
 import { flags } from '@/lib/featureFlags';
 import { PRICE_CONFIRM_LABEL, checkoutFee, confirmFrom, expectedTotal, parsePriceChanged, stepLine, stepReasonCopy, toBasketBody, type PriceConfirm } from './priceSteps';

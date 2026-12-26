@@ -4,7 +4,7 @@
  * what each server refusal says. Pure; the block and the thank-you page only render it.
  */
 import { BOOKING_FEE_PENCE } from '@/lib/ticketBookingFee';
-import { CANCELLED_PARAM } from './checkoutReturn';
+import { CANCELLED_PARAM } from '@/hooks/useCheckoutReturn';
 
 /** Owner Q2: at most 20 tickets per order (the edge function's MAX_QUANTITY). */
 export const MAX_PER_ORDER = 20;

@@ -24,7 +24,7 @@ vi.mock('../ticketCheckoutApi', async (orig) => {
 
 import * as wire from '../ticketCheckoutApi';
 import { TicketsBlock } from '../TicketsBlock';
-import { useCheckoutReturn } from '../checkoutReturn';
+import { useCheckoutReturn } from '@/hooks/useCheckoutReturn';
 import TicketThanksPage from '../TicketThanksPage';
 import { parseCheckoutReply, reasonCopy, thanksCopy, type PublicTicketType } from '../ticketCheckoutModel';
 
