@@ -201,6 +201,16 @@ export const loader = withSsrLoaderTimeout("event-loader", async function loader
   const rawOcc = url.searchParams.get("occurrenceId");
   let occurrenceId = rawOcc && UUID_RE.test(rawOcc) ? rawOcc : null;
 
+  // oldSubdomainRedirect: after a rename the resolver answers an old label with
+  // the CURRENT slug, so forward the old sub-address there in one hop (same night
+  // path, occurrenceId and ref only) instead of serving a duplicate page.
+  if (sub && isSubdomainLabel(resolved?.slug) && resolved!.slug!.toLowerCase() !== sub.label) {
+    const night = url.searchParams.get("night")?.replace(/^\/+|\/+$/g, "");
+    const path = night && parseNightPath(night) ? night : "";
+    const qs = subdomainRedirectQuery(occurrenceId, url.searchParams);
+    throw redirect(`${eventSubdomainOrigin(resolved!.slug as string)}/${path}${qs}`, 301);
+  }
+
   // Night page (<label>.<domain>/19-dec): map the London calendar date onto one
   // of the occurrences the event page already loads (event_view_p5 snapshot, no
   // anon read of the P5 tables). A miss keeps the plain event page.
