@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { rpcLoose } from "@/integrations/supabase/rpcLoose";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { saveMyDancerProfile } from "@/lib/saveMyDancerProfile";
 import { resolveCanonicalCity } from "@/lib/city-canonical";
 import { AUTH_PENDING_RETURN_TO_KEY, eventReturnBridgeHref, eventSignupQuestionsActive, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
+import { readAuthLinkError } from "@/lib/authCallbackError";
 import { signInDeletionTarget } from "@/lib/accountDeletion";
 import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/onboardingStatus";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -127,6 +128,9 @@ const AuthCallback = () => {
   // by window.location.assign (leaveForEvent), never navigate. Flag off: null.
   const eventReturn = flags.signinHint && !safeReturnTo ? sanitizeEventReturnUrl(searchParams.get("returnTo")) : null;
   const callbackMode = searchParams.get("mode");
+  const { hash, search } = useLocation();
+  // B42: the server already refused this link (used or run out).
+  const linkError = readAuthLinkError({ hash, search });
 
   // Signed in, but the profile could not be filled in. This used to go to
   // /onboarding?authFallback=<reason>, and /onboarding was retired on
@@ -229,7 +233,8 @@ const AuthCallback = () => {
     // signinHint PR3: an event return survives the "try again" bounce (eventReturn is null with the flag off).
     const retryReturnTo = safeReturnTo ?? eventReturn;
     const returnToParam = retryReturnTo ? `&returnTo=${encodeURIComponent(retryReturnTo)}` : "";
-    navigate(`/auth?mode=signin&callbackError=${reason}${returnToParam}`, { replace: true });
+    // The person's own choice of sign-up is kept: only their tap on "Sign in" drops it (and the roles stored with it).
+    navigate(`/auth?mode=${callbackMode === "signup" ? "signup" : "signin"}&callbackError=${reason}${returnToParam}`, { replace: true });
   };
 
   const resolveRolePreference = (pendingRole: string | null, metaRoleRaw: unknown) => {
@@ -572,6 +577,11 @@ const AuthCallback = () => {
     void supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         void resolveSession(session);
+      } else if (linkError && !resolved.current) {
+        // Nothing is on its way: no wait.
+        resolved.current = true;
+        clearTimeout(timeout);
+        navigateToSignInFallback(linkError);
       }
     });
 
@@ -585,7 +595,7 @@ const AuthCallback = () => {
       clearTimeout(timeout);
       subscription.unsubscribe();
     };
-  }, [callbackMode, navigate, safeReturnTo, eventReturn, queryClient]);
+  }, [callbackMode, navigate, safeReturnTo, eventReturn, queryClient, linkError]);
 
   useEffect(() => {
     if (resolved.current) return;

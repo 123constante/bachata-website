@@ -40,6 +40,7 @@ import {
   SIGNUP_ROLES_REQUIRED_ERROR,
   SIGNUP_ROLE_OPTIONS,
   parseSignupRoles,
+  readSignupRoles,
   signupUserType,
   toggleSignupRole,
   type SignupRole,
@@ -163,6 +164,16 @@ const AuthContent = () => {
   // L1: only an explicit mode=signup opens sign-up; a bare /auth (or any other
   // value) is a returning person following a link, so it opens sign-in.
   const mode = authModeFromSearch(searchParams);
+  // Back from a link that did not work. The roles that sign-up stored are still this person's choice.
+  const callbackError = searchParams.get("callbackError");
+  const [storedRoles] = useState(() => {
+    try {
+      return callbackError ? readSignupRoles(localStorage.getItem(PENDING_ROLE_INTENT_KEY), null) : null;
+    } catch {
+      return null;
+    }
+  });
+  const keptRoles = callbackError ? storedRoles : null;
   // Poster: a signed-out visit to Tickets or the sign-up steps gets its own heading (mockups Ticket-signed-out, Signed-out).
   const posterIntro = posterSigninIntro(explicitReturnTo, mode);
 
@@ -191,7 +202,7 @@ const AuthContent = () => {
   const [magicLinkSent, setMagicLinkSent] = useState(() => Boolean(restoredStep));
   const [codeEmail, setCodeEmail] = useState(restoredStep?.email ?? "");
   const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const callbackNotice = mode === "signin" ? callbackErrorCopy(searchParams.get("callbackError")) : null;
+  const callbackNotice = callbackErrorCopy(callbackError);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // Already signed in (e.g. the organiser launch link opened in a browser that
@@ -255,7 +266,7 @@ const AuthContent = () => {
     if (claimToken) writeClaimRoleChoice(claimToken, next);
   };
   const [rolesDraft, setRolesDraft] = useState<SignupRole[]>(() => {
-    const start = initialClaimSignupRoles(initialSignupRoles(selectedRoleValue ?? validRole), explicitReturnTo, {
+    const start = storedRoles ?? initialClaimSignupRoles(initialSignupRoles(selectedRoleValue ?? validRole), explicitReturnTo, {
       claimAnyone: CLAIM_ANYONE_ENABLED,
       teacherClaimSignup: TEACHER_CLAIM_SIGNUP_ENABLED,
     });
@@ -434,7 +445,7 @@ const AuthContent = () => {
     // A resend keeps what the first send stored: after a reload the form is empty and would overwrite the ticks.
     if (resend) {
       /* leave pending_profile_role and PENDING_ROLE_INTENT_KEY as they are */
-    } else if (isCreateAccount || (poster && validRole)) {
+    } else if (isCreateAccount || (poster && (validRole || keptRoles))) {
       // Poster: a bare /auth sends mode=signin, but a ?userType= link still names the new account's role.
       localStorage.setItem("pending_profile_role", (selectedRole ?? signupUserType(rolesDraft)) as EntryRole);
       localStorage.setItem(PENDING_ROLE_INTENT_KEY, JSON.stringify(rolesDraft));
@@ -584,7 +595,7 @@ const AuthContent = () => {
           surface="auth_page"
           mode={mode}
           // As the poster screen below: only a sign-up address or a ?userType= link names a role.
-          signUpRole={mode === "signup" || validRole ? { role: selectedRole ?? signupUserType(rolesDraft), roles: rolesDraft } : null}
+          signUpRole={mode === "signup" || validRole || keptRoles ? { role: selectedRole ?? signupUserType(rolesDraft), roles: rolesDraft } : null}
           hold={rolesHeld}
           prefill={!raffleClaim}
           inviteHelp={(address) => (
@@ -951,7 +962,7 @@ const AuthContent = () => {
                 onClick={() => void handleSendMagicLink()}
                 disabled={isSubmitting}
               >
-                {isSubmitting ? sendingText : callbackNotice && searchParams.get("callbackError") === "expired" ? "Send a new link" : "Email me a sign-in link"}
+                {isSubmitting ? sendingText : callbackNotice && callbackError === "expired" ? "Send a new link" : "Email me a sign-in link"}
               </Button>
               {sendError}
               <Button type="button" variant="ghost" className="w-full min-h-[44px] text-muted-foreground" onClick={() => navigate(signUpAuthUrl)}>
