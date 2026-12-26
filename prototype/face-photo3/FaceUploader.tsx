@@ -86,6 +86,7 @@ const shot = (blob: Blob): Shot => ({ blob, url: URL.createObjectURL(blob) });
 
 const BOX = 300; // CSS px of the square move-the-photo box (never wider than the page, never over 36% of the screen's height)
 const NUDGE = 12; // box px per arrow key press
+const START_ZOOM = 1.15;
 
 /* ---------- the words (one wording on all five screens) ---------- */
 const PICK = 'Upload photo';
@@ -225,7 +226,8 @@ export function FaceUploader({
       setZoom(null);
       setOut(null);
       setDecoded(photo);
-      setView(initialView(photo.w, photo.h));
+      // Starts a little zoomed in, so the photo can be dragged at once (a square photo cannot move at zoom 1).
+      setView(clampView(photo.w, photo.h, { ...initialView(photo.w, photo.h), zoom: START_ZOOM }));
       setPhase('move');
     } catch (err) {
       if (alive.current) backToStart(err instanceof DecodeError ? err.message : CANNOT_OPEN);
@@ -370,6 +372,15 @@ export function FaceUploader({
   const signedOut = failure?.kind === 'signed-out';
   /** What "Use this photo" sends: the cut-out unless there is none or the person kept the original. */
   const chosen = out ? (out.cut && !out.keep ? out.cut : out) : null;
+
+  /** Back to the move box with the same photo; a cut-out under way is dropped. */
+  const moveAgain = () => {
+    run.current++;
+    setFailure(null);
+    setZoom(null);
+    setOut(null);
+    setPhase('move');
+  };
 
   /* ---------- the looks ---------- */
   const ink = tone === 'dark' ? '#f5f5f5' : '#17141a';
@@ -533,7 +544,7 @@ export function FaceUploader({
         </div>
       </>
     );
-    actions = null;
+    actions = act('second', 'Move the photo', moveAgain, 'face-move');
   } else if (phase === 'preview' && out?.cutting) {
     content = (
       <>
@@ -585,6 +596,7 @@ export function FaceUploader({
         {signedOut
           ? signIn('primary')
           : act('primary', saving ? <>Saving&hellip;</> : failure ? 'Try again' : 'Use this photo', () => void use(chosen.blob), 'face-use', saving || Boolean(offWhy))}
+        {act('second', 'Move the photo', moveAgain, 'face-move', saving)}
         {act('second', ANOTHER, openPicker, 'face-another', saving)}
       </>
     );
