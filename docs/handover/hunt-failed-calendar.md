@@ -23,3 +23,14 @@ It changes three old assertions that pinned "gate error goes to /account"; the b
   list if the browser re-reads after London midnight and fails. Outside the brief's file list and its size cap.
 - `RetryNotice` is its own chunk: one more first-load request on home, `/tonight`, `/parties` and `/classes`.
   Pinning it in `vite.chunks.ts` would take that back. The bundle budget check is already red on `main`.
+
+## PR text still to paste
+PR #3710 was opened by the bot with TO FILL lines. This session could not edit it (`gh pr edit` is refused, and
+`gh api` is ruled out by the task). The finished text, which passes both body checks, is
+[`hunt-failed-calendar-pr-body.md`](hunt-failed-calendar-pr-body.md).
+
+## Checks
+- tsc run on d280af4: 0 errors in branch files.
+- Unit suite: 44,086 passed, 17 failed. The same 17 fail on unmodified `main` in this sandbox: 12 live-database
+  contract tests and 5 in `integrityCouldNotRun.test.ts`.
+- Not run: the e2e smoke suite on this branch, and `/code-review`.
