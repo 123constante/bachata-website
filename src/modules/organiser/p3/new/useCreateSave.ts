@@ -432,7 +432,10 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       await onRow(row, moveDateCommand(to));
       taken.add(to);
     }
-    await reread(); // a date command raises the event's version too
+    // a move leaves its old date in removed_dates and the rule skips those, so each date of the night left there is added
+    // back. Read after the moves: a row moved back onto one has cleared it. The read also takes the version they raised.
+    const left = (await readDates()).series.removed_dates.filter((d) => d >= today && dateStays(draft, d));
+    for (const day of left) await sendNow(addDateCommand(day), `left|${version.current}|${day}`);
   };
 
   /** S2.2: after an early create, what was typed since goes as one upsert at the draft's version (skipped when unchanged). */

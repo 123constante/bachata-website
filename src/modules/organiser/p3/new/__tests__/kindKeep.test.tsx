@@ -26,7 +26,7 @@ import { rawWorkspace } from '../../../events/__tests__/fixtures';
 type Env = { target_id: string; expected_version?: number; command: { kind: string; payload: Record<string, unknown> } };
 type Row = { id: string; occurrence_date: string; lifecycle_status: string; version: number };
 /** The draft as prod keeps it (format rules, the one-date row, move a date), read from the admin functions 2026-12-26. */
-const srv = { version: 0, format: '', start: '', rule: null as unknown, rows: [] as Row[] };
+const srv = { version: 0, format: '', start: '', rule: null as unknown, rows: [] as Row[], removed: [] as string[] };
 let sent: Env[] = [];
 let collapses: Env[] = [];
 let refused = 0;
@@ -35,6 +35,10 @@ let moves = 0;
 let broken: 'restore' | 'read' | null = null;
 const on = (r: Row) => r.lifecycle_status === 'scheduled';
 const addRow = (day: string) => { if (!srv.rows.some((r) => r.occurrence_date === day)) srv.rows.push({ id: `row-${srv.rows.length}-${day}`, occurrence_date: day, lifecycle_status: 'scheduled', version: 1 }); };
+/** A move leaves its old date in removed_dates; only an add, or a move back onto it, clears it. */
+const unremove = (day: string) => { srv.removed = srv.removed.filter((d) => d !== day); };
+/** The rule makes its first two weeks from the first date, and skips every removed date. */
+const ruleRows = () => [0, 7].map((n) => new Date(Date.parse(srv.start) + n * 86_400_000).toISOString().slice(0, 10)).filter((d) => !srv.removed.includes(d)).forEach(addRow);
 /** _ensure_first_date_occurrence_p5_v1 on a draft with no rule: a row on the day counts as present, a cancelled one too. */
 const ensureFirst = (was: string) => {
   if (srv.format !== 'one_off' || !srv.start || srv.rows.some((r) => r.occurrence_date === srv.start)) return;
@@ -60,13 +64,13 @@ function command(e: Env) {
     if (typeof payload.default_start_date === 'string') srv.start = payload.default_start_date;
     ensureFirst(was);
   }
-  if (kind === 'series.set_recurrence') srv.rule = payload;
-  if (kind === 'series.add_date') addRow(String(payload.date));
+  if (kind === 'series.set_recurrence') { srv.rule = payload; ruleRows(); }
+  if (kind === 'series.add_date') { unremove(String(payload.date)); addRow(String(payload.date)); }
   return ok();
 }
 
 beforeEach(() => {
-  Object.assign(srv, { version: 0, format: '', start: '', rule: null, rows: [] });
+  Object.assign(srv, { version: 0, format: '', start: '', rule: null, rows: [], removed: [] });
   broken = null;
   sent = []; collapses = []; refused = 0; moves = 0; slow = { command: 0, read: 0 };
   window.sessionStorage.clear();
@@ -76,7 +80,7 @@ beforeEach(() => {
     if (fn === 'admin_event_workspace_p5') {
       if (broken === 'read') return { data: null, error: { code: '500', message: 'server error' } };
       const answer = srv.version
-        ? { data: rawWorkspace({ id: args.p_series_id, lifecycle_status: 'draft', version: srv.version, format: srv.format, recurrence_rule: srv.rule }, srv.rows.map((r) => ({ ...r }))), error: null }
+        ? { data: rawWorkspace({ id: args.p_series_id, lifecycle_status: 'draft', version: srv.version, format: srv.format, recurrence_rule: srv.rule, removed_dates: [...srv.removed] }, srv.rows.map((r) => ({ ...r }))), error: null }
         : { data: null, error: { message: 'not found' } };
       await wait(slow.read);
       return answer;
@@ -100,7 +104,9 @@ beforeEach(() => {
       }
       if (e.command.kind !== 'occurrence.move_date' || row?.lifecycle_status !== 'scheduled' || e.expected_version !== row.version) return refuse('invalid_transition');
       if (srv.rows.some((r) => r.occurrence_date === e.command.payload.to_date)) return refuse('invalid_transition: date_taken');
+      srv.removed.push(row.occurrence_date);
       moves += 1; row.version += 1; row.occurrence_date = String(e.command.payload.to_date);
+      unremove(row.occurrence_date);
       return ok();
     }
     if (fn === 'series_command_p5') { await wait(slow.command); return command(args.p_envelope!); }
@@ -124,10 +130,10 @@ const SLOW = { timeout: 4000 };
 /** The dates that are on. */
 const dates = () => srv.rows.filter(on).map((r) => r.occurrence_date);
 
-async function savedDraft(kind: CreateKind) {
+async function savedDraft(kind: CreateKind, first = '2026-12-05') {
   open(kind);
   await type('Salsa Saturday');
-  await date('2026-12-05');
+  await date(first);
   await waitFor(() => expect(where()).toContain('sid='), SLOW);
 }
 /** Back from step 2 to the kinds. */
@@ -246,7 +252,7 @@ describe('B80: the kind changes after the draft is on the server', () => {
     await waitFor(() => expect(where()).toBe(P3_PATHS.events), SLOW);
     expect(srv.format).toBe('recurring');
     expect(srv.rule).toBeTruthy();
-    expect(dates()).toEqual(['2026-12-11']);
+    expect(dates()).toEqual(['2026-12-11', '2026-12-18']);
     expect(moves).toBe(1);
     expect(refused).toBe(0);
     oneDraft();
@@ -278,6 +284,24 @@ describe('a date chosen again ends up on, never quietly on another date', () => 
     expect(refused).toBe(0);
     oneDraft();
   }, 15000);
+
+  it.each([['2026-12-05', '2026-12-12'], ['2026-12-12', '2026-12-05']])(
+    'one night on %s, weekly from %s, one night again, then weekly from 5 Dec: the rule skips neither date',
+    async (first, other) => {
+      await savedDraft('one_date', first);
+      await pickKind('weekly');
+      await date(other);
+      await pickKind('one_date');
+      await waitFor(() => expect(srv.format).toBe('one_off'), SLOW);
+      await pickKind('weekly');
+      await date('2026-12-05');
+      await saveAll();
+      await saved();
+      expect(dates().sort()).toEqual(['2026-12-05', '2026-12-12']);
+      expect(srv.removed).toEqual([]);
+      expect(refused).toBe(0);
+      oneDraft();
+    }, 15000);
 
   it('a date an earlier collapse cancelled is brought back when chosen, and the event leaves the other one', async () => {
     await savedDraft('one_date');
