@@ -1,7 +1,7 @@
 # Brief: feat(join): Poster join card for signed-out visitors, and save where new accounts came from
 Brief-version: 2
-Branch: draw/seo-join
-Lane: normal, Sonnet. Repo 123constante/bachata-website. One PR. Continue the existing branch (head adc46fe8d); merge main first.
+Branch: claude/seo-join
+Lane: normal, Sonnet. Repo 123constante/bachata-website. One PR. Continue the existing branch claude/seo-join (head adc46fe8d, already on GitHub, do not restart it from main); merge main first.
 Size: 14 files, 400 lines
 Design: owner said "build this" 2026-12-26 to design 6 "Poster" = prototype/join-ask/variants/JoinPoster.tsx. That file IS the spec: move its markup into src/components/JoinAsk.tsx with classes and words unchanged.
 
