@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheck
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
 
 import { TicketsBlock } from '../TicketsBlock';
+import { useCheckoutReturn } from '../checkoutReturn';
 import TicketThanksPage from '../TicketThanksPage';
 import { REASON_COPY, WAY_LABEL, type PublicTicketType } from '../ticketCheckoutModel';
 
@@ -230,10 +231,12 @@ describe('cancel state and thank-you page', () => {
     let loc = '';
     const Spy = () => { loc = `${useLocation().pathname}${useLocation().search}`; return null; };
     api.fetchPublicTicketTypes.mockResolvedValue([mk('a')]);
+    // The page owns the address (B33): the block is only told about the cancel.
+    const Page = () => { useCheckoutReturn(() => {}, true); return <TicketsBlock seriesId="e1" occurrenceId="n1" organiserId="o" now={NOW} origin={PROD} />; };
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={['/event/e1?occurrenceId=n1&tickets=cancelled']}>
-          <Routes><Route path="/event/:id" element={<><TicketsBlock seriesId="e1" occurrenceId="n1" organiserId="o" now={NOW} origin={PROD} /><Spy /></>} /></Routes>
+          <Routes><Route path="/event/:id" element={<><Page /><Spy /></>} /></Routes>
         </MemoryRouter>
       </QueryClientProvider>,
     );

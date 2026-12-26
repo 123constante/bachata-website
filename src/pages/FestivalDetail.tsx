@@ -92,6 +92,7 @@ import type {
 import { buildEventJsonLd } from "@/lib/buildEventJsonLd";
 import { flags } from "@/lib/featureFlags";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import { useCheckoutReturn } from "@/modules/tickets/checkoutReturn";
 import { festivalInSiteTicketing, festivalJsonLdOffers, festivalNightId, festivalTicketCta } from "@/modules/event-page/utils/festivalTicketing";
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { FestivalPhoto } from '@/components/festival/FestivalPhoto';
@@ -2583,6 +2584,9 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
   }, []);
   const openTickets = useCallback(() => setTicketsOpen(true), []);
   const closeTickets = useCallback(() => setTicketsOpen(false), []);
+  // Back from Stripe without paying: the sheet opens once the festival's night is known.
+  const reopenTickets = useCallback(() => { if (inSiteTicketing) setTicketsOpen(true); }, [inSiteTicketing]);
+  useCheckoutReturn(reopenTickets, Boolean(festivalId) && (!snapshotQueryEnabled || snapshotSucceeded || snapshotFailed));
   const ticketingLive = inSiteTicketing && ticketingLiveFor.live && ticketingLiveFor.night === festivalNight;
   const probePending = inSiteTicketing && !(probePendingFor && probePendingFor.night === festivalNight && !probePendingFor.pending);
   const ticketCta = festivalTicketCta(isEnded, ticketingLive, ticketUrl, probePending);

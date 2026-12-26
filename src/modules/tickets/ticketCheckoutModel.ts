@@ -4,6 +4,7 @@
  * what each server refusal says. Pure; the block and the thank-you page only render it.
  */
 import { BOOKING_FEE_PENCE } from '@/lib/ticketBookingFee';
+import { CANCELLED_PARAM } from './checkoutReturn';
 
 /** Owner Q2: at most 20 tickets per order (the edge function's MAX_QUANTITY). */
 export const MAX_PER_ORDER = 20;
@@ -16,7 +17,7 @@ const CHECKOUT_ORIGINS: readonly string[] = [
   'https://www.bachatacalendar.co.uk',
 ];
 export const THANKS_PATH = '/tickets/thanks';
-export const CANCELLED_PARAM = 'tickets';
+
 export const ORDER_STORAGE_KEY = 'bc.ticketOrderId';
 /** Stripe's hosted checkout: the only place a reply may send the buyer. */
 const STRIPE_CHECKOUT_PREFIX = 'https://checkout.stripe.com/';

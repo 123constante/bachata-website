@@ -1,0 +1,50 @@
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+/**
+ * Back from Stripe without paying (hunt_w3_b33_fixed). cancel_url is this page plus ?tickets=cancelled, a fresh
+ * load with the ticket sheet closed, so the PAGE handles it: drop the marker from the address (a reload or a
+ * copied link never says it again), forget the unpaid order's reference, and open the sheet. The sheet then
+ * says so (useCancelledNote) and gives the held tickets back (useReleaseOnReturn).
+ * This file loads with the event page: keep the checkout code out of its imports.
+ */
+export const CANCELLED_PARAM = 'tickets';
+const isCancelled = (search: string) => new URLSearchParams(search).get(CANCELLED_PARAM) === 'cancelled';
+
+// The marker is gone from the address before the lazy sheet mounts, so the page keeps the fact for it.
+let cancelledHere = false;
+
+/** `ready` = the page knows its night; `open` opens the sheet, or does nothing when the night cannot be sold. */
+export function useCheckoutReturn(open: () => void, ready: boolean): void {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    if (!isCancelled(search)) return;
+    cancelledHere = true;
+    // That checkout was not paid: never show its reference on a later thank-you page.
+    import('./orderStorage').then((m) => m.forgetOrderRef()).catch(() => undefined);
+    const q = new URLSearchParams(search);
+    q.delete(CANCELLED_PARAM);
+    const rest = q.toString();
+    navigate(`${pathname}${rest ? `?${rest}` : ''}${hash}`, { replace: true, preventScrollReset: true });
+    setWaiting(true);
+  }, [pathname, search, hash, navigate]);
+
+  useEffect(() => {
+    if (!waiting || !ready) return;
+    setWaiting(false);
+    open();
+  }, [waiting, ready, open]);
+
+  useEffect(() => () => { cancelledHere = false; }, []);
+}
+
+/** For the sheet: true for the one opening that follows a cancelled checkout. */
+export function useCancelledNote(): boolean {
+  const { search } = useLocation();
+  const [cancelled] = useState(() => cancelledHere || isCancelled(search));
+  useEffect(() => () => { cancelledHere = false; }, []);
+  return cancelled;
+}

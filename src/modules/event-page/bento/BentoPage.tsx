@@ -60,6 +60,7 @@ import { getRaffleSessionId } from '@/lib/raffleSession';
 import { buildEventJsonLd } from '@/lib/buildEventJsonLd';
 import { buildJsonLdOffers } from './utils/ticketOfferUrl';
 import type { LiveOffer } from '@/modules/tickets/ticketCheckoutApi';
+import { useCheckoutReturn } from '@/modules/tickets/checkoutReturn';
 import { ENDED_DOOR_LABEL } from '@/lib/seo/eventPageSeoPolicy';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import { flags } from '@/lib/featureFlags';
@@ -325,6 +326,10 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // was already written this way, on exactly this reasoning; its siblings were
   // not, and the comment on the ticket line asserted the coincidence held.
   const over = past || isEnded;
+  // Back from Stripe without paying: the sheet opens again, on the same terms as the bar's button.
+  const canSellHere = flags.publicTicketing && !over && !occurrence?.isCancelled && !pageModel.page.isPaused;
+  const reopenTickets = useCallback(() => { if (canSellHere) setTicketsOpen(true); }, [canSellHere]);
+  useCheckoutReturn(reopenTickets, state === 'ready');
   // One copy for the bar and the quick row.
   const shareSubtitle =
     [shareDateLabel(flags.pauseUntil, pageModel.page.isPaused, pageModel.page.backOn, pageModel.schedule.dateLabel), pageModel.location.venueName]
@@ -565,7 +570,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // The bottom bar sells (her link, our tickets) or says how to pay. With no link and no in-site
   // ticketing it is the orange how-to-pay bar alone, upcoming nights only (owner pick 2026-12-22).
   const barTicketUrl = over || !!occurrence?.isCancelled || pageModel.page.isPaused ? null : pageModel.actions.ticketUrl;
-  const barInSite = flags.publicTicketing && !over && !occurrence?.isCancelled && !pageModel.page.isPaused;
+  const barInSite = canSellHere;
   // The words follow the night on screen: the snapshot's no_door is this night's.
   const barPayWords = state === 'ready' && nightLive && !removed.removedKey
     ? payBarWords({ stored: pageModel.eventInfo.paymentMethods, noDoor: snapshot?.noDoor ?? false, signupRule: snapshot?.event.signupRule })

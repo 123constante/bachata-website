@@ -10,8 +10,9 @@ import { fetchPublicTicketTypes, postTicketCheckout, publicTicketKeys, runChecko
 import { PROMO_MAX_LENGTH, codeFromSearch, isCodeReason, normaliseCode, promoView, type PromoState } from './promo';
 import { NO_PAID_LINES, REPRICE_DEBOUNCE_MS, basketPromoPreview, discountedTotal, pickerPromoKey, previewBasketPromo, promoLines } from './pickerPromo';
 import {
-  CANCELLED_PARAM, MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
+  MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
 } from './ticketCheckoutModel';
+import { useCancelledNote } from './checkoutReturn';
 import { flags } from '@/lib/featureFlags';
 import { OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
 import { forgetCodeStep, readCodeStep, rememberCodeStep, withTimeout } from '@/lib/codeStep';
@@ -118,7 +119,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   // The error belongs to one signed-in address: a different (or no) address means it is stale.
   useEffect(() => { setNotYouErr(''); }, [knownEmail]);
   const [showTerms, setShowTerms] = useState(false);
-  const [cancelled] = useState(() => new URLSearchParams(location.search).get(CANCELLED_PARAM) === 'cancelled');
+  const cancelled = useCancelledNote();
   const inFlight = useRef(false);
   const boxes = useRef<Array<HTMLInputElement | null>>([]);
   // Flag ticketCodeStep. codeKind: how the code card shows its line (wrong = red + cleared; retry = Try again).
