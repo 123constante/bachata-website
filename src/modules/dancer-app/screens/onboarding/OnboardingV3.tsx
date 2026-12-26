@@ -399,7 +399,8 @@ const OnboardingV3 = () => {
   if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} loading={poster ? <PosterLoading /> : undefined} />;
   if (leaving) return null;
 
-  if (isError) {
+  // failedRefreshKeepsForm (P741 B62): only with no data held; a failed refresh keeps the form and its typed text.
+  if (isError && !profile) {
     const failure = toDancerError(loadError);
     const noProfile = failure.code === 'no_profile';
     const needsUs = failure.code === 'profile_mismatch';
