@@ -1,11 +1,11 @@
 import { FaceWall } from './FaceWall';
 
-type Props = { firstName: string; left: string[]; faces: string[]; onStep: () => void; onNotNow: () => void };
+type Props = { firstName: string; left: string[]; wall: { src: string; alt: string }; onStep: () => void; onNotNow: () => void };
 
 /** First screen after the email button or a later sign-in with an unfinished profile. */
-export const WelcomeBack = ({ firstName, left, faces, onStep, onNotNow }: Props) => (
+export const WelcomeBack = ({ firstName, left, wall, onStep, onNotNow }: Props) => (
   <div className="bb" data-testid="welcome-back">
-    <FaceWall faces={faces} />
+    <FaceWall {...wall} />
     <div className="bb-pad">
       <h1>Welcome back{firstName ? <>,<br />{firstName}</> : null}</h1>
       <p>Your space is still here. {left.length === 1 && left[0] === 'your photo' ? 'Only your photo is left.' : <>About 2 minutes. Left: {left.join(', ')}.</>}</p>

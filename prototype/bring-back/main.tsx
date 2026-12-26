@@ -19,28 +19,30 @@ import { PosterFrame } from './PosterFrame';
 import StopPhotoEmails from './StopPhotoEmails';
 import { reminderEmail } from './reminderEmail';
 import { WelcomeBack } from './WelcomeBack';
-import { FACES } from './faces';
+import { WALL, WALL_ALT } from './faces';
+import { WrongAccount } from './WrongAccount';
 import { dancer, state, type Mode } from './fake';
 
 type Screen = 'email' | 'welcome' | 'resume' | 'stop' | 'daily';
 const SCREENS: [Screen, string][] = [['email', 'Email'], ['welcome', 'Welcome back'], ['resume', 'Question'], ['stop', 'Stop page'], ['daily', 'Your daily email']];
-type Case = 'first' | 'second' | 'photo' | 'name' | 'lead' | 'fail' | 'ask' | 'offline' | 'bad' | 'normal' | 'zero' | 'halted' | 'nocounts';
+const PICTURE = { src: WALL, alt: WALL_ALT };
+type Case = 'first' | 'second' | 'third' | 'wrong' | 'last' | 'photo' | 'name' | 'lead' | 'fail' | 'ask' | 'offline' | 'bad' | 'normal' | 'zero' | 'halted' | 'nocounts';
 const CASES: Record<Screen, [Case, string][]> = {
-  email: [['first', 'After 1 day'], ['second', 'After 7 days'], ['photo', 'Only the photo missing']],
-  welcome: [['name', 'Three things left'], ['photo', 'Only the photo left']],
+  email: [['first', 'After 1 day'], ['second', 'After 7 days'], ['third', 'A month after "remind me"'], ['photo', 'Only the photo missing']],
+  welcome: [['name', 'Three things left'], ['photo', 'Only the photo left'], ['wrong', 'Signed in as someone else']],
   resume: [['name', 'Name missing'], ['lead', 'Dance role missing'], ['fail', 'Save fails']],
-  stop: [['ask', 'From the email'], ['offline', 'Tap fails'], ['bad', 'Bad link']],
+  stop: [['ask', 'From the email'], ['last', 'From the third email'], ['offline', 'Tap fails'], ['bad', 'Bad link']],
   daily: [['normal', 'A normal day'], ['zero', 'First morning'], ['halted', 'Sending stopped itself'], ['nocounts', 'Counts missing']],
 };
 
 const Email = ({ id, go }: { id: Case; go: (s: Screen, c: Case) => void }) => {
-  const mail = reminderEmail('Maria', { nth: id === 'second' ? 2 : 1, photoOnly: id === 'photo' }, '#resume', '#stop', FACES);
+  const mail = reminderEmail('Maria', { nth: id === 'third' ? 3 : id === 'second' ? 2 : 1, photoOnly: id === 'photo' }, '#resume', '#stop', PICTURE);
   return (
     <div className="mail" onClick={(e) => {
       const to = (e.target as HTMLElement).closest('a')?.getAttribute('href');
       if (!to) return;
       e.preventDefault();
-      if (to === '#stop') go('stop', 'ask'); else go('welcome', id === 'photo' ? 'photo' : 'name');
+      if (to === '#stop') go('stop', id === 'third' ? 'last' : 'ask'); else go('welcome', id === 'photo' ? 'photo' : 'name');
     }}>
       <div className="subj">{mail.subject}</div>
       <div className="from"><span className="av">B</span><span><b>Bachata Calendar</b><small>to Maria</small></span></div>
@@ -101,13 +103,16 @@ const App = () => {
       </div>
       <div key={run}>
         {screen === 'email' && <Email id={at} go={go} />}
-        {screen === 'welcome' && (
-          <WelcomeBack firstName="Maria" faces={FACES} left={at === 'photo' ? ['your photo'] : ['lead or follow', 'your styles', 'your photo']}
+        {screen === 'welcome' && at === 'wrong' && (
+          <WrongAccount signedInAs="sam@example.com" hint={'m\u2022\u2022\u2022@example.com'} onSwitch={() => go('welcome', 'name')} onHome={() => go('email', 'first')} />
+        )}
+        {screen === 'welcome' && at !== 'wrong' && (
+          <WelcomeBack firstName="Maria" wall={PICTURE} left={at === 'photo' ? ['your photo'] : ['lead or follow', 'your styles', 'your photo']}
             onStep={() => { if (at !== 'photo') go('resume', 'lead'); }} onNotNow={() => go('resume', 'name')} />
         )}
         {screen === 'resume' && <MemoryRouter><Resume id={at} /></MemoryRouter>}
         {screen === 'stop' && (
-          <MemoryRouter initialEntries={[at === 'bad' ? '/stop-photo-emails' : '/stop-photo-emails?t=made-up']}>
+          <MemoryRouter initialEntries={[at === 'bad' ? '/stop-photo-emails' : at === 'last' ? '/stop-photo-emails?t=made-up&last=1' : '/stop-photo-emails?t=made-up']}>
             <div style={{ transform: 'translateZ(0)', paddingTop: 60 }}><AuthProvider><CityProvider><SearchProvider><GlobalHeader />
             <StopPhotoEmails /></SearchProvider></CityProvider></AuthProvider></div>
           </MemoryRouter>

@@ -1,14 +1,6 @@
-import { Fragment } from 'react';
 import './bringBack.css';
 
-/** The wall from the email: public teacher and DJ photos with one empty "You?" square. */
-export const FaceWall = ({ faces, count = 11, spot = 9 }: { faces: string[]; count?: number; spot?: number }) => (
-  <div className="bb-wall" aria-hidden="true">
-    {faces.slice(0, count).map((src, i) => (
-      <Fragment key={src}>
-        {i === spot && <div className="bb-you">YOU?</div>}
-        <img src={src} alt="" />
-      </Fragment>
-    ))}
-  </div>
+/** The same one picture the email carries. A picture that does not load leaves a cream block. */
+export const FaceWall = ({ src, alt }: { src: string; alt: string }) => (
+  <div className="bb-wall"><img src={src} alt={alt} /></div>
 );

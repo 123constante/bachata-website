@@ -23,6 +23,7 @@ const useReady = () => useSyncExternalStore(never, () => true, () => false);
 export default function StopPhotoEmails() {
   const [params] = useSearchParams();
   const token = (params.get("t") ?? "").trim();
+  const extra = params.get("last") === "1"; // the link in the third email: nothing left to snooze
   const ready = useReady();
   const [answer, setAnswer] = useState<Answer>("ask");
   const [failed, setFailed] = useState(false);
@@ -71,13 +72,15 @@ export default function StopPhotoEmails() {
         )}
         {(phase === "ask" || phase === "saving") && (
           <>
-            <div className="bb-band"><h1>Need a<br />break?</h1></div>
+            <div className="bb-band"><h1>{extra ? <>Stop<br />reminders?</> : <>Need a<br />break?</>}</h1></div>
             <div className="bb-pad">
-              <p>No rush. Your spot keeps.</p>
+              <p>{extra ? "That was the extra reminder you asked for. No more are planned." : "No rush. Your spot keeps."}</p>
               {failed && <div role="alert" className="bb-err">That did not work. Check your connection and try again.</div>}
-              <button type="button" className="bb-go" data-testid="stop-snooze" disabled={phase === "saving"} onClick={() => void send("snooze")}>
-                Remind me next month
-              </button>
+              {!extra && (
+                <button type="button" className="bb-go" data-testid="stop-snooze" disabled={phase === "saving"} onClick={() => void send("snooze")}>
+                  Remind me next month
+                </button>
+              )}
               <button type="button" className="bb-line" data-testid="stop-all" disabled={phase === "saving"} onClick={() => void send("stop")}>
                 Stop all reminders
               </button>

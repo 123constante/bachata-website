@@ -6,7 +6,7 @@
 "Come and join us, Maria",
 "Take my spot",
 "Stop these reminders",
-"YOU?"
+"one empty square for you"
 ]
 },
 {
@@ -131,5 +131,22 @@
 "Reminders yesterday",
 "answered of shown"
 ]
+},
+{
+"name": "Third email",
+"taps": ["[data-case=third]"],
+"shows": ["you asked us to remind you", "We will not ask again"],
+"gone": ["last reminder"]
+},
+{
+"name": "Stop only",
+"taps": ["[data-screen=stop]", "[data-case=last]"],
+"shows": ["Stop all reminders"],
+"gone": ["Remind me next month"]
+},
+{
+"name": "Wrong account",
+"taps": ["[data-screen=welcome]", "[data-case=wrong]"],
+"shows": ["signed in as", "Sign out and continue"]
 }
 ]
