@@ -30,6 +30,13 @@ describe('resolvePageCity', () => {
     expect(c.name).toBe(name);
     expect(c.isLondon).toBe(isLondon);
   });
+  it.each([
+    { slug: null, query: 'london-gb' },
+    { slug: 'london', query: 'london-gb' },
+    { slug: 'bristol-gb', query: 'bristol-gb' },
+  ])('$slug asks the server for $query', ({ slug, query }) => {
+    expect(resolvePageCity(slug).querySlug).toBe(query);
+  });
 });
 
 describe('SEO titles name the page city (all seven routes)', () => {
