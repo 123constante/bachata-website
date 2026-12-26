@@ -81,14 +81,19 @@ const Privacy = () => {
 
       <Section title="Cookies and analytics">
         <p>
-          We do not use advertising or tracking cookies, and we do not load third-party analytics scripts. Your browser
+          We do not use advertising or tracking cookies. Your browser
           local storage keeps: your sign-in session, the city you picked, your last sign-in e-mail (to save typing) and
-          where to send you after signing in. These are needed for the site to work. Simple usage events stay
-          within our own site; none are sent to an analytics company. A small cookie remembers for 3 days that you
-          tapped Not now on the photo card.
+          where to send you after signing in. These are needed for the site to work. A small cookie remembers for 3
+          days that you tapped Not now on the photo card.
         </p>
         <p>
-          The site is hosted on Vercel, and accounts and data are held with Supabase. They process data for us under their own terms.
+          We use Cloudflare Web Analytics to count visits and measure how fast pages load. Our pages load its script from
+          static.cloudflareinsights.com, and it sends those measurements to Cloudflare. Cloudflare says the script does
+          not use cookies or your browser&rsquo;s local storage. Our own simple usage events stay within our own site.
+        </p>
+        <p>
+          The site is hosted on Cloudflare, with Vercel as the server behind it, and accounts and data are held with
+          Supabase. They process data for us under their own terms.
         </p>
       </Section>
 
