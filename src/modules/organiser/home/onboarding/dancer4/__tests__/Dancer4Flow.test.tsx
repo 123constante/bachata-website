@@ -45,6 +45,21 @@ beforeEach(() => {
 });
 
 describe('Dancer4Flow', () => {
+  it('Back during a slow save is kept when the save lands (B58, hunt_w3_b58_fixed)', async () => {
+    mount();
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Marta' } });
+    fireEvent.click(next());
+    await waitFor(() => expect(title()).toBe('Which city do you dance in?'));
+    fireEvent.click(await screen.findByRole('button', { name: 'London' }));
+    let land!: () => void;
+    save.mockImplementationOnce(() => new Promise<void>((r) => { land = r; }));
+    fireEvent.click(next());
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(title()).toBe('Your first name');
+    await act(async () => { land(); });
+    expect(title()).toBe('Your first name');
+  });
+
   it('walks all four questions, one per screen, and finishes through the server check', async () => {
     const { onDone, refetch } = mount();
     expect(title()).toBe('Your first name');

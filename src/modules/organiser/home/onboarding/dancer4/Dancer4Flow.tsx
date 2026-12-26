@@ -114,6 +114,15 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
   // While the photo is checked or uploaded nothing saves or leaves the step (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
   useForwardBusy(photoBusy, onPhotoBusyChange);
+  // The step on screen now, and whether the flow is still mounted: a slow save must not move a person who has
+  // gone Back since they tapped (hunt_w3_b58_fixed).
+  const idxRef = useRef(idx);
+  idxRef.current = idx;
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
   const field = plan.steps[idx] as ProfileField | undefined;
   const firstName = answers.first_name.trim() || null;
 
@@ -149,11 +158,13 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
       // Only reached after the fallback above: replan with the dropped fields asked.
       const dropped = prefilledKeys.filter((k) => !(k in sent.current));
       const fresh = planDancer4(missing.filter((f) => !(f in sent.current) || dropped.includes(f)), NO_PREFILL);
-      const current = plan.steps[Math.min(upTo, plan.steps.length - 1)];
+      // Gone Back while saving: stay on the question they went back to, not the dropped one.
+      const moved = upTo >= 0 && idxRef.current !== upTo;
+      const current = plan.steps[moved ? idxRef.current : Math.min(upTo, plan.steps.length - 1)];
       const nextSteps = fresh.steps.filter((f) => !(f in sent.current));
       setPlan({ ...fresh, steps: nextSteps, prefilled: {}, defaults: {} });
       setAnswers((prev) => ({ ...prev, ...Object.fromEntries(dropped.map((k) => [k, ''])) }));
-      const target = nextSteps.indexOf(dropped[0]);
+      const target = moved ? -1 : nextSteps.indexOf(dropped[0]);
       setIdx(target >= 0 ? target : Math.max(0, nextSteps.indexOf(current)));
       return 'replanned';
     } catch {
@@ -167,6 +178,7 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
   // The last save, then the server's word on whether the profile is now complete.
   const finish = async (upTo: number) => {
     if ((await persist(upTo)) !== 'ok') return;
+    if (upTo >= 0 && (!alive.current || idxRef.current !== upTo)) return;
     try {
       const fresh = await refetch();
       if (fresh.status === 'complete') {
@@ -183,7 +195,7 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
   const next = async () => {
     if (!field || saving) return;
     if (idx >= plan.steps.length - 1) await finish(idx);
-    else if ((await persist(idx)) === 'ok') setIdx(idx + 1);
+    else if ((await persist(idx)) === 'ok' && idxRef.current === idx) setIdx(idx + 1);
   };
 
   // Every question was answered by the invite: save it and finish, nothing to ask.
