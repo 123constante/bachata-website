@@ -209,7 +209,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
   if (oldKind) { const q = new URLSearchParams(params); q.set('kind', boot.draft.kind); return <Navigate to={`${pathname}?${q.toString()}`} replace />; }
   // a save from step 1 that stopped half way shows its card (below), never a silent stay on the kinds
-  if (step === 1 && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed')) return <><KindTilesStep organiserId={organiser.id} pageCount={pageCount} current={kind.kind} busy={busy} />{leaveSheet}</>;
+  if (step === 1 && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed')) return <><KindTilesStep organiserId={organiser.id} pageCount={pageCount} current={kind.kind} busy={busy || save.sending} />{leaveSheet}</>;
 
   const pickCover = (file: File | undefined) => {
     if (!file) return;

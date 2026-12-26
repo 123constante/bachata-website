@@ -26,11 +26,22 @@ import { rawWorkspace } from '../../../events/__tests__/fixtures';
 type Env = { target_id: string; expected_version?: number; command: { kind: string; payload: Record<string, unknown> } };
 type Row = { id: string; occurrence_date: string; lifecycle_status: string; version: number };
 /** The draft as prod keeps it (format rules, the one-date row, move a date), read from the admin functions 2026-12-26. */
-const srv = { version: 0, format: '', rule: null as unknown, rows: [] as Row[] };
+const srv = { version: 0, format: '', start: '', rule: null as unknown, rows: [] as Row[] };
 let sent: Env[] = [];
 let collapses: Env[] = [];
 let refused = 0;
 let moves = 0;
+/** What the server answers instead, for one call kind (a refused put-back, a read that fails). */
+let broken: 'restore' | 'read' | null = null;
+const on = (r: Row) => r.lifecycle_status === 'scheduled';
+const addRow = (day: string) => { if (!srv.rows.some((r) => r.occurrence_date === day)) srv.rows.push({ id: `row-${srv.rows.length}-${day}`, occurrence_date: day, lifecycle_status: 'scheduled', version: 1 }); };
+/** _ensure_first_date_occurrence_p5_v1 on a draft with no rule: a row on the day counts as present, a cancelled one too. */
+const ensureFirst = (was: string) => {
+  if (srv.format !== 'one_off' || !srv.start || srv.rows.some((r) => r.occurrence_date === srv.start)) return;
+  const old = srv.rows.find((r) => on(r) && r.occurrence_date === was);
+  if (old) old.occurrence_date = srv.start;
+  else if (!srv.rows.length) addRow(srv.start);
+};
 /** Slow signal: how long a command waits before the server takes it, and how long a read's answer travels back. */
 let slow = { command: 0, read: 0 };
 const wait = (ms: number) => (ms ? new Promise<void>((r) => { setTimeout(r, ms); }) : null);
@@ -45,22 +56,25 @@ function command(e: Env) {
   if (kind === 'series.upsert') {
     if (srv.format === 'recurring' && payload.format === 'one_off') return refuse('permission_denied: format_needs_collapse');
     if (typeof payload.format === 'string') srv.format = payload.format;
-    const day = payload.default_start_date;
-    if (srv.format === 'one_off' && typeof day === 'string') srv.rows = [{ id: 'first', occurrence_date: day, lifecycle_status: 'scheduled', version: 1 }];
+    const was = srv.start;
+    if (typeof payload.default_start_date === 'string') srv.start = payload.default_start_date;
+    ensureFirst(was);
   }
   if (kind === 'series.set_recurrence') srv.rule = payload;
-  if (kind === 'series.add_date') srv.rows.push({ id: `row-${payload.date}`, occurrence_date: String(payload.date), lifecycle_status: 'scheduled', version: 1 });
+  if (kind === 'series.add_date') addRow(String(payload.date));
   return ok();
 }
 
 beforeEach(() => {
-  Object.assign(srv, { version: 0, format: '', rule: null, rows: [] });
+  Object.assign(srv, { version: 0, format: '', start: '', rule: null, rows: [] });
+  broken = null;
   sent = []; collapses = []; refused = 0; moves = 0; slow = { command: 0, read: 0 };
   window.sessionStorage.clear();
   rpc.mockReset();
   rpc.mockImplementation(async (fn: string, args: { p_envelope?: Env; p_series_id?: string }) => {
     if (fn === 'organiser_home_v1') return { data: { today: '2026-11-02', organisers: [{ id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] }] }, error: null };
     if (fn === 'admin_event_workspace_p5') {
+      if (broken === 'read') return { data: null, error: { code: '500', message: 'server error' } };
       const answer = srv.version
         ? { data: rawWorkspace({ id: args.p_series_id, lifecycle_status: 'draft', version: srv.version, format: srv.format, recurrence_rule: srv.rule }, srv.rows.map((r) => ({ ...r }))), error: null }
         : { data: null, error: { message: 'not found' } };
@@ -72,12 +86,18 @@ beforeEach(() => {
       collapses.push(e);
       const keep = srv.rows.find((r) => r.id === e.command.payload.survivor_occurrence_id && r.lifecycle_status === 'scheduled');
       if (!keep || srv.format === 'one_off' || e.expected_version !== srv.version) return refuse('invalid_payload');
-      Object.assign(srv, { format: 'one_off', rule: null, rows: [keep] });
+      Object.assign(srv, { format: 'one_off', rule: null });
+      srv.rows.filter((r) => on(r) && r !== keep).forEach((r) => { r.lifecycle_status = 'cancelled'; r.version += 1; });
       return ok();
     }
     if (fn === 'occurrence_command_p5') {
       const e = args.p_envelope!;
       const row = srv.rows.find((r) => r.id === e.target_id);
+      if (row && e.expected_version === row.version && e.command.kind === 'occurrence.cancel' && e.command.payload.cancelled === false) {
+        if (broken === 'restore') return refuse('permission_denied: date_cap: this series already has 30 upcoming dates (cap 30)');
+        row.version += 1; row.lifecycle_status = 'scheduled';
+        return ok();
+      }
       if (e.command.kind !== 'occurrence.move_date' || row?.lifecycle_status !== 'scheduled' || e.expected_version !== row.version) return refuse('invalid_transition');
       if (srv.rows.some((r) => r.occurrence_date === e.command.payload.to_date)) return refuse('invalid_transition: date_taken');
       moves += 1; row.version += 1; row.occurrence_date = String(e.command.payload.to_date);
@@ -101,7 +121,8 @@ const where = () => screen.getByTestId('where').textContent ?? '';
 const type = async (v: string) => fireEvent.change(await screen.findByTestId('p3-new-name'), { target: { value: v } });
 const date = async (v: string) => fireEvent.change(await screen.findByTestId('p3-new-first'), { target: { value: v } });
 const SLOW = { timeout: 4000 };
-const dates = () => srv.rows.map((r) => r.occurrence_date);
+/** The dates that are on. */
+const dates = () => srv.rows.filter(on).map((r) => r.occurrence_date);
 
 async function savedDraft(kind: CreateKind) {
   open(kind);
@@ -201,6 +222,20 @@ describe('B80: the kind changes after the draft is on the server', () => {
     await waitFor(() => expect(where()).toBe(P3_PATHS.events), SLOW);
   });
 
+  it('Back while an earlier sync is still going: no kind can be picked until it has finished', async () => {
+    await savedDraft('weekly');
+    await pickKind('one_date'); // a form that reopened sends its fields by itself
+    const n = sent.length;
+    slow = { command: 1200, read: 0 };
+    await type('Salsa Saturday Special');
+    await toKinds();
+    const weekly = () => screen.getByTestId('p3-new-kind-weekly') as HTMLButtonElement;
+    await waitFor(() => expect(weekly().disabled).toBe(true), SLOW);
+    expect(where()).toContain('/create');
+    await waitFor(() => expect(weekly().disabled).toBe(false), { timeout: 6000 });
+    expect(sent.length).toBeGreaterThan(n);
+  }, 12000);
+
   it('one date to weekly with a new first date: the old date moves onto it, none deleted', async () => {
     await savedDraft('one_date');
     expect(dates()).toEqual(['2026-12-05']);
@@ -215,6 +250,81 @@ describe('B80: the kind changes after the draft is on the server', () => {
     expect(moves).toBe(1);
     expect(refused).toBe(0);
     oneDraft();
+  });
+});
+
+describe('a date chosen again ends up on, never quietly on another date', () => {
+  /** Back from step 2 saves all of it and goes to My events. */
+  const saveAll = async () => { await toKinds(); fireEvent.click(screen.getByTestId('org-back')); };
+  const saved = () => waitFor(() => expect(where()).toBe(P3_PATHS.events), SLOW);
+  /** What an earlier collapse left: `gone` cancelled, the 12th on. */
+  const leftover = (gone: string) => {
+    srv.start = '2026-12-12';
+    srv.rows = [{ id: 'a', occurrence_date: gone, lifecycle_status: 'cancelled', version: 2 }, { id: 'b', occurrence_date: '2026-12-12', lifecycle_status: 'scheduled', version: 1 }];
+  };
+
+  it('5 Dec, weekly from 12 Dec, one night again: the date moves, none is cancelled, and 5 Dec can be chosen again', async () => {
+    await savedDraft('one_date');
+    await pickKind('weekly');
+    await date('2026-12-12');
+    await pickKind('one_date');
+    await waitFor(() => expect(srv.format).toBe('one_off'), SLOW);
+    expect(srv.rows.map((r) => [r.occurrence_date, r.lifecycle_status])).toEqual([['2026-12-12', 'scheduled']]);
+    await date('2026-12-05');
+    await saveAll();
+    await saved();
+    expect(srv.start).toBe('2026-12-05');
+    expect(dates()).toEqual(['2026-12-05']);
+    expect(refused).toBe(0);
+    oneDraft();
+  }, 15000);
+
+  it('a date an earlier collapse cancelled is brought back when chosen, and the event leaves the other one', async () => {
+    await savedDraft('one_date');
+    leftover('2026-12-06');
+    await date('2026-12-06');
+    await saveAll();
+    await saved();
+    expect(dates()).toEqual(['2026-12-06']);
+    expect(srv.format).toBe('one_off');
+    expect(refused).toBe(0);
+  });
+
+  it('weekly from a cancelled date: it is brought back, and the old one moves to a date of the rule', async () => {
+    await savedDraft('one_date');
+    await pickKind('weekly');
+    leftover('2026-12-05');
+    srv.rows[1].occurrence_date = '2026-12-09';
+    await saveAll();
+    await saved();
+    expect(dates()).toEqual(['2026-12-05', '2026-12-12']);
+    expect(refused).toBe(0);
+  });
+
+  it.each(['restore', 'read'] as const)('the %s fails: an error, no date cancelled, and Try again finishes it', async (what) => {
+    await savedDraft('one_date');
+    leftover('2026-12-06');
+    await date('2026-12-06');
+    broken = what;
+    await saveAll();
+    await screen.findByTestId('p3-new-retry', undefined, SLOW);
+    expect(where()).toContain('/create');
+    expect(collapses).toHaveLength(0);
+    expect(dates()).toEqual(['2026-12-12']);
+    broken = null;
+    fireEvent.click(screen.getByTestId('p3-new-retry'));
+    await waitFor(() => expect(where()).not.toContain('/create'), SLOW);
+    expect(dates()).toEqual(['2026-12-06']);
+  });
+
+  it('the same draft opened again sends nothing new', async () => {
+    await savedDraft('weekly');
+    await pickKind('one_date');
+    await waitFor(() => expect(srv.format).toBe('one_off'), SLOW);
+    const before = [srv.version, sent.length, collapses.length, moves];
+    await pickKind('one_date');
+    await act(() => new Promise<void>((r) => { setTimeout(r, 1200); })); // past the reopened form's own first sync
+    expect([srv.version, sent.length, collapses.length, moves]).toEqual(before);
   });
 });
 
