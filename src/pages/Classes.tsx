@@ -1,6 +1,7 @@
 import { Star, Sparkles } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import JoinAsk from '@/components/JoinAsk';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { EventCalendar } from '@/components/EventCalendar';
@@ -60,6 +61,8 @@ const Classes = ({ serverTodayKey }: { serverTodayKey?: string }) => {
           come on your own.
         </ListingIntro>
       )}
+
+      <JoinAsk />
 
       {serverTodayKey !== undefined && city.isLondon && flags.classesTwoDoors ? (
         // Two doors (owner pick C 2026-11-27): owns the list, FAQ, by-day links,

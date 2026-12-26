@@ -17,6 +17,7 @@
 import { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import JoinAsk from '@/components/JoinAsk';
 import { SITE_ORIGIN, type SeoInput } from '@/lib/seo';
 import { absoluteEventHref, eventHref } from '@/lib/seo/eventHref';
 import type { CalendarEventRow } from '@/integrations/supabase/eventRpcs';
@@ -223,6 +224,8 @@ const BachataWeekday = ({ serverTodayKey }: { serverTodayKey?: string }) => {
           </h1>
           <p className="text-base text-muted-foreground">{meta.intro}</p>
         </header>
+
+        <JoinAsk />
 
         <section className="space-y-3">
           <h2 className="text-xl font-bold">Why {meta.label}?</h2>
