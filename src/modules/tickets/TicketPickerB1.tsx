@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { fetchPublicTicketTypes, postTicketCheckout, publicTicketKeys, runCheckout, useReleaseOnReturn } from './ticketCheckoutApi';
-import { PROMO_MAX_LENGTH, isCodeReason, normaliseCode, promoView, type PromoState } from './promo';
+import { PROMO_MAX_LENGTH, codeFromSearch, isCodeReason, normaliseCode, promoView, type PromoState } from './promo';
 import { NO_PAID_LINES, REPRICE_DEBOUNCE_MS, basketPromoPreview, discountedTotal, pickerPromoKey, previewBasketPromo, promoLines } from './pickerPromo';
 import {
   CANCELLED_PARAM, MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
@@ -101,7 +101,8 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   const [busy, setBusy] = useState(false);
   const [sendErr, setSendErr] = useState('');
   const [secs, setSecs] = useState(0);
-  const [promoInput, setPromoInput] = useState('');
+  // A `?code=` link pre-fills the box, as on the classic page; only a tap applies it (hunt_w3_b37_fixed).
+  const [promoInput, setPromoInput] = useState(() => codeFromSearch(location.search));
   const [promo, setPromo] = useState<PromoState>({ status: 'idle' });
   // The stub row stays up while an applied code is re-priced for a new basket.
   const [stubbed, setStubbed] = useState(false);
