@@ -13,7 +13,7 @@
 import { getSupabase } from './getSupabase';
 
 /** load: the client code did not arrive. network: no answer. server: answered with an error. */
-export type RpcErrorKind = 'load' | 'network' | 'server';
+type RpcErrorKind = 'load' | 'network' | 'server';
 
 export type RpcResult = {
   data: unknown;

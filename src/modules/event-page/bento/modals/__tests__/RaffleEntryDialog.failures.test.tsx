@@ -6,6 +6,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 const h = vi.hoisted(() => ({
   getSupabase: vi.fn(),
   countries: vi.fn(),
+  // The languages chunk fails on its first import, then loads.
+  languages: vi.fn().mockImplementationOnce(() => { throw new Error('chunk failed'); }),
 }));
 
 vi.mock('@/lib/featureFlags', () => ({ flags: { raffleV2: true } }));
@@ -21,7 +23,7 @@ vi.mock('../RafflePhoneInput', () => ({
     <input data-testid="phone" value={value} onChange={() => onChange('+447700900123', true)} />
   ),
 }));
-vi.mock('@/modules/dancer-app/screens/edit/languages', () => { throw new Error('chunk failed'); });
+vi.mock('@/modules/dancer-app/screens/edit/languages', async (load) => { h.languages(); return load(); });
 vi.mock('@/constants/countries', () => ({ loadCountries: () => h.countries(), getLoadedCountries: () => [] }));
 vi.mock('@/components/ui/nationality-picker', () => ({ NationalityPicker: () => <div data-testid="picker" /> }));
 vi.mock('@/modules/dancer-app/screens/edit/editModel', () => ({ nationalityCodeForPick: (p: string) => p }));
@@ -73,11 +75,14 @@ describe('RaffleEntryDialog failed send', () => {
 const chrome = { index: 0, total: 1, intro: null, night: null, onBack: vi.fn(), onBackToPick: vi.fn() };
 
 describe('LanguagesStep failed list', () => {
-  it('shows the failed state and keeps the typed search', async () => {
+  it('shows the failed state, keeps the typed search, and Try again brings the list', async () => {
     render(<LanguagesStep value={[]} onChange={vi.fn()} onContinue={vi.fn()} chrome={chrome} />);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'spa' } });
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('spa');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Spanish' })).toBeTruthy();
+    expect(h.languages).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -88,5 +93,6 @@ describe('NationalityStep failed list', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByTestId('picker')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(h.countries).toHaveBeenCalledTimes(2);
   });
 });
