@@ -4,7 +4,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { londonDateKey, londonDaysBetweenKeys, parseUtcIso } from '@/lib/londonDate';
 import { useSeo } from '@/lib/seo';
-import { parseMyWinTokens } from '@/modules/dancer-app/screens/home/raffleWinModel';
 
 type DoorStatus = 'valid' | 'too_early' | 'already_admitted' | 'admitted' | 'not_valid' | 'cancelled';
 export interface DoorResult {
@@ -19,6 +18,8 @@ export interface DoorResult {
   needsTeam: boolean;
   /** This viewer may admit. Absent (old DB) = true. */
   viewerCanAdmit: boolean;
+  /** The signed-in viewer won this prize. Absent (old DB) = false. */
+  viewerIsWinner: boolean;
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -76,6 +77,7 @@ export function parseDoorResult(data: unknown): DoorResult {
     photoUrl: typeof o.photo_url === 'string' && o.photo_url.trim() !== '' ? o.photo_url : null,
     needsTeam: o.needs_team === true,
     viewerCanAdmit: o.viewer_can_admit !== false,
+    viewerIsWinner: o.viewer_is_winner === true,
   };
 }
 
@@ -84,8 +86,11 @@ type View =
   | { kind: 'error' }
   | { kind: 'result'; result: DoorResult; admittedByUs: boolean };
 
-export function DoorScreen(props: { view: View; busy: boolean; onAdmit: () => void; onRetry: () => void; viewerIsWinner?: boolean; signedIn?: boolean; token?: string }) {
-  const { view, busy, onAdmit, onRetry, viewerIsWinner = false, signedIn = false, token = '' } = props;
+export function DoorScreen(props: { view: View; busy: boolean; onAdmit: () => void; onRetry: () => void; signedIn?: boolean; token?: string }) {
+  const { view, busy, onAdmit, onRetry, signedIn = false, token = '' } = props;
+  // A signed-out viewer may be the winner holding their own code, so Admit takes a second tap.
+  // Not stored: a reload asks again.
+  const [isDoorStaff, setIsDoorStaff] = useState(false);
   let hero = '';
   let title = '';
   let body: React.ReactNode = null;
@@ -146,7 +151,7 @@ export function DoorScreen(props: { view: View; busy: boolean; onAdmit: () => vo
     } else if (result.status === 'valid') {
       hero = '✅';
       title = 'Valid prize';
-      body = viewerIsWinner ? (
+      body = result.viewerIsWinner ? (
         <>
           {card}
           <p className="mt-3 text-base font-bold" data-testid="door-show-this">Show this to the door</p>
@@ -170,6 +175,18 @@ export function DoorScreen(props: { view: View; busy: boolean; onAdmit: () => vo
             <p className="mt-2 text-sm text-muted-foreground">Only the organiser&rsquo;s team can admit tonight.</p>
           </>
         )
+      ) : !signedIn && !isDoorStaff ? (
+        <>
+          {card}
+          <p className="mt-3 text-base font-bold" data-testid="door-winner-note">Winner? Show this screen to the door.</p>
+          <button
+            type="button"
+            onClick={() => setIsDoorStaff(true)}
+            className="mt-3 h-[48px] w-full rounded-xl border px-4 text-base font-semibold"
+          >
+            I am door staff
+          </button>
+        </>
       ) : (
         <>
           {card}
@@ -229,20 +246,6 @@ export default function RaffleDoor() {
   const { user } = useAuth();
   const signedIn = !!user && !user.is_anonymous;
   const userId = user?.id;
-  const [viewerIsWinner, setViewerIsWinner] = useState(false);
-  useEffect(() => {
-    setViewerIsWinner(false);
-    if (!signedIn || !token) return;
-    let live = true;
-    void (async () => {
-      try {
-        const { data, error } = await rpcLoose('raffle_my_wins_v1');
-        if (live && !error) setViewerIsWinner(parseMyWinTokens(data).includes(token));
-      } catch { /* not the winner view: door staff screen as before */ }
-    })();
-    return () => { live = false; };
-  }, [signedIn, userId, token]);
-
   const call = useCallback(async (fn: string): Promise<DoorResult | null> => {
     try {
       const { data, error } = await rpcLoose(fn, { p_qr_token: token });
@@ -272,7 +275,7 @@ export default function RaffleDoor() {
 
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-sm flex-col justify-center px-4 py-6">
-      <DoorScreen view={view} busy={busy} onAdmit={() => void admit()} onRetry={() => void check()} viewerIsWinner={viewerIsWinner} signedIn={signedIn} token={token} />
+      <DoorScreen key={token} view={view} busy={busy} onAdmit={() => void admit()} onRetry={() => void check()} signedIn={signedIn} token={token} />
     </main>
   );
 }

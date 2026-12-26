@@ -24,7 +24,13 @@ import {
   type CountdownTone,
 } from '@/modules/event-page/utils/guestListCountdown';
 import { guestListReasonMessage } from '@/modules/event-page/utils/guestListReasons';
-import { asWallClockOrNull, formatWallClockDate, type WallClock } from '@/lib/time/wallClock';
+import {
+  asEventTimeZone,
+  asWallClockOrNull,
+  formatWallClockDate,
+  wallClockToInstant,
+  type WallClock,
+} from '@/lib/time/wallClock';
 
 type GuestListBlockProps = {
   eventId: string | null;
@@ -39,6 +45,10 @@ type GuestListBlockProps = {
   // page, in which case the countdown row hides.
   eventStartIso: WallClock | null;
   eventTimezone: string | null;
+  // The night's end, and whether the night or the series is cancelled. The server refuses a sign-up
+  // for either, so the form goes and the names stay.
+  eventEndIso: WallClock | null;
+  cancelled: boolean;
 };
 
 // Gold palette for the Add-My-Name confetti burst — matches ConfettiButton.
@@ -46,6 +56,8 @@ const CONFETTI_COLORS = ['#ff9500', '#ff6b00', '#ffb800', '#ff4500', '#ffd700'];
 const CONFETTI_PARTICLE_COUNT = 35;
 const COLLISION_CARD_EXIT_MS = 220;
 const COUNTDOWN_TICK_MS = 60_000;
+// The server's length for a night with no end time (_guest_list_night_v1).
+const NO_END_NIGHT_MS = 6 * 3600 * 1000;
 const POST_SUBMIT_REMINDER_MS = 5_000;
 
 const MUTED_PRIMARY = 'rgba(240, 230, 233, 0.55)';
@@ -111,6 +123,8 @@ export const GuestListBlock = ({
   saveNameDraft,
   eventStartIso,
   eventTimezone,
+  eventEndIso,
+  cancelled,
 }: GuestListBlockProps) => {
   const { data } = useEventGuestList(eventId, occurrenceId);
   const submit = useSubmitGuestListEntry();
@@ -243,6 +257,14 @@ export const GuestListBlock = ({
   const hasDescription = Boolean(config.description && config.description.trim());
   const isEmpty = entries.length === 0;
 
+  // Not isPast(): that one waits 6h after the end, long after the server stops taking names.
+  const tz = asEventTimeZone(eventTimezone) ?? 'Europe/London';
+  const startsAt = wallClockToInstant(eventStartIso, tz);
+  const endsAtMs =
+    wallClockToInstant(eventEndIso, tz)?.getTime() ??
+    (startsAt ? startsAt.getTime() + NO_END_NIGHT_MS : null);
+  const closed = cutoffPassed || cancelled || (endsAtMs !== null && now.getTime() > endsAtMs);
+
   // B1 headline — savings range derived from pricing tiers.
   const savingsLabel = hasPrices
     ? formatSavingsRange(config as unknown as GuestListPricing)
@@ -320,7 +342,7 @@ export const GuestListBlock = ({
 
         {/* B1 — savings headline. Subordinate to the count: text-xs,
             stays gold, still readable but no longer competes. */}
-        {savingsLabel && (
+        {savingsLabel && !closed && (
           <p
             className="text-center text-xs font-semibold leading-tight"
             style={{ color: '#f5d563' }}
@@ -373,7 +395,7 @@ export const GuestListBlock = ({
         {/* Vertical pill list OR empty-state placeholder. Pills are
             content-width and centred horizontally via items-center on
             the flex column. */}
-        {isEmpty ? (
+        {isEmpty && closed ? null : isEmpty ? (
           <div
             className="flex flex-1 items-center justify-center py-2 text-center text-[13px] italic"
             style={{ color: 'hsl(var(--bento-fg-muted))' }}
@@ -402,7 +424,7 @@ export const GuestListBlock = ({
         )}
 
         {/* Collision card — slides in between pill list and input. */}
-        {collidingName && (
+        {collidingName && !closed && (
           <CollisionCard
             existingName={collidingName}
             onClose={startClosingCollisionCard}
@@ -410,10 +432,10 @@ export const GuestListBlock = ({
           />
         )}
 
-        {/* B3 — live countdown. Hidden if cutoff already passed (the
+        {/* B3 — live countdown. Hidden once the list is closed (the
             closed-state message below takes over) or if the cutoff
             can't be resolved (missing event start/tz/config). */}
-        {countdown && !cutoffPassed && (
+        {countdown && !closed && (
           <p
             className={cn(
               'text-center text-xs leading-tight',
@@ -426,7 +448,7 @@ export const GuestListBlock = ({
         )}
 
         {/* Input row OR closed-state message. */}
-        {cutoffPassed ? (
+        {closed ? (
           <div
             className="mt-1 text-center text-[11px]"
             style={{ color: 'hsl(var(--bento-fg-muted))' }}
@@ -460,7 +482,7 @@ export const GuestListBlock = ({
         {/* B4 — post-submit reminder. Shown once per session on first
             own-submit success. Reuses gl-collision-card slide-in
             keyframe for consistency. */}
-        {postSubmitReminderVisible && (
+        {postSubmitReminderVisible && !closed && (
           <div
             className="gl-collision-card mt-1 rounded-xl px-3 py-2 text-center text-xs font-medium"
             style={{
@@ -475,9 +497,9 @@ export const GuestListBlock = ({
         )}
 
         {/* "How to claim your discount" accordion — collapsed by
-            default. Hidden after the cutoff passes since the join
+            default. Hidden once the list is closed since the join
             flow is terminal at that point. */}
-        {!cutoffPassed && (
+        {!closed && (
           <div className="mt-1">
             <button
               type="button"
