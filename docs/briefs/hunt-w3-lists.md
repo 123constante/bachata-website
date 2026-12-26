@@ -25,7 +25,6 @@ Inventory first: before editing, list every screen and save you will touch (INVE
 - `src/pages/VendorDetail.tsx`
 - `src/pages/Vendors.tsx`
 
-- tests beside the files above (new)
 
 ## Bugs
 ### B19 Videographers page: "View Portfolio" does nothing and the category tabs do not filter
