@@ -50,6 +50,8 @@ if (kind === 'cancelled') {
   extraDates.add(extra.localDate);
 }
 
+export const sessions = [{ title: 'Sensual basics', teacher: 'Alex Lee' }];
+
 export const bookUrl = kind === 'nolink' ? null : 'https://example.com/book';
 
 const next = occurrences.find((o) => !o.isPast && !o.isCancelled) ?? occurrences[occurrences.length - 1];

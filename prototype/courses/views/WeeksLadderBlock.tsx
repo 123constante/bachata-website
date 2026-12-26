@@ -35,6 +35,8 @@ type WeeksLadderBlockProps = {
   occurrences: EventPageSnapshotOccurrence[];
   currentOccurrenceId: string | null;
   level?: string | null;
+  /** The next class's sessions: title and teacher. None = no row. */
+  sessions?: { title: string; teacher: string | null }[];
   /** The organiser's booking link; null = none. */
   /** Local dates (YYYY-MM-DD) of classes added to replace a cancelled one. */
   extraDates: Set<string>;
@@ -44,6 +46,7 @@ export const WeeksLadderBlock = ({
   occurrences,
   currentOccurrenceId,
   level,
+  sessions = [],
   extraDates,
 }: WeeksLadderBlockProps) => {
   const { rows, finished, multiBlock } = courseLadderModel(occurrences);
@@ -192,6 +195,19 @@ export const WeeksLadderBlock = ({
         <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
           {[level && (level.charAt(0).toUpperCase() + level.slice(1)).replace('_', ' ')].filter(Boolean).join(' \u00b7 ')}
         </p>
+          {sessions.map((s) => (
+            <div key={s.title} className="flex items-center justify-center gap-[10px] text-left">
+              {s.teacher && (
+                <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border-2 text-[11px] font-black" style={{ borderColor: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-fg))' }}>
+                  {s.teacher.split(' ').map((w) => w[0]).join('')}
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="break-words text-[12px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{s.title}</p>
+                {s.teacher && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>{`with ${s.teacher}`}</p>}
+              </div>
+            </div>
+          ))}
           {started && !finished && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>This course has started. Ask the organiser if you can still join.</p>}
         </div>
 
