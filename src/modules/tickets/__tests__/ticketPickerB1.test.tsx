@@ -5,11 +5,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 const auth = vi.hoisted(() => ({ user: null as null | { email: string } }));
-const rpc = vi.hoisted(() => vi.fn(async (_fn: string, a: { p_lines: { ticket_type: string; quantity: number }[] }) => ({ data: a.p_lines.map((l) => ({ ...l, ok: true, data: { ok: true, discount: (l.ticket_type === 'a' ? 100 : 150) * l.quantity, total: 0 } })), error: null })));
+const rpc = vi.hoisted(() => vi.fn());
 const sb = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { ...sb, getSession: async () => ({ data: { session: null } }) }, rpc } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth.user, authStatus: auth.user ? 'signed_in' : 'signed_out' }) }));
-const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn(), previewPromo: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn() }));
 const finish = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/finishSignIn', () => ({ finishInPageSignIn: finish }));
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
@@ -49,10 +49,14 @@ const live = (origin = LIVE) => vi.stubGlobal('location', { ...window.location, 
 const pay = () => { fireEvent.click(screen.getByTestId('picker-continue')); };
 const add = (n: string) => fireEvent.click(screen.getByRole('button', { name: `Add one ${n}` }));
 const applyCode = (c: string) => { fireEvent.change(screen.getByLabelText('Promo code'), { target: { value: c } }); fireEvent.click(screen.getByRole('button', { name: 'Apply' })); };
+/** ticket_promo_basket_preview_v1's reply. */
+const priced = (subtotal: number, discount: number) => ({ data: { ok: true, subtotal, discount, total: subtotal - discount, lines: [] }, error: null });
+const refused = (reason: string, line?: number) => ({ data: { ok: false, reason, line, subtotal: 1500, discount: 0, total: 1500 }, error: null });
+const askedFor = (p_code: string, lines: [string, number][]) => ['ticket_promo_basket_preview_v1', { p_series: 'e1', p_code, p_lines: lines.map(([ticket_type, quantity]) => ({ ticket_type, quantity })), p_occurrence_id: null }];
 const typeCode = (code: string) => code.split('').forEach((d, i) => fireEvent.change(screen.getByLabelText(`Digit ${i + 1}`), { target: { value: d } }));
 
 beforeEach(() => { sessionStorage.clear(); auth.user = null; });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); assign.mockReset(); Object.values(sb).forEach((f) => f.mockReset()); Object.values(api).forEach((f) => f.mockReset()); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); assign.mockReset(); Object.values(sb).forEach((f) => f.mockReset()); Object.values(api).forEach((f) => f.mockReset()); rpc.mockReset(); });
 
 describe('pickerModel', () => {
   it('totals, clamps and drops unbuyable', () => {
@@ -129,25 +133,25 @@ describe('TicketPickerB1', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(screen.getByTestId('picker-promo-msg').textContent).toBe('Type a code first, then tap Apply.');
     expect(vibrate).toHaveBeenCalledWith([40, 60, 40]);
-    expect(api.previewPromo).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
   it('promo: nothing picked yet asks for a ticket first (no RPC)', async () => {
     mount();
     await screen.findByText('Full Experience');
     applyCode('spring10');
     await waitFor(() => expect(screen.getByTestId('picker-promo-msg').textContent).toBe('Codes only take money off paid tickets. Pick one, or remove the code.'));
-    expect(api.previewPromo).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
   it('promo valid: stub row with code, minus amount, Remove; old total struck; one buzz', async () => {
     const vibrate = vi.fn(); vi.stubGlobal('navigator', { ...navigator, vibrate });
-    api.previewPromo.mockResolvedValue({ ok: true, discountPence: 600, totalPence: 2400, reason: '' });
+    rpc.mockResolvedValue(priced(3000, 600));
     mount();
     await screen.findByText('Full Experience');
     add('Full Experience'); add('Full Experience');
     applyCode(' spring10 ');
     expect(screen.getByRole('button', { name: 'Checking\u2026' })).toBeTruthy();
     const stub = await screen.findByTestId('picker-promo-stub');
-    expect(api.previewPromo).toHaveBeenCalledWith('e1', 'b', 2, 'SPRING10', null);
+    expect(rpc.mock.calls).toEqual([askedFor('SPRING10', [['b', 2]])]);
     expect(stub.textContent).toContain('SPRING10');
     expect(screen.getByTestId('picker-promo-saving').textContent).toBe('\u2212\u00a36');
     expect(screen.getByTestId('picker-total').textContent).toBe('\u00a324');
@@ -158,7 +162,7 @@ describe('TicketPickerB1', () => {
   });
   it('promo invalid: red reason copy, double buzz, no stub, Continue held back', async () => {
     const vibrate = vi.fn(); vi.stubGlobal('navigator', { ...navigator, vibrate });
-    api.previewPromo.mockResolvedValue({ ok: false, discountPence: 0, totalPence: 0, reason: 'unknown_code' });
+    rpc.mockResolvedValue(refused('unknown_code', 1));
     live();
     mount();
     await screen.findByText('Full Experience');
@@ -178,7 +182,7 @@ describe('TicketPickerB1', () => {
     expect((screen.getByTestId('picker-continue') as HTMLButtonElement).disabled).toBe(false);
   });
   it('promo remove: back to the empty box and the full total', async () => {
-    api.previewPromo.mockResolvedValue({ ok: true, discountPence: 150, totalPence: 1350, reason: '' });
+    rpc.mockResolvedValue(priced(1500, 150));
     mount();
     await screen.findByText('Full Experience');
     add('Full Experience');
@@ -190,9 +194,9 @@ describe('TicketPickerB1', () => {
     expect((screen.getByLabelText('Promo code') as HTMLInputElement).value).toBe('');
     expect(screen.getByTestId('picker-total').textContent).toBe('\u00a315');
   });
-  it('promo re-validated when quantities change (per line, summed; no buzz)', async () => {
+  it('promo re-validated when quantities change (one basket call; no buzz)', async () => {
     const vibrate = vi.fn(); vi.stubGlobal('navigator', { ...navigator, vibrate });
-    api.previewPromo.mockImplementation(async (_s: string, typeId: string, q: number) => ({ ok: true, discountPence: (typeId === 'a' ? 100 : 150) * q, totalPence: 0, reason: '' }));
+    rpc.mockResolvedValueOnce(priced(1500, 150)).mockResolvedValueOnce(priced(4000, 400));
     mount();
     await screen.findByText('Full Experience');
     add('Full Experience');
@@ -201,46 +205,42 @@ describe('TicketPickerB1', () => {
     expect(screen.getByTestId('picker-promo-saving').textContent).toBe('\u2212\u00a31.50');
     add('Full Experience'); add('1 Class + Latin Party');
     await waitFor(() => expect(screen.getByTestId('picker-promo-saving').textContent).toBe('\u2212\u00a34'));
-    // two lines: one call for both
-    expect(rpc.mock.calls.filter((c) => c[0] === 'ticket_promo_preview_batch_v1')).toHaveLength(1);
-    expect(rpc).toHaveBeenLastCalledWith('ticket_promo_preview_batch_v1', { p_series: 'e1', p_code: 'SAVE10', p_lines: [{ ticket_type: 'a', quantity: 1, occurrence_id: null }, { ticket_type: 'b', quantity: 2, occurrence_id: null }] });
-    expect(api.previewPromo).toHaveBeenCalledTimes(1);
+    expect(rpc.mock.calls).toEqual([askedFor('SAVE10', [['b', 1]]), askedFor('SAVE10', [['a', 1], ['b', 2]])]);
     // 1000 + 3000 - 400
     expect(screen.getByTestId('picker-total').textContent).toBe('\u00a336');
     expect(vibrate).toHaveBeenCalledTimes(1);
   });
   it('promo: a run of stepper taps is one re-price (debounced); free tickets only = refused with a way out', async () => {
-    api.previewPromo.mockResolvedValue({ ok: true, discountPence: 150, totalPence: 0, reason: '' });
+    rpc.mockResolvedValue(priced(1500, 150));
     live();
     mount();
     await screen.findByText('Full Experience');
     add('Full Experience');
     applyCode('save10');
     await screen.findByTestId('picker-promo-saving');
-    api.previewPromo.mockClear();
+    rpc.mockClear();
     add('Full Experience'); add('Full Experience'); add('Full Experience');
     expect(screen.getByTestId('picker-promo-stub').textContent).toContain('Checking');
     await waitFor(() => expect(screen.queryByText('Checking\u2026')).toBeNull());
-    expect(api.previewPromo).toHaveBeenCalledTimes(1);
-    expect(api.previewPromo).toHaveBeenCalledWith('e1', 'b', 4, 'SAVE10', null);
+    expect(rpc.mock.calls).toEqual([askedFor('SAVE10', [['b', 4]])]);
   });
   it('promo: + then - inside the debounce restores the applied code (no stuck Checking)', async () => {
-    api.previewPromo.mockResolvedValue({ ok: true, discountPence: 150, totalPence: 0, reason: '' });
+    rpc.mockResolvedValue(priced(1500, 150));
     live();
     mount();
     await screen.findByText('Full Experience');
     add('Full Experience');
     applyCode('save10');
     await screen.findByTestId('picker-promo-saving');
-    api.previewPromo.mockClear();
+    rpc.mockClear();
     add('Full Experience');
     fireEvent.click(screen.getByRole('button', { name: 'Remove one Full Experience' }));
     await waitFor(() => expect(screen.queryByText('Checking…')).toBeNull());
     expect(screen.getByTestId('picker-promo-saving')).toBeTruthy();
-    expect(api.previewPromo).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
   it('promo: + then - while a re-price is in flight re-prices (no stuck Checking)', async () => {
-    api.previewPromo.mockResolvedValue({ ok: true, discountPence: 150, totalPence: 0, reason: '' });
+    rpc.mockResolvedValue(priced(1500, 150));
     live();
     mount();
     await screen.findByText('Full Experience');
@@ -248,17 +248,17 @@ describe('TicketPickerB1', () => {
     applyCode('save10');
     await screen.findByTestId('picker-promo-saving');
     let release: (v: unknown) => void = () => {};
-    api.previewPromo.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    rpc.mockImplementationOnce(() => new Promise((r) => { release = r; }));
     add('Full Experience');
-    await waitFor(() => expect(api.previewPromo).toHaveBeenCalledTimes(2), { timeout: 3000 });
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2), { timeout: 3000 });
     add('Full Experience');
     fireEvent.click(screen.getByRole('button', { name: 'Remove one Full Experience' }));
-    release({ ok: true, discountPence: 150, totalPence: 0, reason: '' });
+    release(priced(1500, 150));
     await waitFor(() => expect(screen.queryByText('Checking…')).toBeNull(), { timeout: 3000 });
     expect(screen.getByTestId('picker-promo-saving')).toBeTruthy();
   });
   it('promo: down to free tickets only, the code is refused and Remove the code frees Continue', async () => {
-    api.previewPromo.mockResolvedValue({ ok: true, discountPence: 150, totalPence: 0, reason: '' });
+    rpc.mockResolvedValue(priced(1500, 150));
     live();
     mount('', [...TYPES, mk('f', 'Guest list', 0)]);
     await screen.findByText('Guest list');
@@ -271,12 +271,65 @@ describe('TicketPickerB1', () => {
     fireEvent.click(screen.getByTestId('picker-promo-clear'));
     expect((screen.getByTestId('picker-continue') as HTMLButtonElement).disabled).toBe(false);
   });
+  it('B35: a cheap line that alone is under 30p does not refuse the basket; every sum is the reply\u2019s', async () => {
+    auth.user = { email: 'me@x.co' };
+    // The old way (each line on its own) is answered too: it refuses the cheap line.
+    rpc.mockImplementation(async (fn: string, a: { p_lines: { ticket_type: string }[] }) => (fn === 'ticket_promo_basket_preview_v1' ? priced(1540, 770)
+      : { data: a.p_lines.map((l) => ({ ...l, ok: true, data: l.ticket_type === 'q' ? { ok: false, reason: 'below_minimum' } : { ok: true, discount: 750, total: 750 } })), error: null }));
+    api.postTicketCheckout.mockResolvedValue({ kind: 'error', reason: 'x', message: null });
+    live();
+    mount('', [...TYPES, mk('q', 'Cloakroom', 40)]);
+    await screen.findByText('Cloakroom');
+    add('Cloakroom'); add('Full Experience');
+    applyCode('half');
+    await screen.findByTestId('picker-promo-saving');
+    expect(rpc.mock.calls).toEqual([askedFor('HALF', [['b', 1], ['q', 1]])]);
+    expect(screen.getByTestId('picker-promo-saving').textContent).toBe('\u2212\u00a37.70');
+    expect(screen.getByTestId('picker-total').textContent).toBe('\u00a37.70');
+    expect(screen.getByTestId('picker-total-was').textContent).toBe('\u00a315.40');
+    pay();
+    await waitFor(() => expect(api.postTicketCheckout).toHaveBeenCalledTimes(1));
+    expect(api.postTicketCheckout.mock.calls[0][0]).toMatchObject({ expected_total_pence: 770, promo_code: 'HALF' });
+  });
+  it.each([
+    ['the whole basket refused', () => Promise.resolve(refused('below_minimum')), /under 30p/],
+    ['one line refused', () => Promise.resolve(refused('expired', 2)), /^That code has expired\.$/],
+    ['no signal', () => Promise.reject(new TypeError('Failed to fetch')), /^Could not check the code\./],
+    ['a server error', () => Promise.resolve({ data: null, error: { message: 'x' } }), /^Could not check the code\./],
+  ])('B35 %s: the reason shows, the typed code and the basket stay', async (_n, reply, copy) => {
+    rpc.mockImplementation((fn: string) => (fn === 'ticket_promo_basket_preview_v1' ? reply() : Promise.resolve({ data: [], error: null })));
+    mount();
+    await screen.findByText('Full Experience');
+    add('Full Experience'); add('1 Class + Latin Party');
+    applyCode('save10');
+    await waitFor(() => expect(screen.getByTestId('picker-promo-msg').textContent).toMatch(copy));
+    expect((screen.getByLabelText('Promo code') as HTMLInputElement).value).toBe('SAVE10');
+    expect(screen.getByTestId('picker-count').textContent).toBe('2 tickets');
+    expect(screen.getByTestId('picker-total').textContent).toBe('\u00a325');
+  });
+  it('B35: a reply for the basket before the change is ignored', async () => {
+    let late: (v: unknown) => void = () => {};
+    rpc.mockResolvedValueOnce(priced(1500, 150)).mockImplementationOnce(() => new Promise((r) => { late = r; })).mockResolvedValueOnce(priced(4500, 450));
+    mount();
+    await screen.findByText('Full Experience');
+    add('Full Experience');
+    applyCode('save10');
+    await screen.findByTestId('picker-promo-saving');
+    add('Full Experience');
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2), { timeout: 3000 });
+    add('Full Experience');
+    await waitFor(() => expect(screen.getByTestId('picker-promo-saving').textContent).toBe('\u2212\u00a34.50'), { timeout: 3000 });
+    late(priced(3000, 300));
+    await new Promise((r) => { setTimeout(r, 0); });
+    expect(screen.getByTestId('picker-promo-saving').textContent).toBe('\u2212\u00a34.50');
+    expect(screen.getByTestId('picker-total').textContent).toBe('\u00a340.50');
+  });
   it('promo: a re-read list with a new price re-prices the applied code', () => {
     expect(pickerPromoKey({ b: 1 }, null, TYPES)).not.toBe(pickerPromoKey({ b: 1 }, null, [mk('b', 'Full Experience', 1800)]));
   });
   it('promo: the discounted total and the code go into the checkout body; a 409 code refusal lands in the box', async () => {
     auth.user = { email: 'me@x.co' };
-    api.previewPromo.mockResolvedValue({ ok: true, discountPence: 300, totalPence: 2700, reason: '' });
+    rpc.mockResolvedValue(priced(3000, 300));
     api.postTicketCheckout.mockResolvedValueOnce({ kind: 'error', reason: 'used_up', message: null });
     live();
     mount();
@@ -298,7 +351,7 @@ describe('TicketPickerB1', () => {
   });
   it('promo: free after discount follows the free path', async () => {
     auth.user = { email: 'me@x.co' };
-    api.previewPromo.mockResolvedValue({ ok: true, discountPence: 1000, totalPence: 0, reason: '' });
+    rpc.mockResolvedValue(priced(1000, 1000));
     api.postTicketCheckout.mockResolvedValue({ kind: 'free', orderId: '11111111-1111-4111-8111-111111111111' });
     live();
     mount();

@@ -93,6 +93,22 @@ export function parsePromoPreview(data: unknown): PromoPreview {
   return refusePreview(typeof b.reason === 'string' && b.reason ? b.reason : 'internal_error');
 }
 
+/** ticket_promo_basket_preview_v1: the sums before any booking fee, and the 1-based line at fault (null = the whole basket). */
+export interface BasketPromoPreview extends PromoPreview {
+  subtotalPence: number;
+  line: number | null;
+}
+
+export const refuseBasketPreview = (reason: string, line: number | null = null): BasketPromoPreview => ({ ...refusePreview(reason), subtotalPence: 0, line });
+
+export function parseBasketPromoPreview(data: unknown): BasketPromoPreview {
+  const p = parsePromoPreview(data);
+  const b = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  if (!p.ok) return refuseBasketPreview(p.reason, pence(b.line));
+  const subtotal = pence(b.subtotal);
+  return subtotal === null ? refuseBasketPreview('internal_error') : { ...p, subtotalPence: subtotal, line: null };
+}
+
 /**
  * Every state of the promo field. `key` ties an applied price to the ticket and count it
  * was priced for: a change re-prices before Buy is allowed again.
@@ -100,7 +116,7 @@ export function parsePromoPreview(data: unknown): PromoPreview {
 export type PromoState =
   | { status: 'idle' }
   | { status: 'checking'; code: string }
-  | { status: 'applied'; code: string; key: string; discountPence: number; totalPence: number }
+  | { status: 'applied'; code: string; key: string; discountPence: number; totalPence: number; /** The basket picker only. */ subtotalPence?: number }
   | { status: 'refused'; code: string; key: string | null; reason: string };
 
 /** The preview is for this type, count and night; a change of any of them re-prices (S1a N2). */

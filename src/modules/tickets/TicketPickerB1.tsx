@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { fetchPublicTicketTypes, postTicketCheckout, publicTicketKeys, runCheckout, useReleaseOnReturn } from './ticketCheckoutApi';
 import { PROMO_MAX_LENGTH, codeFromSearch, isCodeReason, normaliseCode, promoView, type PromoState } from './promo';
-import { NO_PAID_LINES, REPRICE_DEBOUNCE_MS, basketPromoPreview, discountedTotal, pickerPromoKey, previewBasketPromo, promoLines } from './pickerPromo';
+import { NO_PAID_LINES, REPRICE_DEBOUNCE_MS, pickerPromoKey, previewBasketPromo, promoLines, withBookingFee } from './pickerPromo';
 import {
   MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
 } from './ticketCheckoutModel';
@@ -32,7 +32,7 @@ import {
 /**
  * Ticket picker B1 (flag ticketPickerB1; docs/briefs/ticket-buyer-picker.md). A white checkout:
  * pick, Continue, email card, emailed-code card, "Opening secure payment", Stripe.
- * Promo: an always-open box priced by the classic page's preview RPC, line by line (pickerPromo.ts).
+ * Promo: an always-open box priced by the server on the whole basket (pickerPromo.ts).
  * Valid = a ticket-stub row (code, minus amount, Remove), old total struck beside the new one.
  */
 export interface TicketPickerB1Props {
@@ -145,7 +145,9 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   const lines = promoLines(clean, types);
   // The one shared promo mapping (promo.ts): what checkout sends, and what holds Continue back.
   const pv = promoView(promo, promoInput, key);
-  const promoTotal = pv.appliedDiscountPence !== null ? discountedTotal(sum, pv.appliedDiscountPence) : null;
+  // With a code, both totals are the server's own sums plus the booking fee.
+  const promoTotal = pv.appliedTotalPence !== null ? withBookingFee(pv.appliedTotalPence, sum.count) : null;
+  const promoWas = promo.status === 'applied' && promo.subtotalPence !== undefined ? withBookingFee(promo.subtotalPence, sum.count) : sum.totalPence;
   const payPence = heldNow ? heldNow.totalPence : promoTotal ?? sum.totalPence;
   const priceNote = heldNow ? priceChangedText(heldNow.totalPence) : '';
   const freeOnly = isFreeOnly(clean, types);
@@ -249,11 +251,11 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const forKey = key;
     pricedKey.current = key;
     setPromo({ status: 'checking', code });
-    const r = await previewBasketPromo(lines, code, basketPromoPreview(seriesId, code, occurrenceId));
+    const r = await previewBasketPromo(seriesId, lines, code, occurrenceId);
     if (seq !== promoSeq.current) return;
     scrollToAnswer.current = tapped;
     if (r.ok) {
-      const applied = { status: 'applied' as const, code, key: forKey, discountPence: r.discountPence, totalPence: r.totalPence };
+      const applied = { status: 'applied' as const, code, key: forKey, discountPence: r.discountPence, totalPence: r.totalPence, subtotalPence: r.subtotalPence };
       lastApplied.current = applied;
       setPromo(applied);
       setStubbed(true);
@@ -650,7 +652,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
           <div className={`${knownEmail ? 'mb-[4px]' : 'mb-[10px]'} flex items-baseline justify-between text-[13px]`} style={{ color: SUB }}>
             <span data-testid="picker-count">{countLabel(sum.count)}</span>
             <span key={roll} className={roll > 0 ? 'pb1-roll' : undefined}>
-              {promoTotal !== null && !heldNow && <s data-testid="picker-total-was" className="mr-2 text-[13px] tabular-nums" style={{ color: SUB }}>{formatPence(sum.totalPence)}</s>}
+              {promoTotal !== null && !heldNow && <s data-testid="picker-total-was" className="mr-2 text-[13px] tabular-nums" style={{ color: SUB }}>{formatPence(promoWas)}</s>}
               <b data-testid="picker-total" className="text-[16px] font-semibold tabular-nums" style={{ color: INK }}>{formatPence(payPence)}</b>
             </span>
           </div>
