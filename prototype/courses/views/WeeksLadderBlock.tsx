@@ -46,7 +46,7 @@ export const WeeksLadderBlock = ({
   level,
   extraDates,
 }: WeeksLadderBlockProps) => {
-  const { rows, weekCount, finished, multiBlock } = courseLadderModel(occurrences);
+  const { rows, finished, multiBlock } = courseLadderModel(occurrences);
   const going = rows.filter((r) => !r.isCancelled);
   const next = going.find((r) => r.isNext);
   const started = going.some((r) => r.isPast);
@@ -190,7 +190,7 @@ export const WeeksLadderBlock = ({
           <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
           {weekday && <p className="text-[14px] font-extrabold" style={{ color: 'hsl(var(--bento-accent))' }}>{`${weekday}s ${hours}`}</p>}
         <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
-          {[level && (level.charAt(0).toUpperCase() + level.slice(1)).replace('_', ' '), `${weekCount} classes`].filter(Boolean).join(' \u00b7 ')}
+          {[level && (level.charAt(0).toUpperCase() + level.slice(1)).replace('_', ' ')].filter(Boolean).join(' \u00b7 ')}
         </p>
           {started && !finished && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>This course has started. Ask the organiser if you can still join.</p>}
         </div>
