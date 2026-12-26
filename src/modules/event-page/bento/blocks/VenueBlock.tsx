@@ -47,7 +47,8 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
         .filter((s): s is string => Boolean(s && s.trim()))
         .join(', ');
 
-  const href = location.venueId
+  // B99: no venue page = plain name and address. Absent = linkable.
+  const href = location.venueId && location.venueLinkable !== false
     ? eventId
       ? `/venue-entity/${location.venueId}?from=event:${eventId}${occurrenceId ? '&occ=' + occurrenceId : ''}`
       : `/venue-entity/${location.venueId}`
@@ -63,7 +64,7 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
         )}
         {addressLine && (
           <div
-            className="line-clamp-3 break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em] underline"
+            className={`line-clamp-3 break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]${href ? ' underline' : ''}`}
             style={{ color: '#a59474' }}
             title={addressLine}
           >

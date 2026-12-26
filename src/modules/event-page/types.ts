@@ -188,6 +188,7 @@ export type EventPageSnapshot = {
       slug: string | null;
     } | null;
     venue: {
+      linkable?: boolean;
       id: string | null;
       name: string | null;
       address: string | null;
@@ -299,6 +300,8 @@ export type EventPageModel = {
     isVisible: boolean;
   };
   location: {
+    /** false = the venue has no public page. Absent = linkable. */
+    venueLinkable?: boolean;
     venueId: string | null;
     venueName: string | null;
     address: string | null;

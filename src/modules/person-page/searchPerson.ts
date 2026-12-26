@@ -15,10 +15,17 @@ export function searchPersonView(
   roles: readonly string[] | null | undefined,
   badge: PersonBadge | undefined,
   opts: BadgeOpts,
+  // The search row's own answer on which pages exist. Absent = linkable, as before.
+  link?: { linkable?: boolean; linkable_roles?: string[] },
 ): { tags: RoleTag[]; href: string | null } {
   const merged: PersonBadge = {
     id, roles: orderedRoles(roles), djName: badge?.djName ?? null,
     djHasUpcoming: badge?.djHasUpcoming ?? false, nextGigDate: badge?.nextGigDate ?? null,
   };
-  return { tags: roleTagsFor(merged, { ...opts, withStageName: true }), href: linkFor(merged, opts) };
+  // linkable_roles is the finer answer (a role whose page exists); linkable alone is all or nothing.
+  const listed = link?.linkable_roles;
+  const href = listed
+    ? linkFor({ ...merged, roles: merged.roles.filter((r) => listed.includes(r)) }, opts)
+    : link?.linkable === false ? null : linkFor(merged, opts);
+  return { tags: roleTagsFor(merged, { ...opts, withStageName: true }), href };
 }

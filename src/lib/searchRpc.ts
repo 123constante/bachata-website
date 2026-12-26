@@ -86,6 +86,8 @@ interface V3PersonRow {
   nationality_code?: string | null;
   roles?: string[];          // v7 only
   primary_role?: string;     // v7 only
+  linkable?: boolean;        // absent = linkable
+  linkable_roles?: string[]; // v7: the roles whose page exists
 }
 
 interface V3VendorRow {
@@ -186,6 +188,9 @@ export async function searchPublicV3(
   const payload = rpcResult.data as V3Payload;
   if (!payload) return [];
 
+  const searchPath = buildCityPath(citySlug, 'search');
+  const searchHref = (r: V3PersonRow) => `${searchPath}?q=${encodeURIComponent(authoredName(r) || term)}`;
+
   const mapPerson = (r: V3PersonRow, kind: SearchKind): SearchResult => ({
     kind,
     id: r.id,
@@ -194,7 +199,8 @@ export async function searchPublicV3(
     imageUrl: resolveEventImage(r.avatar_url ?? r.photo_url, null),
     eventType: null,
     startTime: null,
-    href: hrefFor(kind, r.id),
+    // No page: the search results, where the same row shows plain.
+    href: r.linkable === false ? searchHref(r) : hrefFor(kind, r.id),
     nationalityCode: r.nationality_code ?? null,
   });
 
@@ -207,14 +213,13 @@ export async function searchPublicV3(
   // search results the way submitSearch opens them (city-scoped when this search is), where
   // the same row shows plain. Never /people/ and never the closed /teachers/ gate. A person
   // with no name searches the typed query rather than an empty name or "Unknown".
-  const searchPath = buildCityPath(citySlug, 'search');
   const mapPersonV7 = (r: V3PersonRow): SearchResult => {
     const base = mapPerson(r, 'person');
-    const view = people?.searchPersonView(r.id, r.roles, undefined, { teacherPagesOpen: flags.teacherDetail });
+    const view = people?.searchPersonView(r.id, r.roles, undefined, { teacherPagesOpen: flags.teacherDetail }, r);
     const roles = view ? view.tags.map((t) => t.role) : orderedRoles(r.roles);
     return {
       ...base,
-      href: view?.href ?? `${searchPath}?q=${encodeURIComponent(authoredName(r) || term)}`,
+      href: view?.href ?? searchHref(r),
       subtitle: (view ? view.tags.map((t) => t.label).join(' \u00b7 ') : roleLine(roles)) || null,
       roles,
       telemetryKind: telemetryKindFor(r.primary_role, r.roles),
