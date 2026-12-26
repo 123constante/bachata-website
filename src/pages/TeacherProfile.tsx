@@ -264,7 +264,7 @@ const TeacherProfile = () => {
   // No useSeo() here. TeacherProfile renders only under app/routes/teachers.tsx,
   // which wraps in InitialVisiblePageTransition and so sets RouteOwnsHeadContext --
   // useSeo returns before touching the head. That route's loader + meta() own it,
-  // running resolvePublicName (not getPublicName, whose 'Teacher' fallback is a
+  // running personPublicName (null, never a 'Teacher' fallback: a
   // placeholder a crawler reads as a real name) over the same row, so the soft-404
   // is closed on the served HTML.
   //

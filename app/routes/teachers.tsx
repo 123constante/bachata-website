@@ -58,7 +58,7 @@ export const loader = withSsrLoaderTimeout("teacher-loader", async function load
       // id=undefined during the client-side resolve window and error-logs to
       // Sentry. The teacher-profile data itself still client-fetches (meta-only).
       dehydratedState: dehydrate(qc),
-      // personPublicName, not getPublicName: mirrors dancers/djs/organiser --
+      // personPublicName mirrors dancers/djs/organiser: it
       // returns null rather than "Teacher" so buildSeoForRoute noindexes a
       // nameless teacher instead of indexing a placeholder <title>/<h1>.
       entityName: personPublicName({
