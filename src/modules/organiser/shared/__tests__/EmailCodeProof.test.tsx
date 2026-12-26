@@ -6,8 +6,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 const auth = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth } }));
 
-import { EmailCodeProof, codeProofPlain } from '../components/EmailCodeProof';
 import { OTP_RATE_LIMITED_MESSAGE } from '@/lib/auth-otp-routing';
+import { EmailCodeProof, codeProofPlain } from '../components/EmailCodeProof';
 
 async function mountSent(onProven = vi.fn()) {
   render(<EmailCodeProof email="a@b.example" onProven={onProven} />);
@@ -35,7 +35,7 @@ describe('EmailCodeProof onSendFailed', () => {
     await screen.findByTestId('email-code-input');
     expect(onSendFailed).toHaveBeenLastCalledWith(false);
     // Resend (after the cooldown) that fails: reported as not-a-first-send failure.
-    for (let i = 0; i < 31; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    for (let i = 0; i < 61; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     auth.signInWithOtp.mockResolvedValueOnce({ error: { message: 'boom' } });
     fireEvent.click(screen.getByTestId('email-code-resend'));
     await waitFor(() => expect(onSendFailed).toHaveBeenCalledTimes(3));
@@ -76,7 +76,7 @@ describe('EmailCodeProof code length (S7)', () => {
 });
 
 describe('EmailCodeProof resend cooldown', () => {
-  it('disables Resend for 30 seconds after a send, then re-enables it', async () => {
+  it('disables Resend for 60 seconds, as long as the server refuses, after a send, then re-enables it', async () => {
     vi.useFakeTimers();
     try {
       render(<EmailCodeProof email="a@b.example" onProven={vi.fn()} />);
@@ -84,10 +84,28 @@ describe('EmailCodeProof resend cooldown', () => {
       await act(async () => { await vi.advanceTimersByTimeAsync(0); });
       const resend = screen.getByTestId('email-code-resend') as HTMLButtonElement;
       expect(resend.disabled).toBe(true);
-      expect(resend.textContent).toBe('Resend in 30s');
-      for (let i = 0; i < 30; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      expect(resend.textContent).toBe('Resend in 60s');
+      for (let i = 0; i < 60; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
       expect(resend.disabled).toBe(false);
       expect(resend.textContent).toBe('Resend');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a send refused as too soon says to wait and restarts the countdown', async () => {
+    await mountSent();
+    cleanup();
+    vi.useFakeTimers();
+    try {
+      render(<EmailCodeProof email="a@b.example" onProven={vi.fn()} alreadySent />);
+      auth.signInWithOtp.mockResolvedValueOnce({ data: {}, error: { status: 429, code: 'over_email_send_rate_limit', message: 'For security purposes, wait' } });
+      const resend = screen.getByTestId('email-code-resend') as HTMLButtonElement;
+      fireEvent.click(resend);
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(screen.getByRole('alert').textContent).toBe(OTP_RATE_LIMITED_MESSAGE);
+      expect(resend.disabled).toBe(true);
+      expect(resend.textContent).toBe('Resend in 60s');
     } finally {
       vi.useRealTimers();
     }
@@ -197,7 +215,7 @@ describe('EmailCodeProof look (claim screen only)', () => {
     const resend = screen.getByTestId('email-code-resend');
     expect(resend.className).toContain('border-[#333]');
     expect(resend.className).toContain('rounded-[12px]');
-    expect(resend.textContent).toBe('Resend in 30s');
+    expect(resend.textContent).toBe('Resend in 60s');
     expect(screen.getByTestId('email-code-proof').querySelector('svg')).toBeNull();
   });
 
