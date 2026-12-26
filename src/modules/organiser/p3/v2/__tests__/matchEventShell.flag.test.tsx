@@ -38,7 +38,7 @@ afterEach(() => { cleanup(); hoisted.on = false; });
 
 describe('pillOf', () => {
   const rows: Array<[string, string, string | null]> = [
-    ['live', 'Live', '#e6f4ea'], ['paused', 'Paused', '#b3261e'], ['draft', 'Draft', '#e8e2dc'], ['ended', 'Finished', '#e8e2dc'],
+    ['live', 'Live', '#e6f4ea'], ['paused', 'Paused', '#b3261e'], ['draft', 'Draft', '#fde8dc'], ['ended', 'Finished', '#e8e2dc'],
     ['rejected', 'Not approved', '#e8e2dc'], ['pending_review', 'Being checked', '#e8e2dc'],
   ];
   it.each(rows)('%s', (lc, word, bg) => {
