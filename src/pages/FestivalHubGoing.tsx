@@ -56,6 +56,9 @@ export type FestivalGoingProps = {
   compact?: boolean;
 };
 
+// About 60px of text width at 320: the count and the button's label each stay on one line.
+const COMPACT_CLASS = 'mb-3 [&_p]:!text-[11px] [&_button]:!px-0.5 [&_button]:!text-[11px]';
+
 // signinPopup only: never loaded while the switch is off.
 const SaveRememberedTap = lazyWithRetry(() => import('@/pages/FestivalHubSignIn').then((m) => ({ default: m.SaveRememberedTap })));
 
@@ -82,7 +85,7 @@ export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, ba
     viewer,
   });
   const retry = (onRetry: () => void) => (
-    <p className="mb-3 flex items-center gap-2 text-[12px] text-muted-foreground" data-testid="festival-going-error">
+    <p className="mb-3 flex flex-wrap items-center gap-x-2 text-[12px] text-muted-foreground" data-testid="festival-going-error">
       {GOING_COPY.peopleLoadFailed}
       <button type="button" onClick={onRetry} className="min-h-[44px] px-2 font-semibold text-foreground underline">
         {GOING_COPY.retry}
@@ -94,7 +97,7 @@ export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, ba
   if (!night) return null;
   return (
     // A tap anywhere in here must not open the festival card.
-    <div className="mb-3" onClick={(e) => e.stopPropagation()} data-testid="festival-going" data-festival={festivalId} data-state={going.view.state}>
+    <div className={compact ? COMPACT_CLASS : 'mb-3'} onClick={(e) => e.stopPropagation()} data-testid="festival-going" data-festival={festivalId} data-state={going.view.state}>
       <div className="mb-2 min-h-[20px]">
         {going.peopleError ? (
           retry(going.refetchPeople)
