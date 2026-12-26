@@ -20,9 +20,11 @@ import { useParams } from "react-router-dom";
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { GuestTokenInvalid, GuestTokenRetry } from "@/components/guest-entry/GuestTokenNotice";
+import { readGuestTokenReply, type GuestTokenRefusal } from "@/lib/guestEntryToken";
 import { useSeo } from "@/lib/seo";
 
-type Phase = "loading" | "preview" | "consumed" | "invalid" | "erasing" | "done";
+type Phase = "loading" | "preview" | "consumed" | "invalid" | "retry" | "erasing" | "done";
 
 interface EntryPreview {
   kind: "raffle" | "guest_list";
@@ -35,7 +37,9 @@ export default function EraseGuestEntry() {
   const { token } = useParams<{ token: string }>();
   const [phase, setPhase] = useState<Phase>("loading");
   const [entry, setEntry] = useState<EntryPreview | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<GuestTokenRefusal>("token_required");
+  const [attempt, setAttempt] = useState(0);
+  const [eraseUnconfirmed, setEraseUnconfirmed] = useState(false);
 
   useSeo({
     title: "Erase guest entry data",
@@ -50,50 +54,46 @@ export default function EraseGuestEntry() {
     }
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase.rpc("dancer_export_my_guest_entries_v1", {
-        p_token: token,
-      });
+      const reply = await readGuestTokenReply(() =>
+        supabase.rpc("dancer_export_my_guest_entries_v1", { p_token: token }),
+      );
       if (cancelled) return;
-      if (error) {
-        setErrorMsg(error.message);
-        setPhase("invalid");
+      if (reply.kind === "retry") {
+        setPhase("retry");
         return;
       }
-      const payload = (data ?? {}) as {
-        ok?: boolean;
-        reason?: string;
-        entry?: EntryPreview;
-      };
-      if (!payload.ok) {
-        if (payload.reason === "token_consumed") {
-          setPhase("consumed");
-        } else {
-          setErrorMsg(payload.reason ?? "invalid_token");
-          setPhase("invalid");
-        }
+      if (reply.kind === "refused") {
+        setRefusal(reply.reason);
+        setPhase(reply.reason === "token_consumed" ? "consumed" : "invalid");
         return;
       }
+      const payload = reply.payload as { entry?: EntryPreview };
       setEntry(payload.entry ?? null);
       setPhase("preview");
     })();
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
+
+  const retry = () => {
+    setPhase("loading");
+    setAttempt((n) => n + 1);
+  };
 
   const handleErase = async () => {
     if (!token) return;
     setPhase("erasing");
-    setErrorMsg(null);
-    const { data, error } = await supabase.rpc("dancer_erase_guest_entry_v1", {
-      p_token: token,
-    });
-    if (error) {
-      setErrorMsg(error.message);
+    setEraseUnconfirmed(false);
+    const reply = await readGuestTokenReply(() =>
+      supabase.rpc("dancer_erase_guest_entry_v1", { p_token: token }),
+    );
+    // No answer: the erase may have gone through. Asking again is safe (the server is idempotent).
+    if (reply.kind === "retry") {
+      setEraseUnconfirmed(true);
       setPhase("preview");
       return;
     }
-    const payload = (data ?? {}) as { ok?: boolean; reason?: string; already_consumed?: boolean };
     // reason=entry_already_removed: the token's target entry no longer
     // exists (e.g. a second erasure link for the same entry, clicked after
     // the first already erased it). Nothing was freshly erased here, so
@@ -103,16 +103,12 @@ export default function EraseGuestEntry() {
     // which previously rendered the same "Erased" success banner as a real
     // erasure. Route both cases to the existing "consumed" (nothing more to
     // do) messaging instead.
-    if (!payload.ok) {
-      if (payload.reason === "entry_already_removed") {
-        setPhase("consumed");
-        return;
-      }
-      setErrorMsg(payload.reason ?? "erase_failed");
-      setPhase("preview");
+    if (reply.kind === "refused") {
+      setRefusal(reply.reason);
+      setPhase(reply.reason === "entry_already_removed" ? "consumed" : "invalid");
       return;
     }
-    if (payload.already_consumed) {
+    if (reply.payload.already_consumed) {
       setPhase("consumed");
       return;
     }
@@ -133,18 +129,9 @@ export default function EraseGuestEntry() {
             <div className="text-sm text-muted-foreground">Looking up your entry...</div>
           )}
 
-          {phase === "invalid" && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm">
-              <div className="font-medium text-destructive">This link is not valid</div>
-              <div className="text-muted-foreground mt-1">
-                {errorMsg === "invalid_token"
-                  ? "The token does not match any record. The link may have been mistyped."
-                  : errorMsg === "token_required"
-                  ? "Missing token in the URL."
-                  : errorMsg ?? "Please contact the organiser if you believe this is wrong."}
-              </div>
-            </div>
-          )}
+          {phase === "invalid" && <GuestTokenInvalid reason={refusal} />}
+
+          {phase === "retry" && <GuestTokenRetry onRetry={retry} />}
 
           {phase === "consumed" && (
             <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
@@ -181,9 +168,9 @@ export default function EraseGuestEntry() {
                 )}
               </div>
 
-              {errorMsg && (
-                <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-                  {errorMsg}
+              {eraseUnconfirmed && (
+                <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                  We could not confirm that. Check your connection and try again.
                 </div>
               )}
 

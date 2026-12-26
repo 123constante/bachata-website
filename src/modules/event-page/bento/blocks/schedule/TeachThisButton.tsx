@@ -31,11 +31,22 @@ export const TeachThisButton = ({ session, occurrenceId, occurrenceCancelled }: 
   });
   const [phase, setPhase] = useState<Phase>('idle');
   const [requestId, setRequestId] = useState<string | null>(null);
+  const [undoFailed, setUndoFailed] = useState(false);
 
   if (!show || !occurrenceId) return null;
   const mine = (q.data ?? []).find((r) => (session.addedOnly ? r.added_session_id === session.id : r.program_item_id === session.id));
   if (mine?.status === 'declined' || phase === 'hidden') return null;
   if (q.isLoading) return null;
+  // Never offer the request while we do not know whether one was already made.
+  if (!q.data && phase !== 'pending') {
+    if (!q.isError && !q.isPaused) return null;
+    return (
+      <div className={LINE} style={{ marginTop: '8px', ...MUTED }} role="alert">
+        Couldn&rsquo;t check your teaching request.{' '}
+        <button type="button" onClick={() => void q.refetch()} className="underline" style={{ minHeight: '44px' }}>Try again</button>
+      </div>
+    );
+  }
 
   const send = async () => {
     if (phase === 'busy') return;
@@ -55,12 +66,15 @@ export const TeachThisButton = ({ session, occurrenceId, occurrenceCancelled }: 
     const id = requestId ?? mine?.request_id;
     if (!id || phase === 'busy') return;
     setPhase('busy');
+    setUndoFailed(false);
     try {
       await withdrawTeach(id);
       setRequestId(null);
+      // Drop it from the cache too: a failed refetch keeps the old rows.
+      qc.setQueryData<typeof q.data>(myTeachRequestsKey(occurrenceId, uid), (rows) => rows?.filter((r) => r.request_id !== id));
       await qc.invalidateQueries({ queryKey: myTeachRequestsKey(occurrenceId, uid) });
       setPhase('idle');
-    } catch { setPhase('pending'); }
+    } catch { setUndoFailed(true); setPhase('pending'); }
   };
 
   const showPending = phase === 'pending' || (mine?.status === 'pending' && phase === 'idle');
@@ -69,6 +83,7 @@ export const TeachThisButton = ({ session, occurrenceId, occurrenceCancelled }: 
       <div className={LINE} style={{ marginTop: '8px', ...MUTED }} data-testid={`teach-pending-${session.id}`}>
         Request sent. The organiser will confirm.{' '}
         <button type="button" onClick={undo} className="underline" style={{ minHeight: '44px' }}>Undo</button>
+        {undoFailed && <div role="alert">Couldn&rsquo;t undo. Try again.</div>}
       </div>
     );
   }

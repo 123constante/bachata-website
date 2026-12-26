@@ -12,6 +12,7 @@ import { buildMonthCells, formatDayLabel } from '../mapListDerivations';
 import { isRemoteRow } from '../mapTypes';
 
 import { CategoryDot, EventRow, EmptyState, RemoteFestivalRow } from './cards';
+import { loadFailure } from './RetryNotice';
 import { DayDetailModal } from '@/components/calendar/DayDetailModal';
 import { useCalendarEvents } from '@/hooks/useCalendarEventsRpc';
 import { transformCalendarEvents } from '@/components/calendar/calendarUtils';
@@ -64,7 +65,7 @@ export function CalendarPanel({ state }: { state: UseMapListResult }) {
     const { start, end } = londonMonthRangeUtc(view.y, view.m);
     return { rangeStart: start, rangeEnd: new Date(end.getTime() + 86_400_000) };
   }, [view.y, view.m]);
-  const { data: rawEvents = [], isLoading: eventsLoading } = useCalendarEvents({
+  const eventsQuery = useCalendarEvents({
     rangeStart,
     rangeEnd,
     citySlug,
@@ -75,6 +76,7 @@ export function CalendarPanel({ state }: { state: UseMapListResult }) {
     // shared hook's 1h ISR default.
     staleTime: 1000 * 60 * 5,
   });
+  const { data: rawEvents = [], isLoading: eventsLoading } = eventsQuery;
   const allItems = transformCalendarEvents(rawEvents);
 
   // Day number extracted from "YYYY-MM-DD" for DayDetailModal (view tracks month/year).
@@ -222,6 +224,8 @@ export function CalendarPanel({ state }: { state: UseMapListResult }) {
         onClose={handleClose}
         onChangeDate={handleChangeDate}
         eventsLoading={eventsLoading}
+        eventsFailed={loadFailure(eventsQuery)}
+        onRetry={() => void eventsQuery.refetch()}
       />
     </div>
   );

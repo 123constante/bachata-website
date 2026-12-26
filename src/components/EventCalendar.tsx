@@ -14,6 +14,7 @@ import { MONTHS, transformCalendarEvents } from '@/components/calendar/calendarU
 import { CalendarGrid } from '@/components/calendar/CalendarGrid';
 import { CalendarListView } from '@/components/calendar/CalendarListView';
 import { DayDetailModal } from '@/components/calendar/DayDetailModal';
+import { RetryNotice, loadFailure } from '@/modules/home-map/cards/RetryNotice';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const CalendarSkeleton = ({ view, month, year }: { view: ViewType; month: number; year: number }) => {
@@ -141,7 +142,10 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
   // enabled: Boolean(citySlug) is load-bearing -- the shared Rpc hook fetches
   // ALL cities on a null city (no type error under strictNullChecks:false); the
   // guard stays, though citySlug now falls back to London before a city is chosen.
-  const { data: rawEvents, isLoading: isEventsLoading } = useCalendarEvents({ rangeStart: queryStart, rangeEnd: queryEnd, citySlug, enabled: Boolean(citySlug), staleTime: 1000 * 60 * 5 });
+  const eventsQuery = useCalendarEvents({ rangeStart: queryStart, rangeEnd: queryEnd, citySlug, enabled: Boolean(citySlug), staleTime: 1000 * 60 * 5 });
+  const { data: rawEvents, isLoading: isEventsLoading } = eventsQuery;
+  const eventsFailed = loadFailure(eventsQuery);
+  const retryEvents = () => void eventsQuery.refetch();
 
   // Unique raw event IDs — transform into calendar display format
   const events = useMemo(
@@ -400,6 +404,8 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
               <div className="p-4 pt-4 min-h-0 sm:min-h-[400px]">
                 {isEventsLoading ? (
                   <CalendarSkeleton view={view} month={currentMonth} year={currentYear} />
+                ) : eventsFailed ? (
+                  <RetryNotice failure={eventsFailed} onRetry={retryEvents} />
                 ) : view === 'calendar' ? (
                   <CalendarGrid
                     currentMonth={currentMonth}
@@ -435,6 +441,8 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
         onClose={() => setSelectedDay(null)}
         onChangeDate={handleChangeDate}
         eventsLoading={isEventsLoading}
+        eventsFailed={eventsFailed}
+        onRetry={retryEvents}
       />
     </section>
   );

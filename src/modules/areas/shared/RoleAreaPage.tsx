@@ -109,10 +109,9 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
   const share = flags.teacherShare && role === 'teacher';
   const series = share && lineup.status === 'success' && lineup.data ? groupLineup(lineup.data) : [];
   const sharing = share && lineup.status === 'success' && nextShareable(series) !== null;
-  // flags.facePhoto (or facePhoto2): while the Finish your page photo is checked or uploaded, the body's leave controls wait (the new
+  // While the Finish your page photo is checked or uploaded, the body's leave controls wait (the new
   // photo would be lost). Site header and area tabs stay live (accepted). Only the teacher area renders FinishYourPage.
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const hold = (flags.facePhoto || flags.facePhoto2) && photoBusy;
+  const [hold, setHold] = useState(false);
   return (
     <AreaFrame title={name} pillRole={role} back={{ to: paths.back, label: paths.backLabel ?? 'Account' }} testId={`${role}-area`}>
       {blocked ? (
@@ -148,7 +147,7 @@ export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { rol
               </div>
             )}
           </Card>
-          {flags.teacherAdminClaim && role === 'teacher' && <FinishYourPage onPhotoBusyChange={flags.facePhoto || flags.facePhoto2 ? setPhotoBusy : undefined} />}
+          {flags.teacherAdminClaim && role === 'teacher' && <FinishYourPage onPhotoBusyChange={setHold} />}
           <LineupList status={lineup.status} rows={lineup.data} onRetry={() => void lineup.refetch()} retrying={lineup.isFetching} shareable={share} hold={hold} />
         </>
       )}

@@ -126,15 +126,16 @@ describe('gate matrix on /app/home', () => {
     expect(gateCalls(backend)).toBe(1);
   });
 
-  it('gate error (every attempt fails): fails CLOSED to /account', async () => {
+  it('gate error (every attempt fails): stays CLOSED, keeps the address, offers Try again', async () => {
     const backend = createFakeBackend({ gate: { open: true, allowed: true } });
     backend.fetchGate = () => Promise.reject(new Error('network down'));
     const { location } = renderInShell({ path: '/app/home', backend });
-    await waitFor(() => expect(location()).toBe('/account'));
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(location()).toBe('/app/home');
     expect(screen.queryByTestId('dancer-app-shell')).toBeNull();
   });
 
-  it('gate error: /account shows Try again and never loops back; Try again asks once more and goes Home', async () => {
+  it('gate error: Try again shows and never loops; Try again asks once more and goes Home', async () => {
     const backend = createFakeBackend({ gate: { open: true, allowed: true } });
     const real = backend.fetchGate;
     let reads = 0;
@@ -144,7 +145,7 @@ describe('gate matrix on /app/home', () => {
     const settled = reads;
     await new Promise((r) => setTimeout(r, 80));
     expect(reads).toBe(settled);
-    expect(location()).toBe('/account');
+    expect(location()).toBe('/app/home');
     expect(screen.queryByTestId('today-account')).toBeNull();
     backend.fetchGate = real;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

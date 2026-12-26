@@ -5,6 +5,8 @@ import { Card } from '@/components/ui/card';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { Ticket, MapPin, CalendarDays } from 'lucide-react';
 import { useCity } from '@/contexts/CityContext';
+import { resolvePageCity } from '@/lib/pageCity';
+import { LoadFailedBox } from '@/modules/person-page/restore/StateBoxes';
 import { resolveEventImage } from '@/lib/utils';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 
@@ -28,8 +30,9 @@ const SectionHeader = () => (
 );
 
 export const DiscountPartners = () => {
-  const { citySlug } = useCity();
-  const { data: partners, isLoading } = useQuery({
+  // No stored city (a first visit) is London, as on the other list pages.
+  const citySlug = resolvePageCity(useCity().citySlug).querySlug;
+  const { data: partners, isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: ['discount-partners-with-events', citySlug],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_discount_partners_with_next_event' as any, {
@@ -39,7 +42,6 @@ export const DiscountPartners = () => {
       if (error) throw error;
       return (data as PartnerWithEvent[]) || [];
     },
-    enabled: !!citySlug,
   });
 
   const formatDate = (dateStr: string) => {
@@ -73,19 +75,19 @@ export const DiscountPartners = () => {
     )
   }
 
-  // NO empty state, and no error state, ON PURPOSE -- render nothing instead.
+  // Only with nothing held: a failed background refetch keeps the rows on screen.
+  if (!partners && (isError || isPaused)) {
+    return <section className="py-12 px-4 mb-16 max-w-6xl mx-auto"><LoadFailedBox onRetry={() => void refetch()} /></section>;
+  }
+
+  // NO empty state ON PURPOSE -- render nothing instead.
   //
-  // This RPC gates on `op.is_active = true`, so it returns 0 rows for London
-  // today while SEVEN organisers do have upcoming active events and simply
-  // are not flagged. Any sentence here about organiser activity is therefore
+  // This RPC gates on `op.is_active = true`, so a city can return 0
+  // rows while its organisers do have upcoming events and simply are not
+  // flagged. Any sentence here about organiser activity is therefore
   // false: emptiness is an admin flag state, not an absence of events. Two
   // drafts of that sentence were written and both were wrong, which is why
   // there is now no sentence to be wrong.
-  //
-  // Returning null also covers a failed fetch, and does it without dropping
-  // rows we already have: on a background refetch error React Query KEEPS
-  // `data`, so cached organisers keep rendering rather than being replaced by
-  // an error box, while a failure with nothing cached simply shows nothing.
   if (!partners || partners.length === 0) {
     return null;
   }

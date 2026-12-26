@@ -13,7 +13,7 @@ import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { flags } from '@/lib/featureFlags';
 import { useSeo } from '@/lib/seo';
 import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
-import { GOING_COPY, useMyGoing } from '@/modules/going';
+import { GOING_COPY, readFailed, useMyGoing } from '@/modules/going';
 // The dancer app's ONE night mapping (Home, Nights and this page read the same tags and lines).
 import {
   NIGHTS_OFF_LINE,
@@ -118,14 +118,15 @@ const MyAttendance = () => {
   });
 
   // get_my_going_v1 through the going module (behind the going switch: off = no read at all).
-  const { data, isLoading, isError, refetch, isFetching } = useMyGoing();
+  const mine = useMyGoing();
+  const { data, isLoading, refetch, isFetching } = mine;
   const nights = useMemo(() => mapMyGoing(data), [data]);
   const total = nights.upcoming.length + nights.past.length;
   // THE upcoming going count (the same one the dancer app's Home tile shows).
   const goingCount = goingUpcomingCount(nights.upcoming);
 
   const showLoading = isAuthLoading || (GOING_CHECKIN_ENABLED && Boolean(user?.id) && isLoading);
-  const failed = GOING_CHECKIN_ENABLED && isError;
+  const failed = GOING_CHECKIN_ENABLED && readFailed(mine);
   // The city home is the event list (S2e: /city/:slug/calendar 301s there).
   const calendarPath = citySlug ? buildCityPath(citySlug) : '/parties';
 

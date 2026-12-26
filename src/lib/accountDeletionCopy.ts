@@ -35,6 +35,9 @@ export const restoreMessage = (out: RestoreOutcome): string => {
   }
 };
 
+/** The delete got no answer and the account could not confirm it either: never claim it was, or was not, deleted. */
+export const DELETE_UNCONFIRMED = "We could not confirm that. Check your connection and try again.";
+
 /** One human message per refusal; anything unknown is the generic retry line. */
 export const deleteRefusalMessage = (code: string | null): string => {
   switch (code) {

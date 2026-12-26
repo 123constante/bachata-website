@@ -2,7 +2,6 @@
 /**
  * Brief face-photo2 s2b: with ONLY flags.facePhoto2 on (facePhoto off), the dancer callers of AvatarUpload
  * hold Save while the photo block reports busy (check running, zoom step), so the new photo is not lost.
- * Both flags off: nothing changes (Save stays live, the busy signal is not wired).
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,10 +56,4 @@ describe.each(SCREENS)('$name', (s) => {
     expect(saveOff(s.save)).toBe(false);
   });
 
-  it('both flags off: busy is not wired, Save stays live (as main)', async () => {
-    w.facePhoto2 = false;
-    s.mount();
-    act(() => { fireEvent.click(screen.getByTestId('stub-busy')); });
-    expect(saveOff(s.save)).toBe(false);
-  });
 });

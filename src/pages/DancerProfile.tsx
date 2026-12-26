@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import GlobalLayout from "@/components/layout/GlobalLayout";
+import { LoadFailedBox } from '@/modules/person-page/restore/StateBoxes';
 import { useEntitySlugOrId, useCanonicalReplaceState } from '@/lib/seo';
 import { DancerProfileGrid } from "@/components/profile/DancerProfileGrid";
 import {
@@ -113,7 +114,7 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
     buildPath: (s) => `/dancers/${s}`,
   });
   const navigate = useNavigate();
-  const { data: dancer, isLoading, error: dancerError, refetch } = useQuery({
+  const { data: dancer, isLoading, isPaused, error: dancerError, refetch } = useQuery({
     queryKey: ["dancer-profile", id],
     queryFn: async () => {
       if (!id) throw new Error("Dancer ID required");
@@ -133,6 +134,9 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
     enabled: !!id,
     staleTime: 1000 * 60 * 5,
   });
+  // The address lookup or the profile read failed: "did not load", never "not found".
+  const lookupFailed = resolved.isError || (isPaused && !dancer);
+  const retry = () => (resolved.isError ? resolved.refetch() : void refetch());
   const dancerView = dancer ? mapDancerPublicProfile(dancer) : null;
   // No useSeo() here: DancerProfile renders only under app/routes/dancers.tsx,
   // which wraps in InitialVisiblePageTransition and so sets RouteOwnsHeadContext --
@@ -154,8 +158,15 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
   // Dancer restore (flags.dancerRestore && flags.personTemplate): every state, including not-found and failed,
   // in the restored page. `publicPage` keeps its meaning (B3): the page reads the extras itself when it is null.
   if (flags.dancerRestore && flags.personTemplate) {
-    const status = restoreStatus(isLoading || resolved.isLoading, dancerError, !!(dancer && dancerView));
-    return <RestoreDancerPage id={id} slug={resolved.slug} status={status} view={dancerView} loaderPage={publicPage} onRetry={() => void refetch()} />;
+    const status = restoreStatus(isLoading || resolved.isLoading, lookupFailed || dancerError, !!(dancer && dancerView));
+    return <RestoreDancerPage id={id} slug={resolved.slug} status={status} view={dancerView} loaderPage={publicPage} onRetry={retry} />;
+  }
+  if (lookupFailed) {
+    return (
+      <GlobalLayout showSubheader={false} backHref="/dancers">
+        <div className="mx-auto max-w-xl px-4 py-10"><LoadFailedBox onRetry={retry} /></div>
+      </GlobalLayout>
+    );
   }
   // Person template (flags.personTemplate ON; wins over personWorlds and the publicPage branch). Missing/error
   // falls through to the existing states. OFF: skipped, nothing new is read.
@@ -181,7 +192,7 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
     return <DancerWorldMissing breadcrumbs={worldCrumbs} />;
   }
 
-  if (isLoading) {
+  if (isLoading || resolved.isLoading) {
     return (
       <GlobalLayout
         showSubheader={false}

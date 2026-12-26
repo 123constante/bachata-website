@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { CityPicker } from '@/components/ui/city-picker';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { useAuth } from '@/hooks/useAuth';
-import { flags } from '@/lib/featureFlags';
 import { afterDancerSave, type RawSaveError, fetchWizardDancer, saveWizardDancer, wizardDancerQueryKey, type WizardDancer } from '@/modules/organiser/wizard/dancerApi';
 import { Card, PrimaryButton } from '@/modules/organiser/ui';
 import {
@@ -26,7 +25,7 @@ const INPUT = 'min-h-[48px] text-[16px]';
 
 /**
  * Banner on /account/t: "Finish your page" until bio, photo and city exist. Never forced.
- * onPhotoBusyChange (flags.facePhoto or facePhoto2, passed by RoleAreaPage): the page learns while the photo is checked or uploaded,
+ * onPhotoBusyChange (passed by RoleAreaPage): the page learns while the photo is checked or uploaded,
  * so its own leave controls wait (the new photo would be lost).
  */
 export function FinishYourPage({ onPhotoBusyChange }: { onPhotoBusyChange?: (busy: boolean) => void } = {}) {
@@ -190,7 +189,7 @@ function FinishSteps({ userId, email, cur, raw, qc, onClose, onPhotoBusyChange }
         <PrimaryButton testId="finish-show-page" disabled={saving || uploading} onClick={() => void run(buildPhotoCityDelta(photo, city, now), () => setDone(true))}>
           {saving ? <>Saving&hellip;</> : 'Show my page'}
         </PrimaryButton>
-        <button type="button" className={GHOST} disabled={(flags.facePhoto || flags.facePhoto2) && uploading} onClick={() => setStep('about')} data-testid="finish-back">Back</button>
+        <button type="button" className={GHOST} disabled={uploading} onClick={() => setStep('about')} data-testid="finish-back">Back</button>
       </div>
     </Card>
   );

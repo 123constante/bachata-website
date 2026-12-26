@@ -10,6 +10,7 @@ import type { CalendarEventItem, Category } from '@/components/calendar/calendar
 import { DAYS, MONTHS, formatTimeRange, isEventVisibleOnDay, matchesCategory, mondayIndex } from '@/components/calendar/calendarUtils';
 import { eventCardColour } from '@/lib/eventCardColour';
 import { TIME_TBC_LABEL } from '@/lib/time/wallClock';
+import { RetryNotice } from '@/modules/home-map/cards/RetryNotice';
 
 interface DayDetailModalProps {
   selectedDay: number | null;
@@ -23,6 +24,9 @@ interface DayDetailModalProps {
   /** When true, the modal shows a skeleton instead of the empty-state -- used to
       avoid the brief "no events" flash during cross-month refetches. */
   eventsLoading?: boolean;
+  /** Set when the month could not be read: the sheet says so with Try again, never "No events found". */
+  eventsFailed?: 'offline' | 'error' | null;
+  onRetry?: () => void;
 }
 
 export const DayDetailModal = ({
@@ -34,8 +38,18 @@ export const DayDetailModal = ({
   onClose,
   onChangeDate,
   eventsLoading = false,
+  eventsFailed = null,
+  onRetry,
 }: DayDetailModalProps) => {
   const [popupFilter, setPopupFilter] = useState<Category>(parentCategory);
+  // The sheet stays mounted while closed, so each opening starts on the calendar's own tab.
+  // Stepping days inside an open sheet keeps the tab picked there.
+  const openedOn = selectedDay ? parentCategory : null;
+  const [syncedTo, setSyncedTo] = useState<Category | null>(openedOn);
+  if (openedOn !== syncedTo) {
+    setSyncedTo(openedOn);
+    if (openedOn) setPopupFilter(openedOn);
+  }
   const [showBottomFade, setShowBottomFade] = useState(false);
   const touchStartY = useRef<number | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -60,9 +74,6 @@ export const DayDetailModal = ({
     touchStartY.current = null;
     touchStartX.current = null;
   };
-
-  // Sync filter when parentCategory or selectedDay changes
-  const syncedFilter = parentCategory;
 
   const allDayEvents = selectedDay
     ? events.filter((e) => {
@@ -99,7 +110,6 @@ export const DayDetailModal = ({
       open={!!selectedDay}
       onOpenChange={(open) => {
         if (!open) onClose();
-        else setPopupFilter(syncedFilter);
       }}
     >
       <DialogContent className="max-w-md w-full h-[calc(100dvh-110px)] max-h-[calc(100dvh-110px)] sm:h-[90vh] sm:max-h-[90vh] p-0 gap-0 overflow-hidden bg-zinc-900 border-white/10 sm:rounded-3xl rounded-t-[32px] flex flex-col shadow-2xl [&>button]:hidden top-auto sm:top-[50%] bottom-0 sm:bottom-auto left-0 sm:left-[50%] right-0 sm:right-auto translate-x-0 sm:translate-x-[-50%] translate-y-0 sm:translate-y-[-50%]">
@@ -371,7 +381,9 @@ export const DayDetailModal = ({
             </div>
           )}
 
-          {displayedEvents.length === 0 && !eventsLoading && (
+          {eventsFailed && <RetryNotice failure={eventsFailed} onRetry={onRetry} />}
+
+          {displayedEvents.length === 0 && !eventsLoading && !eventsFailed && (
             <div className="text-center py-12">
               <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-4">
                 <Filter className="w-6 h-6 opacity-30" />

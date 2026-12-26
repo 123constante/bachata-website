@@ -205,21 +205,28 @@ describe('status says what the public read says (prod: 60 seats, page may be a d
 });
 
 describe('hidden people: the default name read', () => {
-  it('a display name wins, else first name + surname', async () => {
+  it('selects public columns; names are the masked ones (display name, else first name + surname)', async () => {
     const select = vi.fn(() => ({ in: async () => ({ data: [
-      { id: P.listed, display_name: '  La Reina ', first_name: 'Lia', surname: 'Listed' },
-      { id: P.me, display_name: ' ', first_name: 'Me', surname: 'Myself' },
+      { id: P.listed, first_name: 'Lia' },
+      { id: 'p-shy', first_name: 'Sam' },
     ], error: null }) }));
-    Object.assign(supabase, { from: () => ({ select }) });
+    // p-shy (no seat) hides their surname: the public-names read returns none for them.
+    const rpc = vi.fn(async () => ({ data: [
+      { id: P.listed, display_name: '  La Reina ', surname: 'Listed' },
+      { id: 'p-shy', display_name: null, surname: null },
+    ], error: null }));
+    Object.assign(supabase, { from: () => ({ select }), rpc });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
         <TeamVisibilitySheet organiserId={ORG} {...teamFor('owner')} onClose={() => {}}
-          fetchPublic={async () => []} fetchHidden={async () => new Set([P.listed, P.me])} setHidden={async () => ({})} />
+          fetchPublic={async () => []} fetchHidden={async () => new Set([P.listed, 'p-shy'])} setHidden={async () => ({})} />
       </QueryClientProvider>,
     );
     expect(await screen.findByText('La Reina')).toBeTruthy();
-    expect(select).toHaveBeenCalledWith('id, display_name, first_name, surname');
+    expect(select).toHaveBeenCalledWith('id, first_name');
+    expect(rpc).toHaveBeenCalledWith('get_public_dancer_names_v1', { p_ids: [P.listed, 'p-shy'] });
     expect(screen.queryByText(/Lia Listed/)).toBeNull();
+    expect(screen.getByText('Sam')).toBeTruthy();
   });
 });

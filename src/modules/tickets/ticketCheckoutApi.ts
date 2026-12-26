@@ -15,7 +15,7 @@ import {
 import { parsePromoPreview, refusePreview, type PromoPreview } from './promo';
 import type { BasketCheckoutBody } from './priceSteps';
 import { flags } from '@/lib/featureFlags';
-import { attemptAtStripe, attemptId, forgetAttempt, forgetOrderRef, returnedAttempt, saveOrderId, settleAttempt } from './orderStorage';
+import { attemptAtStripe, attemptId, forgetAttempt, forgetOrderRef, forgetSuperseded, replaceAttempt, returnedAttempt, saveOrderId, settleAttempt, supersededIds } from './orderStorage';
 
 /**
  * The buyer wire (S4; night-aware since S1a). ticket_types_public_v2 is not in the generated types.ts yet,
@@ -31,17 +31,23 @@ export const publicTicketKeys = {
 };
 
 /**
+ * A failed request, not the server's answer. `retryLater` keeps the poll loop going
+ * (same backoff, same give-up), so one dropped request cannot end the check.
+ */
+const FAULT_READING: OrderStatusReading = { ...UNKNOWN_READING, retryLater: true };
+
+/**
  * Public read of one order (thank-you page). A normal POST rpc: the function is VOLATILE,
- * never a GET/head call. Any error (including the RPC not being applied yet) or odd reply
- * reads as `unknown`, so the page keeps its neutral copy. The id goes nowhere else.
+ * never a GET/head call. An odd reply reads as `unknown`; any error (including the RPC not
+ * being applied yet) reads as a fault. Both keep the neutral copy. The id goes nowhere else.
  */
 export async function readOrderStatus(orderId: string): Promise<OrderStatusReading> {
   try {
     const { data, error } = await (supabase as unknown as Untyped).rpc('ticket_order_public_status_v1', { p_ref: orderId });
-    if (error) return UNKNOWN_READING;
+    if (error) return FAULT_READING;
     return parseOrderStatus(data);
   } catch {
-    return UNKNOWN_READING;
+    return FAULT_READING;
   }
 }
 
@@ -139,7 +145,12 @@ async function callCheckout(body: object, timeoutMs: number): Promise<WireReply>
 }
 
 export async function postTicketCheckout(body: AnyCheckoutBody, requestId?: string): Promise<CheckoutResult> {
-  const r = await callCheckout(requestId ? { ...body, checkout_request_id: requestId } : body, CHECKOUT_TIMEOUT_MS);
+  let wire: object = body;
+  if (requestId) {
+    const supersedes = supersededIds().filter((x) => x !== requestId);
+    wire = { ...body, checkout_request_id: requestId, ...(supersedes.length ? { supersedes_request_ids: supersedes } : {}) };
+  }
+  const r = await callCheckout(wire, CHECKOUT_TIMEOUT_MS);
   return 'fault' in r ? { kind: 'error', reason: r.fault, message: null } : parseCheckoutReply(r.json, r.status);
 }
 
@@ -211,9 +222,10 @@ export async function runCheckout(body: AnyCheckoutBody, post: typeof postTicket
     if (r.kind === 'redirect' || r.kind === 'free') saveOrderId(r.orderId);
     // Answered in full: a later tap is a new order.
     if (r.kind === 'free' || r.kind === 'completed') forgetAttempt();
+    if (r.kind === 'redirect' || r.kind === 'free' || r.kind === 'completed') forgetSuperseded();
     if (r.kind !== 'error') return r;
     if (r.reason === 'request_mismatch' || r.reason === 'checkout_closed') {
-      forgetAttempt();
+      replaceAttempt();
       if (renewed) return r;
       renewed = true;
     } else if (r.reason === 'checkout_in_progress' && waits < IN_PROGRESS_TRIES) {

@@ -72,12 +72,18 @@ describe('readOrderStatus', () => {
     ['odd shape', () => Promise.resolve({ data: 'ok', error: null })],
   ])('%s degrades to unknown', async (_l, impl) => {
     rpc.mockImplementation(impl);
-    expect(await readOrderStatus(ORDER)).toEqual(UNKNOWN_READING);
+    expect((await readOrderStatus(ORDER)).status).toBe('unknown');
   });
-  it('network throw degrades to unknown', async () => {
+  it('a failed request reads differently from a real unknown', async () => {
+    rpc.mockResolvedValue({ data: { status: 'unknown' }, error: null });
+    expect(await readOrderStatus(ORDER)).toEqual(UNKNOWN_READING);
+    rpc.mockResolvedValue({ data: null, error: { message: 'TypeError: Failed to fetch' } });
+    expect(await readOrderStatus(ORDER)).toEqual({ ...UNKNOWN_READING, retryLater: true });
+  });
+  it('network throw degrades to a fault', async () => {
     offline = true;
     try {
-      expect(await readOrderStatus(ORDER)).toEqual(UNKNOWN_READING);
+      expect(await readOrderStatus(ORDER)).toEqual({ ...UNKNOWN_READING, retryLater: true });
     } finally {
       offline = false;
     }
@@ -105,13 +111,62 @@ describe('TicketThanksPage reads the order', () => {
     if (!/^Confirmed/.test(text())) expect(text()).not.toMatch(/Confirmed/);
   });
 
-  it('rpc error and network error keep today\'s neutral copy and never poll', async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: 'missing' } });
+  const FAULT = { data: null, error: { message: 'TypeError: Failed to fetch' } };
+  const PENDING = { data: { status: 'pending' }, error: null };
+  const PAID = { data: { status: 'paid' }, error: null };
+
+  it.each([
+    ['pending, fault, paid', [PENDING, FAULT]],
+    ['fault first', [FAULT]],
+    ['repeated fault', [FAULT, FAULT, FAULT]],
+  ])('%s still reaches paid', async (_l, before) => {
+    before.forEach((r) => rpc.mockResolvedValueOnce(r));
+    rpc.mockResolvedValue(PAID);
     mount(`?o=${ORDER}`);
-    await flush(60_000);
+    await flush();
     expect(text()).toMatch(/^Checking your order/);
-    expect(text()).not.toMatch(/Confirmed|processing/);
-    expect(rpc).toHaveBeenCalledTimes(1);
+    await flush(60_000);
+    expect(text()).toMatch(/^Confirmed\./);
+    expect(rpc).toHaveBeenCalledTimes(before.length + 1);
+  });
+
+  it('nothing but faults gives up as processing, never paid or failed', async () => {
+    rpc.mockResolvedValue(FAULT);
+    mount(`?o=${ORDER}`);
+    await flush(600_000);
+    expect(rpc).toHaveBeenCalledTimes(1 + MAX_ORDER_POLLS);
+    expect(text()).toMatch(/^Still processing/);
+    expect(text()).not.toMatch(/Confirmed|didn.t go through/);
+  });
+
+  it.each([
+    ['online', window],
+    ['visibilitychange', document],
+  ] as const)('%s reads again after giving up', async (name, target) => {
+    rpc.mockResolvedValue(FAULT);
+    mount(`?o=${ORDER}`);
+    await flush(600_000);
+    rpc.mockResolvedValue(PAID);
+    act(() => { target.dispatchEvent(new Event(name)); });
+    await flush();
+    expect(text()).toMatch(/^Confirmed\./);
+  });
+
+  it('waking reads at once without using up a repeat; a settled order is left alone', async () => {
+    rpc.mockResolvedValue(PENDING);
+    mount(`?o=${ORDER}`);
+    await flush();
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await flush();
+    expect(rpc).toHaveBeenCalledTimes(2);
+    await flush(600_000);
+    expect(rpc).toHaveBeenCalledTimes(2 + MAX_ORDER_POLLS);
+    rpc.mockResolvedValue(PAID);
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await flush();
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await flush();
+    expect(rpc).toHaveBeenCalledTimes(3 + MAX_ORDER_POLLS);
   });
 
   it('no order: no call, neutral copy', async () => {

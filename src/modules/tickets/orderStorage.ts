@@ -78,6 +78,52 @@ export function forgetAttempt(): void {
   }
 }
 
+/**
+ * B36: ids of this tab's replaced attempts (oldest first). The next POST names them so the server
+ * closes their unpaid holds. Kept apart from the attempt, which is forgotten more often. Ids only.
+ */
+const SUPERSEDED_KEY = 'bc.ticketSuperseded';
+const SUPERSEDED_MAX = 3;
+/** Used only while storage refuses the write, like `inMemory`. */
+let supersededInMemory: string[] | null = null;
+
+export function supersededIds(): string[] {
+  if (supersededInMemory) return supersededInMemory;
+  try {
+    const list: unknown = JSON.parse(window.sessionStorage.getItem(SUPERSEDED_KEY) ?? '[]');
+    return Array.isArray(list) ? [...new Set(list.filter(isOrderId))].slice(-SUPERSEDED_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+function supersede(id: string): void {
+  const list = [...supersededIds().filter((x) => x !== id), id].slice(-SUPERSEDED_MAX);
+  try {
+    window.sessionStorage.setItem(SUPERSEDED_KEY, JSON.stringify(list));
+    supersededInMemory = null;
+  } catch {
+    supersededInMemory = list;
+  }
+}
+
+/** A checkout succeeded: nothing of this buyer's is left to close. */
+export function forgetSuperseded(): void {
+  supersededInMemory = null;
+  try {
+    window.sessionStorage.removeItem(SUPERSEDED_KEY);
+  } catch {
+    /* blocked: nothing was stored */
+  }
+}
+
+/** The server says this id is spent: remember it, then drop the attempt so the next id is new. */
+export function replaceAttempt(): void {
+  const a = readAttempt();
+  if (a) supersede(a.id);
+  forgetAttempt();
+}
+
 /** The name and the return URLs are not part of the order: changing them keeps the id. */
 function attemptKey(body: { buyer_email: string }): string {
   const s = JSON.stringify({ ...body, buyer_email: body.buyer_email.toLowerCase(), buyer_name: undefined, success_url: undefined, cancel_url: undefined });
@@ -101,6 +147,7 @@ export function attemptId(body: { buyer_email: string }): string {
   const key = attemptKey(body);
   const a = readAttempt();
   if (a?.key === key) return a.id;
+  if (a) supersede(a.id);
   const id = newUuid();
   writeAttempt({ id, key });
   return id;

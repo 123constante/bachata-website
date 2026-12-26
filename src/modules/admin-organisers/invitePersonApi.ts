@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { fetchOrganiserFutureOccEvents } from '@/modules/profile/organiserPublicProfile';
+import { withPublicNames } from '@/lib/publicDancerNames';
 import { parsePersonInvite, type PersonInvite, type UpcomingEvent } from './invitePersonModel';
 
 // admin_invite_person_v1 is not in the generated Database type yet (admin slice
@@ -64,11 +65,12 @@ export async function fetchPageTeam(organiserId: string): Promise<TeamPerson[]> 
     .from('dancer_profiles')
     // Never claimed_by: a private column (no SELECT for authenticated; dancerProfilePrivateColumns test).
     // Whether a team member has a login is unknown here; the admin search RPC returns it.
-    .select('id, first_name, surname, display_name')
+    .select('id, first_name')
     .in('id', ids)
     .is('archived_at', null);
   if (pe) throw pe;
-  const byId = new Map((people ?? []).map((p) => [p.id, p] as const));
+  // surname / display_name come only through the masked public-names read.
+  const byId = new Map((await withPublicNames(people ?? [])).map((p) => [p.id, p] as const));
   return ids.flatMap((id) => {
     const p = byId.get(id);
     return p ? [toPersonHit(p)] : [];

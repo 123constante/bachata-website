@@ -56,12 +56,16 @@ export function HideSurnameCard() {
     },
   });
 
-  if (q.isLoading) return null;
+  // Nothing until the first answer; a retry keeps the card on screen.
+  if (q.isLoading && q.errorUpdateCount === 0) return null;
+  // Paused = no signal. A read already held stays usable.
+  const load = q.isLoading ? "loading" : q.data === undefined && (q.isError || q.isPaused) ? "failed" : "ready";
   const read = q.data ?? null;
   const stored = read?.hidden ?? null;
   const checked = draft ?? stored ?? false;
   const changed = stored !== null && draft !== null && draft !== stored;
   const reason = hideSurnameDisabledReason({
+    load,
     isSaving: save.isPending,
     firstName: read?.firstName ?? "",
     cityId: read?.cityId ?? "",
@@ -78,6 +82,15 @@ export function HideSurnameCard() {
         }}
         disabledReason={reason}
       />
+      {load === "failed" && (
+        <button
+          type="button"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--r-ctl)] border border-[var(--line-strong)] bg-transparent px-[16px] text-[14px] font-semibold text-[var(--fg)]"
+          onClick={() => void q.refetch()}
+        >
+          Try again
+        </button>
+      )}
       <button
         type="button"
         className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--r-ctl)] border border-[var(--line-strong)] bg-transparent px-[16px] text-[14px] font-semibold text-[var(--fg)] disabled:opacity-50"

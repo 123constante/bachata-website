@@ -121,6 +121,13 @@ export const useMyGoing = (opts: { enabled?: boolean } = {}) => {
   });
 };
 
+/**
+ * Failed, or paused with nothing to show (no signal: isLoading and isError are both
+ * false then). Every screen draws this as a failed load, never as an empty list.
+ */
+export const readFailed = (q: { isError: boolean; fetchStatus: string; data: unknown }): boolean =>
+  q.isError || (q.fetchStatus === 'paused' && q.data === undefined);
+
 /** Is this occurrence in the viewer's list? */
 const isInMyGoing = (mine: MyGoing | undefined, occurrenceId: string): boolean =>
   Boolean(mine && [...mine.upcoming, ...mine.past].some((n) => n.occurrence_id === occurrenceId));
@@ -236,6 +243,8 @@ export const useNightGoing = (args: UseNightGoingArgs): NightGoingResult => {
 
   const mutation = useMutation({
     mutationFn: (next: boolean) => setMyGoing(id, next),
+    // No signal: fail at once (rollback + the error line). The default pauses the tap, and a reload loses it.
+    networkMode: 'always',
     onMutate: async (next) => {
       setLastError(null);
       await Promise.all([qc.cancelQueries({ queryKey: mineKey }), qc.cancelQueries({ queryKey: nightsKey })]);
@@ -282,7 +291,7 @@ export const useNightGoing = (args: UseNightGoingArgs): NightGoingResult => {
   // IS going the go / Finish-your-profile control and no way to take their name
   // off. The retry below re-reads it (review R13).
   const going: boolean | null = !signedIn ? false : mine.data ? isInMyGoing(mine.data, id) : null;
-  const mineError = signedIn && mine.isError && !mine.data;
+  const mineError = signedIn && readFailed(mine) && !mine.data;
 
   const baseView = goingStateFor({
     viewer,

@@ -3,7 +3,7 @@
  * Brief face-photo-s3: Save waits while a photo is being checked (flags.facePhoto).
  * AvatarUpload: unmount mid-upload keeps the caller busy until after onChange;
  * unmount mid-check releases it at once. Callers: every control that saves or
- * leaves the step is disabled while busy (and Enter does not submit); flag off as main.
+ * leaves the step is disabled while busy (and Enter does not submit).
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -216,19 +216,6 @@ describe.each(CALLERS)('$name while the photo is busy', (c) => {
   });
 });
 
-// These callers pass the busy callback whatever the flags say (brief face-photo3-sweep-b), so they have no off case.
-const ALWAYS_PASS = ['FinishProfile', 'Dancer4Flow (photo step)', 'Dancer4 inside FinishProfile (photo step)'];
-describe.each(CALLERS.filter((c) => !ALWAYS_PASS.includes(c.name)))('$name with the flag off', (c) => {
-  it('flag off: busy is not passed, nothing is disabled (as main)', async () => {
-    h.stub = true;
-    h.flags.facePhoto = false;
-    await toPhoto(c);
-    fireEvent.click(screen.getByTestId('stub-busy'));
-    expect(off(c.save())).toBe(false);
-    for (const el of c.others()) expect(off(el)).toBe(false);
-  });
-});
-
 describe('fix 1 (review r1)', () => {
   afterEach(() => { pc.status = 'incomplete'; });
   const toAbout = async () => {
@@ -252,14 +239,6 @@ describe('fix 1 (review r1)', () => {
     expect(off(screen.getByTestId('signup-save-later'))).toBe(true);
     expect(fireEvent.click(screen.getByTestId('signup-save-later'))).toBe(false); // navigation prevented
     expect(screen.getByTestId('about-you')).toBeTruthy();
-  });
-
-  it('SelfSignupPage "Save later" stays live with the flag off (as main)', async () => {
-    h.stub = true;
-    h.flags.facePhoto = false;
-    await toAbout();
-    fireEvent.click(screen.getByTestId('stub-busy'));
-    expect(off(screen.getByTestId('signup-save-later'))).toBe(false);
   });
 
   it('AvatarUpload Remove (X) is disabled while a new photo is checked', async () => {
@@ -310,11 +289,6 @@ describe('FinishYourPage photo step while the photo is busy', () => {
     expect(screen.getByTestId('finish-photo')).toBeTruthy();
   });
 
-  it('flag off: Back stays live (as main)', async () => {
-    h.flags.facePhoto = false;
-    await toPhoto();
-    expect(off(screen.getByTestId('finish-back'))).toBe(false);
-  });
 });
 
 // Review 3126 r1 nit 2: Dancer4Flow tells its page it is busy, and releases the page when it unmounts mid-check.

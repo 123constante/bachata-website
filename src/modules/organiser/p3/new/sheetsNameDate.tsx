@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { hasNotedFormat, heldFormat } from './useCreateSave';
-import { COPY, NAME_MAX, blankCreate, kindInfo, withFirstDate, type CreateDraft, type CreateKind } from './model';
+import { COPY, NAME_MAX, changeKind, kindInfo, withFirstDate, type CreateDraft, type CreateKind } from './model';
 
 /** The When chips, in the mockup's order, and the draft kind each one writes. */
 const REPEATS: { label: string; kind: CreateKind }[] = [
@@ -38,8 +38,8 @@ export function DateSheet({ draft, commit, close, today }: SheetProps) {
   const active = (c: { kind: CreateKind }) => shape(kind) === shape(c.kind) && (shape(kind) !== 'repeat' || kind === c.kind);
   const past = date !== '' && date < today;
   const dirty = kind !== draft.kind || date !== draft.firstDate;
-  // The server refuses a repeating row turned into one_off (format_needs_collapse) and then refuses every later sync, and this
-  // site has no collapse command. So "One event" is off while the format the SERVER holds repeats (not the draft's kind: a row
+  // The server refuses a repeating row turned into one_off on an upsert (format_needs_collapse), and this sheet
+  // does not offer the collapse useCreateSave sends after a kind picked at step 1. So "One event" is off while the format the SERVER holds repeats (not the draft's kind: a row
   // still one_off can go back and forth, and a tap made before the row existed is re-checked in done()).
   const locked = (c: { kind: CreateKind }) => (draft.created === true || hasNotedFormat(draft.seriesId)) && heldFormat(draft) === 'recurring' && shape(c.kind) === 'date';
   const pick = (c: { kind: CreateKind }) => { if (!locked(c) && !active(c)) setKind(c.kind); };
@@ -48,14 +48,8 @@ export function DateSheet({ draft, commit, close, today }: SheetProps) {
     if (past) return;
     // the row may have landed since the tap: a refused kind stays as it was and the reason line shows
     if (kind !== draft.kind && locked({ kind })) { setKind(draft.kind); return; }
-    commit((d) => {
-      // Sessions still the old type's untouched blank ones become the new type's blank ones; sessions the person changed stay.
-      const blank = blankCreate(kind, d.seriesId);
-      const oldBlank = JSON.stringify(blankCreate(d.kind, d.seriesId).sessions);
-      const sessions = JSON.stringify(d.sessions) === oldBlank ? blank.sessions : d.sessions;
-      const base: CreateDraft = kind === d.kind ? d : { ...d, kind, repeat: blank.repeat, sessions, extraDates: shape(kind) === 'dates' ? d.extraDates : [] };
-      return withFirstDate(base, date);
-    });
+    // Sessions still the old type's untouched blank ones become the new type's blank ones; sessions the person changed stay.
+    commit((d) => withFirstDate(changeKind(d, kind), date));
     close();
   };
   return (
