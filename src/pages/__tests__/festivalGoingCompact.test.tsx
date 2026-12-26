@@ -24,7 +24,7 @@ const mount = (compact: boolean) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <FestivalGoing compact={compact} festivalId="f1" night={{ occurrenceId: 'o1', startsAtLocal: null, endsAtLocal: null, isCancelled: false, eventLive: true }} nightFailed={false} onRetryNight={() => {}} batchIds={['o1']} ready now={new Date()} onSignIn={() => {}} />
+        <FestivalGoing compact={compact} festivalId="f1" night={{ festivalId: 'f1', occurrenceId: 'o1', startsAtLocal: null, endsAtLocal: null, isCancelled: false, eventLive: true }} nightFailed={false} onRetryNight={() => {}} batchIds={['o1']} ready now={new Date()} onSignIn={() => {}} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
