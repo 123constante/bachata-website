@@ -129,6 +129,16 @@ describe('S2.6 B3 / N1: when the sync goes', () => {
     expect(upserts()[0].command.payload.name).toBe('Salsa Sunday Social');
   });
 
+  it('B82 Cancel on a saved draft: no "not saved" sheet, all of it is sent, back to My events', async () => {
+    await created();
+    await type('Salsa Monday');
+    fireEvent.click(screen.getByTestId('p3-new-cancel'));
+    expect(screen.queryByTestId('p3-new-leave-discard')).toBeNull();
+    await waitFor(() => expect(where()).toBe(P3_PATHS.events));
+    expect(sent.some((e) => e.command.payload.name === 'Salsa Monday')).toBe(true);
+    expect(sent.some((e) => e.command.kind === 'series.set_program')).toBe(true);
+  });
+
   it('switch OFF sends nothing before Save (unchanged), hidden or left', async () => {
     sw.on = false;
     const r = at(FORM);
