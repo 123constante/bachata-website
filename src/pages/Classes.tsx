@@ -67,7 +67,7 @@ const Classes = ({ serverTodayKey }: { serverTodayKey?: string }) => {
       {serverTodayKey !== undefined && city.isLondon && flags.classesTwoDoors ? (
         // Two doors (owner pick C 2026-11-27): owns the list, FAQ, by-day links,
         // the calendar section and "More in London". Flag off = the block below.
-        <ClassesTwoDoors serverTodayKey={serverTodayKey} calendar={<EventCalendar defaultCategory="classes" />} />
+        <ClassesTwoDoors serverTodayKey={serverTodayKey} calendar={<EventCalendar citySlug={city.querySlug} defaultCategory="classes" />} />
       ) : serverTodayKey !== undefined && city.isLondon ? (
         <div className="px-4 mb-6">
           <LiveEventsSection
@@ -87,7 +87,7 @@ const Classes = ({ serverTodayKey }: { serverTodayKey?: string }) => {
       {serverTodayKey !== undefined && city.isLondon && flags.classesTwoDoors ? null : (
         <section id="calendar" className="px-4 mb-8">
           {city.isLondon ? <h2 className="text-2xl font-bold mb-3">Full class calendar</h2> : null}
-          <EventCalendar defaultCategory="classes" />
+          <EventCalendar citySlug={city.querySlug} defaultCategory="classes" />
         </section>
       )}
     </GlobalLayout>

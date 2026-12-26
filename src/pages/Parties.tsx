@@ -67,7 +67,7 @@ const Parties = ({ serverTodayKey }: { serverTodayKey?: string }) => {
 
       {/* What's On Section */}
       <section id="calendar" className="px-4 mb-8">
-        <EventCalendar defaultCategory="parties" />
+        <EventCalendar citySlug={city.querySlug} defaultCategory="parties" />
       </section>
 
       {serverTodayKey !== undefined && city.isLondon ? (
