@@ -19,6 +19,7 @@ import { DecodeError, TOO_SMALL_COPY, decodePhoto } from '../decodeImage';
 import { photoScreenDeps, returnPathFor } from '../photoScreenDeps';
 import { realPhotoDeps } from '../photoFlow';
 import { jpegWithOrientation } from './jpegFixture';
+import { HEIC_MESSAGE } from '@/lib/upload-validation';
 
 const NEW = 'https://img.example/new.jpg';
 let order: string[] = [];
@@ -53,8 +54,13 @@ const jpeg = (name = 'me.jpg', size = 1000) => {
 const pick = async (file: File, id = 'photo-input-library') => {
   await act(async () => { fireEvent.change(screen.getByTestId(id), { target: { files: [file] } }); });
 };
-const toPreview = async () => {
-  await pick(jpeg());
+const heic = () => new File(['x'], 'a.heic', { type: 'image/heic' });
+/** The real decoder in a browser that cannot open the file. */
+const cannotDecode = () => {
+  photoScreenDeps.decode = vi.fn((f: Blob) => decodePhoto(f, { readBytes: async () => new ArrayBuffer(0), createBitmap: async () => { throw new Error('x'); } }));
+};
+const toPreview = async (file = jpeg()) => {
+  await pick(file);
   await screen.findByTestId('photo-crop');
   fireEvent.click(screen.getByTestId('photo-crop-done'));
   await screen.findByTestId('photo-preview');
@@ -72,9 +78,8 @@ describe('pick', () => {
 
   it.each([
     ['svg', new File(['<svg/>'], 'a.svg', { type: 'image/svg+xml' }), /SVG images/],
-    ['heic (no support)', new File(['x'], 'a.heic', { type: 'image/heic' }), /Only image files are allowed/],
     ['pdf', new File(['x'], 'a.pdf', { type: 'application/pdf' }), /Only image files are allowed/],
-    ['oversized', jpeg('big.jpg', 6 * 1024 * 1024), /too large/],
+    ['oversized', jpeg('big.jpg', 26 * 1024 * 1024), /too big to open/],
   ])('refuses %s with the existing validator copy and a way to pick again', async (_n, file, copy) => {
     renderInShell({ path: '/app/me/photo' });
     await ready();
@@ -83,6 +88,32 @@ describe('pick', () => {
     expect(screen.getByTestId('photo-refusal').textContent).toMatch(/Pick another photo/);
     expect(screen.getByTestId('photo-input-library')).toBeTruthy();
   });
+
+  it.each([['Edit', '/app/me/photo', false], ['sign-up', '/app/me/photo?return=/app/welcome', true]] as const)(
+    '%s: a 7.3 MB photo is cropped and saved; HEIC opens where the phone can, else says why',
+    async (_n, path, poster) => {
+      signupFlag.on = poster;
+      try {
+        const { backend } = renderInShell({ path });
+        await ready();
+        cannotDecode();
+        await pick(heic());
+        expect((await screen.findByTestId('photo-refusal')).textContent).toContain(HEIC_MESSAGE);
+        expect(screen.getByTestId('photo-input-camera')).toBeTruthy();
+        expect(screen.getByTestId('photo-input-library')).toBeTruthy();
+        photoScreenDeps.decode = vi.fn(async () => fakeDecoded);
+        await pick(heic());
+        fireEvent.click(await screen.findByTestId('photo-crop-another'));
+        await ready();
+        await toPreview(jpeg('IMG_1.jpg', 7.3 * 1024 * 1024));
+        fireEvent.click(screen.getByTestId('photo-use'));
+        await waitFor(() => expect(backend.writes).toBe(1));
+        expect(order.filter((o) => o === 'upload')).toHaveLength(1);
+      } finally {
+        signupFlag.on = false;
+      }
+    },
+  );
 
   it('a tiny photo is refused with our own copy (the validator has none)', async () => {
     photoScreenDeps.decode = vi.fn(async () => { throw new DecodeError(TOO_SMALL_COPY); });
@@ -112,6 +143,32 @@ describe('decodePhoto', () => {
     await decodePhoto(new Blob(['x']), { readBytes: async () => new ArrayBuffer(0), createBitmap });
     expect(createBitmap).toHaveBeenCalledWith(expect.anything(), { imageOrientation: 'from-image' });
   });
+  it.each([
+    ['landscape', 1, [8000, 6000], [4096, 3072], [4096, 3072]],
+    ['exif 6 the browser ignored', 6, [8000, 6000], [4096, 3072], [3072, 4096]],
+    ['exif 6 the browser applied', 6, [6000, 8000], [3072, 4096], [3072, 4096]],
+    ['a panorama keeps 1024 on the short side', 1, [12000, 1500], [8192, 1024], [8192, 1024]],
+  ] as const)('a very large photo is shrunk and the original closed: %s', async (_n, exif, size, small, shown) => {
+    const big = { ...bitmap(size[0], size[1]), close: vi.fn() };
+    const createBitmap = vi.fn(async (src: unknown, o: ImageBitmapOptions) => (src === big ? bitmap(o.resizeWidth!, o.resizeHeight!) : big));
+    const d = await decodePhoto(new Blob(['x']), { readBytes: async () => jpegWithOrientation(exif, 8000, 6000), createBitmap });
+    expect([d.rawW, d.rawH]).toEqual(small);
+    expect([d.source.width, d.source.height]).toEqual(small);
+    expect([d.w, d.h]).toEqual(shown);
+    expect(d.orientation).toBe(exif === 6 && size[0] === 8000 ? 6 : 1);
+    expect(big.close).toHaveBeenCalledTimes(1);
+  });
+  it('a browser that cannot shrink keeps the original, still open', async () => {
+    const big = { ...bitmap(8000, 6000), close: vi.fn() };
+    const d = await decodePhoto(new Blob(['x']), { readBytes: async () => new ArrayBuffer(0), createBitmap: async (src) => { if ((src as unknown) === big) throw new Error('x'); return big; } });
+    expect([d.source, d.w, d.h]).toEqual([big, 8000, 6000]);
+    expect(big.close).not.toHaveBeenCalled();
+  });
+  it('5000x200 is judged on its own size: too small, never shrunk', async () => {
+    const createBitmap = vi.fn(async () => bitmap(5000, 200));
+    await expect(decodePhoto(new Blob(['x']), { readBytes: async () => new ArrayBuffer(0), createBitmap })).rejects.toThrow(TOO_SMALL_COPY);
+    expect(createBitmap).toHaveBeenCalledTimes(1);
+  });
   it('an undecodable file is refused with copy, not thrown raw', async () => {
     await expect(decodePhoto(new Blob(['x']), { readBytes: async () => new ArrayBuffer(0), createBitmap: async () => { throw new Error('x'); } })).rejects.toBeInstanceOf(DecodeError);
   });
@@ -137,7 +194,7 @@ describe.each(SHAPES)('save order x shape %s', (shape) => {
 describe('failures each have a way out', () => {
   it('upload fails: message, crop kept, Try again uploads again and succeeds', async () => {
     let n = 0;
-    photoScreenDeps.flow.upload = async () => { order.push('upload'); if (n++ === 0) throw new Error('Photo upload failed. Check your connection and try again.'); return NEW; };
+    photoScreenDeps.flow.upload = async () => { order.push('upload'); if (n++ === 0) throw new Error('storage-sign-upload: 500'); return NEW; };
     const { backend } = renderInShell({ path: '/app/me/photo' });
     await ready();
     await toPreview();
@@ -263,15 +320,16 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     expect(screen.getByTestId('photo-input-library')).toBeTruthy();
   });
 
-  it('refused file (HEIC / over 5 MB): words in the poster error, pickers stay, nothing is lost', async () => {
+  it('refused file (HEIC that will not open / over 25 MB): words in the poster error, pickers stay, nothing is lost', async () => {
     signupFlag.on = true;
     renderInShell({ path: SIGNUP });
     await ready();
-    await pick(jpeg('big.jpg', 6 * 1024 * 1024));
-    expect((await screen.findByTestId('photo-refusal')).textContent).toMatch(/5 ?MB|too big|smaller/i);
+    await pick(jpeg('big.jpg', 26 * 1024 * 1024));
+    expect((await screen.findByTestId('photo-refusal')).textContent).toMatch(/too big to open/i);
     expect(screen.getByTestId('photo-input-library')).toBeTruthy();
-    await pick(new File(['x'], 'a.heic', { type: 'image/heic' }));
-    expect((await screen.findByTestId('photo-refusal')).textContent).toMatch(/heic|jpg|png|webp/i);
+    cannotDecode();
+    await pick(heic());
+    expect((await screen.findByTestId('photo-refusal')).textContent).toBe(HEIC_MESSAGE);
   });
 
   it('crop then preview, upload fails: crop result kept, Try again uploads and saves', async () => {
@@ -287,6 +345,18 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     expect(screen.getByTestId('photo-another')).toBeTruthy();
     fireEvent.click(screen.getByTestId('photo-use'));
     await waitFor(() => expect(backend.writes).toBe(1));
+  });
+
+  it('no signal on the compulsory step: the words never promise to skip it', async () => {
+    signupFlag.on = true;
+    photoScreenDeps.flow.upload = async () => { throw new TypeError('Failed to fetch'); };
+    renderInShell({ path: SIGNUP });
+    await ready();
+    await toPreview();
+    fireEvent.click(screen.getByTestId('photo-use'));
+    const text = (await screen.findByTestId('photo-failure')).textContent;
+    expect(text).toMatch(/Check your connection and try again/);
+    expect(text).not.toMatch(/later|skip/i);
   });
 
   it('crop (spec Crop-photo): 194px circle, empty 44px top row, Choose a different photo inline, only Next in the bar', async () => {
@@ -332,7 +402,8 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     signupFlag.on = true;
     renderInShell({ path: SIGNUP });
     await ready();
-    await pick(new File(['x'], 'a.heic', { type: 'image/heic' }));
+    cannotDecode();
+    await pick(heic());
     const err = await screen.findByTestId('photo-refusal');
     expect(err.textContent).not.toMatch(/Pick another photo/);
     expect(screen.getByText('Head and shoulders, facing the camera. This is how people find you.')).toBeTruthy();

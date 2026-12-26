@@ -29,7 +29,26 @@ vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: h.toast }) }));
 
+// Only for the other three photo steps in the last block (dancer sheet, raffle, organiser).
+const OLD_FLAGGED = 'https://cdn.example/flagged.jpg';
+vi.mock('@/integrations/supabase/getSupabase', () => ({
+  getSupabase: async () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }) } }),
+}));
+vi.mock('@/integrations/supabase/rpcLoose', () => ({
+  rpcLoose: async (fn: string) => ({
+    data: fn === 'get_my_photo_flag_v1' ? { flagged: true } : fn === 'my_dancer_edit_v1' ? { profile_id: 'p1', avatar_url: OLD_FLAGGED } : {},
+    error: null,
+  }),
+}));
+vi.mock('@/modules/organiser/wizard/wizardCountries', () => ({ wizardCountries: () => Promise.resolve([]) }));
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { AvatarUpload } from '../AvatarUpload';
+import OldPhotoSheet from '../OldPhotoSheet';
+import { PhotoStep } from '@/modules/raffle-win/profile/PhotoStep';
+import { PersonScreens } from '@/modules/organiser/p3/onboarding/PersonFlow';
+import { EMPTY_DRAFT } from '@/modules/organiser/p3/onboarding/personModel';
 
 const OLD = 'https://cdn.example/old.jpg';
 const NEW = 'https://cdn.example/new.jpg';
@@ -326,7 +345,7 @@ describe('facePhoto2 on', () => {
     mount({ value: '' });
     const btn = screen.getByRole('button', { name: /Upload Photo/ });
     expect(btn.style.height).toBe('48px');
-    expect(screen.getByText('Recommended: Square JPG or PNG, max 2MB.').style.margin).toBe('6px 0px 0px');
+    expect(screen.getByText('Recommended: Square JPG or PNG.').style.margin).toBe('6px 0px 0px');
     expect(screen.getByTestId('avatar-upload-empty').style.background).toBe('rgba(136, 136, 136, 0.267)');
   });
 
@@ -335,7 +354,7 @@ describe('facePhoto2 on', () => {
     h.flags.facePhoto = true;
     mount({ value: '' });
     expect(screen.getByRole('button', { name: /Upload Photo/ }).style.height).toBe('44px');
-    expect(screen.getByText('Recommended: Square JPG or PNG, max 2MB.').style.margin).toBe('0px');
+    expect(screen.getByText('Recommended: Square JPG or PNG.').style.margin).toBe('0px');
     expect(screen.getByTestId('avatar-upload-empty').style.background).toBe('rgb(33, 33, 33)');
   });
 
@@ -345,5 +364,31 @@ describe('facePhoto2 on', () => {
     pick();
     await flush();
     expect(screen.queryByTestId('couple-tick')).toBeNull();
+  });
+});
+
+describe('a 7 MB phone photo is uploaded from every photo step', () => {
+  const steps = {
+    AvatarUpload: <AvatarUpload value="" userId="u1" onChange={() => {}} />,
+    OldPhotoSheet: <OldPhotoSheet userId="u1" />,
+    'raffle PhotoStep': <PhotoStep value="" onChange={() => {}} onContinue={() => {}} userId="u1" chrome={{ index: 0, total: 2, intro: null, night: null, onBack: () => {}, onBackToPick: () => {} }} />,
+    'organiser PersonFlow': <PersonScreens held={{ ...EMPTY_DRAFT, first_name: 'Sam' }} organiser={null} userId="u1" writes={{ run: async () => {}, skipAbout: async () => {} }} theme="light" onExit={() => {}} onDone={() => {}} initialStep="photo" />,
+  };
+  it.each(Object.entries(steps))('%s', async (_n, step) => {
+    result({ kind: 'ok' });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/city/london']}>{step}</MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await flush();
+    await flush();
+    const big = new File(['x'], 'IMG_1.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(big, 'size', { value: 7 * 1024 * 1024 });
+    pick(big);
+    await flush();
+    expect(h.upload).toHaveBeenCalledWith(big, 'avatars', expect.stringMatching(/\.jpg$/));
+    expect(document.body.textContent).not.toMatch(/too large|too big|Maximum/i);
+    expect(h.toast).not.toHaveBeenCalled();
   });
 });

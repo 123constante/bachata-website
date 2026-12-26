@@ -363,7 +363,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
           </Button>
         </div>
         <p className="text-[10px] text-muted-foreground" style={face ? { fontSize: 11, lineHeight: '15.4px', margin: face2 ? '6px 0 0' : 0 } : undefined}>
-          Recommended: Square JPG or PNG, max 2MB.
+          Recommended: Square JPG or PNG.
         </p>
       </div>
     </div>
