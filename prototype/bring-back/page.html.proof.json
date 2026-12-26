@@ -1,5 +1,5 @@
 {
- "sha": "366d158948115f5760428e939fc426076393358307ea9158a3cadabd248ccaa5",
+ "sha": "83be019654763265b4832ac6a381e9741f4952542826d57b31e7d8ede2968ead",
  "ok": true,
  "shots": [
   "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\1.png",
@@ -9,16 +9,26 @@
   "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\5.png",
   "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\6.png",
   "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\7.png",
-  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\8.png"
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\8.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\9.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\10.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\11.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\12.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\13.png"
  ],
  "names": [
   "Email 1",
   "Email 2",
   "Photo only",
+  "Welcome back",
+  "Welcome photo only",
+  "Step in",
   "Resume name",
-  "Resume role",
   "Not now",
   "Stop page",
+  "Snoozed",
+  "Stopped",
+  "Stop tap fails",
   "Daily email"
  ]
 }

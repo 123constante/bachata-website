@@ -39,7 +39,7 @@ export function reminderEmail(firstName: string, { nth, photoOnly }: Reminder, r
     `<p style="margin:0 0 18px;font-size:16px;line-height:1.4">${line}</p>`,
     `<a href="${escapeHtml(resumeUrl)}" style="${HEAD};display:block;text-align:center;background:#e23a24;color:#fffaf0;border:2px solid #151311;border-radius:4px;box-shadow:4px 4px 0 #151311;text-decoration:none;padding:15px;font-size:18px">${button}</a>`,
     `</div>`,
-    `<p style="margin:0;padding:14px 22px 26px;font-size:12px;color:#6b6257;text-align:center">${why}<br><a href="${escapeHtml(stopUrl)}" style="color:#6b6257">Stop these reminders</a></p>`,
+    `<p style="margin:0;padding:14px 22px 26px;font-size:12px;color:#6b6257;text-align:center">${why}<br><a href="${escapeHtml(stopUrl)}" style="color:#6b6257;text-decoration:underline">Stop these reminders</a></p>`,
     `</div>`,
   ].join('\n');
   const text = [title, line, '', `${button}: ${resumeUrl}`, '', why, `Stop these reminders: ${stopUrl}`].join('\n');
