@@ -7,10 +7,14 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/integrations/supabase/client', () => {
   const builder = (table: string): Record<string, unknown> => {
+    let window: [number, number] = [0, Infinity];
     const b: Record<string, unknown> = {};
     for (const m of ['select', 'neq', 'order', 'limit', 'not', 'eq']) b[m] = () => b;
-    b.then = (resolve: (v: unknown) => unknown) =>
-      Promise.resolve({ data: table === 'dancer_profiles' ? h.dancers : [], error: null }).then(resolve);
+    b.range = (from: number, to: number) => ((window = [from, to]), b);
+    b.then = (resolve: (v: unknown) => unknown) => {
+      const rows = table === 'dancer_profiles' ? h.dancers : [];
+      return Promise.resolve({ data: rows.slice(window[0], window[1] + 1), error: null }).then(resolve);
+    };
     return b;
   };
   return { supabase: { from: (t: string) => builder(t), rpc: () => Promise.resolve({ data: [], error: null }) } };

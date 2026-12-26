@@ -39,6 +39,7 @@ vi.mock('@/integrations/supabase/client', () => {
   const builder = (table: string): Record<string, unknown> => {
     const own: Call[] = [];
     let head = false;
+    let window: [number, number] | null = null;
     const b: Record<string, unknown> = {};
     for (const method of ['select', 'neq', 'order', 'limit', 'not', 'eq', 'in']) {
       b[method] = (...args: unknown[]) => {
@@ -49,9 +50,12 @@ vi.mock('@/integrations/supabase/client', () => {
         return b;
       };
     }
+    // db7fd6d75-range-mock
+    b.range = (from: number, to: number) => ((window = [from, to]), b);
     b.then = (resolve: (v: unknown) => unknown) => {
       const rows = table === 'organiser_profiles' ? applyIdNots(h.rows, own) : [];
-      const result = head ? { data: null, count: rows.length, error: null } : { data: rows, error: null };
+      const page = window ? rows.slice(window[0], window[1] + 1) : rows;
+      const result = head ? { data: null, count: rows.length, error: null } : { data: page, error: null };
       return Promise.resolve(result).then(resolve);
     };
     return b;

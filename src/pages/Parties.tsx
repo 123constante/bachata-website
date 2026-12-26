@@ -29,7 +29,12 @@ const Parties = ({ serverTodayKey }: { serverTodayKey?: string }) => {
       hero={{
         emoji: '🎉',
         titleWhite: 'Find Your',
-        titleOrange: 'Next Party',
+        // Hidden search words inside the H1 (as on the home page). The cast: PageHero types this as a string.
+        titleOrange: (
+          <>
+            Next Party<span className="sr-only"> &mdash; bachata parties in {city.name}</span>
+          </>
+        ) as unknown as string,
         floatingIcons: [Music, Sparkles],
       }}
     >

@@ -24,9 +24,11 @@ const h = vi.hoisted(() => ({
 vi.mock('@/integrations/supabase/client', () => {
   const builder = (table: string) => {
     const eqs: [string, unknown][] = [];
+    let window: [number, number] = [0, Infinity];
     const b: Record<string, unknown> = {};
     for (const m of ['select', 'neq', 'order', 'limit', 'not', 'or', 'in']) b[m] = () => b;
     b.eq = (k: string, v: unknown) => { eqs.push([k, v]); return b; };
+    b.range = (from: number, to: number) => ((window = [from, to]), b);
     b.then = (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) => {
       // Only the one-city read (by slug) is failed; the sitemap's own list of cities is not.
       const fail = table === 'cities' && h.failCityRead && eqs.some(([k]) => k === 'slug');
@@ -35,7 +37,8 @@ vi.mock('@/integrations/supabase/client', () => {
         : table === 'dancer_profiles'
           ? [{ id: 'id-ana', slug: 'ana-ruiz', first_name: 'Ana', updated_at: '2026-12-01T10:00:00Z', avatar_url: 'x' }]
           : [];
-      return Promise.resolve(fail ? { data: null, error: new Error('down') } : { data: rows, error: null })
+      const page = rows.slice(window[0], window[1] + 1);
+      return Promise.resolve(fail ? { data: null, error: new Error('down') } : { data: page, error: null })
         .then(resolve, reject);
     };
     return b;

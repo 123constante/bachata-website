@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const emptyQuery: Record<string, unknown> = new Proxy({}, {
   get(_t, prop) {
     if (prop === 'then') return (r: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(r);
-    if (typeof prop === 'string' && ['select', 'neq', 'order', 'limit', 'not', 'eq'].includes(prop)) return () => emptyQuery;
+    if (typeof prop === 'string' && ['select', 'neq', 'order', 'limit', 'not', 'eq', 'range'].includes(prop)) return () => emptyQuery;
     return undefined;
   },
 }) as Record<string, unknown>;

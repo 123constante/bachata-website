@@ -37,24 +37,34 @@ vi.mock('../app/detailLoader', async (importOriginal) => {
 //
 // `unmocked` is asserted BEFORE the header, because a missing method throws out
 // of the loader and would otherwise end the test before the name is reported.
-const ALLOWED = new Set(['select', 'neq', 'order', 'limit', 'not', 'eq']);
+const ALLOWED = new Set(['select', 'neq', 'order', 'limit', 'not', 'eq', 'range']);
 const unmocked = new Set<string>();
 
-const emptyQuery: Record<string, unknown> = new Proxy(
-  {},
-  {
-    get(_target, prop) {
-      if (typeof prop !== 'string') return undefined;
-      if (prop === 'then') {
-        return (resolve: (value: unknown) => unknown) =>
-          Promise.resolve({ data: [], error: null }).then(resolve);
-      }
-      if (ALLOWED.has(prop)) return () => emptyQuery;
-      unmocked.add(prop);
-      return undefined;
+// Rows per table and per RPC; both start empty.
+const tables: Record<string, unknown[]> = {};
+const rpcs: Record<string, { data: unknown; error: unknown }> = {};
+const ROW_CAP = 100; // the API returns at most this many rows per read
+
+function query(table: string): Record<string, unknown> {
+  let from = 0;
+  const q: Record<string, unknown> = new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        if (typeof prop !== 'string') return undefined;
+        if (prop === 'then') {
+          return (resolve: (value: unknown) => unknown) =>
+            Promise.resolve({ data: (tables[table] ?? []).slice(from, from + ROW_CAP), error: null }).then(resolve);
+        }
+        if (prop === 'range') return (start: number) => ((from = start), q);
+        if (ALLOWED.has(prop)) return () => q;
+        unmocked.add(prop);
+        return undefined;
+      },
     },
-  },
-) as Record<string, unknown>;
+  ) as Record<string, unknown>;
+  return q;
+}
 
 // Top-level client surface: same closed-allowlist Proxy trick as emptyQuery
 // above, and the same reason -- fetchEvents now calls db.rpc(), not just
@@ -66,8 +76,8 @@ const mockClient: Record<string, unknown> = new Proxy(
   {
     get(_target, prop) {
       if (typeof prop !== 'string') return undefined;
-      if (prop === 'from') return () => emptyQuery;
-      if (prop === 'rpc') return () => Promise.resolve({ data: [], error: null });
+      if (prop === 'from') return query;
+      if (prop === 'rpc') return (name: string) => Promise.resolve(rpcs[name] ?? { data: [], error: null });
       unmocked.add(prop);
       return undefined;
     },
@@ -113,5 +123,41 @@ describe('sitemap edge TTL', () => {
     if (thrown) throw thrown;
 
     expect(result?.headers.get('Vercel-CDN-Cache-Control')).toBe(SENTINEL);
+  });
+});
+
+describe('sitemap URLs', () => {
+  const xml = async () => (await (await import('../app/routes/sitemap')).loader()).text();
+  const at = (path: string) => `<loc>https://www.bachatacalendar.co.uk${path}</loc>`;
+
+  it('lists DJs with a photo by slug, and survives a failed DJ read', async () => {
+    tables.dancer_profiles = [{ id: 'd1', slug: 'dj-one', first_name: 'Ana', avatar_url: 'a.jpg' }];
+    rpcs.list_public_djs_v1 = {
+      data: [
+        { id: 'd1', dj_name: 'DJ One', photo_url: ['a.jpg'] },
+        { id: 'd2', dj_name: 'No Photo', photo_url: null },
+      ],
+      error: null,
+    };
+    const out = await xml();
+    expect(out).toContain(at('/djs/dj-one'));
+    expect(out).not.toContain('/djs/d2');
+
+    rpcs.list_public_djs_v1 = { data: null, error: new Error('down') };
+    const failed = await xml();
+    expect(failed).not.toContain('/djs/dj-one');
+    expect(failed).toContain(at('/djs'));
+  });
+
+  it('lists every active city once, London included', async () => {
+    tables.cities = [{ slug: 'london-gb', name: 'London' }, { slug: 'leeds-gb', name: 'Leeds' }];
+    const out = await xml();
+    expect(out).toContain(at('/city/leeds-gb'));
+    expect(out.split(at('/city/london-gb'))).toHaveLength(2);
+  });
+
+  it('pages through every dancer', async () => {
+    tables.dancer_profiles = Array.from({ length: 620 }, (_, i) => ({ id: `p${i}`, slug: null, first_name: 'Bo', avatar_url: 'a.jpg' }));
+    expect(await xml()).toContain(at('/dancers/p619'));
   });
 });
