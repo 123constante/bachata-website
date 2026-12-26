@@ -95,10 +95,13 @@ test.describe('dancer app 390x844', () => {
     expect(gateHits.length).toBeGreaterThan(0);
   });
 
-  test('gate error: fails closed to /account', async ({ page }) => {
-    await open(page, '/app/home', { gate: 'error' });
-    await expect(page).toHaveURL(/\/account$/);
+  test('gate error: stays closed, keeps the address and offers Try again', async ({ page }) => {
+    await open(page, '/app/nights?from=email', { gate: 'error' });
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(page).toHaveURL(/\/app\/nights\?from=email$/);
     await expect(page.getByTestId('dancer-app-shell')).toHaveCount(0);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expectNoHorizontalScroll(page);
   });
 
   test('signed out: /app/home goes to /auth and the gate is NEVER requested', async ({ page }) => {
