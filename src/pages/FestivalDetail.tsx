@@ -22,6 +22,7 @@ import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
 import { useEntitySlugOrId, SITE_ORIGIN } from "@/lib/seo";
+import { LoadFailedBox } from "@/modules/person-page/restore/StateBoxes";
 import { eventPageUrl } from "@/lib/seo/eventHref";
 
 import { VideoFrame } from "@/components/VideoFrame";
@@ -1883,12 +1884,13 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
   // 400s. When rendered by EventPage the resolved snapshot is passed in and
   // carries the real uuid; standalone /festival/:id (and the canonicalised
   // /event/<slug> URL) must resolve slug -> uuid first.
-  const { id: resolvedEventId, slug: resolvedSlug } = useEntitySlugOrId(id, "events");
+  const lookup = useEntitySlugOrId(id, "events");
+  const { id: resolvedEventId, slug: resolvedSlug } = lookup;
   const festivalId = propSnapshot?.eventId ?? resolvedEventId ?? "";
 
   useRecordEventView(festivalId, "public_festival_page");
 
-  const { data: festival, isLoading: isFestivalLoading } = useQuery({
+  const { data: festival, isLoading: isFestivalLoading, isError: isFestivalError, isPaused: isFestivalPaused, refetch: refetchFestival } = useQuery({
 
     queryKey: festivalEventQueryKey(festivalId),
 
@@ -2763,7 +2765,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
   }, [festivalDetail, festival]);
 
-  if (isFestivalLoading) {
+  if (isFestivalLoading || (!festivalId && lookup.isLoading)) {
 
     return (
 
@@ -2791,6 +2793,15 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
     );
 
+  }
+
+  // A failed read is not a missing festival: say so and offer another try.
+  if (!festival && (isFestivalError || isFestivalPaused || (!festivalId && lookup.isError))) {
+    return (
+      <div className="min-h-screen bg-black px-4 pt-[84px]">
+        <LoadFailedBox onRetry={() => (festivalId ? void refetchFestival() : lookup.refetch())} />
+      </div>
+    );
   }
 
   if (!festival) {

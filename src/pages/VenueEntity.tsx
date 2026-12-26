@@ -515,7 +515,7 @@ const VenueEntity = () => {
   // ----------------------------------------------------------
   // Loading
   // ----------------------------------------------------------
-  if (isLoading) {
+  if (isLoading || (resolved.isLoading && !id)) {
     return (
       <GlobalLayout
         breadcrumbs={buildBreadcrumbs('venue.detail', { entityName: undefined, isLoading: true })}
@@ -540,7 +540,7 @@ const VenueEntity = () => {
   // ----------------------------------------------------------
   // Failed read (not a miss); a venue already held stays on screen
   // ----------------------------------------------------------
-  if (!venue && (isError || fetchStatus === 'paused')) {
+  if (!venue && (isError || resolved.isError || fetchStatus === 'paused')) {
     return (
       <GlobalLayout
         breadcrumbs={buildBreadcrumbs('venue.detail', { entityName: 'Venue' })}
@@ -553,7 +553,7 @@ const VenueEntity = () => {
         >
           <LoadError
             message={<>Couldn&rsquo;t load this venue.</>}
-            onRetry={() => refetch()}
+            onRetry={() => (resolved.isError ? resolved.refetch() : void refetch())}
           />
         </div>
       </GlobalLayout>

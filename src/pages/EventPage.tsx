@@ -3,6 +3,7 @@ import { useParams, useLocation } from 'react-router-dom';
 import { PageErrorBoundary } from '@/components/ErrorBoundary';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BentoPage } from '@/modules/event-page/bento/BentoPage';
+import { PinkFallback } from '@/modules/event-page/bento/blocks/PinkFallback';
 import { useEventPage } from '@/modules/event-page/useEventPage';
 import { useEntitySlugOrId, useCanonicalReplaceState } from '@/lib/seo';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -51,7 +52,7 @@ const EventPageInner = ({ routeParam: routeParamProp, occurrenceId: occurrenceId
 
   // Slug-or-id: if URL param is a UUID, use as-is and look up the slug for
   // canonical. If it's a slug, look up the UUID before issuing entity queries.
-  const { id: validId, slug, isLoading: resolving, notFound, arrivedViaUuid } =
+  const { id: validId, slug, isLoading: resolving, notFound, isError, refetch, arrivedViaUuid } =
     useEntitySlugOrId(routeParam, 'events');
 
   // When loaded via UUID, swap the address bar to the slug URL silently.
@@ -75,6 +76,22 @@ const EventPageInner = ({ routeParam: routeParamProp, occurrenceId: occurrenceId
 
   if (resolving && !validId) {
     return <FestivalFallback />;
+  }
+
+  if (isError) {
+    return (
+      <div className="mx-auto w-full max-w-[430px] px-2 pt-4">
+        <PinkFallback
+          title="This page did not load"
+          subtitle="Check your connection and try again."
+          action={(
+            <button type="button" onClick={refetch} className="min-h-[44px] rounded-full bg-white px-5 text-[13px] font-bold text-[#C42A72]">
+              Try again
+            </button>
+          )}
+        />
+      </div>
+    );
   }
 
   if (notFound || !validId) {
