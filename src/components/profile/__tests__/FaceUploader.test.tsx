@@ -3,9 +3,11 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ frame: vi.fn(), find: vi.fn(), warm: vi.fn(), cut: vi.fn() }));
+const h = vi.hoisted(() => ({ frame: vi.fn(), find: vi.fn(), warm: vi.fn(), cut: vi.fn(), session: vi.fn(), invoke: vi.fn() }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame, findFace: h.find, warmFaceFinder: h.warm }));
 vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: h.cut }));
+
+vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { getSession: h.session }, functions: { invoke: h.invoke } }) }));
 
 import { DecodeError } from '@/modules/dancer-app/screens/photo/decodeImage';
 import { photoScreenDeps } from '@/modules/dancer-app/screens/photo/photoScreenDeps';
@@ -36,6 +38,8 @@ beforeEach(() => {
   h.find.mockReset().mockResolvedValue(null);
   h.warm.mockReset();
   h.cut.mockReset().mockResolvedValue(null);
+  h.session.mockReset().mockResolvedValue({ data: { session: { user: { id: 'u1' } } }, error: null });
+  h.invoke.mockReset().mockResolvedValue({ data: { result: 'real' }, error: null });
 });
 afterEach(() => { cleanup(); setOnline(true); photoScreenDeps.decode = realDecode; });
 
@@ -231,6 +235,92 @@ describe('what the check answers', () => {
     await toPreview();
     expect(h.frame.mock.lastCall?.[1].faces).toBe(2);
     expect(stage()).toBe('preview');
+  });
+});
+
+describe('the server check: is it a real photo', () => {
+  const says = (result: string) => h.invoke.mockResolvedValue({ data: { result }, error: null });
+  /** A picture no other test picked: answers are remembered by the file. */
+  const fresh = (body: string) => jpg('me.jpg', 'image/jpeg', body);
+  const check = async (file: File) => { await pick(file); await tap('face-next'); };
+
+  it('drawn: says so, sends and saves nothing, the old photo and what was typed on the page stay', async () => {
+    says('drawn');
+    const send = vi.fn(async (_b: Blob) => undefined);
+    render(
+      <>
+        <input aria-label="Name" />
+        <FaceUploader value="https://cdn/old.jpg" send={send} tone="light" onSignIn={vi.fn()} />
+      </>,
+    );
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ana' } });
+    await check(fresh('drawing'));
+    expect(stage()).toBe('refused');
+    expect(screen.getByTestId('face-refusal').textContent).toContain('Use a real photo of you, not a drawing or AI picture.');
+    expect(screen.queryByTestId('face-use')).toBeNull();
+    expect(screen.getByTestId('face-refusal').textContent).toContain('This photo was not saved.');
+    expect(send).not.toHaveBeenCalled();
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Ana');
+    await check(fresh('drawing')); // the same file again
+    expect(stage()).toBe('refused');
+    expect(h.invoke).toHaveBeenCalledTimes(1);
+    says('real');
+    await check(fresh('a real one'));
+    expect(stage()).toBe('preview');
+  });
+
+  it.each([
+    ['with a photo', 'https://cdn/old.jpg', false, 'Your old photo is still up.'],
+    ['without one, needed', null, true, 'You need a photo to carry on. Come back tomorrow and upload a real photo of you.'],
+    ['without one, not needed', null, false, 'Come back tomorrow and upload a real photo of you.'],
+  ])('tomorrow, %s: nothing is saved and no other photo can be picked', async (name, value, required, words) => {
+    says('tomorrow');
+    const { send } = mount({ value, required });
+    await check(fresh(`tomorrow ${name}`));
+    expect(stage()).toBe('tomorrow');
+    expect(screen.getByTestId('face-refusal').textContent).toContain('Try again tomorrow.');
+    expect(screen.getByTestId('face-tomorrow').textContent).toBe(words);
+    expect(screen.queryByTestId('face-live')?.getAttribute('src') ?? null).toBe(value);
+    expect(screen.queryByTestId('face-use')).toBeNull();
+    await pick(fresh('another'));
+    expect(stage()).toBe('tomorrow');
+    expect(h.invoke).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('a couple act is checked too', async () => {
+    h.frame.mockResolvedValueOnce({ kind: 'refused', reason: 'many' });
+    says('drawn');
+    mount({ allowCouple: true });
+    await check(fresh('a drawn couple'));
+    expect(h.invoke).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('checkbox'));
+    await flush();
+    expect(h.invoke).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('face-refusal').textContent).toContain('not a drawing or AI picture');
+  });
+
+  it('while the server answers: checking, and a double Next asks once', async () => {
+    let done!: (v: unknown) => void;
+    h.invoke.mockReturnValue(new Promise((r) => { done = r; }));
+    mount();
+    await pick(fresh('slow'));
+    act(() => { const next = screen.getByTestId('face-next'); next.click(); next.click(); });
+    await flush();
+    expect([stage(), isOff('face-next'), isOff('face-another')]).toEqual(['checking', true, true]);
+    expect(h.invoke).toHaveBeenCalledTimes(1);
+    done({ data: null, error: new Error('500') });
+    await flush();
+    expect(stage()).toBe('preview');
+  });
+
+  it('no signal: no call, the photo passes the check', async () => {
+    setOnline(false);
+    mount();
+    await check(fresh('offline'));
+    expect(stage()).toBe('preview');
+    expect(isOff('face-use')).toBe(true);
+    expect(h.invoke).not.toHaveBeenCalled();
   });
 });
 

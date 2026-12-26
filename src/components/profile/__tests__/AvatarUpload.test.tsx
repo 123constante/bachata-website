@@ -89,9 +89,10 @@ it('Remove hands the page an empty photo, and is off while a new one is in hand'
 
 describe('whose photo it is', () => {
   it.each([
-    ['signed out before the send', [as('u1'), as(null)], 0],
-    ['another person signed in before the send', [as('u1'), as('u2')], 0],
-    ['another person signed in during the upload', [as('u1'), as('u1'), as('u2')], 1],
+    // The reads: at the pick, by the photo check, before the send, after the upload.
+    ['signed out before the send', [as('u1'), as('u1'), as(null)], 0],
+    ['another person signed in before the send', [as('u1'), as('u1'), as('u2')], 0],
+    ['another person signed in during the upload', [as('u1'), as('u1'), as('u1'), as('u2')], 1],
   ])('%s: the page gets nothing and Sign in is offered', async (_n, answers, uploads) => {
     h.session.mockReset().mockResolvedValue(answers.at(-1));
     for (const a of answers.slice(0, -1)) h.session.mockResolvedValueOnce(a);
