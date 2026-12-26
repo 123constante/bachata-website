@@ -192,6 +192,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   useEffect(() => {
     if (!open) {
       generationRef.current += 1;
+      roleTapSeq.current += 1; // a role reply still on its way belongs to the closed entry
       const t = window.setTimeout(() => {
         setPhoneE164('');
         setPhoneValid(false);

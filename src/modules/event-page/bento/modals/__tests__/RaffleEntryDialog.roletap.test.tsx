@@ -139,6 +139,27 @@ describe('raffle role tap', () => {
     });
   });
 
+  it('a reply that lands after closing says nothing on the next entry', async () => {
+    const props = { onOpenChange: vi.fn(), eventId: 'evt-1', consentVersion: 'v2', onSubmitted: () => {}, redesign: true };
+    const enter = async () => {
+      fireEvent.change(await screen.findByTestId('phone'), { target: { value: '1' } });
+      fireEvent.click(screen.getByRole('button', { name: /Enter the raffle/i }));
+      await screen.findByTestId('raffle-role-tap');
+    };
+    const view = render(<RaffleEntryDialog open {...props} />);
+    await enter();
+    let release: (v: unknown) => void = () => {};
+    h.rpcLoose.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    fireEvent.click(screen.getByRole('button', { name: 'Follower' }));
+    view.rerender(<RaffleEntryDialog open={false} {...props} />);
+    await new Promise((r) => setTimeout(r, 250)); // the form resets 200ms after closing
+    release({ data: { ok: true, saved: false, role: 'Leader' }, error: null });
+    await new Promise((r) => setTimeout(r, 20));
+    view.rerender(<RaffleEntryDialog open {...props} />);
+    await enter();
+    expect(screen.queryByTestId('raffle-role-note')).toBeNull();
+  });
+
   it('a late reply from an older tap changes nothing', async () => {
     await toDone();
     let releaseSlow: (v: unknown) => void = () => {};

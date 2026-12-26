@@ -100,6 +100,7 @@ export default function AddSomeoneR2() {
     if (minting.current) return;
     minting.current = true;
     setLinkError(null);
+    announce('');
     const wa = (u: string) => `https://wa.me/?text=${encodeURIComponent(`Join me on ${pageName} on Bachata Calendar: ${u}`)}`;
     // Open the tab inside the tap: phone browsers block a window opened after an await.
     const tab = window.open('', '_blank');
@@ -113,6 +114,7 @@ export default function AddSomeoneR2() {
     if (minting.current) return; // a double tap must not use up two links
     minting.current = true;
     setLinkError(null);
+    announce('');
     mint.mutate(undefined, {
       onSuccess: async (u) => {
         try { await navigator.clipboard.writeText(u); announce('Link copied'); setTimeout(() => announce(''), 3000); } catch { announce(`Copy this link: ${u}`); }
