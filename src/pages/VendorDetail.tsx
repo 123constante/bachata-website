@@ -1,6 +1,6 @@
 import { batchLoader } from '@/lib/batchRpc';
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { emitProfileView } from "@/lib/profileViewEmit";
 import { ArrowLeft, CalendarDays, Facebook, Globe, Instagram, Mail, MessageCircle, Package, Store, Tag, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,7 +53,19 @@ const VendorDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [eventItems, setEventItems] = useState<EventLinkItem[]>([]);
-  const [activeTab, setActiveTab] = useState<ViewTab>("overview");
+  // hunt_w3_b96_fixed: the tab lives in the URL, so ?tab=products, Back and reload work.
+  const [params, setParams] = useSearchParams();
+  const activeTab: ViewTab = tabValues.find((t) => t === params.get("tab")) ?? "overview";
+  const setActiveTab = (tab: ViewTab) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === "overview") next.delete("tab");
+        else next.set("tab", tab);
+        return next;
+      },
+      { replace: true },
+    );
   const [promoCopied, setPromoCopied] = useState(false);
 
   useEffect(() => {
