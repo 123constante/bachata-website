@@ -188,22 +188,22 @@ const CALLERS: Caller[] = [
 ];
 const off = (el: HTMLElement) => (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true';
 
-describe.each(CALLERS)('$name while the photo is busy', (c) => {
-  const toPhoto = async () => {
-    c.mount();
+const toPhoto = async (c: Caller) => {
+  c.mount();
+  await flush();
+  if (c.name.startsWith('Dancer4')) {
+    if (c.name.includes('inside')) fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Ana' } });
+    else fireEvent.click(screen.getByRole('radio', { name: /lead/i }));
+    fireEvent.click(c.save());
     await flush();
-    if (c.name.startsWith('Dancer4')) {
-      if (c.name.includes('inside')) fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Ana' } });
-      else fireEvent.click(screen.getByRole('radio', { name: /lead/i }));
-      fireEvent.click(c.save());
-      await flush();
-    }
-    fireEvent.click(screen.getByTestId('stub-photo')); // a photo already set: Save is live until the new one is checked
-  };
+  }
+  fireEvent.click(screen.getByTestId('stub-photo')); // a photo already set: Save is live until the new one is checked
+};
 
+describe.each(CALLERS)('$name while the photo is busy', (c) => {
   it('flag on: save and every leave control are disabled; Enter does not submit', async () => {
     h.stub = true;
-    await toPhoto();
+    await toPhoto(c);
     expect(off(c.save())).toBe(false);
     fireEvent.click(screen.getByTestId('stub-busy'));
     expect(off(c.save())).toBe(true);
@@ -214,11 +214,15 @@ describe.each(CALLERS)('$name while the photo is busy', (c) => {
     await flush();
     expect(h.save.mock.calls.length + h.saveAbout.mock.calls.length).toBe(before);
   });
+});
 
+// These callers pass the busy callback whatever the flags say (brief face-photo3-sweep-b), so they have no off case.
+const ALWAYS_PASS = ['FinishProfile', 'Dancer4Flow (photo step)', 'Dancer4 inside FinishProfile (photo step)'];
+describe.each(CALLERS.filter((c) => !ALWAYS_PASS.includes(c.name)))('$name with the flag off', (c) => {
   it('flag off: busy is not passed, nothing is disabled (as main)', async () => {
     h.stub = true;
     h.flags.facePhoto = false;
-    await toPhoto();
+    await toPhoto(c);
     fireEvent.click(screen.getByTestId('stub-busy'));
     expect(off(c.save())).toBe(false);
     for (const el of c.others()) expect(off(el)).toBe(false);
