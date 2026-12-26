@@ -24,8 +24,8 @@ export interface SaveNowOpts {
 }
 
 /** A failed save must not look saved: throws, so the flyer and video sheets stay open and show the words. */
-export const throwIfFailed = (r: { ok: boolean; error: string | null }): void => {
-  if (!r.ok) throw new Error(r.error || NOT_SAVED_TEXT);
+export const throwIfFailed = (r: { ok: boolean; error: string | null; busy?: boolean }): void => {
+  if (!r.ok) throw new Error(r.busy ? '' : r.error || NOT_SAVED_TEXT);
 };
 const FAIL_MS = 8000;
 /** px: the error bar sits under the 57px header of the full-height Description sheet, so Close and Publish stay free. */
@@ -68,17 +68,23 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
   }, [fail, clearFail]);
   const done = useCallback((n: number) => setToast((t) => (t && t.seq === n ? null : t)), []);
 
+  // A tap while a save (or an Undo) runs sends nothing and is not a failure: `busy`, with no words for any caller to show.
+  const going = useRef(false);
+  const runOnce = async (steps: WriteStep[], atLeast?: number | null): Promise<boolean> => {
+    going.current = true;
+    try { return await runRef.current(steps, atLeast); } finally { going.current = false; }
+  };
   const saveNow = async (
     steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: SaveNowOpts = {},
-  ): Promise<{ ok: boolean; error: string | null; landed?: number; total?: number; raw?: { text: string; network: boolean } | null }> => {
+  ): Promise<{ ok: boolean; error: string | null; busy?: boolean; landed?: number; total?: number; raw?: { text: string; network: boolean } | null }> => {
     if (!steps.length) return { ok: false, error: null };
+    if (going.current) return { ok: false, error: '', busy: true };
     setFail(null);
-    const ok = await runRef.current(steps);
+    const ok = await runOnce(steps);
     if (!ok) {
-      // a second tap during the run returns false with no error of its own; the words come from the error itself, not from
-      // run()'s state, whose render may not have landed yet on a slow phone
+      // the words come from the error itself, not from run()'s state, whose render may not have landed yet on a slow phone
       await new Promise((r) => { setTimeout(r, 0); });
-      // a run that stopped part-way says how many steps are in (a refused second tap sent nothing: no counts)
+      // a run that stopped part-way says how many steps are in
       const part = save.lastRun.current;
       const raw = save.rawError.current;
       const out = { ok: false, error: save.thrown.current ? commandErrorMessage(save.thrown.current) : NOT_SAVED_TEXT, raw };
@@ -92,7 +98,8 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
     const onUndo = inverse
       ? () => {
         void (async () => {
-          if (await runRef.current(inverse, left)) show(UNDONE_TEXT);
+          if (going.current) return; // a second tap on Undo, or one while another save runs
+          if (await runOnce(inverse, left)) show(UNDONE_TEXT);
           else show(opts.undoFailedText ?? UNDO_FAILED_TEXT);
         })();
       }
