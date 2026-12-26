@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { SIGN_OUT_FAILED, useSignOutToHome } from '@/components/account/profiles/signOutToHome';
-import { GhostButton, PrimaryButton, SheetView, useOpenerRef, useShake } from '../../ui';
+import { GhostButton, PrimaryButton, SheetView, useOpenerRef, useShake } from '@/modules/organiser/ui';
 
 /**
  * "Signed in as <email> . Not you? Sign out": the way out of the first-time
  * screen for someone who signed in with the wrong email. The confirm sheet is
  * the same flow as More's: the shared useSignOutToHome (leave for the site
  * home first, then sign out; on a failure it comes back here and says so).
+ *
+ * Weekly layout (owner 2026-12-23): with `word` only the orange "Sign out" word is drawn, because the
+ * screen's small line under its title already says who is signed in. Same button test id, same sheet.
  */
-export function SignOutLine({ email }: { email: string | null }) {
+export function SignOutLine({ email, word }: { email: string | null; word?: boolean }) {
   const [open, setOpen] = useState(false);
   const { signOutToHome, busy } = useSignOutToHome();
   const [note, setNote] = useState<string | null>(null);
@@ -29,21 +32,33 @@ export function SignOutLine({ email }: { email: string | null }) {
 
   return (
     <>
-      <p className="flex flex-wrap items-center gap-x-[4px] text-[13px] text-[var(--mut)]" data-testid="onboarding-signedin-line">
-        <span className="min-w-0 max-w-full break-all" data-testid="onboarding-signedin-as">
-          {email ? <>Signed in as {email}.</> : <>Signed in.</>}
-        </span>
-        <span>Not you?</span>
+      {word ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label={email ? `Sign out of ${email}` : 'Sign out'}
-          className="inline-flex min-h-[44px] items-center px-[4px] text-[13px] font-semibold text-[var(--gold)] underline underline-offset-2"
+          className="wk-door-word wk-ap-out"
           data-testid="onboarding-signout"
         >
           Sign out
         </button>
-      </p>
+      ) : (
+        <p className="flex flex-wrap items-center gap-x-[4px] text-[13px] text-[var(--mut)]" data-testid="onboarding-signedin-line">
+          <span className="min-w-0 max-w-full break-all" data-testid="onboarding-signedin-as">
+            {email ? <>Signed in as {email}.</> : <>Signed in.</>}
+          </span>
+          <span>Not you?</span>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label={email ? `Sign out of ${email}` : 'Sign out'}
+            className="inline-flex min-h-[44px] items-center px-[4px] text-[13px] font-semibold text-[var(--gold)] underline underline-offset-2"
+            data-testid="onboarding-signout"
+          >
+            Sign out
+          </button>
+        </p>
+      )}
       <SheetView open={open} returnFocusRef={opener} onOpenChange={(o) => { if (!o) close(); }} title="Sign out" testId="onboarding-signout-sheet">
         <div className={`space-y-[12px] p-[16px] ${shakeProps.className}`} onAnimationEnd={shakeProps.onAnimationEnd}>
           <p className="break-words text-[15px] text-[var(--fg)]">

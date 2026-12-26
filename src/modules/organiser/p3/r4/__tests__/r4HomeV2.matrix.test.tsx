@@ -10,6 +10,8 @@ const homeData = vi.hoisted(() => ({ data: undefined as unknown }));
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: homeData.data }) }));
 vi.mock('../../dash/pastNights', () => ({ fetchDoorNight: door }));
 vi.mock('../../tickets/data', () => ({ organiserOfSeries: (h: { organisers?: Array<{ series: Array<{ id: string }> }> } | undefined, id: string) => { for (const o of h?.organisers ?? []) { const series = o.series.find((x) => x.id === id); if (series) return { org: o, series }; } return null; }, useStripe: () => ({ query: { isSuccess: stripe.ok && !stripe.pending, isPending: stripe.pending, data: stripe.row } }) }));
+const paid = vi.hoisted(() => ({ fetch: vi.fn(async (): Promise<boolean> => true) }));
+vi.mock('../../../tickets/ticketsApi', async (orig) => ({ ...(await orig<typeof import('../../../tickets/ticketsApi')>()), fetchHasPaidTicket: paid.fetch }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserTicketing' || k === 'organiserHomeV2' ? true : (t as Record<string | symbol, unknown>)[k]) }) };
@@ -17,7 +19,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 import { R4HomeV2 } from '../R4HomeV2';
 
 const row = (id: string, date: string, extra = {}) => ({ id, name: `Ev ${id}`, lifecycle: 'live', status: { key: 'live', past: false, label: 'Live' }, next: { date, status: 'scheduled' }, nextTime: '9pm', nextStart: '21:00', publicEventRef: id, ...extra });
-const choice = (rows: unknown[], role = 'owner', error = false) => ({ loading: false, error, noPage: false, retry: () => {}, page: { id: 'o1', role }, rows, today: '2026-12-01', eventId: null, event: null, choose: () => {} }) as never;
+const choice = (rows: unknown[], role = 'owner', error = false) => ({ loading: false, error, noPage: false, retry: () => {}, page: { id: 'o1', role, series: (rows as Array<{ id: string }>).map((r) => ({ id: r.id })) }, rows, today: '2026-12-01', eventId: null, event: null, choose: () => {} }) as never;
 const view = (c: never, clock: 'before' | 'night' | 'after' = 'before') => render(
   <QueryClientProvider client={new QueryClient()}><MemoryRouter><R4HomeV2 c={c} clock={clock} last={null} /></MemoryRouter></QueryClientProvider>,
 );
@@ -25,8 +27,9 @@ const OK = (n: number) => ({ result: 'ok', totalCount: n, inCount: 0 });
 afterEach(() => { cleanup(); door.mockReset(); stripe.row = null; stripe.ok = true; stripe.pending = false; homeData.data = undefined; });
 
 describe('R4HomeV2 render', () => {
-  it('sales off owner: hero, tags, no door reads', () => {
+  it('sales off owner: hero, tags, no door reads', async () => {
     view(choice([row('a', '2026-12-04')]));
+    await screen.findByText('Sales off');
     expect(screen.getByTestId('r4-home-title').textContent).toBe('Turn on ticket sales');
     expect(screen.getByText('Sales off')).toBeTruthy();
     expect(door).not.toHaveBeenCalled();

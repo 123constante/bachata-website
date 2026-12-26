@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
-import '../p3/r4/team-look.css';
+import '@/modules/organiser/p3/r4/team-look.css';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORGANISER_HOME_KEY } from '@/modules/organiser/shared/selfServeApi';
@@ -8,16 +8,20 @@ import { TEAM_COPY, selfServeErrorCode, teamErrorMessage } from '@/modules/organ
 import { addTeamMemberByProfile, organiserTeamQueryKey, searchTeamPeople } from '@/modules/organiser/shared/teamRpcApi';
 import { ADD_ROLE_REASON, TEAM_FULL_REASON, shortName, teamIsFull } from '@/modules/organiser/shared/teamModel';
 import { SEARCH_LIMIT, parsePeople, searchTerm } from '@/modules/organiser/edit-in-place/teamPickerModel';
-import { inviteLink } from '../p3/r4/r4TeamR2Api';
-import { P3_PATHS } from '../p3/shell/paths';
-import { goDone } from '../flows/doneState';
-import { useOrgSurface } from '../shell/surface';
-import { AnnounceRegion, ErrorState, PrimaryButton, SearchField, SkeletonRows, useAnnounce, useDebounced } from '../ui';
-import { Avatar } from './Avatar';
-import { AddConfirm } from './AddConfirm';
-import { addErrorMessage } from './teamErrors';
-import { useTeamContext } from './useTeamContext';
-import { PageNameCaption } from './p3TeamBits';
+import { inviteLink } from '@/modules/organiser/p3/r4/r4TeamR2Api';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { goDone } from '@/modules/organiser/flows/doneState';
+import { useOrgSurface } from '@/modules/organiser/shell/surface';
+import { AnnounceRegion, ErrorState, PrimaryButton, SearchField, SkeletonRows, useAnnounce, useDebounced } from '@/modules/organiser/ui';
+import { Avatar } from '@/modules/organiser/team/Avatar';
+import { AddConfirm } from '@/modules/organiser/team/AddConfirm';
+import { addErrorMessage } from '@/modules/organiser/team/teamErrors';
+import { useTeamContext } from '@/modules/organiser/team/useTeamContext';
+import { PageNameCaption } from '@/modules/organiser/team/p3TeamBits';
+// The Weekly frame's own css. week.css is NOT imported here: TeamFlow imports this file statically, and the
+// one built css file must keep week.css after onelook.css (AT BUILD: load week.css on this screen, after it).
+import '@/modules/organiser/p3/v2/eventShell.css';
+import '@/modules/organiser/p3/v2/nightBody.css';
 
 const ADD_R2_COPY = {
   manager: 'Can edit your events and team.',
@@ -116,7 +120,8 @@ export default function AddSomeoneR2() {
     <p className="text-[14px] text-[var(--mut)]" data-testid={testId}>{ADD_ROLE_REASON} <Link to={paths.team} className="inline-flex min-h-[44px] items-center underline">Back to the team</Link></p>
   );
 
-  return (
+  // The old surface (/account/o) keeps the old screen, unchanged.
+  if (kind !== 'p3') return (
     <Shell title="Add someone" back={{ to: paths.team, label: 'Team' }} testId="org-page-team-add">
       <div className={flags.organiserLookYou ? 'flex flex-col gap-3 p-3 team-look' : 'flex flex-col gap-3 p-3'}>
         <PageNameCaption name={organiser?.name} show={namePage} />
@@ -174,5 +179,98 @@ export default function AddSomeoneR2() {
         )}
       </div>
     </Shell>
+  );
+
+  // Weekly layout (owner 2026-12-23): centred title with the page name as the small line, the role as two round
+  // chips (dark = picked), the search box, found people as blocks, and the two link buttons in the bottom bar.
+  const backWord = (testId: string, line: string, word: string) => (
+    <p className="nb-why wk-say" data-testid={testId}>{line} <Link to={paths.team} className="wk-door-word">{word}</Link></p>
+  );
+  const ready = !ctx.loading && !ctx.failed && !!organiser && allowed;
+  const asManager = ready && role === 'manager' && !refused;
+  return (
+    <main className="p3-main" data-testid="org-page-team-add">
+      <div className="ev2 ev2-look ev2-page evs-page wk wk-team">
+        <div className="evs-top">
+          <Link className="evs-back" to={paths.team} data-testid="p3-edit-back">{'\u2039'} Team</Link>
+          <span />
+        </div>
+        <div className="evs-date">
+          <div className="evs-mid">
+            <h1 className="evs-l1">Add someone</h1>
+            {pageName && <div className="evs-l2" data-testid="p3-team-page-name">{pageName}</div>}
+          </div>
+        </div>
+        <div className="nb-root">
+          <AnnounceRegion message={message} />
+          {ctx.loading ? (
+            <SkeletonRows count={3} label="Loading" testId="add-loading" />
+          ) : ctx.failed ? (
+            <ErrorState title="This did not load" onRetry={ctx.retry} testId="add-load-error" />
+          ) : !organiser ? backWord('add-no-page', 'Choose a page on Team first.', 'Go to Team')
+            : !allowed ? backWord('add-read-only', ADD_ROLE_REASON, 'Back to the team') : (
+              <>
+                <div className="nb-chips" role="radiogroup" aria-label="Role">
+                  {(['manager', 'door'] as const).map((r) => (
+                    <button key={r} type="button" role="radio" aria-checked={role === r} onClick={() => setRole(r)} className="nb-chip" data-testid={`role-chip-${r}`}>{r === 'manager' ? 'Manager' : 'Door'}</button>
+                  ))}
+                </div>
+                <p className="nb-why wk-say" data-testid="add-role-help">{role === 'manager' ? ADD_R2_COPY.manager : ADD_R2_COPY.door}</p>
+                {role === 'door' ? null : refused ? backWord('add-refused', ADD_ROLE_REASON, 'Back to the team') : (
+                  <>
+                    {/* the same words the screen reader hears, shown: live says "Link copied" out loud only */}
+                    {message && <p className="nb-why wk-say wk-ta-said" aria-hidden="true" data-testid="add-said">{message}</p>}
+                    {linkError && <p role="alert" className="nb-why wk-say wk-problem" data-testid="add-link-error">{linkError}</p>}
+                    <label className="wk-ta-field">
+                      <span>Search by name</span>
+                      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search dancers by name" enterKeyHint="search" autoComplete="off" data-testid="add-search" />
+                    </label>
+                    {full && !(serverFull && error) && <p className="nb-why wk-say" data-testid="add-full">{TEAM_FULL_REASON}</p>}
+                    {error && <p role="alert" className="nb-why wk-say wk-problem" data-testid="add-error">{error}</p>}
+                    {term && (
+                      <ul className="wk-ta-list" data-testid="add-results" aria-busy={search.isFetching}>
+                        {search.isError && (
+                          <li role="alert" className="nb-why wk-say" data-testid="add-search-error">
+                            {capped(search.error) ? TEAM_COPY.lookup_cap : 'We could not search just now.'}{' '}
+                            <button type="button" onClick={() => void search.refetch()} className="wk-door-word" data-testid="add-search-retry">Retry</button>
+                          </li>
+                        )}
+                        {results.map((p) => (
+                          <li key={p.profileId}>
+                            <button type="button" disabled={full || add.isPending} onClick={() => { if (!serverFull) setError(null); setConfirming({ profileId: p.profileId, name: p.name }); }} data-testid="add-result" className="nnt-block wk-block wk-ta-row">
+                              <Avatar name={p.name} photoUrl={p.photoUrl} size={40} />
+                              <span>
+                                <b>{p.name}</b>
+                                {p.city && <small>{p.city}</small>}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                        {search.data && results.length === 0 && <li className="nb-why wk-say" data-testid="add-no-results">No one found. Use the invite link below.</li>}
+                      </ul>
+                    )}
+                    <AddConfirm person={confirming} pageName={organiser.name} pending={add.isPending} full={full} onAdd={confirmAdd} onCancel={() => setConfirming(null)} />
+                  </>
+                )}
+              </>
+            )}
+        </div>
+        {ready && role === 'door' && (
+          <div className="evs-foot">
+            <div className="evs-btns wk-one">
+              <Link to={P3_PATHS.youTeamDoorInvite} className="evs-btn evs-share" data-testid="add-choose-night">Choose the night</Link>
+            </div>
+          </div>
+        )}
+        {asManager && (
+          <div className="evs-foot">
+            <div className="evs-btns">
+              <button type="button" className="evs-btn evs-see" onClick={copy} data-testid="add-copy-link">Copy link instead</button>
+              <button type="button" className="evs-btn evs-share" onClick={whatsapp} disabled={mint.isPending} aria-busy={mint.isPending} data-testid="add-whatsapp">{mint.isPending ? 'Making link' : 'Invite by WhatsApp link'}</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }

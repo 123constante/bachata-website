@@ -27,11 +27,11 @@ const shape = (over: Partial<Shape>): Shape => ({ ...SHAPES.bare, ...over });
 const SCREEN = '/account/p3/you/get-paid';
 const START = '/account/p3/get-paid?o=org-1';
 const looks = () => document.querySelectorAll('[data-look="v2"]').length;
-const bigButtons = () => [...document.querySelectorAll('button, a')].filter((e) => (e as HTMLElement).style.minHeight === '52px' && (e as HTMLElement).style.background === 'rgb(240, 112, 58)');
+const bigButtons = () => [...document.querySelectorAll('button, a')].filter((e) => (e as HTMLElement).style.minHeight === '52px' && (e as HTMLElement).style.background === 'rgb(29, 10, 3)');
 const html = () => document.body.innerHTML;
 
 describe('flag OFF = today', () => {
-  it.each([['screen', <GetPaidScreen key="a" />, SCREEN], ['start', <GetPaidStart key="b" />, START], ['row', <GetPaidRow key="c" />, SCREEN]] as const)('%s keeps the old classes and no new look', (_n, node, path) => {
+  it.each([['start', <GetPaidStart key="b" />, START], ['row', <GetPaidRow key="c" />, SCREEN]] as const)('%s keeps the old classes and no new look', (_n, node, path) => {
     fl.on = false;
     load(shape({ stripe: 'none', role: 'owner' }));
     show(node, path);
@@ -41,25 +41,22 @@ describe('flag OFF = today', () => {
   });
 });
 
-describe.each([['owner'], ['manager'], ['contributor']] as const)('Get paid screen, flag on: %s', (role) => {
+// The You > Get paid screen is the drawn one (one look): the flag no longer changes it.
+describe.each([['owner'], ['manager'], ['contributor']] as const)('Get paid screen, drawn: %s', (role) => {
   describe.each([['none'], ['started'], ['waiting'], ['connected']] as const)('stripe %s', (stripe) => {
-    it('new look, same words, same ids, light tokens, at most ONE big button', () => {
+    it('same words, same ids, at most ONE main button', () => {
       load(shape({ stripe, role }));
       show(<GetPaidScreen />, SCREEN);
-      expect(looks()).toBeGreaterThan(0);
       expect(html()).not.toMatch(/p3-btn|p3-card|C2410C/i);
       expect(screen.getByTestId('tix-getpaid-tag').textContent).toBe(STRIPE_COPY[stripe].tag);
       expect(screen.getByTestId('tix-getpaid-title').textContent).toBe(stripe === 'none' ? 'Connect payments' : STRIPE_COPY[stripe].title(''));
-      expect(screen.getByTestId('tix-getpaid-title').tagName).toBe('H2');
-      expect((screen.getByTestId('tix-getpaid-title') as HTMLElement).style.color).toBe('rgb(29, 10, 3)');
-      expect(bigButtons().length).toBeLessThanOrEqual(1);
+      expect(document.querySelectorAll('.evs-share').length).toBeLessThanOrEqual(1);
       const go = screen.queryByTestId('tix-getpaid-go') as HTMLButtonElement | null;
       if (stripe === 'connected' || role !== 'owner') {
         expect(go).toBeNull();
         if (stripe !== 'connected') expect(screen.getByTestId('tix-getpaid-why').textContent).toBe(PAYOUTS_ASK_OWNER);
       } else {
         expect(go?.textContent).toBe(STRIPE_COPY[stripe].action);
-        expect(go?.style.minHeight).toBe('52px');
         fireEvent.click(go as HTMLElement);
         if (stripe === 'waiting') expect((q.stripe as { query: { refetch: () => void } }).query.refetch).toHaveBeenCalled();
         else expect(q.onboard.go).toHaveBeenCalledTimes(1);

@@ -83,10 +83,10 @@ describe('P3 ticketing layout in the cascade (review r1 D1 to D5)', () => {
     expect(resolve([THEME, 'div.p3-scrim', 'div.p3-sheet', 'div.p3-sheet-head'], 'position')).toBeUndefined();
   });
 
-  it('D4: money figures are 22px and may wrap, so "12,345.00" fits a 173px tile', () => {
-    expect(src('GetPaid.tsx')).toContain('<span className="p3-stat-n p3-money">{formatPence(t.grossPence)}</span>');
-    const money = [THEME, 'div.p3-pair', 'div.p3-card.p3-stat', 'span.p3-stat-n.p3-money'];
-    expect([resolve(money, 'font-size'), resolve(money, 'overflow-wrap')]).toEqual(['22px', 'anywhere']);
+  it('D4: money figures may wrap, so "12,345.00" fits its tile', () => {
+    expect(src('GetPaid.tsx')).toContain('<span className="nh-num">{formatPence(t.grossPence)}</span>');
+    const week = readFileSync(join(__dirname, '..', '..', 'theme', 'week.css'), 'utf8');
+    expect(week).toMatch(/\.wk\.wk-getpaid \.nh-num \{[^}]*overflow-wrap: anywhere/);
   });
 
   it('R1: toasts stack in one fixed column above the sheets, each toast in the flow', () => {

@@ -45,7 +45,7 @@ describe('R4 Events: every prod shape lands in one section with an honest pill',
       w: { lifecycle: 'live', format: 'recurring', venue: 'Soho', dates: ['2026-11-20', '2026-11-27', '2026-12-04'] },
     }), TODAY);
     const byId = Object.fromEntries(m.week.map((r) => [r.id, r]));
-    expect(byId.d.extra).toBe('Needs a place');
+    expect(byId.d.extra).toBe('Needs a venue');
     expect(byId.w.extra).toBe('3 dates coming up');
     expect(byId.w.when).toMatch(/^Friday 20 November, (.+, )?Soho$/); // no start on file = no time words
   });

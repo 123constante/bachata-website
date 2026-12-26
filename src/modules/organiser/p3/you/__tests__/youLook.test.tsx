@@ -14,7 +14,8 @@ vi.mock('@/lib/featureFlags', () => ({ flags: { get organiserLookYou() { return 
 vi.mock('../../../team/useTeamContext', () => ({ useTeamContext: () => h.ctx }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/modules/organiser/shared/useSeatKind', () => ({ useSeatKind: () => null }));
-vi.mock('../../shell/youTickets', () => ({ YouTicketsRow: () => <div data-testid="tix-row" /> }));
+vi.mock('@/modules/organiser/p3/shell/youTickets', () => ({ useYouGetPaid: () => ({ interim: null, to: null, tag: null }) }));
+vi.mock('@/modules/organiser/p3/r4/r4TeamR2Api', () => ({ teamR2PeopleKey: () => ['people'], fetchTeamR2People: async () => ({ people: [] }) }));
 vi.mock('../../onboarding/statusQuery', () => ({ onboardingStatusKey: () => ['s'], fetchOnboardingStatus: async () => h.status }));
 vi.mock('../../dash/shareLinks', async () => ({ ...(await vi.importActual<object>('../../dash/shareLinks')), shareText: (...a: unknown[]) => h.share(...a) }));
 vi.mock('@/modules/organiser/shared/selfServeApi', async () => ({ ...(await vi.importActual<object>('@/modules/organiser/shared/selfServeApi')), fetchIncomingAccessRequests: async () => h.requests }));
@@ -42,30 +43,22 @@ beforeEach(() => { h.flag = false; h.requests = []; h.status = null; h.share.moc
 afterEach(cleanup);
 
 describe('You hub look', () => {
+  // The drawn You screen (one look) replaced the flagged look: the flag no longer changes it.
   for (const [name, face] of Object.entries(FACES)) {
-    it(`${name}: flag on = flag-off markup plus the class and the big button`, async () => {
+    it(`${name}: the flag changes nothing on You`, async () => {
       face(); h.flag = false;
-      const off = mount(); await waitFor(() => expect(off.container.firstChild).toBeTruthy()); await new Promise((r) => setTimeout(r, 20));
+      const off = mount(); await new Promise((r) => setTimeout(r, 20));
       const offHtml = off.container.innerHTML; off.unmount();
-      expect(offHtml).not.toContain('you-look');
-      expect(offHtml).not.toContain('you-share');
       face(); h.flag = true;
       const on = mount(); await new Promise((r) => setTimeout(r, 20));
-      const root = on.container.firstElementChild as HTMLElement;
-      if (name === 'loading' || name === 'failed load') { expect(on.container.innerHTML).toBe(offHtml); return; }
-      expect(root.className).toContain('you-look');
-      // stripping what the look adds gives today's markup
-      const clone = root.cloneNode(true) as HTMLElement;
-      clone.classList.remove('you-look');
-      clone.querySelectorAll('[data-you-look-add]').forEach((n) => n.remove());
-      expect(clone.outerHTML.replace(/ class=""/g, '')).toBe(offHtml);
+      expect(on.container.innerHTML).toBe(offHtml);
     });
   }
 
   it('big button shares the public page link; sub line and headline show', async () => {
     h.flag = true; setCtx({});
     mount();
-    expect(screen.getByRole('heading', { level: 2, name: 'Salsa Nights' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Salsa Nights' })).toBeTruthy();
     expect(screen.getByText('Your public page')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Share my page' }));
     expect(h.share.mock.calls[0][2]).toMatch(/\/organisers\/p1$/);

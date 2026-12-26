@@ -234,7 +234,7 @@ export function needsOf(rows: readonly P3Row[]): NeedsItem[] {
     out.push({
       key: 'draft',
       title: drafts.length === 1 ? `${named(drafts[0], '1 event')} is still a draft` : `${drafts.length} events are still drafts`,
-      detail: 'Only you see a draft. Add a date and a place, then put it live.',
+      detail: 'Only you see a draft. Add a date and a venue, then put it live.',
     });
   }
   return out;

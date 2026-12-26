@@ -4,18 +4,29 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchIncomingAccessRequests, incomingAccessRequestsQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { TEAM_FULL_REASON, teamIsFull } from '@/modules/organiser/shared/teamModel';
 import { canDecline } from '@/modules/organiser/shared/teamRules';
-import { useTeamContext } from '../../team/useTeamContext';
-import { JoinRequestCard } from '../../flows/fix/JoinRequest';
-import { TeamLookCount, WaitingSection } from './R4Team';
-import { buildR4Team, type R4Waiting } from './r4TeamModel';
-import { Sheet } from '../screens/Sheet';
-import { P3_PATHS } from '../shell/paths';
-import { R4Chevron } from './R4Shell';
-import { flags } from '@/lib/featureFlags';
+import { useTeamContext } from '@/modules/organiser/team/useTeamContext';
+import { JoinRequestCard } from '@/modules/organiser/flows/fix/JoinRequest';
+import { buildR4Team, type R4Waiting } from '@/modules/organiser/p3/r4/r4TeamModel';
+import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import {
   fetchTeamR2Changes, fetchTeamR2People, setTeamR2Switches, teamR2ChangesKey, teamR2PeopleKey, undoTeamChange,
   type R4TeamR2Change, type R4TeamR2Person,
-} from './r4TeamR2Api';
+} from '@/modules/organiser/p3/r4/r4TeamR2Api';
+import '@/modules/organiser/p3/v2/eventShell.css';
+import '@/modules/organiser/p3/v2/nightBody.css';
+// week.css is not imported here (R4Team.tsx imports this file statically; week.css is already in the mockup's one css file, after onelook.css). AT BUILD: this screen needs it loaded, after onelook.css.
+
+/** The words this layout adds; every other word stays as live. */
+const WORDS = {
+  back: 'You',
+  add: 'Add someone',
+  changes: 'Recent changes',
+  handover: 'Hand over',
+  doorInvite: 'Door invite',
+  waiting: 'Waiting',
+} as const;
+const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
 const R4_TEAM_R2_COPY = {
   loadError: 'Could not load your team. Pull to refresh.',
@@ -134,11 +145,27 @@ export function teamHeadCount(rows: readonly R4TeamR2Row[]): number {
 
 function Switch({ label, on, disabled, onToggle, testId }: { label: string; on: boolean; disabled: boolean; onToggle: () => void; testId: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onToggle} data-testid={testId}
-      className="r4-row-btn" style={{ width: 'auto', minHeight: 44, display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 0, padding: 0, opacity: disabled ? 0.6 : 1 }}>
-      <span className="r4-sub">{label}</span>
-      <span className={`r4-pill ${on ? 'r4-pill-live' : 'r4-pill-grey'}`}>{on ? 'On' : 'Off'}</span>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onToggle} data-testid={testId} className="nb-chip wk-tm-sw">
+      <span>{label}</span> <b>{on ? 'On' : 'Off'}</b>
     </button>
+  );
+}
+
+/** People who asked to join: one block each, tap to answer (the live "Waiting to join" list). */
+function Waiting({ rows, onOpen }: { rows: R4Waiting[]; onOpen: (w: R4Waiting) => void }) {
+  if (rows.length === 0) return null;
+  return (
+    <section className="wk-sec" aria-labelledby="r4-team-waiting" data-testid="r4-team-waiting">
+      <h2 id="r4-team-waiting" className="wk-head">Waiting to join ({rows.length})</h2>
+      <div className="wk-blocks">
+        {rows.map((w) => (
+          <button key={w.key} type="button" className="nnt-block wk-block" onClick={() => onOpen(w)} data-testid="r4-team-waiting-row">
+            <b>{w.name}</b>
+            <small>{w.word} · {WORDS.waiting}</small>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -174,10 +201,10 @@ export function R4TeamR2() {
     setParams(next, { replace: true });
   };
 
-  // Callbacks live on the hook, not on mutate(): per-call ones only fire for the newest call (P680).
   const latestTap = useRef<Record<string, number>>({});
   const save = useMutation({
     mutationFn: (v: { userId: string; canSignIn: boolean; onPublic: boolean; tap: number }) => setTeamR2Switches(org!, v.userId, v.canSignIn, v.onPublic),
+    // Callbacks live on the hook, not on mutate(): per-call ones only fire for the newest call (P680).
     onError: (err, v) => {
       // A newer tap on the same person sends the full state, so only the newest one rolls back.
       if (latestTap.current[v.userId] !== v.tap) return;
@@ -239,78 +266,103 @@ export function R4TeamR2() {
   const now = new Date();
   const rows = buildRows(people.data!.people, ctx.viewerRole).filter((r) => !gone.has(r.person.userId));
   const invites = people.data!.invites;
+  const count = teamHeadCount(rows);
+  // Weekly layout (owner 2026-12-23): centred title with the head count as the small line, one block per person
+  // (the two switches are round chips, dark = on), the dashed "Add someone" box, round chips, and the bottom bar.
   return (
-    <div className={flags.organiserLookYou ? 'r4-stack team-look' : 'r4-stack'} data-testid="r4-team-r2">
-      <h1 className="r4-label r4-h2">Team</h1>
-      {flags.organiserLookYou && <TeamLookCount n={teamHeadCount(rows)} />}
-      <Link to={P3_PATHS.youTeamAdd} className="r4-btn r4-btn-42 r4-btn-link" data-testid="r4-team-r2-add">Add someone</Link>
-      {said && <p className="r4-sub" role="status" data-testid="r4-team-said">{said}</p>}
+    <div className="ev2 ev2-look ev2-page evs-page wk wk-team" data-testid="r4-team-r2">
+      <div className="evs-top">
+        <Link className="evs-back" to={P3_PATHS.you} data-testid="p3-edit-back">{'\u2039'} {WORDS.back}</Link>
+        <span />
+      </div>
+      <div className="evs-date">
+        <div className="evs-mid">
+          <h1 className="evs-l1">Team</h1>
+          <div className="evs-l2" data-testid="team-look-count">{count} {count === 1 ? 'person' : 'people'} on your team</div>
+        </div>
+      </div>
+      <div className="nb-root">
+      {said && <p className="nb-why wk-say" role="status" data-testid="r4-team-said">{said}</p>}
       {editor && requests.isError && (
-        <p className="r4-err" role="alert" data-testid="r4-team-requests-error">We could not load join requests. <button type="button" className="r4-linkbtn" onClick={() => void requests.refetch()}>Try again</button></p>
+        <p className="nb-why wk-say wk-problem" role="alert" data-testid="r4-team-requests-error">We could not load join requests. <button type="button" className="wk-door-word" onClick={() => void requests.refetch()}>Try again</button></p>
       )}
-      <WaitingSection rows={waiting} onOpen={setOpen} />
-      <div className="r4-card r4-list" data-testid="r4-team-r2-list">
+      <Waiting rows={waiting} onOpen={setOpen} />
+      <div className="wk-blocks" data-testid="r4-team-r2-list">
         {rows.map((r) => {
           const p = r.person;
           const cur = over[p.userId] ?? { canSignIn: p.canSignIn, onPublic: p.onPublic };
           const expired = r.kind === 'door-expired';
           return (
-            <div key={p.userId} className="r4-row" data-testid="r4-team-r2-row" data-role={p.role} style={{ display: 'block', paddingBlock: 8, opacity: expired ? 0.5 : 1 }}>
-              <Link to={P3_PATHS.youTeamPerson(p.userId)} className="r4-row-body" data-testid="r4-team-r2-name" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
-                {p.avatarUrl
-                  ? <img src={p.avatarUrl} alt="" loading="lazy" width={32} height={32} style={{ borderRadius: '50%', objectFit: 'cover' }} />
-                  : <span aria-hidden="true" className="r4-pill r4-pill-grey">{p.name.charAt(0).toUpperCase()}</span>}
-                <span className="r4-row-t r4-grow r4-ellipsis">{p.name}{p.isYou ? ' (you)' : ''}</span>
-                <span className="r4-row-end" data-testid="r4-team-r2-role">{r.roleLine}</span>
-                <span className="r4-mut"><R4Chevron /></span>
+            <div key={p.userId} className="nnt-block wk-block wk-tm" data-testid="r4-team-r2-row" data-role={p.role} data-expired={expired ? '' : undefined}>
+              <Link to={P3_PATHS.youTeamPerson(p.userId)} className="wk-tm-name" data-testid="r4-team-r2-name">
+                <span className="wk-tm-who">
+                  <span className="nb-pill">
+                    {p.avatarUrl
+                      ? <img src={p.avatarUrl} alt="" loading="lazy" width={30} height={30} className="wk-tm-photo" />
+                      : <i aria-hidden="true" className="wk-av">{initials(p.name)}</i>}
+                    <span className="wk-tm-n">{p.name}{p.isYou ? ' (you)' : ''}</span>
+                  </span>
+                  <small data-testid="r4-team-r2-role">{r.roleLine}</small>
+                </span>
+                <span className="nb-fact-go" aria-hidden="true">&rsaquo;</span>
               </Link>
               {expired ? (
-                <Link to={P3_PATHS.youTeamDoorInvite} className="r4-btn r4-btn-42 r4-btn-quiet" data-testid="r4-team-r2-readd">Re-add</Link>
+                <Link to={P3_PATHS.youTeamDoorInvite} className="nb-chip wk-go" data-testid="r4-team-r2-readd">Re-add</Link>
               ) : (
-                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                <div className="nb-chips">
                   <Switch label="Can sign in" on={p.role === 'owner' ? true : cur.canSignIn} disabled={r.signInLocked} onToggle={() => flip(p, 'canSignIn')} testId="r4-team-r2-signin" />
                   <Switch label="On public page" on={cur.onPublic} disabled={false} onToggle={() => flip(p, 'onPublic')} testId="r4-team-r2-public" />
                 </div>
               )}
-              {errs[p.userId] && <p className="r4-err" role="alert" data-testid="r4-team-r2-rowerr">{errs[p.userId]}</p>}
+              {errs[p.userId] && <p className="nb-why wk-problem" role="alert" data-testid="r4-team-r2-rowerr">{errs[p.userId]}</p>}
             </div>
           );
         })}
       </div>
       {invites.map((i, n) => (
-        <div key={n} className="r4-row r4-mut" data-testid="r4-team-r2-invite">
-          <span className="r4-row-t">{R4_TEAM_R2_COPY.invite}</span>
-          {i.expiresAt && <span className="r4-row-end">{expiresWords(i.expiresAt)}</span>}
-        </div>
+        <p key={n} className="nb-why wk-say wk-mute" data-testid="r4-team-r2-invite">
+          <span>{R4_TEAM_R2_COPY.invite}</span>
+          {i.expiresAt && <span> · {expiresWords(i.expiresAt)}</span>}
+        </p>
       ))}
-      {changes.data && (
-        <section data-testid="r4-team-r2-changes">
-          <button type="button" className="r4-row r4-row-btn" aria-expanded={openChanges} onClick={() => setOpenChanges((v) => !v)} data-testid="r4-team-r2-changes-toggle">
-            <span className="r4-row-t r4-grow">Recent changes</span>
-            <span className="r4-mut" style={{ transform: openChanges ? 'rotate(90deg)' : undefined }}><R4Chevron /></span>
-          </button>
-          {openChanges && (changes.data.length === 0
-            ? <p className="r4-hint" data-testid="r4-team-r2-nochanges">{R4_TEAM_R2_COPY.noChanges}</p>
-            : <ul className="r4-stack">{changes.data.slice(0, 20).map((c, n) => {
+      <Link to={P3_PATHS.youTeamAdd} className="nb-add wk-go" data-testid="r4-team-r2-add-box">+ {WORDS.add}</Link>
+      <nav className="nb-chips" aria-label="Team" data-testid="r4-team-r2-chips">
+        {changes.data && (
+          <button type="button" className="nb-chip" aria-expanded={openChanges} onClick={() => setOpenChanges((v) => !v)} data-testid="r4-team-r2-changes-toggle">{WORDS.changes}</button>
+        )}
+        {ctx.viewerRole === 'owner' && <Link to={P3_PATHS.youHandover} className="nb-chip wk-go" data-testid="r4-team-r2-handover">{WORDS.handover}</Link>}
+        <Link to={P3_PATHS.youTeamDoorInvite} className="nb-chip wk-go" data-testid="r4-team-r2-doorinvite">{WORDS.doorInvite}</Link>
+      </nav>
+      {changes.data && openChanges && (
+        <section className="wk-sec" data-testid="r4-team-r2-changes">
+          {changes.data.length === 0
+            ? <p className="nb-why wk-say" data-testid="r4-team-r2-nochanges">{R4_TEAM_R2_COPY.noChanges}</p>
+            : <ul className="wk-tm-changes">{changes.data.slice(0, 20).map((c, n) => {
               const sentence = changeSentence(c, now);
               const canUndo = ctx.viewerRole === 'owner' && c.canUndo && !!c.id;
-              if (!canUndo) return <li key={n} className="r4-sub" data-testid="r4-team-r2-change">{sentence}</li>;
+              if (!canUndo) return <li key={n} data-testid="r4-team-r2-change">{sentence}</li>;
               const id = c.id!;
               const busy = undoing.has(id);
               return (
-                <li key={n} className="r4-sub" data-testid="r4-team-r2-change">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className="r4-grow">{sentence}</span>
-                    <button type="button" className="r4-linkbtn" data-testid="r4-team-r2-undo" aria-label={`Undo: ${sentence}`} disabled={busy} onClick={() => undo(id)} style={{ minHeight: 44 }}>
+                <li key={n} data-testid="r4-team-r2-change">
+                  <div className="wk-tm-line">
+                    <span>{sentence}</span>
+                    <button type="button" className="wk-door-word" data-testid="r4-team-r2-undo" aria-label={`Undo: ${sentence}`} disabled={busy} onClick={() => undo(id)}>
                       {busy ? R4_TEAM_R2_COPY.undoing : R4_TEAM_R2_COPY.undo}
                     </button>
                   </div>
-                  {undoErrs[id] && <p className="r4-err" role="alert" data-testid="r4-team-r2-undoerr">{undoErrs[id]}</p>}
+                  {undoErrs[id] && <p className="nb-why wk-problem" role="alert" data-testid="r4-team-r2-undoerr">{undoErrs[id]}</p>}
                 </li>
               );
-            })}</ul>)}
+            })}</ul>}
         </section>
       )}
+      </div>
+      <div className="evs-foot">
+        <div className="evs-btns wk-one">
+          <Link to={P3_PATHS.youTeamAdd} className="evs-btn evs-share" data-testid="r4-team-r2-add">{WORDS.add}</Link>
+        </div>
+      </div>
       {shown && (
         <Sheet title={shown.name} onClose={closeShown}>
           <div className="r4-sheet" data-testid="r4-team-request">

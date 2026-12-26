@@ -80,16 +80,16 @@ describe('previewLine: exact copy', () => {
     const dates = ['2026-11-07', '2026-11-14', '2026-11-21'].map((x, i) => d(String(i), x, ['gallery']));
     expect(previewLine(totals({ applied: 0, kept: 3 }), dates, ['gallery'])).toBe('No date changes. All 3 keep their own pictures because you edited them by hand.');
   });
-  it('kept on the venue says place; 2 kept', () => {
+  it('kept on the venue says venue; 2 kept', () => {
     const dates = [d('a', '2026-11-07'), d('b', '2026-11-14', ['venue_id', 'city_id']), d('c', '2026-11-21', ['venue_id'])];
-    expect(previewLine(totals({ applied: 1, kept: 2 }), dates, ['venue'])).toBe('1 date changes. 2 keep their own place because you edited them by hand.');
+    expect(previewLine(totals({ applied: 1, kept: 2 }), dates, ['venue'])).toBe('1 date changes. 2 keep their own venue because you edited them by hand.');
   });
   it('a date curated but inheriting is not kept and is not mentioned', () => {
     const dates = [d('a', '2026-11-07'), d('b', '2026-11-14'), d('c', '2026-11-21')];
     expect(previewLine(totals({ curated_but_inherits: 1 }), dates, ['passes'])).toBe('Every date changes.');
   });
   it('field words', () => {
-    expect(FIELD_WORD).toEqual({ cover_image_url: 'pictures', gallery: 'pictures', venue: 'place', passes: 'prices' });
+    expect(FIELD_WORD).toEqual({ cover_image_url: 'pictures', gallery: 'pictures', venue: 'venue', passes: 'prices' });
   });
 });
 
@@ -97,7 +97,7 @@ describe('keptDatesLine: the post-save line, from the reply', () => {
   it('none -> empty; one; many', () => {
     expect(keptDatesLine(0, 'pictures')).toBe('');
     expect(keptDatesLine(1, 'prices')).toBe('1 date kept its own prices.');
-    expect(keptDatesLine(4, 'place')).toBe('4 dates kept their own place.');
+    expect(keptDatesLine(4, 'venue')).toBe('4 dates kept their own venue.');
   });
   it('more than 8 dates has the plain note, no link', () => {
     expect(MORE_DATES_NOTE).toBe('Use the date’s own page for later dates.');

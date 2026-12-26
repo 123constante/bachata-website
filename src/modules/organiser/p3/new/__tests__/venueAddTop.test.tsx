@@ -18,11 +18,12 @@ vi.mock('../../../shared/publicVenues', async (orig) => ({
 import { VenueSheet } from '../sheets';
 import { AddVenueButton, addVenueLabel } from '../../../shared/AddVenueButton';
 import { setVenueSaveInFlight } from '../../../shared/venueAdd';
+import { findVenueRow } from '../../__tests__/pickVenue';
 
 afterEach(() => { cleanup(); setVenueSaveInFlight(false); vi.unstubAllEnvs(); state.isError = false; });
 
 const mount = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><VenueSheet onPick={vi.fn()} onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
-const type = (v: string) => fireEvent.change(screen.getByTestId('p3-new-venue-search'), { target: { value: v } });
+const type = (v: string) => fireEvent.change(screen.getByTestId('vf-input'), { target: { value: v } });
 const before = (a: HTMLElement, b: HTMLElement) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 type Case = { name: string; term: string; error?: boolean; saving?: boolean };
@@ -34,53 +35,41 @@ const CASES: Case[] = [
   { name: 'save in flight', term: '', saving: true },
 ];
 
-describe.each([false, true])('new-event VenueSheet, top flag %s', (on) => {
-  it.each(CASES)('$name', (c) => {
-    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true');
-    vi.stubEnv('VITE_ENABLE_VENUE_ADD_TOP', on ? 'true' : 'false');
+// The new-event sheet is the "Find it by" search now: with venue add off it has no link lookup and no add; the top switch changes nothing.
+describe.each([['false', 'false'], ['true', 'false'], ['false', 'true'], ['true', 'true']])('new-event VenueSheet, venue add %s, top flag %s', (add, top) => {
+  it.each(CASES)('$name', async (c) => {
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', add);
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD_TOP', top);
     state.isError = !!c.error;
     mount();
-    if (c.term) type(c.term);
     if (c.saving) act(() => setVenueSaveInFlight(true));
-    const btn = screen.queryByTestId('p3-new-venue-add') as HTMLButtonElement | null;
-    const hasMatches = c.term === 'ritmo';
-    if (on) {
-      expect(btn).toBeTruthy();
-      expect(btn!.disabled).toBe(!!c.saving);
-      expect(btn!.textContent).toBe(c.saving ? 'Saving your last venue\u2026' : c.term.trim() && !hasMatches && !c.error ? `+ Add ${c.term.trim()}` : '+ Add a new venue');
-      expect(before(screen.getByTestId('p3-new-venue-search'), btn!)).toBe(true);
-      const list = screen.queryByTestId('p3-new-venue-list') ?? screen.queryByTestId('p3-new-venue-none') ?? screen.queryByTestId('p3-new-venue-error');
-      expect(list).toBeTruthy();
-      expect(before(btn!, list!)).toBe(true);
-      if (c.name === 'no match') {
-        expect(screen.getByTestId('p3-new-venue-none').textContent).toBe('No venue called Salsa Bar Leeds.');
-        expect(screen.queryByTestId('p3-new-venue-help')).toBeNull();
-      }
+    for (const how of ['name', 'postcode']) expect((screen.getByTestId(`vf-how-${how}`) as HTMLButtonElement).disabled).toBe(false);
+    expect(!!screen.queryByTestId('vf-how-link')).toBe(add === 'true');
+    expect(screen.getByTestId('p3-new-venue-skip').textContent).toBe('Skip for now');
+    expect(!!screen.queryByTestId('p3-venues-retry')).toBe(!!c.error);
+    if (c.error) return;
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+    type(c.term);
+    fireEvent.click(screen.getByTestId('vf-go'));
+    if (!c.term) { expect(await screen.findByTestId('vf-type-first')).toBeTruthy(); return; }
+    if (c.name === 'matches') {
+      const rows = await screen.findAllByTestId('vf-row');
+      if (add === 'true') expect(before(screen.getByTestId('vf-results'), screen.getByTestId('vf-none'))).toBe(true);
+      else expect(screen.queryByTestId('vf-none')).toBeNull();
+      expect(rows[0].textContent).toContain('Ritmo Club');
     } else {
-      // Exactly as main: bottom button after matches, button inside the no-match card, none in the error state.
-      if (c.error) expect(btn).toBeNull();
-      else {
-        expect(btn).toBeTruthy();
-        expect(btn!.textContent).toBe(c.saving ? 'Saving your last venue\u2026' : 'Not listed? Add it');
-        if (hasMatches || c.name === 'save in flight' || c.name === 'empty search') expect(before(screen.getByTestId('p3-new-venue-list'), btn!)).toBe(true);
-        else expect(screen.getByTestId('p3-new-venue-none').contains(btn)).toBe(true);
-      }
+      // nothing listed and no map answer: a plain line, and the typed name stays in the box
+      expect(await screen.findByTestId('vf-error')).toBeTruthy();
+      expect((screen.getByTestId('vf-input') as HTMLInputElement).value).toBe(c.term);
     }
   });
 });
 
-it('top flag on but venue add off: sheet is as on main', () => {
-  vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'false');
-  vi.stubEnv('VITE_ENABLE_VENUE_ADD_TOP', 'true');
-  mount();
-  expect(screen.queryByTestId('p3-new-venue-add')).toBeNull();
-});
-
-it('tap opens the add sheet', () => {
+it('"None of these" opens the add sheet', async () => {
   vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true');
-  vi.stubEnv('VITE_ENABLE_VENUE_ADD_TOP', 'true');
   mount();
-  fireEvent.click(screen.getByTestId('p3-new-venue-add'));
+  await findVenueRow('ritmo', /Ritmo/);
+  fireEvent.click(screen.getByTestId('vf-none'));
   expect(screen.getByTestId('venue-add-box')).toBeTruthy();
 });
 

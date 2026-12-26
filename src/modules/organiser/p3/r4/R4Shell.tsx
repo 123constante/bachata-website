@@ -2,21 +2,20 @@ import { Suspense, createContext, useState, type Dispatch, type ReactNode, type 
 import { Calendar, ArrowUpRight } from 'lucide-react';
 import { GuardedLink } from '@/modules/areas/shared/GuardedLink';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { useP3Home } from '../data/useP3Data';
-import { usePageScope } from '../screens/PageScope';
-import { GateHost } from '../onboarding/GateHost';
-import { switchBadgeOf } from '../model/strip';
-import { isPushed } from '../shell/pushed';
-import { P3_BASE, P3_PATHS } from '../shell/paths';
-import { EventChoiceProvider } from './EventChoice';
-import { R4HomeTopBar, R4JobsProvider, R4ResendReady, r4HomeBellOn } from './R4HomeBell';
-import { R4_TABS, R4_TAB_WORD, R4_TABS_YOU, R4_TAB_WORD_YOU, type R4Tab, type R4TabYou } from './r4Model';
-import '../theme/p3.css';
-import './r4.css';
+import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
+import { usePageScope } from '@/modules/organiser/p3/screens/PageScope';
+import { GateHost } from '@/modules/organiser/p3/onboarding/GateHost';
+import { switchBadgeOf } from '@/modules/organiser/p3/model/strip';
+import { isPushed } from '@/modules/organiser/p3/shell/pushed';
+import { P3_BASE, P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { EventChoiceProvider } from '@/modules/organiser/p3/r4/EventChoice';
+import { R4HomeTopBar, R4JobsProvider, R4ResendReady, r4HomeBellOn } from '@/modules/organiser/p3/r4/R4HomeBell';
+import { R4_TABS, R4_TAB_WORD, R4_TABS_YOU, R4_TAB_WORD_YOU, type R4Tab, type R4TabYou } from '@/modules/organiser/p3/r4/r4Model';
+import '@/modules/organiser/p3/theme';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { NoSignalBanner, useOnline } from '../../ui/StateKit';
+import { NoSignalBanner, useOnline } from '@/modules/organiser/ui/StateKit';
 
 // Dashboard switch (flag dashboardSwitchR4): the top-right Switch profile sheet, in its own lazy chunk.
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
@@ -63,17 +62,17 @@ function R4Header() {
   const name = scope.selected?.name ?? '';
   if (flags.switchPillV2 && flags.switchSheetV2 && flags.dashboardSwitchR4) {
     // Flag switchPillV2: calendar link, role word, To do count, role-colour Switch pill. No page name, no bell.
+    // Weekly look (owner click 2026-12-23, "Redraw it in the new look"): the same bar as Home's
+    // (R4HomeTopBar), drawn by the same classes, so every organiser screen has one top bar: calendar
+    // link and role word on the left, To do count and Switch on the right. Its look: week.css (.wk-shell).
     return (
-      <header
-        data-testid="r4-header"
-        style={{ height: 64, background: '#ffffff', padding: '0 10px 0 14px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '2px solid #17161a', colorScheme: 'light' }}
-      >
-        <GuardedLink to="/" data-testid="site-home-link" aria-label="Bachata Calendar" className="inline-flex flex-none items-center" style={{ minWidth: 44, minHeight: 44, color: '#17161a' }}>
+      <header className="r4hb-hdr" data-testid="r4-header">
+        <GuardedLink to="/" data-testid="site-home-link" aria-label="Bachata Calendar" className="r4hb-cal">
           <Calendar aria-hidden="true" style={{ width: 26, height: 26 }} strokeWidth={2} />
           <ArrowUpRight aria-hidden="true" style={{ width: 12, height: 12 }} strokeWidth={2} />
         </GuardedLink>
-        <span style={{ flex: 1 }} />
-        <span data-testid="r4-role-word" style={{ fontSize: 15, fontWeight: 700, color: '#17161a' }}>Organiser</span>
+        <span className="r4hb-role" data-testid="r4-role-word">Organiser</span>
+        <span className="r4hb-sp" />
         {badge > 0 && (
           <Link to={to} className="r4-todo" data-testid="r4-todo">
             To do<span className="r4-badge" aria-label={`${badge} waiting`}>{badge}</span>
@@ -134,7 +133,7 @@ export function R4Shell() {
   // Compare is a pushed surface under P3 / V2; under R4 it is drawn in the frame (board R4Compare).
   const pushed = isPushed(pathname) && !pathname.startsWith(R4_PATHS.team) && pathname !== P3_PATHS.compare;
   return (
-    <div className={(matchHome || matchEvents) ? 'p3-theme p3-frame r4-look r4-mh' : 'p3-theme p3-frame r4-look'} data-theme="light" data-testid="r4-shell">
+    <div className={(matchHome || matchEvents) ? 'p3-theme p3-frame r4-look r4-mh wk-shell' : 'p3-theme p3-frame r4-look wk-shell'} data-theme="light" data-testid="r4-shell">
       <EventChoiceProvider>
         <R4PickerCtx.Provider value={setPicker}>
         {flags.organiserMatchStates && !online && <div className="r4-nosignal" data-testid="r4-nosignal"><NoSignalBanner /></div>}

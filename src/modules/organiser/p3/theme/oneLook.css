@@ -1,0 +1,107 @@
+/* The "one look" of every organiser screen: the event page's round, white, dark-button style.
+ * Load order: after p3.css, r4.css and r4door.css, before week.css. theme/index.ts holds that order: import it, not the files. */
+.p3-theme.p3-theme, .p3-theme.p3-theme[data-theme] {
+  --bg: #ffffff; --line: #e8e2dc; --mut: #6b5f57; --fg: #1d0a03;
+  --btn: #1d0a03; --btnfg: #ffffff; --r-ctl: 99px;
+  --font-ui: 'Inter Variable', system-ui, sans-serif;
+  /* always light, also with the phone set to dark: every colour p3.css swaps in dark is pinned back here */
+  --card: #ffffff; --card2: #f1ebe5; --sheet: #ffffff; --tab: #ffffff; --line-strong: #8a7d71;
+  --gold: #f0703a; --gold-fg: #a8461a; --danger: #b3261e; --danger-fg: #ffffff;
+  --cancel-bg: #fbe4e1; --cancel-fg: #b3261e; --ok-bg: #e2f4ea; --ok-fg: #17663f; --warn-bg: #fde8dc; --warn-fg: #8a3510;
+  --amber: #8a5a00; --scrim: rgba(29, 10, 3, 0.45); --scrim-match: rgba(20, 8, 0, 0.45);
+  --shadow: 0 1px 2px rgba(29, 10, 3, 0.06), 0 6px 20px rgba(29, 10, 3, 0.06);
+  color-scheme: light;
+  font-family: var(--font-ui);
+}
+.p3-theme .p3-btn-line { border: 1.5px solid #e8e2dc; }
+/* festival: the programme is set by the team, as today */
+.evs-fest [data-testid=nb-add], .evs-fest [data-testid=nb-price] { display: none; }
+/* event panels: main button dark and round, choices round */
+.ev2-look.ev2-look:is(.ev2, .ev2-sheet) { font-family: 'Inter Variable', system-ui, sans-serif; }
+.ev2-look.ev2-look:is(.ev2, .ev2-sheet) :is(.ev2-btn, .btn) { border-radius: 99px; }
+.ev2-look.ev2-look:is(.ev2, .ev2-sheet) :is(.ev2-btn-primary, .btn.pri),
+.ev2-look.ev2-look.v2-page .v2-savebar [data-testid="v2-save"],
+.ev2-look.ev2-look .v2-btn:not(.v2-sec):not(:disabled) { background: #1d0a03; color: #ffffff; border-color: #1d0a03; border-radius: 99px; }
+.ev2-look.ev2-look:is(.ev2, .ev2-sheet) :is(.ev2-chip, .ev2-choice, .tchip, .fopt) { border: 1.5px solid #e8e2dc; border-radius: 99px; }
+
+/* Batch 2: Tickets and door */
+.p3-theme .r4-btn.r4-btn { border-radius: 99px; }
+.p3-theme .r4-btn.r4-btn:not(.r4-btn-quiet):not(.r4-btn-link):not(.r4-btn-line):not(.r4-btn-danger):not(:disabled) { background: #1d0a03; color: #ffffff; }
+.p3-theme .r4-card.r4-card { border-color: #e8e2dc; border-radius: 16px; }
+.p3-theme .r4-chip.r4-chip { border: 1.5px solid #e8e2dc; border-radius: 99px; background: #ffffff; color: #1d0a03; }
+.p3-theme .r4-chip.r4-chip[aria-pressed="true"] { border-color: #1d0a03; background: #1d0a03; color: #ffffff; }
+.tix3.tix3 { font-family: 'Inter Variable', system-ui, sans-serif; }
+.tix3.tix3 .tix3-card { border: 1.5px solid #e8e2dc; border-radius: 16px; }
+.tix3.tix3 .tix3-btn { border-radius: 99px; background: #1d0a03; color: #ffffff; border: 0; }
+.tix3.tix3 [data-testid="tix3-add"] { border-radius: 16px; background: #ffffff; color: #c2410c; border: 1.5px dashed #d9b8a6; }
+.p3-theme.p3-theme.p3-frame.r4-door { --btn: #1d0a03; --btnfg: #ffffff; --line: #e8e2dc; --r-ctl: 99px; font-family: 'Inter Variable', system-ui, sans-serif; }
+.p3-theme.p3-theme.r4-door .p3-btn { border-radius: 99px; background: #1d0a03; color: #ffffff; }
+.p3-theme.p3-theme.r4-door .p3-btn.p3-btn-line { background: #ffffff; color: #1d0a03; box-shadow: none; border: 1.5px solid #e8e2dc; }
+.p3-theme.p3-theme.r4-door .p3-card { border: 1.5px solid #e8e2dc; border-radius: 16px; }
+/* the big figure sits in a bordered tile */
+div:has(> div > [data-testid="door-big"]) { border: 1.5px solid #e8e2dc; border-radius: 16px; margin: 16px 16px 0; padding: 4px 0 8px; }
+
+/* Batch 3: event screens */
+.p3-theme.p3-theme textarea, .p3-theme.p3-theme textarea.p3-in, .p3-theme.p3-theme textarea.p3-input { border-radius: 16px; }
+.p3-theme .p3-seg.p3-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 0; background: none; border-radius: 0; }
+.p3-theme .p3-seg.p3-seg button { border: 1.5px solid #e8e2dc; border-radius: 99px; padding: 0 14px; min-height: 40px; box-shadow: none; }
+.p3-theme .p3-seg.p3-seg button[aria-pressed="true"] { background: #1d0a03; border-color: #1d0a03; color: #ffffff; }
+.p3-theme .p3-check-switch input:checked + .p3-switch { background: #1d0a03; }
+.p3-theme .p3-check-switch .p3-switch.p3-switch { width: 40px; height: 24px; border: 0; border-radius: 12px; }
+.p3-theme button.p3-switch[aria-checked="true"] { background: #1d0a03; border-color: #1d0a03; }
+.ev2-look.ev2-look [role="switch"][aria-checked="true"] { background: #1d0a03; border-color: #1d0a03; }
+.ev2-look.ev2-look .adf-fab.adf-fab { background: #1d0a03; color: #ffffff; border-color: #1d0a03; }
+.p3-theme [data-testid="r4-night"] .r4-title-block { border: 0; box-shadow: none; background: none; text-align: center; padding: 0; }
+
+/* Batch 4: Home, New event, You, page and team */
+.r4-btn.r4-btn:not(.r4-btn-quiet):not(.r4-btn-link):not(.r4-btn-line):not(.r4-btn-danger):not(:disabled) { background: #1d0a03; color: #ffffff; border-color: #1d0a03; border-radius: 99px; }
+.r4-btn.r4-btn:is(.r4-btn-quiet, .r4-btn-line, .r4-btn-danger) { border-radius: 99px; }
+.you-look.you-look .you-share, .you-look.you-look .p3-btn:not(.p3-btn-link):not(.p3-btn-line):not(:disabled),
+.team-look.team-look .r4-btn:not(.r4-btn-quiet):not(.r4-btn-link):not(.r4-btn-danger):not(:disabled),
+.tix-look-page.tix-look-page .p3-btn:not(:disabled) { background: #1d0a03; color: #ffffff; border-color: #1d0a03; border-radius: 99px; }
+.am-ai.am-ai button { background: #ffffff; border: 1.5px solid #e8e2dc; border-radius: 99px; color: #1d0a03; }
+.p3-theme .p3-card.p3-card, .p3-theme .p3-list.p3-list { border: 1.5px solid #e8e2dc; border-radius: 16px; }
+.team-look.team-look .r4-btn.r4-btn-link[data-testid$="-add"], .team-look.team-look a[data-testid="person-hand-over"] { background: #1d0a03; color: #ffffff; border-color: #1d0a03; border-radius: 99px; text-decoration: none; }
+/* Home and My events: their own orange buttons (r4HomeMatch.css, r4EventsMatch.css). Filled = dark, outlined = white round. Orange words stay. */
+.r4mh.r4mh :is(.r4mh-main, .r4d2-main, .r4hb-retry), .r4me.r4me :is(.r4me-main, .r4me-bmain, .r4me-all) { background: #1d0a03; color: #ffffff; border-radius: 99px; }
+.r4mh.r4mh :is(.r4mh-ghost, .r4mh-share, .r4hb-btn, .r4d2-btn:not(.r4d2-del)), .r4me.r4me .r4me-bout { border: 1.5px solid #e8e2dc; border-radius: 99px; background: #ffffff; color: #1d0a03; }
+.r4mh.r4mh .r4mh-card { border: 1.5px solid #e8e2dc; }
+.r4me.r4me :is(.r4me-main, .r4me-all) b { color: #ffffff; }
+
+/* Owner 2026-12-22: these look like the Venue / Tickets / Flyer buttons (.nb-chip in nightBody.css). */
+.vf-sheet .vf-sq.vf-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.vf-sheet .vf-sq.vf-pills button { flex: 1 1 30%; flex-direction: row; min-height: 40px; height: 40px; padding: 8px 6px; border: 1.5px solid #e8e2dc; border-radius: 99px; font: 600 13px/17.55px 'Inter Variable', sans-serif; white-space: nowrap; }
+.vf-sheet .vf-ghost { min-height: 40px; height: 40px; border: 1.5px solid #e8e2dc; border-radius: 99px; font: 600 13px/17.55px 'Inter Variable', sans-serif; }
+
+/* Small pieces the Weekly screen has no class for, in its own sizes and colours. */
+.lk { min-height: 100vh; background: #fff; padding-top: 40px; }
+.lk .ev2.ev2-page.evs-page { padding-bottom: 24px; }
+.lk[data-bar] .ev2.ev2-page.evs-page { padding-bottom: 92px; }
+.lk[data-tab] .evs-foot { bottom: 56px; }
+.lk[data-tab] .ev2.ev2-page.evs-page { padding-bottom: 148px; }
+.lk .evs-back { color: #b9481a; }
+.lk .evs-l1, .lk .lk-head { color: #1d0a03; font-family: 'Inter Variable', system-ui, sans-serif; }
+.lk .lk-live { background: #e6f4ea; color: #17713a; }
+.lk .evs-btns.lk-one { grid-template-columns: 1fr; }
+.lk .lk-head { margin: 18px 0 6px; font-size: 15px; font-weight: 700; }
+.lk .lk-on, .lk .nb-chip.lk-on { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.lk .nb-chips { margin-top: 8px; }
+.lk .nh-num { font: 800 34px/38px 'Inter Variable', system-ui, sans-serif; color: #1d0a03; }
+.lk .nh-lab { font: 700 13px/17px 'Inter Variable', system-ui, sans-serif; color: #6b5f57; }
+.lk .nh-tiles[data-cols='3'] .nh-tile { padding: 14px 6px; }
+.lk .nb-add { margin-top: 8px; }
+.lk .nb-pill [data-testid='avatar-initials'], .lk .lk-av { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 99px; background: #0f766e; color: #fff; font: 700 12px 'Inter Variable', system-ui, sans-serif; font-style: normal; }
+.lk .lk-card { display: flex; width: 100%; box-sizing: border-box; margin: 0 0 8px; border: 0; text-align: left; font-family: inherit; }
+.lk .lk-card b { font-size: 16px; }
+.lk .lk-card small { font-size: 12px; color: #6b5f57; }
+.lk .lk-word { display: block; width: 100%; min-height: 44px; margin-top: 8px; background: none; border: 0; color: #b9481a; font: 600 14px 'Inter Variable', system-ui, sans-serif; }
+.lk .lk-field { display: block; margin: 0 0 12px; }
+.lk .lk-field span { display: block; margin: 0 0 4px; font-size: 12px; color: #6b5f57; }
+.lk .lk-field :is(input, textarea) { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 16px; border: 1.5px solid #e8e2dc; border-radius: 16px; background: #fff; color: #1d0a03; font: 600 15px 'Inter Variable', system-ui, sans-serif; }
+.lk .lk-cam { display: flex; align-items: center; justify-content: center; height: 180px; margin: 12px 0; border-radius: 16px; background: #1d0a03; color: #fff; font-weight: 600; }
+.lk .lk-face { display: flex; align-items: center; justify-content: center; width: 84px; height: 84px; margin: 0 auto 8px; border-radius: 99px; background: #0f766e; color: #fff; font: 800 26px 'Inter Variable', system-ui, sans-serif; }
+.lk .lk-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; display: grid; grid-template-columns: repeat(4, 1fr); height: 56px; background: #fff; border-top: 1px solid #e8e2dc; }
+.lk .lk-tabs span { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #6b5f57; }
+.lk .lk-tabs span.on { color: #b9481a; }
+.lk-wide, .nb-chip.lk-wide { width: 100%; height: 40px; border: 1.5px solid #e8e2dc; border-radius: 99px; background: #fff; color: #1d0a03; font-weight: 600; font-size: 13px; }
+.lk .evs-btn { height: auto; min-height: 48px; padding: 6px 10px; white-space: normal; line-height: 18px; }

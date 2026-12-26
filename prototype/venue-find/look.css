@@ -1,0 +1,32 @@
+/* Prototype only: the few pieces the Weekly screen has no class for, in its own sizes and colours. */
+.lk { min-height: 100vh; background: #fff; padding-top: 40px; }
+.lk .ev2.ev2-page.evs-page { padding-bottom: 24px; }
+.lk[data-bar] .ev2.ev2-page.evs-page { padding-bottom: 92px; }
+.lk[data-tab] .evs-foot { bottom: 56px; }
+.lk[data-tab] .ev2.ev2-page.evs-page { padding-bottom: 148px; }
+.lk .evs-back { color: #b9481a; }
+.lk .evs-l1, .lk .lk-head { color: #1d0a03; font-family: 'Inter Variable', system-ui, sans-serif; }
+.lk .lk-live { background: #e6f4ea; color: #17713a; }
+.lk .evs-btns.lk-one { grid-template-columns: 1fr; }
+.lk .lk-head { margin: 18px 0 6px; font-size: 15px; font-weight: 700; }
+.lk .lk-on, .lk .nb-chip.lk-on { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.lk .nb-chips { margin-top: 8px; }
+.lk .nh-num { font: 800 34px/38px 'Inter Variable', system-ui, sans-serif; color: #1d0a03; }
+.lk .nh-lab { font: 700 13px/17px 'Inter Variable', system-ui, sans-serif; color: #6b5f57; }
+.lk .nh-tiles[data-cols='3'] .nh-tile { padding: 14px 6px; }
+.lk .nb-add { margin-top: 8px; }
+.lk .nb-pill [data-testid='avatar-initials'], .lk .lk-av { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 99px; background: #0f766e; color: #fff; font: 700 12px 'Inter Variable', system-ui, sans-serif; font-style: normal; }
+.lk .lk-card { display: flex; width: 100%; box-sizing: border-box; margin: 0 0 8px; border: 0; text-align: left; font-family: inherit; }
+.lk .lk-card b { font-size: 16px; }
+.lk .lk-card small { font-size: 12px; color: #6b5f57; }
+.lk .lk-word { display: block; width: 100%; min-height: 44px; margin-top: 8px; background: none; border: 0; color: #b9481a; font: 600 14px 'Inter Variable', system-ui, sans-serif; }
+.lk .lk-field { display: block; margin: 0 0 12px; }
+.lk .lk-field span { display: block; margin: 0 0 4px; font-size: 12px; color: #6b5f57; }
+.lk .lk-field :is(input, textarea) { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 16px; border: 1.5px solid #e8e2dc; border-radius: 16px; background: #fff; color: #1d0a03; font: 600 15px 'Inter Variable', system-ui, sans-serif; }
+.lk .lk-cam { display: flex; align-items: center; justify-content: center; height: 180px; margin: 12px 0; border-radius: 16px; background: #1d0a03; color: #fff; font-weight: 600; }
+.lk .lk-face { display: flex; align-items: center; justify-content: center; width: 84px; height: 84px; margin: 0 auto 8px; border-radius: 99px; background: #0f766e; color: #fff; font: 800 26px 'Inter Variable', system-ui, sans-serif; }
+.lk .lk-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; display: grid; grid-template-columns: repeat(4, 1fr); height: 56px; background: #fff; border-top: 1px solid #e8e2dc; }
+.lk .lk-tabs span { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #6b5f57; }
+.lk .lk-tabs span.on { color: #b9481a; }
+.lk-wide, .nb-chip.lk-wide { width: 100%; height: 40px; border: 1.5px solid #e8e2dc; border-radius: 99px; background: #fff; color: #1d0a03; font-weight: 600; font-size: 13px; }
+.lk .evs-btn { height: auto; min-height: 48px; padding: 6px 10px; white-space: normal; line-height: 18px; }

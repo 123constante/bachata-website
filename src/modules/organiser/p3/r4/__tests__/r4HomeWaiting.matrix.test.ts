@@ -36,8 +36,8 @@ const one = (s: Shape, requests: { requestId: string; requesterEmail: string | n
 
 describe('R4 Home "things waiting for you": every prod shape gives the honest item or none', () => {
   it.each([
-    ['draft, no venue, no dates', { lifecycle: 'draft', venue: null, cover: false, dates: [] }, 'place', 'Add place'],
-    ['draft, no venue, with dates', { lifecycle: 'draft', venue: null, cover: false, dates: ['2026-11-21'] }, 'place', 'Add place'],
+    ['draft, no venue, no dates', { lifecycle: 'draft', venue: null, cover: false, dates: [] }, 'place', 'Add venue'],
+    ['draft, no venue, with dates', { lifecycle: 'draft', venue: null, cover: false, dates: ['2026-11-21'] }, 'place', 'Add venue'],
     ['draft with venue, no cover', { lifecycle: 'draft', venue: 'Soho', cover: false, dates: [] }, 'event', 'Open'],
     ['draft with venue and cover', { lifecycle: 'draft', venue: 'Soho', cover: true, dates: [] }, 'event', 'Open'],
     ['live recurring, no dates coming up', { lifecycle: 'live', venue: 'Soho', cover: true, dates: [] }, 'dates', 'Add dates'],

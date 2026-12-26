@@ -3,27 +3,35 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { useProfileProgress, PROFILE_WIZARD_PATH } from '@/modules/organiser/shared/profileProgress';
-import { dayWord } from '../model';
-import { fetchDoorNight } from '../dash/pastNights';
-import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
-import { useP3Home } from '../data/useP3Data';
-import { useP3RefLink } from '../data/useP3RefLink';
-import { organiserOfSeries, useStripe } from '../tickets/data';
-import { P3_TICKET_PATHS } from '../tickets/paths';
-import { P3_PATHS } from '../shell/paths';
-import { canSetUpPayouts, stripeStateOf } from '../../tickets/ticketModel';
-import type { EventChoice } from './EventChoice';
-import { r4EventsOf } from './r4EventsModel';
-import { byDateThenName, D2_COPY, r4HomeV2Of, type V2Last, type V2Night } from './r4HomeV2Model';
-import { r4StripeCardOf } from './r4StripeCardModel';
-import { DeleteDraftSheet } from './DeleteDraftSheet';
-import { R4HomeMore } from './R4HomeMore';
-import { draftsOf, type V2Draft } from './r4HomeV2Model';
-import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
-import { R4_BELL_OPEN } from './R4HomeBell';
-import { jobHeroOf, type R4Jobs } from './useR4Jobs';
-import { DetailsRow } from './DetailsRow';
-import './r4HomeMatch.css';
+import { dayWord } from '@/modules/organiser/p3/model';
+import { fetchDoorNight } from '@/modules/organiser/p3/dash/pastNights';
+import { captionOf, nightLinkOf, shareText } from '@/modules/organiser/p3/dash/shareLinks';
+import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
+import { useP3RefLink } from '@/modules/organiser/p3/data/useP3RefLink';
+import { useDateProgramme, draftsOf as sessionsOf } from '@/modules/organiser/p3/data/sessions';
+import { organiserOfSeries, useStripe } from '@/modules/organiser/p3/tickets/data';
+import { P3_TICKET_PATHS } from '@/modules/organiser/p3/tickets/paths';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { NightTimeline } from '@/modules/organiser/p3/new/SheetSession';
+import { formOf, nightPerson } from '@/modules/organiser/p3/v2/NightBody';
+import { canSetUpPayouts, stripeStateOf } from '@/modules/organiser/tickets/ticketModel';
+import type { EventChoice } from '@/modules/organiser/p3/r4/EventChoice';
+import { r4EventsOf } from '@/modules/organiser/p3/r4/r4EventsModel';
+import { byDateThenName, D2_COPY, r4HomeV2Of, type V2Last, type V2Night } from '@/modules/organiser/p3/r4/r4HomeV2Model';
+import { usePaidTicket } from '@/modules/organiser/p3/r4/usePaidTicket';
+import { r4StripeCardOf } from '@/modules/organiser/p3/r4/r4StripeCardModel';
+import { DeleteDraftSheet } from '@/modules/organiser/p3/r4/DeleteDraftSheet';
+import { R4HomeMore } from '@/modules/organiser/p3/r4/R4HomeMore';
+import { draftsOf, type V2Draft } from '@/modules/organiser/p3/r4/r4HomeV2Model';
+import { KitLoading, KitScreen, StateBlock } from '@/modules/organiser/ui/StateKit';
+import { R4_BELL_OPEN } from '@/modules/organiser/p3/r4/R4HomeBell';
+import { jobHeroOf, type R4Jobs } from '@/modules/organiser/p3/r4/useR4Jobs';
+import { DetailsRow } from '@/modules/organiser/p3/r4/DetailsRow';
+import '@/modules/organiser/p3/r4/r4HomeMatch.css';
+import '@/modules/organiser/p3/v2/eventShell.css';
+import '@/modules/organiser/p3/v2/nightBody.css';
+import '@/modules/organiser/p3/v2/nightHub.css';
+import '@/modules/organiser/p3/theme';
 import { ChevronRight } from 'lucide-react';
 
 /** The event name on the home, tappable with a small arrow: opens that event (owner pick 2026-12-22). 44 px tall. */
@@ -53,7 +61,6 @@ const shortDay = (iso: string, fallback: string) => {
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
   return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
 };
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Organiser Home, flag organiserMatchHome (needs organiserHomeV2): Design 2 (mockup v15) one hero card per state + the More row. Same model and handlers as R4HomeV2. */
 /** `waiting`: the old inline list, given only when the Design 2 bell is not drawn (then there is no "N more jobs" link). */
@@ -71,6 +78,8 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   const stripe = useStripe(orgId ?? undefined);
   const sales = stripe.query.isSuccess ? (stripeStateOf(stripe.query.data) === 'connected' ? 'on' : 'off') : 'unknown';
   const canPayouts = canSetUpPayouts(page?.role ?? null);
+  const seriesIds = (home.data?.organisers.find((o) => o.id === orgId)?.series ?? page?.series ?? []).map((s) => s.id);
+  const paidTicket = usePaidTicket(orgId, seriesIds, sales === 'off' && canPayouts);
   const progress = useProfileProgress(orgId);
   const nights0 = rows.flatMap((r) => {
     const raw = organiserOfSeries(home.data, r.id)?.series.next_dates;
@@ -102,7 +111,7 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
       link: typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, n.r.publicEventRef); return l ? refLink(l) : null; })(), sold: doorOf(n)?.totalCount ?? null,
     };
   });
-  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
+  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, paidTicket, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
   const focusIdx = nights0.findIndex((n) => n.r.id === m.card.seriesId);
   const focusDoor = focusIdx >= 0 ? doorOf(nights0[focusIdx]) : null;
   const focusNight = nights.find((n) => n.seriesId === m.card.seriesId) ?? null;
@@ -132,7 +141,8 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
 
   // SD3 hero order: payouts > go-live > tonight door > jobs > next event share (after / selling) > add.
   // `event` + `nameIn`: the event whose name the hero shows, and where (kicker or big title); that name opens it.
-  type Hero = { event?: string | null; nameIn?: 'kick' | 'big'; kind: string; kick: string | null; mute?: boolean; big: string; sub: string | null; pct?: number; label: string | null; busy: boolean; reason?: string | null; go: () => void; more?: { label: string; go: () => void } | 'events' | 'jobs' };
+  // Weekly layout: `pill` = the word top right; `night` = the night whose sessions show as blocks; `tiles` = big numbers (number, word), only from a real count.
+  type Hero = { event?: string | null; nameIn?: 'kick' | 'big'; kind: string; kick: string | null; mute?: boolean; big: string; sub: string | null; pct?: number; label: string | null; busy: boolean; reason?: string | null; go: () => void; more?: { label: string; go: () => void } | 'events' | 'jobs'; pill?: 'live' | 'draft'; night?: V2Night; tiles?: ReadonlyArray<readonly [string, string]> };
   let hero: Hero;
   if (stripeCard) {
     const k = stripeCard.kind === 'half' ? null : stripeCard.kind === 'waiting' ? ST.check : needsMore ? ST.more : ST.pay;
@@ -142,14 +152,15 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   } else if (draftRow && focusNight) {
     const noCover = !draftRow.cover;
     hero = {
-      event: focusNight.seriesId, nameIn: 'kick', kind: 'live', kick: `${focusNight.date === today ? 'Tonight' : shortDay(focusNight.date, focusNight.date)} \u00b7 ${focusNight.name}`, big: D2_COPY.liveBig, sub: noCover ? D2_COPY.coverSub : D2_COPY.liveSub,
+      event: focusNight.seriesId, nameIn: 'kick', kind: 'live', pill: 'draft', night: focusNight, kick: `${focusNight.date === today ? 'Tonight' : shortDay(focusNight.date, focusNight.date)} \u00b7 ${focusNight.name}`, big: D2_COPY.liveBig, sub: noCover ? D2_COPY.coverSub : D2_COPY.liveSub,
       label: noCover ? D2_COPY.cover : D2_COPY.live, busy: false, go: () => navigate(noCover ? P3_PATHS.eventDetails(focusNight.seriesId) : P3_PATHS.event(focusNight.seriesId)),
     };
   } else if (m.face === 'tonight') {
     const inn = focusDoor?.inCount;
     const door = () => { if (m.card.seriesId) navigate(P3_PATHS.eventDoor(m.card.seriesId)); };
     hero = {
-      event: m.card.seriesId, nameIn: 'kick', kind: b.kind, kick: m.card.kicker, big: D2_COPY.doorBig, sub: focusDoor && typeof inn === 'number' ? `${inn} of ${focusDoor.totalCount} are in.` : m.card.sub,
+      event: m.card.seriesId, nameIn: 'kick', kind: b.kind, pill: 'live', night: focusNight ?? undefined, kick: m.card.kicker, big: D2_COPY.doorBig,
+      tiles: focusDoor && typeof inn === 'number' ? [[String(inn), 'In'], [String(focusDoor.totalCount), 'Sold']] : undefined, sub: focusDoor && typeof inn === 'number' ? null : m.card.sub,
       label: D2_COPY.door, busy: b.disabled, reason: b.reason, go: door, more: m.card.seriesId && !b.disabled ? { label: D2_COPY.whoIsIn, go: door } : undefined,
     };
   } else if (job) {
@@ -161,14 +172,15 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   } else if (m.face === 'after' && last) {
     const share = b.kind === 'share';
     hero = {
-      event: last.seriesId, nameIn: 'kick', kind: b.kind, kick: `${last.name} \u00b7 ${D2_COPY.lastNight}`, mute: true, big: D2_COPY.afterBig, sub: m.card.big === null ? null : `${m.card.big} came in.`,
+      event: last.seriesId, nameIn: 'kick', kind: b.kind, kick: `${last.name} \u00b7 ${D2_COPY.lastNight}`, mute: true, big: D2_COPY.afterBig, sub: null, tiles: m.card.big === null ? undefined : [[String(m.card.big), 'Came in']],
       label: share ? D2_COPY.afterShare : viewer ? null : D2_COPY.afterAdd, busy: b.disabled, reason: b.reason, go: () => (share ? void doShare(focusNight ?? undefined) : goNew()), more: 'events',
     };
   } else if (m.face === 'selling' && focusNight) {
     hero = {
-      event: focusNight.seriesId, nameIn: 'big', kind: b.kind, kick: `${D2_COPY.nextEvent} \u00b7 ${shortDay(focusNight.date, focusNight.date)}`, big: focusNight.name,
+      // Weekly layout: the date is the big title, the event name sits in the small line (and opens the event).
+      event: focusNight.seriesId, nameIn: 'kick', kind: b.kind, pill: 'live', night: focusNight, kick: `${D2_COPY.nextEvent} \u00b7 ${focusNight.name}`, big: shortDay(focusNight.date, focusNight.date),
       // SD7: no sold line when the count is unknown (no read, ticketing off, sales off for this role).
-      sub: m.card.big === null ? null : `${plural(Number(m.card.big), 'ticket', 'tickets')} sold so far.`,
+      sub: null, tiles: m.card.big === null ? undefined : [[String(m.card.big), 'Sold']],
       label: D2_COPY.share, busy: b.disabled, reason: b.reason, go: () => void doShare(focusNight), more: 'events',
     };
   } else if (viewer) {
@@ -178,6 +190,9 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
     const first = rows.length === 0;
     hero = { kind: 'add', kick: first ? D2_COPY.welcome : null, big: first ? D2_COPY.firstBig : D2_COPY.nextBig, sub: D2_COPY.addSub, label: D2_COPY.add, busy: false, go: goNew };
   }
+  // The hero night's sessions, drawn as blocks like the night page (a read only; nothing shows while it loads or when it fails).
+  const prog = useDateProgramme(hero.night?.occurrenceId ?? null);
+  const sessions = prog.data ? sessionsOf(prog.data).filter((r) => !r.removed).sort((x, y) => x.start.localeCompare(y.start)).map(formOf) : [];
 
   if (c.error && rows.length === 0 && flags.organiserMatchStates) return <KitScreen testId="r4-home"><StateBlock kind="error" onRetry={c.retry} /></KitScreen>;
   if (c.error && rows.length === 0) {
@@ -202,38 +217,68 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   const moreJobs = Math.max(0, jobs.count - 1);
   const events = m.rows.map((r) => {
     const n = nights.find((x) => x.seriesId === r.seriesId && x.date === r.date);
-    return { key: r.key, seriesId: r.seriesId, name: r.name, day: shortDay(r.date, r.day), sold: r.tag ?? r.sold, canShare: !!n?.link, onShare: () => void doShare(n) };
+    // `to`: a date chip opens that date; the event page when the date has no id yet.
+    return { key: r.key, seriesId: r.seriesId, name: r.name, day: shortDay(r.date, r.day), sold: r.tag ?? r.sold, canShare: !!n?.link, onShare: () => void doShare(n), to: n?.occurrenceId ? P3_PATHS.eventNight(r.seriesId, n.occurrenceId) : P3_PATHS.event(r.seriesId) };
   });
   // Spec 07 (and the mockup's 'none'): no More row on the Add face, unless there are drafts to reach.
   const showMore = viewer ? events.length > 0 : hero.kind !== 'add' || drafts.total > 0;
+  // A date chip says the date alone when the small line already names its event; else the date and the name.
+  const named = !!hero.event && events.every((r) => r.seriesId === hero.event);
+  const night = hero.night;
+  // Weekly layout: the two bottom buttons. Dark = the hero's one job; white = where the rest is.
+  const main = hero.label ? <button type="button" className="evs-btn evs-share" onClick={hero.go} disabled={hero.busy} data-testid="r4-home-primary" data-kind={hero.kind}>{hero.label}</button> : null;
+  const other = hero.more === 'events' ? <Link to={P3_PATHS.events} className="evs-btn evs-see" data-testid="r4-home-all-events">{D2_COPY.allEvents}</Link>
+    : hero.more === 'jobs' ? (moreJobs > 0 && !waiting ? <button type="button" className="evs-btn evs-see" onClick={() => window.dispatchEvent(new Event(R4_BELL_OPEN))} data-testid="r4-home-more-jobs">{moreJobs} more {moreJobs === 1 ? 'job' : 'jobs'}</button> : null)
+      : hero.more ? <button type="button" className="evs-btn evs-see" onClick={hero.more.go} data-testid="r4-home-ghost">{hero.more.label}</button> : null;
   return (
-    <div className="r4mh" data-testid="r4-home" data-face={m.face} data-v2="1" data-mh="1">
-      {c.error && <p role="alert" className="r4mh-note" data-testid="r4-home-error">We could not load your events. <button type="button" onClick={c.retry} className="r4mh-link">Try again</button></p>}
-      {!viewer && jobs.failed && !c.error && <p role="alert" className="r4mh-note" data-testid="r4-home-jobs-error">Could not load some jobs. <button type="button" onClick={jobs.retry} className="r4mh-link" data-testid="r4-home-jobs-retry">Try again</button></p>}
-      <section className="r4d2" data-testid="r4-home-card" data-hero={hero.kind}>
-        {hero.kick && <span className={hero.mute ? 'r4d2-kick r4d2-mute' : 'r4d2-kick'} data-testid="r4-home-kicker">{hero.event && hero.nameIn === 'kick' ? <EventNameLink seriesId={hero.event}>{hero.kick}</EventNameLink> : hero.kick}</span>}
-        <b className="r4d2-big" data-testid="r4-home-title">{hero.event && hero.nameIn === 'big' ? <EventNameLink seriesId={hero.event}>{hero.big}</EventNameLink> : hero.big}</b>
-        {hero.sub && <span className="r4d2-sub" data-testid="r4-home-sub">{hero.sub}</span>}
+    <div className="ev2 ev2-look ev2-page evs-page wk wk-tab wk-home" data-testid="r4-home" data-face={m.face} data-v2="1" data-mh="1">
+      <div className="evs-top">
+        <span />
+        {hero.pill && <span className="evs-pill" data-tone={hero.pill === 'draft' ? 'warn' : undefined} data-testid="r4-home-pill">{hero.pill === 'draft' ? 'Draft' : 'Live'}</span>}
+      </div>
+      <div className="evs-date">
+        <div className="evs-mid">
+          <h1 className="evs-l1" data-testid="r4-home-title">{hero.event && hero.nameIn === 'big' ? <EventNameLink seriesId={hero.event}>{hero.big}</EventNameLink> : hero.big}</h1>
+          {hero.kick && <div className={hero.mute ? 'evs-l2 wk-mute' : 'evs-l2'} data-testid="r4-home-kicker">{hero.event && hero.nameIn === 'kick' ? <EventNameLink seriesId={hero.event}>{hero.kick}</EventNameLink> : hero.kick}</div>}
+        </div>
+      </div>
+      <div className="nb-root" data-testid="r4-home-card" data-hero={hero.kind}>
+        {c.error && <p role="alert" className="nb-why wk-problem" data-testid="r4-home-error">We could not load your events. <button type="button" onClick={c.retry} className="wk-door-word">Try again</button></p>}
+        {!viewer && jobs.failed && !c.error && <p role="alert" className="nb-why wk-problem" data-testid="r4-home-jobs-error">Could not load some jobs. <button type="button" onClick={jobs.retry} className="wk-door-word" data-testid="r4-home-jobs-retry">Try again</button></p>}
+        {hero.sub && <p className="nb-why wk-say" data-testid="r4-home-sub">{hero.sub}</p>}
         {hero.pct !== undefined && <div className="r4mh-bar" role="img" aria-label={`${hero.pct}% done`} data-testid="stripe-card-bar"><div style={{ width: `${hero.pct}%` }} /></div>}
-        {hero.label && <button type="button" className="r4d2-main" onClick={hero.go} disabled={hero.busy} data-testid="r4-home-primary" data-kind={hero.kind}>{hero.label}</button>}
-        {hero.busy && hero.reason && <span className="r4d2-said" data-testid="r4-home-reason">{hero.reason}</span>}
+        {hero.busy && hero.reason && <p className="nb-why wk-say" data-testid="r4-home-reason">{hero.reason}</p>}
         {/* Any Resend error (bell row or hero), named, under the button: visible with the bell closed and after the row has gone. */}
-        {!viewer && jobs.resend.error && <span className="r4d2-said" role="alert" data-testid="r4-home-resend-error">{jobs.resend.error.text}</span>}
-        {hero.more === 'jobs' && moreJobs > 0 && !waiting && <button type="button" className="r4d2-more" onClick={() => window.dispatchEvent(new Event(R4_BELL_OPEN))} data-testid="r4-home-more-jobs"><b>{moreJobs} more {moreJobs === 1 ? 'job' : 'jobs'}</b> under the bell &rsaquo;</button>}
-        {hero.more === 'events' && <Link to={P3_PATHS.events} className="r4d2-more" data-testid="r4-home-all-events"><b>{D2_COPY.allEvents}</b> &rsaquo;</Link>}
-        {hero.more && typeof hero.more === 'object' && <button type="button" className="r4d2-more" onClick={hero.more.go} data-testid="r4-home-ghost"><b>{hero.more.label}</b> &rsaquo;</button>}
-        {said && <span className="r4d2-said" role="status">{said}</span>}
+        {!viewer && jobs.resend.error && <p className="nb-why wk-say wk-problem" role="alert" data-testid="r4-home-resend-error">{jobs.resend.error.text}</p>}
+        {said && <p className="nb-why wk-say" role="status">{said}</p>}
+        {night && sessions.length > 0 && <NightTimeline sessions={sessions} onOpen={() => navigate(P3_PATHS.event(night.seriesId))} person={(p) => nightPerson(p, null)} />}
+        {hero.tiles && (
+          <div className="nh-tiles" data-cols={hero.tiles.length} data-testid="r4-home-tiles">
+            {hero.tiles.map(([num, word]) => <div key={word} className="nh-tile"><span className="nh-num">{num}</span><span className="nh-lab">{word}</span></div>)}
+          </div>
+        )}
+        {events.length > 0 && (
+          <>
+            <h3 className="wk-head">{D2_COPY.comingUp}</h3>
+            <div className="nb-chips" data-testid="r4-home-dates">
+              {events.map((r) => <Link key={r.key} to={r.to} className="nb-chip wk-go" data-testid="r4-home-date"><span>{named ? r.day : `${r.day} \u00b7 ${r.name}`}</span></Link>)}
+            </div>
+          </>
+        )}
+        {!viewer && hero.kind !== 'add' && <button type="button" className="nb-add" onClick={goNew} data-testid="r4mh-new">{D2_COPY.newEvent}</button>}
+        {/* "+ New event" is the dashed box above, so More does not repeat it. */}
         {showMore && (
           <R4HomeMore
             open={moreOpen} onMoreToggle={() => setMoreOpen((o) => !o)}
             drafts={viewer ? null : drafts} events={events} profileLeft={viewer ? 0 : left} onProfile={viewer ? null : () => navigate(PROFILE_WIZARD_PATH)}
-            onDelete={setAsking} onNew={viewer || hero.kind === 'add' ? null : goNew} onAllDrafts={() => navigate(`${P3_PATHS.events}?show=drafts`)}
+            onDelete={setAsking} onNew={null} onAllDrafts={() => navigate(`${P3_PATHS.events}?show=drafts`)}
           />
         )}
-      </section>
-      {/* Rule 12: below the hero, outside More; hidden only while "N answers left" is on screen (More open). */}
-      <DetailsRow page={page} answersShown={showMore && moreOpen && !viewer && left > 0} />
-      {waiting && <div className="r4mh-waiting">{waiting}</div>}
+        {/* Rule 12: below the hero, outside More; hidden only while "N answers left" is on screen (More open). */}
+        <DetailsRow page={page} answersShown={showMore && moreOpen && !viewer && left > 0} />
+        {waiting && <div className="r4mh-waiting">{waiting}</div>}
+      </div>
+      {(main || other) && <div className="evs-foot"><div className={main && other ? 'evs-btns' : 'evs-btns wk-one'}>{other}{main}</div></div>}
       {asking && <DeleteDraftSheet id={asking.seriesId} name={asking.name} onClose={() => setAsking(null)} onDeleted={() => { setGone((g) => new Set(g).add(asking.seriesId)); setAsking(null); }} />}
     </div>
   );

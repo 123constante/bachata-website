@@ -48,7 +48,7 @@ describe('plain list', () => {
     expect(screen.getAllByTestId('r4-event-row')).toHaveLength(n);
     expect(screen.getAllByText('No date yet')).toHaveLength(n);
     expect(screen.getAllByTestId('r4-delete-draft')).toHaveLength(n);
-    expect(screen.getAllByTestId('r4-delete-draft')[0].textContent).toBe('Delete this draft');
+    expect(screen.getAllByTestId('r4-delete-draft')[0].textContent).toBe('Delete');
     expect(screen.queryByTestId('r4me-live')).toBeNull();
     expect(screen.getByTestId('r4-events-add')).toBeTruthy();
   });

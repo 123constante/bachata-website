@@ -71,7 +71,7 @@ describe('P3 Switch page: every page the person holds (slice 1a)', () => {
     data.roles = roles;
     mount(`${P3_PATHS.youSwitch}?o=a`);
     await waitFor(() => expect(screen.getAllByTestId('switch-row')).toHaveLength(want.rows.length));
-    expect(screen.getAllByTestId('switch-row').map((r) => r.querySelector('.truncate')?.textContent)).toEqual(want.rows);
+    expect(screen.getAllByTestId('switch-row').map((r) => r.querySelector('b')?.textContent)).toEqual(want.rows);
     expect(rowBadges()).toEqual(want.badges);
     if (want.areas.length) {
       await waitFor(() => expect(screen.getByTestId('switch-other-pages')).toBeTruthy());

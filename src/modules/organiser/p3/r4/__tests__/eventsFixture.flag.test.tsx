@@ -22,15 +22,15 @@ const at = (path: string) => render(<QueryClientProvider client={new QueryClient
 afterEach(() => { cleanup(); f.organiserMatchFixtures = false; f.organiserMatchFinishedPopup = false; f.organiserMatchStart = false; f.organiserMatchCreatePicker = false; });
 
 const TEXT: Record<string, string[]> = {
-  usual: ['My events', 'Fridays', 'Sundays', 'Bachata Fridays', 'Live', 'Share', 'Edit every Friday', 'Or one event', 'Next party', 'Christmas Social', 'Past parties'],
-  rooms: ['My events', 'Fridays', 'Sundays', 'Bachata Fridays', 'Edit every Friday', 'Next party', 'Christmas Social', 'Past parties'],
-  gap: ['My events', 'Fridays', 'Sundays', 'Bachata Fridays', 'Edit every Friday', 'Next party', 'Christmas Social', 'Past parties'],
-  one: ['My events', 'Winter social', 'Live', 'Share', 'Sat 19 Dec', 'Past parties'],
-  draftevent: ['My events', 'Fridays', 'Sundays', 'Bachata Fridays', 'Draft', 'Put it live', 'Edit every Friday', 'Or one event', 'Next party', 'Christmas Social'],
+  usual: ['Fridays', 'Sundays', 'Bachata Fridays', 'Live', 'Share', 'Edit every Friday', 'Or one date', 'Next party', 'Christmas Social', 'Past parties'],
+  rooms: ['Fridays', 'Sundays', 'Bachata Fridays', 'Edit every Friday', 'Next party', 'Christmas Social', 'Past parties'],
+  gap: ['Fridays', 'Sundays', 'Bachata Fridays', 'Edit every Friday', 'Next party', 'Christmas Social', 'Past parties'],
+  one: ['Winter social', 'Live', 'Share', 'Sat 19 Dec', 'Past parties'],
+  draftevent: ['Fridays', 'Sundays', 'Bachata Fridays', 'Draft', 'Put it live', 'Edit every Friday', 'Or one date', 'Next party', 'Christmas Social'],
   'home-empty': ['My events', 'No events yet.', '+ New event'],
   'nopage-locked-none': ['New event', 'First, your organiser page', 'Every event shows under your organiser page.', 'Find my organiser page', 'Make a new organiser page'],
   'nopage-locked-locked': ['New event', 'Ask the team', 'Latin Nights London cannot take new events right now.', 'Message the team', 'See my organiser page'],
-  offcal: ['My events', 'Fridays', 'Sundays', 'Bachata Fridays', 'Finished', 'This event has finished', 'Close', 'See your events', 'OK'],
+  offcal: ['Fridays', 'Sundays', 'Bachata Fridays', 'Finished', 'This event has finished', 'Close', 'See your events', 'OK'],
 };
 
 const START_TESTID: Record<string, string> = { 'nopage-locked-none': 'p3-new-start-none', 'nopage-locked-locked': 'p3-new-start-blocked' };
@@ -41,10 +41,10 @@ describe('organiserMatchFixtures: My events', () => {
     expect(screen.queryByText('Bachata Fridays')).toBeNull();
     expect(document.querySelector('[data-testid="r4-shell"]')).toBeNull();
   });
-  it('flag on: ?case=usual shows "My events" and "Bachata Fridays"', async () => {
+  it('flag on: ?case=usual titles the page "Bachata Fridays"', async () => {
     f.organiserMatchFixtures = true;
     at('/account/p3/fixture/events?case=usual');
-    expect((await screen.findAllByText('My events')).length).toBeGreaterThan(0);
+    expect((await screen.findByTestId('r4me-name')).textContent).toBe('Bachata Fridays');
     expect((await screen.findAllByText('Bachata Fridays')).length).toBeGreaterThan(0);
   });
   for (const c of EVENTS_FIXTURE_CASES) {
@@ -67,10 +67,10 @@ describe('organiserMatchFixtures: My events', () => {
     expect(screen.queryByTestId('r4me-share')).toBeNull();
     expect(screen.queryByTestId('r4me-edit-all')).toBeNull();
     expect(screen.queryByTestId('r4me-dates')).toBeNull();
-    expect(screen.queryByText('Or one event')).toBeNull();
+    expect(screen.queryByText('Or one date')).toBeNull();
     const tiles = screen.getAllByTestId('r4me-tile');
     expect(tiles).toHaveLength(1);
-    expect(tiles[0].textContent).toContain('Sat19Dec');
+    expect(tiles[0].textContent).toContain('Sat 19 Dec');
     expect(tiles[0].textContent).toContain('Christmas Social');
   });
   it('flag-off popup path: an ended series is never a chip in plain My events', async () => {

@@ -13,11 +13,11 @@ import { R4_MONEY_COPY } from './r4MoneyModel';
 
 /** Night page, new look (flag organiserLookNight). Same data as `Night` in R4Night.tsx; all styles inline, light only (.claude/rules/dashboard-look.md). */
 const CARD: CSSProperties = { background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: '22px 20px 20px', color: '#1d0a03' };
-const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 20, border: 0, borderRadius: 15, background: '#f0703a', color: '#1d0a03', fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
+const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 20, border: 0, borderRadius: 99, background: '#1d0a03', color: '#ffffff', fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
 const KICKER: CSSProperties = { color: '#a8461a', fontSize: 14, fontWeight: 600, margin: '0 0 6px' };
 const NOTE: CSSProperties = { fontSize: 16, color: '#5f5248', margin: '8px 0 0' };
 const LINK: CSSProperties = { minHeight: 44, minWidth: 44, padding: 0, border: 0, background: 'none', color: '#a8461a', textDecoration: 'underline', fontSize: 16, fontFamily: 'inherit', cursor: 'pointer' };
-const ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '6px 20px', color: '#1d0a03', textDecoration: 'none', boxSizing: 'border-box', width: '100%', background: 'none', border: 0, borderTop: '1px solid #e4dbd2', fontFamily: 'inherit', fontSize: 17, textAlign: 'left', cursor: 'pointer' };
+const ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '10px 20px', color: '#1d0a03', textDecoration: 'none', boxSizing: 'border-box', width: '100%', background: 'none', border: '1.5px solid #e8e2dc', borderRadius: 99, fontFamily: 'inherit', fontSize: 17, textAlign: 'left', cursor: 'pointer' };
 
 export interface R4NightV2Props {
   id: string;
@@ -115,19 +115,19 @@ export function R4NightV2(p: R4NightV2Props) {
       {guestsOn && <div id="r4-night-guests" data-testid="r4-night-guests"><R4GuestList seriesId={id} embedded /></div>}
       {p.raffleNight && <section aria-label="Raffle" data-testid="r4-night-raffle"><RaffleRow night={p.raffleNight} onOpen={p.onRaffleOpen} /></section>}
 
-      <div style={{ ...CARD, padding: 0, overflow: 'hidden' }} data-testid="r4-night-rows">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="r4-night-rows">
         {guestsOn && (
-          <button type="button" style={{ ...ROW, borderTop: 0 }} data-testid="r4-night-guests-row" onClick={() => document.getElementById('r4-night-guests')?.scrollIntoView?.({ behavior: 'smooth' })}>
+          <button type="button" style={ROW} data-testid="r4-night-guests-row" onClick={() => document.getElementById('r4-night-guests')?.scrollIntoView?.({ behavior: 'smooth' })}>
             <span style={{ flex: 1 }}>Guest list</span><span aria-hidden="true" style={{ color: '#5f5248' }}>&rsaquo;</span>
           </button>
         )}
         {!fest && (tonight || !p.nightOn) && (
-          <button type="button" style={guestsOn ? ROW : { ...ROW, borderTop: 0 }} onClick={p.onShare} disabled={!!p.shareWhy} data-testid="r4-night-share-row">
+          <button type="button" style={ROW} onClick={p.onShare} disabled={!!p.shareWhy} data-testid="r4-night-share-row">
             <span style={{ flex: 1 }}>Share this night{p.shareWhy && <span style={{ display: 'block', fontSize: 14, color: '#5f5248' }} data-testid="r4-night-share-why">{p.shareWhy}</span>}</span>
           </button>
         )}
         {!fest && p.ticketing && <RowLink to={`${P3_BASE}/tickets?${EVENT_PARAM}=${encodeURIComponent(id)}`} label="Tickets" testId="r4-night-tickets" />}
-        <RowLink to={P3_PATHS.eventEdit(id)} label="Edit this night" sub="Name, date, place, price, repeats" testId="r4-night-edit" />
+        <RowLink to={P3_PATHS.eventEdit(id)} label="Edit this night" sub="Name, date, venue, price, repeats" testId="r4-night-edit" />
         {!fest && p.headliners && <RowLink to={`${P3_PATHS.event(id)}/headliners`} label="Headliners" sub="Up to 6 names dancers see first" testId="r4-night-headliners" />}
         {!fest && <RowLink to={P3_PATHS.eventDetails(id)} label="Description and pictures" testId="r4-night-details" />}
         <RowLink to={P3_PATHS.eventDates(id)} label="All dates" testId="r4-night-dates" />

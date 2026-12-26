@@ -107,7 +107,7 @@ describe('flag on', () => {
   });
   it('Every view keeps ref from sheetLink and drops occurrenceId', () => {
     const w = ws('recurring', weekly);
-    render(<MemoryRouter initialEntries={['/e?tab=every']}><EventShell ws={w} weekly every picked={null} coming={[]} day="Friday" onPick={() => {}} sheetLink="https://x.test/event/1?ref=abc&occurrenceId=x" /></MemoryRouter>);
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/e?tab=every']}><EventShell ws={w} weekly every picked={null} coming={[]} day="Friday" onPick={() => {}} sheetLink="https://x.test/event/1?ref=abc&occurrenceId=x" /></MemoryRouter></QueryClientProvider>);
     fireEvent.click(screen.getByTestId('evs-share'));
     const t = decodeURIComponent(screen.getByTestId('evs-share-whatsapp').getAttribute('href') ?? '');
     expect(t).toContain('ref=abc');

@@ -32,7 +32,7 @@ import { EventPage } from '../EventPage';
 import { DetailsScreen } from '../DetailsScreen';
 import { PricesScreen } from '../PricesScreen';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 const refetch = vi.fn();
 const VENUE_SHAPES = {
@@ -80,11 +80,18 @@ const OPEN = {
 describe('F-17 place sheets x venue list shape', () => {
   beforeEach(() => { refetch.mockReset(); shape = SHAPES.weekly; });
   for (const [sheet, open] of Object.entries(OPEN)) {
-    it.each(Object.keys(VENUE_SHAPES) as (keyof typeof VENUE_SHAPES)[])(`${sheet}: %s shows its line and Try again`, async (k) => {
+    it.each(Object.keys(VENUE_SHAPES) as (keyof typeof VENUE_SHAPES)[])(`${sheet}: %s says what is possible (a failed list: its line and Try again)`, async (k) => {
+      vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); // as production
       venues.value = VENUE_SHAPES[k];
       await open();
+      if (k === 'empty') {
+        // an empty list is no dead end in the "Find it by" search: every way stays, and a venue can be added from it
+        for (const how of ['name', 'postcode', 'link']) expect(await screen.findByTestId(`vf-how-${how}`)).toBeTruthy();
+        expect(screen.queryByTestId('p3-venues-retry')).toBeNull();
+        return;
+      }
       await waitFor(() => screen.getByTestId('p3-venues-retry'));
-      expect(screen.getByText(SHOWS[k])).toBeTruthy();
+      expect(screen.getByRole('alert').textContent).toContain(SHOWS[k]);
       fireEvent.click(screen.getByTestId('p3-venues-retry'));
       expect(refetch).toHaveBeenCalledTimes(1);
     });

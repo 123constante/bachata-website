@@ -43,7 +43,7 @@ describe('date strip scroll', () => {
   });
   it('one past tile 108px before today: scrollLeft 62', () => {
     const el = strip(['2026-12-04', '2026-12-11', '2026-12-18']);
-    expect(el.querySelectorAll('.r4me-tile-old')).toHaveLength(1);
+    expect(el.querySelectorAll('.wk-mute')).toHaveLength(1);
     expect(el.scrollLeft).toBe(62);
   });
   it('two past tiles: scrollLeft 170', () => {

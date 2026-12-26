@@ -29,6 +29,8 @@ type UntypedQuery = {
   eq(col: string, v: unknown): UntypedQuery;
   in(col: string, v: readonly unknown[]): UntypedQuery;
   order(col: string, o?: { ascending?: boolean }): UntypedQuery;
+  gt(col: string, v: unknown): UntypedQuery;
+  limit(n: number): Resp;
   range(from: number, to: number): Resp;
   maybeSingle(): Resp;
 } & Resp;
@@ -157,6 +159,18 @@ export const withReserved = (types: readonly TicketType[], summary: SummaryResul
 /** Never `reserved_count` (see parseTypeRow): the admin repo revokes that column once this ships. */
 export const TYPE_COLS =
   'id, event_series_id, occurrence_id, name, price_pence, capacity, sales_open_at, sales_close_at, status, manual_sold_out, kind, created_at';
+
+export async function fetchHasPaidTicket(organiserId: string, seriesIds: readonly string[]): Promise<boolean> {
+  const { data, error } = await db()
+    .from('ticket_types')
+    .select('id')
+    .eq('organiser_id', organiserId)
+    .in('event_series_id', [...seriesIds])
+    .gt('price_pence', 0)
+    .limit(1);
+  if (error) throw error;
+  return Array.isArray(data) && data.length > 0;
+}
 
 export async function fetchSeriesTypes(organiserId: string, seriesId: string): Promise<TicketType[]> {
   const out: TicketType[] = [];

@@ -1,0 +1,8 @@
+/* Owner 2026-12-22: these look like the Venue / Tickets / Flyer buttons (.nb-chip in nightBody.css). */
+.vf-sheet .vf-sq.vf-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.vf-sheet .vf-sq.vf-pills button { flex: 1 1 30%; flex-direction: row; min-height: 40px; height: 40px; padding: 8px 6px; border: 1.5px solid #e8e2dc; border-radius: 99px; font: 600 13px/17.55px 'Inter Variable', sans-serif; white-space: nowrap; }
+.vf-sheet .vf-ghost { min-height: 40px; height: 40px; border: 1.5px solid #e8e2dc; border-radius: 99px; font: 600 13px/17.55px 'Inter Variable', sans-serif; }
+
+/* Mockup only: pushed screens start under the screen switcher bar. */
+.p3-frame .p3-main:not(.r4-main):has(> .wk) { padding-top: 48px; }
+.p3-door-v2 > .wk-door-head { padding-top: 48px !important; }

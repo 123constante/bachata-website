@@ -18,8 +18,8 @@ const at = (path: string) => render(<QueryClientProvider client={new QueryClient
 afterEach(() => { cleanup(); f.organiserMatchFixtures = false; });
 
 const TEXT: Record<string, string[]> = {
-  tonight: ['Scan tickets at the door', '9 of 12 are in.', 'Open door mode', 'See who is in'],
-  after: ['Send the next one to your group chats', '9 came in.', 'Share your next event'],
+  tonight: ['Scan tickets at the door', 'Sold', 'Open door mode', 'See who is in'],
+  after: ['Send the next one to your group chats', 'Came in', 'Share your next event'],
   salesoff: ['Turn on ticket sales', 'Sales off'],
   draftnight: ['Put it live to sell tickets', 'Dancers can’t see it yet.', 'Put it live', 'Drafts', 'Spring salsa social', 'Draft · Sat 12 Dec', 'Untitled event', 'Coming up', 'See all drafts (4)', '2 things waiting for you'],
   draftphoto: ['Put it live to sell tickets', 'Add a cover photo first.', 'Add a cover photo', 'Drafts', 'Spring salsa social', 'Draft · Sat 12 Dec', 'Untitled event', 'Only the owner can delete a draft.', 'Coming up'],
@@ -35,11 +35,11 @@ describe('organiserMatchFixtures', () => {
     expect(screen.queryByText('Scan tickets at the door')).toBeNull();
     expect(document.querySelector('[data-testid="r4-shell"]')).toBeNull();
   });
-  it('flag on: ?case=tonight shows the scan card and "9 of 12 are in."', async () => {
+  it('flag on: ?case=tonight shows the scan card and the 9 in / 12 sold tiles', async () => {
     f.organiserMatchFixtures = true;
     at('/account/p3/fixture/home?case=tonight');
     expect(await screen.findByText('Scan tickets at the door')).toBeTruthy();
-    expect(await screen.findByText('9 of 12 are in.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('r4-home-tiles').textContent).toBe('9In12Sold'));
   });
   it('draftphoto: the hero draft is also a Drafts row (3 rows), no Delete, no "See all"', async () => {
     f.organiserMatchFixtures = true;
@@ -69,7 +69,7 @@ describe('organiserMatchFixtures', () => {
       await waitFor(() => expect(screen.getByText('Marco hasn\u2019t joined yet')).toBeTruthy());
       expect(screen.getByText('Teaching Beginners class at Bachata Fridays on Fri 11 Dec.')).toBeTruthy();
       expect(screen.getByText('Teaching Improvers class at Bachata Fridays on Fri 11 Dec. Their link has expired.')).toBeTruthy();
-      expect(screen.queryByText('Needs a place before it can go live.')).toBeNull();
+      expect(screen.queryByText('Needs a venue before it can go live.')).toBeNull();
       expect(screen.queryByText('No name yet')).toBeNull();
       expect(screen.getByText('3 answers left')).toBeTruthy();
     });

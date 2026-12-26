@@ -57,7 +57,8 @@ describe.each([[false], [true]])('flag organiserLookNight=%s', (on) => {
   it('header, tabs and look marker', async () => {
     answer(MIXED); show();
     expect(v2()).toBe(on);
-    expect(screen.getByTestId('door-title').textContent).toContain('Friday Social');
+    if (on) expect(screen.getByText('Friday Social').className).toBe('evs-l2');
+    else expect(screen.getByTestId('door-title').textContent).toContain('Friday Social');
     expect(screen.getByTestId('door-back')).toBeTruthy();
     expect(screen.getByTestId('door-tab-scan')).toBeTruthy();
     expect(screen.getByTestId('door-tab-list')).toBeTruthy();
@@ -184,8 +185,8 @@ describe('new look only', () => {
   it('scan face: the big number and Find by name', async () => {
     answer(MIXED); show();
     await waitFor(() => expect(screen.getByTestId('door-big').textContent).toBe('1'));
-    expect(screen.getByText('came in')).toBeTruthy();
-    expect(screen.getByTestId('door-count').textContent).toContain('2 still to come');
+    expect(screen.getByText('Came in')).toBeTruthy();
+    expect(screen.getByText('Still to come').parentElement!.textContent).toBe('2Still to come');
     fireEvent.click(screen.getByTestId('door-find-name'));
     expect((await screen.findAllByTestId('door-row')).length).toBe(3);
   });
@@ -196,7 +197,8 @@ describe('new look headings are dark ink (the global h2 rule is light)', () => {
   const allDark = () => {
     const hs = Array.from(document.querySelectorAll('h2'));
     expect(hs.length).toBeGreaterThan(0);
-    for (const h of hs) expect(h.style.color).toBe('rgb(29, 10, 3)');
+    // .wk-door-h is the shared look's dark heading (theme/week.css).
+    for (const h of hs) expect(h.classList.contains('wk-door-h') || h.style.color === 'rgb(29, 10, 3)').toBe(true);
   };
   it('empty face', async () => { answer(NONE); show(); await screen.findByTestId('door-empty'); allDark(); });
   it('result face', async () => {

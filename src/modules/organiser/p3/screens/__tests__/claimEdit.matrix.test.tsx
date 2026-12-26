@@ -123,11 +123,11 @@ describe.each(CASES)('%s', (_name, raw, oneDate) => {
     show(DETAILS, raw);
     await screen.findByTestId('p3-details');
     const order = ['name', 'description', 'cover', 'gallery', 'ticket'].map((k) => screen.getByTestId(`p3-field-${k}`));
-    const more = screen.getByTestId('p3-d-more');
+    // the one look has no "More details" heading: Music is the first of the rest
+    const more = screen.getByTestId('p3-d-music');
     for (let i = 1; i < order.length; i++) expect(before(order[i - 1], order[i])).toBe(true);
     expect(before(order[order.length - 1], more)).toBe(true);
     for (const k of ['venueId', 'instagram', 'videos', 'chat']) expect(before(more, screen.getByTestId(`p3-field-${k}`))).toBe(true);
-    expect(screen.getByTestId('p3-d-music')).toBeTruthy();
     expect(screen.getByTestId('p3-d-kind')).toBeTruthy();
   });
 

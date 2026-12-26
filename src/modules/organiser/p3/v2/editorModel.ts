@@ -14,6 +14,10 @@ const V2_FORMATS = ['recurring', 'one_off'] as const;
 export const isV2Format = (format: string | null | undefined): boolean =>
   !!format && (V2_FORMATS as readonly string[]).includes(format);
 
+/** The events that open in the one event screen: weekly, one-off, course and festival, never a festival's own series. */
+export const hasEditor = (series: { format?: string | null; festival_id?: string | null }): boolean =>
+  (isV2Format(series.format) || series.format === 'course' || series.format === 'festival') && !series.festival_id;
+
 /** Event-wide fields v2 holds in its draft (Name, About, Venue). */
 export interface EventFields { name: string; about: string; venueId: string | null }
 const EVENT_LABELS: Record<keyof EventFields, string> = { name: V2.name, about: V2.about, venueId: V2.venue };

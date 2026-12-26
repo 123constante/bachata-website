@@ -43,6 +43,7 @@ import { emptyForm } from '../../data/sessions';
 import { keepFlyerHandoff, flyerHandoffFor, forgetFlyerHandoff } from '../useFlyerRead';
 import { LANDED_PARAM } from '../useCreateSave';
 import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
+import { pickVenue } from '../../__tests__/pickVenue';
 
 const page = (id: string, name: string, lifecycle = 'live') => ({ id, name, slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: lifecycle, role: 'owner', latest_decision: null, series: [] });
 const VENUES = [
@@ -135,7 +136,7 @@ describe('organiserLookCreate', () => {
     flags.organiserLookCreate = true;
     at(P3_PATHS.create);
     await screen.findByTestId('p3-steps-kinds');
-    expect(document.body.textContent).toContain('Step 1 of 4');
+    expect(document.body.textContent).toContain('step 1 of 4');
     for (const k of ['one_date', 'weekly', 'workshop']) expect(screen.getByTestId(`p3-new-kind-${k}`)).toBeTruthy();
     expect(screen.queryByTestId('p3-new-kind-monthly')).toBeNull();
     fireEvent.click(screen.getByTestId('p3-steps-more'));
@@ -232,8 +233,7 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     seed({ firstDate: '2026-11-06' });
     at(step('one_date', 2));
     fireEvent.click(await screen.findByTestId('p3-new-row-venue'));
-    fireEvent.change(screen.getByTestId('p3-new-venue-search'), { target: { value: 'studio' } });
-    fireEvent.click(await screen.findByTestId('p3-new-venue-row'));
+    await pickVenue('studio', /studio/i);
     fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
     fireEvent.change(await screen.findByTestId('p3-new-sess-start'), { target: { value: '19:00' } });
     fireEvent.change(screen.getByTestId('p3-new-sess-end'), { target: { value: '20:00' } });
@@ -258,7 +258,7 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
   it('Sessions row says "Party, no times yet" when no session has times', async () => {
     seed();
     at(step('one_date', 2));
-    expect((await screen.findByTestId('p3-new-row-sessions')).textContent).toContain('Party, no times yet');
+    expect((await screen.findByTestId('p3-steps-details')).textContent).toContain('Party, no times yet');
   });
 
   it('step 2 says to add a start and end time only while a session lacks them', async () => {
@@ -274,7 +274,7 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     }
   });
 
-  it('part B step 2: Name, Date, Doors, Place in that order', async () => {
+  it('part B step 2: Name, Date, classes, Venue in that order', async () => {
     (flags as { organiserLookCreate: boolean }).organiserLookCreate = true;
     seed();
     at(step('one_date', 2));
@@ -282,8 +282,8 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     const order = ['p3-new-name', 'p3-new-first', 'p3-new-row-sessions', 'p3-new-row-venue'].map((id) => screen.getByTestId(id));
     for (let i = 0; i < order.length - 1; i++) expect(order[i].compareDocumentPosition(order[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Name and date' })).toBeTruthy();
-    expect(screen.getByTestId('p3-new-row-sessions').textContent).toContain('Doors');
-    expect(screen.getByTestId('p3-new-row-venue').textContent).toContain('Place');
+    expect(screen.getByTestId('p3-new-row-sessions').textContent).toContain('+ Add a class or party');
+    expect(screen.getByTestId('p3-new-row-venue').textContent).toContain('Venue');
   });
 
   it('part B step 3: neither tile is selected by default; Paid opens the price sheet with the Stripe nudge', async () => {

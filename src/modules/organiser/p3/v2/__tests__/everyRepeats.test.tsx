@@ -153,7 +153,6 @@ describe('Repeats sheet', () => {
     expect(screen.queryByTestId('v2-sheet')).toBeNull();
   });
   it.each([
-    ['a course', { format: 'course' }],
     ['a monthly event', { recurrence_rule: { mode: 'monthly', interval: 1 } }],
     ['an ended event', { lifecycle_status: 'ended' }],
     ['no rule', { recurrence_rule: null }],
@@ -164,6 +163,14 @@ describe('Repeats sheet', () => {
     pick('Friday');
     expect(screen.queryByTestId('dry-run')).toBeNull();
     expect(button().disabled).toBe(false);
+    expect(h.preview).not.toHaveBeenCalled();
+  });
+  it('a course opens the reason, never a pattern it cannot change', () => {
+    const w = ws(NIGHTS);
+    Object.assign(w.series, { format: 'course' });
+    mount(w);
+    expect(screen.getByTestId('course-repeats-why').textContent).toContain('A course runs a set number of classes');
+    expect(screen.queryByLabelText('Every')).toBeNull();
     expect(h.preview).not.toHaveBeenCalled();
   });
   it('the match-event-page look previews too', async () => {

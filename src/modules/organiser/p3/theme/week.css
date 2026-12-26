@@ -1,0 +1,272 @@
+/* Form pieces on a Weekly-layout page, in the Weekly screen's sizes and colours. Loads last: see theme/index.ts. */
+.p3-frame .ev2.ev2-page.evs-page.wk { padding-bottom: 150px; }
+.wk .evs-l1 { font-family: 'Inter Variable', system-ui, sans-serif; color: #1d0a03; }
+.wk .nb-root { display: flex; flex-direction: column; gap: 14px; }
+.wk .nb-root .p3-field { font-size: 12px; font-weight: 400; color: #6b5f57; margin: 0; }
+.wk .nb-root .p3-in { min-height: 48px; padding: 10px 16px; border: 1.5px solid #e8e2dc; border-radius: 16px; background: #fff; color: #1d0a03; font: 600 15px 'Inter Variable', system-ui, sans-serif; }
+.wk .nb-root textarea.p3-in { font-weight: 400; }
+.wk .nb-root .p3-note { font-size: 13px; color: #6b5f57; margin: 0; }
+.wk .nb-root .nb-add { display: flex; align-items: center; justify-content: center; margin: 0; cursor: pointer; }
+.wk .nb-root .nb-add:disabled { opacity: .45; }
+.wk .nb-root .p3-chips { gap: 6px 4px; }
+.wk .nb-root .p3-chips button { flex: 1 1 30%; border: 1.5px solid #e8e2dc; border-radius: 99px; min-height: 40px; height: 40px; padding: 8px 6px; font: 600 13px 'Inter Variable', system-ui, sans-serif; white-space: nowrap; background: #fff; color: #1d0a03; }
+.wk .nb-root .p3-chips button[aria-pressed='true'] { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.wk .nb-root .p3-cover { width: 100%; border-radius: 16px; }
+/* The save tray is the sticky bottom bar: white "Undo my changes" left, dark Save right. */
+.wk .nb-root .p3-tray { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #e8e2dc; }
+.wk .nb-root .p3-tray-row { display: contents; }
+.wk .nb-root .p3-tray-row .p3-link { min-height: 52px; border: 1px solid #e8e2dc; border-radius: 14px; background: #fff; color: #1d0a03; font: 600 15px 'Inter Variable', system-ui, sans-serif; text-decoration: none; }
+.wk .nb-root .p3-tray .p3-btn { min-height: 52px; border: 0; border-radius: 14px; background: #1d0a03; color: #fff; font: 700 15px 'Inter Variable', system-ui, sans-serif; }
+.wk .nb-root .p3-tray .p3-btn:disabled { opacity: .45; }
+.wk .nb-root .p3-tray :is(.p3-error, .p3-note) { grid-column: 1 / -1; text-align: center; }
+/* The Weekly page has no switcher bar and its own 16px sides. */
+.p3-frame:has(.wk) .p3-top { display: none; }
+.p3-frame:has(.wk) .p3-main { padding: 0; }
+.wk .nb-root .p3-tray-row .p3-link { display: flex; align-items: center; justify-content: center; padding: 4px 8px; }
+.wk .nb-root .wk-head { margin: 4px 0 -6px; font: 700 15px 'Inter Variable', system-ui, sans-serif; color: #1d0a03; }
+.wk .nb-root .wk-wide { width: 100%; height: 40px; border: 1.5px solid #e8e2dc; border-radius: 99px; background: #fff; color: #1d0a03; font: 600 13px 'Inter Variable', system-ui, sans-serif; }
+.wk .nb-root .wk-go { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.wk .nb-root .nb-chip[aria-pressed='true'], .wk .nb-root .wk-steps [aria-current='step'] { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.wk .nb-root .wk-steps { list-style: none; padding: 0; }
+.wk .nb-root .wk-steps .nb-chip { display: flex; align-items: center; justify-content: center; }
+.wk .nb-root .p3-danger-t { color: #b3261e; }
+.wk .nb-root .p3-card { background: none; border: 0; box-shadow: none; padding: 0; }
+.wk .nb-root .wk-person { flex: none; flex-direction: row; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+.wk .nb-root .wk-person .nnt-people { margin: 0; }
+.wk .nb-root .wk-person .nb-cancel { width: auto; margin: 0; }
+.wk .nb-root .wk-person .nb-cancel:disabled { opacity: .4; }
+.wk .nb-root .wk-person strong { display: block; font-size: 22px; }
+.wk .nb-root .wk-av { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 99px; background: #0f766e; color: #fff; font: 700 12px 'Inter Variable', system-ui, sans-serif; font-style: normal; }
+.wk .nb-root .p3-tray:not(:has(.p3-tray-row)) .p3-btn { grid-column: 1 / -1; }
+/* Add date is a full-screen dialog: the Weekly frame brings its own sides. */
+.adf.adf-week .adf-scroll { padding: 0; }
+/* New event: session-style blocks, full width. */
+.wk .nb-root .wk-blocks { display: flex; flex-direction: column; gap: 6px; }
+.wk .nb-root .wk-block { flex: none; width: 100%; border: 0; text-align: left; font: inherit; }
+.wk .nb-root .wk-block b { font-size: 16px; font-weight: 700; }
+.wk .nb-root .wk-block small { font-size: 12px; color: #6b5f57; }
+.wk .nb-root .wk-block:disabled { opacity: .55; }
+.wk .nb-root .wk-problem { color: #b3261e; }
+/* A tab screen (Tickets): the bottom tabs stay, the bar sits above them. */
+.p3-frame.p3-frame:has(.wk-tab) .r4-tabs { display: grid; }
+.p3-frame .ev2.ev2-page.evs-page.wk.wk-tab { padding-bottom: 170px; }
+.wk.wk-tab .evs-foot { bottom: 64px; }
+.wk .evs-top .evs-pill { background: #e6f4ea; color: #17713a; }
+.wk .evs-top .evs-pill[data-tone='warn'] { background: #fde8dc; color: #8a3510; }
+.wk .nb-root .nh-tiles { margin: 0; }
+.wk.wk-door .nb-root .nh-tiles { border: 0; padding: 0; }
+.wk .nb-root .nh-tiles[data-cols='1'] { grid-template-columns: 1fr; }
+.wk .nb-root .nh-tiles[data-cols='3'] .nh-tile { padding: 14px 6px; }
+.wk .nb-root .nh-lab { font-size: 13px; }
+.wk .evs-btns.wk-one { grid-template-columns: 1fr; }
+/* Door: the same frame; its pieces sit in separate blocks, so each block brings the page sides. */
+.wk.wk-door { display: block; padding: 0 16px; }
+.wk.wk-door .nb-root { max-width: 480px; margin: 0 auto 14px; }
+.wk.wk-door.wk-door-head { padding-top: 10px; }
+.wk .wk-door-h { color: #1d0a03; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.25; }
+.wk .nb-root .nb-chip[aria-current] { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.wk .nb-root .wk-door-count { text-align: center; margin: -8px 0 0; }
+.wk .wk-door-cam { position: relative; overflow: hidden; border-radius: 16px; background: #fbeadf; }
+.wk .wk-door-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wk .wk-door-camwords { position: relative; padding: 20px; text-align: center; }
+.wk .wk-door-point { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; text-align: center; font-size: 20px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.wk .wk-door-steps { padding-left: 22px; }
+.wk .wk-door-word { border: 0; background: none; padding: 0; min-height: 44px; color: #b9481a; font: 600 13px 'Inter Variable', system-ui, sans-serif; }
+.wk .wk-door-code { display: flex; gap: 8px; margin-top: 6px; }
+.wk .nb-root .wk-door-code .p3-in { flex: 1; min-width: 0; }
+.wk .nb-root .wk-door-code .nb-chip { flex: none; height: 48px; padding: 8px 18px; }
+.wk .nb-root .wk-door-code .nb-chip[aria-disabled] { opacity: .6; }
+.wk .nb-root .wk-door-search { width: 100%; box-sizing: border-box; }
+.wk .wk-door-res { padding: 14px 16px; border-radius: 16px; background: #fbeadf; border-left: 8px solid #b9481a; }
+.wk .wk-door-who { margin: 10px 0 0; font-size: 22px; font-weight: 700; }
+.wk .wk-door-res .wk-wide { margin-top: 10px; }
+.wk .nb-root .wk-door-dark { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.wk .wk-door-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wk .wk-door-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: #fbeadf; }
+.wk .wk-door-list li[data-in] { background: #e6f4ea; }
+.wk .wk-door-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wk .wk-door-name b { display: block; font-size: 16px; }
+.wk .wk-door-name small { display: block; font-size: 12px; color: #6b5f57; }
+.wk .wk-door-list button { min-height: 40px; min-width: 96px; padding: 0 14px; border: 0; border-radius: 99px; background: #fff; color: #1d0a03; font: 700 14px 'Inter Variable', system-ui, sans-serif; }
+.wk .wk-door-status { min-width: 64px; text-align: right; font-weight: 700; color: #6b5f57; }
+.wk .wk-door-list li[data-in] .wk-door-status { color: #17713a; }
+.wk-door-undo { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid #e8e2dc; border-radius: 16px; background: #fff; color: #1d0a03; }
+.wk-door-undo span { flex: 1 1 160px; }
+.wk-door-undo button { min-height: 44px; min-width: 56px; border: 1px solid #e8e2dc; border-radius: 14px; background: #fff; color: #1d0a03; font: 700 14px 'Inter Variable', system-ui, sans-serif; }
+a.wk-wide, .wk .nb-root a.wk-wide { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
+/* Home (R4HomeMatch, R4HomeMore): the More word, its panel, plain says, date chips that cannot spill at 320. */
+.wk .wk-more { display: block; width: 100%; text-align: center; font-size: 14px; }
+.wk .wk-more-panel, .wk .wk-more-panel section { display: flex; flex-direction: column; gap: 14px; }
+.wk a.wk-door-name { text-decoration: none; color: inherit; }
+.wk .wk-door-list button.wk-red { background: none; color: #b3261e; min-width: 0; }
+.wk .wk-door-list button:disabled { opacity: .45; }
+.wk .nb-root .wk-say { text-align: center; }
+.wk .nb-root .wk-mute { color: #6b5f57; }
+.wk .nb-root div.nh-tile { cursor: default; }
+.wk.wk-home .nb-root .nb-chip { min-width: 0; text-decoration: none; }
+.wk.wk-home .nb-root .nb-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* My events (R4EventsMatch): draft and paused pills, sections with the page's gap, the live state blocks (their css sits under .r4me; the wrapper draws no box), links in the bottom bar. */
+.wk .evs-top .evs-pill[data-tone='grey'] { background: #e8e2dc; color: #1d0a03; }
+.wk .evs-top .evs-pill[data-pill='draft'] { background: #fde8dc; color: #8a3510; }
+.wk .evs-top .evs-pill[data-pill='paused'] { background: #b3261e; color: #fff; }
+.wk .nb-root .wk-sec { display: flex; flex-direction: column; gap: 14px; }
+.wk .nb-root .r4me.wk-state { display: contents; }
+.wk .nb-root .wk-state .r4me-block, .wk .nb-root .wk-state .r4me-lastnote, .wk .nb-root .wk-state .r4me-liveagain { margin: 0; }
+.wk .evs-foot a.evs-btn { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
+.wk.wk-events .nb-root .nb-chip .wk-problem { color: #b3261e; }
+/* You (YouScreen): chips, fact lines and the dashed box are links here; the join-request count sits inside the Team chip. */
+.wk.wk-you .nb-root .nb-chip { gap: 6px; }
+.wk.wk-you .nb-root a.nb-fact, .wk.wk-you .nb-root a.nb-add { text-decoration: none; box-sizing: border-box; }
+/* Team (R4TeamR2): one block per person (name pill, role under it, the two switches as chips: dark = on); chips and the dashed box are links; the recent-changes list. */
+.wk.wk-team .nb-root .wk-tm { gap: 8px; }
+.wk.wk-team .nb-root .wk-tm[data-expired] { opacity: .5; }
+.wk.wk-team .nb-root .wk-tm-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; color: inherit; }
+.wk.wk-team .nb-root .wk-tm-who { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.wk.wk-team .nb-root .wk-tm .nb-pill { max-width: 100%; box-sizing: border-box; padding-block: 5px; }
+.wk.wk-team .nb-root .wk-tm-n { min-width: 0; overflow-wrap: anywhere; }
+.wk.wk-team .nb-root .wk-tm :is(.wk-av, .wk-tm-photo) { flex: none; border-radius: 99px; object-fit: cover; }
+.wk.wk-team .nb-root .wk-tm .nb-chips { margin: 0; }
+.wk.wk-team .nb-root .wk-tm-sw { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.wk.wk-team .nb-root .wk-tm-sw b { font-size: 13px; font-weight: 700; }
+.wk.wk-team .nb-root .wk-tm-sw:disabled { opacity: .6; }
+.wk.wk-team .nb-root .nb-chip:is([aria-checked='true'], [aria-expanded='true']) { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.wk.wk-team .nb-root a.nb-chip, .wk.wk-team .nb-root a.nb-add { text-decoration: none; box-sizing: border-box; }
+.wk.wk-team .nb-root .wk-tm-changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #1d0a03; }
+.wk.wk-team .nb-root .wk-tm-changes li { padding: 10px 12px; border-radius: 16px; background: #fbeadf; }
+.wk.wk-team .nb-root .wk-tm-line { display: flex; align-items: center; gap: 8px; }
+.wk.wk-team .nb-root .wk-tm-line span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* Add someone (team/AddSomeoneR2): the search box, found people as blocks, orange link words. 16px in the box: a phone zooms in on smaller type. */
+.wk.wk-team .nb-root .wk-ta-field { display: block; margin: 0; }
+.wk.wk-team .nb-root .wk-ta-field span { display: block; margin: 0 0 4px; font-size: 12px; color: #6b5f57; }
+.wk.wk-team .nb-root .wk-ta-field input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 16px; border: 1.5px solid #e8e2dc; border-radius: 16px; background: #fff; color: #1d0a03; font: 600 16px 'Inter Variable', system-ui, sans-serif; outline: none; }
+.wk.wk-team .nb-root .wk-ta-field input:focus-visible { border-color: #1d0a03; }
+.wk.wk-team .nb-root .wk-ta-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wk.wk-team .nb-root .wk-ta-row { flex-direction: row; align-items: center; gap: 10px; min-height: 56px; }
+.wk.wk-team .nb-root .wk-ta-row > span:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wk.wk-team .nb-root .wk-ta-row :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk.wk-team .nb-root .wk-ta-said { overflow-wrap: anywhere; }
+.wk.wk-team .nb-root a.wk-door-word { display: inline-flex; align-items: center; text-decoration: none; }
+/* two buttons in the bar: the longer main words get the wider side, so neither line touches its button's edge at 390 */
+.wk.wk-team .evs-btns:not(.wk-one) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.wk.wk-team .evs-btns:not(.wk-one) .evs-btn { text-wrap: balance; }
+/* Door invite (R4DoorInviteV2 copy): the night is the small line; with 2+ events a round chip carries the native select;
+   the made link is a block; the two bar buttons may wrap to two lines and keep clear of their edges. */
+.wk.wk-di .nb-root .wk-di-pick { position: relative; }
+.wk.wk-di .nb-root .wk-di-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+.wk.wk-di .nb-root .wk-di-made { margin: 8px 0; }
+.wk.wk-di .nb-root .wk-di-link b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.wk.wk-di .nb-root .wk-di-ok { color: #17713a; }
+.wk.wk-di .nb-root .wk-di-wait { height: 160px; border-radius: 16px; background: #f3eee9; }
+.wk.wk-di .evs-btns .evs-btn { padding: 4px 8px; text-wrap: balance; }
+
+/* Hand over (ToWhom copy): uses the Team rows (wk-team). A person who can take over is a block that is a link;
+   the "no one yet" wrapper only carries the test id, its heading and note sit in the page column like on every screen. */
+.wk.wk-ho .nb-root a.wk-ta-row { text-decoration: none; box-sizing: border-box; }
+.wk.wk-ho .nb-root .wk-ho-none { display: contents; }
+
+/* Hand over, confirm step (Confirm copy): the person is a block that is not a link. The ONE warning sentence
+   under it reads as dark text, not as a grey note. */
+.wk.wk-ho .nb-root .wk-ho-warn { color: #1d0a03; font-size: 15px; line-height: 1.45; text-wrap: pretty; }
+
+/* Help (HelpPage copy): the jobs are round chips that are links; they sit 8px under the title block, as approved. */
+.wk.wk-help .nb-root .nb-chips { margin-top: 8px; }
+
+/* Add a page (p3/you/AddPageScreen, home/onboarding/OnboardingView and SignOutLine copies): uses the Team search box
+   and rows (wk-team). The onboarding wrapper only carries the test id; its column and bar sit in the page like on
+   every screen. A found page is a block with its action as a round chip; its name wraps to two lines instead of
+   being cut, and a declined request reads in full. "Sign out" and "Browse events" are centred orange words. */
+.wk.wk-ap .wk-ap-body { display: contents; }
+.wk.wk-ap .evs-l2 { overflow-wrap: anywhere; }
+.wk.wk-ap .nb-root .wk-ap-row > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wk.wk-ap .nb-root .wk-ap-row :is(b, small) { white-space: normal; overflow-wrap: anywhere; }
+.wk.wk-ap .nb-root .wk-ap-row .wk-ap-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.wk.wk-ap .nb-root .wk-ap-row > :is(.nb-chip, .wk-ap-asked) { flex: none; }
+.wk.wk-ap .nb-root .wk-ap-out { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 8px; font-size: 14px; text-decoration: none; }
+.wk.wk-ap .nb-root .wk-ap-in { display: inline-flex; align-items: center; margin: -12px 0; font-size: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.wk.wk-ap .nb-root .wk-ap-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: #6b5f57; }
+.wk.wk-ap .nb-root .wk-ap-steps li { display: flex; align-items: center; gap: 4px; }
+.wk.wk-ap .nb-root .wk-ap-steps li:first-child { color: #b9481a; }
+.wk.wk-ap .nb-root .wk-ap-steps li[aria-current] { font-weight: 600; color: #1d0a03; }
+.wk.wk-ap .nb-root :is(.wk-ap-steps, .wk-ap-done) svg { width: 16px; height: 16px; flex: none; }
+.wk.wk-ap .nb-root .wk-ap-done svg { display: inline; vertical-align: -3px; }
+
+/* Organiser page (page/index copy, PageScreen.tsx). The edit-in-place pieces (pencils, chips, link rows, contact
+   card) come from the shared layer with inline styles, so this block sets the layer's own --eip colours and
+   uses only where an inline style has to give way. The whole chip is the tap target (the pencil's
+   ::after covers it). Headings set their own colour (the global h2 is white here). */
+.wk.wk-page { --eip-accent: #b9481a; --eip-accent-bg: #fde8dc; --eip-ink: #8a3510; --eip-fg: #1d0a03; --eip-mut: #6b5f57; --eip-line: #e8e2dc; --eip-line-strong: #e8e2dc; --eip-chip-bg: #fff; --eip-chip-line: #e8e2dc; --eip-accent-soft: #fff; --eip-danger: #b3261e; --eip-dot-shadow: none; --eip-card-rule: 0; --eip-h-color: #1d0a03; --eip-h-size: 15px; --eip-h-margin: 0 0 2px; --eip-meta-display: contents; --eip-chip-h: 40px; --eip-chip-pad: 0 6px 0 12px; --eip-chip-bw: 1.5px; --eip-chip-size: 13px; }
+.wk.wk-page .nb-root .eip-pencil > span { box-shadow: none; }
+.wk.wk-page .nb-root .wk-pg-face { position: relative; width: 84px; height: 84px; margin: 0 auto 8px; }
+.wk.wk-page .nb-root .wk-pg-face > img, .wk.wk-page .nb-root .wk-pg-ini { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 99px; object-fit: cover; background: #0f766e; color: #fff; font: 800 26px 'Inter Variable', system-ui, sans-serif; }
+.wk.wk-page .nb-root .wk-pg-face .eip-pencil > span { border: 2px solid #fff; }
+/* Chips sit in a grid of equal boxes: two per row, one per row on a narrow phone; About (the last one) takes the whole row. */
+.wk.wk-page .nb-root .wk-pg-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; margin: 14px 0 0; }
+.wk.wk-page .nb-root .wk-pg-chips > .wk-pg-chip:last-child { grid-column: 1 / -1; }
+.wk.wk-page .nb-root .wk-pg-chips [data-testid='eip-meta'] { display: contents; }
+.wk.wk-page .nb-root .wk-pg-chips :is(.wk-pg-chip, [data-testid='eip-meta'] > span) { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; max-width: 100%; min-height: 40px; padding: 0 6px 0 12px; border: 1.5px solid #e8e2dc; border-radius: 99px; background: #fff; color: #1d0a03; font-size: 13px; font-weight: 600; }
+.wk.wk-page .nb-root .wk-pg-chips .eip-pencil { width: 36px; min-width: 36px; margin: -6px 0; }
+.wk.wk-page .nb-root .wk-pg-chips .eip-pencil > span { width: 24px; height: 24px; }
+.wk.wk-page .nb-root .wk-pg-chips .eip-pencil::after { content: ''; position: absolute; inset: 0; border-radius: 99px; }
+.wk.wk-page .nb-root .wk-pg-about { margin-top: 12px; text-align: left; }
+.wk.wk-page .nb-root .wk-pg-about p { margin: 0; white-space: pre-line; font-size: 15px; line-height: 1.45; color: #4a3f38; }
+.wk.wk-page .nb-root .wk-pg-card { margin-top: 10px; cursor: default; }
+.wk.wk-page .nb-root .wk-pg-card > section { padding: 0; border-bottom: 0; }
+.wk.wk-page .nb-root .wk-pg-card h2 { margin: 0 0 2px; font: 700 15px 'Inter Variable', system-ui, sans-serif; color: #1d0a03; }
+.wk.wk-page .nb-root .wk-pg-done { margin: 0 0 12px; }
+.wk.wk-page .nb-root .wk-pg-more { margin-top: 10px; }
+.wk.wk-page .nb-root .wk-pg-need { height: auto; min-height: 40px; white-space: normal; }
+
+/* Account (more/index.tsx as AccountScreen.tsx): centred title with the signed-in email, the contact card,
+   every link a round chip (the three groups keep their test ids and take no box of their own), the red
+   "Leave this page" is dimmed while it is refused, and "Sign out" is the orange word at the end. */
+.wk.wk-acct { --eip-accent: #b9481a; --eip-accent-bg: #fde8dc; --eip-ink: #8a3510; --eip-fg: #1d0a03; --eip-mut: #6b5f57; --eip-line: #e8e2dc; --eip-line-strong: #e8e2dc; --eip-chip-bg: #fff; --eip-chip-line: #e8e2dc; --eip-accent-soft: #fff; --eip-danger: #b3261e; --eip-dot-shadow: none; --eip-card-rule: 0; --eip-h-color: #1d0a03; --eip-h-size: 15px; --eip-h-margin: 0 0 2px; }
+.wk.wk-acct .evs-l2 { overflow-wrap: anywhere; }
+/* The contact card is the same card as on the Organiser page, so it gets the same look (its rules, repeated). */
+.wk.wk-acct .nb-root .eip-pencil > span { box-shadow: none; }
+.wk.wk-acct .nb-root .wk-acct-card { cursor: default; }
+.wk.wk-acct .nb-root .wk-acct-card > section { padding: 0; border-bottom: 0; }
+.wk.wk-acct .nb-root .wk-acct-card h2 { margin: 0 0 2px; font: 700 15px 'Inter Variable', system-ui, sans-serif; color: #1d0a03; }
+.wk.wk-acct .nb-root .nb-chips { margin-top: 8px; }
+.wk.wk-acct .nb-root .wk-acct-card + .wk-acct-rest .nb-chips { margin-top: 0; }
+.wk.wk-acct .nb-root .wk-acct-g { display: contents; }
+.wk.wk-acct .nb-root .wk-acct-off { opacity: .6; cursor: not-allowed; }
+.wk.wk-acct .nb-root .wk-acct-out { display: block; width: 100%; min-height: 44px; margin-top: 8px; background: none; border: 0; color: #b9481a; font: 600 14px 'Inter Variable', system-ui, sans-serif; }
+
+/* Switch page (switch/index.tsx as SwitchScreen.tsx): each page is a block, the other pages are chips, "Add a page" is the dashed box. */
+.wk.wk-sw .nb-root .wk-sw-list { display: flex; flex-direction: column; gap: 6px; }
+.wk.wk-sw .nb-root .wk-sw-row { flex-direction: row; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 56px; margin: 0; border: 0; text-align: left; font-family: inherit; cursor: pointer; }
+.wk.wk-sw .nb-root .wk-sw-row > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wk.wk-sw .nb-root .wk-sw-row :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk.wk-sw .nb-root .wk-sw-row b { font-size: 16px; color: #1d0a03; }
+.wk.wk-sw .nb-root .wk-sw-row small { font-size: 12px; color: #6b5f57; }
+.wk.wk-sw .nb-root .wk-sw-todo { flex: none; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #1d0a03; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.wk.wk-sw .nb-root .wk-sw-soon { display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: .6; cursor: not-allowed; line-height: 1.15; }
+.wk.wk-sw .nb-root .wk-sw-soon small { font-size: 11px; font-weight: 500; }
+
+/* Get paid (you/get-paid): its parts stack like the column, steps are blocks, warnings are orange words. */
+.wk.wk-getpaid .nb-root .wk-gp-part, .wk.wk-getpaid .nb-root .wk-gp-state { display: flex; flex-direction: column; gap: 14px; }
+.wk.wk-getpaid .nb-root .wk-gp-part:empty { display: none; }
+.wk.wk-getpaid .nb-root .wk-gp-steps { list-style: none; margin: 0; padding: 0; }
+.wk.wk-getpaid .nb-root .wk-gp-steps .wk-block { display: flex; flex-direction: column; gap: 2px; }
+.wk.wk-getpaid .nb-root .wk-gp-steps [data-done='true'] small { color: #17713a; }
+.wk.wk-getpaid .nb-root .wk-gp-warn { color: #8a3510; }
+.wk.wk-getpaid .evs-mid .evs-l2 { text-wrap: balance; }
+/* Notes sit one column gap (14px) from their neighbours, as drawn: without this the shared 8px margin doubles the space between two notes. */
+.wk.wk-getpaid .nb-root .wk-say { margin: 0; }
+
+/* ── Top bar, Weekly look (owner click 2026-12-23, "Redraw it in the new look"). Root: .wk-shell on the
+   organiser shell, so it reaches Home's bar (with the bell) and the bar of every other screen: one bar.
+   White ground, the look's hairline instead of the black line, the look's text colour, and both ends on
+   the 16px column the screens use. The Switch chip's own look is in SwitchPill.tsx. ── */
+.wk-shell .r4hb-hdr { gap: 6px; padding: 0 16px; border-bottom: 1px solid #e8e2dc; color: #1d0a03; }
+.wk-shell .r4hb-cal { width: auto; min-width: 44px; justify-content: flex-start; color: #1d0a03; }
+.wk-shell .r4hb-role { margin-left: 0; color: #1d0a03; }
+.wk-shell .r4hb-bell { color: #1d0a03; }
+.wk-shell .r4hb-hdr .r4-todo { font-weight: 600; color: #1d0a03; }
+
+/* 44px tap height on the 40px chips and back link of the You, account, page, switch, onboarding, handover and get paid screens: the hit area grows, the drawing does not. */
+.wk:is(.wk-you, .wk-acct, .wk-help, .wk-getpaid, .wk-ho, .wk-page, .wk-sw, .wk-ap) :is(.nb-chip, .evs-back) { position: relative; }
+.wk:is(.wk-you, .wk-acct, .wk-help, .wk-getpaid, .wk-ho, .wk-page, .wk-sw, .wk-ap) :is(.nb-chip, .evs-back)::after { content: ''; position: absolute; inset: -4px 0; }
+
+/* A long money figure wraps inside its tile at 320 wide. */
+.wk.wk-getpaid .nh-num { max-width: 100%; overflow-wrap: anywhere; }

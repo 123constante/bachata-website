@@ -186,6 +186,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const qc = useQueryClient();
   const s = ws.series;
   const oneOff = s.format === 'one_off';
+  // A festival's public page reads description, poster and gallery from the event, never from one date's override.
+  const festival = s.format === 'festival';
   const today = londonTodayKey();
   const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'video' | 'price' | null>(null);
   const gated = useGatedCopy();
@@ -211,10 +213,12 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const dt = detail.data;
   const venues = useVenueOptions();
   const venueId = oneDraft ? s.default_venue_id : dt?.venueId ?? s.default_venue_id;
-  const flyer = dt?.coverImageUrl ?? s.default_cover_image_url;
-  const about = dt?.descriptionOverride ?? s.default_description;
+  const flyer = festival ? s.default_cover_image_url : dt?.coverImageUrl ?? s.default_cover_image_url;
+  const about = festival ? s.default_description : dt?.descriptionOverride ?? s.default_description;
+  const gallery = festival ? ws.gallery ?? [] : dateGalleryOf(ws, dt ?? null) ?? [];
   const mine = !oneOff;
-  const own = { flyer: mine && ownedKeys(date, 'flyer').length > 0, where: mine && ownedKeys(date, 'where').length > 0, about: mine && ownedKeys(date, 'about').length > 0 };
+  // A festival has no "this date's own" flyer or description, so nothing to put back.
+  const own = { flyer: mine && !festival && ownedKeys(date, 'flyer').length > 0, where: mine && ownedKeys(date, 'where').length > 0, about: mine && !festival && ownedKeys(date, 'about').length > 0 };
 
   const tagOf = useInviteTags(date.id, teachingIds(rows), !blocked);
   const idsOf = (r: DraftSession | undefined) => ({
@@ -364,6 +368,16 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   };
   const saveAbout = async (value: string | null) => {
     setProblem(null);
+    if (festival) {
+      if (doneBusy.current) return; // a second tap while the save runs sends nothing
+      doneBusy.current = true;
+      try {
+        const step: WriteStep = { part: V2.nightAbout, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_description: value }), order: 1 };
+        const r = await onSave([step], [{ name: s.name ?? '', default_description: s.default_description }], savedLabel('oneOff', ''), { showFail: true });
+        if (r.ok) setSheet(null);
+      } finally { doneBusy.current = false; }
+      return;
+    }
     let d: Awaited<ReturnType<typeof detailNow>>;
     try { d = await detailNow(); } catch { setProblem(NOT_SAVED_TEXT); return; }
     const step: WriteStep = { part: V2.nightAbout, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: { description: value } }, order: 1 };
@@ -376,6 +390,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const saveFlyer = (url: string | null, label: string) => saveBoth(url, null, label);
   // ONE save run for a flyer change, and for a flyer + gallery change (`next`): a second run would send the first run's old version and be refused.
   const saveBoth = async (url: string | null, next: string[] | null, label: string) => {
+    if (festival) {
+      const step: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url, ...(next ? { default_gallery: next } : {}) }), order: 1 };
+      await mustSave([step], [{ name: s.name ?? '', default_cover_image_url: s.default_cover_image_url, ...(next ? { default_gallery: ws.gallery ?? [] } : {}) }], label);
+      return;
+    }
     const d = await detailNow();
     const patch = next ? dateGalleryPatch(ws, d, next) : null;
     const step: WriteStep = { part: V2.flyer, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: { cover_image_url: url ?? '', ...(patch ?? {}) } }, order: 1 };
@@ -393,6 +412,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     await mustSave([step], [{ name: s.name ?? '', default_gallery: ws.gallery ?? [] }], label);
   };
   const saveGallery = async (next: string[], label: string) => {
+    if (festival) { await saveUsualGallery(next, label); return; }
     const d = await detailNow();
     const patch = dateGalleryPatch(ws, d, next);
     if (!patch) return;
@@ -463,7 +483,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           onOpen={() => setSheet('where')} onClose={() => setSheet(null)} onSave={saveVenue} onBack={back('where', V2.venue)} />
         <Chip id="tickets" label="Tickets" bad={leftPay ?? leftTickets} place={leftPay ? 'pay' : 'tickets'} onOpen={() => ((leftPay || leftTickets) && left.fix?.(leftPay ? 'pay' : 'tickets') ? undefined : flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
         <Chip id="flyer" label="Flyer" bad={leftFlyer} place="flyer" onOpen={() => setSheet('flyer')} />
-        <NightVideo {...slot} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'} ownGallery={dt ? dt.galleryOverride != null : null}
+        <NightVideo {...slot} flyer={flyer ?? null} gallery={gallery} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'} ownGallery={dt ? dt.galleryOverride != null : null}
           onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}
           onUsualGallery={saveUsualGallery} onVideoSaved={(w) => setVideoNote(w === 'added')} />
         <Chip id="about" label="Description" onOpen={() => { setProblem(null); setSheet('about'); }} />
@@ -498,11 +518,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           onLink={() => { setSheet(null); onChangeLink?.(); }} onClose={() => setSheet(null)} />
       )}
       {sheet === 'about' && (
-        <AboutSheet current={about ?? ''} usual={s.default_description} mode="night" dateWords={dateWords} changed={own.about} onSave={saveAbout} onBack={back('about', V2.nightAbout)} onClose={() => { setProblem(null); setSheet(null); }}
+        <AboutSheet current={about ?? ''} usual={festival ? null : s.default_description} mode={festival ? 'oneOff' : 'night'} dateWords={dateWords} changed={own.about} onSave={saveAbout} onBack={back('about', V2.nightAbout)} onClose={() => { setProblem(null); setSheet(null); }}
           facts={{ name: s.name ?? '', day: dateWords, start: dt?.start ?? undefined, end: dt?.end ?? undefined, venue: venues.data?.find((v) => v.id === venueId)?.name, music: ws.musicStyles ?? [], sessions: rows.filter((r) => !r.removed).map((r) => `${r.title || r.type} ${r.start.slice(0, 5)}${r.end ? `-${r.end.slice(0, 5)}` : ''}`) }} />
       )}
       {sheet === 'flyer' && (
-        <FlyerSheet seriesId={s.id} flyer={flyer ?? null} gallery={dateGalleryOf(ws, dt ?? null) ?? []} mode="night" dateWords={dateWords}
+        <FlyerSheet seriesId={s.id} flyer={flyer ?? null} gallery={gallery} mode={festival ? 'oneOff' : 'night'} dateWords={dateWords}
           dayName={fullDate(date.occurrence_date).split(' ')[0]} changed={own.flyer} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)} onClose={() => setSheet(null)} />
       )}
     </div>

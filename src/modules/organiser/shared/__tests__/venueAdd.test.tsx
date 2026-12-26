@@ -42,8 +42,8 @@ describe('error copy', () => {
   it.each([
     ['slow_down', 'Too many lookups. Wait a minute and try again.'],
     ['lookup_unavailable', LOOKUP_FAILED_COPY],
-    ['bad_link', 'That link has no map pin. Open the place in Google Maps, tap Share, copy the link.'],
-    ['no_pin_in_link', 'That link has no map pin. Open the place in Google Maps, tap Share, copy the link.'],
+    ['bad_link', 'That link has no map pin. Open the venue in Google Maps, tap Share, copy the link.'],
+    ['no_pin_in_link', 'That link has no map pin. Open the venue in Google Maps, tap Share, copy the link.'],
     ['postcode_not_found', "We can't find that postcode. Check it, or paste a Google Maps link."],
     ['network down', LOOKUP_FAILED_COPY],
     ['', LOOKUP_FAILED_COPY],
@@ -384,7 +384,10 @@ describe('sheets.tsx mapping into the draft', () => {
     rpc.mockResolvedValue({ data: { ok: true, id: 'new1', name: 'N', city_name: 'London' }, error: null });
     const onPick = vi.fn();
     render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><VenueSheet onPick={onPick} onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
-    fireEvent.click(screen.getByTestId('p3-new-venue-add'));
+    fireEvent.click(screen.getByTestId('vf-how-postcode'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'E8 3PN' } });
+    fireEvent.click(screen.getByTestId('vf-go'));
+    fireEvent.click(await screen.findByTestId('vf-none'));
     typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
     fireEvent.click(screen.getByTestId('venue-add-save'));

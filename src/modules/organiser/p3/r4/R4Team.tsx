@@ -24,7 +24,7 @@ import { fetchInvitesSent, invitesSentQueryKey } from './r4InvitedApi';
 import './team-look.css';
 
 /** Flag organiserLookYou: the one big number of the Team screen (people on the team). */
-export function TeamLookCount({ n }: { n: number }) {
+function TeamLookCount({ n }: { n: number }) {
   return (
     <p className="team-look-count" data-testid="team-look-count">
       <span className="team-look-num">{n}</span> {n === 1 ? 'person' : 'people'} on your team
@@ -164,7 +164,7 @@ function AddTeammateSheet({ organiserId, pageName, memberCount, memberIds, onClo
   );
 }
 
-export function WaitingSection({ rows, onOpen }: { rows: R4Waiting[]; onOpen: (w: R4Waiting) => void }) {
+function WaitingSection({ rows, onOpen }: { rows: R4Waiting[]; onOpen: (w: R4Waiting) => void }) {
   if (rows.length === 0) return null;
   return (
     <section className="r4-section" aria-labelledby="r4-team-waiting" data-testid="r4-team-waiting">

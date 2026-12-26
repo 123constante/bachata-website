@@ -37,6 +37,7 @@ vi.mock('../../../shared/publicVenues', async (orig) => ({
 import { EventPage } from '../EventPage';
 import { DetailsScreen } from '../DetailsScreen';
 import { PricesScreen } from '../PricesScreen';
+import { findVenueRow, pickVenue } from '../../__tests__/pickVenue';
 
 afterEach(() => { cleanup(); rpc.mockReset(); city.mockReset(); city.mockImplementation(async () => ({ cityId: 'city-9' })); });
 
@@ -106,7 +107,7 @@ describe('Name and details: the one save', () => {
     show(DETAILS);
     await waitFor(() => screen.getByTestId('p3-d-pick-place'));
     fireEvent.click(screen.getByTestId('p3-d-pick-place'));
-    fireEvent.click(within(screen.getByTestId('p3-d-venues')).getByText('Studio Two'));
+    await pickVenue('Studio Two');
     // the city is found as soon as the place is picked; Save waits for it (PR #1082 r1 #3)
     await waitFor(() => expect(saveBtn().disabled).toBe(false));
     await press(saveBtn());
@@ -326,7 +327,7 @@ describe('review round 1 (PR #1082)', () => {
     show(DETAILS);
     await waitFor(() => screen.getByTestId('p3-d-pick-place'));
     fireEvent.click(screen.getByTestId('p3-d-pick-place'));
-    fireEvent.click(within(screen.getByTestId('p3-d-venues')).getByText('Studio Two'));
+    await pickVenue('Studio Two');
     await waitFor(() => expect(saveBtn().disabled).toBe(false));
     await press(saveBtn());
     await waitFor(() => expect(envs).toHaveLength(1));
@@ -339,7 +340,7 @@ describe('review round 1 (PR #1082)', () => {
     show(DETAILS);
     await waitFor(() => screen.getByTestId('p3-d-pick-place'));
     fireEvent.click(screen.getByTestId('p3-d-pick-place'));
-    fireEvent.click(within(screen.getByTestId('p3-d-venues')).getByText('Studio Two'));
+    await pickVenue('Studio Two');
     await waitFor(() => expect(screen.getByTestId('p3-save-why').textContent).toBe(L.detailsCityFail));
     expect(saveBtn().disabled).toBe(true);
     await press(screen.getByTestId('p3-d-city-retry'));
@@ -355,7 +356,7 @@ describe('review round 1 (PR #1082)', () => {
     await waitFor(() => screen.getByTestId('p3-d-cover'));
     const btn = screen.getByTestId('p3-d-cover-btn');
     expect(btn.tagName).toBe('LABEL');
-    expect(btn.className).toContain('p3-btn');
+    expect(btn.className).toContain('nb-add');
     expect(btn.contains(screen.getByTestId('p3-d-cover'))).toBe(true);
     type('p3-d-name', 'Friday Social');
     await act(async () => { fireEvent.change(screen.getByTestId('p3-d-cover'), { target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] } }); });
@@ -436,9 +437,10 @@ describe('review round 2 (PR #1082)', () => {
     show(DETAILS);
     await waitFor(() => screen.getByTestId('p3-d-pick-place'));
     fireEvent.click(screen.getByTestId('p3-d-pick-place'));
+    const row = await findVenueRow('Studio Two');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      await act(async () => { fireEvent.click(within(screen.getByTestId('p3-d-venues')).getByText('Studio Two')); });
+      await act(async () => { fireEvent.click(row); });
       expect(screen.getByTestId('p3-save-why').textContent).toBe(L.detailsCityBusy);
       await act(async () => { vi.advanceTimersByTime(9_999); });
       expect(screen.queryByTestId('p3-d-city-retry')).toBeNull();

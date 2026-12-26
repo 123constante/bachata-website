@@ -4,10 +4,10 @@ import type { VenueOption } from '../../shared/publicVenues';
 
 /** Copy for the place list, shared by the event Details sheet and the per-date "Where" sheet (F-17). */
 export const VENUE_LIST_COPY = {
-  loading: 'Loading the places\u2026',
+  loading: 'Loading the venues\u2026',
   fail: L.detailsPlaceFail,
   retry: 'Try again',
-  empty: 'There are no places to pick from yet. Try again in a moment.',
+  empty: 'There are no venues to pick from yet. Try again in a moment.',
 } as const;
 
 /**

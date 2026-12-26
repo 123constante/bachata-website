@@ -136,7 +136,7 @@ const EMPTY: Record<DateFilter, string> = {
   past: 'No past dates yet. Dates move here once they have happened.',
   cancelled: 'No cancelled dates. A date you cancel shows here, with its reason.',
   breaks: 'No break weeks. Skip a week from its date when it isn\u2019t running.',
-  own: 'No date has its own changes. Open a date to change its place, details or time.',
+  own: 'No date has its own changes. Open a date to change its venue, details or time.',
 };
 
 /**
@@ -286,8 +286,8 @@ export const DATE_COPY = {
   ticketHint: 'A full link starting with https://',
   photoHint: 'A photo for this date only: JPG, PNG or WebP.',
   uploading: 'Uploading the photo\u2026',
-  pickVenue: 'Pick the place for this date',
-  usualPlace: 'The usual place',
+  pickVenue: 'Pick the venue for this date',
+  usualPlace: 'The usual venue',
   partialNote: 'Dates not in this list are not shown here.',
   halfReset: 'The details went back to usual, but the time did not.',
 } as const;

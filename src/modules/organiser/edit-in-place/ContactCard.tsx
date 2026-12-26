@@ -41,8 +41,8 @@ export function ContactCard({ load, items, onEdit, onRetry }: {
   const reasonId = 'eip-contact-reason';
   const ready = load === 'ready' && !!items;
   return (
-    <section aria-labelledby="eip-contact-title" className="px-5 md:px-12 py-3" style={{ borderBottom: RULE }} data-testid="eip-contact">
-      <h2 id="eip-contact-title" style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 700, color: ACCENT }}>{CONTACT_COPY.card}</h2>
+    <section aria-labelledby="eip-contact-title" className="px-5 md:px-12 py-3" style={{ borderBottom: `var(--eip-card-rule, ${RULE})` }} data-testid="eip-contact">
+      <h2 id="eip-contact-title" style={{ margin: 'var(--eip-h-margin, 0 0 4px)', fontSize: 'var(--eip-h-size, 13px)', fontWeight: 700, color: `var(--eip-h-color, ${ACCENT})` }}>{CONTACT_COPY.card}</h2>
       <div style={{ maxWidth: 480 }}>
         {ready && (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>

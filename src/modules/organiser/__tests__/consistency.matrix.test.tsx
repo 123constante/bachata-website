@@ -72,7 +72,7 @@ describe('each warning has exactly one owner screen (D14 copy, imported once)', 
 });
 
 describe('D22: no section labels or status tags on R1 screens', () => {
-  // D22 keeps ONE status mark: the Live chip. The page screen draws it with StatusTag.
+  // D22 keeps ONE status mark: the Live chip. The drawn page screen draws it as the event screens' pill.
   const EXEMPT: Record<string, string> = { 'page/index.tsx': 'D22 (a Live chip stays)' };
   const hits = inDirs(['flows', 'home', 'events', 'team', 'page', 'more', 'switch'])
     .filter(({ file, src }) => !EXEMPT[file] && /import[^;]*\b(SectionLabel|StatusTag)\b[^;]*from/.test(src))
@@ -81,7 +81,7 @@ describe('D22: no section labels or status tags on R1 screens', () => {
     expect(hits).toEqual([]);
   });
   it('the exempt Live chip says Live (the shared word) and nothing else', () => {
-    const tags = [...readFileSync(join(ROOT, 'page/index.tsx'), 'utf8').matchAll(/<StatusTag[^>]*>([^<]*)<\/StatusTag>/g)].map((m) => m[1]);
+    const tags = [...readFileSync(join(ROOT, 'page/index.tsx'), 'utf8').matchAll(/data-testid="page-live-chip">([^<]*)</g)].map((m) => m[1]);
     expect(tags).toEqual(["{lifecycleTag('live').label}"]);
   });
 });

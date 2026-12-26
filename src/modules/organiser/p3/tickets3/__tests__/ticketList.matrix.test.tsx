@@ -116,7 +116,7 @@ describe('TicketListView states', () => {
     const rows = ticketListRows(Array.from({ length: 101 }, (_, i) => mk({ id: `t${i}` })), [{ id: 't0', ticketsSold: 3 }]);
     view({ kind: 'ready', rows }, { onOpen });
     expect(screen.getAllByTestId(/^tix3-card-/)).toHaveLength(101);
-    expect(screen.getByTestId('tix3-sub').textContent).toBe('Ritmo Fridays');
+    expect(screen.getByText('Ritmo Fridays').className).toBe('evs-l2');
     fireEvent.click(screen.getByTestId('tix3-card-t0'));
     expect(onOpen).toHaveBeenCalledWith('t0');
     expect(document.body.textContent).not.toMatch(/revenue|earned/i);
@@ -134,11 +134,12 @@ describe('TicketListView states', () => {
     expect(screen.getByTestId('tix3-reason-a').textContent).toBe(ticketStatusWord('paused').reason);
     expect(screen.queryByTestId('tix3-reason-b')).toBeNull();
   });
-  it('the pill sits inside the bold name, after a space', () => {
+  it('the status word sits on the line under the bold name, after a dot', () => {
     view({ kind: 'ready', rows: ticketListRows([mk()], []) });
-    const pill = screen.getByTestId('tix3-word-t1');
-    expect(pill.parentElement?.tagName).toBe('B');
-    expect(pill.parentElement?.textContent).toBe('General On sale');
+    const word = screen.getByTestId('tix3-word-t1');
+    expect(word.parentElement?.tagName).toBe('SMALL');
+    expect(word.parentElement?.textContent).toContain(' \u00b7 On sale');
+    expect(screen.getByTestId('tix3-card-t1').querySelector('b')!.textContent).toBe('General');
   });
 });
 

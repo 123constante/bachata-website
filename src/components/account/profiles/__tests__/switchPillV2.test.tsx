@@ -59,7 +59,9 @@ describe('switchPillV2 on', () => {
   it.each(shapes)('%s: the new bar', async (_n, facts) => {
     mount(facts);
     const pill = await screen.findByTestId('profile-switcher-button');
-    expect(pill.style.background).toMatch(/#b85a14|rgb\(184, 90, 20\)/);
+    // One look (drawn): the organiser pill is a white chip with a dark word, never an orange filled button.
+    expect(pill.style.background).toMatch(/#ffffff|rgb\(255, 255, 255\)/);
+    expect(pill.style.color).toMatch(/#1d0a03|rgb\(29, 10, 3\)/);
     expect(pill.textContent).toContain('Switch');
     expect(pill.getAttribute('aria-label')).toBe('Switch profile');
     expect(screen.getByTestId('r4-role-word').textContent).toBe('Organiser');
@@ -69,13 +71,14 @@ describe('switchPillV2 on', () => {
     expect(screen.getByTestId('r4-todo')).toBeTruthy();
     expect(screen.getByTestId('r4-header')).toBeTruthy();
     expect(pill.style.height).toBe('44px');
-    expect(screen.getByTestId('site-home-link').style.minHeight).toBe('44px');
+    // The bar's sizes live in css now (.r4hb-*, the same classes as Home's bar).
+    expect(screen.getByTestId('site-home-link').className).toBe('r4hb-cal');
   });
 
-  it('photo shown white-bordered; no photo shows initial', async () => {
+  it('photo shown without a ring on the white chip; no photo shows initial', async () => {
     mount(orgFacts('Salsa Nights', 'https://x.example/p.jpg'));
     const img = await screen.findByTestId('switch-pill-avatar-img');
-    expect(img.style.border).toContain('2px solid');
+    expect(img.style.border).not.toContain('2px');
     cleanup();
     mount(orgFacts('Salsa Nights', null));
     const ph = await screen.findByTestId('switch-pill-avatar');
@@ -143,17 +146,15 @@ describe('pill exact look', () => {
   it('sizes, colours, focus return, dead photo', async () => {
     mount(orgFacts('Salsa Nights', 'https://x.example/p.jpg'));
     const pill = await screen.findByTestId('profile-switcher-button');
-    expect(pill.style.padding).toBe('0px 14px 0px 5px');
+    expect(pill.style.padding).toBe('0px 14px 0px 4px');
     const img = screen.getByTestId('switch-pill-avatar-img');
     expect(img.style.width).toBe('34px');
     expect(img.style.height).toBe('34px');
-    expect(img.style.border).toMatch(/2px solid (#ffffff|rgb\(255, 255, 255\))/);
+    expect(img.style.border).not.toContain('2px');
     const bar = screen.getByTestId('r4-header');
-    expect(bar.style.height).toBe('64px');
-    expect(bar.style.borderBottom).toMatch(/2px solid (#17161a|rgb\(23, 22, 26\))/);
+    expect(bar.className).toBe('r4hb-hdr');
     const word = screen.getByTestId('r4-role-word');
-    expect(word.style.fontSize).toBe('15px');
-    expect(word.style.fontWeight).toBe('700');
+    expect(word.className).toBe('r4hb-role');
     fireEvent.click(pill);
     fireEvent.click(await screen.findByTestId('switch-sheet-v2-close'));
     expect(screen.queryByTestId('switch-sheet-v2')).toBeNull();

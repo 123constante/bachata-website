@@ -1,18 +1,19 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { eventLock } from '../../shared/eventState';
-import { WorkspaceGate } from '../screens/EventPage';
-import { useManagedTypes, useSeriesTypes, useSummary } from '../tickets/data';
-import { P3_PATHS } from '../shell/paths';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { eventLock } from '@/modules/organiser/shared/eventState';
+import { WorkspaceGate } from '@/modules/organiser/p3/screens/EventPage';
+import { useManagedTypes, useSeriesTypes, useSummary } from '@/modules/organiser/p3/tickets/data';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { flags } from '@/lib/featureFlags';
-import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
-import { ticketListRows, type TicketListRow } from './ticketListModel';
-import { allNightsCancelled } from '../v2/eventStatusModel';
-import { cancelledNightsOf } from '../r4/r4RefundModel';
+import { KitLoading, KitScreen, StateBlock } from '@/modules/organiser/ui/StateKit';
+import { ticketListRows, type TicketListRow } from '@/modules/organiser/p3/tickets3/ticketListModel';
+import { allNightsCancelled } from '@/modules/organiser/p3/v2/eventStatusModel';
+import { cancelledNightsOf } from '@/modules/organiser/p3/r4/r4RefundModel';
 import { londonTodayKey } from '@/lib/londonDate';
-import type { WorkspaceDate } from '../../shared/seriesModel';
-import { TicketListRefundDate, TicketListRefunds } from './TicketListRefunds';
-import './ticketList.css';
+import type { WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
+import { TicketListRefundDate, TicketListRefunds } from '@/modules/organiser/p3/tickets3/TicketListRefunds';
+import '@/modules/organiser/p3/tickets3/ticketList.css';
+import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
 
 /** The tickets list shows a button for every cancelled date in the lookback (the event page keeps its cap of 3). */
 const REFUND_LIST_MAX_NIGHTS = 60;
@@ -20,7 +21,7 @@ const REFUND_LIST_MAX_NIGHTS = 60;
 /** The empty-list words, one copy: the open line is also handed to TicketListRefunds as its `empty` (P468 r2). */
 const EMPTY_COPY = { open: 'No tickets yet. Add your first one and people can buy it.', readOnly: 'This event had no tickets.' } as const;
 
-const TicketsEntry = lazy(() => import('../tickets/TicketsEntry').then((m) => ({ default: m.TicketsEntry })));
+const TicketsEntry = lazy(() => import('@/modules/organiser/p3/tickets/TicketsEntry').then((m) => ({ default: m.TicketsEntry })));
 
 type TicketListState =
   | { kind: 'loading' }
@@ -54,77 +55,69 @@ export interface TicketListViewProps {
 export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, onAdd, notice, hint, allCancelled, onSeeBuyers, refunds, sellEnded }: TicketListViewProps) {
   if (sellEnded && state.kind === 'ready' && state.rows.length > 0) return <TicketListSellEnded seriesName={seriesName} rows={state.rows} hint={sellEnded.hint} onSeeBuyers={onSeeBuyers} refunds={refunds} />;
   return (
-    <div className="tix3" data-testid="tix3-page">
-      <div className="tix3-top">
-        <Link to={backTo} className="tix3-back" data-testid="tix3-back">&larr; Back</Link>
-        <h1 className="tix3-title" data-testid="tix3-title">Tickets</h1>
-        <div className="tix3-sub" data-testid="tix3-sub">{seriesName}</div>
-      </div>
-      <div className="tix3-body">
-        {notice ? <p className="tix3-hint" role="status" data-testid="tix3-notice">{notice}</p> : null}
-        {hint ? <p className="tix3-hint" data-testid="tix3-state-hint">{hint}</p> : null}
-        {state.kind === 'loading' ? (
-          <div data-testid="tix3-loading" aria-busy="true">
-            {[0, 1, 2].map((i) => <div key={i} className="tix3-card tix3-skel" />)}
-          </div>
-        ) : state.kind === 'error' ? (
-          <div className="tix3-card" role="alert" data-testid="tix3-error">
-            <b className="tix3-name">We couldn&rsquo;t load your tickets</b>
-            <span className="tix3-detail">Check your connection, then try again.</span>
-            <button type="button" className="tix3-btn" onClick={state.onRetry} data-testid="tix3-retry">Retry</button>
-          </div>
-        ) : (
-          <>
-            {state.rows.length === 0 ? (
-              !readOnly && (refunds || allCancelled) ? null : <p className="tix3-empty" data-testid="tix3-empty">
-                {readOnly ? EMPTY_COPY.readOnly : EMPTY_COPY.open}
-              </p>
-            ) : state.rows.map((r) => {
-              const inner = (
-                <>
-                  <b className="tix3-name">{r.name} <span className={`tix3-pill tix3-pill-${r.word.replace(/\s/g, '-').toLowerCase()}`} title={r.reason} data-testid={`tix3-word-${r.id}`}>{r.word}</span></b>
-                  <span className="tix3-detail" data-testid={`tix3-line-${r.id}`}>{r.line}</span>
-                  {r.word !== 'On sale' && <span className="tix3-detail" data-testid={`tix3-reason-${r.id}`}>{r.reason}</span>}
-                </>
-              );
-              return readOnly
-                ? <div key={r.id} className="tix3-card" data-testid={`tix3-card-${r.id}`}>{inner}</div>
-                : <button key={r.id} type="button" className="tix3-card tix3-card-btn" data-testid={`tix3-card-${r.id}`} onClick={() => onOpen?.(r.id)}>{inner}</button>;
-            })}
-            {refunds}
-            {!readOnly && !allCancelled && <button type="button" className="tix3-btn" onClick={onAdd} data-testid="tix3-add">Add a ticket</button>}
-            {readOnly && onSeeBuyers && <button type="button" className="tix3-btn" onClick={onSeeBuyers} data-testid="tix3-see-buyers">See who bought</button>}
-          </>
-        )}
-      </div>
-    </div>
+    <WeekShell back="Event" to={backTo} backTestId="tix3-back" title="Tickets" small={seriesName} data-testid="tix3-page">
+      {notice ? <p className="nb-why" role="status" data-testid="tix3-notice">{notice}</p> : null}
+      {hint ? <p className="nb-why" data-testid="tix3-state-hint">{hint}</p> : null}
+      {state.kind === 'loading' ? (
+        <div data-testid="tix3-loading" aria-busy="true">
+          {[0, 1, 2].map((i) => <div key={i} className="tix3-card tix3-skel" />)}
+        </div>
+      ) : state.kind === 'error' ? (
+        <div role="alert" data-testid="tix3-error">
+          <p className="nb-why wk-problem">We couldn&rsquo;t load your tickets. Check your connection, then try again.</p>
+          <button type="button" className="wk-wide" onClick={state.onRetry} data-testid="tix3-retry">Retry</button>
+        </div>
+      ) : (
+        <>
+          {state.rows.length === 0 ? (
+            !readOnly && (refunds || allCancelled) ? null : <p className="nb-why" data-testid="tix3-empty">
+              {readOnly ? EMPTY_COPY.readOnly : EMPTY_COPY.open}
+            </p>
+          ) : (
+            <div className="wk-blocks">
+              {state.rows.map((r) => {
+                const inner = (
+                  <>
+                    <b>{r.name}</b>
+                    <small><span data-testid={`tix3-line-${r.id}`}>{r.line}</span> · <span title={r.reason} data-testid={`tix3-word-${r.id}`}>{r.word}</span></small>
+                    {r.word !== 'On sale' && <small data-testid={`tix3-reason-${r.id}`}>{r.reason}</small>}
+                  </>
+                );
+                return readOnly
+                  ? <div key={r.id} className="nnt-block wk-block" data-testid={`tix3-card-${r.id}`}>{inner}</div>
+                  : <button key={r.id} type="button" className="nnt-block wk-block" data-testid={`tix3-card-${r.id}`} onClick={() => onOpen?.(r.id)}>{inner}</button>;
+              })}
+            </div>
+          )}
+          {refunds}
+          {!readOnly && !allCancelled && <button type="button" className="nb-add" onClick={onAdd} data-testid="tix3-add">+ Add a ticket</button>}
+          {readOnly && onSeeBuyers && (
+            <div className="evs-foot"><div className="evs-btns wk-one"><button type="button" className="evs-btn evs-share" onClick={onSeeBuyers} data-testid="tix3-see-buyers">See who bought</button></div></div>
+          )}
+        </>
+      )}
+    </WeekShell>
   );
 }
 
 /** Flag organiserMatchSelling + ended event: the finished-event Tickets screen (spec sell-ended). Look only. */
 function TicketListSellEnded({ seriesName, rows, hint, onSeeBuyers, refunds }: { seriesName: string; rows: TicketListRow[]; hint: string; onSeeBuyers?: () => void; refunds?: ReactNode }) {
   return (
-    <div className="tix3 tix3-se" data-testid="tix3-page">
-      <div className="tix3-se-scroll">
-        <div className="tix3-se-nav">
-          <Link to={P3_PATHS.events} className="tix3-se-link" data-testid="tix3-back">&lsaquo; My events</Link>
-          <span className="tix3-se-tag" data-testid="tix3-se-finished">Finished</span>
-        </div>
-        <div className="tix3-se-head">
-          <strong className="tix3-se-title" data-testid="tix3-title">{seriesName}</strong>
-          <small className="tix3-se-sub" data-testid="tix3-sub">Tickets</small>
-        </div>
+    <WeekShell back="My events" to={P3_PATHS.events} backTestId="tix3-back" title={seriesName} small="Tickets · Finished" data-testid="tix3-page">
+      <div className="wk-blocks">
         {rows.map((r) => (
-          <div key={r.id} className="tix3-se-tk" data-testid={`tix3-card-${r.id}`}>
-            <b className="tix3-se-name">{r.name}{' '}<span className="tix3-se-tag" data-testid={`tix3-word-${r.id}`}>Ended</span></b>
-            <small className="tix3-se-line" data-testid={`tix3-line-${r.id}`}>{r.line}</small>
+          <div key={r.id} className="nnt-block wk-block" data-testid={`tix3-card-${r.id}`}>
+            <b>{r.name}</b>
+            <small><span data-testid={`tix3-line-${r.id}`}>{r.line}</span> · <span data-testid={`tix3-word-${r.id}`}>Ended</span></small>
           </div>
         ))}
-        {refunds}
-        <p className="tix3-se-hint" data-testid="tix3-state-hint">{hint}</p>
-        {onSeeBuyers && <button type="button" className="tix3-se-main" onClick={onSeeBuyers} data-testid="tix3-see-buyers">See who bought</button>}
       </div>
-    </div>
+      {refunds}
+      <p className="nb-why" data-testid="tix3-state-hint">{hint}</p>
+      {onSeeBuyers && (
+        <div className="evs-foot"><div className="evs-btns wk-one"><button type="button" className="evs-btn evs-share" onClick={onSeeBuyers} data-testid="tix3-see-buyers">See who bought</button></div></div>
+      )}
+    </WeekShell>
   );
 }
 

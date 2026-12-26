@@ -132,7 +132,7 @@ describe('Get paid states', () => {
     show(<GetPaidScreen />, GP());
     // survey: connected, 2 types, 2 sold, none on sale now -> 2 of 3 (On sale counts a sale)
     expect(screen.queryByTestId('tix-setup')).toBeNull();
-    expect(screen.getByTestId('tix-money-sold').textContent).toBe('Sold2');
+    expect(screen.getByTestId('tix-money-sold').textContent).toBe('2Sold');
     expect(screen.getByTestId('tix-money-note').textContent).toBe('Ticket money before Stripe\u2019s fees. \u00A310.50 refunded.');
     cleanup();
     load(SHAPES.bare);
@@ -177,15 +177,14 @@ describe('flag wiring (source)', () => {
 });
 
 describe('Get paid frame', () => {
-  it.each(['bare', 'pending'] as const)('sits in the same pushed frame as the You screens (%s)', (k) => {
+  it.each(['bare', 'pending'] as const)('sits in the Weekly frame the You screens use (%s)', (k) => {
     load(shape({ stripe: 'connected', role: 'owner' }));
     if (k === 'pending') q.home = pending();
     show(<GetPaidScreen />, GP());
-    const main = document.querySelector('main.p3-main.p3-main-pushed');
+    const main = document.querySelector('main.p3-main .wk-getpaid');
     expect(main).not.toBeNull();
     expect(main?.querySelector('[data-testid="tix-getpaid-card"], [data-testid="tix-getpaid-loading"]')).not.toBeNull();
-    const back = document.querySelector('header.p3-top a.p3-back') as HTMLAnchorElement | null;
-    expect(back?.getAttribute('href')).toBe('/account/p3/you');
-    expect(document.querySelector('header.p3-top h1')?.textContent).toBe('Get paid');
+    expect(screen.getByTestId('org-back').getAttribute('href')).toBe('/account/p3/you');
+    expect(main?.querySelector('h1')?.textContent).toBe('Get paid');
   });
 });

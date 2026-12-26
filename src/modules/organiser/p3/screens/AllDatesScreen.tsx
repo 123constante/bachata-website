@@ -1,28 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
 import { londonTodayKey } from '@/lib/londonDate';
-import type { EventWorkspace } from '../../events/eventModel';
-import { L, MONTH_COPY, addDateWhy, monthAccess, type MonthDraft } from '../model';
-import { kindOfWorkspace, partialOf } from '../data/eventPage';
-import { allDatesOf, emptyDatesCopy, olderDatesNote, seriesFactsOf, tagClass, type DateEntry, type DateFilter } from '../data/dates';
-import { useOlderDates, withOlder } from '../data/olderDates';
-import { P3_PATHS } from '../shell/paths';
-import { AddMonthSheet, dropMonthDraft, firstMonthDraft, keptMonthDraft } from './AddMonthSheet';
-import { DateSheets, type DateOpen } from './DateSheet';
-import { WorkspaceGate } from './EventPage';
-import { RetryButton } from './parts';
-import { useToast } from './Toast';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import { L, MONTH_COPY, addDateWhy, monthAccess, type MonthDraft } from '@/modules/organiser/p3/model';
+import { kindOfWorkspace, partialOf } from '@/modules/organiser/p3/data/eventPage';
+import { allDatesOf, emptyDatesCopy, olderDatesNote, seriesFactsOf, tagClass, type DateEntry, type DateFilter } from '@/modules/organiser/p3/data/dates';
+import { useOlderDates, withOlder } from '@/modules/organiser/p3/data/olderDates';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { AddMonthSheet, dropMonthDraft, firstMonthDraft, keptMonthDraft } from '@/modules/organiser/p3/screens/AddMonthSheet';
+import { DateSheets, type DateOpen } from '@/modules/organiser/p3/screens/DateSheet';
+import { WorkspaceGate } from '@/modules/organiser/p3/screens/EventPage';
+import { RetryButton } from '@/modules/organiser/p3/screens/parts';
+import { useToast } from '@/modules/organiser/p3/screens/Toast';
 
 function DateRowButton({ e, onOpen }: { e: DateEntry; onOpen: (e: DateEntry) => void }) {
   const off = e.facts.state !== 'scheduled';
   return (
-    <li className="p3-row p3-row-btn" data-testid="p3-date-row" data-state={e.facts.state}>
-      <button type="button" className="p3-date-btn" onClick={() => onOpen(e)}>
-        <span className={`p3-grow p3-row-t ${off ? 'p3-struck' : ''}`}>{e.label}</span>
-        {e.tags.map((t) => <span key={t} className={tagClass(t)}>{t}</span>)}
-        <span aria-hidden="true">&rsaquo;</span>
-      </button>
-    </li>
+    <button type="button" className="nb-chip" data-testid="p3-date-row" data-state={e.facts.state} onClick={() => onOpen(e)}>
+      <span className={off ? 'p3-struck' : ''}>{e.label}</span>
+      {e.tags.map((t) => <span key={t} className={tagClass(t)}>{t}</span>)}
+    </button>
   );
 }
 
@@ -58,55 +55,53 @@ function AllDates({ ws: ws0 }: { ws: EventWorkspace }) {
   const partial = canPage && !older.isError ? olderDatesNote(ws, LOAD_OLDER) : partialOf(ws);
   const name = ws.series.name.trim() || L.noName;
   return (
-    <div className="p3-stack" data-testid="p3-all-dates-screen">
-      <Link className="p3-link" to={P3_PATHS.event(ws.series.id)}>&larr; {name}</Link>
-      <h2 className="p3-name">{L.allDates}</h2>
-      <div className="p3-seg" role="group" aria-label={L.allDates} data-testid="p3-date-filters">
+    <WeekShell back={name} to={P3_PATHS.event(ws.series.id)} title={L.allDates} small={name} data-testid="p3-all-dates-screen">
+      <div className="nb-chips" role="group" aria-label={L.allDates} data-testid="p3-date-filters">
         {L.dateFilters.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} data-testid={`p3-filter-${k}`}>
+          <button key={k} type="button" className="nb-chip" aria-pressed={filter === k} onClick={() => setFilter(k)} data-testid={`p3-filter-${k}`}>
             {label} <span className="p3-num">{view.counts[k]}{view.atLeast.includes(k) ? '+' : ''}</span>
           </button>
         ))}
       </div>
       {partial && <p className="p3-note" data-testid="p3-partial">{partial}</p>}
-      <div className="p3-card p3-tight">
-        {view.rows.length ? (
-          <ul className="p3-list p3-flush" data-testid="p3-date-list">
-            {view.rows.map((e) => (
-              <DateRowButton key={e.id ?? `break-${e.date}`} e={e}
-                onOpen={(x) => setOpen(x.id ? { kind: 'date', id: x.id } : { kind: 'break', date: x.date })} />
-            ))}
-          </ul>
-        ) : (
-          <div className="p3-state" data-testid="p3-dates-empty"><p>{emptyDatesCopy(ws, today, filter)}</p></div>
-        )}
-      </div>
+      {view.rows.length ? (
+        <div className="nb-chips" data-testid="p3-date-list">
+          {view.rows.map((e) => (
+            <DateRowButton key={e.id ?? `break-${e.date}`} e={e}
+              onOpen={(x) => setOpen(x.id ? { kind: 'date', id: x.id } : { kind: 'break', date: x.date })} />
+          ))}
+        </div>
+      ) : (
+        <p className="nb-why" data-testid="p3-dates-empty">{emptyDatesCopy(ws, today, filter)}</p>
+      )}
       {older.isError && !older.isFetching ? (
         <div className="p3-state" data-testid="p3-older-error">
           <p>Older dates didn&rsquo;t load. Check your connection, then try again.</p>
           <RetryButton onClick={() => void older.refetch()} />
         </div>
       ) : canPage && (
-        <button type="button" className="p3-btn p3-btn-line" disabled={older.isFetching} onClick={() => setWantOlder(true)} data-testid="p3-load-older">
+        <button type="button" className="nb-chip wk-wide" disabled={older.isFetching} onClick={() => setWantOlder(true)} data-testid="p3-load-older">
           {older.isFetching ? <>Loading older dates&hellip;</> : LOAD_OLDER}
         </button>
       )}
-      {course ? (month.can
-        ? <button type="button" className="p3-btn" onClick={openMonth} data-testid="p3-add-month">{MONTH_COPY.button}</button>
-        : <p className="p3-note" data-testid="p3-month-why">{month.why}</p>
-      ) : (
-        <>
-          <button type="button" className="p3-btn" disabled={!!addWhy} onClick={() => setOpen({ kind: 'add' })} data-testid="p3-add-date">{L.addDate}</button>
-          {addWhy && <p className="p3-note" data-testid="p3-add-why">{addWhy}</p>}
-        </>
-      )}
+      <div className="p3-tray">
+        {course ? (month.can
+          ? <button type="button" className="p3-btn" onClick={openMonth} data-testid="p3-add-month">{MONTH_COPY.button}</button>
+          : <p className="p3-note" data-testid="p3-month-why">{month.why}</p>
+        ) : (
+          <>
+            <button type="button" className="p3-btn" disabled={!!addWhy} onClick={() => setOpen({ kind: 'add' })} data-testid="p3-add-date">{L.addDate}</button>
+            {addWhy && <p className="p3-note" data-testid="p3-add-why">{addWhy}</p>}
+          </>
+        )}
+      </div>
       {course && monthOpen && draft && (
         <AddMonthSheet ws={ws} today={today} draft={draft} onDraft={setDraft} onClose={() => setMonthOpen(false)}
           onAdded={(n) => { setMonthOpen(false); setDraft(null); setFilter('coming'); toast.show({ text: MONTH_COPY.done(n), undo: null }); }} />
       )}
       <DateSheets ws={ws} today={today} open={open} onClose={close} onDone={(d) => { setOpen(null); toast.show(d); }} />
       {toast.node}
-    </div>
+    </WeekShell>
   );
 }
 

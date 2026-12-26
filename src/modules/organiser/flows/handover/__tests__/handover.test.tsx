@@ -55,8 +55,9 @@ describe('C30 to whom', () => {
   it('nobody eligible -> an empty state with one action (Add someone)', async () => {
     members = [row('me', 'owner', { is_self: true })];
     mountAt(ORG_PATHS.handover, routes);
-    const empty = await screen.findByTestId('handover-empty');
-    expect(within(empty).getByTestId('handover-add').getAttribute('href')).toBe(ORG_PATHS.teamAdd);
+    await screen.findByTestId('handover-empty');
+    // The drawn screen puts the one action in the bottom bar, under the empty words.
+    expect(screen.getByTestId('handover-add').getAttribute('href')).toBe(ORG_PATHS.teamAdd);
   });
 
   it('a manager cannot hand over', async () => {
@@ -88,6 +89,24 @@ describe('C31 confirm -> C32 Done', () => {
     mountAt(ORG_PATHS.handoverTo('maya-user'), routes);
     fireEvent.click(await screen.findByTestId('handover-send'));
     await waitFor(() => expect(screen.getByTestId('handover-error').textContent).toContain('no longer on the team'));
+  });
+
+  it('a second tap while saving sends one call', async () => {
+    // The save is held open, so the second tap lands while it is still saving however busy the runner is.
+    let release = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    h.rpc.mockImplementation(async (fn: string, args: unknown) => {
+      if (fn === 'organiser_transfer_ownership_v1') await held;
+      return (world.rpc as (f: string, a: unknown) => unknown)(fn, args);
+    });
+    mountAt(ORG_PATHS.handoverTo('maya-user'), routes);
+    const send = (await screen.findByTestId('handover-send')) as HTMLButtonElement;
+    fireEvent.click(send);
+    await waitFor(() => expect(send.disabled).toBe(true));
+    fireEvent.click(send);
+    release();
+    await screen.findByTestId('org-done-message');
+    expect(h.rpc.mock.calls.filter((c) => c[0] === 'organiser_transfer_ownership_v1')).toHaveLength(1);
   });
 
   it('someone who cannot take over (no email / an owner / unknown) gets a way back, not a button', async () => {

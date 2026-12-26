@@ -86,7 +86,7 @@ describe('History screen x shape', () => {
       expect(empty.textContent).toContain(L.historyEmptyTitle);
       expect(empty.textContent).toContain(L.historyEmptyBody);
       // the empty state's way out is on screen and goes to the event
-      fireEvent.click(within(empty).getByRole('link', { name: L.historyBack }));
+      fireEvent.click(screen.getByRole('link', { name: L.historyBack }));
       expect(await screen.findByTestId('p3-event')).toBeTruthy();
       return;
     }

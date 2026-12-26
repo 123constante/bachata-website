@@ -39,7 +39,7 @@ describe('slice 3: Who is in (night) x size x seat', () => {
         const m = whoIsInOf(SIZES[size], { doorOnScreen: true });
         expect(m.big).toBe(EXPECT.in[size].big);
         expect(m.lists[0].people).toHaveLength(EXPECT.in[size].people);
-        drawn(<WhoListView model={m} name="Salsa Fridays" sub={null} />);
+        drawn(<WhoListView model={m} />);
         // positive only: a zero headline is never drawn
         if (EXPECT.in[size].big > 0) expect(screen.getByTestId('sheet-big').textContent).toBe(String(EXPECT.in[size].big));
         else expect(screen.queryByTestId('sheet-big')).toBeNull();
@@ -71,7 +71,7 @@ describe('slice 3: Who came / did not come (after) x size x seat', () => {
         const m = whoCameOf(SIZES[size]);
         const e = EXPECT.came[size];
         expect(m.big).toBe(e.big);
-        drawn(<WhoListView model={m} name="Salsa Fridays" sub="Friday 13 November" />);
+        drawn(<WhoListView model={m} />);
         if (size === 'zero') {
           expect(m.lists).toHaveLength(0);
           expect(screen.queryByTestId('sheet-big')).toBeNull();

@@ -281,7 +281,7 @@ export function jobHeroOf(it: R4Job): { big: string; sub: string; button: string
   switch (it.go) {
     case 'dates': return { big: `${it.title} needs dates`, sub: 'It is live, but no dates are coming up.', button: it.action };
     case 'photo': return { big: `${it.title} needs a photo`, sub: 'It is the first thing dancers see.', button: it.action };
-    case 'place': return { big: `${it.title} needs a place`, sub: 'It needs a place before it can go live.', button: it.action };
+    case 'place': return { big: `${it.title} needs a venue`, sub: 'It needs a venue before it can go live.', button: it.action };
     default: return { big: it.title, sub: it.detail, button: it.action };
   }
 }

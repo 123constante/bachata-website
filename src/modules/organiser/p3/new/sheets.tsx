@@ -1,90 +1,38 @@
-import { useState, useSyncExternalStore } from 'react';
-import { VenueAddSheet } from '../../shared/VenueAddSheet';
-import { AddVenueButton, venueAddTopEnabled } from '../../shared/AddVenueButton';
-import { subscribeVenueSave, venueAddEnabled, venueSaveInFlight } from '../../shared/venueAdd';
-import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '../../shared/programmeModel';
-import { useVenueOptions } from '../../shared/publicVenues';
-import { MAX_PASSES, newPriceRow, type PriceRow } from '../../events/seriesExtras';
-import { PAYMENT_LABEL, PAYMENT_METHODS } from '../../events/paymentModel';
-import { emptyForm, type SessForm } from '../data/sessions';
-import { repeatProblem, repeatSentence, type RepeatDraft } from '../model/repeat';
-import { addRoleFor } from '../../dates/dateModel';
-import { PeopleGroup } from '../v2/PeopleGroup';
-import { Editor as RepeatEditor } from '../screens/RepeatSheet';
-import { Sheet } from '../screens/Sheet';
-import { PriceCard } from '../screens/PriceCard';
-import { P3Link, RetryButton, StateCard } from '../screens/parts';
-import { P3_PATHS } from '../shell/paths';
+import { useState } from 'react';
+import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
+import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '@/modules/organiser/shared/programmeModel';
+import { useVenueOptions } from '@/modules/organiser/shared/publicVenues';
+import { MAX_PASSES, newPriceRow, type PriceRow } from '@/modules/organiser/events/seriesExtras';
+import { PAYMENT_LABEL, PAYMENT_METHODS } from '@/modules/organiser/events/paymentModel';
+import { emptyForm, type SessForm } from '@/modules/organiser/p3/data/sessions';
+import { repeatProblem, repeatSentence, type RepeatDraft } from '@/modules/organiser/p3/model/repeat';
+import { addRoleFor } from '@/modules/organiser/dates/dateModel';
+import { PeopleGroup } from '@/modules/organiser/p3/v2/PeopleGroup';
+import { Editor as RepeatEditor } from '@/modules/organiser/p3/screens/RepeatSheet';
+import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
+import { PriceCard } from '@/modules/organiser/p3/screens/PriceCard';
+import { P3Link, RetryButton, StateCard } from '@/modules/organiser/p3/screens/parts';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import {
-  COPY, DESCRIPTION_MAX, PEOPLE_PER_SESSION_MAX, firstDateFits, monthDayWarning, rowProblems, togglePay, venueMatches, venueOf,
+  COPY, DESCRIPTION_MAX, PEOPLE_PER_SESSION_MAX, firstDateFits, monthDayWarning, rowProblems, togglePay, venueOf,
   type CreateDraft, type CreateVenue,
-} from './model';
+} from '@/modules/organiser/p3/new/model';
 
-/** Where is it? Search the venues; nothing found says what to do (skip, add it later, ask us). */
-export function VenueSheet({ onPick, onClose }: { onPick: (v: CreateVenue | null) => void; onClose: () => void }) {
+/** Where is it? The same "Find it by" search as the event page; a new event may still skip it. */
+export function VenueSheet({ current, onPick, onClose }: { current?: CreateVenue | null; onPick: (v: CreateVenue | null) => void; onClose: () => void }) {
   const venues = useVenueOptions();
-  const [term, setTerm] = useState('');
-  const [adding, setAdding] = useState(false);
-  const addOn = venueAddEnabled();
-  const top = addOn && venueAddTopEnabled();
-  const saving = useSyncExternalStore(subscribeVenueSave, venueSaveInFlight, venueSaveInFlight);
-  const shown = venueMatches(venues.data ?? [], term);
-  const addBtn = <button type="button" className="p3-btn" style={{ minHeight: 48 }} disabled={saving} onClick={() => setAdding(true)} data-testid="p3-new-venue-add">{saving ? 'Saving your last venue\u2026' : 'Not listed? Add it'}</button>;
-  const topBtn = <AddVenueButton term={term} hasMatches={shown.length > 0} saving={saving} onClick={() => setAdding(true)} testId="p3-new-venue-add" />;
-  let body;
-  if (venues.isPending) body = <StateCard title={COPY.venueLoading} testId="p3-new-venue-loading">This takes a second.</StateCard>;
-  else if (venues.isError) {
-    body = (
-      <StateCard title="Venues didn&rsquo;t load" testId="p3-new-venue-error">
-        <p>{COPY.venueError}</p>
-        <RetryButton onClick={() => void venues.refetch()} />
-      </StateCard>
-    );
-  } else if (!shown.length && top && term.trim()) {
-    body = <p className="p3-note" data-testid="p3-new-venue-none">No venue called <b>{term.trim()}</b>.</p>;
-  } else if (!shown.length) {
-    body = (
-      <div className="p3-card p3-state" data-testid="p3-new-venue-none">
-        <strong>{term.trim() ? COPY.venueNone(term) : 'No venues listed'}</strong>
-        <p>{top ? 'Not listed yet? Tap + Add a new venue above. It takes a minute.' : addOn ? COPY.venueNoneBodyAdd : COPY.venueNoneBody}</p>
-        {addOn && !top && addBtn}
-        <P3Link to={P3_PATHS.youHelp} testId="p3-new-venue-help">Open Help</P3Link>
-      </div>
-    );
-  } else {
-    body = (
-      <ul className="p3-card p3-list" data-testid="p3-new-venue-list" aria-label="Venues">
-        {shown.map((v) => (
-          <li key={v.id}>
-            <button type="button" className="p3-new-row" onClick={() => onPick(venueOf(v))} data-testid="p3-new-venue-row">
-              <span className="p3-grow">
-                <span className="p3-row-t">{v.name}</span><br />
-                {(v.neighbourhood || v.city_name) && <span className="p3-row-s">{[v.neighbourhood, v.city_name].filter(Boolean).join(' \u00b7 ')}</span>}
-              </span>
-              <span className="p3-new-act">Pick</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-  if (adding) {
-    const pick = (id: string, name: string, city: string | null) => onPick({ id, name, place: city, cityName: city });
-    return (
-      <VenueAddSheet initialQuery={term.trim()} onClose={() => setAdding(false)} onPickListed={(v) => onPick(venueOf(v))} onPickNew={(v) => pick(v.id, v.name, v.city_name)}
-        onPickNearby={(v) => pick(v.id, v.name, v.city_name)} />
-    );
-  }
   return (
-    <Sheet title="Where is it?" onClose={onClose}>
-      <label className="p3-field" htmlFor="p3-new-venue-q">Search venues</label>
-      <input id="p3-new-venue-q" className="p3-in" type="search" value={term} placeholder="Venue name or area" onChange={(e) => setTerm(e.target.value)} data-testid="p3-new-venue-search" />
-      {top && !venues.isPending && topBtn}
-      {body}
-      {addOn && !top && shown.length > 0 && addBtn}
-      <button type="button" className="p3-btn p3-btn-line" onClick={() => onPick(null)} data-testid="p3-new-venue-skip">Skip for now</button>
-      <p className="p3-note">Skip for now keeps the draft without a venue. Going live needs one.</p>
-    </Sheet>
+    <VenueFind mode="usual" dateWords="" current={current?.id ?? null} currentName={current?.name} onClose={onClose}
+      onSave={(id, picked) => {
+        const v = venues.data?.find((x) => x.id === id);
+        onPick(v ? venueOf(v) : { id, name: picked?.name ?? '', place: picked?.city_name ?? null, cityName: picked?.city_name ?? null });
+      }}
+      extra={(
+        <>
+          <button type="button" className="vf-ghost" onClick={() => onPick(null)} data-testid="p3-new-venue-skip">Skip for now</button>
+          <p className="vf-why">Skip for now keeps the draft without a venue. Going live needs one.</p>
+        </>
+      )} />
   );
 }
 

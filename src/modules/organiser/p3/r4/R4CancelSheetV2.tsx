@@ -40,7 +40,7 @@ export function R4CancelSheetV2({ name, plan, sold, send, onDone, onClose }: {
         </div>
         {error && <p style={{ ...NOTE, margin: 0, color: '#b3261e' }} role="alert" data-testid="r4-cancel-error">{error}</p>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <button type="button" style={{ ...BTN, background: '#f0703a', color: '#1d0a03' }} disabled={busy} onClick={onClose} data-testid="r4-cancel-keep">Keep the night</button>
+          <button type="button" style={{ ...BTN, background: '#1d0a03', color: '#ffffff' }} disabled={busy} onClick={onClose} data-testid="r4-cancel-keep">Keep the night</button>
           <button type="button" style={{ ...BTN, background: '#fff', border: '1px solid #e4dbd2', color: '#b3261e', opacity: !pick || busy ? 0.5 : 1 }} disabled={!pick || busy} aria-describedby={pick ? undefined : 'r4-cancel-help'}
             onClick={() => void go()} data-testid="r4-cancel-go">{busy ? <>Cancelling&hellip;</> : 'Cancel the night'}</button>
           {!pick && <p id="r4-cancel-help" style={{ ...NOTE, margin: 0, textAlign: 'center' }} data-testid="r4-cancel-help">Pick a reason first.</p>}

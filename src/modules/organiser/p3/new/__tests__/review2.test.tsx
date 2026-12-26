@@ -29,6 +29,7 @@ import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
 import { DRAFT_STORE_KEY, RESULT_COPY, blankCreate } from '../model';
 import { useCreateSave } from '../useCreateSave';
+import { pickVenue } from '../../__tests__/pickVenue';
 
 const page = (id: string, name: string) => ({ id, name, slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] });
 type Env = { target_id: string; expected_version?: number; idempotency_key: string; command: { kind: string; payload: Record<string, unknown> } };
@@ -99,7 +100,7 @@ async function named(kind = 'one_date', name = 'Salsa Sunday') {
 async function readyOneDate() {
   await named('one_date');
   fireEvent.click(screen.getByTestId('p3-new-row-venue'));
-  fireEvent.click(await screen.findByTestId('p3-new-venue-row'));
+  await pickVenue('Studio One');
   fireEvent.change(screen.getByTestId('p3-new-first'), { target: { value: '2026-11-07' } });
   fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
   fireEvent.change(screen.getByTestId('p3-new-sess-start'), { target: { value: '21:00' } });
@@ -129,7 +130,7 @@ function gate(kind: string) {
 async function readyLive(goLiveReady = true) {
   await named('one_date');
   fireEvent.click(screen.getByTestId('p3-new-row-venue'));
-  fireEvent.click(await screen.findByTestId('p3-new-venue-row'));
+  await pickVenue('Studio One');
   fireEvent.change(screen.getByTestId('p3-new-first'), { target: { value: '2026-11-07' } });
   fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
   fireEvent.change(screen.getByTestId('p3-new-sess-start'), { target: { value: '21:00' } });

@@ -1,61 +1,63 @@
+import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import { LiveAgainSheet, type LiveAgainRow } from './LiveAgainSheet';
+import { LiveAgainSheet, type LiveAgainRow } from '@/modules/organiser/p3/v2/LiveAgainSheet';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useInRouterContext, useSearchParams } from 'react-router-dom';
-import type { EventWorkspace } from '../../events/eventModel';
-import { fetchOrganiserPages } from '../../events/programmeSeriesApi';
-import { fullDate } from '../../shared/dateWords';
-import { useVenueOptions } from '../../shared/publicVenues';
-import { venueOverridePatch } from '../../dates/venueOverride';
+import { useInRouterContext, useNavigate, useSearchParams } from 'react-router-dom';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import { fetchOrganiserPages } from '@/modules/organiser/events/programmeSeriesApi';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
+import { useVenueOptions } from '@/modules/organiser/shared/publicVenues';
+import { venueOverridePatch } from '@/modules/organiser/dates/venueOverride';
 
-import { upsertCommand } from '../../shared/seriesCommands';
-import { V2 } from './copy';
-import { useSeriesTypes, useSummary } from '../tickets/data';
-import type { WriteStep } from './editorModel';
-import { NOT_SAVED_TEXT, throwIfFailed } from './saveNow';
-import { Fact, aboutShort, priceLabel, waysInLabel } from './Facts';
+import { upsertCommand } from '@/modules/organiser/shared/seriesCommands';
+import { V2 } from '@/modules/organiser/p3/v2/copy';
+import { useSeriesTypes, useSummary } from '@/modules/organiser/p3/tickets/data';
+import type { WriteStep } from '@/modules/organiser/p3/v2/editorModel';
+import { NOT_SAVED_TEXT, throwIfFailed } from '@/modules/organiser/p3/v2/saveNow';
+import { Fact, aboutShort, priceLabel, waysInLabel } from '@/modules/organiser/p3/v2/Facts';
 import { flags } from '@/lib/featureFlags';
-import { ProgSheet, type OnSave } from './WhenSheet';
-import { SessionSheetV2 } from './SessionSheetV2';
-import { allItems, buildDays, programCommand, removeSession, validateTree, type PTree } from '../../events/programmeSeriesModel';
-import { roomNameOf, roomsShown, seriesTree, useVenueRooms } from '../data/sessions';
-import { type DraftSession } from '../../shared/programmeModel';
-import { VenueFind } from './VenueFind';
-import { WhereSheet, savedLabel, type PickedCity, venueListFor } from './WhereSheet';
-import { AboutSheet } from './AboutSheet';
-import { FlyerSheet } from './FlyerSheet';
-import { VideoSheet } from './VideoSheet';
-import { NameSheet } from './NameSheet';
-import { MusicSheet } from './MusicSheet';
-import { OrgSheet } from './OrgSheet';
-import { RepeatSheetV2 } from './RepeatSheetV2';
-import { repeatCommand } from './useRepeatDryRun';
-import { WEEKDAY_NAMES } from '../../shared/dateWords';
-import type { OwnerCommand } from '../../shared/seriesCommands';
+import { ProgSheet, type OnSave } from '@/modules/organiser/p3/v2/WhenSheet';
+import { SessionSheetV2 } from '@/modules/organiser/p3/v2/SessionSheetV2';
+import { allItems, buildDays, programCommand, removeSession, validateTree, type PTree } from '@/modules/organiser/events/programmeSeriesModel';
+import { roomNameOf, roomsShown, seriesTree, useVenueRooms } from '@/modules/organiser/p3/data/sessions';
+import { type DraftSession } from '@/modules/organiser/shared/programmeModel';
+import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
+import { WhereSheet, savedLabel, type PickedCity, venueListFor } from '@/modules/organiser/p3/v2/WhereSheet';
+import { AboutSheet } from '@/modules/organiser/p3/v2/AboutSheet';
+import { FlyerSheet } from '@/modules/organiser/p3/v2/FlyerSheet';
+import { VideoSheet } from '@/modules/organiser/p3/v2/VideoSheet';
+import { NameSheet } from '@/modules/organiser/p3/v2/NameSheet';
+import { MusicSheet } from '@/modules/organiser/p3/v2/MusicSheet';
+import { OrgSheet } from '@/modules/organiser/p3/v2/OrgSheet';
+import { RepeatSheetV2 } from '@/modules/organiser/p3/v2/RepeatSheetV2';
+import { repeatCommand } from '@/modules/organiser/p3/v2/useRepeatDryRun';
+import { WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
+import type { OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import { ownerWeeklyRule } from '@/modules/organiser/shared/eventState';
-import { doorPriceOf } from './payMode';
-import { ownerPassesFromStored, lifecycleCommand } from '../../shared/seriesCommands';
-import { isResumeFallback, resumeRunCommand } from '../../shared/resumeRun';
-import { endRunCommand, tonightDate } from '../../events/eventModel';
-import { EventStatus, type StatusResult } from './useEventStatus';
-import { allNightsCancelled as allCancelled, PAUSED_CARD, partialNightsWords, seriesRuleDay } from './eventStatusModel';
-import { PausedCard, pausedCardShows } from './PausedCard';
-import { EndCard, offStatusWord, type LifeState } from './EndCard';
-import { REPEAT_SHAPE_COPY, repeatShape } from '../model/repeat';
-import { DRAFT_PILL, DraftNote, GoLiveBar, goLiveFixParam, isDraftEvent } from './GoLiveBar';
-import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
-import { StatusSheet, CancelEventSheetV2, type TodayAnswer } from './StatusSheets';
-import { cancelCommand, uncancelCommand } from '../../shared/seriesCommands';
-import { upcomingOf, organisersPayload } from './editorModel';
-import { dateDetailQueryKey, fetchDateDetail, fetchDateDetailBatched } from '../../shared/selfServeApi';
-import { formOf, nightPerson, programmeWith, seriesRows, teachingIds, useInviteTags, withInvited } from './NightBody';
-import { SavedNote } from './NightChanged';
-import { SES } from './copySession';
-import { EveryShell } from './EveryShell';
-import { useLeft, useMarkedParts } from './leftMarks';
-import type { PlaceKey } from './whatsLeft';
+import { doorPriceOf } from '@/modules/organiser/p3/v2/payMode';
+import { ownerPassesFromStored, lifecycleCommand } from '@/modules/organiser/shared/seriesCommands';
+import { isResumeFallback, resumeRunCommand } from '@/modules/organiser/shared/resumeRun';
+import { endRunCommand, tonightDate } from '@/modules/organiser/events/eventModel';
+import { EventStatus, type StatusResult } from '@/modules/organiser/p3/v2/useEventStatus';
+import { allNightsCancelled as allCancelled, PAUSED_CARD, partialNightsWords, seriesRuleDay } from '@/modules/organiser/p3/v2/eventStatusModel';
+import { PausedCard, pausedCardShows } from '@/modules/organiser/p3/v2/PausedCard';
+import { EndCard, offStatusWord, type LifeState } from '@/modules/organiser/p3/v2/EndCard';
+import { REPEAT_SHAPE_COPY, repeatShape } from '@/modules/organiser/p3/model/repeat';
+import { DRAFT_PILL, DraftNote, GoLiveBar, goLiveFixParam, isDraftEvent } from '@/modules/organiser/p3/v2/GoLiveBar';
+import { goLiveFixOn, type V2FixTarget } from '@/modules/organiser/p3/v2/goLiveFixV2';
+import { StatusSheet, CancelEventSheetV2, type TodayAnswer } from '@/modules/organiser/p3/v2/StatusSheets';
+import { cancelCommand, uncancelCommand } from '@/modules/organiser/shared/seriesCommands';
+import { upcomingOf, organisersPayload } from '@/modules/organiser/p3/v2/editorModel';
+import { dateDetailQueryKey, fetchDateDetail, fetchDateDetailBatched } from '@/modules/organiser/shared/selfServeApi';
+import { formOf, nightPerson, programmeWith, seriesRows, teachingIds, useInviteTags, withInvited } from '@/modules/organiser/p3/v2/NightBody';
+import { SavedNote } from '@/modules/organiser/p3/v2/NightChanged';
+import { SES } from '@/modules/organiser/p3/v2/copySession';
+import { EveryShell } from '@/modules/organiser/p3/v2/EveryShell';
+import { useLeft, useMarkedParts } from '@/modules/organiser/p3/v2/leftMarks';
+import type { PlaceKey } from '@/modules/organiser/p3/v2/whatsLeft';
 
 const E = V2.every;
 /** The parts of the every view a missing thing is fixed in. The rows mark themselves (FactRow). */
@@ -91,6 +93,20 @@ function FixParamOpener({ open }: { open: (t: string) => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fix]);
   return null;
+}
+
+/** The old settings screen's ways out: add a date, details and prices (not for a weekly event), all dates, history. */
+export function EventLinks({ seriesId, onAddDate, settings }: { seriesId: string; onAddDate?: () => void; settings?: boolean }) {
+  const navigate = useNavigate();
+  return (
+    <div className="nb-chips" data-testid="every-links">
+      {onAddDate && <button type="button" className="nb-chip" data-testid="every-link-add-date" onClick={onAddDate}>Add a date</button>}
+      {settings && <button type="button" className="nb-chip" data-testid="every-details" onClick={() => navigate(P3_PATHS.eventDetails(seriesId))}>Details</button>}
+      {settings && <button type="button" className="nb-chip" data-testid="every-prices" onClick={() => navigate(P3_PATHS.eventPrices(seriesId))}>Prices</button>}
+      <button type="button" className="nb-chip" data-testid="every-all-dates" onClick={() => navigate(P3_PATHS.eventDates(seriesId))}>All dates</button>
+      <button type="button" className="nb-chip" data-testid="every-history" onClick={() => navigate(P3_PATHS.eventHistory(seriesId))}>History</button>
+    </div>
+  );
 }
 
 export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTickets, onOpenDates, pauseParam, onPauseParamUsed }: { ws: EventWorkspace; day: string; /** A one-off draft with no date to show: the same boxes, in one-event words, with a Date row in place of Repeats. */ oneOff?: boolean; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void; onOpenDates?: () => void; pauseParam?: 'keep' | 'pushback' | null; onPauseParamUsed?: () => void }) {
@@ -405,7 +421,9 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
             oneOff ? { id: 'date', label: 'Date', value: V2.addADate, onOpen: () => openFix('dates') }
               : { id: 'repeats', label: E.repeats, value: repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
             { id: 'organisers', label: E.organisers, value: orgs, onOpen: () => setSheet('orgs') },
-          ]} />
+          ]}>
+          {inRouter && <EventLinks seriesId={s.id} onAddDate={onOpenDates} settings={oneOff || s.format !== 'recurring'} />}
+        </EveryShell>
         </div>
       )}
       {!newStatus && <>
@@ -464,7 +482,12 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       {sheet === 'name' && <NameSheet current={name} day={oneOff ? '' : day} onSave={saveName} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
-      {sheet === 'repeats' && <RepeatSheetV2 ws={ws} day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} onSave={saveRepeat} onClose={() => setSheet(null)} />}
+      {sheet === 'repeats' && s.format === 'course' && (
+        <V2Sheet open title={E.repeats} closeWord="Close" onClose={() => setSheet(null)}>
+          <p className="txt" data-testid="course-repeats-why">A course runs a set number of classes, so its pattern can&rsquo;t change here. Open a date to change it, or add a date.</p>
+        </V2Sheet>
+      )}
+      {sheet === 'repeats' && s.format !== 'course' && <RepeatSheetV2 ws={ws} day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} onSave={saveRepeat} onClose={() => setSheet(null)} />}
       {sheet === 'video' && newStatus && <VideoSheet mode={mode} dateWords={day} gallery={ws.gallery ?? []} onGallery={saveGallery} onClose={() => setSheet(null)} />}
       {sheet === 'flyer' && <FlyerSheet mode={mode} dateWords={day} seriesId={s.id} flyer={flyer ?? null} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => setSheet(null)} />}
     </>

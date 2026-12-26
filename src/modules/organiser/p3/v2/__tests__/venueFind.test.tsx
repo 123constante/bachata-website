@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -16,7 +16,9 @@ const open = (p: Partial<React.ComponentProps<typeof VenueFind>> = {}) => {
   render(<QueryClientProvider client={new QueryClient()}><VenueFind {...props} /></QueryClientProvider>);
   return props;
 };
-afterEach(() => { cleanup(); h.search.mockReset(); h.loading = false; });
+// The add-a-venue flow only exists with the venue-add switch on.
+beforeEach(() => { vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); h.search.mockReset(); h.loading = false; });
 
 describe('VenueFind', () => {
   it('chooser shows the three ways and the current venue', () => {
@@ -110,5 +112,27 @@ describe('VenueFind', () => {
     fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'vaults' } }); fireEvent.click(screen.getByTestId('vf-go'));
     await waitFor(() => screen.getByTestId('vf-row'));
     expect(screen.getByTestId('vf-row').textContent).toContain('Soho \u00b7 already');
+  });
+});
+
+describe('VenueFind with venue add off', () => {
+  it.each(['nowhere', 'vaults'])('%s: offers no new venue', async (term) => {
+    h.search.mockResolvedValue({ ok: true, value: [{ name: 'Map Place', street: '1 St', city: 'Leeds', postcode: 'LS1 1AA', lat: 1, lng: 1 }], reason: '' });
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'false');
+    open({ current: 'other' });
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: term } }); fireEvent.click(screen.getByTestId('vf-go'));
+    await waitFor(() => screen.getByTestId(term === 'vaults' ? 'vf-row' : 'vf-error'));
+    expect(screen.queryByTestId('add-sheet')).toBeNull();
+    expect(screen.queryByTestId('vf-none')).toBeNull();
+    expect(screen.queryByText('Map Place')).toBeNull();
+  });
+  it('a map result at a listed venue\u2019s postcode offers that venue', async () => {
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'false');
+    h.search.mockResolvedValue({ ok: true, value: [{ name: 'Map Place', street: '1 St', city: 'London', postcode: 'W11AA', lat: 1, lng: 1 }], reason: '' });
+    open({ current: 'other' });
+    fireEvent.click(screen.getByTestId('vf-how-name'));
+    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: 'zzz' } }); fireEvent.click(screen.getByTestId('vf-go'));
+    expect((await screen.findByTestId('vf-row')).textContent).toContain('The Vaults Bar');
   });
 });

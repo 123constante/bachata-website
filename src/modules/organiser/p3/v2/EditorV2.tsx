@@ -3,49 +3,49 @@ import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import type { EventWorkspace } from '../../events/eventModel';
-import { weekdayName } from '../../events/eventModel';
-import { fullDate, WEEKDAY_NAMES } from '../../shared/dateWords';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import { weekdayName } from '@/modules/organiser/events/eventModel';
+import { fullDate, WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
-import { P3_PATHS } from '../shell/paths';
-import { nightSessionsOff, upcomingOf } from './editorModel';
-import { V2Toast, type V2ToastState } from './V2Toast';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { nightSessionsOff, upcomingOf } from '@/modules/organiser/p3/v2/editorModel';
+import { V2Toast, type V2ToastState } from '@/modules/organiser/p3/v2/V2Toast';
 import { createPortal } from 'react-dom';
-import { FAIL_TOP, useSaveNow } from './saveNow';
-import { NightBody, badClassesOf, draftRows } from './NightBody';
-import { LeftProvider } from './leftMarks';
-import { autoFromOf, whatsLeft, type PlaceKey } from './whatsLeft';
-import { goLiveCheckQueryKey, goLiveFixHref, useGoLiveCheck } from '../../shared/goLiveCheck';
-import { seriesTree, useDateProgramme } from '../data/sessions';
-import { setDraftOnScreen } from './copySession';
-import { FirstDateSheet } from './FirstDateSheet';
-import { HowToPaySheet } from './HowToPaySheet';
-import { dateDetailQueryKey, occurrenceProgrammeQueryKey } from '../../shared/selfServeApi';
-import type { OnSave } from './WhenSheet';
-import { DatesSheet } from './DatesSheet';
-import { LinkSheet } from './PaySheets';
-import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, restartFromCommand, uncancelCommand, type OwnerCommand } from '../../shared/seriesCommands';
-import { V2 } from './copy';
-import type { WriteStep } from './editorModel';
-import { EveryBody } from './EveryBody';
-import { NightHub } from './NightHub';
-import { AddDateButton, AddDateForm, wantsAddDateReopen, clearAddDateReopen, clearStoredAddDate } from './AddDateForm';
-import { addDateButton } from '../../shared/addDate';
-import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from './RemoveExtra';
-import { EventShell } from './EventShell';
-import { StripeStrip } from './StripeStrip';
-import { GoLiveBar, goLiveFixParam, isDraftEvent, restartRefusal } from './GoLiveBar';
-import { pausedCardShows } from './PausedCard';
-import { goLiveFixOn, type V2FixTarget } from './goLiveFixV2';
-import { OneOffRows } from './OneOffBody';
-import { EventStatus } from './useEventStatus';
-import { useSeriesTypes, useSummary } from '../tickets/data';
-import { SoldSheet, soldForNight } from './SoldSheet';
-import { publicEventRefOf } from '../data/home';
-import { useP3RefLink } from '../data/useP3RefLink';
-import type { Night as RaffleNightRow } from '../events/eventsModel';
-import './v2.css';
-import './look.css';
+import { FAIL_TOP, useSaveNow } from '@/modules/organiser/p3/v2/saveNow';
+import { NightBody, badClassesOf, draftRows } from '@/modules/organiser/p3/v2/NightBody';
+import { LeftProvider } from '@/modules/organiser/p3/v2/leftMarks';
+import { autoFromOf, whatsLeft, type PlaceKey } from '@/modules/organiser/p3/v2/whatsLeft';
+import { goLiveCheckQueryKey, goLiveFixHref, useGoLiveCheck } from '@/modules/organiser/shared/goLiveCheck';
+import { seriesTree, useDateProgramme } from '@/modules/organiser/p3/data/sessions';
+import { setDraftOnScreen } from '@/modules/organiser/p3/v2/copySession';
+import { FirstDateSheet } from '@/modules/organiser/p3/v2/FirstDateSheet';
+import { HowToPaySheet } from '@/modules/organiser/p3/v2/HowToPaySheet';
+import { dateDetailQueryKey, occurrenceProgrammeQueryKey } from '@/modules/organiser/shared/selfServeApi';
+import type { OnSave } from '@/modules/organiser/p3/v2/WhenSheet';
+import { DatesSheet } from '@/modules/organiser/p3/v2/DatesSheet';
+import { LinkSheet } from '@/modules/organiser/p3/v2/PaySheets';
+import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, restartFromCommand, uncancelCommand, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
+import { V2 } from '@/modules/organiser/p3/v2/copy';
+import type { WriteStep } from '@/modules/organiser/p3/v2/editorModel';
+import { EventLinks, EveryBody } from '@/modules/organiser/p3/v2/EveryBody';
+import { NightHub } from '@/modules/organiser/p3/v2/NightHub';
+import { AddDateButton, AddDateForm, wantsAddDateReopen, clearAddDateReopen, clearStoredAddDate } from '@/modules/organiser/p3/v2/AddDateForm';
+import { addDateButton } from '@/modules/organiser/shared/addDate';
+import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from '@/modules/organiser/p3/v2/RemoveExtra';
+import { EventShell } from '@/modules/organiser/p3/v2/EventShell';
+import { StripeStrip } from '@/modules/organiser/p3/v2/StripeStrip';
+import { GoLiveBar, goLiveFixParam, isDraftEvent, restartRefusal } from '@/modules/organiser/p3/v2/GoLiveBar';
+import { pausedCardShows } from '@/modules/organiser/p3/v2/PausedCard';
+import { goLiveFixOn, type V2FixTarget } from '@/modules/organiser/p3/v2/goLiveFixV2';
+import { FactRow, OneOffRows } from '@/modules/organiser/p3/v2/OneOffBody';
+import { EventStatus } from '@/modules/organiser/p3/v2/useEventStatus';
+import { useSeriesTypes, useSummary } from '@/modules/organiser/p3/tickets/data';
+import { SoldSheet, soldForNight } from '@/modules/organiser/p3/v2/SoldSheet';
+import { publicEventRefOf } from '@/modules/organiser/p3/data/home';
+import { useP3RefLink } from '@/modules/organiser/p3/data/useP3RefLink';
+import type { Night as RaffleNightRow } from '@/modules/organiser/p3/events/eventsModel';
+import '@/modules/organiser/p3/v2/v2.css';
+import '@/modules/organiser/p3/v2/look.css';
 
 type Tab = 'night' | 'every';
 
@@ -101,7 +101,9 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const refLink = useP3RefLink(orgId);
   const typesQ = useSeriesTypes(orgId, ws.series.id, true);
   const summaryQ = useSummary(orgId, true);
-  const weekly = ws.series.format !== 'one_off';
+  // A festival is the one-off screen plus its extras; a course is the weekly screen as it is.
+  const festival = ws.series.format === 'festival';
+  const weekly = ws.series.format !== 'one_off' && !festival;
   const [wasDraft] = useState(draft);
   const coming = upcomingOf(ws.dates, today);
   const nightId = params.get('night');
@@ -275,7 +277,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + ' evs-page' + (draft ? ' ev2-draft' : '');
   return (
     <LeftProvider value={left}>
-    <div className={pageClass} data-testid="ev2-page">
+    <div className={festival ? `${pageClass} evs-fest` : pageClass} data-testid="ev2-page">
       <StripeStrip ws={ws} every={every} />
       <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} />
       {!weekly && !boxes && ws.dates.length === 0 && (
@@ -293,7 +295,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
           <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={backToUsual}
             undoneId={note?.kind === 'undone' ? note.id : null} onUndone={(id) => setNote({ kind: 'undone', id })} savedId={note?.kind === 'saved' ? note.id : null}
             after={!weekly && !isDraftEvent(ws) && ws.series.lifecycle_status === 'live' ? <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} /> : undefined}>
-            {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} onDateSaved={(id) => setNote({ kind: 'saved', id })} />}
+            {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} onDateSaved={(id) => setNote({ kind: 'saved', id })} />}{festival && flags.festivalHeadliners && <div className="nb-facts"><FactRow id="headliners" label="Headliners" value="Up to 6 names dancers see first" onOpen={() => navigate(`${P3_PATHS.event(ws.series.id)}/headliners`)} /></div>}
           </NightBody>
         )}
         {boxes && <EveryBody oneOff onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day="" saveNow={saveNow} busy={busy} />}
@@ -301,6 +303,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
       </div>
       </RemoveExtraProvider>
+      {!weekly && !boxes && <div className="nb-root"><EventLinks seriesId={ws.series.id} settings /></div>}
       {firstDateOpen && firstDate && <FirstDateSheet date={firstDate} today={today} onSave={moveFirst} onClose={() => setFirstDateOpen(false)} />}
       {paying && <HowToPaySheet ws={ws} send={async ([command]) => (await sendDraft(command)).ok} onClose={() => setPaying(false)} />}
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}

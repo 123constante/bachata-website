@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { HUB_COPY, hubSteps } from './model';
+import { hubSteps } from './model';
 import { nextTicketTarget } from './connectReturn';
 import type { HomeOrganiser } from '../../shared/selfServeApi';
 import type { StripeState } from '../../tickets/ticketModel';
@@ -13,12 +13,12 @@ const TAG_WARN: CSSProperties = { background: '#fde8dc', color: '#8a3510' };
 const TAG_QUIET: CSSProperties = { background: '#fff', color: MUTED, border: `1px solid ${LINE}` };
 const TAG_BY_STATE: Record<StripeState, CSSProperties> = { none: TAG_QUIET, started: TAG_WARN, waiting: TAG_WARN, connected: TAG_OK };
 
-const PAGE: CSSProperties = { background: '#fff', color: INK, fontFamily: 'Outfit, system-ui, sans-serif', minHeight: '100vh', boxSizing: 'border-box' };
+const PAGE: CSSProperties = { background: '#fff', color: INK, fontFamily: "'Inter Variable', system-ui, sans-serif", minHeight: '100vh', boxSizing: 'border-box' };
 const STACK: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 28, padding: '20px 16px 40px' };
 const CARD: CSSProperties = { background: '#fff', border: `1px solid ${LINE}`, borderRadius: 20, padding: 20, color: INK, boxSizing: 'border-box' };
 const HEAD: CSSProperties = { color: INK, fontSize: 28, fontWeight: 700, lineHeight: 1.15, margin: 0 };
 const SUB: CSSProperties = { fontSize: 16, color: MUTED, margin: '8px 0 0' };
-const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 16, border: 0, borderRadius: 15, background: '#f0703a', color: INK, fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
+const BTN: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, marginTop: 16, border: 0, borderRadius: 99, background: '#1d0a03', color: '#ffffff', fontSize: 17, fontWeight: 600, fontFamily: 'inherit', textDecoration: 'none', boxSizing: 'border-box', cursor: 'pointer' };
 const LINKBTN: CSSProperties = { minHeight: 44, padding: '0 4px', border: 0, background: 'none', color: ACC, textDecoration: 'underline', fontSize: 16, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', textAlign: 'left' };
 const TAG: CSSProperties = { display: 'inline-block', fontSize: 14, fontWeight: 600, padding: '4px 10px', borderRadius: 999 };
 const NOTE: CSSProperties = { fontSize: 16, color: MUTED, margin: '8px 0 0' };
@@ -46,13 +46,8 @@ export function StateV2({ title, testId, children }: { title: string; testId: st
     </section>
   );
 }
-export const RetryV2 = ({ onClick }: { onClick: () => void }) => <button type="button" onClick={onClick} style={{ ...BTN, background: '#fff', border: `1px solid ${LINE}` }}>Try again</button>;
+export const RetryV2 = ({ onClick }: { onClick: () => void }) => <button type="button" onClick={onClick} style={{ ...BTN, background: '#fff', color: '#1d0a03', border: `1px solid ${LINE}` }}>Try again</button>;
 export const LinkV2 = ({ to, testId, children }: { to: string; testId?: string; children: ReactNode }) => <Link to={to} data-testid={testId} style={LINKBTN}>{children}</Link>;
-
-export function BackToV2({ to, label, big }: { to: string | null; label: string; big?: boolean }) {
-  if (!to) return null;
-  return <Link to={to} data-testid="tix-getpaid-back-to" style={big ? { ...BTN, marginTop: 0 } : { ...LINKBTN, textDecoration: 'none' }}>{label}</Link>;
-}
 
 export function AddTicketV2({ org, idPrefix }: { org: HomeOrganiser; idPrefix: string }) {
   const next = nextTicketTarget(org);
@@ -64,96 +59,9 @@ export function AddTicketV2({ org, idPrefix }: { org: HomeOrganiser; idPrefix: s
   );
 }
 
-const Tick = ({ done }: { done: boolean }) => <span aria-hidden="true" data-done={done} style={{ width: 20, height: 20, borderRadius: 999, flex: '0 0 20px', boxSizing: 'border-box', border: `2px solid ${done ? '#17663f' : LINE}`, background: done ? '#e2f4ea' : '#fff' }} />;
-export function StepsV2({ steps, testId }: { steps: readonly { key: string; label: string; done: boolean }[]; testId?: (k: string) => string | undefined }) {
-  return (
-    <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-      {steps.map((s) => (
-        <li key={s.key} data-done={s.done} data-testid={testId?.(s.key)} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, fontSize: 16 }}>
-          <Tick done={s.done} />
-          <span>{s.label}<span style={{ position: 'absolute', left: -9999 }}>{s.done ? ': done' : ': not yet'}</span></span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function MoneyV2({ sold, gross, note }: { sold: string; gross: string; note: string }) {
-  const stat = (label: string, n: string, id: string) => (
-    <div data-testid={id} style={{ ...CARD, flex: 1 }}>
-      <span style={{ display: 'block', fontSize: 16, color: MUTED }}>{label}</span>
-      <span style={{ display: 'block', fontSize: 40, fontWeight: 700, lineHeight: 1.1 }}>{n}</span>
-    </div>
-  );
-  return (
-    <section aria-label="Money so far" data-testid="tix-money">
-      <h2 style={{ ...HEAD, fontSize: 22 }}>Money so far</h2>
-      <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>{stat('Sold', sold, 'tix-money-sold')}{stat('Sales', gross, 'tix-money-gross')}</div>
-      <p data-testid="tix-money-note" style={NOTE}>{note}</p>
-    </section>
-  );
-}
-
 /** organiserGuardsB (P371): payouts still off = the last step ("you're done") is not ticked. */
 export const hubStepsOf = (state: StripeState, more?: boolean) =>
   hubSteps(state).map((s) => (more && s.key === 'done' ? { ...s, label: hubSteps('none')[2].label, done: false } : s));
-
-export interface GetPaidCtx {
-  org: HomeOrganiser; state: StripeState; tag: string; title: string; body: string;
-  owner: boolean; manager: boolean; canGo: boolean; more?: boolean; switchedOff: boolean; busy: boolean; note: string | null; hub: boolean;
-  backNote: string | null; still: boolean; backWords: { off: string; leave: string; ownerAsk: string; open: string; open2: string };
-  go: () => void; again: () => void; check: () => void;
-  backLink: ReactNode; extra: ReactNode;
-}
-
-export function GetPaidBodyV2(c: GetPaidCtx) {
-  const connected = c.state === 'connected' && !c.more; // payouts still off (guards B): not yet "done", keep the Stripe button
-  const live = c.state === 'connected';
-  const big = (label: string, onClick: () => void, id: string, disabled = false) => (
-    <button type="button" style={{ ...BTN, opacity: disabled ? 0.6 : 1 }} disabled={disabled} aria-busy={c.busy || undefined} onClick={onClick} data-testid={id}>{label}</button>
-  );
-  return (
-    <>
-      {c.backLink}
-      {c.backNote && !c.still && <p style={WARN} role="status" data-testid="tix-getpaid-back">{c.backNote}</p>}
-      {c.still && (
-        <div data-testid="tix-getpaid-still">
-          <p style={WARN} role="status" data-testid="tix-getpaid-back">Still checking.</p>
-          {big('Check again', c.again, 'tix-getpaid-check-again')}
-        </div>
-      )}
-      {c.hub ? (
-        <section style={CARD} data-testid="tix-hub" data-state={c.state}>
-          {connected && <p role="status" data-testid="tix-hub-connected" style={{ ...TAG, ...TAG_OK, margin: 0 }}>{HUB_COPY.connected}</p>}
-          <h2 style={{ ...HEAD, fontSize: 22, marginTop: connected ? 12 : 0 }}>{HUB_COPY.label}</h2>
-          <StepsV2 steps={hubStepsOf(c.state, c.more)} testId={(k) => `tix-hub-step-${k}`} />
-          {c.more && c.switchedOff && <p style={{ ...WARN, marginTop: 12 }} role="status" data-testid="tix-getpaid-off">{c.backWords.off}</p>}
-          {!connected && !(c.more && c.switchedOff) && big(c.busy ? 'Opening Stripe\u2026' : c.more ? c.backWords.open : c.state === 'started' ? HUB_COPY.finish : HUB_COPY.connect, c.go, 'tix-hub-go', c.busy)}
-          {c.note && <p role="alert" style={ERR} data-testid="tix-getpaid-note">{c.note}</p>}
-          <p style={NOTE} data-testid="tix-hub-note">{HUB_COPY.note}</p>
-          {live && c.manager && <AddTicketV2 org={c.org} idPrefix="tix-getpaid-add" />}
-        </section>
-      ) : (
-        <section style={CARD} data-testid="tix-getpaid-card" data-state={c.state}>
-          <span style={{ ...TAG, ...TAG_BY_STATE[c.state] }} data-testid="tix-getpaid-tag">{c.tag}</span>
-          <h2 data-testid="tix-getpaid-title" style={{ ...HEAD, marginTop: 12 }}>{c.title}</h2>
-          <p style={SUB}>{c.body}</p>
-          {c.switchedOff && <p style={{ ...WARN, marginTop: 12 }} role="status" data-testid="tix-getpaid-off">{c.backWords.off}</p>}
-          {!connected && !c.owner && <p style={NOTE} id="tix-getpaid-why" data-testid="tix-getpaid-why">{c.backWords.ownerAsk}</p>}
-          {c.owner && !connected && !c.switchedOff && big(c.busy && c.state !== 'waiting' ? 'Opening Stripe\u2026' : c.backWords.open, c.state === 'waiting' ? c.check : c.go, 'tix-getpaid-go', !c.canGo || c.busy)}
-          {c.owner && c.state === 'waiting' && !c.switchedOff && (
-            <button type="button" style={LINKBTN} disabled={!c.canGo || c.busy} aria-busy={c.busy || undefined} onClick={c.go} data-testid="tix-getpaid-open">{c.busy ? 'Opening Stripe\u2026' : c.backWords.open2}</button>
-          )}
-          {c.note && <p role="alert" style={ERR} data-testid="tix-getpaid-note">{c.note}</p>}
-          {live && c.manager && <AddTicketV2 org={c.org} idPrefix="tix-getpaid-add" />}
-          {c.canGo && <p style={NOTE}>{c.backWords.leave}</p>}
-        </section>
-      )}
-      {c.extra}
-    </>
-  );
-}
-
 
 export function StartBodyV2({ v, state, busy, note, switchedOff, go, again, add }: { v: StartView; state: StripeState; busy: boolean; note: string | null; switchedOff: boolean; go: () => void; again: () => void; add: ReactNode }) {
   return (

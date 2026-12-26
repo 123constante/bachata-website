@@ -27,6 +27,7 @@ import { P3_BASE, P3_PATHS, p3StartReview } from '../../shell/paths';
 import { COPY, RESULT_COPY } from '../model';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
 import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
+import { pickVenue } from '../../__tests__/pickVenue';
 
 const page = (id: string, name: string, lifecycle = 'live') => ({ id, name, slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: lifecycle, role: 'owner', latest_decision: null, series: [] });
 const VENUES = [
@@ -71,7 +72,7 @@ beforeEach(() => {
     return { data: null, error: { message: 'unexpected ' + fn } };
   });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 function Where() {
   const { pathname, search, state } = useLocation();
@@ -218,8 +219,7 @@ async function fillWeekly() {
   at(form('weekly'));
   fireEvent.change(await screen.findByTestId('p3-new-name'), { target: { value: 'Friday Bachata' } });
   fireEvent.click(screen.getByTestId('p3-new-row-venue'));
-  fireEvent.change(screen.getByTestId('p3-new-venue-search'), { target: { value: 'studio' } });
-  fireEvent.click(await screen.findByTestId('p3-new-venue-row'));
+  await pickVenue('studio', /studio/i);
   fireEvent.change(screen.getByTestId('p3-new-first'), { target: { value: '2026-11-06' } });
   fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
   fireEvent.change(screen.getByTestId('p3-new-sess-start'), { target: { value: '19:00' } });
@@ -373,16 +373,14 @@ describe('failure midway: the draft exists, the screen says what did not save an
 });
 
 describe('the sheets', () => {
-  it('venue not found: says what to do, and every control it names is there (Skip for now, Open Help)', async () => {
+  it('venue not found: says what to do, and every control it names is there (Skip for now)', async () => {
+    vi.stubEnv('VITE_ENABLE_VENUE_ADD', 'true'); // as production
     at(form('weekly'));
     fireEvent.click(await screen.findByTestId('p3-new-row-venue'));
-    fireEvent.change(screen.getByTestId('p3-new-venue-search'), { target: { value: 'salsa lab' } });
-    const none = await screen.findByTestId('p3-new-venue-none');
-    expect(none.textContent).toContain('No venue matches \u201csalsa lab\u201d');
-    namedControlsOnScreen(none.textContent ?? '');
-    expect(within(none).getByTestId('p3-new-venue-help').getAttribute('href')).toBe(P3_PATHS.youHelp);
+    for (const how of ['name', 'postcode', 'link']) expect(await screen.findByTestId(`vf-how-${how}`)).toBeTruthy();
+    namedControlsOnScreen(screen.getByTestId('venue-find').textContent ?? '');
     fireEvent.click(screen.getByTestId('p3-new-venue-skip'));
-    expect(screen.queryByTestId('p3-sheet')).toBeNull();
+    expect(screen.queryByTestId('venue-find')).toBeNull();
     expect(screen.getByTestId('p3-new-row-venue').textContent).toContain('Not set');
   });
 

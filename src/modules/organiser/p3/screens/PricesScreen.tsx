@@ -1,21 +1,22 @@
 import { useState } from 'react';
-import { PAYMENT_LABEL, togglePayment } from '../../events/paymentModel';
-import { newPriceRow, type PriceRow } from '../../events/seriesExtras';
-import type { EventWorkspace } from '../../events/eventModel';
+import { PAYMENT_LABEL, togglePayment } from '@/modules/organiser/events/paymentModel';
+import { newPriceRow, type PriceRow } from '@/modules/organiser/events/seriesExtras';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { londonTodayKey } from '@/lib/londonDate';
-import { L, hasOneDate, saveWordsFor } from '../model';
-import { datesAreCapped, differentDatesCount, differentLine } from '../model/differentDates';
+import { L, hasOneDate, saveWordsFor } from '@/modules/organiser/p3/model';
+import { datesAreCapped, differentDatesCount, differentLine } from '@/modules/organiser/p3/model/differentDates';
 import {
   isFree, payChoices, pricesBlocker, pricesDraftOf, pricesLockOf, pricesPlan, pricesSpecs, setFree, storedPriceCount,
-} from '../data/prices';
-import { trayLines } from '../model/saveModel';
-import { P3_PATHS } from '../shell/paths';
-import { EditTray, GuardedBack, useBackToEvent, useEditForm, useEditLock, useKeptEdit, useSaveRun } from './EditTray';
-import { KEPT_COPY, dropKept, keepDraft } from '../onboarding/keptDraft';
-import { WorkspaceGate } from './EventPage';
-import { PriceCard } from './PriceCard';
-import { ScopeSheet, useScopedRun, type ScopedDone } from './ScopeSheet';
-import { scopedChangesOf } from '../model/scopeAsk';
+} from '@/modules/organiser/p3/data/prices';
+import { trayLines } from '@/modules/organiser/p3/model/saveModel';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { EditTray, useBackToEvent, useEditForm, useEditLock, useKeptEdit, useSaveRun } from '@/modules/organiser/p3/screens/EditTray';
+import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
+import { KEPT_COPY, dropKept, keepDraft } from '@/modules/organiser/p3/onboarding/keptDraft';
+import { WorkspaceGate } from '@/modules/organiser/p3/screens/EventPage';
+import { PriceCard } from '@/modules/organiser/p3/screens/PriceCard';
+import { ScopeSheet, useScopedRun, type ScopedDone } from '@/modules/organiser/p3/screens/ScopeSheet';
+import { scopedChangesOf } from '@/modules/organiser/p3/model/scopeAsk';
 
 function Prices({ ws }: { ws: EventWorkspace }) {
   const kept = useKeptEdit(ws, 'prices', pricesDraftOf, pricesLockOf(ws) ? ['rows'] : []);
@@ -59,11 +60,8 @@ function Prices({ ws }: { ws: EventWorkspace }) {
   };
 
   return (
-    <div className="p3-stack p3-edit" data-testid="p3-prices">
-      <GuardedBack to={P3_PATHS.event(ws.series.id)}>{L.back}</GuardedBack>
-      <p className="p3-row-s">{ws.series.name}</p>
-      <h2 className="p3-name">{L.prices}</h2>
-      <p className="p3-mut">{L.pricesIntro}</p>
+    <WeekShell back={L.back} to={P3_PATHS.event(ws.series.id)} title={L.prices} small={ws.series.name} data-testid="p3-prices">
+      <p className="nb-why">{L.pricesIntro}</p>
       {lock && (
         <div className="p3-warn" data-testid="p3-prices-lock">
           <p className="p3-plain">{lock}</p>
@@ -71,12 +69,12 @@ function Prices({ ws }: { ws: EventWorkspace }) {
       )}
       {kept && form.dirty && <p className="p3-note p3-kept" role="status" data-testid="p3-prices-kept">{KEPT_COPY.line}</p>}
       {freeSwitchShown && (
-        <div className="p3-card p3-tight">
-          <label className="p3-check p3-check-switch" data-testid="p3-free">
-            <input type="checkbox" role="switch" checked={free} disabled={off} onChange={(e) => set(setFree(draft, e.target.checked))} data-testid="p3-free-switch" />
-            <span className="p3-switch" aria-hidden="true" />
-            <span className="p3-grow"><span className="p3-row-t">{L.pricesFree}</span><br /><span className="p3-row-s">{L.pricesFreeSub}</span></span>
-          </label>
+        <div data-testid="p3-free">
+          <div className="nb-chips" role="group">
+            <button type="button" className="nb-chip" aria-pressed={!free} disabled={off} onClick={() => { if (free) set(setFree(draft, false)); }}>Paid</button>
+            <button type="button" className="nb-chip" aria-pressed={free} disabled={off} onClick={() => { if (!free) set(setFree(draft, true)); }} data-testid="p3-free-switch">{L.pricesFree}</button>
+          </div>
+          {free && <p className="nb-why">{L.pricesFreeSub}</p>}
         </div>
       )}
       {!free && (
@@ -91,13 +89,13 @@ function Prices({ ws }: { ws: EventWorkspace }) {
             {draft.rows.map((r, i) => (
               <PriceCard key={r.id} row={r} i={i} off={off} onChange={(x) => setRow(i, x)} onRemove={() => set({ rows: draft.rows.filter((_, j) => j !== i) })} />
             ))}
-            <button type="button" className="p3-btn p3-btn-line" disabled={off} onClick={() => set({ rows: [...draft.rows, newPriceRow()] })} data-testid="p3-price-add">{L.pricesAdd}</button>
+            <button type="button" className="nb-add" disabled={off} onClick={() => set({ rows: [...draft.rows, newPriceRow()] })} data-testid="p3-price-add">+ {L.pricesAdd}</button>
           </div>
         )
       )}
       {different && <p className="p3-note" data-testid="p3-different-on-price">{different}</p>}
-      <span className="p3-field">{L.payHow}</span>
-      <p className="p3-note">{choices.length === 1 ? L.payFestival : L.payHelp}</p>
+      <h3 className="wk-head">{L.payHow}</h3>
+      <p className="nb-why">{choices.length === 1 ? L.payFestival : L.payHelp}</p>
       <div className="p3-chips" role="group" aria-label={L.payHow} data-testid="p3-pay">
         {choices.map((m) => (
           <button key={m} type="button" aria-pressed={draft.methods.includes(m)} disabled={off}
@@ -112,7 +110,7 @@ function Prices({ ws }: { ws: EventWorkspace }) {
           onPlain={() => { setAsking(false); void runPlain(); }} onDone={scopedDone}
           onGated={() => { setAsking(false); keepDraft(ws.series.id, { screen: 'prices', draft, base: form.base }); }} onClose={() => setAsking(false)} />
       )}
-    </div>
+    </WeekShell>
   );
 }
 

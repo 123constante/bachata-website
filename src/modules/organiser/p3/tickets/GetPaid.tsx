@@ -17,20 +17,22 @@ import {
   totalsOf,
   type StripeState,
   type TypeSales,
-} from '../../tickets/ticketModel';
-import type { HomeOrganiser } from '../../shared/selfServeApi';
-import { isListedSeries } from '../../shared/homeModel';
-import { teamOf } from '../../shared/selfServeApi';
-import { P3_PATHS } from '../shell/paths';
-import { P3PushedShell } from '../you/surface';
-import { P3Link, RetryButton as OldRetry, StateCard as OldState } from '../screens/parts';
-import { AddTicketV2, BackToV2, FrameV2, GetPaidBodyV2, LinkV2, MoneyV2, RetryV2, RowV2, StartBodyV2, StateV2, StepsV2, hubStepsOf } from './GetPaidV2';
-import { hasLiveEvent, payingOrganiser, useP3Home, useStartOnboarding, useStripe, useSummary } from './data';
-import { HUB_COPY, TONE_CLASS, getPaidRowTag, stripeNudgeV2On } from './model';
-import { P3_TICKET_PATHS } from './paths';
-import { GO_BACK_LABEL, backToEventLabel, readReturnTo, returnToSeriesId, withReturnTo } from '../../flows/doneState';
-import { CONNECT_RETURN_EVERY_MS, CONNECT_RETURN_FOR_MS, nextTicketTarget, returnKindOf, useConnectReturn } from './connectReturn';
+} from '@/modules/organiser/tickets/ticketModel';
+import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
+import { isListedSeries } from '@/modules/organiser/shared/homeModel';
+import { teamOf } from '@/modules/organiser/shared/selfServeApi';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { P3Link, RetryButton as OldRetry, StateCard as OldState } from '@/modules/organiser/p3/screens/parts';
+import { AddTicketV2, FrameV2, LinkV2, RetryV2, RowV2, StartBodyV2, StateV2, hubStepsOf } from '@/modules/organiser/p3/tickets/GetPaidV2';
+import { hasLiveEvent, payingOrganiser, useP3Home, useStartOnboarding, useStripe, useSummary } from '@/modules/organiser/p3/tickets/data';
+import { HUB_COPY, TONE_CLASS, getPaidRowTag, stripeNudgeV2On } from '@/modules/organiser/p3/tickets/model';
+import { P3_TICKET_PATHS } from '@/modules/organiser/p3/tickets/paths';
+import { GO_BACK_LABEL, backToEventLabel, readReturnTo, returnToSeriesId, withReturnTo } from '@/modules/organiser/flows/doneState';
+import { CONNECT_RETURN_EVERY_MS, CONNECT_RETURN_FOR_MS, nextTicketTarget, returnKindOf, useConnectReturn } from '@/modules/organiser/p3/tickets/connectReturn';
 
+import '@/modules/organiser/p3/v2/eventShell.css';
+import '@/modules/organiser/p3/v2/nightBody.css';
+import '@/modules/organiser/p3/v2/nightHub.css';
 // New look (flag organiserLookTickets): the same parts, drawn by GetPaidV2.tsx; flag OFF is the old markup untouched.
 const StateCard = (p: { title: string; children: React.ReactNode; testId: string }) => (flags.organiserLookTickets ? <StateV2 {...p} /> : <OldState {...p} />);
 const RetryButton = ({ onClick }: { onClick: () => void }) => (flags.organiserLookTickets ? <RetryV2 onClick={onClick} /> : <OldRetry onClick={onClick} />);
@@ -48,7 +50,7 @@ const screenCopy = (s: StripeState, switchedOff: boolean): { title: string; body
   return { title: STRIPE_COPY[s].title(''), body: STRIPE_COPY[s].body };
 };
 
-/** Sold and Sales, with the rarer counts on one line under them (the shipped NumberCards' words). */
+/** Sold and Sales as two big number tiles, with the rarer counts on one line under them (the shipped NumberCards' words). */
 export function MoneySoFar({ types }: { types: readonly TypeSales[] }) {
   const t = totalsOf(types);
   const extra = [
@@ -57,22 +59,13 @@ export function MoneySoFar({ types }: { types: readonly TypeSales[] }) {
     t.refundedPence > 0 ? `${formatPence(t.refundedPence)} refunded` : null,
     t.ordersDisputed > 0 ? `${formatCount(t.ordersDisputed)} disputed` : null,
   ].filter(Boolean);
-  const note = `Ticket money before Stripe\u2019s fees.${extra.length > 0 ? ` ${extra.join(', ')}.` : ''}`;
-  if (flags.organiserLookTickets) return <MoneyV2 sold={formatCount(t.ticketsSold)} gross={formatPence(t.grossPence)} note={note} />;
   return (
-    <section aria-label="Money so far" className="p3-stack-s" data-testid="tix-money">
-      <h2 className="p3-h2">Money so far</h2>
-      <div className="p3-pair">
-        <div className="p3-card p3-stat" data-testid="tix-money-sold">
-          <span className="p3-stat-l">Sold</span>
-          <span className="p3-stat-n">{formatCount(t.ticketsSold)}</span>
-        </div>
-        <div className="p3-card p3-stat" data-testid="tix-money-gross">
-          <span className="p3-stat-l">Sales</span>
-          <span className="p3-stat-n p3-money">{formatPence(t.grossPence)}</span>
-        </div>
+    <section aria-label="Money so far" className="wk-gp-part" data-testid="tix-money">
+      <div className="nh-tiles" data-cols={2}>
+        <div className="nh-tile" data-testid="tix-money-sold"><span className="nh-num">{formatCount(t.ticketsSold)}</span><span className="nh-lab">Sold</span></div>
+        <div className="nh-tile" data-testid="tix-money-gross"><span className="nh-num">{formatPence(t.grossPence)}</span><span className="nh-lab">Sales</span></div>
       </div>
-      <p className="p3-note" data-testid="tix-money-note">
+      <p className="nb-why wk-say" data-testid="tix-money-note">
         Ticket money before Stripe&rsquo;s fees.{extra.length > 0 ? ` ${extra.join(', ')}.` : ''}
       </p>
     </section>
@@ -87,20 +80,68 @@ function isGetPaidPath(path: string): boolean {
   return p === base;
 }
 
-/** The way back to where the organiser came from; the same text link on every state that has no primary action. */
-function BackToLink({ returnTo, primary = false }: { returnTo: string | null; primary?: boolean }) {
+/** The way back to where the organiser came from: a round chip, or a bar button when it is the main way on. */
+function BackToLink({ returnTo, className = 'nb-chip wk-go' }: { returnTo: string | null; className?: string }) {
   if (!returnTo) return null;
   const label = returnToSeriesId(returnTo) ? backToEventLabel(null) : GO_BACK_LABEL;
-  if (flags.organiserLookTickets) return <BackToV2 to={returnTo} label={label} big={primary} />;
+  return <Link className={className} to={returnTo} data-testid="tix-getpaid-back-to">{label}</Link>;
+}
+
+/**
+ * Get paid in the Weekly layout (owner 2026-12-23): back to You, the Stripe state as the pill, one centred
+ * title with a small line, the parts in one column, and the main action in the sticky bar.
+ * No './week.css' import here (css order, see week.css).
+ */
+function WeekFrame({ testId, pill, small, see, main, children }: { testId?: string; pill?: React.ReactNode; small?: React.ReactNode; see?: React.ReactNode; main?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Link
-      className={primary ? 'p3-btn' : 'p3-link'}
-      style={primary ? BIG : { minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
-      to={returnTo}
-      data-testid="tix-getpaid-back-to"
-    >
-      {label}
-    </Link>
+    <main className="p3-main" data-testid={testId}>
+      <div className="ev2 ev2-look ev2-page evs-page wk wk-getpaid">
+        <div className="evs-top">
+          <Link className="evs-back" to={P3_PATHS.you} data-testid="org-back">{'\u2039'} You</Link>
+          {pill ?? <span />}
+        </div>
+        <div className="evs-date">
+          <div className="evs-mid">
+            <h1 className="evs-l1">Get paid</h1>
+            {small}
+          </div>
+        </div>
+        <div className="nb-root">{children}</div>
+        {main && (
+          <div className="evs-foot">
+            <div className={see ? 'evs-btns' : 'evs-btns wk-one'}>{see}{main}</div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+/** Loading, error and empty faces: a heading, a line, and round chips for what to do next. */
+function WeekState({ title, testId, children }: { title: string; testId: string; children?: React.ReactNode }) {
+  return (
+    <div className="wk-gp-state" data-testid={testId} role={testId.endsWith('error') ? 'alert' : undefined}>
+      <h3 className="wk-head">{title}</h3>
+      {children}
+    </div>
+  );
+}
+const Say = ({ children }: { children: React.ReactNode }) => <p className="nb-why wk-say">{children}</p>;
+const TryAgain = ({ onClick }: { onClick: () => void }) => (
+  <div className="nb-chips"><button type="button" className="nb-chip wk-go" onClick={onClick}>Try again</button></div>
+);
+
+/** Steps as blocks, one per step, each saying Done or Not yet. */
+function WeekSteps({ steps, testId }: { steps: readonly { key: string; label: string; done: boolean }[]; testId?: (k: string) => string | undefined }) {
+  return (
+    <ul className="wk-blocks wk-gp-steps">
+      {steps.map((s) => (
+        <li key={s.key} className="nnt-block wk-block" data-done={s.done} data-testid={testId?.(s.key)}>
+          <b>{s.label}</b>
+          <small>{s.done ? 'Done' : 'Not yet'}</small>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -121,45 +162,41 @@ function GetPaidContent() {
     setParams(next, { replace: true });
   }, [stripeParam, params, setParams]);
 
+  const backChip = returnTo ? <div className="nb-chips"><BackToLink returnTo={returnTo} /></div> : null;
   if (home.isPending) {
-    return <div className="p3-stack"><BackToLink returnTo={returnTo} /><StateCard title="Loading&hellip;" testId="tix-getpaid-loading">This takes a second.</StateCard></div>;
+    return <WeekFrame>{backChip}<WeekState title={'Loading\u2026'} testId="tix-getpaid-loading"><Say>This takes a second.</Say></WeekState></WeekFrame>;
   }
   if (home.isError) {
     return (
-      <div className="p3-stack">
-        <BackToLink returnTo={returnTo} />
-        <StateCard title="We couldn&rsquo;t load your page" testId="tix-getpaid-home-error">
-          <p>Check your connection, then try again.</p>
-          <RetryButton onClick={() => void home.refetch()} />
-        </StateCard>
-      </div>
+      <WeekFrame>
+        {backChip}
+        <WeekState title={'We couldn\u2019t load your page'} testId="tix-getpaid-home-error">
+          <Say>Check your connection, then try again.</Say>
+          <TryAgain onClick={() => void home.refetch()} />
+        </WeekState>
+      </WeekFrame>
     );
   }
   if (!org) {
     return (
-      <div className="p3-stack">
-        
-        <StateCard title="No organiser page yet" testId="tix-getpaid-nopage">
-          <p>Set up your organiser page first, then come back here to get paid for tickets.</p>
-          {flags.organiserLookTickets ? <LinkV2 to={P3_PATHS.start} testId="tix-getpaid-setup">Set up your page</LinkV2> : <P3Link to={P3_PATHS.start} testId="tix-getpaid-setup">Set up your page</P3Link>}
-        </StateCard>
-      </div>
+      <WeekFrame>
+        <WeekState title="No organiser page yet" testId="tix-getpaid-nopage">
+          <Say>Set up your organiser page first, then come back here to get paid for tickets.</Say>
+          <div className="nb-chips"><Link className="nb-chip wk-go" to={P3_PATHS.start} data-testid="tix-getpaid-setup">Set up your page</Link></div>
+        </WeekState>
+      </WeekFrame>
     );
   }
-  return <div className="p3-stack" data-testid="tix-getpaid"><GetPaidBody org={org} back={back} returnTo={returnTo} /></div>;
+  return <GetPaidBody org={org} back={back} returnTo={returnTo} />;
 }
 
-/** You > Get paid (route you/get-paid): in P3's pushed frame, the same one the You screens use. */
+/** You > Get paid (route you/get-paid): the Weekly layout, the same frame the other You screens use. */
 export function GetPaidScreen() {
-  if (flags.organiserLookTickets) return <FrameV2 title="Get paid" back={{ to: P3_PATHS.you, label: 'You' }}><GetPaidContent /></FrameV2>;
-  return (
-    <P3PushedShell title="Get paid" back={{ to: P3_PATHS.you, label: 'You' }}>
-      <GetPaidContent />
-    </P3PushedShell>
-  );
+  return <GetPaidContent />;
 }
 
 const MORE_LABEL = 'Finish setting up with Stripe';
+const OPENING = 'Opening Stripe\u2026';
 
 function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'return' | 'refresh' | null; returnTo: string | null }) {
   const { query, state } = useStripe(org.id);
@@ -168,16 +205,19 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
   const { go, busy, note, switchedOff } = useStartOnboarding(org.id, undefined, returnTo ? withReturnTo(P3_TICKET_PATHS.getPaid(org.id), returnTo) : undefined);
   const manager = canManage(org.role);
   const { phase, again } = useConnectReturn(back === 'return' && canSetUpPayouts(org.role), state === 'connected', () => query.refetch());
-  if (query.isPending && query.fetchStatus !== 'idle') return <><BackToLink returnTo={returnTo} /><StateCard title="Loading your payment set-up&hellip;" testId="tix-getpaid-stripe-loading">This takes a second.</StateCard></>;
+  const backChip = returnTo ? <div className="nb-chips"><BackToLink returnTo={returnTo} /></div> : null;
+  if (query.isPending && query.fetchStatus !== 'idle') {
+    return <WeekFrame testId="tix-getpaid">{backChip}<WeekState title={'Loading your payment set-up\u2026'} testId="tix-getpaid-stripe-loading"><Say>This takes a second.</Say></WeekState></WeekFrame>;
+  }
   if (query.isError || !state) {
     return (
-      <>
-        <BackToLink returnTo={returnTo} />
-        <StateCard title="We could not read your payment set-up." testId="tix-getpaid-error">
-          <p>Check your connection, then try again.</p>
-          <RetryButton onClick={() => void query.refetch()} />
-        </StateCard>
-      </>
+      <WeekFrame testId="tix-getpaid">
+        {backChip}
+        <WeekState title="We could not read your payment set-up." testId="tix-getpaid-error">
+          <Say>Check your connection, then try again.</Say>
+          <TryAgain onClick={() => void query.refetch()} />
+        </WeekState>
+      </WeekFrame>
     );
   }
   const copy = screenCopy(state, switchedOff);
@@ -191,119 +231,99 @@ function GetPaidBody({ org, back, returnTo }: { org: HomeOrganiser; back: 'retur
   const more = flags.organiserGuardsB && stripeNudgeV2On() && owner && state === 'connected' && (query.data as { payouts_enabled?: unknown } | null | undefined)?.payouts_enabled === false;
   const canGo = owner && (state !== 'connected' || more) && !switchedOff;
   const hub = stripeNudgeV2On() && (state === 'connected' || (owner && !switchedOff && (state === 'none' || state === 'started')));
+  // payouts still off (guards B): not yet "done", keep the Stripe button
+  const connected = state === 'connected' && !more;
+  const still = !!back && state !== 'connected' && phase === 'timeout';
+  const backNote = back && state !== 'connected' && phase !== 'timeout' ? (state === 'waiting' ? BACK_NOTE_WAITING : BACK_NOTE[back]) : null;
+  const next = state === 'connected' && manager ? nextTicketTarget(org) : null;
+
+  // The sticky bar holds two buttons at most: the main one, and one more beside it. Any other action is a round chip above.
+  const hasGo = hub ? !connected && !(more && switchedOff) : owner && !connected && !switchedOff;
+  const hasOpen = !hub && owner && state === 'waiting' && !switchedOff;
+  const backMain = state === 'connected' && !!returnTo;
+  const order = [hasGo && 'go', backMain && 'back', hasOpen && 'open', next && 'add'].filter(Boolean) as string[];
+  const place = (k: string) => (k === order[0] ? 'evs-btn evs-share' : k === order[1] ? 'evs-btn evs-see' : 'nb-chip wk-go');
+  const acts: Record<string, React.ReactNode> = {
+    go: hub ? (
+      <button key="go" type="button" className={place('go')} disabled={busy} aria-busy={busy || undefined} onClick={() => void go()} data-testid="tix-hub-go">
+        {busy ? OPENING : more ? MORE_LABEL : state === 'started' ? HUB_COPY.finish : HUB_COPY.connect}
+      </button>
+    ) : (
+      <button key="go" type="button" className={place('go')} disabled={!canGo || busy} aria-busy={busy || undefined} onClick={() => void (state === 'waiting' ? query.refetch() : go())} data-testid="tix-getpaid-go">
+        {busy && state !== 'waiting' ? OPENING : more ? MORE_LABEL : tag.action ?? ''}
+      </button>
+    ),
+    back: <BackToLink key="back" returnTo={returnTo} className={place('back')} />,
+    open: (
+      <button key="open" type="button" className={place('open')} disabled={!canGo || busy} aria-busy={busy || undefined} onClick={() => void go()} data-testid="tix-getpaid-open">
+        {busy ? OPENING : OPEN_STRIPE_LABEL}
+      </button>
+    ),
+    add: next ? <Link key="add" className={place('add')} to={next.to} data-testid="tix-getpaid-add">Add a ticket</Link> : null,
+  };
+  const rest = order.slice(2);
+
   const below = (
     <>
-      {owner && hasLiveEvent(org) && steps && steps.some((s) => !s.done) && flags.organiserLookTickets && (
-        <section style={{ background: '#fff', border: '1px solid #e4dbd2', borderRadius: 20, padding: 20, color: '#1d0a03' }} aria-label={setupLine(steps)} data-testid="tix-setup">
-          <strong data-testid="tix-setup-line" style={{ fontSize: 17 }}>{setupLine(steps)}</strong>
-          <StepsV2 steps={steps} />
+      {owner && hasLiveEvent(org) && steps && steps.some((s) => !s.done) && (
+        <section className="wk-gp-part" aria-label={setupLine(steps)} data-testid="tix-setup">
+          <h3 className="wk-head" data-testid="tix-setup-line">{setupLine(steps)}</h3>
+          <WeekSteps steps={steps} />
         </section>
       )}
       {owner && summary.isError && (
-        <StateCard title="We could not load your sales." testId="tix-money-error">
-          <RetryButton onClick={() => void summary.refetch()} />
-        </StateCard>
+        <WeekState title="We could not load your sales." testId="tix-money-error">
+          <TryAgain onClick={() => void summary.refetch()} />
+        </WeekState>
       )}
-      {owner && summary.data && !summary.data.ok && <p style={{ fontSize: 16, color: '#5f5248', margin: 0 }} data-testid="tix-money-refused">{reasonMessage(summary.data.reason)}</p>}
+      {owner && summary.data && !summary.data.ok && <p className="nb-why wk-say" data-testid="tix-money-refused">{reasonMessage(summary.data.reason)}</p>}
       {owner && summary.data?.moneyVisible === true && types && types.length > 0 && <MoneySoFar types={types} />}
     </>
   );
-  if (flags.organiserLookTickets) {
-    return (
-      <GetPaidBodyV2
-        org={org} state={state} tag={tag.tag} title={copy.title} body={copy.body}
-        owner={owner} manager={manager} canGo={canGo} more={more} switchedOff={switchedOff} busy={busy} note={note} hub={hub}
-        backNote={back && state !== 'connected' && phase !== 'timeout' ? (state === 'waiting' ? BACK_NOTE_WAITING : BACK_NOTE[back]) : null}
-        still={!!back && state !== 'connected' && phase === 'timeout'}
-        backWords={{ off: NOT_SWITCHED_ON, ownerAsk: PAYOUTS_ASK_OWNER, leave: 'You leave Bachata Calendar for Stripe and come back here when you finish.', open: more ? MORE_LABEL : STRIPE_COPY[state].action ?? '', open2: OPEN_STRIPE_LABEL }}
-        go={() => void go()} again={() => again()} check={() => void query.refetch()}
-        backLink={<BackToLink returnTo={returnTo} primary={state === 'connected'} />}
-        extra={below}
-      />
-    );
-  }
+  const small = hub
+    ? (connected ? <div className="evs-l2" role="status" data-testid="tix-hub-connected">{HUB_COPY.connected}</div> : <div className="evs-l2">{HUB_COPY.label}</div>)
+    : <div className="evs-l2" data-testid="tix-getpaid-title">{copy.title}</div>;
   return (
-    <>
-      <BackToLink returnTo={returnTo} primary={state === 'connected'} />
-      {back && state !== 'connected' && phase === 'timeout' && (
-        <div className="p3-stack-s" data-testid="tix-getpaid-still">
-          <p className="p3-warn" role="status" data-testid="tix-getpaid-back">Still checking.</p>
-          <button type="button" className="p3-btn" style={{ minHeight: 48 }} onClick={() => again()} data-testid="tix-getpaid-check-again">Check again</button>
+    <WeekFrame
+      testId="tix-getpaid"
+      pill={<span className="evs-pill" data-tone={state === 'connected' ? undefined : state === 'none' ? 'grey' : 'warn'} data-testid="tix-getpaid-tag">{tag.tag}</span>}
+      small={small}
+      see={order[1] ? acts[order[1]] : null}
+      main={order[0] ? acts[order[0]] : null}
+    >
+      {!backMain && backChip}
+      {rest.length > 0 && <div className="nb-chips">{rest.map((k) => acts[k])}</div>}
+      {backNote && !still && <p className="nb-why wk-say wk-gp-warn" role="status" data-testid="tix-getpaid-back">{backNote}</p>}
+      {still && (
+        <div className="wk-gp-state" data-testid="tix-getpaid-still">
+          <p className="nb-why wk-say wk-gp-warn" role="status" data-testid="tix-getpaid-back">Still checking.</p>
+          <div className="nb-chips"><button type="button" className="nb-chip wk-go" onClick={() => again()} data-testid="tix-getpaid-check-again">Check again</button></div>
         </div>
       )}
-      {back && state !== 'connected' && phase !== 'timeout' && <p className="p3-warn" data-testid="tix-getpaid-back">{state === 'waiting' ? BACK_NOTE_WAITING : BACK_NOTE[back]}</p>}
-      {hub && (
-        <section className="p3-card p3-stack-s" data-testid="tix-hub" data-state={state}>
-          {state === 'connected' && !more && <p className="p3-ok" role="status" data-testid="tix-hub-connected">{HUB_COPY.connected}</p>}
-          <strong>{HUB_COPY.label}</strong>
-          <ul className="p3-list p3-flush">
-            {hubStepsOf(state, more).map((s) => (
-              <li key={s.key} className="p3-row p3-setup" data-done={s.done} data-testid={`tix-hub-step-${s.key}`}>
-                <span className="p3-tick" aria-hidden="true" data-done={s.done} />
-                <span className="p3-grow">{s.label}<span className="p3-sr">{s.done ? ': done' : ': not yet'}</span></span>
-              </li>
-            ))}
-          </ul>
-          {more && switchedOff && <p className="p3-warn" role="status" data-testid="tix-getpaid-off">{NOT_SWITCHED_ON}</p>}
-          {(state !== 'connected' || (more && !switchedOff)) && (
-            <button type="button" className="p3-btn" style={{ minHeight: 48 }} disabled={busy} aria-busy={busy || undefined} onClick={() => void go()} data-testid="tix-hub-go">
-              {busy ? 'Opening Stripe\u2026' : more ? MORE_LABEL : state === 'started' ? HUB_COPY.finish : HUB_COPY.connect}
-            </button>
-          )}
-          {note && <p role="alert" className="p3-error" data-testid="tix-getpaid-note">{note}</p>}
-          <p className="p3-note" data-testid="tix-hub-note">{HUB_COPY.note}</p>
-          {state === 'connected' && manager && <AddTicketNext org={org} idPrefix="tix-getpaid-add" />}
+      {connected && below}
+      {hub ? (
+        <section className="wk-gp-part" data-testid="tix-hub" data-state={state}>
+          {!connected && <WeekSteps steps={hubStepsOf(state, more)} testId={(k) => `tix-hub-step-${k}`} />}
+          {more && switchedOff && <p className="nb-why wk-say wk-gp-warn" role="status" data-testid="tix-getpaid-off">{NOT_SWITCHED_ON}</p>}
+          {note && <p role="alert" className="nb-why wk-say wk-problem" data-testid="tix-getpaid-note">{note}</p>}
+          {next?.why && <p className="nb-why wk-say" data-testid="tix-getpaid-add-why">{next.why}</p>}
+          <p className="nb-why wk-say" data-testid="tix-hub-note">{HUB_COPY.note}</p>
+        </section>
+      ) : (
+        <section className="wk-gp-part" data-testid="tix-getpaid-card" data-state={state}>
+          <p className="nb-why wk-say">{copy.body}</p>
+          {switchedOff && <p className="nb-why wk-say wk-gp-warn" role="status" data-testid="tix-getpaid-off">{NOT_SWITCHED_ON}</p>}
+          {!connected && !owner && <p className="nb-why wk-say" id="tix-getpaid-why" data-testid="tix-getpaid-why">{PAYOUTS_ASK_OWNER}</p>}
+          {note && <p role="alert" className="nb-why wk-say wk-problem" data-testid="tix-getpaid-note">{note}</p>}
+          {next?.why && <p className="nb-why wk-say" data-testid="tix-getpaid-add-why">{next.why}</p>}
+          {canGo && <p className="nb-why wk-say">You leave Bachata Calendar for Stripe and come back here when you finish.</p>}
         </section>
       )}
-      {!hub && <section className="p3-card p3-stack-s" data-testid="tix-getpaid-card" data-state={state}>
-        <div className="p3-row-tags"><span className={TONE_CLASS[tag.tone]} data-testid="tix-getpaid-tag">{tag.tag}</span></div>
-        <strong data-testid="tix-getpaid-title">{copy.title}</strong>
-        <p className="p3-note">{copy.body}</p>
-        {switchedOff && <p className="p3-warn" role="status" data-testid="tix-getpaid-off">{NOT_SWITCHED_ON}</p>}
-        {state !== 'connected' && !owner && <p className="p3-note" id="tix-getpaid-why" data-testid="tix-getpaid-why">{PAYOUTS_ASK_OWNER}</p>}
-        {owner && (state !== 'connected' || more) && !switchedOff && (
-          <button
-            type="button"
-            className="p3-btn"
-            disabled={!canGo || busy}
-            aria-busy={busy || undefined}
-            aria-describedby={!manager ? 'tix-getpaid-why' : undefined}
-            onClick={() => (state === 'waiting' ? void query.refetch() : void go())}
-            data-testid="tix-getpaid-go"
-          >
-            {busy && state !== 'waiting' ? 'Opening Stripe\u2026' : more ? MORE_LABEL : STRIPE_COPY[state].action}
-          </button>
-        )}
-        {owner && state === 'waiting' && !switchedOff && (
-          <OpenStripeLink onClick={() => void go()} disabled={!canGo || busy} busy={busy} testId="tix-getpaid-open" />
-        )}
-        {note && <p role="alert" className="p3-error" data-testid="tix-getpaid-note">{note}</p>}
-        {state === 'connected' && manager && <AddTicketNext org={org} idPrefix="tix-getpaid-add" />}
-        {canGo && <p className="p3-note">You leave Bachata Calendar for Stripe and come back here when you finish.</p>}
-      </section>}
-      {owner && hasLiveEvent(org) && steps && steps.some((s) => !s.done) && (
-        <section className="p3-card" aria-label={setupLine(steps)} data-testid="tix-setup">
-          <strong data-testid="tix-setup-line">{setupLine(steps)}</strong>
-          <ul className="p3-list p3-flush">
-            {steps.map((s) => (
-              <li key={s.key} className="p3-row p3-setup" data-done={s.done}>
-                <span className="p3-tick" aria-hidden="true" data-done={s.done} />
-                <span className="p3-grow">{s.label}<span className="p3-sr">{s.done ? ': done' : ': not yet'}</span></span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {owner && summary.isError && (
-        <StateCard title="We could not load your sales." testId="tix-money-error">
-          <RetryButton onClick={() => void summary.refetch()} />
-        </StateCard>
-      )}
-      {owner && summary.data && !summary.data.ok && <p className="p3-note" data-testid="tix-money-refused">{reasonMessage(summary.data.reason)}</p>}
-      {owner && summary.data?.moneyVisible === true && types && types.length > 0 && <MoneySoFar types={types} />}
-    </>
+      {!connected && below}
+    </WeekFrame>
   );
 }
+
 
 /** You's Get paid row: its right side states the Stripe state. Its own component so the You hub (W4a) mounts it as is. */
 export function GetPaidRow() {
@@ -334,15 +354,6 @@ function AddTicketNext({ org, idPrefix }: { org: HomeOrganiser; idPrefix: string
       {next.why && <p className="p3-note" data-testid={`${idPrefix}-why`}>{next.why}</p>}
       <Link className="p3-btn" style={BIG} to={next.to} data-testid={idPrefix}>Add a ticket</Link>
     </>
-  );
-}
-
-/** The waiting state's plain way on to Stripe: a text link, never the primary action. */
-function OpenStripeLink({ onClick, disabled, busy, testId }: { onClick: () => void; disabled: boolean; busy: boolean; testId: string }) {
-  return (
-    <button type="button" className="p3-link" style={{ minHeight: 44, textAlign: 'left' }} disabled={disabled} aria-busy={busy || undefined} onClick={onClick} data-testid={testId}>
-      {busy ? 'Opening Stripe\u2026' : OPEN_STRIPE_LABEL}
-    </button>
   );
 }
 

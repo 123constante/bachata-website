@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
 import { useLocation, useParams } from 'react-router-dom';
 import { keepReturnTo } from '@/modules/organiser/flows/doneState';
 import { useQuery } from '@tanstack/react-query';
@@ -6,13 +7,13 @@ import { Plus } from 'lucide-react';
 import { isAccessRefusal } from '@/modules/organiser/shared/selfServeErrors';
 import { NoAccess } from '@/modules/organiser/shared/components/NoAccess';
 import { EventConflict, StepError, useEventSend } from '@/modules/organiser/flows/event';
-import { useOrgSurface } from '../shell/surface';
-import { useGatedCopy } from '../p3/onboarding/gate';
-import { Card, ErrorState, GhostButton, PersonRow, PrimaryButton, SheetView, SkeletonRows, useOpenerRef } from '../ui';
-import { useEventWorkspace } from './eventsApi';
-import type { EventWorkspace } from './eventModel';
-import { fetchOrganiserPages, useSeriesRole } from './programmeSeriesApi';
-import { ADD_NONE_LEFT, ADD_ONLY_YOURS, addablePages, addOrganiser, type LinkedOrganiser, organisersEmpty, organisersCommand, organisersOff, removeOff, removeOrganiser } from './organisersModel';
+import { useOrgSurface } from '@/modules/organiser/shell/surface';
+import { useGatedCopy } from '@/modules/organiser/p3/onboarding/gate';
+import { Card, ErrorState, GhostButton, PersonRow, PrimaryButton, SheetView, SkeletonRows, useOpenerRef } from '@/modules/organiser/ui';
+import { useEventWorkspace } from '@/modules/organiser/events/eventsApi';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import { fetchOrganiserPages, useSeriesRole } from '@/modules/organiser/events/programmeSeriesApi';
+import { ADD_NONE_LEFT, ADD_ONLY_YOURS, addablePages, addOrganiser, type LinkedOrganiser, organisersEmpty, organisersCommand, organisersOff, removeOff, removeOrganiser } from '@/modules/organiser/events/organisersModel';
 
 /** AW1 B-2: only the viewer's own live pages are offered; the server refuses any other added page. */
 function AddSheet({ open, onClose, offer, onPick }: { open: boolean; onClose: () => void; offer: LinkedOrganiser[]; onPick: (id: string) => void }) {
@@ -52,6 +53,33 @@ function OrganisersBody({ ws }: { ws: EventWorkspace }) {
   const lastOff = removeOff(ids);
   if (conflict) return <EventConflict seriesId={seriesId} />;
   const nameOf = (id: string) => pages.data?.find((p) => p.id === id)?.name ?? 'Organiser page';
+  const add = <AddSheet open={adding && !off} onClose={() => setAdding(false)} offer={addablePages(myPages, ids)} onPick={(id) => setIds((l) => addOrganiser(l, id))} />;
+  if (kind === 'p3') return (
+    <>
+      {off && <p id="org-off-reason" className="nb-why" data-testid="org-off-reason">{off}</p>}
+      {ids.length === 0 ? <p className="nb-why" data-testid="org-empty">{organisersEmpty(off)}</p>
+        : pages.isLoading ? <SkeletonRows count={ids.length} label="Loading the organisers" /> : (
+          <div data-testid="org-linked">
+            {ids.map((id) => (
+              <div key={id} className="nnt-block wk-person" data-testid="org-linked-row">
+                <span className="nnt-people"><span className="nb-pill"><i className="wk-av">{nameOf(id).split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</i>{nameOf(id)}</span></span>
+                <button type="button" className="nb-cancel" disabled={!!off || !!lastOff} aria-describedby={off ? 'org-off-reason' : lastOff ? 'org-last-reason' : undefined}
+                  onClick={() => setIds((l) => removeOrganiser(l, id))} data-testid="org-remove">Remove</button>
+              </div>
+            ))}
+          </div>
+        )}
+      {!off && lastOff && ids.length > 0 && <p id="org-last-reason" className="nb-why" data-testid="org-last-reason">{lastOff}</p>}
+      <button type="button" className="nb-add" disabled={!!off} aria-describedby={off ? 'org-off-reason' : undefined} onClick={() => setAdding(true)} data-testid="org-add">+ Link a page</button>
+      <div className="p3-tray">
+        <StepError text={error} />
+        {(off || !command) && <p className="p3-note" data-testid="org-save-reason">{off ?? 'Nothing changed yet'}</p>}
+        <button type="button" className="p3-btn" data-testid="org-save" disabled={busy} aria-busy={busy} aria-disabled={off || !command ? true : undefined} style={off || !command ? { opacity: .6 } : undefined}
+          onClick={() => { if (!off && command) void sendThenDone(ws.series.version, command, { title: 'Saved', message: 'Saved' }); }}>Save</button>
+      </div>
+      {add}
+    </>
+  );
   return (
     <>
       {off && <p id="org-off-reason" className="px-[4px] text-[14px] text-[var(--mut)]" data-testid="org-off-reason">{off}</p>}
@@ -82,7 +110,7 @@ function OrganisersBody({ ws }: { ws: EventWorkspace }) {
       </PrimaryButton>
       {(off || !command) && <p className="text-[13px] text-[var(--mut)]" data-testid="org-save-reason">{off ?? 'Nothing changed yet'}</p>}
       <StepError text={error} />
-      <AddSheet open={adding && !off} onClose={() => setAdding(false)} offer={addablePages(myPages, ids)} onPick={(id) => setIds((l) => addOrganiser(l, id))} />
+      {add}
     </>
   );
 }
@@ -99,14 +127,16 @@ export default function SeriesOrganisers() {
   const { kind, Shell, paths } = useOrgSurface();
   // P3 opens it from the event page (R1 from Name and details)
   const back = kind === 'p3' ? paths.event(seriesId) : paths.eventDetails(seriesId);
+  const body = ws.isError && isAccessRefusal(ws.error) ? <NoAccess />
+    : ws.isError ? <ErrorState onRetry={() => void ws.refetch()} retrying={ws.isFetching} testId="org-organisers-error" />
+    : !ws.data ? <SkeletonRows count={3} label="Loading the organisers" testId="org-organisers-loading" />
+      : <OrganisersBody key={ws.data.series.version} ws={ws.data} />;
+  if (kind === 'p3') return (
+    <main className="p3-main"><WeekShell back="Back" backTestId="org-back" to={keepReturnTo(back, search)} title="Organisers" small={ws.data?.series.name} data-testid="org-page-organisers">{body}</WeekShell></main>
+  );
   return (
     <Shell title="Organisers" back={{ to: keepReturnTo(back, search), label: 'Back' }} testId="org-page-organisers">
-      <div className="flex flex-col gap-3 p-3">
-        {ws.isError && isAccessRefusal(ws.error) ? <NoAccess />
-          : ws.isError ? <ErrorState onRetry={() => void ws.refetch()} retrying={ws.isFetching} testId="org-organisers-error" />
-          : !ws.data ? <SkeletonRows count={3} label="Loading the organisers" testId="org-organisers-loading" />
-            : <OrganisersBody key={ws.data.series.version} ws={ws.data} />}
-      </div>
+      <div className="flex flex-col gap-3 p-3">{body}</div>
     </Shell>
   );
 }

@@ -8,6 +8,7 @@ import { DatesSheet } from '../DatesSheet';
 import { EventShell } from '../EventShell';
 import type { EventWorkspace } from '../../../events/eventModel';
 import type { WorkspaceDate } from '../../../shared/seriesModel';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const F = flags as { organiserExtraDate: boolean };
 const today = londonTodayKey();
@@ -156,7 +157,7 @@ describe('flag off = today\'s sheet', () => {
 describe('night header pill', () => {
   const shell = (added: boolean | undefined, every = false) => {
     const d = mk(1, () => ({ added_by_hand: added }));
-    render(<MemoryRouter><EventShell ws={wsOf({ default_venue_id: null })} weekly every={every} picked={d[0]} coming={d} day="Friday" onPick={vi.fn()} sheetLink={null} /></MemoryRouter>);
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><EventShell ws={wsOf({ default_venue_id: null })} weekly every={every} picked={d[0]} coming={d} day="Friday" onPick={vi.fn()} sheetLink={null} /></MemoryRouter></QueryClientProvider>);
   };
   it('shows on an added night', () => { shell(true); expect(screen.getByTestId('extra-pill')).toBeTruthy(); });
   it('not on an ordinary night, nor the every tab, nor flag off', () => {

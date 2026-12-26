@@ -25,6 +25,8 @@ export interface V2Input {
   /** 'off' = Stripe not connected; 'unknown' = not read yet or the read failed (treated as on). */
   sales: 'on' | 'off' | 'unknown';
   canPayouts: boolean;
+  /** The page has a ticket with a price (usePaidTicket). Not true (none, loading, failed) = no set-up card. */
+  paidTicket?: boolean;
   orgId: string | null;
   /** The organiser has at least one finished night (the Events tab's Past nights). Optional: absent = none. */
   hadPast?: boolean;
@@ -80,9 +82,10 @@ export const byDateThenName = (a: { date: string; name: string; seriesId: string
 export function r4HomeV2Of(i: V2Input): V2Model {
   const upcoming = i.nights.filter((n) => n.date >= i.today).sort(byDateThenName);
   const salesOff = i.sales === 'off';
-  const hero = salesOff && i.canPayouts;
-  // Sales off and the role cannot set up payouts: no numbers anywhere (they could not act on them).
-  const hideNumbers = salesOff && !i.canPayouts;
+  // Owner rule 2026-12-25: nothing to be paid for yet, so no "Set up payouts" until a paid ticket exists.
+  const hero = salesOff && i.canPayouts && i.paidTicket === true;
+  // Sales off: no numbers anywhere (nobody can buy).
+  const hideNumbers = salesOff;
   const rows: V2Row[] = upcoming.filter((n) => !n.draft).slice(0, 3).map((n) => ({
     key: `${n.seriesId}:${n.occurrenceId ?? n.date}`, seriesId: n.seriesId, date: n.date, day: shortDate(n.date, i.today), name: n.name,
     sold: salesOff || n.sold === null ? null : `${n.sold} sold`,

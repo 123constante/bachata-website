@@ -231,7 +231,7 @@ export const LOOKUP_FAILED_COPY = 'The map search is not answering. Use postcode
 export function lookupErrorCopy(reason: string): string {
   const m = reason.trim();
   if (m === 'slow_down') return 'Too many lookups. Wait a minute and try again.';
-  if (m === 'bad_link' || m === 'no_pin_in_link') return 'That link has no map pin. Open the place in Google Maps, tap Share, copy the link.';
+  if (m === 'bad_link' || m === 'no_pin_in_link') return 'That link has no map pin. Open the venue in Google Maps, tap Share, copy the link.';
   if (m === 'postcode_not_found') return "We can't find that postcode. Check it, or paste a Google Maps link.";
   return LOOKUP_FAILED_COPY;
 }
@@ -247,7 +247,7 @@ export function saveErrorCopy(message: string): string {
 }
 
 export const addProblem = (p: Place): string | null =>
-  !p.name.trim() ? 'Add the venue name to save.' : p.lat === null || p.lng === null ? 'This place has no map pin yet. Pick a result, paste a link or use a postcode.' : null;
+  !p.name.trim() ? 'Add the venue name to save.' : p.lat === null || p.lng === null ? 'This venue has no map pin yet. Pick a result, paste a link or use a postcode.' : null;
 
 export const nearbyAddress = (v: { address: string | null; postcode: string | null }): string => formatVenueAddress({ address: v.address, postcode: v.postcode }) ?? '';
 
