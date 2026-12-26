@@ -69,6 +69,9 @@ export function longDate(key: string): string {
   return m ? `${DAYS[weekdayOfKey(m[0])]} ${+m[3]} ${LONG_MONTHS[+m[2] - 1]}` : '';
 }
 
+/** A real raffle_my_wins_v1 reply: {wins: [...]} or the bare list. Anything else is a failed read, not "no win". */
+export const isWinsReply = (data: unknown): boolean => Array.isArray(data) || (isObj(data) && Array.isArray(data.wins));
+
 const rowsOf = (data: unknown): Record<string, unknown>[] => {
   const rows = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.wins) ? data.wins : [];
   return rows.filter(isObj).map((r) => (isObj(r.win) ? { ...r, ...r.win } : r));
