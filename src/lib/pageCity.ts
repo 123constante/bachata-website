@@ -21,6 +21,8 @@ const DEFAULT_CITY_NAME = 'London';
 export type PageCity = {
   /** The slug the page is about; null when nothing names a city. */
   slug: string | null;
+  /** The slug to ask the server for: the city the words name, never null. */
+  querySlug: string;
   /** The display name, e.g. 'Bristol'. London when no slug. */
   name: string;
   /** London-only copy and links apply. */
@@ -37,11 +39,12 @@ export function resolvePageCity(slug: string | null | undefined): PageCity {
   if (hit) return hit;
   let city: PageCity;
   if (!s || s === DEFAULT_CITY_SLUG) {
-    city = { slug: s, name: DEFAULT_CITY_NAME, isLondon: true };
+    city = { slug: s, querySlug: DEFAULT_CITY_SLUG, name: DEFAULT_CITY_NAME, isLondon: true };
   } else {
     const name = cityDisplayFromSlug(s) ?? DEFAULT_CITY_NAME;
     // By name, not slug: a bare 'london' slug (older links, fixtures) is London too.
-    city = { slug: s, name, isLondon: name === DEFAULT_CITY_NAME };
+    const isLondon = name === DEFAULT_CITY_NAME;
+    city = { slug: s, querySlug: isLondon ? DEFAULT_CITY_SLUG : s, name, isLondon };
   }
   cache.set(key, city);
   return city;
