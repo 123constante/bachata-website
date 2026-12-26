@@ -352,8 +352,13 @@ export interface ReasonCopy {
   way: WayForward;
 }
 
-/** A cancelled or abandoned Stripe session keeps its tickets until it expires (32 min). */
-const RATE_HELD = 'If you cancelled a checkout just now, those tickets are held for about 30 minutes.';
+/**
+ * How long an unpaid checkout keeps its tickets: the hold in ticket_checkout_reserve_v5 (admin repo),
+ * interval '15 minutes'. The Stripe page itself lasts 32 minutes, but the tickets are given back first.
+ * The one copy on the site until the server sends the time with its answer (hunt_w3_b38_fixed).
+ */
+const HOLD_MINUTES = 15;
+const RATE_HELD = `If you cancelled a checkout just now, those tickets are held for up to ${HOLD_MINUTES} minutes.`;
 
 /** Every refusal the edge function can send, in plain English, each with a way forward. */
 export const REASON_COPY: Readonly<Record<string, ReasonCopy>> = {

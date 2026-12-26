@@ -128,7 +128,7 @@ describe('finding 5: a real form, so Return submits', () => {
 
 describe('finding 6: rate_limited explains held tickets', () => {
   it.each([[null], ['Too many ticket requests. Please wait a while and try again.']])('message %s', (message) => {
-    expect(reasonCopy('rate_limited', message).text).toMatch(/If you cancelled a checkout just now, those tickets are held for about 30 minutes\.$/);
+    expect(reasonCopy('rate_limited', message).text).toMatch(/If you cancelled a checkout just now, those tickets are held for up to 15 minutes\.$/);
   });
 });
 

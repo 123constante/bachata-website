@@ -34,7 +34,7 @@ const NOW = new Date('2026-10-27T12:00:00Z');
 const PROD = 'https://www.bachatacalendar.co.uk';
 const ORDER = '3f2a9c10-1b2c-4d5e-8f90-0a1b2c3d4e5f';
 const RATE_MSG = 'Too many ticket requests. Please wait a while and try again.';
-const HELD = 'If you cancelled a checkout just now, those tickets are held for about 30 minutes.';
+const HELD = 'If you cancelled a checkout just now, those tickets are held for up to 15 minutes.';
 const BODY = { ticket_type_id: 't', quantity: 1, buyer_email: 'a@b.co', success_url: '', cancel_url: '' };
 const mk = (id: string, p: Partial<PublicTicketType> = {}): PublicTicketType => ({
   id, occurrenceId: null, name: `Type ${id}`, pricePence: 1200, status: 'on_sale', remaining: 30, salesOpenAt: null, salesCloseAt: null, ...p,
