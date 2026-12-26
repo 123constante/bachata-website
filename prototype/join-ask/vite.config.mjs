@@ -4,7 +4,6 @@ import react from '@vitejs/plugin-react-swc';
 import path from 'node:path';
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
-import tw from '../../tailwind.config.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 // The switches that are on for the live site (read from Vercel 2026-12-26).
