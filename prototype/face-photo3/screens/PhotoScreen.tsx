@@ -627,10 +627,12 @@ const PhotoScreen = () => {
         <div data-testid="photo-crop" className="grid gap-[12px]">
           <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
             {cardTitle}
-            {face.v2 && !signup && <FaceRule v2 />}
-            <p className={`${NOTE_MUTED}${signup ? ' photo-signup-hint' : ''}`}>
+            {/* face-photo3: while the check runs its panel takes the place of the rule and the hint, above the photo, so it is seen without scrolling. */}
+            {frozen && face.v2 && <FaceChecking tone={FACE_TONE} />}
+            {face.v2 && !signup && !frozen && <FaceRule v2 />}
+            {!(frozen && face.v2) && <p className={`${NOTE_MUTED}${signup ? ' photo-signup-hint' : ''}`}>
               Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.
-            </p>
+            </p>}
             <div
               role="application"
               tabIndex={0}
@@ -673,7 +675,7 @@ const PhotoScreen = () => {
                 <FaceRefusal verdict={face.refusal.verdict} photoUrl={face.refusal.url} canZoom tone={FACE_TONE} showHelp={face.showHelp} />
               </div>
             )}
-            {frozen && face.v2 && <div className="mt-[8px]"><FaceChecking tone={FACE_TONE} /></div>}
+
             {failure && <p role="alert" className={NOTE_DANGER}>{failure}</p>}
             {actions(true, cropActions)}
           </Card>

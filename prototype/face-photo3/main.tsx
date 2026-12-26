@@ -9,14 +9,16 @@ import { photoScreenDeps } from '@/modules/dancer-app/screens/photo/photoScreenD
 import { FinishYourPage } from '@/modules/areas/teacher/finish/FinishYourPage';
 import { wizardDancerQueryKey } from '@/modules/organiser/wizard/dancerApi';
 import { EMPTY_DRAFT } from '@/modules/organiser/p3/onboarding/personModel';
+import { EmberWorld } from '@/modules/organiser/ui';
+import '@/modules/organiser/theme.css';
 import { PersonScreens } from './screens/PersonFlow';
 import { PhotoStep } from './screens/PhotoStep';
 import OldPhotoSheet from './screens/OldPhotoSheet';
 import { SCREENS, dancer, fakePhotoFlow, livePhoto, raffleNight, scene, scenesFor, screen, wizardDancer, type ScreenId } from './fake';
 import { picture, pictureFile } from './pictures';
 
-/** Where the old-photo sheet opens in this drawing: the dancer app's first page. */
-const OLD_SHEET_PAGE = '/app/home';
+/** Where the old-photo sheet opens in this drawing: the dancer's own "Me" page, which needs only the made-up profile. */
+const OLD_SHEET_PAGE = '/app/me';
 
 // The dancer app photo screen reads the picked file and saves through these; both are made up here.
 photoScreenDeps.decode = (async () => ({ source: picture(scene.picture), w: 1024, h: 1024, rawW: 1024, rawH: 1024, orientation: 1, release: () => undefined, close: () => undefined })) as unknown as typeof photoScreenDeps.decode;
@@ -124,12 +126,12 @@ function Screen(): ReactNode {
         </MemoryRouter>
       );
     case 'teacher':
-      // The card as it sits on the teacher's page. The page around it (header, tabs) is not drawn here.
+      // The card in the same wrapper and column the real teacher page (AreaFrame) gives it. Header and tabs are not drawn here.
       return (
         <MemoryRouter>
-          <div style={{ minHeight: '100vh', background: '#fff', color: '#111' }}>
-            <div className="mx-auto max-w-[430px] p-3"><FinishYourPage /></div>
-          </div>
+          <EmberWorld className="org-theme min-h-[100dvh]">
+            <div className="mx-auto w-full max-w-[640px] space-y-[16px] px-[16px] py-[16px]"><FinishYourPage /></div>
+          </EmberWorld>
         </MemoryRouter>
       );
     case 'organiser':

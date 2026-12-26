@@ -4,6 +4,7 @@ import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
+import { buildSignInHref } from '@/lib/authRouting';
 import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
@@ -48,6 +49,8 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
   const refused = useFaceRefusal<FrameRefusal>();
   const inputRef = useRef<HTMLInputElement>(null);
   const pickRef = useRef(0);
+  // face-photo3: signed out part-way. The sheet used to close without a word; now it says so.
+  const [signedOut, setSignedOut] = useState(false);
   const mountedRef = useRef(true);
   const uploadedRef = useRef<{ blob: Blob; url: string } | null>(null);
 
@@ -106,7 +109,7 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
       // The save goes to whoever is signed in NOW. Another account or none: save nothing,
       // and never leave the sheet busy if it is still up.
       if (!(await liveSessionIs(userId))) {
-        if (mountedRef.current) close();
+        if (mountedRef.current) flushSync(() => { setPicked(null); setSignedOut(true); setPhase('sheet'); });
         return;
       }
       await saveNewAvatar(url);
@@ -126,6 +129,7 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
     refused.clear();
     setPicked(null);
     setPickError(null);
+    setSignedOut(false);
     setPhase('checking');
     try {
       const valid = validateImageFile(file);
@@ -213,6 +217,12 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
         {(failed || pickError) && (
           <p role="alert" data-testid="old-photo-error" style={{ ...text, fontWeight: 700, color: 'rgb(255, 122, 112)' }}>
             {failed ? <>That didn&rsquo;t save. Your old photo is still up.</> : pickError}
+          </p>
+        )}
+        {signedOut && !failed && !pickError && phase === 'sheet' && (
+          <p role="alert" data-testid="old-photo-signed-out" style={{ ...text, fontWeight: 700, color: 'rgb(255, 122, 112)' }}>
+            You were signed out, so your new photo was not saved. Your old photo is still up.{' '}
+            <a href={buildSignInHref(pathname)} data-testid="old-photo-sign-in" style={{ color: 'inherit', textDecoration: 'underline', display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>Sign in</a>
           </p>
         )}
         {phase === 'checking' && <FaceChecking tone="dark" />}
