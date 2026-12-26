@@ -52,7 +52,7 @@ const JoinAsk = () => {
   return (
     <div role="region" aria-label="Join" data-testid="join-ask" className="relative mx-4 my-3 overflow-hidden rounded-[12px] bg-primary px-[14px] pb-[12px] pt-[14px] text-black">
       <span aria-hidden="true" className="absolute right-[44px] top-[10px] rotate-[8deg] text-[54px] leading-none">&#128131;</span>
-      <button type="button" aria-label="Close" onClick={dismiss} className="absolute right-0 top-0 inline-flex h-[44px] w-[44px] items-center justify-center text-black/70">
+      <button type="button" aria-label="Close" onClick={dismiss} className="absolute right-0 top-0 z-10 inline-flex h-[44px] w-[44px] items-center justify-center text-black/70">
         <X className="h-[18px] w-[18px]" aria-hidden="true" />
       </button>
       <p className="relative text-[30px] font-black uppercase leading-[29px] tracking-[-0.02em]">
