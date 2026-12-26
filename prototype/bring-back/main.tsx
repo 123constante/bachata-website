@@ -18,26 +18,29 @@ import { AuthProvider } from '@/hooks/useAuth';
 import { PosterFrame } from './PosterFrame';
 import StopPhotoEmails from './StopPhotoEmails';
 import { reminderEmail } from './reminderEmail';
+import { WelcomeBack } from './WelcomeBack';
+import { FACES } from './faces';
 import { dancer, state, type Mode } from './fake';
 
-type Screen = 'email' | 'resume' | 'stop' | 'daily';
-const SCREENS: [Screen, string][] = [['email', 'Email'], ['resume', 'Signed back in'], ['stop', 'Stop page'], ['daily', 'Your daily email']];
+type Screen = 'email' | 'welcome' | 'resume' | 'stop' | 'daily';
+const SCREENS: [Screen, string][] = [['email', 'Email'], ['welcome', 'Welcome back'], ['resume', 'Question'], ['stop', 'Stop page'], ['daily', 'Your daily email']];
 type Case = 'first' | 'second' | 'photo' | 'name' | 'lead' | 'fail' | 'ask' | 'offline' | 'bad' | 'normal' | 'zero' | 'halted' | 'nocounts';
 const CASES: Record<Screen, [Case, string][]> = {
   email: [['first', 'After 1 day'], ['second', 'After 7 days'], ['photo', 'Only the photo missing']],
+  welcome: [['name', 'Three things left'], ['photo', 'Only the photo left']],
   resume: [['name', 'Name missing'], ['lead', 'Dance role missing'], ['fail', 'Save fails']],
   stop: [['ask', 'From the email'], ['offline', 'Tap fails'], ['bad', 'Bad link']],
   daily: [['normal', 'A normal day'], ['zero', 'First morning'], ['halted', 'Sending stopped itself'], ['nocounts', 'Counts missing']],
 };
 
 const Email = ({ id, go }: { id: Case; go: (s: Screen, c: Case) => void }) => {
-  const mail = reminderEmail('Maria', { nth: id === 'second' ? 2 : 1, photoOnly: id === 'photo' }, '#resume', '#stop');
+  const mail = reminderEmail('Maria', { nth: id === 'second' ? 2 : 1, photoOnly: id === 'photo' }, '#resume', '#stop', FACES);
   return (
     <div className="mail" onClick={(e) => {
       const to = (e.target as HTMLElement).closest('a')?.getAttribute('href');
       if (!to) return;
       e.preventDefault();
-      if (to === '#stop') go('stop', 'ask'); else if (id !== 'photo') go('resume', 'name');
+      if (to === '#stop') go('stop', 'ask'); else go('welcome', id === 'photo' ? 'photo' : 'name');
     }}>
       <div className="subj">{mail.subject}</div>
       <div className="from"><span className="av">B</span><span><b>Bachata Calendar</b><small>to Maria</small></span></div>
@@ -98,6 +101,10 @@ const App = () => {
       </div>
       <div key={run}>
         {screen === 'email' && <Email id={at} go={go} />}
+        {screen === 'welcome' && (
+          <WelcomeBack firstName="Maria" faces={FACES} left={at === 'photo' ? ['your photo'] : ['lead or follow', 'your styles', 'your photo']}
+            onStep={() => { if (at !== 'photo') go('resume', 'lead'); }} onNotNow={() => go('resume', 'name')} />
+        )}
         {screen === 'resume' && <MemoryRouter><Resume id={at} /></MemoryRouter>}
         {screen === 'stop' && (
           <MemoryRouter initialEntries={[at === 'bad' ? '/stop-photo-emails' : '/stop-photo-emails?t=made-up']}>

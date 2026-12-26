@@ -9,19 +9,16 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 import GlobalLayout from "@/components/layout/GlobalLayout";
-import { Button } from "@/components/ui/button";
 import { rpcLoose } from "@/integrations/supabase/rpcLoose";
 import { buildBreadcrumbs } from "@/lib/breadcrumbs";
 import { useSeo } from "@/lib/seo";
+import "./bringBack.css";
 
-type Answer = "ask" | "saving" | "done" | "invalid";
+type Answer = "ask" | "saving" | "done" | "later" | "invalid";
 
 const never = () => () => undefined;
 /** False in the server's HTML, where the button cannot work yet; true once this page runs on the phone. */
 const useReady = () => useSyncExternalStore(never, () => true, () => false);
-
-const TITLE = "text-2xl font-semibold mb-2";
-const LINE = "text-sm text-muted-foreground";
 
 export default function StopPhotoEmails() {
   const [params] = useSearchParams();
@@ -38,7 +35,8 @@ export default function StopPhotoEmails() {
     noindex: true,
   });
 
-  const stop = async () => {
+  /** "stop" ends all reminders; "snooze" asks for one more in a month (new server function at build). */
+  const send = async (what: "stop" | "snooze") => {
     if (busy.current) return;
     busy.current = true;
     setAnswer("saving");
@@ -47,11 +45,11 @@ export default function StopPhotoEmails() {
     try {
       // A stalled connection must not leave "Stopping..." on screen: give up and keep the button.
       const { data, error } = await Promise.race([
-        rpcLoose("photo_nudge_stop_v1", { p_token: token }),
+        rpcLoose(`photo_nudge_${what}_v1`, { p_token: token }),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 15_000)),
       ]);
       const reply = (error ? null : data) as { ok?: boolean; reason?: string } | null;
-      if (reply?.ok === true) next = "done";
+      if (reply?.ok === true) next = what === "stop" ? "done" : "later";
       else if (reply?.reason === "link_not_valid") next = "invalid";
     } catch {
       /* no signal: `next` stays "ask" */
@@ -63,33 +61,41 @@ export default function StopPhotoEmails() {
 
   return (
     <GlobalLayout breadcrumbs={buildBreadcrumbs("stopPhotoEmails")}>
-      <div className="w-full max-w-md mx-auto px-4 pt-8 pb-24 min-h-[60vh]" aria-live="polite">
-        {phase === "loading" && <div className={LINE}>Loading...</div>}
+      <div className="bb w-full max-w-md mx-auto" aria-live="polite">
+        {phase === "loading" && <div className="bb-pad"><p>Loading&hellip;</p></div>}
         {phase === "invalid" && (
-          <>
-            <h1 className={TITLE}>This link does not work</h1>
-            <p className={LINE}>Open the link from the email again.</p>
-          </>
+          <div className="bb-pad">
+            <h1>This link does not work</h1>
+            <p>Open the link from the email again.</p>
+          </div>
         )}
         {(phase === "ask" || phase === "saving") && (
           <>
-            <h1 className={TITLE}>Stop these reminders?</h1>
-            <p className={`${LINE} mb-6`}>Ticket emails and sign-in emails still arrive.</p>
-            {failed && (
-              <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 mb-4 text-sm text-destructive">
-                That did not work. Check your connection and try again.
-              </div>
-            )}
-            <Button size="lg" className="w-full" disabled={phase === "saving"} onClick={() => void stop()}>
-              {phase === "saving" ? "Stopping..." : "Stop these emails"}
-            </Button>
+            <div className="bb-band"><h1>Need a<br />break?</h1></div>
+            <div className="bb-pad">
+              <p>No rush. Your spot keeps.</p>
+              {failed && <div role="alert" className="bb-err">That did not work. Check your connection and try again.</div>}
+              <button type="button" className="bb-go" data-testid="stop-snooze" disabled={phase === "saving"} onClick={() => void send("snooze")}>
+                Remind me next month
+              </button>
+              <button type="button" className="bb-line" data-testid="stop-all" disabled={phase === "saving"} onClick={() => void send("stop")}>
+                Stop all reminders
+              </button>
+              <p style={{ fontSize: 14, textAlign: "center" }}>Ticket emails and sign-in emails still arrive.</p>
+            </div>
           </>
         )}
+        {phase === "later" && (
+          <div className="bb-pad">
+            <h1>See you next month</h1>
+            <p>We will send one more reminder in a month, and nothing before then.</p>
+          </div>
+        )}
         {phase === "done" && (
-          <>
-            <h1 className={TITLE}>Stopped</h1>
-            <p className={LINE}>You will get no more profile reminders. Ticket emails and sign-in emails still arrive.</p>
-          </>
+          <div className="bb-pad">
+            <h1>Stopped</h1>
+            <p>You will get no more profile reminders. Ticket emails and sign-in emails still arrive.</p>
+          </div>
         )}
       </div>
     </GlobalLayout>
