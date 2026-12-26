@@ -35,7 +35,7 @@ describe('EmailCodeProof onSendFailed', () => {
     await screen.findByTestId('email-code-input');
     expect(onSendFailed).toHaveBeenLastCalledWith(false);
     // Resend (after the cooldown) that fails: reported as not-a-first-send failure.
-    for (let i = 0; i < 31; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    for (let i = 0; i < 61; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     auth.signInWithOtp.mockResolvedValueOnce({ error: { message: 'boom' } });
     fireEvent.click(screen.getByTestId('email-code-resend'));
     await waitFor(() => expect(onSendFailed).toHaveBeenCalledTimes(3));
