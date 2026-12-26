@@ -50,7 +50,8 @@ export function useStripe(organiserId: string | undefined) {
     staleTime: 30_000,
   });
   const state: StripeState | null = q.isSuccess ? stripeStateOf(q.data) : null;
-  return { query: q, state };
+  // `state` alone cannot tell "still reading" from "did not read" (offline pauses the read).
+  return { query: q, state, failed: state === null && (q.isError || q.isPaused), refetch: q.refetch };
 }
 
 /** `money` is required (review 1520-r1 F3): only the owner's summary keeps pence, under its own key. */
