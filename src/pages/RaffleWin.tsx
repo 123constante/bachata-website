@@ -8,7 +8,7 @@ import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { flags } from '@/lib/featureFlags';
 import {
-  BEEN_THANKS, parseBeenBefore, parseClaim, parseLock, screenForClaim, type BeenOrganiser, type OpenNight, type WinScreen,
+  BEEN_THANKS, LOCK_LINES, parseBeenBefore, parseClaim, parseLock, screenForClaim, type BeenOrganiser, type OpenNight, type WinScreen,
 } from '@/modules/raffle-win/model';
 import { missingProfileFields, type ProfileField } from '@/modules/raffle-win/profileFields';
 import { applyRefusal, type PickSelection } from '@/modules/raffle-win/pick/pickModel';
@@ -179,7 +179,8 @@ export default function RaffleWin() {
     const fresh = night ? r.nights.find((n) => n.occurrenceId === night.occurrenceId) : undefined;
     if (fresh) { setNight(fresh); setTicked(false); setStep('honest'); return; }
     if (night) {
-      setBannerText(`${night.title || FALLBACK_TITLE} on ${nightParts(night.startLocal).long} just filled. Pick another night.`);
+      // The night can go for reasons the page cannot tell apart, so no reason is claimed (hunt_w3_b73_fixed).
+      setBannerText(LOCK_LINES.night_not_open);
       setBanner(null);
     } else setBanner(null);
     setNight(null); setSelection(null); setTicked(false);
