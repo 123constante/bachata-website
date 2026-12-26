@@ -33,7 +33,6 @@ Inventory first: before editing, list every screen and save you will touch (INVE
 - `src/lib/raffleWinnersWall.ts`
 - `src/modules/event-page/bento/blocks/RaffleBlock.tsx`
 
-- tests beside the files above (new)
 
 ## Bugs
 ### B30 Closing the share sheet still copies the link and says so
