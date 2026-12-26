@@ -1,20 +1,14 @@
 // @vitest-environment jsdom
 /**
- * Brief face-photo2 s2b: with ONLY flags.facePhoto2 on (facePhoto off), the dancer callers of AvatarUpload
+ * Brief face-photo2 s2b: the dancer callers of AvatarUpload
  * hold Save while the photo block reports busy (check running, zoom step), so the new photo is not lost.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ComponentProps, ReactNode } from 'react';
 
-const w = vi.hoisted(() => ({ facePhoto: false, facePhoto2: true }));
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  const own: Record<string, () => boolean> = { facePhoto: () => w.facePhoto, facePhoto2: () => w.facePhoto2 };
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (typeof k === 'string' && own[k] ? own[k]() : Reflect.get(t, k)) }) };
-});
 vi.mock('@/components/profile/AvatarUpload', async (orig) => {
   const real = await orig<typeof import('@/components/profile/AvatarUpload')>();
   const Stub = ({ onChange, onBusyChange }: ComponentProps<typeof real.AvatarUpload>) => (
@@ -44,11 +38,10 @@ const SCREENS = [
 ];
 const saveOff = (id: string) => (screen.getByTestId(id) as HTMLButtonElement).disabled;
 
-beforeEach(() => { w.facePhoto = false; w.facePhoto2 = true; });
 afterEach(cleanup);
 
 describe.each(SCREENS)('$name', (s) => {
-  it('facePhoto2 only: Save is held while the photo is busy, live again after', async () => {
+  it('Save is held while the photo is busy, live again after', async () => {
     s.mount();
     act(() => { fireEvent.click(screen.getByTestId('stub-busy')); });
     expect(saveOff(s.save)).toBe(true);

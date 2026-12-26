@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Brief face-photo-s3: Save waits while a photo is being checked (flags.facePhoto).
+ * Brief face-photo-s3: Save waits while a photo is being checked .
  * AvatarUpload: unmount mid-upload keeps the caller busy until after onChange;
  * unmount mid-check releases it at once. Callers: every control that saves or
  * leaves the step is disabled while busy (and Enter does not submit).
@@ -12,19 +12,14 @@ import { MemoryRouter } from 'react-router-dom';
 import type { ComponentProps, ReactNode } from 'react';
 
 const h = vi.hoisted(() => ({
-  flags: { facePhoto: true },
   stub: false,
-  check: vi.fn(),
+  frame: vi.fn(),
   upload: vi.fn(),
   save: vi.fn(),
   saveAbout: vi.fn(),
   log: [] as string[],
 }));
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto' ? h.flags.facePhoto : Reflect.get(t, k)) }) };
-});
-vi.mock('@/lib/facePhoto', async (orig) => ({ ...(await orig<typeof import('@/lib/facePhoto')>()), checkFacePhoto: h.check }));
+vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 // Callers render a stub that only reports busy; the AvatarUpload tests render the real block.
@@ -85,17 +80,16 @@ const wrap = (ui: ReactNode, at = '/finish-profile') => render(
 const deferred = <T,>() => { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r; }); return { promise, resolve }; };
 
 beforeEach(() => {
-  h.flags.facePhoto = true;
   h.stub = false;
   h.log = [];
-  h.check.mockReset().mockResolvedValue('ok');
+  h.frame.mockReset().mockResolvedValue({ kind: 'ok' });
   h.upload.mockReset();
   h.save.mockReset().mockResolvedValue({});
   h.saveAbout.mockReset().mockResolvedValue({ kind: 'saved' });
 });
 afterEach(cleanup);
 
-describe('AvatarUpload busy on unmount (flag on)', () => {
+describe('AvatarUpload busy on unmount', () => {
   const mount = () => {
     const onChange = vi.fn((u: string) => h.log.push(`change:${u}`));
     const onBusyChange = vi.fn((b: boolean) => h.log.push(`busy:${b}`));
@@ -130,14 +124,14 @@ describe('AvatarUpload busy on unmount (flag on)', () => {
   });
 
   it('unmounted mid-check: busy is released at once and nothing follows', async () => {
-    const chk = deferred<string>();
-    h.check.mockReturnValue(chk.promise);
+    const chk = deferred<{ kind: 'ok' }>();
+    h.frame.mockReturnValue(chk.promise);
     const { unmount } = mount();
     pick();
     await flush();
     unmount();
     expect(h.log).toEqual(['busy:true', 'busy:false']);
-    await act(async () => { chk.resolve('ok'); });
+    await act(async () => { chk.resolve({ kind: 'ok' }); });
     await flush();
     expect(h.upload).not.toHaveBeenCalled();
     expect(h.log).toEqual(['busy:true', 'busy:false']);
@@ -201,7 +195,7 @@ const toPhoto = async (c: Caller) => {
 };
 
 describe.each(CALLERS)('$name while the photo is busy', (c) => {
-  it('flag on: save and every leave control are disabled; Enter does not submit', async () => {
+  it('save and every leave control are disabled; Enter does not submit', async () => {
     h.stub = true;
     await toPhoto(c);
     expect(off(c.save())).toBe(false);
@@ -231,7 +225,7 @@ describe('fix 1 (review r1)', () => {
     await screen.findByTestId('about-you');
   };
 
-  it('SelfSignupPage "Save later" under About you is inert while the photo is busy (flag on)', async () => {
+  it('SelfSignupPage "Save later" under About you is inert while the photo is busy', async () => {
     h.stub = true;
     await toAbout();
     expect(off(screen.getByTestId('signup-save-later'))).toBe(false);
@@ -242,14 +236,14 @@ describe('fix 1 (review r1)', () => {
   });
 
   it('AvatarUpload Remove (X) is disabled while a new photo is checked', async () => {
-    const chk = deferred<string>();
-    h.check.mockReturnValue(chk.promise);
+    const chk = deferred<{ kind: 'refused'; reason: 'none' }>();
+    h.frame.mockReturnValue(chk.promise);
     render(<AvatarUpload value="https://cdn.example/old.jpg" userId="u1" onChange={vi.fn()} onBusyChange={vi.fn()} />);
     expect(off(screen.getByRole('button', { name: 'Remove photo' }))).toBe(false);
     pick();
     await flush();
     expect(off(screen.getByRole('button', { name: 'Remove photo' }))).toBe(true);
-    await act(async () => { chk.resolve('no_face'); });
+    await act(async () => { chk.resolve({ kind: 'refused', reason: 'none' }); });
     await flush();
     expect(off(screen.getByRole('button', { name: 'Remove photo' }))).toBe(false);
   });
@@ -270,7 +264,7 @@ describe('fix 1 (review r1)', () => {
 });
 
 // Brief face-photo-s4 item 2: the teacher Finish your page photo step. Its block already reports busy on
-// main (Show my page waits); with the flag on Back waits too. Parent RoleAreaPage is listed in the inventory.
+// main (Show my page waits); Back waits too. Parent RoleAreaPage is listed in the inventory.
 describe('FinishYourPage photo step while the photo is busy', () => {
   const toPhoto = async () => {
     h.stub = true;
@@ -281,7 +275,7 @@ describe('FinishYourPage photo step while the photo is busy', () => {
     fireEvent.click(screen.getByTestId('stub-busy'));
   };
 
-  it('flag on: Back and Show my page are disabled', async () => {
+  it('Back and Show my page are disabled', async () => {
     await toPhoto();
     expect(off(screen.getByTestId('finish-back'))).toBe(true);
     expect(off(screen.getByTestId('finish-show-page'))).toBe(true);

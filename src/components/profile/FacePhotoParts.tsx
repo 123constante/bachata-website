@@ -7,8 +7,7 @@ import { whatsAppWith } from '@/lib/auth-otp-routing';
  * Face-photo presentational parts (brief face-photo-s2). Sizes are px, not rem:
  * the public site's html font-size is ~13.5px on phones.
  */
-const FACE_RULE = 'Just you. Your whole face, looking at the camera.';
-const FACE_RULE_2 = 'Just you. A close photo of your face.';
+const FACE_RULE = 'Just you. A close photo of your face.';
 
 export type FaceTone = 'dark' | 'light';
 
@@ -30,7 +29,7 @@ function faceWords(verdict: FaceRefusalVerdict, canZoom: boolean): string {
   }
 }
 
-/** The words for a photo refused by frameFacePhoto (flag facePhoto2). */
+/** The words for a photo refused by frameFacePhoto. */
 export function frameWords(reason: FrameRefusal, canZoom: boolean): string {
   switch (reason) {
     case 'none': return 'We can\u2019t see a real face. Choose a clear photo of you.';
@@ -42,9 +41,9 @@ export function frameWords(reason: FrameRefusal, canZoom: boolean): string {
   }
 }
 
-/** v2: the flags.facePhoto2 words. */
-export function FaceRule({ v2 = false }: { v2?: boolean }) {
-  return <p data-testid="face-rule" style={{ fontSize: 15, lineHeight: '21px', fontWeight: 700, margin: 0 }}>{v2 ? FACE_RULE_2 : FACE_RULE}</p>;
+/** v2: still passed by callers; there is only one rule now. */
+export function FaceRule(_props: { v2?: boolean }) {
+  return <p data-testid="face-rule" style={{ fontSize: 15, lineHeight: '21px', fontWeight: 700, margin: 0 }}>{FACE_RULE}</p>;
 }
 
 /** A drawn person (not a real one): head, hair, eyes, smile, shoulders. */
@@ -65,22 +64,8 @@ const thumb = (color: string, size: number, margin: string): React.CSSProperties
   width: size, height: size, borderRadius: 10, overflow: 'hidden', margin, border: `3px solid ${color}`, boxSizing: 'border-box',
 });
 
+/** Specs 11, 19: four 62px tiles, captions 12/17, row space-between. */
 function Example({ caption, good, children }: { caption: string; good: boolean; children: React.ReactNode }) {
-  return (
-    <figure style={{ width: 70, margin: 0, fontSize: 12, lineHeight: '16.8px', textAlign: 'center' }}>
-      <div style={thumb(good ? GREEN : RED, 62, '0 auto 3px')}>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true" style={{ display: 'block' }}>
-          <rect width="100" height="100" fill="#c9d6dd" />
-          {children}
-        </svg>
-      </div>
-      <figcaption>{caption}</figcaption>
-    </figure>
-  );
-}
-
-/** flags.facePhoto2 (specs 11, 19): four 62px tiles, captions 12/17, row space-between. */
-function Example2({ caption, good, children }: { caption: string; good: boolean; children: React.ReactNode }) {
   return (
     <figure style={{ margin: 0, fontSize: 12, lineHeight: '17px', textAlign: 'center', whiteSpace: 'nowrap' }}>
       <div style={thumb(good ? GREEN : RED, 62, '0 auto')}>
@@ -94,16 +79,17 @@ function Example2({ caption, good, children }: { caption: string; good: boolean;
   );
 }
 
-function FaceExamples2() {
+/** v2: still passed by callers; there is only one set of examples now. */
+export function FaceExamples(_props: { v2?: boolean }) {
   return (
     <div data-testid="face-examples" style={{ display: 'flex', gap: 6, justifyContent: 'space-between' }}>
-      <Example2 caption="Yes" good><Person x={50} y={44} r={23} h="#3a2317" /></Example2>
-      <Example2 caption="Too far" good={false}><Person x={50} y={38} r={9} h="#3a2317" /></Example2>
-      <Example2 caption="Not a group" good={false}>
+      <Example caption="Yes" good><Person x={50} y={44} r={23} h="#3a2317" /></Example>
+      <Example caption="Too far" good={false}><Person x={50} y={38} r={9} h="#3a2317" /></Example>
+      <Example caption="Not a group" good={false}>
         <Person x={30} y={44} r={15} h="#3a2317" />
         <Person x={70} y={42} r={15} h="#111" s="#c2378c" />
-      </Example2>
-      <Example2 caption="Not a drawing" good={false}>
+      </Example>
+      <Example caption="Not a drawing" good={false}>
         <circle cx="50" cy="52" r="30" fill="#f5c9a8" stroke="#000" strokeWidth="3" />
         <circle cx="39" cy="48" r="9" fill="#fff" stroke="#000" strokeWidth="2" />
         <circle cx="61" cy="48" r="9" fill="#fff" stroke="#000" strokeWidth="2" />
@@ -111,24 +97,6 @@ function FaceExamples2() {
         <circle cx="61" cy="49" r="5" />
         <path d="M38 66q12 10 24 0" fill="none" stroke="#000" strokeWidth="3" />
         <path d="M18 46q6 -34 34 -30t30 30q-30 -18 -64 0z" fill="#c2378c" stroke="#000" strokeWidth="3" />
-      </Example2>
-    </div>
-  );
-}
-
-/** v2: the flags.facePhoto2 examples. */
-export function FaceExamples({ v2 = false }: { v2?: boolean }) {
-  if (v2) return <FaceExamples2 />;
-  return (
-    <div data-testid="face-examples" style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-      <Example caption="Yes" good><Person x={50} y={42} r={21} h="#3a2317" /></Example>
-      <Example caption="Not a group" good={false}>
-        <Person x={30} y={46} r={15} h="#3a2317" />
-        <Person x={70} y={42} r={15} h="#111" />
-      </Example>
-      <Example caption="Not a view" good={false}>
-        <circle cx="72" cy="28" r="11" fill="#f5b942" />
-        <path d="M0 100L32 48l20 30 16-20 32 42z" fill="#4c7a5a" />
       </Example>
     </div>
   );
@@ -150,7 +118,7 @@ export function FaceRefusal({ verdict, photoUrl, canZoom, tone, showHelp, words 
   return (
     <>
       {words !== undefined ? (
-        // flags.facePhoto2 (specs 14, 19, 21, 22): no box, no red words; the photo carries the red.
+        // Specs 14, 19, 21, 22: no box, no red words; the photo carries the red.
         <div role="alert" data-testid="face-refusal" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <div style={{ ...thumb(RED, 102, '0'), flexShrink: 0 }}>
             {photoUrl && <img src={photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
@@ -188,7 +156,7 @@ export function FaceRefusal({ verdict, photoUrl, canZoom, tone, showHelp, words 
   );
 }
 
-/** flags.facePhoto2 (specs 19, 21, 22): "We are a couple act", a real checkbox. */
+/** Specs 19, 21, 22: "We are a couple act", a real checkbox. */
 export function CoupleTick({ checked, onChange, disabled = false, tone }: { checked: boolean; onChange(checked: boolean): void; disabled?: boolean; tone: FaceTone }) {
   return (
     <label

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Brief face-photo-s4 fix 1 (review 3126 r1 blocker): on the teacher area page, while the Finish your page photo
- * is checked or uploaded, the body controls that leave the page wait (flag facePhoto on). Site header and area
+ * is checked or uploaded, the body controls that leave the page wait. Site header and area
  * tabs stay live (accepted).
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -10,11 +10,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ComponentProps } from 'react';
 
-const w = vi.hoisted(() => ({ facePhoto: true, teacherShare: false, slug: 'salsa-night' as string | null }));
+const w = vi.hoisted(() => ({ teacherShare: false, slug: 'salsa-night' as string | null }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
   const own: Record<string, () => boolean> = {
-    facePhoto: () => w.facePhoto, teacherShare: () => w.teacherShare, teacherAdminClaim: () => true,
+    teacherShare: () => w.teacherShare, teacherAdminClaim: () => true,
     switchPillAreas: () => false,
   };
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (typeof k === 'string' && own[k] ? own[k]() : Reflect.get(t, k)) }) };
@@ -78,7 +78,6 @@ const toPhotoBusy = async () => {
 const off = (el: HTMLElement) => (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true';
 
 beforeEach(() => {
-  w.facePhoto = true;
   w.teacherShare = false;
   w.slug = 'salsa-night';
 });
@@ -94,7 +93,7 @@ const CASES = [
 ];
 
 describe.each(CASES)('teacher area, photo busy: $name', (c) => {
-  it('flag on: inert while busy, leaves again once the check ends', async () => {
+  it('inert while busy, leaves again once the check ends', async () => {
     w.teacherShare = c.share;
     w.slug = c.slug;
     await toPhotoBusy();
