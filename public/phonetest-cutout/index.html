@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cut-out phone test</title>
+<style>
+  body { font: 18px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; overflow-wrap: anywhere; }
+  label { display: block; padding: 10px 0; }
+  input[type=file], button { font-size: 18px; max-width: 100%; min-height: 44px; }
+  pre { font: 16px/1.4 ui-monospace, monospace; white-space: pre-wrap; background: #eee; color: #000; padding: 8px; min-height: 120px; }
+  canvas { max-width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+<h1>Cut-out phone test</h1>
+<p>Your photo never leaves this phone. It is not uploaded or saved.</p>
+<p id="last"></p>
+<label><input type="radio" name="kind" value="classic" checked> Classic worker</label>
+<label><input type="radio" name="kind" value="module"> Module worker</label>
+<label>Pick a photo<br><input type="file" id="file" accept="image/*"></label>
+<button type="button" id="copy">Copy results</button> <span id="copied"></span>
+<pre id="log"></pre>
+<canvas id="preview" width="0" height="0"></canvas>
+<script>
+'use strict';
+var KEY = 'phonetest-cutout-stage';
+var MAX = 1024;
+var logBox = document.getElementById('log');
+var fileInput = document.getElementById('file');
+var preview = document.getElementById('preview');
+var current = null; // the run in progress
+
+function log(text) { logBox.textContent += text + '\n'; }
+function remember(stage) { try { localStorage.setItem(KEY, stage); } catch (e) { /* storage blocked */ } }
+
+try {
+  var left = localStorage.getItem(KEY);
+  if (left && left !== 'done') document.getElementById('last').textContent = 'last run stopped at: ' + left;
+} catch (e) { /* storage blocked */ }
+
+function stage(name) { remember(name); document.getElementById('last').textContent = ''; }
+
+function tick(run) {
+  var now = performance.now();
+  run.gap = Math.max(run.gap, now - run.lastTick);
+  run.lastTick = now;
+}
+
+function stop(run) {
+  clearInterval(run.ticker);
+  clearTimeout(run.watchdog);
+}
+
+function finish(run, outcome) {
+  tick(run);
+  stop(run);
+  log(outcome);
+  log('total time: ' + Math.round(performance.now() - run.start) + ' ms');
+  log('longest page gap during run: ' + Math.round(run.gap) + ' ms (timer set to 100 ms)');
+}
+
+function watch(run) {
+  clearTimeout(run.watchdog);
+  run.watchdog = setTimeout(function () { log('NO REPLY after 60s'); }, 60000);
+}
+
+function show(source, data) {
+  var w = source.width, h = source.height;
+  if (data.width !== w || data.height !== h) {
+    log('mask size ' + data.width + 'x' + data.height + ' does not match the picture, no preview');
+    return;
+  }
+  var ctx = source.getContext('2d');
+  var px = ctx.getImageData(0, 0, w, h);
+  var kept = 0;
+  for (var i = 0; i < data.mask.length; i++) {
+    if (data.mask[i] === 0) px.data[i * 4 + 3] = 0;
+    else kept++;
+  }
+  ctx.putImageData(px, 0, 0);
+  preview.width = w;
+  preview.height = h;
+  var out = preview.getContext('2d');
+  out.fillStyle = '#1f1147';
+  out.fillRect(0, 0, w, h);
+  out.drawImage(source, 0, 0);
+  log('kept as person: ' + Math.round(100 * kept / data.mask.length) + '% of pixels');
+}
+
+async function pick(file) {
+  if (current) {
+    stop(current);
+    if (current.worker) current.worker.terminate();
+  }
+  var run = { start: performance.now(), lastTick: performance.now(), gap: 0, worker: null };
+  current = run;
+  logBox.textContent = '';
+  preview.width = 0;
+  preview.height = 0;
+  var kind = document.querySelector('input[name=kind]:checked').value;
+  log('userAgent: ' + navigator.userAgent);
+  log('worker type: ' + kind);
+  if (typeof Worker === 'undefined') return log('This browser has no web workers, so the test cannot run.');
+  if (typeof createImageBitmap === 'undefined') return log('This browser has no createImageBitmap, so the test cannot run.');
+  run.ticker = setInterval(function () { tick(run); }, 100);
+  stage('picked');
+  try {
+    var full = await createImageBitmap(file);
+    if (current !== run) return;
+    log('picked size: ' + full.width + 'x' + full.height + ' (' + file.size + ' bytes)');
+    var k = Math.min(1, MAX / Math.max(full.width, full.height));
+    var source = document.createElement('canvas');
+    source.width = Math.max(1, Math.round(full.width * k));
+    source.height = Math.max(1, Math.round(full.height * k));
+    source.getContext('2d').drawImage(full, 0, 0, source.width, source.height);
+    full.close();
+    var small = await createImageBitmap(source);
+    if (current !== run) return;
+    stage('shrunk');
+    log('shrunk size: ' + small.width + 'x' + small.height + ' (' + Math.round(performance.now() - run.start) + ' ms)');
+
+    var worker = new Worker('/phonetest-cutout/worker.js', kind === 'module' ? { type: 'module' } : undefined);
+    run.worker = worker;
+    worker.onerror = function (e) {
+      if (current !== run) return;
+      finish(run, 'FAILED, worker error: ' + (e.message || 'the worker script did not load'));
+      worker.terminate();
+    };
+    worker.onmessageerror = function () { if (current === run) log('FAILED: unreadable message from worker'); };
+    worker.onmessage = function (e) {
+      if (current !== run) return;
+      var d = e.data;
+      watch(run);
+      if (d.type === 'log') log(d.text);
+      if (d.type === 'error') log('ERROR at ' + d.what + ': ' + d.name + ': ' + d.message);
+      if (d.type === 'stage') {
+        stage(d.stage);
+        log(d.stage + ': ' + Math.round(d.ms) + ' ms');
+      }
+      if (d.type === 'failed') {
+        finish(run, 'FAILED. Pick the photo again to retry.');
+        worker.terminate();
+      }
+      if (d.type === 'done') {
+        stage('done');
+        finish(run, 'done: ' + Math.round(d.ms) + ' ms in the worker');
+        worker.terminate();
+        try {
+          show(source, d);
+        } catch (err) {
+          log('preview failed: ' + err.name + ': ' + err.message);
+        }
+      }
+    };
+    watch(run);
+    worker.postMessage({ bitmap: small }, [small]);
+  } catch (err) {
+    if (current !== run) return;
+    finish(run, 'FAILED: ' + err.name + ': ' + err.message);
+  }
+}
+
+fileInput.addEventListener('change', function () {
+  var file = fileInput.files && fileInput.files[0];
+  fileInput.value = ''; // so the same photo can be picked again
+  if (file) pick(file);
+});
+
+document.getElementById('copy').addEventListener('click', function () {
+  var note = document.getElementById('copied');
+  var text = document.getElementById('last').textContent + '\n' + logBox.textContent;
+  var manual = function () {
+    getSelection().selectAllChildren(logBox);
+    note.textContent = 'Selected. Use your phone copy button.';
+  };
+  if (!navigator.clipboard) return manual();
+  navigator.clipboard.writeText(text).then(function () { note.textContent = 'Copied.'; }, manual);
+});
+</script>
+</body>
+</html>
