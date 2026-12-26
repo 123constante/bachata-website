@@ -63,8 +63,6 @@ const DancersLegacy = () => {
 
   useEffect(() => {
     const fetchDancers = async () => {
-      setFailed(false);
-      setIsLoading(true);
       try {
         const { data, error } = await supabase
           .from('dancer_profiles')
@@ -159,7 +157,7 @@ const DancersLegacy = () => {
         </div>
       )}
       {failed
-        ? <div className="px-4"><LoadFailedBox onRetry={() => setAttempt((n) => n + 1)} /></div>
+        ? <div className="px-4"><LoadFailedBox onRetry={() => { setFailed(false); setIsLoading(true); setAttempt((n) => n + 1); }} /></div>
         : <DancersWall dancers={shownDancers} getName={getDisplayName} isLoading={isLoading || badgesLoading} badges={badges} badgesFailed={badgesFailed} teacherPagesOpen={teacherPagesOpen} />}
 
       {/* Footer */}
