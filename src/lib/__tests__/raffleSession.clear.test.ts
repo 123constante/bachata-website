@@ -39,12 +39,12 @@ describe('eraseAccount and the joined mark', () => {
     expect(await eraseAccount()).toEqual({ kind: 'hidden' });
     expect(isRafflePoolJoined()).toBe(false);
   });
-  it('a refusal or a failure keeps the mark', async () => {
+  it('a refusal or an unconfirmed delete keeps the mark', async () => {
     markRafflePoolJoined();
     h.invoke.mockResolvedValue({ data: { ok: false, code: 'admin_account' }, error: null });
     expect((await eraseAccount()).kind).toBe('refused');
     h.invoke.mockRejectedValue(new Error('boom'));
-    expect(await eraseAccount()).toEqual({ kind: 'failed' });
+    expect(await eraseAccount()).toEqual({ kind: 'unknown' });
     expect(isRafflePoolJoined()).toBe(true);
   });
 });

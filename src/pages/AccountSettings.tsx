@@ -30,7 +30,7 @@ import {
   type EraseBlocker,
   type EraseCode,
 } from "@/lib/accountSettings";
-import { ACCOUNT_CONTACT_EMAIL, OTHER_DEVICES_NOT_SIGNED_OUT, deleteRefusalMessage } from "@/lib/accountDeletionCopy";
+import { ACCOUNT_CONTACT_EMAIL, DELETE_UNCONFIRMED, OTHER_DEVICES_NOT_SIGNED_OUT, deleteRefusalMessage } from "@/lib/accountDeletionCopy";
 import { toast } from "@/hooks/use-toast";
 import { SIGN_OUT_FAILED, useSignOutToHome } from "@/components/account/profiles/signOutToHome";
 import { flags } from "@/lib/featureFlags";
@@ -479,7 +479,7 @@ export function Delete() {
     }
     setBusy(false);
     if (out.kind === "refused") setLate({ code: out.code, blockers: out.blockers });
-    else setError(deleteRefusalMessage(null));
+    else setError(out.kind === "unknown" ? DELETE_UNCONFIRMED : deleteRefusalMessage(null));
   };
 
   const reason = blocked

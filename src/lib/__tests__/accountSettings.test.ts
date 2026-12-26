@@ -83,21 +83,55 @@ describe('eraseAccount (edge function account-erase)', () => {
     ['409 sole_organiser_owner + blockers', httpError(409, { ok: false, code: 'sole_organiser_owner', blockers: B }), { kind: 'refused', code: 'sole_organiser_owner', blockers: B }],
     ['409 already_archived', httpError(409, { ok: false, code: 'already_archived' }), { kind: 'refused', code: 'already_archived', blockers: [] }],
     ['429 rate_limited', httpError(429, { ok: false, code: 'rate_limited' }), { kind: 'refused', code: 'rate_limited', blockers: [] }],
-    ['409 with no code is NOT a refusal', httpError(409, { ok: false }), { kind: 'failed' }],
+    ['409 with no code is NOT a refusal', httpError(409, { ok: false }), { kind: 'unknown' }],
     ['500 delete_failed', httpError(500, { ok: false, code: 'delete_failed' }), { kind: 'failed' }],
     ['500 media_delete_failed (old deploy)', httpError(500, { ok: false, code: 'media_delete_failed' }), { kind: 'failed' }],
+    ['546 platform WORKER_LIMIT', httpError(546, { code: 'WORKER_LIMIT' }), { kind: 'unknown' }],
     ['401 not_authenticated', httpError(401, { ok: false, code: 'not_authenticated' }), { kind: 'failed' }],
     ['422 confirm_required', httpError(422, { ok: false, code: 'confirm_required' }), { kind: 'failed' }],
-    ['network error', { data: null, error: { name: 'FunctionsFetchError', message: 'offline' } }, { kind: 'failed' }],
   ];
   it.each(SHAPES)('%s', async (_n, response, expected) => {
+    h.rpc.mockResolvedValue({ data: { state: 'none' }, error: null });
     h.invoke.mockResolvedValue(response);
     expect(await eraseAccount()).toEqual(expected);
     expect(h.invoke).toHaveBeenCalledWith('account-erase', { body: { confirm: 'DELETE' } });
   });
-  it('a thrown invoke is failed', async () => {
-    h.invoke.mockRejectedValue(new Error('boom'));
-    expect(await eraseAccount()).toEqual({ kind: 'failed' });
+
+  // B59: a lost reply is not a refusal. The account's own deletion status decides, and "failed" (= not deleted)
+  // is never claimed without an answer.
+  const LOST: Array<[string, () => void]> = [
+    ['invoke rejects', () => h.invoke.mockRejectedValue(new Error('boom'))],
+    ['fetch error', () => h.invoke.mockResolvedValue({ data: null, error: { name: 'FunctionsFetchError', message: 'offline', context: new TypeError('Failed to fetch') } })],
+    ['gateway page', () => h.invoke.mockResolvedValue({ data: null, error: { name: 'FunctionsHttpError', context: new Response('<html>', { status: 504 }) } })],
+    ['empty 200', () => h.invoke.mockResolvedValue({ data: null, error: null })],
+  ];
+  describe.each(LOST)('no answer: %s', (_n, lose) => {
+    it.each([
+      ['pending', { data: { state: 'pending' }, error: null }, { kind: 'hidden' }],
+      ['expired', { data: { state: 'expired' }, error: null }, { kind: 'hidden' }],
+      ['none', { data: { state: 'none' }, error: null }, { kind: 'unknown' }],
+      ['unreadable', { data: null, error: { message: 'offline' } }, { kind: 'unknown' }],
+    ])('status %s', async (_s, status, expected) => {
+      lose();
+      h.rpc.mockResolvedValue(status);
+      expect(await eraseAccount()).toEqual(expected);
+      expect(h.rpc).toHaveBeenCalledWith('my_account_deletion_status_v1');
+    });
+    it('status check rejects', async () => {
+      lose();
+      h.rpc.mockRejectedValue(new Error('offline'));
+      expect(await eraseAccount()).toEqual({ kind: 'unknown' });
+    });
+  });
+  it('delete_failed with the account already hidden is hidden', async () => {
+    h.invoke.mockResolvedValue(httpError(500, { ok: false, code: 'delete_failed' }));
+    h.rpc.mockResolvedValue({ data: { state: 'pending' }, error: null });
+    expect(await eraseAccount()).toEqual({ kind: 'hidden' });
+  });
+  it('a refusal never needs the status check', async () => {
+    h.invoke.mockResolvedValue(httpError(403, { ok: false, code: 'admin_account' }));
+    await eraseAccount();
+    expect(h.rpc).not.toHaveBeenCalled();
   });
 });
 

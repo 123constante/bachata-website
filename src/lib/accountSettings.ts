@@ -99,7 +99,10 @@ export const fetchEraseCheck = async (): Promise<EraseCheck> => {
 export type EraseOutcome =
   | { kind: "hidden" }
   | { kind: "refused"; code: DeleteRefusalCode; blockers: EraseBlocker[] }
-  | { kind: "failed" };
+  /** The server answered and nothing was deleted. */
+  | { kind: "failed" }
+  /** No usable answer (B59): the delete may or may not have gone through. Never say it did not. */
+  | { kind: "unknown" };
 
 type ErasePayload = { ok?: boolean; hidden?: boolean; code?: string; blockers?: EraseBlocker[] };
 
@@ -122,21 +125,48 @@ const clearIfHidden = (o: EraseOutcome): EraseOutcome => {
   return o;
 };
 
-/** Hides the account (restorable for 30 days); the edge function runs it as the caller. */
-export const eraseAccount = async (): Promise<EraseOutcome> => {
+/**
+ * No clear answer to the delete: ask the account itself. The sign-in outlives a delete (delete = hide), so the
+ * deletion status says it, not getUser. Called by name, not through lib/accountDeletion (chunk note at the top).
+ * null = could not ask.
+ */
+const readDeletionState = async (): Promise<string | null> => {
+  try {
+    const { data, error } = await rpcLoose("my_account_deletion_status_v1");
+    return error ? null : ((data as { state?: string } | null)?.state ?? null);
+  } catch {
+    return null;
+  }
+};
+
+/** The function's answer, or null when none arrived (no signal, a gateway page, a lost reply). */
+const callErase = async (): Promise<ErasePayload | null> => {
   try {
     const supabase = await getSupabase();
     const { data, error } = await supabase.functions.invoke("account-erase", { body: { confirm: ERASE_CONFIRM_WORD } });
-    if (!error) return clearIfHidden(classifyErase(data as ErasePayload | null));
+    if (!error) return data as ErasePayload | null;
     const ctx = (error as { context?: unknown }).context;
-    if (ctx instanceof Response) {
-      const body = (await ctx.json().catch(() => null)) as ErasePayload | null;
-      return clearIfHidden(classifyErase(body));
-    }
-    return { kind: "failed" };
+    return ctx instanceof Response ? ((await ctx.json()) as ErasePayload | null) : null;
   } catch {
-    return { kind: "failed" };
+    return null;
   }
+};
+
+/** The function's own codes sent before it touches the account: definitely nothing deleted. */
+const PRE_DELETE_CODES = ["not_authenticated", "not_signed_in", "confirm_required", "method_not_allowed"];
+/** The function's own codes for a delete that did not finish. It can lose ITS reply too, so the status decides. */
+const DELETE_FAILED_CODES = ["delete_failed", "media_delete_failed"];
+
+/** Hides the account (restorable for 30 days); the edge function runs it as the caller. A repeat call is safe. */
+export const eraseAccount = async (): Promise<EraseOutcome> => {
+  const payload = await callErase();
+  const out = classifyErase(payload);
+  const code = payload?.code ?? "";
+  if (out.kind !== "failed" || PRE_DELETE_CODES.includes(code)) return clearIfHidden(out);
+  const state = await readDeletionState();
+  if (state === "pending" || state === "expired") return clearIfHidden({ kind: "hidden" });
+  // Any other code is the platform's (WORKER_LIMIT, IDLE_TIMEOUT): the delete may still have gone through.
+  return DELETE_FAILED_CODES.includes(code) && state === "none" ? out : { kind: "unknown" };
 };
 
 export type EraseFact = {
