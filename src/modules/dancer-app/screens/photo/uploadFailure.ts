@@ -1,4 +1,4 @@
-import { UPLOAD_NETWORK_MESSAGE, uploadErrorMessage } from '@/lib/upload-validation';
+import { CANNOT_OPEN_MESSAGE, HEIC_MESSAGE, UPLOAD_NETWORK_MESSAGE, uploadErrorMessage } from '@/lib/upload-validation';
 import { BLANK_PHOTO_MESSAGE } from '@/lib/blankness';
 import { signUploadMessage } from '@/lib/uploadToR2';
 
@@ -13,6 +13,8 @@ const CURATED = new Set([
   signUploadMessage(422),
   signUploadMessage(422, 'presign_not_allowed'),
   BLANK_PHOTO_MESSAGE,
+  HEIC_MESSAGE,
+  CANNOT_OPEN_MESSAGE,
 ]);
 const TOO_LARGE = /^That (photo|video) is [\d.]+ MB\. The limit is \d+ MB\./;
 

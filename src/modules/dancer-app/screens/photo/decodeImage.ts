@@ -1,4 +1,5 @@
-import { MIN_SOURCE_EDGE, orientationToApply, orientedSize, readJpegSize, readOrientation, type Orientation } from './cropModel';
+import { CANNOT_OPEN_MESSAGE, HEIC_MESSAGE, isHeic } from '@/lib/upload-validation';
+import { MIN_SOURCE_EDGE, OUTPUT_SIZE, orientationToApply, orientedSize, readJpegSize, readOrientation, type Orientation } from './cropModel';
 
 /** A decoded photo, ready for renderCrop(): `orientation` is what is STILL to apply. */
 export type DecodedPhoto = {
@@ -12,7 +13,8 @@ export type DecodedPhoto = {
 };
 
 export const TOO_SMALL_COPY = `That photo is too small to use. Choose one at least ${MIN_SOURCE_EDGE} pixels wide and tall.`;
-const CANNOT_READ_COPY = 'We could not open that photo. Choose a JPG, PNG or WebP photo instead.';
+/** Longest edge kept in memory while cropping (a 48 MP photo is about 190 MB decoded). */
+const MAX_HELD_EDGE = 4096;
 
 export class DecodeError extends Error {
   constructor(message: string) {
@@ -22,13 +24,31 @@ export class DecodeError extends Error {
 }
 
 export type DecodeDeps = {
-  createBitmap: (file: Blob, options: ImageBitmapOptions) => Promise<ImageBitmap>;
+  createBitmap: (source: Blob | ImageBitmap, options: ImageBitmapOptions) => Promise<ImageBitmap>;
   readBytes: (file: Blob) => Promise<ArrayBuffer>;
 };
 
 const browserDecodeDeps: DecodeDeps = {
-  createBitmap: (file, options) => createImageBitmap(file, options),
+  createBitmap: (source, options) => createImageBitmap(source, options),
   readBytes: (file) => file.arrayBuffer(),
+};
+
+/** A very large bitmap, shrunk and the original closed; the short side keeps the 1024 the output needs. */
+const shrinkLarge = async (bitmap: ImageBitmap, deps: DecodeDeps): Promise<ImageBitmap> => {
+  const { width, height } = bitmap;
+  const scale = Math.max(MAX_HELD_EDGE / Math.max(width, height), OUTPUT_SIZE / Math.min(width, height));
+  if (scale >= 1) return bitmap;
+  try {
+    const small = await deps.createBitmap(bitmap, {
+      resizeWidth: Math.round(width * scale),
+      resizeHeight: Math.round(height * scale),
+      resizeQuality: 'high',
+    });
+    bitmap.close();
+    return small;
+  } catch {
+    return bitmap; // cannot shrink here: crop from the original, as before
+  }
 };
 
 /**
@@ -53,11 +73,14 @@ export const decodePhoto = async (file: Blob, deps: DecodeDeps = browserDecodeDe
     try {
       bitmap = await deps.createBitmap(file, {});
     } catch {
-      throw new DecodeError(CANNOT_READ_COPY);
+      throw new DecodeError(isHeic(file) ? HEIC_MESSAGE : CANNOT_OPEN_MESSAGE);
     }
   }
   const orientation = orientationToApply(exif, { w: bitmap.width, h: bitmap.height }, raw);
   const { w, h } = orientedSize(bitmap.width, bitmap.height, orientation);
   if (Math.min(w, h) < MIN_SOURCE_EDGE) throw new DecodeError(TOO_SMALL_COPY);
-  return { source: bitmap, rawW: bitmap.width, rawH: bitmap.height, orientation, w, h };
+  // After the checks above, which need the original size.
+  const source = await shrinkLarge(bitmap, deps);
+  const held = orientedSize(source.width, source.height, orientation);
+  return { source, rawW: source.width, rawH: source.height, orientation, ...held };
 };

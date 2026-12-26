@@ -9,12 +9,12 @@ vi.mock('@/hooks/useAuth', async (importOriginal) =>
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { makeProfile, CITY_LONDON } from '@/modules/dancer-app/api/fixtures';
 import { BLANK_PHOTO_MESSAGE } from '@/lib/blankness';
-import { UPLOAD_NETWORK_MESSAGE } from '@/lib/upload-validation';
+import { CANNOT_OPEN_MESSAGE, HEIC_MESSAGE, UPLOAD_NETWORK_MESSAGE } from '@/lib/upload-validation';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { photoScreenDeps } from '../photoScreenDeps';
 import { realPhotoDeps } from '../photoFlow';
 import { decodePhoto } from '../decodeImage';
-import { UPLOAD_FAILED_MESSAGE } from '../uploadFailure';
+import { UPLOAD_FAILED_MESSAGE, photoUploadFailureMessage } from '../uploadFailure';
 
 const ctxStub = { setTransform: vi.fn(), clearRect: vi.fn(), drawImage: vi.fn() };
 const fakeDecoded = { source: {} as ImageBitmap, rawW: 800, rawH: 600, orientation: 1 as const, w: 800, h: 600 };
@@ -99,5 +99,21 @@ describe('M22: upload failures', () => {
   it('a network failure keeps the connection sentence', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await failWith(new TypeError('Failed to fetch'))).toBe(UPLOAD_NETWORK_MESSAGE);
+  });
+
+  it.each([
+    ['network', new TypeError('Failed to fetch'), UPLOAD_NETWORK_MESSAGE],
+    ...[401, 403, 413, 422].map((s) => [String(s), new Error(signUploadMessage(s)), signUploadMessage(s)] as const),
+    ['presign', new Error(signUploadMessage(422, 'presign_not_allowed')), signUploadMessage(422, 'presign_not_allowed')],
+    ['blank', new Error(BLANK_PHOTO_MESSAGE), BLANK_PHOTO_MESSAGE],
+    ['too large', new Error('That photo is 12.0 MB. The limit is 10 MB. Please choose a smaller photo.'), 'That photo is 12.0 MB. The limit is 10 MB. Please choose a smaller photo.'],
+    ['HEIC', new Error(HEIC_MESSAGE), HEIC_MESSAGE],
+    ['will not open', new Error(CANNOT_OPEN_MESSAGE), CANNOT_OPEN_MESSAGE],
+    ['unknown', new Error('raw'), UPLOAD_FAILED_MESSAGE],
+  ] as const)('the photo is required, so no failure sentence offers to skip it: %s', (_n, cause, want) => {
+    const text = photoUploadFailureMessage(cause, () => {});
+    expect(want).toBeTruthy();
+    expect(text).toBe(want);
+    expect(text).not.toMatch(/later|skip/i);
   });
 });

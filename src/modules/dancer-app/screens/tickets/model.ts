@@ -40,9 +40,28 @@ export const CARD_COPY = {
   failedFree: 'This order didn\u2019t go through, so no tickets were issued.',
   failedLink: 'Back to the event to try again',
   qrError: 'We couldn\u2019t load your door codes just now. Your tickets are in your email.',
+  homeError: 'We couldn\u2019t load your tickets just now. If you have one, its code is in your email too.',
   retry: 'Try again',
   none: 'We couldn\u2019t find an order on this device. Your tickets are in your email.',
 } as const;
+
+/**
+ * Plain Home: what to say above the page for each card state (null = nothing to say here).
+ * `failed` = the ticket read itself failed, so the box offers Try again.
+ */
+export function homeTicketNote(view: CardView): { text: string; failed: boolean } | null {
+  switch (view.kind) {
+    case 'loading':
+    case 'none':
+    case 'tickets': return null;
+    case 'qr_error': return { text: CARD_COPY.homeError, failed: true };
+    case 'pending': return { text: view.free ? CARD_COPY.pendingFree : CARD_COPY.pending, failed: false };
+    case 'processing': return { text: CARD_COPY.processing, failed: false };
+    case 'paid_email': return { text: CARD_COPY.paidEmail, failed: false };
+    case 'failed': return { text: view.free ? CARD_COPY.failedFree : CARD_COPY.failed, failed: false };
+    default: { const missed: never = view; return missed; }
+  }
+}
 
 /** The order states the thank-you page already reads (ThanksOrderState), mapped onto the card; paid goes on to the QR read. */
 export function orderCardView(state: ThanksOrderState, eventId: string | null, free = false): CardView | 'read_qr' {
