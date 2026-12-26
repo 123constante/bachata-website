@@ -142,17 +142,6 @@ export function parseMyWins(data: unknown, fix = false, todayKey = ''): RaffleWi
   return fallback;
 }
 
-/** Every QR token in a raffle_my_wins_v1 reply (the door page asks: is this visitor the winner?). */
-export function parseMyWinTokens(data: unknown): string[] {
-  const rows = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.wins) ? data.wins : [];
-  const out: string[] = [];
-  for (const r of rows) {
-    if (!isObj(r)) continue;
-    const t = str((isObj(r.win) ? r.win : r).qr_token);
-    if (t) out.push(t);
-  }
-  return out;
-}
 
 /** Read the fresh signal once, then clear it. */
 export function takeFreshFlag(): boolean {

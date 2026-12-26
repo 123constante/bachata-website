@@ -209,6 +209,7 @@ test.describe('door screens', () => {
     await check(page, 'door-valid', 'Valid prize');
     await expect(page.getByText('Aisha K.')).toBeVisible();
     await expect(page.getByText(/Ritmo Friday\s+·\s+Fri 27 Nov/)).toBeVisible();
+    await page.getByRole('button', { name: 'I am door staff' }).click();
     await page.getByRole('button', { name: 'Admit' }).click();
     await check(page, 'door-admitted', 'Admitted', 'Aisha K. is in. Marked as attended.');
   });
@@ -223,6 +224,7 @@ test.describe('door screens', () => {
     const raced = await page.context().newPage();
     await mock(raced, { raffle_door_check_v1: () => ({ body: VALID }), raffle_door_admit_v1: () => ({ body: done }) });
     await raced.goto(DOOR);
+    await raced.getByRole('button', { name: 'I am door staff' }).click();
     await raced.getByRole('button', { name: 'Admit' }).click();
     await expect(raced.getByRole('heading', { level: 1 })).toHaveText('Already admitted');
   });

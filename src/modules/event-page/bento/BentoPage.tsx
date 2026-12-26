@@ -682,6 +682,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
             eventTimezone={
               occurrence?.timezone ?? pageModel.schedule.timezoneLabel ?? null
             }
+            eventEndIso={occurrence?.endsAt ?? null}
+            cancelled={!!occurrence?.isCancelled || pageModel.page.isCancelled}
           />
         );
       case 'raffle':
