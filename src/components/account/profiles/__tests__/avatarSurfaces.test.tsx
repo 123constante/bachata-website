@@ -62,9 +62,17 @@ const SURFACES: Array<[string, (s: Shape) => HTMLElement]> = [
 
 const faceOf = (el: HTMLElement) => (el.tagName === 'IMG' ? 'photo' : el.querySelector('svg') ? 'glyph' : 'initial');
 
-describe.each(SURFACES)('%s', (_surface, mount) => {
+describe.each(SURFACES)('%s', (surface, mount) => {
   it.each(SHAPES)('$label', (s) => {
     let el = mount(s);
+    // The upload block with no saved photo is a plain see-through grey disc (specs 11/19/21/22): no initial or glyph.
+    if (surface === 'Finish profile photo field' && !s.avatarUrl) {
+      expect(el.getAttribute('data-testid')).toBe('avatar-upload-empty');
+      expect(el.textContent).toBe('');
+      expect(el.childElementCount).toBe(0);
+      expect(el.style.background).toBe('rgba(136, 136, 136, 0.267)');
+      return;
+    }
     if (s.broken) {
       expect(el.tagName).toBe('IMG');
       const parent = el.parentElement as HTMLElement;
