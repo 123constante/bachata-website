@@ -103,6 +103,10 @@ const LearnBachataLondon = ({ serverTodayKey }: { serverTodayKey?: string }) => 
           <p className="text-base text-muted-foreground">
             Never danced before? Bachata is one of the easiest partner dances to start, and London has a beginner class running almost every night of the week. Here&rsquo;s exactly how to begin.
           </p>
+          <p className="text-sm mt-2">
+            Not sure of the count?{' '}
+            <Link to="/bachata-counter" className="text-primary underline">Try the bachata counter</Link>.
+          </p>
         </header>
 
         <section className="space-y-3">

@@ -96,6 +96,7 @@ export const SITE_IA = {
   'ambassador.link':  { label: 'Your invite' },
   londonBachataGuide:{ label: 'London Guide',     path: '/london-bachata-guide' },
   learnBachataLondon:{ label: 'Learn Bachata',    path: '/learn-bachata-london' },
+  bachataCounter:   { label: 'Bachata counter',  path: '/bachata-counter' },
   bachataWeekday:   { label: 'Weekday',           path: '/bachata-london', entity: true,
                       detailPath: (slug: string) => `/bachata-london-${slug}` },
 
