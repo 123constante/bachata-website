@@ -189,15 +189,15 @@ describe('F4: a double tap sends once, and the buttons are off while it saves', 
   });
 });
 
-describe('F5: Back to the kind picker keeps the draft for the same kind', () => {
-  it('Back, the same kind again: what was typed is still there; another kind starts blank', async () => {
+describe('F5: Back to the kind picker keeps the draft', () => {
+  it('Back, the same kind again: what was typed is still there; another kind keeps it too (B80)', async () => {
     await named('weekly', 'Friday Bachata');
     fireEvent.click(screen.getByTestId('org-back'));
     fireEvent.click(await screen.findByTestId('p3-new-kind-weekly'));
     expect(((await screen.findByTestId('p3-new-name')) as HTMLInputElement).value).toBe('Friday Bachata');
     fireEvent.click(screen.getByTestId('org-back'));
     fireEvent.click(await screen.findByTestId('p3-new-kind-monthly'));
-    expect(((await screen.findByTestId('p3-new-name')) as HTMLInputElement).value).toBe('');
+    expect(((await screen.findByTestId('p3-new-name')) as HTMLInputElement).value).toBe('Friday Bachata');
   });
 });
 

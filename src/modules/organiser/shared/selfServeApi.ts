@@ -324,6 +324,19 @@ export async function runSeriesCommand(env: CommandEnvelope): Promise<CommandRes
 }
 
 /**
+ * A repeating draft back to one date, keeping `occurrenceId`: series.upsert refuses that change (format_needs_collapse).
+ * Its own RPC, open to the event's organiser; the rule goes and every other coming date is cancelled.
+ */
+export async function collapseToOneDate(seriesId: string, version: number, occurrenceId: string, key: string): Promise<CommandResponse> {
+  const { data, error } = await supabase.rpc('admin_collapse_series_to_one_off_p5', { p_envelope: {
+    target_id: seriesId, expected_version: version, idempotency_key: key,
+    command: { kind: 'series.collapse_to_one_off', payload: { survivor_occurrence_id: occurrenceId } },
+  } });
+  if (error) throw error;
+  return (data ?? { ok: true }) as unknown as CommandResponse;
+}
+
+/**
  * S2.13: the same command for a page that is closing. `supabase.rpc` first awaits the auth lock
  * (`_getSessionToken` -> `auth.getSession()`), then sends a plain fetch; on unload the first never
  * finishes and the second is cancelled. This sends at once, with a token already in hand and
