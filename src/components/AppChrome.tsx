@@ -20,8 +20,8 @@ const FocusHeader = lazyWithRetry(() => import('@/components/layout/FocusHeader'
 // visitor) never fetches it, and so its query/RPC code stays off the shell graph.
 const ProfileCompletionChrome = lazyWithRetry(() => import('@/components/profile/ProfileCompletionChrome'));
 
-// Signed-in, flags.facePhoto2 only: "Time for a new photo" while an admin flag is on the
-// photo still up (brief face-photo2-s5). Lazy: flag off or signed out never fetches it.
+// Signed-in only: "Time for a new photo" while an admin flag is on the
+// photo still up (brief face-photo2-s5). Lazy: signed out never fetches it.
 const OldPhotoSheet = lazyWithRetry(() => import('@/components/profile/OldPhotoSheet'));
 
 // The chrome failed (chunk load or render): report "no gate" so the rating card
@@ -129,7 +129,7 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
           </Suspense>
         </ErrorBoundary>
       )}
-      {signedIn && userId && flags.facePhoto2 && !focus && (
+      {signedIn && userId && !focus && (
         // A null fallback would show ErrorBoundary's default card: a hidden span is "nothing".
         <ErrorBoundary fallback={<span hidden />}>
           <Suspense fallback={null}>

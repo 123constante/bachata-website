@@ -17,7 +17,7 @@ export async function liveSessionIs(userId: string): Promise<boolean> {
 }
 
 /**
- * The old-photo sheet's rules and server calls (flag facePhoto2, brief face-photo2-s5;
+ * The old-photo sheet's rules and server calls (brief face-photo2-s5;
  * specs 23-27). Pure where it can be, so the tests can walk every case.
  *
  * get_my_photo_flag_v1() (prod, read 2026-12-16): no arguments, returns

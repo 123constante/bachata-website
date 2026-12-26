@@ -148,6 +148,32 @@ describe('photo check behaviour', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:refused');
   });
 
+  it('spec styles: empty disc idle and checking, Upload button, checking button, Remove button', async () => {
+    let done!: (v: FrameResult) => void;
+    h.frame.mockReturnValue(new Promise<FrameResult>((r) => { done = r; }));
+    const { rerender } = render(<AvatarUpload value={null} name="Ana" userId="u1" onChange={vi.fn()} />);
+    const disc = (id: string) => screen.getByTestId(id).style;
+    expect(disc('avatar-upload-empty').background).toBe('rgba(136, 136, 136, 0.267)');
+    expect(disc('avatar-upload-empty').width).toBe('88px');
+    expect(screen.getByTestId('avatar-upload-empty').textContent).toBe('');
+    const btn = () => screen.getByRole('button', { name: /Upload Photo|Checking/ }) as HTMLButtonElement;
+    expect(btn().style.fontWeight).toBe('400');
+    expect(btn().style.height).toBe('48px');
+    expect(btn().style.padding).toBe('0px 16px');
+    expect(btn().parentElement!.getAttribute('aria-live')).toBe('polite');
+    pick(); await flush();
+    expect(disc('avatar-upload-checking').background).toBe('rgba(136, 136, 136, 0.267)');
+    expect(btn().disabled).toBe(true);
+    expect(btn().style.opacity).toBe('1');
+    expect(btn().style.fontWeight).toBe('400');
+    await act(async () => { done(refused); });
+    await flush();
+    rerender(<AvatarUpload value="https://cdn.example/old.jpg" userId="u1" onChange={vi.fn()} />);
+    const x = screen.getByLabelText('Remove photo') as HTMLButtonElement;
+    expect([x.style.width, x.style.height, x.style.background, x.style.top, x.style.right])
+      .toEqual(['26px', '26px', 'rgb(192, 54, 44)', '-6px', '-6px']);
+  });
+
   it('removing the photo via the X clears the refusal box', async () => {
     h.frame.mockResolvedValue({ kind: 'refused', reason: 'far' });
     const onChange = vi.fn();

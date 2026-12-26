@@ -6,7 +6,7 @@ type FaceRefusalState<V> = { verdict: V; url: string };
 /**
  * The refusal state every face-photo caller shows: the refused verdict with an object URL
  * of the photo, and how many photos were refused. The URL is revoked on replace, on clear
- * and on unmount (never while shown). V: the verdict type (a frame reason for facePhoto2).
+ * and on unmount (never while shown). V: the verdict type (a frame reason from faceFrame).
  */
 export function useFaceRefusal<V = FaceRefusalVerdict>() {
   const [refusal, setRefusal] = useState<FaceRefusalState<V> | null>(null);

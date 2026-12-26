@@ -1,6 +1,6 @@
-// Person photo framing (flag: facePhoto2). Decides whether a picked photo can go up as it
+// Person photo framing. Decides whether a picked photo can go up as it
 // is, needs a zoom onto the face (the person confirms it), or must be refused.
-// Reuses facePhoto.ts's self-hosted loaders; its rules are its own. Slice s0: no callers.
+// Reuses facePhoto.ts's self-hosted loaders; its rules are its own.
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { cached, detector, draw, LANDMARKER_MODEL, OVAL, vision, type Box } from '@/lib/facePhoto';
 

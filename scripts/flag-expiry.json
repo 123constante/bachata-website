@@ -10,7 +10,6 @@
     "enableEventTracking",
     "enableProfileTracking",
     "eventSheetBar",
-    "facePhoto",
     "festivalCardFlyer",
     "festivalCardGrid",
     "festivalCrewPillsRemoved",
@@ -121,7 +120,6 @@
   "expires": {
     "dancerSignupPoster": "2026-12-30",
     "eventSignupQuestions": "2027-01-05",
-    "facePhoto2": "2026-12-30",
     "pauseUntil": "2027-01-12",
     "sharedSession": "2026-12-30",
     "yearsLadder": "2027-01-13",
