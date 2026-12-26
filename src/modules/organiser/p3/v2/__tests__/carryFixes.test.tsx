@@ -61,7 +61,7 @@ describe('carry fixes: one-off way back, archived pill, session sheet Done', () 
   it('pillOf archived is a grey Archived pill', () => {
     const p = pillOf('archived', false);
     expect(p?.word).toBe('Archived');
-    expect(p?.bg).toBe(pillOf('draft', false)?.bg);
+    expect(p?.bg).toBe(pillOf('ended', false)?.bg);
   });
   it('untouched Done sends nothing and closes the sheet', async () => {
     hoisted.on = true;
