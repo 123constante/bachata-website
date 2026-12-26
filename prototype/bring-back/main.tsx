@@ -71,11 +71,11 @@ const Daily = ({ id }: { id: Case }) => (
     <p className="cut">DO TODAY and NEW ORGANISERS sit here, as today</p>
     <p>SIGN-UPS<br />Yesterday: 3 new, 1 finished their profile.<br />This week so far, from 4 Jan: 4 of 6 finished (67%).</p>
     <p className="new">
-      {id === 'halted' && <>REMINDERS STOPPED: 2 bounced in the last batch. Nothing more is sent until you say.<br /></>}
+      {id === 'halted' && <>REMINDERS STOPPED: 2 bounced or 1 spam complaint in the last batch. Nothing more is sent. Ask me to restart.<br /></>}
       {id === 'zero' ? 'Reminders yesterday: 0 sent. Old accounts: 0 of 77 reached.' : 'Reminders yesterday: 20 sent, 3 finished after one. Old accounts: 40 of 77 reached.'}<br />
       {id === 'nocounts' ? 'Question counts unavailable.' : id === 'zero'
-        ? 'Questions yesterday (answered of shown): Roles 0 of 0, Name 0 of 0, City 0 of 0, Dance role 0 of 0, Styles 0 of 0, Years 0 of 0, Partner 0 of 0, Photo 0 of 0.'
-        : 'Questions yesterday (answered of shown): Roles 9 of 10, Name 8 of 9, City 7 of 8, Dance role 7 of 7, Styles 6 of 7, Years 6 of 6, Partner 5 of 6, Photo 4 of 5.'}
+        ? 'Questions yesterday (answered of shown): Roles 0 of 0, Name 0 of 0, City 0 of 0, Dance role 0 of 0, Styles 0 of 0, Years 0 of 0, Partner 0 of 0, Photo 0 of 0, Bio 0 of 0.'
+        : 'Questions yesterday (answered of shown): Roles 9 of 10, Name 8 of 9, City 7 of 8, Dance role 7 of 7, Styles 6 of 7, Years 6 of 6, Partner 5 of 6, Photo 4 of 5, Bio 2 of 4.'}
     </p>
     <p className="cut">MAIL sits here, as today</p>
   </div>
