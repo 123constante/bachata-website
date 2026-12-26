@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+﻿// hunt_w3_b19_fixed
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -6,21 +6,23 @@ import { LoadFailedBox } from '@/modules/person-page/restore/StateBoxes';
 import { PeopleChips } from "@/modules/people-directory/PeopleChips";
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { optimizedImageUrl } from '@/lib/imageCdn';
-import { Camera, Play, Film, Youtube, Instagram, Star, Video, ArrowRight } from "lucide-react";
+import { Camera, Play, Film, Youtube, Star, Video, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VIDEOGRAPHER_PUBLIC_COLS } from '@/lib/videographerPublicCols';
 import { NationalityFlag, TILE_FLAG_SIZE } from '@/components/people/NationalityFlag';
 import { pickNationalityCode } from '@/components/people/nationality';
+import { safeExternalHref } from '@/lib/url';
+import { checkInstagramField, instagramProfileUrl } from '@/lib/instagramHandle';
 
-const VIDEO_CATEGORIES = [
-  { id: 'socials', label: 'Social Demos', icon: Camera },
-  { id: 'performances', label: 'Stage Shows', icon: Star },
-  { id: 'promos', label: 'Event Promos', icon: Film },
-  { id: 'reels', label: 'Short Form', icon: Instagram },
-];
+/** The row's website, else its Instagram profile; undefined = no button. */
+const portfolioHref = (v: Videographer): string | undefined => {
+  const site = safeExternalHref(v.website);
+  if (site) return site;
+  const ig = checkInstagramField(v.instagram ?? '');
+  return ig.ok && ig.handle ? instagramProfileUrl(ig.handle) : undefined;
+};
 
 interface Videographer {
   id: string;
@@ -38,9 +40,6 @@ interface Videographer {
 
 const Videographers = () => {
   useSeo(buildSeoForRoute('videographers'));
-  const [activeCategory, setActiveCategory] = useState('socials');
-  const navigate = useNavigate();
-
   const { data: videographers = [], isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: ['videographers'],
     queryFn: async () => {
@@ -70,28 +69,6 @@ const Videographers = () => {
       <PeopleChips />
       <div className="max-w-7xl mx-auto px-4 py-8">
         
-        {/* Category Tabs */}
-        <div className="flex overflow-x-auto pb-4 gap-2 scrollbar-none mb-8">
-          {VIDEO_CATEGORIES.map((cat) => {
-            const Icon = cat.icon;
-            const isActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                className={`flex items-center gap-2 px-6 py-3 rounded-full border transition-all whitespace-nowrap ${
-                  isActive 
-                    ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/25' 
-                    : 'bg-card border-border hover:border-blue-500/50 text-muted-foreground'
-                }`}
-              >
-                <Icon size={18} />
-                <span className="font-medium">{cat.label}</span>
-              </button>
-            )
-          })}
-        </div>
-
         {/* Loading State */}
         {isLoading && (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -118,7 +95,9 @@ const Videographers = () => {
         {/* Grid */}
         {!isLoading && videographers.length > 0 && (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {videographers.map((video) => (
+          {videographers.map((video) => {
+            const portfolio = portfolioHref(video);
+            return (
             <motion.div
               layout
               initial={{ opacity: 0, scale: 0.9 }}
@@ -164,12 +143,17 @@ const Videographers = () => {
                     ))}
                  </div>
                  
-                 <Button className="w-full gap-2 group-hover:bg-blue-600 hover:text-white" variant="outline">
-                    View Portfolio <ArrowRight size={16} />
-                 </Button>
+                 {portfolio && (
+                   <Button asChild className="w-full gap-2 group-hover:bg-blue-600 hover:text-white" variant="outline">
+                     <a href={portfolio} target="_blank" rel="noopener noreferrer">
+                       View Portfolio <ArrowRight size={16} />
+                     </a>
+                   </Button>
+                 )}
               </div>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
         )}
 

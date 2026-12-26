@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { fetchPublicVenuesList, type PublicVenueListItem } from '@/services/venuePublicService';
 import { londonDateKey, londonDaysBetweenKeys, londonWallClockToInstant } from '@/lib/londonDate';
 import { useLondonToday } from '@/hooks/useLondonToday';
-import { resolvePageCity } from '@/lib/pageCity';
+import { resolvePageCity, type PageCity } from '@/lib/pageCity';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
 import { PeopleChips } from '@/modules/people-directory/PeopleChips';
@@ -54,7 +54,9 @@ const AREA_DOT: Record<AreaKey, string> = {
   West: '#d4a017',
   South: '#ef4444',
 };
-const areaLabel = (k: string) => (k === 'Elsewhere' ? 'Other London' : AREA_LABEL[k as AreaKey]);
+// hunt_w3_b20_fixed: areas and the London words are for London only.
+const areaLabel = (k: string, city: PageCity) =>
+  !city.isLondon ? city.name : k === 'Elsewhere' ? 'Other London' : AREA_LABEL[k as AreaKey];
 const areaDot = (k: string) => AREA_DOT[k as AreaKey] ?? MUTED;
 
 // Postcode district -> compass area. WC/EC plus the W1/SW1 districts read as
@@ -158,6 +160,7 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 const BAR_STYLE = { backgroundColor: 'rgba(13,10,6,0.55)', borderColor: LINE } as const;
 
 interface FilterBarProps {
+  showAreas: boolean;
   area: 'All' | AreaKey;
   day: string | null;
   days: string[];
@@ -180,20 +183,24 @@ const ScrollFadeRight = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-const FilterBarInner = ({ area, day, days, count, onArea, onDay, onClear }: FilterBarProps) => (
+const FilterBarInner = ({ showAreas, area, day, days, count, onArea, onDay, onClear }: FilterBarProps) => (
   <div className="mx-auto max-w-6xl px-4 py-2">
-    <div className="text-[9px] font-extrabold uppercase tracking-[0.14em]" style={{ color: MUTED }}>
-      Area
-    </div>
-    <ScrollFadeRight>
-      <div className="mt-1 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-        {(['All', ...AREA_ORDER] as const).map((a) => (
-          <Chip key={a} on={area === a} onClick={() => onArea(a)}>
-            {a}
-          </Chip>
-        ))}
-      </div>
-    </ScrollFadeRight>
+    {showAreas && (
+      <>
+        <div className="text-[9px] font-extrabold uppercase tracking-[0.14em]" style={{ color: MUTED }}>
+          Area
+        </div>
+        <ScrollFadeRight>
+          <div className="mt-1 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+            {(['All', ...AREA_ORDER] as const).map((a) => (
+              <Chip key={a} on={area === a} onClick={() => onArea(a)}>
+                {a}
+              </Chip>
+            ))}
+          </div>
+        </ScrollFadeRight>
+      </>
+    )}
     <div className="mt-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em]" style={{ color: MUTED }}>
       Day
     </div>
@@ -327,7 +334,7 @@ const TonightRail = ({ items }: { items: VenueVm[] }) => {
   );
 };
 
-const VenueRow = ({ vm, activeDay }: { vm: VenueVm; activeDay: string | null }) => {
+const VenueRow = ({ vm, activeDay, cityName }: { vm: VenueVm; activeDay: string | null; cityName: string }) => {
   const { v } = vm;
   const dormant = vm.nextLabel === null;
   // The day chip matches a venue by its recurring pattern OR its next actual
@@ -381,7 +388,7 @@ const VenueRow = ({ vm, activeDay }: { vm: VenueVm; activeDay: string | null }) 
                 <>near {v.nearest_station}</>
               )
             ) : (
-              v.address ?? 'London'
+              v.address ?? cityName
             )}
           </div>
           {dormant ? (
@@ -426,7 +433,9 @@ const AreaPanel = ({
   open,
   onToggle,
   activeDay,
+  city,
 }: {
+  city: PageCity;
   areaKey: string;
   rows: VenueVm[];
   open: boolean;
@@ -447,7 +456,7 @@ const AreaPanel = ({
     >
       <span className="flex items-center gap-2" style={{ color: CREAM }}>
         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: areaDot(areaKey) }} />
-        {areaLabel(areaKey)}
+        {areaLabel(areaKey, city)}
         <span className="text-[11px] font-bold" style={{ color: MUTED }}>
           {rows.length}
         </span>
@@ -457,7 +466,7 @@ const AreaPanel = ({
     {open && (
       <div className="space-y-0 lg:mb-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:px-3 xl:grid-cols-3">
         {rows.map((vm) => (
-          <VenueRow key={vm.v.id} vm={vm} activeDay={activeDay} />
+          <VenueRow key={vm.v.id} vm={vm} activeDay={activeDay} cityName={city.name} />
         ))}
       </div>
     )}
@@ -521,14 +530,18 @@ const Venues = () => {
   const filtered = useMemo(
     () =>
       vms.filter((x) => {
-        if (area !== 'All' && x.area !== area) return false;
+        if (city.isLondon && area !== 'All' && x.area !== area) return false;
         if (day !== null && x.nextWeekday !== day && !x.v.day_pattern.includes(day)) return false;
         return true;
       }),
-    [vms, area, day],
+    [vms, area, day, city.isLondon],
   );
 
   const groups = useMemo(() => {
+    // Outside London there are no areas: one list under the city's name.
+    if (!city.isLondon) {
+      return filtered.length ? [{ key: 'city', rows: [...filtered].sort(byNextThenActivity) }] : [];
+    }
     const map = new Map<string, VenueVm[]>();
     filtered.forEach((x) => {
       const key = x.area ?? 'Elsewhere';
@@ -539,7 +552,7 @@ const Venues = () => {
     return [...AREA_ORDER, 'Elsewhere']
       .filter((k) => map.has(k))
       .map((k) => ({ key: k, rows: map.get(k)!.sort(byNextThenActivity) }));
-  }, [filtered]);
+  }, [filtered, city.isLondon]);
 
   // Open the area with tonight's dancing by default (first load only, so a
   // deliberately closed panel stays closed).
@@ -576,7 +589,7 @@ const Venues = () => {
       <section className="mx-auto max-w-3xl px-4 pb-1 pt-3 text-center">
         <p className="text-sm leading-relaxed" style={{ color: MUTED }}>
           {/* One text node, as before: the London HTML stays byte-identical. */}
-          {`Every bachata venue in ${city.name} — filter by area or by night, or check`}{' '}
+          {`Every bachata venue in ${city.name} — filter by ${city.isLondon ? 'area or by ' : ''}night, or check`}{' '}
           <Link to={city.isLondon ? '/tonight' : buildCityPath(city.slug, 'tonight')} className="font-semibold underline" style={{ color: ACCENT_WARM }}>
             what&rsquo;s on tonight
           </Link>
@@ -612,7 +625,8 @@ const Venues = () => {
         <>
           <TonightRail items={tonight} />
           <FilterBar
-            area={area}
+            showAreas={city.isLondon}
+            area={city.isLondon ? area : 'All'}
             day={day}
             days={days}
             count={filtered.length}
@@ -638,6 +652,7 @@ const Venues = () => {
                   open={groups.length === 1 || openArea === g.key}
                   onToggle={() => setOpenArea((prev) => (prev === g.key ? null : g.key))}
                   activeDay={day}
+                  city={city}
                 />
               ))
             )}

@@ -34,4 +34,6 @@ export default function VendorsRoute() {
     </InitialVisiblePageTransition>
   );
 }
-export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
+// The loader reads no query: filters in the URL never need a new load.
+export const shouldRevalidate = ({ currentUrl, nextUrl }: { currentUrl: URL; nextUrl: URL }) =>
+  currentUrl.pathname !== nextUrl.pathname;

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
 import { emitProfileView } from "@/lib/profileViewEmit";
 import { CalendarDays, Globe, MapPin, Store } from "lucide-react";
 import { useVendorDirectory } from "@/hooks/vendor/useVendorDirectory";
@@ -15,13 +15,41 @@ import { useSeo, buildSeoForRoute } from '@/lib/seo';
 const PAGE_SIZE = 12;
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200&auto=format&fit=crop&q=80";
 
+// hunt_w3_b96_fixed: filters and page live in the URL.
+const readFilters = (p: URLSearchParams) => ({
+  search: p.get("search") ?? "",
+  city: p.get("city") ?? "",
+  category: p.get("category") ?? "",
+  page: Math.max(1, Math.floor(Number(p.get("page"))) || 1),
+});
+
 const Vendors = () => {
   useSeo(buildSeoForRoute('vendors'));
   const navigate = useNavigate();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [city, setCity] = useState("");
-  const [category, setCategory] = useState("");
+  const [params, setParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
+  const navigationType = useNavigationType();
+  // Local copy so typing never waits on the router; the URL follows it.
+  const [filters, setFilters] = useState(() => readFilters(params));
+  const [seenKey, setSeenKey] = useState(locationKey);
+  if (locationKey !== seenKey) {
+    setSeenKey(locationKey);
+    // Our own writes while typing are REPLACE; Back, Forward and links re-read the URL.
+    if (navigationType !== "REPLACE") setFilters(readFilters(params));
+  }
+  const { search, city, category, page } = filters;
+
+  const change = (patch: Partial<typeof filters>, replace = true) => {
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    const p = new URLSearchParams(params);
+    (Object.keys(next) as (keyof typeof next)[]).forEach((k) => {
+      const value = k === "page" && next.page === 1 ? "" : String(next[k]);
+      if (value) p.set(k, value);
+      else p.delete(k);
+    });
+    setParams(p, { replace });
+  };
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const cityInputRef = useRef<HTMLInputElement | null>(null);
   const categoryInputRef = useRef<HTMLInputElement | null>(null);
@@ -42,15 +70,12 @@ const Vendors = () => {
   }, [vendors]);
 
   const applyFilters = () => {
-    setPage(1);
+    change({ page: 1 });
   };
 
-  const clearFilters = () => {
-    setSearch("");
-    setCity("");
-    setCategory("");
-    setPage(1);
-  };
+  const clearFilters = () => change({ search: "", city: "", category: "", page: 1 });
+  // A page past the end is as recoverable as a filter: both offer Reset.
+  const filtered = Boolean(search.trim() || city.trim() || category.trim()) || page > 1;
 
   return (
     <GlobalLayout
@@ -71,19 +96,19 @@ const Vendors = () => {
               ref={searchInputRef}
               placeholder="Search by business name"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => change({ search: e.target.value, page: 1 })}
             />
             <Input
               ref={cityInputRef}
               placeholder="Filter by city"
               value={city}
-              onChange={(e) => setCity(e.target.value)}
+              onChange={(e) => change({ city: e.target.value, page: 1 })}
             />
             <Input
               ref={categoryInputRef}
               placeholder="Filter by category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => change({ category: e.target.value, page: 1 })}
             />
             <div className="flex gap-2">
               <Button onClick={applyFilters}>Apply</Button>
@@ -145,10 +170,7 @@ const Vendors = () => {
                     key={suggestion}
                     variant="ghost"
                     className="h-7 px-2 text-xs"
-                    onClick={() => {
-                      setCategory(suggestion);
-                      setPage(1);
-                    }}
+                    onClick={() => change({ category: suggestion, page: 1 })}
                   >
                     {suggestion}
                   </Button>
@@ -175,12 +197,28 @@ const Vendors = () => {
           </div>
         ) : error ? (
           <Card>
-            <CardContent className="pt-6 text-center text-destructive">{error}</CardContent>
+            <CardContent className="pt-6 text-center text-destructive space-y-3">
+              <p>{error}</p>
+              <Button variant="outline" onClick={() => window.location.reload()}>Try again</Button>
+            </CardContent>
           </Card>
         ) : vendors.length === 0 ? (
           <Card>
-            <CardContent className="pt-6 text-center text-muted-foreground">
-              No vendors found for the current filters.
+            {/* hunt_w3_b105_fixed: blame filters only when there are some. */}
+            <CardContent className="pt-6 text-center text-muted-foreground space-y-3">
+              {filtered ? (
+                <>
+                  <p>No vendors found for the current filters.</p>
+                  <Button variant="outline" onClick={clearFilters}>Reset filters</Button>
+                </>
+              ) : (
+                <>
+                  <p>No vendors listed yet.</p>
+                  <Button asChild variant="outline">
+                    <Link to="/tonight">See what&rsquo;s on tonight</Link>
+                  </Button>
+                </>
+              )}
             </CardContent>
           </Card>
         ) : (
@@ -233,8 +271,7 @@ const Vendors = () => {
                             className="h-7 px-2 text-xs"
                             onClick={(event) => {
                               event.stopPropagation();
-                              setCity(vendor.city || "");
-                              setPage(1);
+                              change({ city: vendor.city || "", page: 1 });
                             }}
                           >
                             {vendor.city}
@@ -254,8 +291,7 @@ const Vendors = () => {
                             className="h-7 px-2 text-xs"
                             onClick={(event) => {
                               event.stopPropagation();
-                              setCategory(cat);
-                              setPage(1);
+                              change({ category: cat, page: 1 });
                             }}
                           >
                             {cat}
@@ -298,19 +334,21 @@ const Vendors = () => {
           </div>
         )}
 
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Page {page} of {pageCount}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" disabled={page <= 1 || loading} onClick={() => setPage((prev) => prev - 1)}>
-              Previous
-            </Button>
-            <Button variant="outline" disabled={page >= pageCount || loading} onClick={() => setPage((prev) => prev + 1)}>
-              Next
-            </Button>
+        {pageCount > 1 && (
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              Page {page} of {pageCount}
+            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" disabled={page <= 1 || loading} onClick={() => change({ page: page - 1 }, false)}>
+                Previous
+              </Button>
+              <Button variant="outline" disabled={page >= pageCount || loading} onClick={() => change({ page: page + 1 }, false)}>
+                Next
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </GlobalLayout>
   );

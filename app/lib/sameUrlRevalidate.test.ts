@@ -1,7 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ShouldRevalidateFunctionArgs } from 'react-router';
 import { sameUrlNoRevalidate } from './sameUrlRevalidate';
+import { shouldRevalidate as vendorsShouldRevalidate } from '../routes/list.vendors';
+
+// Only the route's revalidation rule is under test, not its page or loader.
+vi.mock('@/pages/Vendors', () => ({ default: () => null }));
+vi.mock('../lib/peopleListRows.trade', () => ({ loadVendorRows: async () => [] }));
 
 const A = 'https://x.bachatacalendar.co.uk/19-dec';
 function args(cur: string, next: string, formMethod: string | undefined, def: boolean) {
@@ -25,6 +30,19 @@ describe('sameUrlNoRevalidate', () => {
     ['different hash only, default false', A, A + '#tickets', undefined, false, false],
   ] as const)('%s', (_n, cur, next, fm, def, want) => {
     expect(sameUrlNoRevalidate(args(cur, next, fm, def))).toBe(want);
+  });
+});
+
+describe('/vendors shouldRevalidate (filters live in the URL, the loader reads none)', () => {
+  const list = 'https://x.bachatacalendar.co.uk/vendors';
+  it.each([
+    ['a new ?search=', list, `${list}?search=s`, false],
+    ['the next letter', `${list}?search=s`, `${list}?search=sh`, false],
+    ['filters cleared', `${list}?city=Leeds&page=2`, list, false],
+    ['same URL', list, list, false],
+    ['arriving from another page', 'https://x.bachatacalendar.co.uk/venues', list, true],
+  ] as const)('%s', (_n, cur, next, want) => {
+    expect(vendorsShouldRevalidate(args(cur, next, undefined, true))).toBe(want);
   });
 });
 
