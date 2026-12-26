@@ -19,6 +19,7 @@ import { photoScreenDeps } from '@/modules/dancer-app/screens/photo/photoScreenD
 import { CoupleTick, FaceChecking, FaceExamples, FaceRefusal, FaceRule, frameWords, type FaceTone } from '@/components/profile/FacePhotoParts';
 import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
 import { ZoomConfirm } from '@/components/profile/ZoomConfirm';
+import { cutOutPhoto } from '@/lib/photoCutout';
 
 /**
  * face-photo3: the ONE photo uploader. The dancer app photo screen, the teacher page, the
@@ -78,6 +79,10 @@ export interface FaceUploaderProps {
 
 type Reason = FrameRefusal | 'turned' | 'drawn';
 type Phase = 'idle' | 'move' | 'refused' | 'zoom' | 'preview';
+type Shot = { blob: Blob; url: string };
+/** The accepted photo, and its cut-out once there is one. keep: the person picked the original. */
+type Out = Shot & { cut: Shot | null; cutting: boolean; keep: boolean };
+const shot = (blob: Blob): Shot => ({ blob, url: URL.createObjectURL(blob) });
 
 const BOX = 300; // CSS px of the square move-the-photo box (never wider than the page, never over 36% of the screen's height)
 const NUDGE = 12; // box px per arrow key press
@@ -87,6 +92,7 @@ const PICK = 'Upload photo';
 const ANOTHER = 'Choose another photo';
 const MOVE_HINT = 'Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.';
 const PREVIEW = 'This is how people will see you.';
+const CUTTING = 'Removing the background\u2026';
 const OLD_STAYS = 'Your old photo is still up.';
 const OFFLINE = 'You are offline. You can still pick and crop a photo; saving needs a connection.';
 const USE_OFF_OFFLINE = 'Use this photo is off until you are back online.';
@@ -130,7 +136,7 @@ export function FaceUploader({
   const [wrong, setWrong] = useState<string | null>(null);
   const [failure, setFailure] = useState<FaceSendError | null>(null);
   const [zoom, setZoom] = useState<{ crop: Blob; square: Blob } | null>(null);
-  const [out, setOut] = useState<{ blob: Blob; url: string } | null>(null);
+  const [out, setOut] = useState<Out | null>(null);
   const [couple, setCouple] = useState(false);
   const [coupleShown, setCoupleShown] = useState(false);
   /** The day's limit of drawing or AI refusals is reached: nothing more is checked until tomorrow. */
@@ -164,6 +170,8 @@ export function FaceUploader({
   }, []);
   const outUrl = out?.url ?? null;
   useEffect(() => () => { if (outUrl) URL.revokeObjectURL(outUrl); }, [outUrl]);
+  const cutUrl = out?.cut?.url ?? null;
+  useEffect(() => () => { if (cutUrl) URL.revokeObjectURL(cutUrl); }, [cutUrl]);
 
   const stage: FaceStage = saving ? 'saving' : checking ? 'checking' : limit ? 'tomorrow' : phase;
   const stageCb = useRef(onStage);
@@ -234,6 +242,19 @@ export function FaceUploader({
     return toBlob(el);
   };
 
+  /** After the checks pass: cut the background off. No cut-out (failed, too slow, odd picture) = the original, never blocked. */
+  const startCut = (blob: Blob) => {
+    const mine = run.current;
+    setFailure(null);
+    setOut({ ...shot(blob), cut: null, cutting: true, keep: false });
+    setPhase('preview');
+    void cutOutPhoto(blob).catch(() => null).then((cut) => {
+      if (!alive.current || run.current !== mine) return;
+      // cutting false already = the person tapped Skip.
+      setOut((o) => (o && o.cutting ? { ...o, cutting: false, cut: cut ? shot(cut) : null } : o));
+    });
+  };
+
   /** Checks the photo as moved. Nothing is sent here. recheck: the same photo again (the couple tick), not counted twice. */
   const check = async (faces: 1 | 2, recheck = false) => {
     if (!decoded || locked || limit) return;
@@ -267,8 +288,7 @@ export function FaceUploader({
         setPhase('zoom');
         return;
       }
-      setOut({ blob: crop, url: URL.createObjectURL(crop) });
-      setPhase('preview');
+      startCut(crop);
     } catch {
       if (live()) setWrong(CANNOT_PREPARE);
     } finally {
@@ -347,17 +367,9 @@ export function FaceUploader({
     }
   };
 
-  // ZoomConfirm (shared, not ours to edit) only knows busy, which also turns off "Choose another photo".
-  // So when only "Use this photo" must be off (offline, the page's reason, signed out) it is set here.
   const signedOut = failure?.kind === 'signed-out';
-  const zoomUseOff = phase === 'zoom' && !saving && (Boolean(offWhy) || signedOut);
-  useEffect(() => {
-    const useButton = zoomWrap.current?.querySelector<HTMLButtonElement>('[data-testid="zoom-confirm"] > button');
-    if (!useButton) return;
-    useButton.disabled = saving || zoomUseOff;
-    useButton.style.opacity = saving || zoomUseOff ? '0.6' : '1';
-    useButton.style.cursor = saving || zoomUseOff ? 'not-allowed' : 'pointer';
-  });
+  /** What "Use this photo" sends: the cut-out unless there is none or the person kept the original. */
+  const chosen = out ? (out.cut && !out.keep ? out.cut : out) : null;
 
   /* ---------- the looks ---------- */
   const ink = tone === 'dark' ? '#f5f5f5' : '#17141a';
@@ -513,24 +525,56 @@ export function FaceUploader({
             zoomed={zoom.square}
             faces={couple ? 2 : 1}
             tone={tone}
-            busy={saving}
+            busy={false}
             busyLabel={<>Saving&hellip;</>}
-            onUse={() => void use(zoom.square)}
+            onUse={() => startCut(zoom.square)}
             onChooseAnother={openPicker}
           />
         </div>
-        {failureLine}
-        {offLine}
       </>
     );
-    actions = signedOut ? signIn('second') : null;
-  } else if (phase === 'preview' && out) {
+    actions = null;
+  } else if (phase === 'preview' && out?.cutting) {
     content = (
       <>
         {offline}
-        <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: '#0b0b0b' }}>
-          <img data-testid="face-preview" src={out.url} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        <div style={{ position: 'relative', width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: '#0b0b0b' }}>
+          <img data-testid="face-preview" src={out.url} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.45 }} />
         </div>
+        <p role="status" data-testid="face-cutting" style={{ ...note, fontWeight: 700, textAlign: 'center' }}>{CUTTING}</p>
+      </>
+    );
+    actions = (
+      <>
+        {act('primary', 'Use this photo', () => undefined, 'face-use', true)}
+        {act('second', 'Skip, keep my photo as it is', () => setOut((o) => (o ? { ...o, cutting: false } : o)), 'face-skip')}
+        {act('second', ANOTHER, openPicker, 'face-another')}
+      </>
+    );
+  } else if (phase === 'preview' && out && chosen) {
+    const tile = (keep: boolean, label: string, url: string) => {
+      const on = out.keep === keep;
+      return (
+        <button type="button" role="radio" aria-checked={on} data-testid={keep ? 'face-keep' : 'face-cut'} disabled={saving} onClick={() => setOut((o) => (o ? { ...o, keep } : o))}
+          style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 6, minWidth: 0, borderRadius: 14, border: `3px solid ${on ? ink : 'transparent'}`, background: 'transparent', color: ink, font: 'inherit', fontSize: 14, fontWeight: on ? 700 : 400, textAlign: 'center', cursor: 'pointer' }}>
+          <img data-testid={on ? 'face-preview' : undefined} src={url} alt="" loading="eager" style={{ display: 'block', width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: 8 }} />
+          <span>{on ? <>&#10003; </> : null}{label}</span>
+        </button>
+      );
+    };
+    content = (
+      <>
+        {offline}
+        {out.cut ? (
+          <div role="radiogroup" aria-label="Background" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {tile(false, 'Background removed', out.cut.url)}
+            {tile(true, 'Keep original', out.url)}
+          </div>
+        ) : (
+          <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: '#0b0b0b' }}>
+            <img data-testid="face-preview" src={out.url} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          </div>
+        )}
         <p style={{ ...note, border: `1px solid ${line}`, borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>{PREVIEW}</p>
         {failureLine}
         {offLine}
@@ -540,7 +584,7 @@ export function FaceUploader({
       <>
         {signedOut
           ? signIn('primary')
-          : act('primary', saving ? <>Saving&hellip;</> : failure ? 'Try again' : 'Use this photo', () => void use(out.blob), 'face-use', saving || Boolean(offWhy))}
+          : act('primary', saving ? <>Saving&hellip;</> : failure ? 'Try again' : 'Use this photo', () => void use(chosen.blob), 'face-use', saving || Boolean(offWhy))}
         {act('second', ANOTHER, openPicker, 'face-another', saving)}
       </>
     );

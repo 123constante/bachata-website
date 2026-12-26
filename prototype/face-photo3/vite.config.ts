@@ -22,7 +22,7 @@ const COPIES: Record<string, string> = {
   PosterQuestions: 'modules/setup-profile',
 };
 /** Modules answered by fake.ts: sign-in, the dancer's profile, the face check, the upload, the old-photo data. */
-const FAKED = /(^|\/)(useAuth|useMyDancerEdit|useDancerArea|faceFrame|uploadToR2|oldPhotoSheetModel)$/;
+const FAKED = /(^|\/)(useAuth|useMyDancerEdit|useDancerArea|faceFrame|uploadToR2|oldPhotoSheetModel|photoCutout)$/;
 
 export default defineConfig({
   root: __dirname,

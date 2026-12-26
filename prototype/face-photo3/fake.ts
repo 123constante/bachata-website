@@ -31,6 +31,10 @@ export type Scene = {
   couple?: Reply;
   upload?: 'fail' | 'hang' | 'signed-out';
   save?: 'fail';
+  /** The background cut-out: never ends, or fails. Left out: it works. */
+  cut?: 'hang' | 'fail';
+  /** After the cut: tap "Keep original" or "Skip". */
+  then?: 'face-keep' | 'face-skip';
   /** How far the drawing taps for you: stop before picking, at the crop box, or go on to "Use this photo". */
   stop?: 'pick' | 'crop';
   use?: boolean;
@@ -73,7 +77,11 @@ export const SCENES: Scene[] = [
   { id: 'couple-crowd', group: 'Couple act', label: 'Couple: more than two', rule: 'A couple photo is two people, no more.', picture: 'crowd', reply: 'many', couple: 'too-many', only: COUPLE },
   { id: 'couple-drawn', group: 'Couple act', label: 'Couple: drawing or AI', rule: 'Couples are not exempt from the real-photo rule.', picture: 'toon', reply: 'many', couple: 'drawn', only: COUPLE },
 
-  { id: 'ok', group: 'Accepted', label: 'Accepted', rule: 'A good photo is shown as people will see it. Nothing is saved before "Use this photo".', picture: 'front', reply: 'ok' },
+  { id: 'ok', group: 'Accepted', label: 'Accepted', rule: 'Background removed and already picked. One tap keeps the original. Nothing is saved before "Use this photo".', picture: 'front', reply: 'ok' },
+  { id: 'bg-cutting', group: 'Background', label: 'Removing the background', rule: 'After the checks pass, the background is removed on the phone. "Skip" is offered while it works.', picture: 'front', reply: 'ok', cut: 'hang' },
+  { id: 'bg-keep', group: 'Background', label: 'Keep original', rule: 'The person can keep the photo with its own background. The picked one is what every screen shows.', picture: 'front', reply: 'ok', then: 'face-keep' },
+  { id: 'bg-skip', group: 'Background', label: 'Skipped', rule: 'Skip stops the cut-out and shows the photo as it is.', picture: 'front', reply: 'ok', cut: 'hang', then: 'face-skip' },
+  { id: 'bg-failed', group: 'Background', label: 'Could not remove it', rule: 'A cut-out that fails or is too slow never blocks: the original is offered, with no choice to make.', picture: 'front', reply: 'ok', cut: 'fail' },
   { id: 'saving', group: 'Accepted', label: 'Saving', rule: 'While it uploads the buttons wait, so a second tap cannot send it twice.', picture: 'front', reply: 'ok', upload: 'hang', use: true },
   { id: 'saved', group: 'Accepted', label: 'Saved', rule: 'Saved: the new photo is in place (the dancer app goes back to where you came from; the old-photo sheet closes).', picture: 'front', reply: 'ok', use: true },
 
@@ -100,6 +108,16 @@ const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 const never = <T,>() => new Promise<T>(() => undefined);
 const CHECK_MS = 1400;
 const SEND_MS = 900;
+const CUT_MS = 900;
+/** The one colour every cut-out sits on (the site's orange). */
+const CUT_COLOUR = '#ffa600';
+
+/** Stands in for lib/photoCutout: the person on the site colour, or null = no cut-out. */
+export const cutOutPhoto = async (_photo: Blob): Promise<Blob | null> => {
+  if (scene.cut === 'hang') return never();
+  await wait(CUT_MS);
+  return scene.cut === 'fail' ? null : pictureBlob(scene.reply === 'zoom' ? 'front' : scene.picture, CUT_COLOUR);
+};
 
 /* ---------- the made-up person ---------- */
 

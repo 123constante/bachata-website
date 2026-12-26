@@ -57,7 +57,9 @@ async function drive() {
   await pick();
   if (scene.twice) { await ready(test('face-refusal')); await pause(600); await pick(); }
   if (scene.couple) (await ready(`${test('couple-tick')} input`)).click();
-  if (scene.use) await tap('face-use');
+  if (scene.then) { if (scene.then === 'face-keep') await ready(test('face-keep')); await tap(scene.then); }
+  // "Use this photo" is off while the background is being removed.
+  if (scene.use) (await ready(`${test('face-use')}:not([disabled])`)).click();
 }
 
 /* ---------- the bar that taps to each screen and state ---------- */

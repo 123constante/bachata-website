@@ -42,14 +42,14 @@ function toon(g: CanvasRenderingContext2D) {
 }
 
 /** One made-up picture, 1024 x 1024. */
-export function picture(kind: PictureKind): HTMLCanvasElement {
+export function picture(kind: PictureKind, bg?: string): HTMLCanvasElement {
   const el = document.createElement('canvas');
   el.width = el.height = 1024;
   const g = el.getContext('2d')!;
   if (kind === 'toon') { toon(g); return el; }
   const sky = g.createLinearGradient(0, 0, 0, 1024);
   sky.addColorStop(0, '#c9d6dd'); sky.addColorStop(1, '#aebfc8');
-  g.fillStyle = sky; g.fillRect(0, 0, 1024, 1024);
+  g.fillStyle = bg ?? sky; g.fillRect(0, 0, 1024, 1024);
   switch (kind) {
     case 'front': person(g, 512, 440, 215, 'front'); break;
     case 'side': person(g, 530, 440, 215, 'side'); break;
@@ -84,5 +84,5 @@ export function picture(kind: PictureKind): HTMLCanvasElement {
 }
 
 export const pictureUrl = (kind: PictureKind): string => picture(kind).toDataURL('image/jpeg', 0.85);
-export const pictureBlob = (kind: PictureKind): Promise<Blob> => new Promise((ok) => picture(kind).toBlob((b) => ok(b!), 'image/jpeg', 0.9));
+export const pictureBlob = (kind: PictureKind, bg?: string): Promise<Blob> => new Promise((ok) => picture(kind, bg).toBlob((b) => ok(b!), 'image/jpeg', 0.9));
 export const pictureFile = async (kind: PictureKind): Promise<File> => new File([await pictureBlob(kind)], 'me.jpg', { type: 'image/jpeg' });
