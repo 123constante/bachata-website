@@ -31,7 +31,7 @@ type Props = {
   children: ReactNode;
   /** Opt-in: replaces the "Continue" words (e.g. while a photo is checked). */
   continueLabel?: ReactNode;
-  /** Opt-in (flags.facePhoto2 zoom): the step brings its own heading and buttons, so the
+  /** Opt-in (the photo zoom): the step brings its own heading and buttons, so the
    * shell's heading is read by screen readers only and its Continue is not shown. */
   bare?: boolean;
   /** Opt-in: shows a Skip button under Continue (the optional after-lock steps). */

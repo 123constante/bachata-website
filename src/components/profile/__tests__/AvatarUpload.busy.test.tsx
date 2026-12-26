@@ -3,7 +3,7 @@
  * Brief face-photo-s3: Save waits while a photo is being checked (flags.facePhoto).
  * AvatarUpload: unmount mid-upload keeps the caller busy until after onChange;
  * unmount mid-check releases it at once. Callers: every control that saves or
- * leaves the step is disabled while busy (and Enter does not submit); flag off as main.
+ * leaves the step is disabled while busy (and Enter does not submit).
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -188,22 +188,22 @@ const CALLERS: Caller[] = [
 ];
 const off = (el: HTMLElement) => (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true';
 
-describe.each(CALLERS)('$name while the photo is busy', (c) => {
-  const toPhoto = async () => {
-    c.mount();
+const toPhoto = async (c: Caller) => {
+  c.mount();
+  await flush();
+  if (c.name.startsWith('Dancer4')) {
+    if (c.name.includes('inside')) fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Ana' } });
+    else fireEvent.click(screen.getByRole('radio', { name: /lead/i }));
+    fireEvent.click(c.save());
     await flush();
-    if (c.name.startsWith('Dancer4')) {
-      if (c.name.includes('inside')) fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Ana' } });
-      else fireEvent.click(screen.getByRole('radio', { name: /lead/i }));
-      fireEvent.click(c.save());
-      await flush();
-    }
-    fireEvent.click(screen.getByTestId('stub-photo')); // a photo already set: Save is live until the new one is checked
-  };
+  }
+  fireEvent.click(screen.getByTestId('stub-photo')); // a photo already set: Save is live until the new one is checked
+};
 
+describe.each(CALLERS)('$name while the photo is busy', (c) => {
   it('flag on: save and every leave control are disabled; Enter does not submit', async () => {
     h.stub = true;
-    await toPhoto();
+    await toPhoto(c);
     expect(off(c.save())).toBe(false);
     fireEvent.click(screen.getByTestId('stub-busy'));
     expect(off(c.save())).toBe(true);
@@ -213,16 +213,6 @@ describe.each(CALLERS)('$name while the photo is busy', (c) => {
     fireEvent.click(c.save());
     await flush();
     expect(h.save.mock.calls.length + h.saveAbout.mock.calls.length).toBe(before);
-  });
-
-  // Only Dancer4Flow still reads the switch; the other callers always pass their busy callback.
-  if (c.name.startsWith('Dancer4')) it('flag off: busy is not passed, nothing is disabled (as main)', async () => {
-    h.stub = true;
-    h.flags.facePhoto = false;
-    await toPhoto();
-    fireEvent.click(screen.getByTestId('stub-busy'));
-    expect(off(c.save())).toBe(false);
-    for (const el of c.others()) expect(off(el)).toBe(false);
   });
 });
 

@@ -9,7 +9,8 @@ const m = vi.hoisted(() => ({ upload: vi.fn(), report: vi.fn(), cut: vi.fn(), fl
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: m.upload }));
 vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: m.report }));
 vi.mock('@/lib/featureFlags', () => ({ flags: m.flags }));
-vi.mock('../cutout', () => ({ cutOutPerson: m.cut, hasFace: async () => true }));
+vi.mock('../cutout', () => ({ cutOutPerson: m.cut }));
+vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: async () => ({ kind: 'ok' }) }));
 
 const chrome = {
   index: 0, total: 6, intro: 'intro',

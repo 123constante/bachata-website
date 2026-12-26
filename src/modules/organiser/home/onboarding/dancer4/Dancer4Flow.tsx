@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { DanceRolePicker } from '@/components/profile/DanceRolePicker';
 import { cn } from '@/lib/utils';
-import { flags } from '@/lib/featureFlags';
 import type { DanceRoleValue } from '@/lib/auth-otp-routing';
 import { finishScreenNotice, type ProfileCompletion, type ProfileField } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
@@ -46,7 +45,7 @@ export interface Dancer4FlowProps {
   onDone: () => void;
   /** Questions that follow this flow: counted in the total, and the last button says Next. */
   more?: number;
-  /** flags.facePhoto: the page around the flow learns when the photo is busy (its own leave link goes inert). */
+  /** The page around the flow learns when the photo is busy (its own leave link goes inert). */
   onPhotoBusyChange?: (busy: boolean) => void;
 }
 
@@ -112,7 +111,7 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
   const sent = useRef<Partial<Record<ProfileField, string>>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // flags.facePhoto / facePhoto2: while the photo is checked or uploaded nothing saves or leaves the step (the new photo would be lost).
+  // While the photo is checked or uploaded nothing saves or leaves the step (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
   useForwardBusy(photoBusy, onPhotoBusyChange);
   const field = plan.steps[idx] as ProfileField | undefined;
@@ -270,7 +269,7 @@ function Dancer4Questions(props: Dancer4FlowProps) {
       )}
 
       {field === 'avatar_url' && (
-        <AvatarUpload value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} userId={profileId} name={firstName} />
+        <AvatarUpload value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={setPhotoBusy} userId={profileId} name={firstName} />
       )}
 
       {error && <p role="alert" className="text-sm text-destructive" data-testid="dancer4-error">{error}</p>}

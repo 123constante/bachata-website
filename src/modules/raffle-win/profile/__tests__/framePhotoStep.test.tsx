@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// Brief face-photo2-s3: the raffle winner photo step frames the photo (flags.facePhoto2) before
+// Brief face-photo2-s3: the raffle winner photo step frames the photo before
 // cut-out and upload. Refused never uploads; zoom uploads the square only after the tap;
-// raffleCutout on shows one confirm (the cut-out of the square); flags off unchanged.
+// raffleCutout on shows one confirm (the cut-out of the square).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PhotoStep } from '../PhotoStep';
@@ -9,18 +9,15 @@ import { PhotoStep } from '../PhotoStep';
 const m = vi.hoisted(() => ({
   upload: vi.fn(),
   report: vi.fn(),
-  hasFace: vi.fn(),
-  check: vi.fn(),
   frame: vi.fn(),
   cutout: vi.fn(),
-  flags: { raffleCutout: false, facePhoto: false, facePhoto2: true },
+  flags: { raffleCutout: false },
 }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: m.upload }));
 vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: m.report }));
 vi.mock('@/lib/featureFlags', () => ({ flags: m.flags }));
-vi.mock('@/lib/facePhoto', async (orig) => ({ ...(await orig<typeof import('@/lib/facePhoto')>()), checkFacePhoto: m.check }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: m.frame }));
-vi.mock('../cutout', () => ({ cutOutPerson: m.cutout, hasFace: m.hasFace }));
+vi.mock('../cutout', () => ({ cutOutPerson: m.cutout }));
 
 const chrome = { index: 0, total: 2, intro: null, night: null, onBack: vi.fn(), onBackToPick: vi.fn() };
 const zoomed = new Blob(['z'], { type: 'image/jpeg' });
@@ -30,12 +27,11 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => `blob:u${++n}`);
   URL.revokeObjectURL = vi.fn();
   m.upload.mockResolvedValue('new.jpg');
-  m.hasFace.mockResolvedValue(true);
 });
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
-  Object.assign(m.flags, { raffleCutout: false, facePhoto: false, facePhoto2: true });
+  Object.assign(m.flags, { raffleCutout: false });
 });
 
 const file = () => new File(['x'], 'a.png', { type: 'image/png' });
@@ -48,7 +44,7 @@ function setup(value = 'old.jpg') {
 }
 const cont = () => screen.getByRole('button', { name: /Continue|Checking/ }) as HTMLButtonElement;
 
-describe('raffle PhotoStep, facePhoto2 on', () => {
+describe('raffle PhotoStep, framing', () => {
   it.each([false, true])('refused (cutout %s): no cut-out, no upload, old photo stays', async (cut) => {
     m.flags.raffleCutout = cut;
     m.frame.mockResolvedValue({ kind: 'refused', reason: 'far' });
@@ -59,7 +55,6 @@ describe('raffle PhotoStep, facePhoto2 on', () => {
     expect(m.upload).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByTestId('face-refusal')).toBeTruthy();
-    expect(m.check).not.toHaveBeenCalled();
   });
 
   it.each(['ok', 'unchecked'] as const)('%s: uploads the original as picked', async (kind) => {
@@ -177,7 +172,7 @@ describe('raffle PhotoStep, facePhoto2 on', () => {
   });
 });
 
-describe('raffle PhotoStep, facePhoto2 on: matches specs 7-10 (brief s3b)', () => {
+describe('raffle PhotoStep, framing: matches specs 7-10 (brief s3b)', () => {
   it('spec 9: the zoom screen hides the step heading and Continue; both come back after the tap', async () => {
     m.frame.mockResolvedValue(ZOOM);
     const { pick } = setup();
@@ -199,25 +194,5 @@ describe('raffle PhotoStep, facePhoto2 on: matches specs 7-10 (brief s3b)', () =
     expect(screen.getByTestId('face-rule').parentElement?.style.color).toBe('rgb(245, 245, 245)');
     expect(document.querySelector('[style*="width: 150px"]')).toBeTruthy();
     expect(document.querySelector('[style*="width: 190px"]')).toBeNull();
-  });
-});
-
-describe('flags off: unchanged', () => {
-  it('facePhoto2 off: 190px avatar, the old heading and Continue stay', () => {
-    m.flags.facePhoto2 = false;
-    setup('');
-    expect(document.querySelector('[style*="width: 190px"]')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Add a photo of you' }).className).not.toBe('sr-only');
-    expect(cont()).toBeTruthy();
-  });
-
-  it.each([false, true])('facePhoto2 off (facePhoto %s): never frames', async (one) => {
-    m.flags.facePhoto2 = false;
-    m.flags.facePhoto = one;
-    m.check.mockResolvedValue('ok');
-    const { onChange, pick } = setup();
-    await pick();
-    expect(m.frame).not.toHaveBeenCalled();
-    expect(onChange).toHaveBeenCalledWith('new.jpg');
   });
 });

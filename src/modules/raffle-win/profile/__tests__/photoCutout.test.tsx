@@ -25,8 +25,8 @@ describe.each([false, true])('PhotoStep keep-list, cutout flag %s', (on) => {
     expect(screen.getByTestId('photo-camera')).toBeTruthy();
     expect(screen.getByTestId('photo-library')).toBeTruthy();
     expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
-    expect(screen.queryByTestId('photo-face-guide') !== null).toBe(on);
-    expect(screen.queryByText('Fit your face and shoulders in the oval') !== null).toBe(on);
+    // The oval guide was the pre-framing look; no flag shows it now.
+    expect(screen.queryByTestId('photo-face-guide')).toBeNull();
   });
 });
 
