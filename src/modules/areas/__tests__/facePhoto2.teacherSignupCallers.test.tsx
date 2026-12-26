@@ -142,20 +142,6 @@ describe('only facePhoto2 on: leaving waits while the photo is busy', () => {
   });
 });
 
-describe('both flags off: nothing is held (as main)', () => {
-  beforeEach(() => { w.facePhoto2 = false; });
-  it.each([['edit-details'], ['lineup-row'], ['finish-back']])('teacher area: %s stays live', async (id) => {
-    await teacherPhotoStep();
-    fireEvent.click(screen.getByTestId('stub-busy'));
-    expect(off(screen.getByTestId(id))).toBe(false);
-  });
-  it('organiser sign-up: Save later stays live', async () => {
-    await signupAboutStep();
-    fireEvent.click(screen.getByTestId('about-busy'));
-    expect(screen.getByTestId('signup-save-later').hasAttribute('aria-disabled')).toBe(false);
-  });
-});
-
 describe('allowCouple: both teacher screens ask for the couple option', () => {
   it('Finish your page', async () => {
     await teacherPhotoStep();

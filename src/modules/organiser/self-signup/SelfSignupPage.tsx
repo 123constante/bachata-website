@@ -179,7 +179,7 @@ function SignupFlow() {
   const [socialDraft, setSocialDraft] = useState('');
   const [sentSocial, setSentSocial] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
-  // flags.facePhoto (or facePhoto2): the About-you photo is checked or uploading; "Save later" would leave and lose it.
+  // The About-you photo is checked or uploading; "Save later" would leave and lose it.
   const [photoBusy, setPhotoBusy] = useState(false);
   // True only between the tap on "Email me a code" and the send it starts: one tap, one code.
   const [sendNow, setSendNow] = useState(false);
@@ -291,7 +291,7 @@ function SignupFlow() {
 
   if (step === 'about' && user) {
     return shell(
-      <AboutYouScreen saved={saved} userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} onBusyChange={flags.facePhoto || flags.facePhoto2 ? setPhotoBusy : undefined} />,
+      <AboutYouScreen saved={saved} userId={user.id} signInEmail={user.email ?? null} onSaved={() => setStep('done')} onSkip={() => setStep('done')} onBack={() => setStep('result')} onBusyChange={setPhotoBusy} />,
       true,
     );
   }

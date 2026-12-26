@@ -5,8 +5,6 @@ import { useAuth } from '@/hooks/useAuth';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
-import { flags } from '@/lib/featureFlags';
-import { checkFacePhoto, isFaceRefusal } from '@/lib/facePhoto';
 import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
 import { FaceExamples, FaceRefusal, FaceRule, frameWords } from '@/components/profile/FacePhotoParts';
 import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
@@ -179,7 +177,7 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [bounce, setBounce] = useState(false);
-  // flags.facePhoto: the photo step's check or upload is running ('checking' | 'uploading'); Continue waits.
+  // The photo step's check or upload is running ('checking' | 'uploading'); Continue waits.
   const [photoBusy, setPhotoBusy] = useState<PhotoBusy>(null);
   const clearToast = useCallback(() => setToast(null), []);
   // The DJ steps are their own short path from Review (personModel DJ_ORDER); a teaching row from Review is a lone step (teachRowPath).
@@ -266,10 +264,10 @@ export function PersonScreens({ held: heldIn, organiser, userId, writes, theme, 
   const skippable = step === 'langs' || step === 'about';
   const title = step === 'about' && organiser?.name ? `About ${organiser.name}` : copy.title;
 
-  // flags.facePhoto2 (spec 17): the zoom screen shows only the zoom card, so the step heading,
+  // Spec 17: the zoom screen shows only the zoom card, so the step heading,
   // helper and Continue step aside. No "Add a photo" reason while a photo is checked or zoomed.
   const zoomOnly = photoBusy === 'zoom';
-  const why = photoBusy && flags.facePhoto2 ? null : reason;
+  const why = photoBusy ? null : reason;
   const foot = zoomOnly ? null : (
     <>
       {error ? <p className="p3-ob-err" role="alert" data-testid="p3-ob-error">{error}</p> : why ? <p className="p3-ob-why" id="p3-ob-why" data-testid="p3-ob-why">{why}</p> : null}
@@ -378,7 +376,7 @@ function Tile({ role, on, onClick, label, help, testId }: { role: 'radio' | 'che
   );
 }
 
-// 'zoom' (flags.facePhoto2): a zoom is pending (waiting for "Use this photo", or uploading it); Continue waits too.
+// 'zoom': a zoom is pending (waiting for "Use this photo", or uploading it); Continue waits too.
 type PhotoBusy = 'checking' | 'zoom' | 'uploading' | null;
 
 function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string; userId: string; onUrl: (u: string) => void; upload?: (f: File) => Promise<string>; theme: 'light' | 'dark'; onBusy: (b: PhotoBusy) => void }) {
@@ -386,16 +384,11 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
   const gallery = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  // flags.facePhoto (brief face-photo-s6): the one-face check runs before the upload; a refused photo is never uploaded.
-  // flags.facePhoto2 (brief face-photo2-s3) wins over it: the photo is framed first (faces 1).
-  const face2 = flags.facePhoto2;
-  const face = flags.facePhoto || face2;
+  // Brief face-photo2-s3: the photo is framed first (faces 1); a refused photo is never uploaded.
   const [checking, setChecking] = useState(false);
-  const { refusal, refusals, refuse, clear: clearRefusal } = useFaceRefusal();
   const frame = useFaceRefusal<FrameRefusal>();
   const [zoom, setZoom] = useState<{ original: File; blob: Blob } | null>(null);
   const zoomRef = useRef(false);
-  const [accepted, setAccepted] = useState(false);
   const liveRef = useRef(true);
   const runningRef = useRef(false);
   const busyCb = useRef(onBusy);
@@ -408,49 +401,11 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
       if (runningRef.current || zoomRef.current) busyCb.current(null);
     };
   }, []);
-  const onFaceFile = async (file: File) => {
-    if (runningRef.current) return;
-    const check = validateImageFile(file);
-    if (check.ok === false) {
-      setErr(check.message);
-      return;
-    }
-    runningRef.current = true;
-    clearRefusal();
-    setErr(null);
-    setChecking(true);
-    onBusy('checking');
-    try {
-      const verdict = await checkFacePhoto(file);
-      if (!liveRef.current) return;
-      if (isFaceRefusal(verdict)) {
-        refuse(verdict, file);
-        return;
-      }
-      setChecking(false);
-      setBusy(true);
-      onBusy('uploading');
-      const ext = file.name.split('.').pop() ?? 'jpg';
-      const u = upload ? await upload(file) : await uploadToR2(file, 'avatars', `${userId}-${Math.random()}.${ext}`);
-      if (!liveRef.current) return;
-      onUrl(u);
-      setAccepted(true);
-    } catch (x) {
-      if (liveRef.current) setErr(uploadErrorMessage(x) || UPLOAD_FAILED);
-    } finally {
-      if (liveRef.current) {
-        runningRef.current = false;
-        setChecking(false);
-        setBusy(false);
-        onBusy(null);
-      }
-    }
-  };
   const send = (file: File) => {
     const ext = file.name.split('.').pop() ?? 'jpg';
     return upload ? upload(file) : uploadToR2(file, 'avatars', `${userId}-${Math.random()}.${ext}`);
   };
-  // flags.facePhoto2: ok uploads as picked; refused never uploads (the old photo stays); zoom holds
+  // ok uploads as picked; refused never uploads (the old photo stays); zoom holds
   // the parent until "Use this photo" uploads the zoomed square, or "Choose another photo" drops it.
   const onFrameFile = async (file: File) => {
     if (runningRef.current) return;
@@ -482,7 +437,6 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
       const u = await send(file);
       if (!liveRef.current) return;
       onUrl(u);
-      setAccepted(true);
     } catch (x) {
       if (liveRef.current) setErr(uploadErrorMessage(x) || UPLOAD_FAILED);
     } finally {
@@ -507,7 +461,6 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
       onUrl(u);
       zoomRef.current = false;
       setZoom(null);
-      setAccepted(true);
     } catch (x) {
       // Stays on the zoom step so "Use this photo" can be tapped again.
       if (liveRef.current) setErr(uploadErrorMessage(x) || UPLOAD_FAILED);
@@ -531,37 +484,21 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (face2) return onFrameFile(file);
-    if (face) return onFaceFile(file);
-    const check = validateImageFile(file);
-    if (check.ok === false) {
-      setErr(check.message);
-      return;
-    }
-    setBusy(true);
-    setErr(null);
-    try {
-      const ext = file.name.split('.').pop() ?? 'jpg';
-      onUrl(upload ? await upload(file) : await uploadToR2(file, 'avatars', `${userId}-${Math.random()}.${ext}`));
-    } catch (x) {
-      setErr(uploadErrorMessage(x) || UPLOAD_FAILED);
-    } finally {
-      setBusy(false);
-    }
+    return onFrameFile(file);
   };
   const locked = busy || checking;
-  // flags.facePhoto2 (specs 15-18): ink rgb(23,20,26) on light, a centred 120px disc, and two
+  // Specs 15-18: ink rgb(23,20,26) on light, a centred 120px disc, and two
   // 48px see-through buttons side by side, "Take a photo" and "Choose a photo".
   const ink = theme === 'dark' ? '#f5f5f5' : '#17141a';
   const btn2: React.CSSProperties = { flex: 1, minWidth: 0, height: 48, borderRadius: 8, border: '1px solid #777777', background: 'transparent', color: ink, font: 'inherit', fontSize: 15, fontWeight: 400, lineHeight: 'normal', padding: '0 6px', cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.5 : 1 };
   const body = (
     <>
-      {face2 && zoom && (
+      {zoom && (
         <ZoomConfirm original={zoom.original} zoomed={zoom.blob} faces={1} tone={theme} busy={busy} onUse={() => void sendZoom()} onChooseAnother={dropZoom} />
       )}
-      {face && !zoom && <FaceRule v2={face2} />}
-      {face && !zoom && (face2 ? !url : !accepted) && <FaceExamples v2={face2} />}
-      {face2 && !zoom && (
+      {!zoom && <FaceRule v2 />}
+      {!zoom && !url && <FaceExamples v2 />}
+      {!zoom && (
       <>
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <div data-has={url ? 'true' : undefined} data-testid="p3-ob-ava" style={{ width: 120, height: 120, borderRadius: '50%', overflow: 'hidden', background: url ? undefined : 'rgba(136,136,136,.267)', flex: 'none' }}>
@@ -578,31 +515,13 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
         </div>
       </>
       )}
-      {!face2 && (
-      <div className="p3-ob-ava-row">
-        <div className="p3-ob-ava" data-has={url ? 'true' : undefined} data-testid="p3-ob-ava">
-          {url ? <img src={url} alt="Your photo" loading="lazy" decoding="async" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" strokeLinecap="round" /></svg>}
-        </div>
-        <div className="p3-ob-ava-btns">
-          <button type="button" className="p3-ob-ava-btn" onClick={() => camera.current?.click()} disabled={locked} data-testid="p3-ob-photo-camera">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" strokeLinejoin="round" /><circle cx="12" cy="13" r="3.5" /></svg>
-            {busy ? 'Uploading\u2026' : 'Take a photo'}
-          </button>
-          <button type="button" className="p3-ob-ava-btn" onClick={() => gallery.current?.click()} disabled={locked} data-testid="p3-ob-photo-gallery">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 16l5-5 4 4 3-3 4 4" strokeLinejoin="round" /></svg>
-            Choose from gallery
-          </button>
-        </div>
-      </div>
-      )}
       <input ref={camera} className="p3-ob-sr" type="file" accept="image/*" capture="user" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e)} />
       <input ref={gallery} className="p3-ob-sr" type="file" accept="image/*" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e)} data-testid="p3-ob-photo-file" />
-      {face2 && frame.refusal && <FaceRefusal verdict="none" words={frameWords(frame.refusal.verdict, false)} photoUrl={frame.refusal.url} canZoom={false} tone={theme} showHelp={frame.refusals >= 2} />}
-      {face && !face2 && refusal && <FaceRefusal verdict={refusal.verdict} photoUrl={refusal.url} canZoom={false} tone={theme} showHelp={refusals >= 2} />}
+      {frame.refusal && <FaceRefusal verdict="none" words={frameWords(frame.refusal.verdict, false)} photoUrl={frame.refusal.url} canZoom={false} tone={theme} showHelp={frame.refusals >= 2} />}
       {err && <p className="p3-ob-err" role="alert" data-testid="p3-ob-photo-err">{err}</p>}
     </>
   );
-  return face2 ? <div style={{ display: 'contents', color: ink }}>{body}</div> : body;
+  return <div style={{ display: 'contents', color: ink }}>{body}</div>;
 }
 
 /**
