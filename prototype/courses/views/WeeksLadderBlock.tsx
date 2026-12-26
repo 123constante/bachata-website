@@ -1,0 +1,264 @@
+import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BentoTile } from '@/modules/event-page/bento/BentoTile';
+import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
+import { courseLadderModel, type CourseLadderRow } from '@/modules/event-page/bento/blocks/courseLadderModel';
+import {
+  formatDateLabel,
+  formatTime,
+  formatDuration,
+  isOccurrenceToday,
+} from '@/modules/event-page/bento/blocks/occurrenceFormat';
+
+// Approach A -- Weeks Ladder. Renders a course's occurrences as a vertical
+// Week 1..N progression: a connecting spine, numbered nodes, the next session
+// pulsing, and past weeks dimmed. Used in place of the flat DatesBlock when
+// event.type === 'course'.
+//
+// The arithmetic lives in courseLadderModel, not here: a cancelled night is
+// unnumbered and does not count, so a four-date course with one night called
+// off is a three-week course whose remaining weeks renumber. Deriving that from
+// the array index -- which is what this file used to do -- got both answers
+// wrong the moment anything was cancelled. Ordering is the snapshot RPC's.
+//
+// A cancelled row therefore shows a dot instead of a numbered node and reads
+// "Cancelled" where the week number would be. It carries no Cancelled badge:
+// the row already says so, in the slot the reader is looking at.
+//
+// Add next month: once a course carries a second block (blockNo >= 2 on any
+// date) the rows read "Class n of N" per block, every upcoming class of every
+// block stays listed in date order, and the past folds into one "Past classes
+// (k)" button that opens dimmed rows. A course with one block (every blockNo
+// missing/null/1) renders exactly as before: "Week n", no fold.
+
+type WeeksLadderBlockProps = {
+  occurrences: EventPageSnapshotOccurrence[];
+  currentOccurrenceId: string | null;
+  level?: string | null;
+  /** The organiser's booking link; null = none. */
+  bookUrl: string | null;
+  /** Local dates (YYYY-MM-DD) of classes added to replace a cancelled one. */
+  extraDates: Set<string>;
+};
+
+export const WeeksLadderBlock = ({
+  occurrences,
+  currentOccurrenceId,
+  level,
+  bookUrl,
+  extraDates,
+}: WeeksLadderBlockProps) => {
+  const { rows, weekCount, finished, multiBlock } = courseLadderModel(occurrences);
+  const going = rows.filter((r) => !r.isCancelled);
+  const next = going.find((r) => r.isNext);
+  const started = going.some((r) => r.isPast);
+  const shortDate = (r: CourseLadderRow) =>
+    new Date(`${r.occurrence.localDate}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const weekday = going[0] && new Date(`${going[0].occurrence.localDate}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+  const headline = finished || !next
+    ? 'This course has finished'
+    : started
+      ? `Class ${next.weekNumber} of ${next.blockSize} is ${shortDate(next)}`
+      : `Starts ${shortDate(next)}`;
+  const pastRows = multiBlock ? rows.filter((r) => r.isPast) : [];
+  const shownRows = multiBlock ? rows.filter((r) => !r.isPast) : rows;
+  const pastId = useId();
+  // A link straight to a past date opens the fold, so the highlighted row is on screen.
+  const [pastOpen, setPastOpen] = useState(() =>
+    pastRows.some((r) => r.occurrence.occurrenceId === currentOccurrenceId),
+  );
+
+  const renderRow = ({ occurrence: occ, weekNumber, blockSize, isNext, isPast, isCancelled }: CourseLadderRow) => {
+    const isActive = occ.occurrenceId === currentOccurrenceId;
+    const dimmed = isPast && !isActive;
+    const dateLabel = formatDateLabel(occ);
+    const time = formatTime(occ.startsAt);
+    const duration = formatDuration(occ.startsAt, occ.endsAt);
+    const today = isOccurrenceToday(occ);
+
+    return (
+      <Link
+        key={occ.occurrenceId}
+        to={`?occurrenceId=${occ.occurrenceId}`}
+        className="relative flex items-center gap-3 py-[9px]"
+      >
+        {/* Node -- numbered when the session is going ahead, a dot when not. */}
+        <span className="relative z-[2] flex h-7 w-7 flex-none items-center justify-center">
+          {isNext && (
+            <span
+              className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60"
+              style={{ background: 'hsl(var(--bento-accent))' }}
+              aria-hidden="true"
+            />
+          )}
+          {isCancelled ? (
+            <span
+              className="relative flex h-7 w-7 items-center justify-center"
+              aria-hidden="true"
+            >
+              <span
+                className="h-[7px] w-[7px] rounded-full"
+                style={{ background: 'hsl(var(--bento-fg-muted) / 0.55)' }}
+              />
+            </span>
+          ) : (
+            <span
+              className="relative flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold"
+              style={
+                isNext
+                  ? { background: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-surface))' }
+                  : {
+                      background: 'hsl(var(--bento-surface))',
+                      // A past session fades its ring (non-text); its
+                      // text stays on --bento-fg-muted, the contrast floor.
+                      border: `2px ${dimmed ? 'dashed' : 'solid'} hsl(var(--bento-accent) / ${dimmed ? 0.1 : 0.18})`,
+                      color: 'hsl(var(--bento-fg-muted))',
+                    }
+              }
+            >
+              {weekNumber}
+            </span>
+          )}
+        </span>
+
+        {/* Label */}
+        <div className="flex flex-1 flex-col gap-[1px]">
+          <span
+            className="text-[12px] font-extrabold leading-none"
+            style={{
+              color: isCancelled
+                ? 'rgba(248,113,113,0.7)'
+                : isNext
+                  ? 'hsl(var(--bento-fg))'
+                  : 'hsl(var(--bento-fg-muted))',
+            }}
+          >
+            {isCancelled ? 'Cancelled' : `Class ${weekNumber} of ${blockSize}`}
+          </span>
+          <span className="text-[9.5px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))', textDecoration: isCancelled ? 'line-through' : 'none' }}>
+            {dateLabel}
+          </span>
+          {extraDates.has(String(occ.localDate).slice(0, 10)) && (
+            <span className="mt-[3px] self-start rounded-[3px] border px-[4px] py-px text-[9px] font-extrabold uppercase tracking-[0.06em]" style={{ borderColor: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-accent))' }}>
+              Extra class
+            </span>
+          )}
+          {!isCancelled && (isNext || today) && (
+            <span className="mt-[3px] flex gap-1">
+              <span
+                className="rounded-[3px] px-[4px] py-px text-[6.5px] font-extrabold uppercase tracking-[0.06em]"
+                style={{ background: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-surface))' }}
+              >
+                {today ? 'Today' : 'Next session'}
+              </span>
+            </span>
+          )}
+        </div>
+
+        {/* Time */}
+        {!isCancelled && time && (
+          <div className="flex flex-col items-end gap-[2px]">
+            <span
+              className="leading-none tracking-[-0.01em]"
+              style={{
+                fontSize: isNext ? '13px' : '11px',
+                fontWeight: isNext ? 900 : 700,
+                color: isNext ? 'hsl(var(--bento-accent))' : 'hsl(var(--bento-fg-muted))',
+              }}
+            >
+              {time}
+            </span>
+            {duration && (
+              <span className="text-[7.5px] font-semibold leading-none" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
+                {duration}
+              </span>
+            )}
+          </div>
+        )}
+      </Link>
+    );
+  };
+
+  return (
+    <>
+    <BentoTile title="Book" color="hsl(var(--bento-surface-raised))" mode="multi-target">
+      <div className="flex flex-col gap-2 px-1 pb-2 text-center">
+        <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
+        <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
+          {[level, `${weekCount} classes`, weekday && `${weekday}s ${formatTime(going[0].occurrence.startsAt)}`].filter(Boolean).join(' \u00b7 ')}
+        </p>
+        {!finished && (bookUrl ? (
+          <>
+            <a href={bookUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] items-center justify-center rounded-full text-[15px] font-extrabold" style={{ background: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-surface))' }}>
+              Book with the organiser
+            </a>
+            {started && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>This course has started. Ask the organiser if you can still join.</p>}
+          </>
+        ) : (
+          <p className="text-[13px] font-extrabold" style={{ color: 'hsl(var(--bento-accent))' }}>Book with the organiser first.</p>
+        ))}
+        {!finished && (
+          <ul className="mt-1 flex flex-col gap-1 text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>
+            <li>No partner needed, you&rsquo;ll swap partners</li>
+            <li>Most people come alone</li>
+            <li>First class: come 10 minutes early</li>
+          </ul>
+        )}
+      </div>
+    </BentoTile>
+    <BentoTile title="Classes" color="hsl(var(--bento-surface-raised))" mode="multi-target">
+      <div className="px-1 pb-1">
+        <div
+          className="mb-2 flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.04em]"
+          style={{ color: 'hsl(var(--bento-accent))' }}
+        >
+          {finished ? (
+            <span style={{ color: 'hsl(var(--bento-fg-muted))' }}>Course finished</span>
+          ) : (
+            <>
+              <span>{weekCount} classes</span>
+            </>
+          )}
+        </div>
+
+        {shownRows.length > 0 && (
+          <div className="relative">
+            {/* Connecting spine behind the nodes. */}
+            <span
+              className="absolute w-[2px]"
+              style={{
+                left: '13px',
+                top: '20px',
+                bottom: '20px',
+                background: 'hsl(var(--bento-accent) / 0.18)',
+              }}
+              aria-hidden="true"
+            />
+
+            {shownRows.map(renderRow)}
+          </div>
+        )}
+
+        {pastRows.length > 0 && (
+          <div className="mt-1 border-t" style={{ borderColor: 'hsl(var(--bento-accent) / 0.12)' }}>
+            <button
+              type="button"
+              aria-expanded={pastOpen}
+              aria-controls={pastId}
+              onClick={() => setPastOpen((o) => !o)}
+              className="flex w-full items-center justify-between py-[9px] text-left text-[12px] font-extrabold"
+              style={{ minHeight: '44px', color: 'hsl(var(--bento-fg-muted))' }}
+            >
+              <span>Past classes ({pastRows.length})</span>
+              <span aria-hidden="true">{pastOpen ? '\u2303' : '\u2304'}</span>
+            </button>
+            <div id={pastId} hidden={!pastOpen}>
+              {pastOpen && pastRows.map(renderRow)}
+            </div>
+          </div>
+        )}
+      </div>
+    </BentoTile>
+    </>
+  );
+};
