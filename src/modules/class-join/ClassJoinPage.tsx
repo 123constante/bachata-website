@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
 import { toDancerError } from '@/modules/dancer-app/api/errors';
+import { USED_SIGNED_OUT, linkState } from '@/modules/organiser/shared/singleUseLink';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { fetchMyDancerEdit, saveMyDancerProfile } from '@/modules/dancer-app/api/rpc';
 import { saveMyRole } from '@/modules/areas/shared/areaApi';
@@ -64,7 +65,7 @@ export default function ClassJoinPage() {
   const signedIn = !!user;
   useEffect(() => {
     if (step !== 'claimed' || authLoading) return;
-    if (!signedIn) { setStep('closed'); return; }
+    if (!signedIn) return; // the body offers sign-in, with the way back to this link
     let live = true;
     redeemClassInvite(token)
       .then((r) => { if (live) { setDone(r); setStep('done'); } })
@@ -131,7 +132,15 @@ export default function ClassJoinPage() {
   const toggle = (l: string) => setLevels((cur) => (cur.includes(l) ? cur.filter((x) => x !== l) : [...cur, l]));
 
   let body: JSX.Element;
-  if (step === 'loading' || step === 'claimed' || authLoading) {
+  if (step === 'claimed' && !authLoading && linkState(step, signedIn) === 'sign_in') {
+    body = (
+      <>
+        <h1 className="text-lg font-bold">{USED_SIGNED_OUT.title}</h1>
+        <p className="text-sm text-muted-foreground">{USED_SIGNED_OUT.body}</p>
+        <Link to={joinAuthHref(token, 'signin')} className={PRIMARY}>{USED_SIGNED_OUT.button}</Link>
+      </>
+    );
+  } else if (step === 'loading' || step === 'claimed' || authLoading) {
     body = <div role="status" aria-label="Loading" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />;
   } else if (step === 'retry') {
     body = (

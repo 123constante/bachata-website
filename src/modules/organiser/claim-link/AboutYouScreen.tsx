@@ -1,12 +1,12 @@
 import { useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
-import { holdProps } from '@/lib/holdProps';
+import { useNavigate } from 'react-router-dom';
 import { useForwardBusy } from '@/lib/useForwardBusy';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/forms/PhoneInput';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { saveMyDancerProfile } from '@/lib/saveMyDancerProfile';
+import { useLeaveGuard } from '@/modules/areas/shared/leaveGuard';
 import { saveAboutYou } from './claimLinkApi';
 import {
   ABOUT_YOU_FAILED_MESSAGE, ABOUT_YOU_MESSAGES, buildAboutYouArgs, validateAboutYou,
@@ -34,7 +34,8 @@ interface Props {
   signInEmail: string | null;
   onSaved: () => void;
   onSkip: () => void;
-  onBack: () => void;
+  /** Optional: a host with no screen before this one passes none, and no Back shows. */
+  onBack?: () => void;
   /** Optional: told while the photo is busy, so a host's own links wait too. */
   onBusyChange?: (busy: boolean) => void;
 }
@@ -57,7 +58,21 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
   const [fieldError, setFieldError] = useState<{ field: AboutYouField; message: string } | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const save = async () => {
+  const navigate = useNavigate();
+  const touched = nameEdit !== null || photoEdit !== null || !!phone.trim() || !!email.trim() || showContact;
+  useLeaveGuard(touched);
+  const leave = () => navigate(ORGANISER_AREA_HOME_PATH);
+
+  /** Finish later with a box still blank: the server refuses the whole form, so the name and photo go through the profile's own write. */
+  const savePart = async (): Promise<boolean> => {
+    if (phone.trim() || email.trim() || showContact) return false; // no other write takes these: stay, and say what is missing
+    const name = nameEdit?.trim();
+    if (name || photoEdit) await saveMyDancerProfile({ ...(name && { first_name: name }), ...(photoEdit && { avatar_url: photoEdit }) });
+    return true;
+  };
+
+  const save = async (later = false) => {
+    if (later && !touched) { leave(); return; }
     const form = { firstName, avatarUrl, phone, phoneValid, email, showContact };
     const local = validateAboutYou(form);
     if (local) { setFieldError(local); return; }
@@ -77,8 +92,18 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
     }
     const res = await saveAboutYou(buildAboutYouArgs(form));
     setSaving(false);
-    if (res.kind === 'saved') { onSaved(); return; }
+    if (res.kind === 'saved') { if (later) leave(); else onSaved(); return; }
     if (res.kind === 'refused') {
+      const blank = (res.reason === 'invalid_first_name' && !firstName.trim()) || (res.reason === 'invalid_photo' && !avatarUrl) || res.reason === 'contact_required';
+      if (later && blank) {
+        setSaving(true);
+        try {
+          if (await savePart()) { leave(); return; }
+        } catch {
+          setFailed(true);
+          return;
+        } finally { setSaving(false); }
+      }
       const m = ABOUT_YOU_MESSAGES[res.reason];
       if (m.field) { setFieldError({ field: m.field, message: m.message }); return; }
     }
@@ -130,9 +155,9 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
       </label>
       {/* preventDefault: leaving the phone box adds its "Looks short" line, which moved Save from under the first tap. */}
       <button type="button" className={BTN} disabled={saving || photoBusy || saved === null} onMouseDown={(e) => e.preventDefault()} onClick={() => void save()} data-testid="about-you-save">{saving ? <>Saving&hellip;</> : 'Save'}</button>
-      <button type="button" className={GHOST} disabled={photoBusy} onClick={onBack} data-testid="about-you-back">Back</button>
+      {onBack && <button type="button" className={GHOST} disabled={photoBusy} onClick={onBack} data-testid="about-you-back">Back</button>}
       <button type="button" className={GHOST} disabled={photoBusy} onClick={onSkip} data-testid="about-you-skip">Skip</button>
-      <Link to={ORGANISER_AREA_HOME_PATH} className={GHOST} {...holdProps(photoBusy)} data-testid="about-you-later">Save and finish later</Link>
+      <button type="button" className={GHOST} disabled={saving || photoBusy || (saved === null && touched)} onMouseDown={(e) => e.preventDefault()} onClick={() => void save(true)} data-testid="about-you-later">Save and finish later</button>
     </div>
   );
 }

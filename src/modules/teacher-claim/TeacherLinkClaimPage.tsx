@@ -13,6 +13,7 @@ import { TEACHER_CLAIM_SIGNUP_ENABLED } from './claimSignupFlag';
 import { CLAIM_ANYONE_ENABLED } from './claimAnyoneFlag';
 import ClaimAnyonePage from './ClaimAnyonePage';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
+import { USED_SIGNED_OUT, linkState } from '@/modules/organiser/shared/singleUseLink';
 import {
   peekTeacherAdminClaim, redeemTeacherAdminClaim, teacherLinkReturnTo, type PeekAnswer, type RedeemStatus,
 } from './teacherAdminClaimApi';
@@ -56,7 +57,8 @@ function TeacherOnlyClaimPage() {
   }, [token]);
 
   // A signed-in owner tapping their own used link: the database answers already_linked + ok, so send them on.
-  const usedByMe = peek?.status === 'used' && !signedOut;
+  const link = peek && linkState(peek.status, !signedOut);
+  const usedByMe = link === 'check_owner';
   useEffect(() => {
     if (!usedByMe) return;
     let live = true;
@@ -83,6 +85,8 @@ function TeacherOnlyClaimPage() {
     body = <><h1 className="text-[22px] font-bold">Something went wrong</h1><p className="text-[14px] text-muted-foreground">Check your connection and open the link again.</p></>;
   } else if (!peek || resolving) {
     body = <p className="text-[14px] text-muted-foreground" role="status">One moment&hellip;</p>;
+  } else if (link === 'sign_in') {
+    body = <><h1 className="text-[22px] font-bold">{USED_SIGNED_OUT.title}</h1><p className="text-[14px] text-muted-foreground" data-testid="claim-used">{USED_SIGNED_OUT.body}</p><Link to={authHref('signin')} className={BTN}>{USED_SIGNED_OUT.button}</Link></>;
   } else if (peek.status !== 'open' || (outcome && outcome !== 'email_unproven')) {
     const msg = (outcome && OUTCOME_COPY[outcome]) || DEAD;
     body = <><h1 className="text-[22px] font-bold">{outcome === 'taken' ? 'Already claimed' : outcome === 'already_linked' ? 'Profile already linked' : 'Link not working'}</h1><p className="text-[14px] text-muted-foreground" data-testid="claim-dead">{msg}</p><Link to="/" className={BTN}>Go to Bachata Calendar</Link></>;

@@ -9,6 +9,7 @@ import { flags } from '@/lib/featureFlags';
 import { SESSION_ENDED, isNetworkFailure } from '../../shared/selfServeErrors';
 import { isSessionEndedError } from '../data/sessionEnded';
 import { SAVE_TIMEOUT_MS, withTimeout } from '../../shared/venueAdd';
+import { ONE_PERSON_LINK } from '../../shared/singleUseLink';
 import './people.css';
 
 type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
@@ -44,6 +45,7 @@ const MAX_NAME = 80;
 const CAP_COPY = 'You have 20 invites waiting. Remove one first.';
 export const FAIL_COPY = 'Couldn\u2019t make the link. Try again.';
 export const NO_REPLY_COPY = 'No reply. The old link may have stopped working. Tap Resend again.';
+const NO_SIGNAL_COPY = 'No reply. Check your signal and try again.';
 export const CLOSED_COPY = 'This invite is closed. They may have joined already.';
 /** A failed Resend in words (Home and the event page): signed out, no reply (offline / time limit), closed, or the link line. */
 export function resendFailure(e: unknown): { text: string; closed: boolean } {
@@ -52,6 +54,40 @@ export function resendFailure(e: unknown): { text: string; closed: boolean } {
   if (isSessionEndedError(e)) return { text: SESSION_ENDED, closed: false };
   if (m === 'timeout' || isNetworkFailure(e)) return { text: NO_REPLY_COPY, closed: false };
   return { text: FAIL_COPY, closed: false };
+}
+
+const isTimeout = (e: unknown) => (e as { message?: unknown } | null)?.message === 'timeout';
+/** A failed new link or Remove: signed out, no reply, else the caller's own line. */
+export const sendFailure = (e: unknown, other: (e: unknown) => string = () => FAIL_COPY): string =>
+  (isSessionEndedError(e) ? SESSION_ENDED : isTimeout(e) || isNetworkFailure(e) ? NO_SIGNAL_COPY : other(e));
+
+/**
+ * The ONE send for every invite button (P531's rules). Offline it goes at once and fails, never parked until the signal
+ * comes back; a call with no reply in SAVE_TIMEOUT_MS ends the wait, so the button is tappable again. A late reply to
+ * the LAST tap still lands: the server already made the link.
+ */
+export function useInviteSend<V, R>({ send, onDone, onFail, onStart }: {
+  send: (v: V) => Promise<R>; onDone: (r: R, v: V) => void; onFail: (e: unknown, v: V) => void; onStart?: () => void;
+}) {
+  const taps = useRef(0);
+  const late = useRef(0);
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (v: V) => {
+      const n = ++taps.current;
+      late.current = 0;
+      const call = send(v);
+      call.then((r) => {
+        if (late.current !== n) return;
+        late.current = 0;
+        onDone(r, v);
+      }, () => undefined);
+      return withTimeout(call, SAVE_TIMEOUT_MS);
+    },
+    onMutate: () => onStart?.(),
+    onSuccess: onDone,
+    onError: (e, v) => { if (isTimeout(e)) late.current = taps.current; onFail(e, v); },
+  });
 }
 
 export async function listClassInvites(occurrenceId: string): Promise<ClassInvite[]> {
@@ -143,6 +179,7 @@ export function InviteReadySheet({ ready, onClose, look }: { ready: { name: stri
   return (
     <V2Sheet open title={`Send this to ${firstName(ready.name)}`} onClose={close} {...(match ? { className: 'pm-sheet', closeWord: 'Close' } : {})}>
       <textarea readOnly rows={7} className="fld" value={ready.message} aria-label="Invite message" data-testid="class-invite-message" onFocus={(e) => e.currentTarget.select()} />
+      <p className="hint" data-testid="class-invite-one-person">{ONE_PERSON_LINK}</p>
       <button type="button" className="btn sec" style={match ? undefined : { minHeight: 48 }} onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
       <a className="btn sec" style={{ ...(match ? {} : { minHeight: 48 }), display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={shareHref(ready.message)} target="_blank" rel="noopener noreferrer" data-testid="class-invite-whatsapp">WhatsApp</a>
       <button type="button" className="btn pri" style={match ? undefined : { minHeight: 48 }} data-testid="class-invite-done" onClick={close}>Done</button>
@@ -167,40 +204,22 @@ export function ClassInvites(p: ClassInvitesProps) {
   const refresh = () => qc.invalidateQueries({ queryKey: classInvitesKey(p.occurrenceId) });
   const show = (n: string, l: InviteLink) => setReady({ name: n, message: inviteMessage({ name: n, classTitle: p.classTitle, eventName: p.eventName, dateLabel: p.dateLabel, link: joinLink(l.token) }) });
 
-  const create = useMutation({
-    mutationFn: (forward: boolean) => createClassInvite({ occurrenceId: p.occurrenceId, itemId: p.itemId, addedId: p.itemId ? null : p.addedId, name: name.trim(), forward }),
-    onSuccess: (l) => { const n = name.trim(); setAsking(false); setName(''); setError(null); show(n, l); void refresh(); },
-    onMutate: () => { setError(null); setErrorRow(null); },
-    onError: (e) => setError(gated(e, errorLine)),
+  const create = useInviteSend({
+    send: ({ name: n, forward }: { name: string; forward: boolean }) => createClassInvite({ occurrenceId: p.occurrenceId, itemId: p.itemId, addedId: p.itemId ? null : p.addedId, name: n, forward }),
+    onStart: () => { setError(null); setErrorRow(null); },
+    // A late reply must not wipe another name typed since.
+    onDone: (l, { name: n }) => { setAsking(false); setName((cur) => (cur.trim() === n ? '' : cur)); setError(null); show(n, l); void refresh(); },
+    onFail: (e) => { setError(gated(e, (x) => sendFailure(x, errorLine))); if (isTimeout(e)) void refresh(); },
   });
-  // classResendTimeLimit (P531): Home's rules (useR4Jobs). Offline it is sent at once and fails as "no reply" (never
-  // parked until the signal comes back); a call with no reply in SAVE_TIMEOUT_MS ends the wait with the same words, and
-  // the button is tappable again. A late reply to the LAST tap still shows its link: the server already made a new one.
-  const taps = useRef(0);
-  const late = useRef(0);
-  const resend = useMutation({
-    networkMode: 'always',
-    mutationFn: (i: ClassInvite) => {
-      const n = ++taps.current;
-      late.current = 0;
-      const call = resendClassInvite(i.invite_id);
-      call.then((l) => {
-        if (late.current !== n) return;
-        late.current = 0;
-        setError(null); setErrorRow(null); show(i.display_name, l); void refresh();
-      }, () => undefined);
-      return withTimeout(call, SAVE_TIMEOUT_MS).then((l) => ({ i, l }));
-    },
-    onSuccess: ({ i, l }) => { setError(null); setErrorRow(null); show(i.display_name, l); void refresh(); },
-    onError: (e, i) => {
-      if ((e as { message?: unknown } | null)?.message === 'timeout') late.current = taps.current;
-      const f = resendFailure(e); setErrorRow(i.invite_id); setError(f.text); if (f.closed) void refresh();
-    },
+  const resend = useInviteSend({
+    send: (i: ClassInvite) => resendClassInvite(i.invite_id),
+    onDone: (l, i) => { setError(null); setErrorRow(null); show(i.display_name, l); void refresh(); },
+    onFail: (e, i) => { const f = resendFailure(e); setErrorRow(i.invite_id); setError(f.text); if (f.closed) void refresh(); },
   });
-  const revoke = useMutation({
-    mutationFn: (i: ClassInvite) => revokeClassInvite(i.invite_id),
-    onSuccess: () => { setError(null); setErrorRow(null); void refresh(); },
-    onError: (e, i) => { setErrorRow(i.invite_id); setError(errorLine(e)); },
+  const revoke = useInviteSend({
+    send: (i: ClassInvite) => revokeClassInvite(i.invite_id),
+    onDone: () => { setError(null); setErrorRow(null); void refresh(); },
+    onFail: (e, i) => { setErrorRow(i.invite_id); setError(sendFailure(e, errorLine)); },
   });
 
   const pending = invitesForClass(q.data ?? [], p).filter((i) => !p.viewOnly || i.forward);
@@ -241,11 +260,11 @@ export function ClassInvites(p: ClassInvitesProps) {
           {error && <p className="err" role="alert" data-testid="class-invite-error">{error}</p>}
           {p.canForward ? (
             <>
-              <button type="button" className="btn pri" style={flags.organiserMatchEventPage ? undefined : { minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate(true)}>{create.isPending ? 'Making the link...' : 'This date and all later dates'}</button>
-              <button type="button" className="btn sec" style={flags.organiserMatchEventPage ? undefined : { minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate(false)}>Just this date</button>
+              <button type="button" className="btn pri" style={flags.organiserMatchEventPage ? undefined : { minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate({ name: trimmed, forward: true })}>{create.isPending ? 'Making the link...' : 'This date and all later dates'}</button>
+              <button type="button" className="btn sec" style={flags.organiserMatchEventPage ? undefined : { minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate({ name: trimmed, forward: false })}>Just this date</button>
             </>
           ) : (
-            <button type="button" className="btn pri" style={flags.organiserMatchEventPage ? undefined : { minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate(false)}>{create.isPending ? 'Making the link...' : 'Invite on WhatsApp'}</button>
+            <button type="button" className="btn pri" style={flags.organiserMatchEventPage ? undefined : { minHeight: 48 }} disabled={!trimmed || create.isPending} onClick={() => create.mutate({ name: trimmed, forward: false })}>{create.isPending ? 'Making the link...' : 'Invite on WhatsApp'}</button>
           )}
         </V2Sheet>
       )}

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { initialsOf } from './PeoplePickerScreen';
 import './people.css';
-import { claimLink, claimMessage, createTeacherClaimLink, FAIL_COPY, fetchUnclaimedTeachers, InviteReadySheet, unclaimedKey } from './ClassInvites';
+import { claimLink, claimMessage, createTeacherClaimLink, fetchUnclaimedTeachers, InviteReadySheet, sendFailure, unclaimedKey, useInviteSend } from './ClassInvites';
 
 export interface UnclaimedTeachersProps {
   occurrenceId: string;
@@ -27,15 +27,15 @@ export function UnclaimedTeachers(p: UnclaimedTeachersProps) {
   const ids = p.people.map((x) => x.id);
   const { key, q } = useUnclaimedTeacherIds(p.occurrenceId, ids, true);
   const [ready, setReady] = useState<{ name: string; message: string } | null>(null);
-  const [error, setError] = useState<{ id: string } | null>(null);
-  const make = useMutation({
-    mutationFn: (x: { id: string; name: string }) => createTeacherClaimLink(p.occurrenceId, x.id).then((l) => ({ x, l })),
-    onSuccess: ({ x, l }) => {
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
+  const make = useInviteSend({
+    send: (x: { id: string; name: string }) => createTeacherClaimLink(p.occurrenceId, x.id),
+    onDone: (l, x) => {
       setError(null);
       setReady({ name: x.name, message: claimMessage({ name: x.name, classTitle: p.classTitle, eventName: p.eventName, dateLabel: p.dateLabel, link: claimLink(l.token) }) });
       void qc.invalidateQueries({ queryKey: key });
     },
-    onError: (_e, x) => setError({ id: x.id }),
+    onFail: (e, x) => setError({ id: x.id, text: sendFailure(e) }),
   });
   if (q.isError || !q.data || q.data.length === 0) return null;
   const sent = new Map(q.data.map((r) => [r.profile_id, r.link_sent_at]));
@@ -52,7 +52,7 @@ export function UnclaimedTeachers(p: UnclaimedTeachersProps) {
               {sent.get(x.id) ? 'Send again' : 'Invite on WhatsApp'}
             </button>
           </div>
-          {error?.id === x.id && <p className="pm-err" role="alert">{FAIL_COPY}</p>}
+          {error?.id === x.id && <p className="pm-err" role="alert">{error.text}</p>}
         </div>
       ) : (
         <div key={x.id}>
@@ -62,7 +62,7 @@ export function UnclaimedTeachers(p: UnclaimedTeachersProps) {
               {sent.get(x.id) ? 'Send again' : 'Invite on WhatsApp'}
             </button>
           </div>
-          {error?.id === x.id && <p className="r4-err" role="alert">{FAIL_COPY}</p>}
+          {error?.id === x.id && <p className="r4-err" role="alert">{error.text}</p>}
         </div>
       )))}
       {ready && <InviteReadySheet look={flags.organiserMatchEventPage ? 'match' : undefined} ready={ready} onClose={() => setReady(null)} />}
@@ -84,15 +84,15 @@ export function TeacherRow(p: TeacherRowProps) {
   const qc = useQueryClient();
   const { key, q } = useUnclaimedTeacherIds(p.occurrenceId, p.batchIds ?? [p.person.id], p.saved);
   const [ready, setReady] = useState<{ name: string; message: string } | null>(null);
-  const [failed, setFailed] = useState(false);
-  const make = useMutation({
-    mutationFn: () => createTeacherClaimLink(p.occurrenceId, p.person.id),
-    onSuccess: (l) => {
-      setFailed(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const make = useInviteSend({
+    send: (id: string) => createTeacherClaimLink(p.occurrenceId, id),
+    onDone: (l) => {
+      setFailed(null);
       setReady({ name: p.person.name, message: claimMessage({ name: p.person.name, classTitle: p.classTitle, eventName: p.eventName, dateLabel: p.dateLabel, link: claimLink(l.token) }) });
       void qc.invalidateQueries({ queryKey: key });
     },
-    onError: () => setFailed(true),
+    onFail: (e) => setFailed(sendFailure(e)),
   });
   const hit = p.saved && !q.isError ? q.data?.find((r) => r.profile_id === p.person.id) : undefined;
   return (
@@ -101,13 +101,13 @@ export function TeacherRow(p: TeacherRowProps) {
         <i className="pm-face" aria-hidden="true">{initialsOf(p.person.name)}</i>
         <span className="pm-who"><b>{p.person.name}</b>{hit && <small className="pm-sub">Profile not claimed yet</small>}</span>
         {hit && (
-          <button type="button" className="pm-chip" disabled={make.isPending} onClick={() => make.mutate()}>
+          <button type="button" className="pm-chip" disabled={make.isPending} onClick={() => make.mutate(p.person.id)}>
             {hit.link_sent_at ? 'Send again' : 'Invite on WhatsApp'}
           </button>
         )}
         {p.onRemove && <button type="button" className="pm-link" aria-label={`Remove ${p.person.name}`} onClick={p.onRemove}>Remove</button>}
       </div>
-      {failed && <p className="pm-err" role="alert">{FAIL_COPY}</p>}
+      {failed && <p className="pm-err" role="alert">{failed}</p>}
       {ready && <InviteReadySheet look="match" ready={ready} onClose={() => setReady(null)} />}
     </div>
   );

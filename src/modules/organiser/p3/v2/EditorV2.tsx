@@ -292,7 +292,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       <RemoveExtraProvider value={every ? null : removeCtx}>
       <div data-ev2-slot={every ? 'every' : 'night'}>
         {!every && picked && (
-          <NightBody ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={backToUsual}
+          <NightBody key={picked.id} ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={backToUsual}
             undoneId={note?.kind === 'undone' ? note.id : null} onUndone={(id) => setNote({ kind: 'undone', id })} savedId={note?.kind === 'saved' ? note.id : null}
             after={!weekly && !isDraftEvent(ws) && ws.series.lifecycle_status === 'live' ? <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} /> : undefined}>
             {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} onDateSaved={(id) => setNote({ kind: 'saved', id })} />}{festival && flags.festivalHeadliners && <div className="nb-facts"><FactRow id="headliners" label="Headliners" value="Up to 6 names dancers see first" onOpen={() => navigate(`${P3_PATHS.event(ws.series.id)}/headliners`)} /></div>}

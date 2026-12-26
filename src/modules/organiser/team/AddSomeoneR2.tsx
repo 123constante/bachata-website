@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { flags } from '@/lib/featureFlags';
 import '@/modules/organiser/p3/r4/team-look.css';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORGANISER_HOME_KEY } from '@/modules/organiser/shared/selfServeApi';
 import { TEAM_COPY, selfServeErrorCode, teamErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
+import { ONE_PERSON_LINK } from '@/modules/organiser/shared/singleUseLink';
+import { SAVE_TIMEOUT_MS, withTimeout } from '@/modules/organiser/shared/venueAdd';
 import { invalidateTeam } from '@/modules/organiser/shared/teamCache';
 import { addTeamMemberByProfile, searchTeamPeople } from '@/modules/organiser/shared/teamRpcApi';
 import { ADD_ROLE_REASON, TEAM_FULL_REASON, shortName, teamIsFull } from '@/modules/organiser/shared/teamModel';
@@ -57,7 +59,7 @@ export default function AddSomeoneR2() {
   const [confirming, setConfirming] = useState<{ profileId: string; name: string } | null>(null);
   const [serverFull, setServerFull] = useState(false);
   const [message, announce] = useAnnounce();
-  const url = useRef<string | null>(null); // ONE minted token per screen visit
+
   const term = searchTerm(useDebounced(query));
   const namePage = kind === 'p3' && ctx.organisers.length >= 2;
   const pageName = organiser?.name ?? '';
@@ -82,12 +84,12 @@ export default function AddSomeoneR2() {
       setError(addErrorMessage(err, 'wall'));
     },
   });
+  // A link works for one person, so every share or copy makes its own. Offline it fails at once, never parked.
   const mint = useMutation({
+    networkMode: 'always',
     mutationFn: async () => {
-      if (url.current) return url.current;
-      const { token } = await inviteLink(organiser!.id, 'manager');
-      url.current = `${window.location.origin}/invite/${token}`;
-      return url.current;
+      const { token } = await withTimeout(inviteLink(organiser!.id, 'manager'), SAVE_TIMEOUT_MS);
+      return `${window.location.origin}/invite/${token}`;
     },
     onError: (e) => { const line = linkErrorLine(e); if (line === null) setRefused(true); else setLinkError(line); },
   });
@@ -103,6 +105,7 @@ export default function AddSomeoneR2() {
     });
   };
   const copy = () => {
+    if (mint.isPending) return; // a double tap must not use up two links
     setLinkError(null);
     mint.mutate(undefined, {
       onSuccess: async (u) => {
@@ -147,6 +150,7 @@ export default function AddSomeoneR2() {
               <>
                 <PrimaryButton loading={mint.isPending} loadingLabel="Making link" onClick={whatsapp} testId="add-whatsapp">Invite by WhatsApp link</PrimaryButton>
                 <button type="button" onClick={copy} className="min-h-[44px] text-[15px] font-semibold text-[var(--mut)] underline" data-testid="add-copy-link">Copy link instead</button>
+                <p className="text-[14px] text-[var(--mut)]" data-testid="add-one-person">{ONE_PERSON_LINK}</p>
                 {linkError && <p role="alert" className="text-[14px] text-[var(--danger)]" data-testid="add-link-error">{linkError}</p>}
                 <SearchField value={query} onChange={setQuery} aria-label="Search dancers by name" placeholder="Search by name" testId="add-search" />
                 {full && !(serverFull && error) && <p className="text-[14px] text-[var(--mut)]" data-testid="add-full">{TEAM_FULL_REASON}</p>}
@@ -265,6 +269,7 @@ export default function AddSomeoneR2() {
         )}
         {asManager && (
           <div className="evs-foot">
+            <p className="nb-why wk-say" data-testid="add-one-person">{ONE_PERSON_LINK}</p>
             <div className="evs-btns">
               <button type="button" className="evs-btn evs-see" onClick={copy} data-testid="add-copy-link">Copy link instead</button>
               <button type="button" className="evs-btn evs-share" onClick={whatsapp} disabled={mint.isPending} aria-busy={mint.isPending} data-testid="add-whatsapp">{mint.isPending ? 'Making link' : 'Invite by WhatsApp link'}</button>
