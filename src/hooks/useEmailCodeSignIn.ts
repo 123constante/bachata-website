@@ -82,6 +82,10 @@ const storedSentAt = (email?: string): number => {
   return step && step.email === email ? step.at : Date.now();
 };
 
+/** Whole seconds left before the mail server takes another send, counted from the last one. */
+const restLeft = (from: number): number =>
+  Math.min(OTP_RESEND_COOLDOWN_SECONDS, Math.max(0, OTP_RESEND_COOLDOWN_SECONDS - Math.floor((Date.now() - from) / 1000)));
+
 const storeWrongCodes = (email: string, wrong: number) => {
   const step = readRaw();
   if (step && step.email === email) write({ ...step, wrong });
@@ -118,22 +122,27 @@ export function useEmailCodeSignIn({
   const [isVerifying, setIsVerifying] = useState(false);
   const [wrongCodes, setWrongCodes] = useState(() => storedWrongCodes(codeEmail));
   const [expired, setExpired] = useState(false);
-  // The last code the server judged wrong, and a 429 wait on "Send a new code".
+  // The last code the server judged wrong.
   const [refusedCode, setRefusedCode] = useState('');
-  const [tooSoon, setTooSoon] = useState(false);
-  const [countdown, setCountdown] = useState(OTP_RESEND_COOLDOWN_SECONDS);
   const [isResending, setIsResending] = useState(false);
   const verifying = useRef(false);
   const resending = useRef(false);
   const sending = useRef<{ email: string; result: Promise<SendResult> } | null>(null);
   // The last code sent for checking: a kept wrong code is never sent again unchanged.
   const lastTried = useRef('');
-  const sentAt = useRef(storedSentAt(codeEmail));
+  const [firstSentAt] = useState(() => storedSentAt(codeEmail));
+  const sentAt = useRef(firstSentAt);
+  // The wait is read off the clock, never counted in ticks: a phone asleep in a pocket stops the ticks, not the wait.
+  const restFrom = useRef(firstSentAt);
+  const [countdown, setCountdown] = useState(() => restLeft(firstSentAt));
+  const startRest = (from: number) => {
+    restFrom.current = from;
+    setCountdown(restLeft(from));
+  };
 
   const locked = wrongCodes >= MAX_WRONG_CODES;
-  /** The box takes no more codes: only a new one helps, and asking for it does not wait. */
-  const dead = locked || expired;
-  const resting = countdown > 0 && !dead;
+  /** The mail server refuses a second email to an address inside this wait, whatever state the old code is in. */
+  const resting = countdown > 0;
 
   // The box now shows another address (a popup goes from the email to the code in one instance): take the
   // tries, the send time and the wait of THAT address's saved step, so reopening it never resets the lock.
@@ -142,9 +151,8 @@ export function useEmailCodeSignIn({
     if (shownFor.current === codeEmail) return;
     shownFor.current = codeEmail;
     sentAt.current = storedSentAt(codeEmail);
-    setCountdown(Math.max(0, OTP_RESEND_COOLDOWN_SECONDS - Math.floor((Date.now() - sentAt.current) / 1000)));
+    startRest(sentAt.current);
     setWrongCodes(storedWrongCodes(codeEmail));
-    setTooSoon(false);
     setRefusedCode('');
     setCode('');
     setCodeFault(null);
@@ -155,7 +163,7 @@ export function useEmailCodeSignIn({
   const boxOpen = codeEmail !== undefined;
   useEffect(() => {
     if (!boxOpen || countdown <= 0) return;
-    const id = setInterval(() => setCountdown((c) => c - 1), 1000);
+    const id = setInterval(() => setCountdown(restLeft(restFrom.current)), 1000);
     return () => clearInterval(id);
   }, [boxOpen, countdown]);
 
@@ -170,8 +178,7 @@ export function useEmailCodeSignIn({
   /** A new code is on its way: forget everything about the old one. */
   const startFreshCode = () => {
     sentAt.current = Date.now();
-    setCountdown(OTP_RESEND_COOLDOWN_SECONDS);
-    setTooSoon(false);
+    startRest(sentAt.current);
     setRefusedCode('');
     setCode('');
     setCodeFault(null);
@@ -227,9 +234,8 @@ export function useEmailCodeSignIn({
       // H7: only a send that landed, or a "too soon" refusal (wait it out), restarts the wait;
       // a plain failure can be retried at once.
       if (outcome === 'sent') startFreshCode();
-      if (outcome === 'wait') setCountdown(OTP_RESEND_COOLDOWN_SECONDS);
-      // A failed send keeps the wrong-code count (also when storage is blocked).
-      setTooSoon(outcome === 'wait');
+      // Neither refusal touches the wrong-code count (also when storage is blocked).
+      if (outcome === 'wait') startRest(Date.now());
     } finally {
       resending.current = false;
       setIsResending(false);
@@ -277,6 +283,7 @@ export function useEmailCodeSignIn({
       trackAuthStep({ step: 'code_fail', outcome: !isInvalid ? 'error' : isExpired ? 'expired' : 'wrong' });
       if (isExpired) {
         setExpired(true);
+        setCountdown(restLeft(restFrom.current));
         setCodeFault({ kind: 'expired' });
       } else if (isInvalid) {
         const wrong = wrongCodes + 1;
@@ -304,8 +311,6 @@ export function useEmailCodeSignIn({
     isResending,
     countdown,
     resting,
-    /** Over as soon as the wait is. */
-    tooSoon: tooSoon && countdown > 0,
     code,
     setCode,
     codeFault,
