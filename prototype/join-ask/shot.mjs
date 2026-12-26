@@ -54,6 +54,9 @@ for (const width of [390, 320]) {
       await s.close();
     }
   }
+  await p.click('[data-k=menu]');
+  await p.waitForTimeout(300);
+  console.log(`SHOT ${width}-menu ${(await p.screenshot({ type: 'jpeg', quality: 60 })).toString('base64')}`);
   await p.close();
 }
 console.log('ERRORS', JSON.stringify([...new Set(errors)].slice(0, 5)));

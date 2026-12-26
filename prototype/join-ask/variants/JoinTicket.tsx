@@ -14,9 +14,9 @@ const JoinTicket = ({ to, onClose }: Props) => (
       style={{ WebkitMaskImage: mask, WebkitMaskComposite: 'source-in', maskImage: mask, maskComposite: 'intersect' }}
     >
       <div className="min-w-0 flex-1 py-[12px] pl-[14px] pr-[10px]">
-        <p className="text-[10px] font-bold uppercase leading-[14px] tracking-[0.14em] text-[#8a5a00]">Free &middot; Bachata Calendar</p>
+        <p className="text-[10px] font-bold uppercase leading-[14px] tracking-[0.14em] text-[#8a5a00]">Free &middot; for dancers</p>
         <p className="mt-[2px] text-[19px] font-extrabold leading-[22px]">Your dancer profile</p>
-        <p className="mt-[4px] text-[12px] leading-[16px] text-[#5a4a30]">Sign up with your email. No password.</p>
+        <p className="mt-[4px] text-[12px] leading-[16px] text-[#5a4a30]">Sign up with your email.</p>
       </div>
       <div className="flex w-[118px] shrink-0 flex-col items-end justify-between border-l-2 border-dashed border-[#2a1f10]/40 bg-primary">
         <button type="button" aria-label="Close" onClick={onClose} className="inline-flex h-[44px] w-[44px] items-center justify-center text-black/70">

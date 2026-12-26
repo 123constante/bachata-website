@@ -7,7 +7,7 @@ type Props = { to: string; onClose: () => void };
 const JoinSlim = ({ to, onClose }: Props) => (
   <div role="region" aria-label="Join" data-testid="join-ask" className="mx-4 my-2 flex min-h-[48px] items-center rounded-[14px] border border-white/15 bg-white/[0.07] pl-[12px] text-white">
     <span aria-hidden="true" className="text-[18px] leading-none">&#128131;</span>
-    <p className="ml-[8px] min-w-0 flex-1 py-[6px] text-[13px] font-semibold leading-[17px]">New here? Make a free dancer profile.</p>
+    <p className="ml-[8px] min-w-0 flex-1 py-[6px] text-[13px] font-semibold leading-[17px]">New here? Free dancer profile.</p>
     <Link to={to} className="inline-flex h-[44px] shrink-0 items-center pl-[8px] text-[14px] font-bold text-primary">
       Join free
       <ChevronRight className="h-[16px] w-[16px]" aria-hidden="true" />
