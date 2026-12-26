@@ -427,10 +427,11 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
   const phoneBack = async () => { act(() => { window.history.back(); }); await act(() => new Promise<void>((r) => { setTimeout(r, 50); })); };
   const guards = () => (window.history.state as { p3LeaveGuard?: number } | null)?.p3LeaveGuard;
 
-  it('after step 2, Back to step 1, then Back saves all of it before My events', async () => {
+  /** My events, then the kind picker, as a person gets here; the tile goes straight to step 2. */
+  const fromKinds = async () => {
     vi.stubEnv('VITE_ENABLE_ORGANISER_CREATE_LOOK', 'true');
     window.history.replaceState(null, '', P3_PATHS.events);
-    window.history.pushState(null, '', `${P3_PATHS.createStep('form', 'one_date', null)}&step=1`);
+    window.history.pushState(null, '', `${P3_BASE}/create`);
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <BrowserRouter><Routes><Route path={`${P3_BASE}/create`} element={<CreateFlow />} /><Route path="*" element={<span />} /></Routes><Where /></BrowserRouter>
@@ -441,37 +442,32 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
     expect(guards()).toBe(1);
     await date('2026-12-05');
     await waitFor(() => expect(where()).toContain('sid='), SLOW);
-    // the used-up guard entry, then step 2 itself, then step 1
-    await phoneBack();
+  };
+  const programmes = () => sent.filter((e) => e.command.kind === 'series.set_program');
+
+  it('from step 2, Back goes to step 1, then Back saves all of it before My events', async () => {
+    await fromKinds();
     await phoneBack();
     await screen.findByTestId('p3-new-kind-one_date');
+    expect(where()).toContain('step=1');
     expect(guards()).toBe(1);
-    expect(sent.some((e) => e.command.kind === 'series.set_program')).toBe(false);
+    expect(programmes()).toHaveLength(0);
     await phoneBack();
     await waitFor(() => expect(where()).toBe(P3_PATHS.events), SLOW);
-    expect(sent.some((e) => e.command.kind === 'series.set_program')).toBe(true);
+    expect(programmes()).toHaveLength(1);
     oneDraft();
   }, 12000);
 
   it('a second phone Back while saving stays on the screen: one save', async () => {
-    vi.stubEnv('VITE_ENABLE_ORGANISER_CREATE_LOOK', 'true');
-    window.history.replaceState(null, '', P3_PATHS.events);
-    window.history.pushState(null, '', `${P3_PATHS.createStep('form', 'one_date', null)}&step=2`);
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <BrowserRouter><Routes><Route path={`${P3_BASE}/create`} element={<CreateFlow />} /><Route path="*" element={<span />} /></Routes><Where /></BrowserRouter>
-      </QueryClientProvider>,
-    );
-    await type('Salsa Saturday');
-    await date('2026-12-05');
-    await waitFor(() => expect(where()).toContain('sid='), SLOW);
-    await toKinds();
+    await fromKinds();
+    await phoneBack();
+    await screen.findByTestId('p3-new-kind-one_date');
     slow = { command: 300, read: 0 };
     await phoneBack();
     await phoneBack();
     expect(where()).toContain('/create');
     await waitFor(() => expect(where()).toBe(P3_PATHS.events), SLOW);
-    expect(sent.filter((e) => e.command.kind === 'series.set_program')).toHaveLength(1);
+    expect(programmes()).toHaveLength(1);
     oneDraft();
   }, 12000);
 });

@@ -150,10 +150,12 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   // Leave guard (as CreateFlow): step 1 Back, Cancel and the phone back open the sheet (Back between steps never does); a tab close asks the browser.
   const backTo = step === 1 ? P3_PATHS.events : back.to;
   // P761: a draft already on the server leaves step 1 the way Cancel does (saves all of it, then goes); a blocked one opens the sheet.
-  const savesOnBack = step === 1 && !!d.created && !boot.open && !oldKind && (stateNow === 'idle' || stateNow === 'busy');
+  // Guarded on EVERY step: the phone back from step 2 would otherwise land on the kind picker route, which drops this screen unsaved.
+  const savedDraftHeld = !!d.created && !boot.open && !oldKind && (stateNow === 'idle' || stateNow === 'busy');
+  const savesOnBack = step === 1 && savedDraftHeld;
   const cancelNow = useRef(cancel);
   useEffect(() => { cancelNow.current = cancel; });
-  const guardNow = savesOnBack || (CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed'));
+  const guardNow = savedDraftHeld || (CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed'));
   useEffect(() => {
     if (!guardNow) return;
     const onClick = (e: MouseEvent) => {
@@ -173,7 +175,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       setLeaveTo(backTo);
       setSheet('leave');
     };
-    const onUnload = (e: BeforeUnloadEvent) => { if (savesOnBack) return; e.preventDefault(); e.returnValue = ''; };
+    const onUnload = (e: BeforeUnloadEvent) => { if (savedDraftHeld) return; e.preventDefault(); e.returnValue = ''; };
     if (pushLeaveGuard()) guardOn.current = true;
     document.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onPop);
@@ -183,7 +185,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       window.removeEventListener('popstate', onPop);
       window.removeEventListener('beforeunload', onUnload);
     };
-  }, [guardNow, guard, backTo, step, savesOnBack]);
+  }, [guardNow, guard, backTo, step, savesOnBack, savedDraftHeld]);
   const keepEditing = () => { setSheet(null); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
   const leaveSheet = (<>

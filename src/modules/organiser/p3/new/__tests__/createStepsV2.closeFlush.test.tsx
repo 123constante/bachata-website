@@ -190,27 +190,27 @@ describe('S2.13 R1: Back to step 1, then the same kind again', () => {
 });
 
 describe('S2.13 R2: the second phone back at step 2 (create look on, real history)', () => {
-  it('the link gets sid back by replace and a reload keeps the name', async () => {
+  it('goes on to step 1 with sid kept, and a reload keeps the name', async () => {
     vi.stubEnv('VITE_ENABLE_ORGANISER_CREATE_LOOK', 'true');
     window.history.replaceState(null, '', FORM);
     const first = render(tree(<BrowserRouter>{routes}</BrowserRouter>));
     await type('Salsa Sunday');
     await date('2026-12-05');
     await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
-    const depth = window.history.length;
     fireEvent.click(screen.getByTestId('p3-steps-next'));
     await screen.findByTestId('p3-steps-tickets');
     act(() => { window.history.back(); });
     await screen.findByTestId('p3-steps-details');
     await waitFor(() => expect(where()).toContain('sid='));
     act(() => { window.history.back(); });
-    await pause(50);
+    // P761: a saved draft is guarded on every step, so this press is step 2's previous step, never a dead one or a way out.
+    await screen.findByTestId('p3-new-kind-one_date');
     await waitFor(() => expect(window.location.search).toContain('sid='));
-    expect(where()).toContain('step=2');
-    expect(window.history.length).toBe(depth + 1);
+    expect(where()).toContain('step=1');
     const link = where();
     first.unmount();
     at(link);
+    fireEvent.click(await screen.findByTestId('p3-new-kind-one_date'));
     await screen.findByTestId('p3-steps-details');
     expect(name()).toBe('Salsa Sunday');
     await type('Salsa Sunday');
