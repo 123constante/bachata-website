@@ -244,7 +244,14 @@ export function TeachRequestsCard({ pageId, today }: { pageId: string; today: st
     void qc.invalidateQueries({ queryKey: organiserTeachRequestsKey(pageId) });
   };
   const shown = data.slice(0, TEACH_MAX);
-  if (shown.length === 0 && added.length === 0) return null;
+  // Rows already on screen stay when a refetch fails; the retry line is for nothing held.
+  const failed = flags.teachRequests && (q.isError || q.isPaused) && !q.data;
+  if (shown.length === 0 && added.length === 0 && !failed) return null;
+  if (failed) {
+    return (
+      <p className="r4-err" role="alert" data-testid="r4-teach-error">We could not load teacher requests. <button type="button" className="r4-linkbtn" onClick={() => void q.refetch()}>Try again</button></p>
+    );
+  }
   return (
     <section className="r4-section" aria-labelledby="r4-teach-h">
       <h2 id="r4-teach-h" className="r4-label">Teacher requests</h2>
