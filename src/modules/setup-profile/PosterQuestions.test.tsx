@@ -172,12 +172,12 @@ describe('PosterQuestions', () => {
     await waitFor(() => expect(onBackFromFirst).toHaveBeenCalledTimes(1));
   });
 
-  it('while the photo is busy both Back paths are blocked and Continue is off', async () => {
+  it('while the photo is busy both Back paths are blocked and Continue steps aside', async () => {
     const { onBackFromFirst } = mount(['avatar_url']);
     fireEvent.click(screen.getByRole('button', { name: 'Choose a picture' }));
     act(() => busyCb?.(true));
     expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(go().disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /^(Continue|Saving\u2026)$/ })).toBeNull();
     act(() => { window.history.back(); });
     await new Promise((r) => setTimeout(r, 30));
     expect(onBackFromFirst).not.toHaveBeenCalled();
@@ -189,8 +189,9 @@ describe('PosterQuestions', () => {
     useRealAvatar = true;
     try {
       mount(['avatar_url']);
-      expect(await screen.findByLabelText('Add your photo')).toBeTruthy();
-      expect(screen.getByText('Tap to add')).toBeTruthy();
+      expect(await screen.findByLabelText('Upload photo')).toBeTruthy();
+      expect(screen.getByTestId('face-pick').className).toBe('f'); // the poster's own outline button
+      expect(screen.getByTestId('face-examples')).toBeTruthy();
     } finally {
       useRealAvatar = false;
     }

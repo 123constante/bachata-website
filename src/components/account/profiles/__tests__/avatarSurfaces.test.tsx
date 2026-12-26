@@ -56,7 +56,7 @@ const SURFACES: Array<[string, (s: Shape) => HTMLElement]> = [
   // The Finish screen's photo field (it was a shadcn Avatar with a see-through bg-muted/50 fallback).
   ['Finish profile photo field', (s) => {
     render(<AvatarUpload value={s.avatarUrl} name={s.firstName} userId="persona-1" onChange={() => {}} />);
-    return (screen.queryByTestId('avatar-upload-photo') ?? screen.getByTestId('avatar-upload-empty')) as HTMLElement;
+    return (screen.queryByTestId('face-live') ?? screen.getByTestId('face-empty')) as HTMLElement;
   }],
 ];
 
@@ -65,9 +65,12 @@ const faceOf = (el: HTMLElement) => (el.tagName === 'IMG' ? 'photo' : el.querySe
 describe.each(SURFACES)('%s', (surface, mount) => {
   it.each(SHAPES)('$label', (s) => {
     let el = mount(s);
-    // The upload block with no saved photo is a plain see-through grey disc (specs 11/19/21/22): no initial or glyph.
-    if (surface === 'Finish profile photo field' && !s.avatarUrl) {
-      expect(el.getAttribute('data-testid')).toBe('avatar-upload-empty');
+    // The shared uploader (face-photo3): the photo, or a plain see-through grey disc when there is none or it no
+    // longer loads. No initial, no glyph, never a broken-image icon.
+    if (surface === 'Finish profile photo field') {
+      if (s.broken) { fireEvent.error(el); el = screen.getByTestId('face-empty'); }
+      if (s.face === 'photo') { expect(el.getAttribute('src')).toBe(PHOTO); return; }
+      expect(el.getAttribute('data-testid')).toBe('face-empty');
       expect(el.textContent).toBe('');
       expect(el.childElementCount).toBe(0);
       expect(el.style.background).toBe('rgba(136, 136, 136, 0.267)');

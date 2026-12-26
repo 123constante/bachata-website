@@ -19,9 +19,9 @@ const h = vi.hoisted(() => ({
   saveAbout: vi.fn(),
   log: [] as string[],
 }));
-vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
-vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame, findFace: async () => null, warmFaceFinder: () => undefined }));
+vi.mock('@/lib/uploadToR2', async (orig) => ({ ...(await orig<typeof import('@/lib/uploadToR2')>()), uploadToR2: h.upload }));
+vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }) } }) }));
 // Callers render a stub that only reports busy; the AvatarUpload tests render the real block.
 vi.mock('@/components/profile/AvatarUpload', async (orig) => {
   const real = await orig<typeof import('@/components/profile/AvatarUpload')>();
@@ -62,6 +62,7 @@ vi.mock('@/modules/organiser/home/onboarding/dancer4/dancer4Api', () => ({
 }));
 
 import { AvatarUpload } from '../AvatarUpload';
+import { flush, pick, stubFaceBrowser, tap } from './faceUploaderHarness';
 import { FinishProfileScreen } from '@/pages/FinishProfile';
 import AboutYouScreen from '@/modules/organiser/claim-link/AboutYouScreen';
 import { Dancer4Flow } from '@/modules/organiser/home/onboarding/dancer4/Dancer4Flow';
@@ -70,8 +71,6 @@ import { AboutStep } from '@/modules/admin-organisers/join/AboutStep';
 import type { JoinPreview } from '@/modules/admin-organisers/join/joinModel';
 import { FinishYourPage } from '@/modules/areas/teacher/finish/FinishYourPage';
 
-const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-const pick = () => fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(['x'], 'me.jpg', { type: 'image/jpeg' })] } });
 const wrap = (ui: ReactNode, at = '/finish-profile') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter initialEntries={[at]}>{ui}</MemoryRouter>
@@ -80,6 +79,7 @@ const wrap = (ui: ReactNode, at = '/finish-profile') => render(
 const deferred = <T,>() => { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r; }); return { promise, resolve }; };
 
 beforeEach(() => {
+  stubFaceBrowser();
   h.stub = false;
   h.log = [];
   h.frame.mockReset().mockResolvedValue({ kind: 'ok' });
@@ -101,8 +101,9 @@ describe('AvatarUpload busy on unmount', () => {
     const up = deferred<string>();
     h.upload.mockReturnValue(up.promise);
     const { unmount } = mount();
-    pick();
-    await flush();
+    await pick();
+    await tap('face-next');
+    await tap('face-use');
     expect(h.upload).toHaveBeenCalled();
     unmount();
     expect(h.log).toEqual(['busy:true']);
@@ -115,8 +116,9 @@ describe('AvatarUpload busy on unmount', () => {
     const up = deferred<string>();
     h.upload.mockReturnValue(up.promise.then(() => { throw new Error('net'); }));
     const { unmount } = mount();
-    pick();
-    await flush();
+    await pick();
+    await tap('face-next');
+    await tap('face-use');
     unmount();
     await act(async () => { up.resolve(''); });
     await flush();
@@ -127,8 +129,8 @@ describe('AvatarUpload busy on unmount', () => {
     const chk = deferred<{ kind: 'ok' }>();
     h.frame.mockReturnValue(chk.promise);
     const { unmount } = mount();
-    pick();
-    await flush();
+    await pick();
+    await tap('face-next');
     unmount();
     expect(h.log).toEqual(['busy:true', 'busy:false']);
     await act(async () => { chk.resolve({ kind: 'ok' }); });
@@ -235,17 +237,20 @@ describe('fix 1 (review r1)', () => {
     expect(screen.getByTestId('about-you')).toBeTruthy();
   });
 
-  it('AvatarUpload Remove (X) is disabled while a new photo is checked', async () => {
+  // Since face-photo3 the live photo (and its Remove) is off screen from the pick until the new photo is used or refused.
+  it('AvatarUpload Remove (X) cannot be tapped while a new photo is checked', async () => {
     const chk = deferred<{ kind: 'refused'; reason: 'none' }>();
     h.frame.mockReturnValue(chk.promise);
     render(<AvatarUpload value="https://cdn.example/old.jpg" userId="u1" onChange={vi.fn()} onBusyChange={vi.fn()} />);
     expect(off(screen.getByRole('button', { name: 'Remove photo' }))).toBe(false);
-    pick();
-    await flush();
-    expect(off(screen.getByRole('button', { name: 'Remove photo' }))).toBe(true);
+    await pick();
+    await tap('face-next');
+    expect(screen.getByTestId('face-checking')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull();
     await act(async () => { chk.resolve({ kind: 'refused', reason: 'none' }); });
     await flush();
-    expect(off(screen.getByRole('button', { name: 'Remove photo' }))).toBe(false);
+    expect(screen.getByTestId('face-refusal')).toBeTruthy();
+    expect(h.upload).not.toHaveBeenCalled();
   });
 
   it('AboutYouScreen: no new photo can be picked while its Save runs', async () => {
