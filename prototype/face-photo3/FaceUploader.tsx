@@ -1,0 +1,563 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
+import { signUploadMessage } from '@/lib/uploadToR2';
+import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
+import {
+  MAX_ZOOM,
+  OUTPUT_QUALITY,
+  OUTPUT_SIZE,
+  clampView,
+  cropRect,
+  initialView,
+  panView,
+  renderCrop,
+  zoomView,
+  type View,
+} from '@/modules/dancer-app/screens/photo/cropModel';
+import { DecodeError, type DecodedPhoto } from '@/modules/dancer-app/screens/photo/decodeImage';
+import { photoScreenDeps } from '@/modules/dancer-app/screens/photo/photoScreenDeps';
+import { CoupleTick, FaceChecking, FaceExamples, FaceRefusal, FaceRule, frameWords, type FaceTone } from '@/components/profile/FacePhotoParts';
+import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
+import { ZoomConfirm } from '@/components/profile/ZoomConfirm';
+
+/**
+ * face-photo3: the ONE photo uploader. The dancer app photo screen, the teacher page, the
+ * organiser sign-up, the raffle winner step and the old-photo sheet all render this file:
+ * same buttons, same words, same five examples, same move-the-photo box, same checking
+ * panel, same refusals. A page gives it only its colours (tone, skin), where the buttons
+ * sit (frame) and how a photo is sent (send). It only shows things: the check, the
+ * decode and the send are handed in or imported, never written here.
+ * Sizes are px, not rem: the public site's html font-size is ~13.5px on phones.
+ */
+
+/** Where the uploader is, for the page around it (hide its own Continue, lock its Back...). */
+export type FaceStage = 'idle' | 'move' | 'checking' | 'refused' | 'tomorrow' | 'zoom' | 'preview' | 'saving';
+
+/** What a page's send() throws. signed-out: offer sign in. save: uploaded, not saved. upload: nothing went up. */
+export class FaceSendError extends Error {
+  kind: 'signed-out' | 'upload' | 'save';
+  constructor(kind: 'signed-out' | 'upload' | 'save', message = '') {
+    super(message);
+    this.name = 'FaceSendError';
+    this.kind = kind;
+  }
+}
+/** Any upload failure as a FaceSendError (the 401 words of lib/uploadToR2 mean signed out). */
+export const faceSendError = (cause: unknown): FaceSendError => {
+  if (cause instanceof FaceSendError) return cause;
+  const signedOut = cause instanceof Error && cause.message === signUploadMessage(401);
+  return new FaceSendError(signedOut ? 'signed-out' : 'upload', signedOut ? '' : uploadErrorMessage(cause));
+};
+
+type Skin = { className?: string; style?: React.CSSProperties };
+
+export interface FaceUploaderProps {
+  /** The photo live now (null or '' = none). It stays until send() ends well. */
+  value: string | null;
+  /** Upload the accepted photo and hand it to the page (or save it). Throws FaceSendError. */
+  send(photo: Blob): Promise<void>;
+  tone: FaceTone;
+  /** The page cannot go on without a photo: the "try again tomorrow" words say so. */
+  required?: boolean;
+  /** After a "more than one person" refusal, offer "We are a couple act". */
+  allowCouple?: boolean;
+  /** The page is saving and will leave: no new photo can be picked. */
+  disabled?: boolean;
+  /** Shows the red Remove on the live photo. */
+  onRemove?(): void;
+  /** "Sign in", shown after a send that found the person signed out. */
+  onSignIn(): void;
+  onStage?(stage: FaceStage): void;
+  /** The page's own reason why "Use this photo" is off (e.g. the profile has not loaded). */
+  useOff?: string | null;
+  /** The page's own button colours. Left out: ink on the page, like ZoomConfirm. */
+  skin?: { primary?: Skin; second?: Skin };
+  /** Where the page puts the buttons (e.g. a bar pinned to the bottom); actions is null when a step has none. Left out: under the content. */
+  frame?(content: React.ReactNode, actions: React.ReactNode): React.ReactNode;
+}
+
+type Reason = FrameRefusal | 'turned' | 'drawn';
+type Phase = 'idle' | 'move' | 'refused' | 'zoom' | 'preview';
+
+const BOX = 300; // CSS px of the square move-the-photo box (never wider than the page)
+const NUDGE = 12; // box px per arrow key press
+
+/* ---------- the words (one wording on all five screens) ---------- */
+const PICK = 'Upload photo';
+const ANOTHER = 'Choose another photo';
+const MOVE_HINT = 'Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.';
+const PREVIEW = 'This is how people will see you.';
+const OLD_STAYS = 'Your old photo is still up.';
+const OFFLINE = 'You are offline. You can still pick and crop a photo; saving needs a connection.';
+const USE_OFF_OFFLINE = 'Use this photo is off until you are back online.';
+const SIGNED_OUT = 'You were signed out, so your new photo was not saved.';
+const UPLOAD_FAILED = 'Photo upload failed. Check your connection and try again.';
+const SAVE_FAILED = 'Your photo uploaded but we could not save it to your profile. Check your connection and try again.';
+const CANNOT_OPEN = 'We could not open that photo. Choose a JPG, PNG or WebP photo instead.';
+const CANNOT_PREPARE = 'We could not prepare that photo. Choose another photo.';
+/** 10 drawing or AI refusals in one day: the next photo is not checked and not saved. */
+const TOMORROW = 'Try again tomorrow. Too many of your photos today were drawings or AI pictures, so we can\u2019t check another one until tomorrow.';
+const TOMORROW_NEEDED = 'You need a photo to carry on. Come back tomorrow and upload a real photo of you.';
+const TOMORROW_FREE = 'Come back tomorrow and upload a real photo of you.';
+const TOMORROW_OFF = 'Upload photo is off until tomorrow.';
+
+const toBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
+  new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not prepare the photo'))), 'image/jpeg', OUTPUT_QUALITY),
+  );
+
+const BUTTON: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: 48, minHeight: 48, boxSizing: 'border-box',
+  borderRadius: 8, fontSize: 15, lineHeight: '21px', fontFamily: 'inherit', padding: '0 14px', textAlign: 'center',
+};
+
+const Guide = () => (
+  <svg viewBox="0 0 100 100" aria-hidden="true" data-testid="face-guide" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
+    <ellipse cx="50" cy="38" rx="17" ry="22" fill="none" stroke="#ffffff" strokeWidth="1" strokeDasharray="3 2.5" opacity="0.9" />
+    <path d="M12 96 C14 74 30 66 50 66 C70 66 86 74 88 96" fill="none" stroke="#ffffff" strokeWidth="1" strokeDasharray="3 2.5" opacity="0.9" />
+  </svg>
+);
+
+export function FaceUploader({
+  value, send, tone, required = false, allowCouple = false, disabled = false, onRemove, onSignIn, onStage, useOff = null, skin, frame,
+}: FaceUploaderProps) {
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [decoded, setDecoded] = useState<DecodedPhoto | null>(null);
+  const [view, setView] = useState<View>({ cx: 0, cy: 0, zoom: 1 });
+  const [checking, setChecking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  /** A picked file that is not a photo we can open. */
+  const [wrong, setWrong] = useState<string | null>(null);
+  const [failure, setFailure] = useState<FaceSendError | null>(null);
+  const [zoom, setZoom] = useState<{ crop: Blob; square: Blob } | null>(null);
+  const [out, setOut] = useState<{ blob: Blob; url: string } | null>(null);
+  const [couple, setCouple] = useState(false);
+  const [coupleShown, setCoupleShown] = useState(false);
+  /** The day's limit of drawing or AI refusals is reached: nothing more is checked until tomorrow. */
+  const [limit, setLimit] = useState(false);
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  const refused = useFaceRefusal<Reason>();
+  const input = useRef<HTMLInputElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const zoomWrap = useRef<HTMLDivElement>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; zoom: number } | null>(null);
+  const run = useRef(0);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  const outUrl = out?.url ?? null;
+  useEffect(() => () => { if (outUrl) URL.revokeObjectURL(outUrl); }, [outUrl]);
+
+  const stage: FaceStage = saving ? 'saving' : checking ? 'checking' : limit ? 'tomorrow' : phase;
+  const stageCb = useRef(onStage);
+  stageCb.current = onStage;
+  useEffect(() => { stageCb.current?.(stage); }, [stage]);
+  useEffect(() => () => { stageCb.current?.('idle'); }, []);
+
+  // The move-the-photo box: the same renderCrop the final 1024px photo uses, at box size.
+  useEffect(() => {
+    const el = canvas.current;
+    if (phase !== 'move' || !decoded || !el) return;
+    const ctx = el.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, el.width, el.height);
+    renderCrop(ctx, decoded.source, decoded.rawW, decoded.rawH, decoded.orientation, view, el.width);
+  }, [phase, decoded, view]);
+
+  const locked = checking || saving;
+  const boxPx = () => box.current?.clientWidth || BOX;
+  const openPicker = () => { if (!locked && !limit && !disabled) input.current?.click(); };
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // the same file again is checked again
+    if (!file || locked || limit) return;
+    run.current++;
+    setWrong(null);
+    setFailure(null);
+    const backToStart = (words: string) => {
+      refused.clear();
+      setDecoded(null);
+      setZoom(null);
+      setOut(null);
+      setWrong(words);
+      setPhase('idle');
+    };
+    const valid = validateImageFile(file);
+    if (valid.ok === false) return backToStart(valid.message);
+    try {
+      const photo = await photoScreenDeps.decode(file);
+      if (!alive.current) return;
+      refused.clear();
+      setZoom(null);
+      setOut(null);
+      setDecoded(photo);
+      setView(initialView(photo.w, photo.h));
+      setPhase('move');
+    } catch (err) {
+      if (alive.current) backToStart(err instanceof DecodeError ? err.message : CANNOT_OPEN);
+    }
+  };
+
+  const renderOutput = (photo: DecodedPhoto) => {
+    const el = document.createElement('canvas');
+    el.width = OUTPUT_SIZE;
+    el.height = OUTPUT_SIZE;
+    const ctx = el.getContext('2d');
+    if (!ctx) throw new Error('no canvas');
+    renderCrop(ctx, photo.source, photo.rawW, photo.rawH, photo.orientation, clampView(photo.w, photo.h, view), OUTPUT_SIZE);
+    return toBlob(el);
+  };
+
+  /** Checks the photo as moved. Nothing is sent here. recheck: the same photo again (the couple tick), not counted twice. */
+  const check = async (faces: 1 | 2, recheck = false) => {
+    if (!decoded || locked || limit) return;
+    const mine = ++run.current;
+    const live = () => alive.current && run.current === mine;
+    setFailure(null);
+    setWrong(null);
+    setChecking(true);
+    setPhase('move');
+    try {
+      const crop = await renderOutput(decoded);
+      // scale: the crop is resized to OUTPUT_SIZE, so "far" is judged on the person's own pixels.
+      const r = (await frameFacePhoto(crop, { faces, scale: Math.max(1, OUTPUT_SIZE / cropRect(decoded.w, decoded.h, view).side) })) as
+        { kind: 'ok' | 'unchecked' | 'tomorrow' } | { kind: 'zoom'; blob: Blob } | { kind: 'refused'; reason: Reason };
+      if (!live()) return;
+      if (r.kind === 'tomorrow') {
+        refused.refuse('drawn', crop, false); // shown beside the words; not checked, so not counted
+        setLimit(true);
+        setPhase('refused');
+        return;
+      }
+      if (r.kind === 'refused') {
+        refused.refuse(r.reason, crop, !recheck);
+        if (allowCouple && r.reason === 'many') setCoupleShown(true);
+        setPhase('refused');
+        return;
+      }
+      refused.clear();
+      if (r.kind === 'zoom') {
+        setZoom({ crop, square: r.blob });
+        setPhase('zoom');
+        return;
+      }
+      setOut({ blob: crop, url: URL.createObjectURL(crop) });
+      setPhase('preview');
+    } catch {
+      if (live()) setWrong(CANNOT_PREPARE);
+    } finally {
+      if (live()) setChecking(false);
+    }
+  };
+
+  const offWhy = !online ? USE_OFF_OFFLINE : useOff;
+  /** "Use this photo": the only moment anything is sent. A failure keeps the photo for "Try again". */
+  const use = async (photo: Blob) => {
+    if (locked || offWhy) return;
+    setFailure(null);
+    setSaving(true);
+    try {
+      await send(photo);
+      if (!alive.current) return;
+      setDecoded(null);
+      setZoom(null);
+      setOut(null);
+      setPhase('idle');
+    } catch (err) {
+      if (alive.current) setFailure(faceSendError(err));
+    } finally {
+      if (alive.current) setSaving(false);
+    }
+  };
+
+  const tickCouple = (checked: boolean) => {
+    setCouple(checked);
+    void check(checked ? 2 : 1, true);
+  };
+
+  /* ---------- moving the photo ---------- */
+  const nudge = (dx: number, dy: number) => !locked && decoded && setView((v) => panView(decoded.w, decoded.h, v, dx, dy, boxPx()));
+  const zoomTo = (to: number) => !locked && decoded && setView((v) => zoomView(decoded.w, decoded.h, v, to, boxPx()));
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (locked) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: view.zoom };
+    }
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const last = pointers.current.get(e.pointerId);
+    if (!last || !decoded) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size >= 2 && pinch.current) {
+      const [a, b] = [...pointers.current.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch.current.dist > 0) zoomTo(pinch.current.zoom * (dist / pinch.current.dist));
+      return;
+    }
+    nudge(e.clientX - last.x, e.clientY - last.y);
+  };
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+  };
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (locked) return; // keys keep their default (page scroll) while the photo is checked
+    const map: Record<string, () => void> = {
+      ArrowLeft: () => nudge(NUDGE, 0),
+      ArrowRight: () => nudge(-NUDGE, 0),
+      ArrowUp: () => nudge(0, NUDGE),
+      ArrowDown: () => nudge(0, -NUDGE),
+      '+': () => zoomTo(view.zoom * 1.1),
+      '=': () => zoomTo(view.zoom * 1.1),
+      '-': () => zoomTo(view.zoom / 1.1),
+    };
+    const go = map[e.key];
+    if (go) {
+      e.preventDefault();
+      go();
+    }
+  };
+
+  // ZoomConfirm (shared, not ours to edit) only knows busy, which also turns off "Choose another photo".
+  // So when only "Use this photo" must be off (offline, the page's reason, signed out) it is set here.
+  const signedOut = failure?.kind === 'signed-out';
+  const zoomUseOff = phase === 'zoom' && !saving && (Boolean(offWhy) || signedOut);
+  useEffect(() => {
+    const useButton = zoomWrap.current?.querySelector<HTMLButtonElement>('[data-testid="zoom-confirm"] > button');
+    if (!useButton) return;
+    useButton.disabled = saving || zoomUseOff;
+    useButton.style.opacity = saving || zoomUseOff ? '0.6' : '1';
+    useButton.style.cursor = saving || zoomUseOff ? 'not-allowed' : 'pointer';
+  });
+
+  /* ---------- the looks ---------- */
+  const ink = tone === 'dark' ? '#f5f5f5' : '#17141a';
+  const bad = tone === 'dark' ? 'rgb(255, 122, 112)' : '#b3261e';
+  const line = tone === 'dark' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.16)';
+  const note: React.CSSProperties = { margin: 0, fontSize: 14, lineHeight: '20px' };
+  const quiet: React.CSSProperties = { ...note, opacity: 0.75 };
+  const alert: React.CSSProperties = { ...note, fontWeight: 700, color: bad };
+
+  const act = (kind: 'primary' | 'second', label: React.ReactNode, onClick: () => void, testId: string, off = false) => {
+    const own = skin?.[kind];
+    const offStyle: React.CSSProperties = off ? { opacity: 0.6, cursor: 'not-allowed' } : { cursor: 'pointer' };
+    const style: React.CSSProperties = own
+      ? { ...own.style, ...offStyle }
+      : kind === 'primary'
+        ? { ...BUTTON, fontWeight: 700, border: 'none', background: ink, color: tone === 'dark' ? '#111111' : '#ffffff', ...offStyle }
+        : { ...BUTTON, fontWeight: 400, border: '1px solid #777777', background: 'transparent', color: ink, ...offStyle };
+    return (
+      <button key={testId} type="button" data-testid={testId} disabled={off} onClick={onClick} className={own?.className} style={style}>
+        {label}
+      </button>
+    );
+  };
+
+  const has = Boolean(value);
+  const livePhoto = (
+    <div style={{ display: 'flex', justifyContent: 'center' }}>
+      <div style={{ position: 'relative', width: 96, height: 96, flex: 'none' }}>
+        {has ? (
+          <img data-testid="face-live" src={value ?? ''} alt="Your photo" loading="eager" style={{ display: 'block', width: 96, height: 96, borderRadius: '50%', objectFit: 'cover' }} />
+        ) : (
+          <div data-testid="face-empty" style={{ width: 96, height: 96, borderRadius: '50%', background: 'rgba(136, 136, 136, 0.267)' }} />
+        )}
+        {has && onRemove && (
+          <button
+            type="button"
+            aria-label="Remove photo"
+            data-testid="face-remove"
+            disabled={locked || disabled}
+            onClick={onRemove}
+            style={{ position: 'absolute', top: -14, right: -14, width: 44, height: 44, padding: 0, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+          >
+            <span style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgb(192, 54, 44)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+  const offline = !online && <p role="status" data-testid="face-offline" style={alert}>{OFFLINE}</p>;
+  const wrongLine = wrong && <p role="alert" data-testid="face-wrong" style={alert}>{wrong} Pick another photo to carry on.</p>;
+  const failureLine = failure && (
+    <p role="alert" data-testid="face-failure" style={alert}>
+      {failure.kind === 'signed-out' ? SIGNED_OUT : failure.message || (failure.kind === 'save' ? SAVE_FAILED : UPLOAD_FAILED)}
+      {has && <> {OLD_STAYS}</>}
+    </p>
+  );
+  const offLine = offWhy && <p data-testid="face-use-off" style={quiet}>{offWhy}</p>;
+  const signIn = (kind: 'primary' | 'second') => act(kind, 'Sign in', onSignIn, 'face-sign-in');
+
+  let content: React.ReactNode;
+  let actions: React.ReactNode;
+  if (limit) {
+    // Try again tomorrow: the photo was not checked and not saved; the live photo (if any) stays.
+    content = (
+      <>
+        {has && livePhoto}
+        <FaceRefusal verdict="none" words={TOMORROW} photoUrl={refused.refusal?.url ?? null} canZoom={false} tone={tone} showHelp />
+        <p data-testid="face-tomorrow" style={{ ...note, fontWeight: 700 }}>{has ? OLD_STAYS : required ? TOMORROW_NEEDED : TOMORROW_FREE}</p>
+        {/* The reason the button under it is off. */}
+        <p data-testid="face-pick-off" style={quiet}>{TOMORROW_OFF}</p>
+      </>
+    );
+    actions = act('primary', PICK, () => undefined, 'face-pick', true);
+  } else if (phase === 'move' && decoded) {
+    content = (
+      <>
+        {offline}
+        {/* While the check runs its panel takes the place of the rule and the hint, above the photo. */}
+        {checking ? <FaceChecking couple={couple} tone={tone} /> : (
+          <>
+            <FaceRule v2 />
+            <p style={quiet}>{MOVE_HINT}</p>
+          </>
+        )}
+        <div
+          ref={box}
+          role="application"
+          tabIndex={0}
+          aria-label="Move the photo. Arrow keys move it, plus and minus zoom."
+          data-testid="face-move-box"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onWheel={(e) => zoomTo(view.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1))}
+          onKeyDown={onKey}
+          style={{ position: 'relative', width: BOX, maxWidth: '100%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', touchAction: 'none', background: '#0b0b0b' }}
+        >
+          <canvas ref={canvas} width={600} height={600} style={{ width: '100%', height: '100%', display: 'block' }} />
+          <Guide />
+        </div>
+        <label style={{ display: 'block', fontSize: 14, lineHeight: '20px' }}>
+          Zoom
+          <input
+            type="range"
+            min={1}
+            max={MAX_ZOOM}
+            step={0.01}
+            value={view.zoom}
+            disabled={locked}
+            onChange={(e) => zoomTo(Number(e.target.value))}
+            style={{ display: 'block', width: '100%', minHeight: 44 }}
+            data-testid="face-zoom"
+          />
+        </label>
+        {wrongLine}
+      </>
+    );
+    actions = (
+      <>
+        {act('primary', checking ? <>Checking your photo&hellip;</> : 'Next', () => void check(couple ? 2 : 1), 'face-next', checking)}
+        {act('second', ANOTHER, openPicker, 'face-another', checking)}
+      </>
+    );
+  } else if (phase === 'refused' && refused.refusal) {
+    const reason = refused.refusal.verdict;
+    content = (
+      <>
+        {offline}
+        <FaceRule v2 />
+        <FaceRefusal verdict="none" words={frameWords(reason, true)} photoUrl={refused.refusal.url} canZoom tone={tone} showHelp={refused.refusals >= 2} />
+        {coupleShown && <CoupleTick checked={couple} onChange={tickCouple} disabled={locked || disabled} tone={tone} />}
+      </>
+    );
+    actions = (
+      <>
+        {act('primary', ANOTHER, openPicker, 'face-another', disabled)}
+        {/* A face cut by the edge can be fixed here: back to the box, same photo. */}
+        {reason === 'cut' && act('second', 'Move the photo', () => { refused.clear(); setPhase('move'); }, 'face-move')}
+      </>
+    );
+  } else if (phase === 'zoom' && zoom) {
+    // Far but sharp: the photo beside the zoomed square; only the square is sent, only after the tap.
+    content = (
+      <>
+        {offline}
+        <div ref={zoomWrap}>
+          <ZoomConfirm
+            original={zoom.crop}
+            zoomed={zoom.square}
+            faces={couple ? 2 : 1}
+            tone={tone}
+            busy={saving}
+            busyLabel={<>Saving&hellip;</>}
+            onUse={() => void use(zoom.square)}
+            onChooseAnother={openPicker}
+          />
+        </div>
+        {failureLine}
+        {offLine}
+      </>
+    );
+    actions = signedOut ? signIn('second') : null;
+  } else if (phase === 'preview' && out) {
+    content = (
+      <>
+        {offline}
+        <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: '#0b0b0b' }}>
+          <img data-testid="face-preview" src={out.url} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        </div>
+        <p style={{ ...note, border: `1px solid ${line}`, borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>{PREVIEW}</p>
+        {failureLine}
+        {offLine}
+      </>
+    );
+    actions = (
+      <>
+        {signedOut
+          ? signIn('primary')
+          : act('primary', saving ? <>Saving&hellip;</> : failure ? 'Try again' : 'Use this photo', () => void use(out.blob), 'face-use', saving || Boolean(offWhy))}
+        {act('second', ANOTHER, openPicker, 'face-another', saving)}
+      </>
+    );
+  } else {
+    content = (
+      <>
+        {offline}
+        {livePhoto}
+        <FaceRule v2 />
+        <FaceExamples v2 />
+        {wrongLine}
+      </>
+    );
+    actions = act('primary', PICK, openPicker, 'face-pick', disabled);
+  }
+
+  const body = (
+    <div data-testid="face-uploader" data-stage={stage} aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0, textAlign: 'left', fontSize: 15, lineHeight: '21px' }}>
+      {content}
+      <input ref={input} type="file" accept="image/*" hidden aria-label={PICK} data-testid="face-input" onChange={(e) => void onFile(e)} disabled={locked || limit || disabled} />
+    </div>
+  );
+  if (frame) return <>{frame(body, actions)}</>;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+      {body}
+      {actions && <div data-testid="face-actions" style={{ display: 'grid', gap: 10 }}>{actions}</div>}
+    </div>
+  );
+}

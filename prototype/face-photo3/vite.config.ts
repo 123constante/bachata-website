@@ -32,6 +32,8 @@ export default defineConfig({
       async resolveId(source, importer, opts) {
         if (FAKED.test(source)) return here('fake.ts');
         if (/(^|\/)FacePhotoParts$/.test(source)) return here('FacePhotoParts.tsx');
+        // The one uploader all five screens render (at build time it moves to components/profile/FaceUploader.tsx).
+        if (/(^|\/)FaceUploader$/.test(source)) return here('FaceUploader.tsx');
         const from = slash(importer ?? '');
         // A copy keeps the real file's import lines: its "./x" means the real file's neighbour.
         const copy = /\/face-photo3\/screens\/(\w+)\.tsx$/.exec(from);

@@ -31,13 +31,8 @@ client.setQueryData(wizardDancerQueryKey(dancer.user_id), wizardDancer);
 /* ---------- taps the drawing makes for you ---------- */
 
 const test = (id: string) => `[data-testid="${id}"]`;
-const INPUT: Record<ScreenId, string> = {
-  app: `${test('photo-refused-input')}, ${test('photo-input-library')}`,
-  teacher: `${test('face-photo-block')} input[type="file"]`,
-  organiser: test('p3-ob-photo-file'),
-  raffle: test('photo-library'),
-  old: test('old-photo-input'),
-};
+/** One uploader on every screen, so one set of things to tap. */
+const INPUT = test('face-input');
 const ready = (sel: string) => new Promise<HTMLElement>((ok) => {
   const t = setInterval(() => { const el = document.querySelector<HTMLElement>(sel); if (el) { clearInterval(t); ok(el); } }, 50);
 });
@@ -45,12 +40,12 @@ const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 const tap = async (id: string) => (await ready(test(id))).click();
 
 async function pick() {
-  const input = (await ready(INPUT[screen])) as HTMLInputElement;
+  const input = (await ready(INPUT)) as HTMLInputElement;
   const bag = new DataTransfer();
   bag.items.add(scene.wrongFile ? new File(['These are my notes, not a photo.'], 'notes.txt', { type: 'text/plain' }) : await pictureFile(scene.picture));
   input.files = bag.files;
   input.dispatchEvent(new Event('change', { bubbles: true }));
-  if (screen === 'app' && !scene.wrongFile && scene.stop !== 'crop') { await pause(300); await tap('photo-crop-done'); }
+  if (!scene.wrongFile && scene.stop !== 'crop') { await pause(300); await tap('face-next'); }
 }
 
 /** Opens the screen on the chosen state: picks the made-up photo and taps on as far as that state needs. */
@@ -60,7 +55,7 @@ async function drive() {
   await pick();
   if (scene.twice) { await ready(test('face-refusal')); await pause(600); await pick(); }
   if (scene.couple) (await ready(`${test('couple-tick')} input`)).click();
-  if (scene.use && screen === 'app') await tap('photo-use');
+  if (scene.use) await tap('face-use');
 }
 
 /* ---------- the bar that taps to each screen and state ---------- */

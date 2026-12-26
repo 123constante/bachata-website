@@ -14,7 +14,7 @@ export const SCREENS: { id: ScreenId; label: string; where: string }[] = [
 ];
 
 /** What the made-up check answers. */
-type Reply = 'ok' | 'zoom' | 'unchecked' | 'hang' | 'none' | 'many' | 'cut' | 'far' | 'turned' | 'drawn' | 'one-small' | 'too-many';
+type Reply = 'ok' | 'zoom' | 'unchecked' | 'hang' | 'none' | 'many' | 'cut' | 'far' | 'turned' | 'drawn' | 'one-small' | 'too-many' | 'tomorrow';
 
 export type Scene = {
   id: string;
@@ -48,8 +48,8 @@ export const SCENES: Scene[] = [
   { id: 'slow', group: 'Checking', label: 'Check slow or failed: photo goes through', rule: 'A check that fails or takes over 8 seconds never blocks (shortened here).', picture: 'front', reply: 'unchecked' },
 
   { id: 'zoom', group: 'We fix it', label: 'Far but sharp: we zoom in', rule: 'Too far away: we zoom in first and show the result before anything is saved.', picture: 'far', reply: 'zoom' },
-  { id: 'adjust', group: 'We fix it', label: 'Move and zoom by hand', rule: 'The dancer app lets you drag and pinch the photo before the check.', picture: 'front', reply: 'ok', stop: 'crop', only: ['app'] },
-  { id: 'cut', group: 'We fix it', label: 'Face cut by the edge', rule: 'Face cut by the edge: refused. In the dancer app you can move the same photo.', picture: 'cut', reply: 'cut' },
+  { id: 'adjust', group: 'We fix it', label: 'Move and zoom by hand', rule: 'Every screen lets you drag and pinch the photo before the check.', picture: 'front', reply: 'ok', stop: 'crop' },
+  { id: 'cut', group: 'We fix it', label: 'Face cut by the edge', rule: 'Face cut by the edge: refused, and "Move the photo" takes the same photo back to the box.', picture: 'cut', reply: 'cut' },
 
   { id: 'far', group: 'Refused', label: 'Too far away', rule: 'Too far away and a zoom would be blurry: refused.', picture: 'far', reply: 'far' },
   { id: 'turned', group: 'Refused', label: 'Turned to the side', rule: 'Head turned more than 35 degrees: refused.', picture: 'side', reply: 'turned' },
@@ -58,21 +58,23 @@ export const SCENES: Scene[] = [
   { id: 'many', group: 'Refused', label: 'More than one person', rule: 'More than one person: refused.', picture: 'group', reply: 'many' },
   { id: 'drawn', group: 'Refused', label: 'Drawing or AI picture', rule: 'Claude checks during the upload, after the other rules pass. A drawing or AI picture is refused on the spot.', picture: 'toon', reply: 'drawn' },
   { id: 'twice', group: 'Refused', label: 'Refused twice: Message us', rule: 'From the second refusal a "Message us" link shows.', picture: 'side', reply: 'turned', twice: true },
+  { id: 'tomorrow', group: 'Refused', label: 'Try again tomorrow', rule: 'After 10 drawing or AI refusals in one day the next photo is not checked and not saved. No photo yet: where a photo is needed, the page waits until tomorrow.', picture: 'front', reply: 'tomorrow' },
+  { id: 'tomorrow-has', group: '%s', label: 'Try again tomorrow, old photo kept', rule: 'After 10 drawing or AI refusals in one day the next photo is not checked and not saved. The photo already up stays.', picture: 'front', reply: 'tomorrow', hasPhoto: true, only: ['app', 'teacher', 'organiser', 'raffle'] },
 
   { id: 'couple-ok', group: 'Couple act', label: 'Couple: accepted', rule: 'A couple act ticks the box: two people allowed, and the turn and far rules do not apply.', picture: 'couple', reply: 'many', couple: 'ok', only: COUPLE },
   { id: 'couple-small', group: 'Couple act', label: 'Couple: one face too small', rule: 'A couple photo still needs both faces big enough to see.', picture: 'couple-far', reply: 'many', couple: 'one-small', only: COUPLE },
   { id: 'couple-crowd', group: 'Couple act', label: 'Couple: more than two', rule: 'A couple photo is two people, no more.', picture: 'crowd', reply: 'many', couple: 'too-many', only: COUPLE },
   { id: 'couple-drawn', group: 'Couple act', label: 'Couple: drawing or AI', rule: 'Couples are not exempt from the real-photo rule.', picture: 'toon', reply: 'many', couple: 'drawn', only: COUPLE },
 
-  { id: 'ok', group: 'Accepted', label: 'Accepted', rule: 'A good photo goes straight in: the picture in the frame is the proof.', picture: 'front', reply: 'ok' },
+  { id: 'ok', group: 'Accepted', label: 'Accepted', rule: 'A good photo is shown as people will see it. Nothing is saved before "Use this photo".', picture: 'front', reply: 'ok' },
   { id: 'saving', group: 'Accepted', label: 'Saving', rule: 'While it uploads the buttons wait, so a second tap cannot send it twice.', picture: 'front', reply: 'ok', upload: 'hang', use: true },
-  { id: 'saved', group: 'Accepted', label: 'Saved', rule: 'Saved: back to where you came from.', picture: 'front', reply: 'ok', use: true, only: ['app'] },
+  { id: 'saved', group: 'Accepted', label: 'Saved', rule: 'Saved: the new photo is in place (the dancer app goes back to where you came from; the old-photo sheet closes).', picture: 'front', reply: 'ok', use: true },
 
   { id: 'wrong', group: 'Problems', label: 'Not a picture file', rule: 'A file that is not a picture is turned away before any check.', picture: 'front', reply: 'ok', wrongFile: true },
   { id: 'upfail', group: 'Problems', label: 'Upload failed', rule: 'Upload failed: the photo and anything typed stay, and you can try again.', picture: 'front', reply: 'ok', upload: 'fail', use: true },
   { id: 'savefail', group: 'Problems', label: 'Uploaded but not saved', rule: 'Uploaded but not saved: "try again" saves the same photo, no second upload.', picture: 'front', reply: 'ok', save: 'fail', use: true, only: ['app', 'old'] },
   { id: 'signedout', group: 'Problems', label: 'Signed out part-way', rule: 'Signed out part-way: we say so and offer sign in. Nothing is saved to the wrong person.', picture: 'front', reply: 'ok', upload: 'signed-out', use: true },
-  { id: 'offline', group: 'Problems', label: 'No signal', rule: 'No signal: the screen says so before you try to save.', picture: 'front', reply: 'ok', offline: true, only: ['app'] },
+  { id: 'offline', group: 'Problems', label: 'No signal', rule: 'No signal: the screen says so before you try to save.', picture: 'front', reply: 'ok', offline: true },
   { id: 'noprofile', group: 'Problems', label: 'Profile did not load', rule: 'Profile did not load: no photo can be saved until it does.', picture: 'front', reply: 'ok', stop: 'pick', profileError: true, only: ['app'] },
 ];
 
@@ -136,7 +138,7 @@ export const frameFacePhoto = async (_file: Blob, opts?: { faces?: 1 | 2; scale?
   const reply: Reply = opts?.faces === 2 ? scene.couple ?? 'ok' : scene.reply;
   if (reply === 'hang') return never();
   await wait(reply === 'unchecked' ? CHECK_MS * 2 : CHECK_MS);
-  if (reply === 'ok' || reply === 'unchecked') return { kind: reply };
+  if (reply === 'ok' || reply === 'unchecked' || reply === 'tomorrow') return { kind: reply };
   if (reply === 'zoom') return { kind: 'zoom', square: { x: 352, y: 310, side: 320 }, width: 1024, height: 1024, blob: await pictureBlob('front') };
   return { kind: 'refused', reason: reply };
 };
