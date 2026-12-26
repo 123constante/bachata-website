@@ -2,7 +2,7 @@ import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { useLoaderData, useParams } from "react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { buildSeoForRoute } from "@/lib/seo";
-import { buildFullName } from "@/lib/name-utils";
+import { personPublicName } from "@/lib/personPublicName";
 import Teachers from "@/pages/Teachers";
 import {
   cityTeachersMeta,
@@ -75,7 +75,7 @@ async function loadCityRows(slug: string): Promise<PeopleRow[] | null> {
     });
     if (error) throw error;
     return ((data ?? []) as Array<TeacherListRow & { hide_surname: boolean | null }>).map((t) => ({
-      name: buildFullName(t.first_name ?? "", t.hide_surname ? null : t.surname),
+      name: personPublicName({ ...t, surname: t.hide_surname ? null : t.surname }) ?? "",
       href: `/teachers/${t.entity_id}`,
     }));
   } catch (error) {

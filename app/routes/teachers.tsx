@@ -4,7 +4,7 @@ import { flags } from "@/lib/featureFlags";
 import { supabase } from "@/integrations/supabase/client";
 import { buildSeoForRoute, DEFAULT_OG_IMAGE } from "@/lib/seo";
 import { personCardPhoto } from "@/lib/seo/personCard";
-import { resolvePublicName } from "@/lib/publicName";
+import { personPublicName } from "@/lib/personPublicName";
 import TeacherProfile from "@/pages/TeacherProfile";
 import { createServerQueryClient } from "@/App";
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
@@ -58,10 +58,11 @@ export const loader = withSsrLoaderTimeout("teacher-loader", async function load
       // id=undefined during the client-side resolve window and error-logs to
       // Sentry. The teacher-profile data itself still client-fetches (meta-only).
       dehydratedState: dehydrate(qc),
-      // resolvePublicName, not getPublicName: mirrors dancers/djs/organiser --
+      // personPublicName, not getPublicName: mirrors dancers/djs/organiser --
       // returns null rather than "Teacher" so buildSeoForRoute noindexes a
       // nameless teacher instead of indexing a placeholder <title>/<h1>.
-      entityName: resolvePublicName({
+      entityName: personPublicName({
+        display_name: row.display_name as string | null | undefined,
         first_name: row.first_name as string | null,
         surname: row.surname as string | null,
       }) ?? undefined,

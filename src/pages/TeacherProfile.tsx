@@ -15,7 +15,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { useEntitySlugOrId, useCanonicalReplaceState } from '@/lib/seo';
 import ProfileEventTimeline from '@/components/profile/ProfileEventTimeline';
-import { getPublicName } from '@/lib/name-utils';
 import { buildCityPath } from '@/lib/cityPath';
 import { safeExternalHref } from '@/lib/url';
 import { useCity } from '@/contexts/CityContext';
@@ -23,7 +22,7 @@ import { AlsoRoles } from '@/modules/person-page/AlsoRoles';
 import { buildMailtoHref, buildTelHref } from '@/lib/contactValidation';
 import { flags } from '@/lib/featureFlags';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
-import { resolvePublicName } from '@/lib/publicName';
+import { personPublicName } from '@/lib/personPublicName';
 import { AmbassadorBadge } from '@/modules/ambassador/link/AmbassadorBadge';
 import { TeacherWorldLoading, TeacherWorldMissing, TeacherWorldPage } from '@/modules/person-page/worlds/teacher';
 import { PUBLIC_LINK_REL } from '@/lib/organiserLinkLabels';
@@ -40,6 +39,7 @@ import { TeacherCards } from '@/modules/person-page/restore/TeacherDjCards';
 
 type TeacherRow = {
   id: string;
+  display_name?: string | null;
   first_name: string | null;
   surname: string | null;
   hide_surname: boolean | null;
@@ -96,6 +96,7 @@ function TeacherTemplatePage({ id, slug, teacher, restore = false }: { id: strin
       team: snap?.organisers?.[0] ?? null,
       row: {
         entity_id: teacher.id,
+        display_name: teacher.display_name,
         first_name: teacher.first_name,
         surname: teacher.surname,
         city: teacher.city?.name ?? null,
@@ -194,6 +195,7 @@ const TeacherProfile = () => {
       const row = (data ?? [])[0] as unknown as
         | {
             entity_id: string;
+            display_name?: string | null;
             first_name: string | null;
             surname: string | null;
             photo_url: string | null;
@@ -225,6 +227,7 @@ const TeacherProfile = () => {
 
       const mapped: TeacherRow = {
         id: row.entity_id,
+        display_name: row.display_name,
         first_name: row.first_name,
         surname: row.surname,
         hide_surname: false,
@@ -294,7 +297,7 @@ const TeacherProfile = () => {
   // People arc S4 (flags.personWorlds ON): every state in the one world shell, PersonFrame (Back,
   // Share, role tabs) and the teacher world. OFF: the classic page below (AlsoRoles is only there).
   if (flags.personWorlds) {
-    const name = teacher ? resolvePublicName({ id: teacher.id, first_name: teacher.first_name, surname: teacher.surname }) : null;
+    const name = teacher ? personPublicName({ ...teacher, entity_id: teacher.id }) : null;
     const breadcrumbs = buildBreadcrumbs('teacher.detail', { entityName: name ?? undefined, isLoading });
     if (isLoading) return <TeacherWorldLoading breadcrumbs={breadcrumbs} />;
     if (error || !teacher || !id) return <TeacherWorldMissing breadcrumbs={breadcrumbs} />;
@@ -306,6 +309,7 @@ const TeacherProfile = () => {
         breadcrumbs={breadcrumbs}
         row={{
           entity_id: teacher.id,
+          display_name: teacher.display_name,
           first_name: teacher.first_name,
           surname: teacher.surname,
           city: teacher.city?.name ?? null,
@@ -370,7 +374,7 @@ const TeacherProfile = () => {
   }
 
   /* ── derived data ──── */
-  const displayName = getPublicName(teacher, 'Teacher');
+  const displayName = personPublicName({ ...teacher, entity_id: teacher.id }) ?? 'Teacher';
   const instagramHandle = getInstagramHandle(teacher.instagram);
   const instagramUrl = getInstagramUrl(teacher.instagram);
   const websiteUrl = safeExternalHref(teacher.website);
