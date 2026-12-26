@@ -92,15 +92,18 @@ const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, n
     skipRefusedCode: true,
     tellBlockedDomain: true,
     verifiedRoute: (u) => (isFirstSignIn(u) ? 'new' : 'returning'),
-    onVerified: async (u) => {
+    onVerified: async (u, handOver) => {
       done.current = true;
       setFinishing(isFirstSignIn(u) ? 'new' : 'known');
       forgetCodeStep();
       // The line under the button is the consent. A failed record is tried again by /auth/callback (no mark).
-      if (consent && await acceptTerms()) {
-        try { sessionStorage.setItem('terms_recorded_this_signup', '1'); } catch { /* recorded twice: harmless */ }
-      }
-      navigate(auth.callbackHref, { replace: true });
+      const recorded = consent && await acceptTerms();
+      handOver(() => {
+        if (recorded) {
+          try { sessionStorage.setItem('terms_recorded_this_signup', '1'); } catch { /* recorded twice: harmless */ }
+        }
+        navigate(auth.callbackHref, { replace: true });
+      });
     },
   });
   const { codeFault, locked } = auth;

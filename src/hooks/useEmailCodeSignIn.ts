@@ -2,7 +2,8 @@
 // It owns: the send, the code check, the 3-wrong-codes lock, run-out, the resend wait, the account
 // swap and the funnel counts. It never navigates, never decides what follows a good code
 // (`onVerified`) and holds no words and no markup: the screen maps `codeFault` to its own text.
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { trackAnalyticsEvent } from '@/lib/analytics';
@@ -58,9 +59,10 @@ interface Options {
   codeEmail?: string;
   /**
    * Runs once a session exists, with the account that is signed in after any swap. The box stays busy
-   * until it settles; its failures are its own.
+   * until it settles; its failures are its own. A caller that moves the person does it through `handOver`:
+   * someone who left the page meanwhile is not moved, and their claims run in the background instead.
    */
-  onVerified?: (user: User | null) => void | Promise<void>;
+  onVerified?: (user: User | null, handOver: (go: () => void) => void) => void | Promise<void>;
   /** The route counted for a good code; left out = "returning". */
   verifiedRoute?: (user: User | null) => 'returning' | 'new';
   /** Answer `blocked_domain` for a refused email provider. Off = `invite_only`, as /auth shows it. */
@@ -125,6 +127,12 @@ export function useEmailCodeSignIn({
   // The last code the server judged wrong.
   const [refusedCode, setRefusedCode] = useState('');
   const [isResending, setIsResending] = useState(false);
+  const queryClient = useContext(QueryClientContext);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => { gone.current = true; };
+  }, []);
   const verifying = useRef(false);
   const resending = useRef(false);
   const sending = useRef<{ email: string; result: Promise<SendResult> } | null>(null);
@@ -247,6 +255,13 @@ export function useEmailCodeSignIn({
     if (!codeEmail || verifying.current || locked) return;
     if (skipRefusedCode && token === refusedCode) return;
     verifying.current = true;
+    const { pathname, search } = window.location;
+    // B48: never "unmounted = left". A page may take its sign-in box down BECAUSE the sign-in worked, and still needs the move.
+    const handOver = (go: () => void) => {
+      const left = window.location.pathname !== pathname || (gone.current && window.location.search !== search);
+      if (!left) return go();
+      if (queryClient) void import('@/lib/finishSignIn').then((m) => m.finishInPageSignIn(queryClient)).catch(() => { /* the next sign-in tries again */ });
+    };
     lastTried.current = token;
     setIsVerifying(true);
     setCodeFault(null);
@@ -270,7 +285,7 @@ export function useEmailCodeSignIn({
         user = after.user ?? user;
       }
       try {
-        await onVerified?.(user);
+        await onVerified?.(user, handOver);
       } catch {
         /* the caller owns its own failures */
       }
