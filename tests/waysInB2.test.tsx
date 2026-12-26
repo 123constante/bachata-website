@@ -18,7 +18,7 @@ vi.mock('@/modules/organiser/p3/screens/StatusSheet', () => ({ StatusSheet: () =
 vi.mock('@/modules/organiser/p3/v2/HowToPaySheet', () => ({ HowToPaySheet: () => <div data-testid="howtopay" /> }));
 vi.mock('@/modules/organiser/shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
-  runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
+  runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: async () => ({ venueOverride: null, descriptionOverride: null, coverImageOverride: null, ticketUrl: null, passesOverride: null, galleryOverride: null }),
 }));
 vi.mock('@/modules/organiser/shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [], isPending: false }) }));
 vi.mock('@/modules/organiser/p3/tickets/data', async (orig) => ({ ...((await orig()) as object), useSeriesTypes: () => ({ data: h.types }), useSummary: () => ({ data: undefined }), useStripe: () => ({ state: 'connected', query: { refetch: vi.fn() } }) }));
@@ -85,11 +85,11 @@ describe('night page price link', () => {
     expect(open).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('v2-sheet')).toBeNull();
   });
-  it('on-sale ticket for the night: opens the night price sheet, not onOpenTickets', () => {
+  it('on-sale ticket for the night: opens the night price sheet, not onOpenTickets', async () => {
     h.types = [{ status: 'on_sale', pricePence: 500, occurrenceId: 'o1' }];
     const open = vi.fn(); body(open);
     fireEvent.click(screen.getByTestId('nb-price'));
     expect(open).not.toHaveBeenCalled();
-    expect(screen.getByTestId('v2-sheet')).toBeTruthy();
+    expect(await screen.findByTestId('v2-sheet')).toBeTruthy();
   });
 });

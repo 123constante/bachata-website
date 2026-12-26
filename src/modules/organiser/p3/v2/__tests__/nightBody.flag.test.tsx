@@ -112,6 +112,7 @@ describe('one-off draft go-live fix taps (flag on)', () => {
   const Probe = () => { const l = useLocation(); return <i data-testid="loc">{l.pathname + l.search}</i>; };
   it.each([['venue', 'venue'], ['name', 'basics'], ['organiser', 'organisers'], ['cover', 'cover'], ['session', 'programme']])('%s: its place on the page is red and opens a sheet here', async (code, section) => {
     hoisted.on = true; hoisted.missing = [{ code, section }];
+    hoisted.detail = { venueOverride: null, descriptionOverride: null, coverImageOverride: null };
     const w = { series: { id: 's1', format: 'one_off', name: '', lifecycle_status: 'draft', slug: 'x' }, dates: [date] } as unknown as EventWorkspace;
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/e']}><Probe /><EditorV2 ws={w} /></MemoryRouter></QueryClientProvider>);
     const place = await waitFor(() => { const el = document.querySelector<HTMLButtonElement>('[data-left]'); expect(el && !el.disabled).toBe(true); return el!; });

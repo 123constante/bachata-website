@@ -175,20 +175,21 @@ describe('night and one-off', () => {
     mount(ws(), '/e'); await screen.findByTestId('nb-chip-about');
     await waitFor(() => expect(net.detail).toHaveBeenCalled());
     tap('nb-chip-about');
+    await waitFor(() => expect(document.getElementById('ab-t')).not.toBeNull());
     fireEvent.change(document.getElementById('ab-t')!, { target: { value: 'Night words' } }); tap('about-publish');
     await screen.findByTestId('save-fail');
     expect((document.getElementById('ab-t') as HTMLTextAreaElement).value).toBe('Night words');
   });
-  it('night description when the date cannot be read: says so, keeps the text, sends nothing', async () => {
+  it('night description when the date cannot be read: no sheet, says so, sends nothing; Try again opens it', async () => {
     net.detail.mockRejectedValue(dropped());
     mount(ws(), '/e'); await screen.findByTestId('nb-chip-about'); tap('nb-chip-about');
-    fireEvent.change(document.getElementById('ab-t')!, { target: { value: 'Night words' } }); tap('about-publish');
-    await screen.findByTestId('nb-fail');
-    expect((document.getElementById('ab-t') as HTMLTextAreaElement).value).toBe('Night words');
+    await screen.findByTestId('nb-load-fail');
+    expect(document.getElementById('ab-t')).toBeNull();
     expect(net.occ).not.toHaveBeenCalled();
-    expect(screen.getByTestId('nb-fail').style.top).toBe('57px'); // clear of the sheet's Close and Publish
-    tap('about-x'); tap('nb-chip-about');
-    expect(screen.queryByTestId('nb-fail')).toBeNull(); // a fresh sheet never opens with an old error
+    net.detail.mockResolvedValue(detail);
+    fireEvent.click(screen.getByText('Try again'));
+    await waitFor(() => expect((document.getElementById('ab-t') as HTMLTextAreaElement | null)?.value).toBe('Only tonight'));
+    expect(screen.queryByTestId('nb-load-fail')).toBeNull();
   });
   it('back to the usual description: the sheet closes, so the bar says it did not save', async () => {
     net.occ.mockRejectedValue(dropped());
