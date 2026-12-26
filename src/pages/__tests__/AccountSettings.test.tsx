@@ -365,6 +365,17 @@ describe('ownership + delete: the same fact on both screens', () => {
     expect(h.signOut).not.toHaveBeenCalled();
   });
 
+  it('no answer (B59): says it could not confirm, never "not deleted"; can be tried again', async () => {
+    h.erase.mockResolvedValue({ kind: 'unknown' });
+    mount('/account/settings/delete');
+    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    fireEvent.click(screen.getByTestId('delete-confirm'));
+    const msg = await screen.findByTestId('delete-error');
+    expect(msg.textContent).toBe('We could not confirm that. Check your connection and try again.');
+    expect(h.signOut).not.toHaveBeenCalled();
+    expect((screen.getByTestId('delete-confirm') as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('an unknown failure: generic message with retry, nothing deleted, no sign-out', async () => {
     h.erase.mockResolvedValue({ kind: 'failed' });
     mount('/account/settings/delete');

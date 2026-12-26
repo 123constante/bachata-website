@@ -13,6 +13,8 @@ import { useParams } from "react-router-dom";
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { GuestTokenInvalid, GuestTokenRetry } from "@/components/guest-entry/GuestTokenNotice";
+import { readGuestTokenReply, type GuestTokenRefusal } from "@/lib/guestEntryToken";
 import { useSeo } from "@/lib/seo";
 /** "24 Nov 2026" in London time. Falls back to the raw value if it is not a date. */
 export const formatAgreedDate = (iso: string): string => {
@@ -43,13 +45,14 @@ const EXPORT_FIELDS = [
 const pickExportFields = (raw: EntryPayload): EntryPayload =>
   Object.fromEntries(EXPORT_FIELDS.filter((k) => k in raw).map((k) => [k, raw[k]])) as unknown as EntryPayload;
 
-type Phase = "loading" | "ready" | "consumed" | "invalid";
+type Phase = "loading" | "ready" | "consumed" | "invalid" | "retry";
 
 export default function ExportGuestEntry() {
   const { token } = useParams<{ token: string }>();
   const [phase, setPhase] = useState<Phase>("loading");
   const [entry, setEntry] = useState<EntryPayload | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<GuestTokenRefusal>("token_required");
+  const [attempt, setAttempt] = useState(0);
 
   useSeo({
     title: "Export guest entry data",
@@ -64,36 +67,32 @@ export default function ExportGuestEntry() {
     }
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase.rpc("dancer_export_my_guest_entries_v1", {
-        p_token: token,
-      });
+      const reply = await readGuestTokenReply(() =>
+        supabase.rpc("dancer_export_my_guest_entries_v1", { p_token: token }),
+      );
       if (cancelled) return;
-      if (error) {
-        setErrorMsg(error.message);
-        setPhase("invalid");
+      if (reply.kind === "retry") {
+        setPhase("retry");
         return;
       }
-      const payload = (data ?? {}) as {
-        ok?: boolean;
-        reason?: string;
-        entry?: EntryPayload;
-      };
-      if (!payload.ok) {
-        if (payload.reason === "token_consumed") {
-          setPhase("consumed");
-        } else {
-          setErrorMsg(payload.reason ?? "invalid_token");
-          setPhase("invalid");
-        }
+      if (reply.kind === "refused") {
+        setRefusal(reply.reason);
+        setPhase(reply.reason === "token_consumed" ? "consumed" : "invalid");
         return;
       }
+      const payload = reply.payload as { entry?: EntryPayload };
       setEntry(payload.entry ? pickExportFields(payload.entry) : null);
       setPhase("ready");
     })();
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
+
+  const retry = () => {
+    setPhase("loading");
+    setAttempt((n) => n + 1);
+  };
 
   const handleDownload = () => {
     if (!entry) return;
@@ -121,18 +120,9 @@ export default function ExportGuestEntry() {
             <div className="text-sm text-muted-foreground">Looking up your entry...</div>
           )}
 
-          {phase === "invalid" && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm">
-              <div className="font-medium text-destructive">This link is not valid</div>
-              <div className="text-muted-foreground mt-1">
-                {errorMsg === "invalid_token"
-                  ? "The token does not match any record. The link may have been mistyped."
-                  : errorMsg === "token_required"
-                  ? "Missing token in the URL."
-                  : errorMsg ?? "Please contact the organiser if you believe this is wrong."}
-              </div>
-            </div>
-          )}
+          {phase === "invalid" && <GuestTokenInvalid reason={refusal} />}
+
+          {phase === "retry" && <GuestTokenRetry onRetry={retry} />}
 
           {phase === "consumed" && (
             <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
