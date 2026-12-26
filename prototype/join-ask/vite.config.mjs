@@ -20,7 +20,7 @@ export default defineConfig({
     ],
   },
   // the app's own Tailwind setup, plus the classes used only in this folder
-  css: { postcss: { plugins: [tailwindcss({ ...tw, content: [...tw.content, './prototype/join-ask/**/*.{ts,tsx}'] }), autoprefixer()] } },
+  css: { postcss: { plugins: [tailwindcss(path.join(import.meta.dirname, 'tailwind.config.ts')), autoprefixer()] } },
   define: {
     ...Object.fromEntries(on.map((k) => [`import.meta.env.${k}`, '"true"'])),
     'import.meta.env.VITE_SUPABASE_URL': '"https://mockup.invalid"',
