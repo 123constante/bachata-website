@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
 import { triggerMicroConfetti } from '@/lib/confetti';
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { BLOCK_COLORS, BLOCK_TITLES } from '@/modules/event-page/bento/BentoGrid';
@@ -22,10 +23,16 @@ import {
   formatCountdown,
   type CountdownTone,
 } from '@/modules/event-page/utils/guestListCountdown';
-import type { WallClock } from '@/lib/time/wallClock';
+import { guestListReasonMessage } from '@/modules/event-page/utils/guestListReasons';
+import { asWallClockOrNull, formatWallClockDate, type WallClock } from '@/lib/time/wallClock';
 
 type GuestListBlockProps = {
   eventId: string | null;
+  // The night on screen. The page keys this block by it, so a night change starts it fresh (no
+  // collision card, reminder or pill animation carried over); only the typed name is kept, below.
+  occurrenceId: string | null;
+  readNameDraft: () => string;
+  saveNameDraft: (name: string) => void;
   // Event start ISO + event timezone are required to resolve the
   // stored cutoff_time ("HH:MM" in the event's tz) into a UTC instant
   // for the live countdown. Either may be null on a freshly-loaded
@@ -99,13 +106,27 @@ const PriceTier = ({ label, regular, guestList }: PriceTierProps) => {
 
 export const GuestListBlock = ({
   eventId,
+  occurrenceId,
+  readNameDraft,
+  saveNameDraft,
   eventStartIso,
   eventTimezone,
 }: GuestListBlockProps) => {
-  const { data } = useEventGuestList(eventId);
-  const submit = useSubmitGuestListEntry(eventId);
+  const { data } = useEventGuestList(eventId, occurrenceId);
+  const submit = useSubmitGuestListEntry();
+  const { toast } = useToast();
 
-  const [name, setName] = useState('');
+  const [name, setNameState] = useState(readNameDraft);
+  const setName = (next: string) => {
+    saveNameDraft(next);
+    setNameState(next);
+  };
+  // False once the dancer has moved to another night: a late answer must not touch that night's box.
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const [collidingName, setCollidingName] = useState<string | null>(null);
   const [collisionClosing, setCollisionClosing] = useState(false);
   const [postSubmitReminderVisible, setPostSubmitReminderVisible] = useState(false);
@@ -216,6 +237,7 @@ export const GuestListBlock = ({
   if (!data || !data.enabled) return null;
 
   const { config, cutoff_passed: cutoffPassed } = data;
+  const nightLabel = formatWallClockDate(asWallClockOrNull(data.night_date));
   const hasPrices = shouldRenderPrices(config);
   const hasArriveBefore = Boolean(config.discount_until && config.discount_until.trim());
   const hasDescription = Boolean(config.description && config.description.trim());
@@ -229,7 +251,7 @@ export const GuestListBlock = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed || submit.isPending) return;
+    if (!trimmed || submit.isPending || !eventId || !occurrenceId) return;
 
     // Client-side case-insensitive collision check.
     const lower = normalize(trimmed);
@@ -244,7 +266,20 @@ export const GuestListBlock = ({
     fireConfetti();
 
     try {
-      const result = await submit.mutateAsync(trimmed);
+      const result = await submit.mutateAsync({ eventId, occurrenceId, firstName: trimmed });
+      if (!mountedRef.current) {
+        // The card and its messages belong to the night left behind, so say it in a toast instead.
+        if (result.ok) {
+          toast({
+            title: `${trimmed} is on the ${result.status === 'waitlist' ? 'waiting list' : 'guest list'}`,
+            description: nightLabel ? `For ${nightLabel}.` : undefined,
+          });
+        } else if (result.ok === false && result.reason === 'duplicate_name') {
+          const description = nightLabel ? `${trimmed} was not added for ${nightLabel}.` : undefined;
+          toast({ title: guestListReasonMessage(result.reason).title, description, variant: 'destructive' });
+        }
+        return;
+      }
       if (result.ok) {
         setName('');
         if (collidingName) startClosingCollisionCard();
@@ -267,7 +302,7 @@ export const GuestListBlock = ({
   };
 
   return (
-    <BentoTile title={BLOCK_TITLES.guest} color={BLOCK_COLORS.guest} mode="multi-target">
+    <BentoTile title={nightLabel ? `${BLOCK_TITLES.guest} for ${nightLabel}` : BLOCK_TITLES.guest} color={BLOCK_COLORS.guest} mode="multi-target">
       <div className="flex min-h-0 flex-1 flex-col gap-2 pt-1">
         {/* Count line — the number is the dominant social-proof signal
             and sits on the same baseline as the muted qualifier. */}
@@ -435,7 +470,7 @@ export const GuestListBlock = ({
             }}
             role="status"
           >
-            💃 See you at the event! Show your name at the door.
+            💃 {nightLabel ? `See you on ${nightLabel}!` : 'See you at the event!'} Show your name at the door.
           </div>
         )}
 

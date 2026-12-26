@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import {
+  eventGuestListQueryKey,
   mergeEntry,
   removeEntryByName,
+  type EventGuestList,
   type GuestListEntry,
   type GuestListEntryStatus,
 } from './useEventGuestList';
@@ -11,6 +13,8 @@ import {
 type RealtimeRow = {
   id: string;
   event_id: string;
+  /** The row's night, always a P5 id. NULL = a permanent name, on every night's list. */
+  occurrence_p5_id?: string | null;
   first_name: string;
   created_at: string;
   status?: string | null;
@@ -52,20 +56,49 @@ const publishedStatus = (row: RealtimeRow): GuestListEntryStatus | null => {
  * rows that had themselves arrived over realtime were removable. It failed at exactly the
  * moment described above, which is the only moment this code runs.
  *
- * No-ops when eventId is null/undefined (e.g. still loading).
+ * ONLY THE NIGHT ON SCREEN. The channel filter can only name the event, so rows for every night
+ * arrive here. A row is merged only when its P5 night id equals the one the READ returned -- not the
+ * page's id, which may be the legacy id of the same night. A permanent name has no night and shows
+ * only near the date, a rule the server holds, so that row refetches instead of merging.
+ *
+ * One channel per event: the night lives in a ref so switching night never re-subscribes (a new
+ * channel on the same topic would race the old one's leave).
+ *
+ * No-ops when eventId or the night is null/undefined (e.g. still loading).
  */
-export const useGuestListRealtime = (eventId: string | null | undefined) => {
+export const useGuestListRealtime = (
+  eventId: string | null | undefined,
+  occurrenceId: string | null | undefined,
+) => {
   const queryClient = useQueryClient();
+  const nightRef = useRef(occurrenceId);
+  useEffect(() => {
+    nightRef.current = occurrenceId;
+  }, [occurrenceId]);
 
   useEffect(() => {
     if (!eventId) return;
 
     const apply = (row: RealtimeRow | null | undefined) => {
-      if (!row || row.event_id !== eventId) return;
+      const night = nightRef.current;
+      if (!row || row.event_id !== eventId || !night) return;
+
+      const queryKey = eventGuestListQueryKey(eventId, night);
+      const everyNight = queryKey.slice(0, 2);
+      if (!row.occurrence_p5_id) {
+        void queryClient.invalidateQueries({ queryKey: everyNight });
+        return;
+      }
+      const list = queryClient.getQueryData<EventGuestList>(queryKey);
+      if (row.occurrence_p5_id !== list?.occurrence_p5_id) {
+        // Another night's row: nothing to show or fetch now, but going back to that night must re-read.
+        void queryClient.invalidateQueries({ queryKey: everyNight, refetchType: 'none' });
+        return;
+      }
 
       const status = publishedStatus(row);
       if (status === null) {
-        removeEntryByName(queryClient, eventId, row.first_name);
+        removeEntryByName(queryClient, eventId, night, row.first_name);
         return;
       }
 
@@ -75,7 +108,7 @@ export const useGuestListRealtime = (eventId: string | null | undefined) => {
         created_at: row.created_at,
         status,
       };
-      mergeEntry(queryClient, eventId, entry);
+      mergeEntry(queryClient, eventId, night, entry);
     };
 
     const channel = supabase
