@@ -11,11 +11,17 @@ import SearchResults from '@/pages/SearchResults';
 import Classes from './fake/Classes';
 import { CASES, kind, snapshot, type Case } from './data';
 
+// The page parses what the server sends, which spells citySlug as city_slug.
+const wire = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(wire)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()), wire(x)]))
+    : v;
+
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   if (!url.includes('mockup.invalid')) return realFetch(input, init);
-  const body = url.includes('/rpc/event_view_p5') ? snapshot : url.includes('/rpc/') ? null : [];
+  const body = url.includes('/rpc/event_view_p5') ? wire(snapshot) : url.includes('/rpc/') ? null : [];
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
 };
 
