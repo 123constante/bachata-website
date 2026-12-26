@@ -15,7 +15,7 @@ import {
 import { parsePromoPreview, refusePreview, type PromoPreview } from './promo';
 import type { BasketCheckoutBody } from './priceSteps';
 import { flags } from '@/lib/featureFlags';
-import { attemptAtStripe, attemptId, forgetAttempt, forgetOrderRef, returnedAttempt, saveOrderId, settleAttempt } from './orderStorage';
+import { attemptAtStripe, attemptId, forgetAttempt, forgetOrderRef, forgetSuperseded, replaceAttempt, returnedAttempt, saveOrderId, settleAttempt, supersededIds } from './orderStorage';
 
 /**
  * The buyer wire (S4; night-aware since S1a). ticket_types_public_v2 is not in the generated types.ts yet,
@@ -139,7 +139,12 @@ async function callCheckout(body: object, timeoutMs: number): Promise<WireReply>
 }
 
 export async function postTicketCheckout(body: AnyCheckoutBody, requestId?: string): Promise<CheckoutResult> {
-  const r = await callCheckout(requestId ? { ...body, checkout_request_id: requestId } : body, CHECKOUT_TIMEOUT_MS);
+  let wire: object = body;
+  if (requestId) {
+    const supersedes = supersededIds().filter((x) => x !== requestId);
+    wire = { ...body, checkout_request_id: requestId, ...(supersedes.length ? { supersedes_request_ids: supersedes } : {}) };
+  }
+  const r = await callCheckout(wire, CHECKOUT_TIMEOUT_MS);
   return 'fault' in r ? { kind: 'error', reason: r.fault, message: null } : parseCheckoutReply(r.json, r.status);
 }
 
@@ -211,9 +216,10 @@ export async function runCheckout(body: AnyCheckoutBody, post: typeof postTicket
     if (r.kind === 'redirect' || r.kind === 'free') saveOrderId(r.orderId);
     // Answered in full: a later tap is a new order.
     if (r.kind === 'free' || r.kind === 'completed') forgetAttempt();
+    if (r.kind === 'redirect' || r.kind === 'free' || r.kind === 'completed') forgetSuperseded();
     if (r.kind !== 'error') return r;
     if (r.reason === 'request_mismatch' || r.reason === 'checkout_closed') {
-      forgetAttempt();
+      replaceAttempt();
       if (renewed) return r;
       renewed = true;
     } else if (r.reason === 'checkout_in_progress' && waits < IN_PROGRESS_TRIES) {
