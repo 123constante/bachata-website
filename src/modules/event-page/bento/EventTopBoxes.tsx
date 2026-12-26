@@ -29,11 +29,11 @@ const EMOJI_CLASS = 'text-[22px] leading-none';
 
 /** The share icon on the breadcrumb row, top right (mockup button.share: 20px icon, 44px tap target).
  *  BentoPage passes it as GlobalLayout's headerActions, so it sits on that row whatever the title's length. */
-export const EventShareButton = ({ eventId, title, subtitle }: { eventId: string | null; title: string; subtitle: string | null }) => (
+export const EventShareButton = ({ eventId, title, subtitle, night }: { eventId: string | null; title: string; subtitle: string | null; night: string | null }) => (
   <button
     type="button"
     aria-label="Share"
-    onClick={() => void shareEvent({ eventId, title, subtitle, source: 'bento_quick_row' })}
+    onClick={() => void shareEvent({ eventId, title, subtitle, night, source: 'bento_quick_row' })}
     className="-my-[11px] -mr-[6px] grid h-[44px] w-[44px] place-items-center text-[#e8d5ab]"
   >
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

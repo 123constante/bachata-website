@@ -216,10 +216,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const raffleSessionId = typeof window !== 'undefined' ? getRaffleSessionId() : null;
   const { config: raffleConfig } = useEventRaffleConfig(flags.raffleV2 ? null : (eventId ?? null), raffleSessionId);
 
-  // Mount-time 3s-delay view recording. Arc 15: forward occurrenceId so analytics
-  // can bucket views by occurrence, not just by event.
-  useRecordEventView(eventId, 'public_event_page', occurrenceId);
-
   // Guest list fetched once at page level. React Query dedupes by key
   // so GuestListBlock (which self-fetches) hits the same cache. The
   // realtime subscription is mounted here so it stays active for the
@@ -227,6 +223,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // The night is the snapshot's own, which wins over a stale ?occurrenceId; null (nothing asked, nothing
   // sent) until the snapshot is in. The raffle box below asks about the same night.
   const shownNight = snapshot ? snapshot.occurrenceId ?? occurrenceId : null;
+  // Mount-time 3s-delay view recording, against the night on screen (B29): it waits for the snapshot,
+  // so a visit to the plain link is counted for the night shown.
+  useRecordEventView(snapshot ? eventId : null, 'public_event_page', shownNight);
   const { data: guestList } = useEventGuestList(eventId, shownNight);
   useGuestListRealtime(eventId, shownNight);
   // The typed name outlives a night change: the tile unmounts while the next night loads.
@@ -239,7 +238,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // Flag eventSheetBar: the bar reports its big button so the quick row can drop a duplicate Directions.
   // P260: the kind is stored WITH its night. The callback closes over nightKey (new identity per night),
   // so the bar's effect re-fires once per switch even when the new night's kind equals the old one.
-  const barNight = occurrenceId ?? snapshot?.occurrenceId ?? null;
+  const barNight = shownNight ?? occurrenceId; // B24: the resolved night wins over a stale URL id
   const nightKey = `${eventId}|${barNight ?? ''}`;
   // The date on screen: the snapshot's resolved one, which wins over a stale ?occurrenceId. Not asked before
   // the snapshot is in, so the box is never about another date.
@@ -337,7 +336,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const nextNight = nightCancelled || nightFinished
     ? nextPublicNight(
         snapshot?.occurrences ?? [],
-        occurrenceId ?? snapshot?.occurrenceId ?? null,
+        barNight,
         resolvedEventSlug ?? eventId,
         londonTodayKey(),
       )
@@ -399,6 +398,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     if (!eventId) return null;
     return {
       eventId,
+      occurrenceId: shownNight,
       title: pageModel.identity.title,
       startIso: occurrence?.startsAt ?? null,
       endIso: occurrence?.endsAt ?? null,
@@ -409,7 +409,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
       locationAddress: pageModel.location.address ?? null,
       pageUrl: typeof window !== 'undefined' ? window.location.href : '',
     };
-  }, [eventId, pageModel, occurrence]);
+  }, [eventId, pageModel, occurrence, shownNight]);
 
   // The first playable video URL (YouTube/Vimeo/direct upload) on the series, or
   // null. Drives both the dedicated video tile and its hide-logic.
@@ -614,13 +614,13 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         return isMultiDateType ? (
           <WeeksLadderBlock
             occurrences={snapshot.occurrences}
-            currentOccurrenceId={occurrenceId ?? snapshot?.occurrenceId ?? null}
+            currentOccurrenceId={barNight}
             level={pageModel.identity.level}
           />
         ) : (
           <DatesBlock
             occurrences={snapshot.occurrences}
-            currentOccurrenceId={occurrenceId ?? snapshot?.occurrenceId ?? null}
+            currentOccurrenceId={barNight}
           />
         );
       case 'description':
@@ -654,7 +654,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         return (
           <ScheduleBlock
             eventId={eventId}
-            occurrenceId={occurrenceId ?? snapshot?.occurrenceId ?? null}
+            occurrenceId={barNight}
             occurrenceCancelled={!!occurrence?.isCancelled}
             fallbackTimeLabel={pageModel.schedule.timeLabel}
             timeToBeConfirmed={pageModel.schedule.timeToBeConfirmed}
@@ -706,7 +706,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // Schema.org Event node, or null when the page must carry none (a paused
   // series: see src/lib/seo/eventPageSeoPolicy).
   // Only a live answer about the night on screen counts (night switch: the old night's answer is stale).
-  const offersLive = ticketingLiveFor.live && ticketingLiveFor.night === (occurrenceId ?? snapshot?.occurrenceId ?? null);
+  const offersLive = ticketingLiveFor.live && ticketingLiveFor.night === (barNight);
   const jsonLdOffers = snapshot
     ? buildJsonLdOffers(
         offersLive,
@@ -805,7 +805,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         })}
       canonicalUrl={pageUrl}
       // The share icon sits on the breadcrumb row, top right (round 2 mockup).
-      headerActions={state === 'ready' ? <EventShareButton eventId={eventId} title={pageModel.identity.title} subtitle={shareSubtitle} /> : undefined}
+      headerActions={state === 'ready' ? <EventShareButton eventId={eventId} title={pageModel.identity.title} subtitle={shareSubtitle} night={shownNight} /> : undefined}
       // No emoji -- title-only hero (the first GlobalLayout consumer to do
       // this). titleOrange is gated on state === 'ready' so the loading
       // window shows an empty hero rather than the 'Event' fallback that
@@ -947,7 +947,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           <Suspense fallback={null}>
             <EventTicketsPage
               seriesId={eventId}
-              occurrenceId={occurrenceId ?? snapshot?.occurrenceId ?? null}
+              occurrenceId={barNight}
               organiserId={snapshot?.organisers[0]?.id ?? null}
               nights={snapshot?.occurrences ?? []}
               doorToo={parsePayment(pageModel.eventInfo.paymentMethods).includes('door')}

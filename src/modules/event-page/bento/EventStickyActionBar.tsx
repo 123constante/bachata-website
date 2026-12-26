@@ -241,7 +241,7 @@ export const EventStickyActionBar = ({
   };
 
   const handleShare = () => {
-    void shareEvent({ eventId, title: shareTitle, subtitle: shareSubtitle, source: SOURCE });
+    void shareEvent({ eventId, title: shareTitle, subtitle: shareSubtitle, night: occurrenceId, source: SOURCE });
   };
 
   if (variant === 'block') {

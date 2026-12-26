@@ -27,6 +27,8 @@ type ShareArgs = {
   eventId: string | null;
   title: string;
   subtitle: string | null;
+  /** The night on screen: the shared link opens this date, not whichever is next by then (B31). */
+  night?: string | null;
   /** Telemetry source prefix, e.g. 'bento_action_bar'. */
   source: string;
 };
@@ -35,8 +37,10 @@ type ShareArgs = {
  * Share the current event URL. Native share sheet first, then clipboard copy,
  * then a WhatsApp deep-link fallback.
  */
-export async function shareEvent({ eventId, title, subtitle, source }: ShareArgs): Promise<void> {
-  const url = window.location.href;
+export async function shareEvent({ eventId, title, subtitle, night, source }: ShareArgs): Promise<void> {
+  const link = new URL(window.location.href);
+  if (night) link.searchParams.set('occurrenceId', night);
+  const url = link.toString();
   const text = [title, subtitle, url].filter(Boolean).join('\n');
 
   if (navigator.share) {
