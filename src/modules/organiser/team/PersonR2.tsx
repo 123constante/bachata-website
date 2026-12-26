@@ -42,7 +42,7 @@ export default function PersonR2() {
   const save = useMutation({
     mutationFn: (v: { signIn: boolean; pub: boolean; role?: 'manager' | 'contributor' }) => setTeamR2Switches(org!, userId, v.signIn, v.pub, v.role),
     onError: (e) => setError(switchErrorLine(e)),
-    onSettled: () => { void qc.invalidateQueries({ queryKey: teamR2PeopleKey(org) }); void qc.invalidateQueries({ queryKey: teamR2ChangesKey(org) }); },
+    onSettled: () => { void invalidateTeam(qc, org); },
   });
   const refresh = () => {
     invalidateTeam(qc, org!);

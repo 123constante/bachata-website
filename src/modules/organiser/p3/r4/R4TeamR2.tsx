@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchIncomingAccessRequests, incomingAccessRequestsQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { TEAM_FULL_REASON, teamIsFull } from '@/modules/organiser/shared/teamModel';
 import { canDecline } from '@/modules/organiser/shared/teamRules';
+import { invalidateTeam } from '@/modules/organiser/shared/teamCache';
 import { useTeamContext } from '@/modules/organiser/team/useTeamContext';
 import { JoinRequestCard } from '@/modules/organiser/flows/fix/JoinRequest';
 import { buildR4Team, type R4Waiting } from '@/modules/organiser/p3/r4/r4TeamModel';
@@ -213,10 +214,7 @@ export function R4TeamR2() {
       setErrs((e) => ({ ...e, [v.userId]: switchErrorLine(err) }));
     },
     onSettled: (_data, _err, v) => {
-      void Promise.all([
-        qc.invalidateQueries({ queryKey: teamR2PeopleKey(org) }),
-        qc.invalidateQueries({ queryKey: teamR2ChangesKey(org) }),
-      ]).then(() => {
+      void invalidateTeam(qc, org).then(() => {
         if (latestTap.current[v.userId] !== v.tap) return;
         setOver((o) => { const { [v.userId]: _drop, ...rest } = o; return rest; });
         // The list is fresh from the server now, so an Undo or a re-add can show the person again.
@@ -226,10 +224,7 @@ export function R4TeamR2() {
   });
   const [undoing, setUndoing] = useState<Set<string>>(new Set());
   const [undoErrs, setUndoErrs] = useState<Record<string, string>>({});
-  const refreshTeam = () => Promise.all([
-    qc.invalidateQueries({ queryKey: teamR2PeopleKey(org) }),
-    qc.invalidateQueries({ queryKey: teamR2ChangesKey(org) }),
-  ]);
+  const refreshTeam = () => invalidateTeam(qc, org);
   const undo = (id: string) => {
     setUndoErrs((e) => { const { [id]: _drop, ...rest } = e; return rest; });
     setUndoing((s) => new Set(s).add(id));

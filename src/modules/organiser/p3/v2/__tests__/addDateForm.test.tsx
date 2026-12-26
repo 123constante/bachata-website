@@ -29,6 +29,7 @@ vi.mock('../FlyerSheet', () => ({
 }));
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn() }));
 vi.mock('../../../shared/selfServeApi', () => ({
+  ORGANISER_HOME_KEY: ['organiser-home'],
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
   runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => new Promise(() => undefined),
 }));
