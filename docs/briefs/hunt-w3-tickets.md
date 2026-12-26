@@ -33,7 +33,6 @@ Inventory first: before editing, list every screen and save you will touch (INVE
 - `src/components/auth/SignInBox.tsx`
 - `src/components/auth/SignInPanel.tsx`
 
-- tests beside the files above (new)
 
 ## Bugs
 ### B26 The remembered I'm going tap is dropped silently if the check after sign-in fails
