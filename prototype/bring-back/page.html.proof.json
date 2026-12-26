@@ -1,0 +1,24 @@
+{
+ "sha": "d9b5ccc0d028f205a3e017ef19633f36affc37f52c595f525322bfcfaf38b692",
+ "ok": true,
+ "shots": [
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\1.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\2.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\3.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\4.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\5.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\6.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\7.png",
+  "C:\\dev\\bring-back-draw\\prototype\\bring-back\\page.shots\\8.png"
+ ],
+ "names": [
+  "Email 1",
+  "Email 2",
+  "Photo only",
+  "Resume name",
+  "Resume role",
+  "Not now",
+  "Stop page",
+  "Daily email"
+ ]
+}

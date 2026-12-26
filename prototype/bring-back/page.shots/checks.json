@@ -1,0 +1,10 @@
+[
+{"name":"Email 1","taps":[],"shows":["Carry on where you stopped","Finish my profile","Stop these emails"]},
+{"name":"Email 2","taps":["[data-case=second]"],"shows":["This is our last reminder"]},
+{"name":"Photo only","taps":["[data-case=photo]"],"shows":["only needs a photo","Add my photo"]},
+{"name":"Resume name","taps":["[data-screen=resume]"],"shows":["Not now"]},
+{"name":"Resume role","taps":["[data-screen=resume]","[data-case=lead]"],"shows":["Not now"]},
+{"name":"Not now","taps":["[data-screen=resume]","[data-testid=onboarding-not-now]"],"shows":["The event page you came from opens here"]},
+{"name":"Stop page","taps":["[data-screen=stop]"],"shows":["Stop these reminders?"],"gone":["Stop photo emails?"]},
+{"name":"Daily email","taps":["[data-screen=daily]"],"shows":["Reminders yesterday","answered of shown"]}
+]
