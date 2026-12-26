@@ -190,6 +190,7 @@
   "exports|src/modules/dancer-app/screens/home/MatchAskCard.tsx|default",
   "exports|src/modules/dancer-app/screens/home/claimCard.tsx|default",
   "exports|src/modules/dancer-app/screens/home/lockedMode.tsx|default",
+  "exports|src/modules/dancer-app/screens/home/raffleWinModel.ts|parseMyWinTokens",
   "exports|src/modules/dancer-app/screens/me/model.ts|EDIT_PATH",
   "exports|src/modules/dancer-app/screens/me/model.ts|roleLabel",
   "exports|src/modules/dancer-app/screens/nights/NightsScreen.tsx|NIGHTS_OFF_LINE",
