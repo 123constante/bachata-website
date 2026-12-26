@@ -71,6 +71,7 @@ import { BAR_Z, BOTTOM_NAV_OFFSET, inBody } from './layers';
 import { trapTab } from './sheetStyles';
 import { uploadOrganiserPhoto } from './organiserPhotoUploadApi';
 import { ORGANISER_HOME_KEY } from '@/modules/organiser/shared/selfServeApi';
+import { invalidateTeam } from '@/modules/organiser/shared/teamCache';
 import { addTeamMemberByProfile, fetchOrganiserTeam, organiserTeamQueryKey, searchTeamPeople } from '@/modules/organiser/shared/teamRpcApi';
 import { teamPickerAccess, type TeamMember, type TeamRole } from '@/modules/organiser/shared/teamModel';
 import TeamSheet from './TeamSheet';
@@ -328,7 +329,7 @@ export default function EditInPlaceLayer({ organiserId, entity, onBridge, userId
     const text = addedMessage(outcomes, role);
     if (text) setNotice({ tone: 'ok', text });
     if (outcomes.some((o) => o.ok)) {
-      void queryClient.invalidateQueries({ queryKey: organiserTeamQueryKey(organiserId) });
+      invalidateTeam(queryClient, organiserId);
       void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
     }
   }, [queryClient, organiserId]);

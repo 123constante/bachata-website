@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ORGANISER_HOME_KEY, incomingAccessRequestsQueryKey, resolveAccessRequest } from '@/modules/organiser/shared/selfServeApi';
 import { teamErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
 import { addErrorMessage } from '@/modules/organiser/team/teamErrors';
-import { addTeamMemberByProfile, organiserTeamQueryKey } from '@/modules/organiser/shared/teamRpcApi';
+import { invalidateTeam } from '@/modules/organiser/shared/teamCache';
+import { addTeamMemberByProfile } from '@/modules/organiser/shared/teamRpcApi';
 import { instantDateLabel, type IncomingAccessRequest } from '@/modules/organiser/shared/teamModel';
 import type { Gate } from '@/modules/organiser/shared/teamRules';
 import { GateReason } from '@/modules/organiser/team/GateReason';
@@ -31,7 +32,7 @@ export function JoinRequestCard({ organiserId, request, blockedReason, declineGa
   const who = request.requesterEmail ?? 'Someone';
   const settle = () => {
     void queryClient.invalidateQueries({ queryKey: incomingAccessRequestsQueryKey(organiserId) });
-    void queryClient.invalidateQueries({ queryKey: organiserTeamQueryKey(organiserId) });
+    invalidateTeam(queryClient, organiserId);
     void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
   };
   const fail = (message: string) => { setError(message); shake(); };

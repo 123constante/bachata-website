@@ -10,6 +10,7 @@ import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { newIdempotencyKey } from '@/modules/organiser/shared/seriesCommands';
 import { eventWorkspaceQueryKey } from '@/modules/organiser/shared/runCommands';
 import { invalidatePublicEventCaches } from '@/modules/organiser/shared/publicCache';
+import { ORGANISER_HOME_KEY } from '@/modules/organiser/shared/selfServeApi';
 import { useVenueOptions, venueName } from '@/modules/organiser/shared/publicVenues';
 import { buildSignInHref, stashPendingReturnTo } from '@/lib/authRouting';
 import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
@@ -221,6 +222,7 @@ export function AddDateForm({ ws, onSaleTypes, onClose, onAdded, onOpenNight, on
       const r = await sendAddDate(addDateRequest({ seriesId, date, version: ws.series.version, key: keyFor(date), override: Object.keys(ov).length ? ov : null, sessions: sessionsToSend, prices }));
       writeStored(seriesId, null);
       invalidatePublicEventCaches(qc);
+      void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY }); // My events shows each date
       void reload();
       onAdded(r.occurrence_id, { replay: r.idempotent_replay });
     } catch (e) {

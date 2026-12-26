@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ORGANISER_HOME_KEY } from '@/modules/organiser/shared/selfServeApi';
 import { handOverWarning } from '@/modules/organiser/shared/copy';
 import { transferErrorMessage } from '@/modules/organiser/team/teamErrors';
-import { organiserTeamQueryKey, transferOwnership } from '@/modules/organiser/shared/teamRpcApi';
+import { invalidateTeam } from '@/modules/organiser/shared/teamCache';
+import { transferOwnership } from '@/modules/organiser/shared/teamRpcApi';
 import { canReceiveOwnership, firstName, memberLabel, memberShortName } from '@/modules/organiser/shared/teamModel';
 import { useOrgSurface } from '@/modules/organiser/shell/surface';
 import { ErrorState, SkeletonRows } from '@/modules/organiser/ui';
@@ -37,7 +38,7 @@ export default function Confirm() {
   const hand = useMutation({
     mutationFn: () => transferOwnership(organiser!.id, userId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: organiserTeamQueryKey(organiser!.id) });
+      invalidateTeam(queryClient, organiser!.id);
       void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
     },
     onError: (e) => setError(transferErrorMessage(e, firstName(memberLabel(member!)))),

@@ -70,8 +70,9 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
     } finally {
       invalidatePublicEventCaches(qc);
       void qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(seriesId) });
+      void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY }); // My events shows each date
       if (steps.some((s) => s.together)) { // what a single event command reloads by itself (useSendOnce)
-        for (const queryKey of [seriesWorkspaceQueryKey(seriesId, uid), ORGANISER_HOME_KEY, goLiveCheckQueryKey(seriesId)]) void qc.invalidateQueries({ queryKey });
+        for (const queryKey of [seriesWorkspaceQueryKey(seriesId, uid), goLiveCheckQueryKey(seriesId)]) void qc.invalidateQueries({ queryKey });
       }
       for (const s of steps) {
         if (s.target === 'series') continue;

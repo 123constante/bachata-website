@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient } from '@tanstack/react-query';
 import { dateDetailQueryKey, setNightNoDoor } from '../../shared/selfServeApi';
+import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { useGatedCopy } from '../onboarding/gate';
 import { V2 } from './copy';
 import { V2Sheet } from './V2Sheet';
@@ -25,6 +26,7 @@ export function SkipDoorSheet({ dates, onClose, onSaved }: { dates: SkipDoorDate
         const next = ticks[d.id] === true;
         if (next === d.noDoor) continue;
         await setNightNoDoor(d.id, next);
+        invalidatePublicEventCaches(qc);
         count += 1;
         await qc.invalidateQueries({ queryKey: dateDetailQueryKey(d.id, uid) });
       }

@@ -219,6 +219,8 @@ export function R4TeamR2() {
       ]).then(() => {
         if (latestTap.current[v.userId] !== v.tap) return;
         setOver((o) => { const { [v.userId]: _drop, ...rest } = o; return rest; });
+        // The list is fresh from the server now, so an Undo or a re-add can show the person again.
+        setGone((g) => { const n = new Set(g); n.delete(v.userId); return n; });
       });
     },
   });

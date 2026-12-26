@@ -5,7 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ORGANISER_HOME_KEY, removeOrganiserMember } from '@/modules/organiser/shared/selfServeApi';
 import { ROLE_HELP, teamErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
-import { organiserTeamQueryKey, setTeamMember } from '@/modules/organiser/shared/teamRpcApi';
+import { invalidateTeam } from '@/modules/organiser/shared/teamCache';
+import { setTeamMember } from '@/modules/organiser/shared/teamRpcApi';
 import { ROLE_LABEL, canReceiveOwnership, memberLabel, memberShortName } from '@/modules/organiser/shared/teamModel';
 import { TEAM_REASONS, canLeave, canManagePeople, canRemove as removeGate } from '@/modules/organiser/shared/teamRules';
 import { P3_ROLE_HELP } from '@/modules/organiser/shared/teamModel';
@@ -52,7 +53,7 @@ export default function Person() {
   const name = member ? memberLabel(member) : 'Team';
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: organiserTeamQueryKey(organiser!.id) });
+    invalidateTeam(queryClient, organiser!.id);
     void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
   };
   // Cache refresh stays on the mutation; the navigate to Done rides mutate()'s own callbacks, which
