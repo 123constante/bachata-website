@@ -8,7 +8,7 @@ const STORAGE_KEY = 'bc_entry_referrer';
 const MAX_LEN = 64;
 const OWN_HOSTS = new Set(['bachatacalendar.co.uk']);
 
-function toHost(raw: string | null | undefined): string | null {
+export function toHost(raw: string | null | undefined): string | null {
   if (!raw) return null;
   let host: string;
   try {
@@ -32,6 +32,12 @@ function read(): string | null {
     return null;
   }
 }
+
+/** This page load's first address and referrer, held in memory only (lib/joinAsk reads it). */
+export const pageLoad =
+  typeof window === 'undefined'
+    ? { path: '/', search: '', referrer: '' }
+    : { path: window.location.pathname, search: window.location.search, referrer: document.referrer };
 
 /** Call once at app load. A held value is never overwritten. */
 export function captureEntryReferrer(

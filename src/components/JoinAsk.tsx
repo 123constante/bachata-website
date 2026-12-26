@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import * as join from '@/lib/joinAsk';
+import type { AuthFunnelCall } from '@/lib/trackAuthStep';
 
 const readDismissed = (): boolean => {
   try {
@@ -12,22 +13,30 @@ const readDismissed = (): boolean => {
   }
 };
 
+const count = (pathname: string, outcome: 'shown' | 'ok') => {
+  const type = join.entryTypeOf(pathname);
+  if (type !== 'home' && type !== 'classes' && type !== 'parties' && type !== 'weekday') return;
+  const call: AuthFunnelCall = { step: `join_${type}`, outcome };
+  // Lazy: the counter carries the Supabase client, which listing pages do not load up front.
+  void import('@/lib/trackAuthStep').then(
+    (m) => m.trackAuthStep(call),
+    () => undefined,
+  );
+};
+
 // Signed-out visitors only. Nothing renders until auth is known, so members never see a flash.
 const JoinAsk = () => {
   const { user, authStatus } = useAuth();
   const { pathname } = useLocation();
   const [closed, setClosed] = useState(false);
   const show = authStatus === 'ready' && !user && !closed && !readDismissed();
-  const bar = join.JOIN_ASK_LOOK === 'bar';
 
-  // The fixed bar must not cover the end of the page.
+  const counted = useRef<string | null>(null);
   useEffect(() => {
-    if (!show || !bar) return;
-    document.body.style.paddingBottom = '76px';
-    return () => {
-      document.body.style.paddingBottom = '';
-    };
-  }, [show, bar]);
+    if (!show || counted.current === pathname) return;
+    counted.current = pathname;
+    count(pathname, 'shown');
+  }, [show, pathname]);
 
   if (!show) return null;
 
@@ -41,31 +50,21 @@ const JoinAsk = () => {
   };
 
   return (
-    <div
-      role="region"
-      aria-label="Join"
-      data-testid="join-ask"
-      className={
-        bar
-          ? 'fixed inset-x-0 bottom-0 z-40 border-t border-primary/40 bg-[#0b0b0b] pb-[env(safe-area-inset-bottom)] text-white'
-          : 'mx-4 my-3 rounded-[12px] border border-primary/50 bg-[#0b0b0b] text-white'
-      }
-    >
-      <div className="mx-auto flex max-w-2xl items-center gap-[10px] py-[10px] pl-[14px] pr-[4px]">
-        <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-bold leading-[18px]">{join.JOIN_ASK_TITLE}</p>
-          <p className="text-[12px] leading-[16px] text-white/70">{join.JOIN_ASK_TEXT}</p>
-        </div>
-        <Link
-          to={`/auth?mode=signup&userType=dancer&returnTo=${encodeURIComponent(pathname)}`}
-          className="inline-flex h-[44px] shrink-0 items-center rounded-[8px] bg-primary px-[14px] text-[14px] font-bold text-primary-foreground"
-        >
-          {join.JOIN_ASK_CTA}
-        </Link>
-        <button type="button" aria-label="Close" onClick={dismiss} className="inline-flex h-[44px] w-[40px] shrink-0 items-center justify-center text-white/70">
-          <X className="h-[18px] w-[18px]" aria-hidden="true" />
-        </button>
-      </div>
+    <div role="region" aria-label="Join" data-testid="join-ask" className="relative mx-4 my-3 overflow-hidden rounded-[12px] bg-primary px-[14px] pb-[12px] pt-[14px] text-black">
+      <span aria-hidden="true" className="absolute right-[44px] top-[10px] rotate-[8deg] text-[54px] leading-none">&#128131;</span>
+      <button type="button" aria-label="Close" onClick={dismiss} className="absolute right-0 top-0 inline-flex h-[44px] w-[44px] items-center justify-center text-black/70">
+        <X className="h-[18px] w-[18px]" aria-hidden="true" />
+      </button>
+      <p className="relative text-[30px] font-black uppercase leading-[29px] tracking-[-0.02em]">
+        Dance
+        <br />
+        bachata?
+      </p>
+      <p className="mt-[8px] text-[14px] font-semibold leading-[18px]">Get your free dancer profile. Sign up with your email.</p>
+      <Link to={join.joinHref(pathname)} onClick={() => count(pathname, 'ok')} className="mt-[10px] flex h-[46px] items-center justify-between rounded-[10px] bg-black px-[16px] text-[16px] font-extrabold text-primary">
+        Join free
+        <ArrowRight className="h-[20px] w-[20px]" aria-hidden="true" />
+      </Link>
     </div>
   );
 };

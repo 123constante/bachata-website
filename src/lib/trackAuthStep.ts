@@ -47,6 +47,12 @@ export const AUTH_FUNNEL_STEPS = [
   'q_achievements',
   'q_facebook',
   'q_website',
+  // The signed-out join card (components/JoinAsk), one per page type: shown, then ok on tap.
+  'join_home',
+  'join_classes',
+  'join_parties',
+  'join_weekday',
+  'join_tonight',
 ] as const;
 export const AUTH_FUNNEL_OUTCOMES = ['ok', 'wrong', 'expired', 'timeout', 'fallback', 'refused', 'error', 'shown', 'skipped'] as const;
 /** A landing state id, only valid with step 'landing'. */

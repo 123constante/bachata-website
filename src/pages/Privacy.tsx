@@ -60,6 +60,10 @@ const Privacy = () => {
           <li>
             Feedback messages you send us, and sign-ups you make to be told about new features, with the e-mail of your account.
           </li>
+          <li>
+            When you create an account: the first page you opened and the website that sent you, so we know how people
+            find us.
+          </li>
           <li>Photo flags: if someone reports a photo, we keep the report so we can review it.</li>
           <li>
             Consent records: the date and version of the Terms and Privacy text you accepted.
