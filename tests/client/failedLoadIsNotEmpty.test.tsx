@@ -54,9 +54,9 @@ afterEach(() => {
 
 type Screen = { name: string; city?: string; view?: string; ui: () => ReactNode; open?: () => void };
 const screens: Screen[] = [
-  { name: 'Parties calendar, grid', ui: () => <EventCalendar defaultCategory="parties" /> },
-  { name: 'Classes calendar, list', view: 'list', ui: () => <EventCalendar defaultCategory="classes" /> },
-  { name: 'non-London calendar, list, All', view: 'list', city: 'bristol-gb', ui: () => <EventCalendar /> },
+  { name: 'Parties calendar, grid', ui: () => <EventCalendar citySlug="london-gb" defaultCategory="parties" /> },
+  { name: 'Classes calendar, list', view: 'list', ui: () => <EventCalendar citySlug="london-gb" defaultCategory="classes" /> },
+  { name: 'non-London calendar, list, All', view: 'list', city: 'bristol-gb', ui: () => <EventCalendar citySlug="bristol-gb" /> },
   {
     name: 'home Calendar tab day sheet', ui: () => <CalendarPanel state={panelState} />,
     open: () => fireEvent.click(screen.getByRole('button', { name: /15 Oct/ })),
@@ -81,7 +81,7 @@ describe('B4: a failed calendar read says so, with Try again', () => {
 
   it('Try again reads again and draws the month', async () => {
     window.localStorage.setItem('bachata-calendar-view', 'list');
-    show(<EventCalendar />);
+    show(<EventCalendar citySlug="london-gb" />);
     const [button] = await retry();
     h.events.mockResolvedValue([row()]);
     fireEvent.click(button);
@@ -92,7 +92,7 @@ describe('B4: a failed calendar read says so, with Try again', () => {
   it('a successful empty month still reads as empty', async () => {
     window.localStorage.setItem('bachata-calendar-view', 'list');
     h.events.mockResolvedValue([]);
-    show(<EventCalendar />);
+    show(<EventCalendar citySlug="london-gb" />);
     expect(await screen.findByText(/No events found for/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
@@ -100,7 +100,7 @@ describe('B4: a failed calendar read says so, with Try again', () => {
   it('a failed refetch keeps the events on screen', async () => {
     window.localStorage.setItem('bachata-calendar-view', 'list');
     h.events.mockResolvedValue([row()]);
-    show(<EventCalendar />);
+    show(<EventCalendar citySlug="london-gb" />);
     await screen.findByText('Tuesday Class');
     h.events.mockRejectedValue(new Error('Failed to fetch'));
     await act(async () => { await qc.refetchQueries(); });
@@ -145,7 +145,7 @@ describe('B5: the day sheet opens on the calendar tab', () => {
 
   it('on /parties, Classes then a class day shows the class', async () => {
     h.events.mockResolvedValue([row()]);
-    show(<EventCalendar defaultCategory="parties" />);
+    show(<EventCalendar citySlug="london-gb" defaultCategory="parties" />);
     fireEvent.click(await screen.findByRole('button', { name: /Classes/ }));
     fireEvent.click(await screen.findByRole('button', { name: '14 October 2026, view events' }));
     expect(within(screen.getByRole('dialog')).getByText('Tuesday Class')).toBeTruthy();

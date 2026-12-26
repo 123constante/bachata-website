@@ -7,8 +7,6 @@ import { addDaysToKey, londonDayRangeUtc } from '@/lib/londonDate';
 import { SITE_ORIGIN } from '@/lib/seo';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useCalendarEvents } from '@/hooks/useCalendarEventsRpc';
-import { useCity } from '@/contexts/CityContext';
-import { HOME_ROOT_CITY_SLUG } from '@/lib/homeOnRoot';
 import type { Category, ViewType } from '@/components/calendar/calendarUtils';
 import { MONTHS, transformCalendarEvents } from '@/components/calendar/calendarUtils';
 import { CalendarGrid } from '@/components/calendar/CalendarGrid';
@@ -57,12 +55,17 @@ const CalendarSkeleton = ({ view, month, year }: { view: ViewType; month: number
 };
 
 interface EventCalendarProps {
+  /**
+   * The city the page's words name (resolvePageCity(...).querySlug). Required, so
+   * the calendar never picks a different one from storage (hunt_w3_pages_b9_fixed).
+   */
+  citySlug: string;
   defaultCategory?: Category;
 }
 
 const VIEW_STORAGE_KEY = 'bachata-calendar-view';
 
-export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) => {
+export const EventCalendar = ({ citySlug, defaultCategory = 'all' }: EventCalendarProps) => {
   const [selectedCategory, setSelectedCategory] = useState<Category>(defaultCategory);
   const [view, setView] = useState<ViewType>(() => {
     if (typeof window === 'undefined') return 'calendar';
@@ -76,9 +79,8 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
   }, [view]);
 
   // EventCalendar is client-only under SSR (Parties/Classes are prerendered).
-  // Its grid is date-sensitive per cell (isPast/isToday from today.getDate()),
-  // its view is localStorage-seeded, and its data depends on the localStorage
-  // citySlug — all of which diverge between a build-time prerender and the
+  // Its grid is date-sensitive per cell (isPast/isToday from today.getDate())
+  // and its view is localStorage-seeded — both diverge between a build-time prerender and the
   // client's first render (React #418/#425). So render a stable, date-independent
   // placeholder until mounted; the real calendar renders client-side. The static
   // hero + intro prose + breadcrumbs around it still server-render for SEO.
@@ -93,8 +95,6 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
   // const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   // const [locationStatus, setLocationStatus] = useState<'idle' | 'loading' | 'granted' | 'denied'>('idle');
   const userLocation = null;
-  // No city chosen yet (first visit): London, as the list and headings on the page do.
-  const citySlug = useCity().citySlug ?? HOME_ROOT_CITY_SLUG;
 
   const feedUrl = (() => {
     // Render-time: guard for SSR/prerender (no window). The canonical origin is
@@ -141,7 +141,7 @@ export const EventCalendar = ({ defaultCategory = 'all' }: EventCalendarProps) =
 
   // enabled: Boolean(citySlug) is load-bearing -- the shared Rpc hook fetches
   // ALL cities on a null city (no type error under strictNullChecks:false); the
-  // guard stays, though citySlug now falls back to London before a city is chosen.
+  // guard stays, though pages now always pass a city.
   const eventsQuery = useCalendarEvents({ rangeStart: queryStart, rangeEnd: queryEnd, citySlug, enabled: Boolean(citySlug), staleTime: 1000 * 60 * 5 });
   const { data: rawEvents, isLoading: isEventsLoading } = eventsQuery;
   const eventsFailed = loadFailure(eventsQuery);

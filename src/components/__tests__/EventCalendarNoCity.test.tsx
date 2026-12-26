@@ -13,11 +13,13 @@ vi.mock('@/hooks/useCalendarEventsRpc', () => ({
 }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: null }) }));
 
+import { resolvePageCity } from '@/lib/pageCity';
 import { EventCalendar } from '../EventCalendar';
 
 afterEach(cleanup);
 
 it('asks for London events when no city is chosen', () => {
-  render(<MemoryRouter><EventCalendar /></MemoryRouter>);
+  // The pages pass resolvePageCity(url slug).querySlug: London when nothing names a city.
+  render(<MemoryRouter><EventCalendar citySlug={resolvePageCity(undefined).querySlug} /></MemoryRouter>);
   expect(calls.at(-1)).toMatchObject({ citySlug: 'london-gb', enabled: true });
 });

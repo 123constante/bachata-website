@@ -18,7 +18,7 @@ import { EventCalendar } from '../EventCalendar';
 const open = (today: string, eventDays: string[] = []) => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${today}T12:00:00`) });
   data.rows = eventDays.map((day, i) => ({ event_id: `e${i}`, instance_date: day, name: 'Social' }));
-  render(<MemoryRouter><EventCalendar /></MemoryRouter>);
+  render(<MemoryRouter><EventCalendar citySlug="london-gb" /></MemoryRouter>);
 };
 const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const next = () => tap('Next month');
