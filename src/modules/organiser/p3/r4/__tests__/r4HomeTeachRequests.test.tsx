@@ -7,11 +7,13 @@ import { MemoryRouter } from 'react-router-dom';
 const rpc = vi.hoisted(() => vi.fn());
 const flag = vi.hoisted(() => ({ on: true }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'teachRequests' ? flag.on : (t as Record<string | symbol, unknown>)[k]) }) };
 });
 import { TeachRequestsCard } from '../R4Home';
+import { TeachThisButton } from '@/modules/event-page/bento/blocks/schedule/TeachThisButton';
 
 const TR = (n: number, extra = {}) => ({ request_id: `r${n}`, occurrence_id: `o${n}`, night_date: '2026-12-04', event_name: 'Friday Social', class_title: 'Salsa', teacher_profile_id: `t${n}`, teacher_name: 'Ana Lopez', teacher_photo_url: null, created_at: '2026-11-26T10:00:00Z', ...extra });
 let rows: unknown = [];
@@ -78,5 +80,59 @@ describe('Home: Teacher requests', () => {
     fireEvent.click(await screen.findByText('Accept'));
     expect(await screen.findByText(/Couldn.t save\. Try again\./)).toBeTruthy();
     expect(screen.getByText('Accept')).toBeTruthy();
+  });
+});
+
+describe('a failed read is not "no requests" (B95)', () => {
+  const down = { data: null, error: { message: 'Failed to fetch' } };
+  const wrap = (ui: JSX.Element) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  const button = () => wrap(<TeachThisButton session={{ id: 'item1', type: 'class' }} occurrenceId="o1" />);
+  const BTN = { name: /teaching this/i };
+
+  it('Home: retry line, then the waiting request', async () => {
+    let fail = true;
+    rpc.mockImplementation(async () => (fail ? down : { data: [TR(1)], error: null }));
+    wrap(<TeachRequestsCard pageId="p1" today="2026-12-01" />);
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    fail = false;
+    fireEvent.click(retry);
+    expect(await screen.findByTestId('r4-teach-r1')).toBeTruthy();
+    expect(screen.queryByTestId('r4-teach-error')).toBeNull();
+  });
+  it('button: a failed read offers a retry, never the request button', async () => {
+    let fail = true;
+    rpc.mockImplementation(async () => (fail ? down : { data: [], error: null }));
+    button();
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByRole('button', BTN)).toBeNull();
+    fail = false;
+    fireEvent.click(retry);
+    expect(await screen.findByRole('button', BTN)).toBeTruthy();
+  });
+  it('button: a failed send says so', async () => {
+    rpc.mockImplementation(async (fn: string) => (fn === 'request_teach_class_v1' ? down : { data: [], error: null }));
+    button();
+    fireEvent.click(await screen.findByRole('button', BTN));
+    expect(await screen.findByText(/Couldn.t send\. Try again\./)).toBeTruthy();
+  });
+  it('button: undo sticks even when the reload fails', async () => {
+    const mine = { request_id: 'r9', program_item_id: 'item1', added_session_id: null, status: 'pending' };
+    let gone = false;
+    rpc.mockImplementation(async (fn: string) => {
+      if (fn === 'withdraw_teach_request_v1') { gone = true; return { data: null, error: null }; }
+      return gone ? down : { data: [mine], error: null };
+    });
+    button();
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('button', BTN)).toBeTruthy();
+    expect(screen.queryByText(/Request sent/)).toBeNull();
+  });
+  it('button: a failed undo says so and keeps Undo', async () => {
+    const mine = { request_id: 'r9', program_item_id: 'item1', added_session_id: null, status: 'pending' };
+    rpc.mockImplementation(async (fn: string) => (fn === 'withdraw_teach_request_v1' ? down : { data: [mine], error: null }));
+    button();
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText(/Couldn.t undo\. Try again\./)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
   });
 });
