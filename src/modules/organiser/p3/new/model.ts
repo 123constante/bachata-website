@@ -87,7 +87,7 @@ export interface CreateDraft {
   raffle?: boolean;
   /** Kept only in storage: the create landed (review 1 F1), so this draft is opened, never created again. */
   created?: true;
-  /** The kind went from one date to a repeating one: the server's draft may still hold the old date (useCreateSave.dropOldDate). */
+  /** The kind went from one date to a repeating one: the server's draft may still hold the old date (useCreateSave.moveOldDate). */
   hadOneDate?: true;
 }
 

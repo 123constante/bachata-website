@@ -25,11 +25,12 @@ import { rawWorkspace } from '../../../events/__tests__/fixtures';
 
 type Env = { target_id: string; expected_version?: number; command: { kind: string; payload: Record<string, unknown> } };
 type Row = { id: string; occurrence_date: string; lifecycle_status: string; version: number };
-/** The draft as prod keeps it (format rules, the one-date row, remove twice), read from the admin functions 2026-12-26. */
+/** The draft as prod keeps it (format rules, the one-date row, move a date), read from the admin functions 2026-12-26. */
 const srv = { version: 0, format: '', rule: null as unknown, rows: [] as Row[] };
 let sent: Env[] = [];
 let collapses: Env[] = [];
 let refused = 0;
+let moves = 0;
 /** Slow signal: how long a command waits before the server takes it, and how long a read's answer travels back. */
 let slow = { command: 0, read: 0 };
 const wait = (ms: number) => (ms ? new Promise<void>((r) => { setTimeout(r, ms); }) : null);
@@ -49,18 +50,12 @@ function command(e: Env) {
   }
   if (kind === 'series.set_recurrence') srv.rule = payload;
   if (kind === 'series.add_date') srv.rows.push({ id: `row-${payload.date}`, occurrence_date: String(payload.date), lifecycle_status: 'scheduled', version: 1 });
-  if (kind === 'series.remove_date') {
-    const row = srv.rows.find((r) => r.id === payload.occurrence_id);
-    if (!row) return refuse('not_found');
-    if (row.lifecycle_status === 'scheduled') row.lifecycle_status = 'cancelled';
-    else srv.rows = srv.rows.filter((r) => r !== row);
-  }
   return ok();
 }
 
 beforeEach(() => {
   Object.assign(srv, { version: 0, format: '', rule: null, rows: [] });
-  sent = []; collapses = []; refused = 0; slow = { command: 0, read: 0 };
+  sent = []; collapses = []; refused = 0; moves = 0; slow = { command: 0, read: 0 };
   window.sessionStorage.clear();
   rpc.mockReset();
   rpc.mockImplementation(async (fn: string, args: { p_envelope?: Env; p_series_id?: string }) => {
@@ -78,6 +73,14 @@ beforeEach(() => {
       const keep = srv.rows.find((r) => r.id === e.command.payload.survivor_occurrence_id && r.lifecycle_status === 'scheduled');
       if (!keep || srv.format === 'one_off' || e.expected_version !== srv.version) return refuse('invalid_payload');
       Object.assign(srv, { format: 'one_off', rule: null, rows: [keep] });
+      return ok();
+    }
+    if (fn === 'occurrence_command_p5') {
+      const e = args.p_envelope!;
+      const row = srv.rows.find((r) => r.id === e.target_id);
+      if (e.command.kind !== 'occurrence.move_date' || row?.lifecycle_status !== 'scheduled' || e.expected_version !== row.version) return refuse('invalid_transition');
+      if (srv.rows.some((r) => r.occurrence_date === e.command.payload.to_date)) return refuse('invalid_transition: date_taken');
+      moves += 1; row.version += 1; row.occurrence_date = String(e.command.payload.to_date);
       return ok();
     }
     if (fn === 'series_command_p5') { await wait(slow.command); return command(args.p_envelope!); }
@@ -198,7 +201,7 @@ describe('B80: the kind changes after the draft is on the server', () => {
     await waitFor(() => expect(where()).toBe(P3_PATHS.events), SLOW);
   });
 
-  it('one date to weekly with a new first date: the old date does not stay on the server', async () => {
+  it('one date to weekly with a new first date: the old date moves onto it, none deleted', async () => {
     await savedDraft('one_date');
     expect(dates()).toEqual(['2026-12-05']);
     await pickKind('weekly');
@@ -208,7 +211,9 @@ describe('B80: the kind changes after the draft is on the server', () => {
     await waitFor(() => expect(where()).toBe(P3_PATHS.events), SLOW);
     expect(srv.format).toBe('recurring');
     expect(srv.rule).toBeTruthy();
-    expect(dates()).not.toContain('2026-12-05');
+    expect(dates()).toEqual(['2026-12-11']);
+    expect(moves).toBe(1);
+    expect(refused).toBe(0);
     oneDraft();
   });
 });

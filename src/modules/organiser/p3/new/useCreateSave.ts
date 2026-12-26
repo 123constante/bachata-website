@@ -3,8 +3,8 @@ import { useLocation, useNavigate, type NavigateOptions } from 'react-router-dom
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { supabase } from '@/integrations/supabase/client';
-import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, collapseToOneDate, createSeriesCommand, fetchSeriesWorkspace, runDateCommands, runSeriesCommand, runSeriesCommandKeepalive, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
-import { addDateCommand, envelope, newIdempotencyKey, upsertCommand, type OwnerCommand } from '../../shared/seriesCommands';
+import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, collapseToOneDate, createSeriesCommand, fetchSeriesWorkspace, runDateCommands, runOccurrenceCommand, runSeriesCommand, runSeriesCommandKeepalive, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
+import { addDateCommand, envelope, moveDateCommand, newIdempotencyKey, upsertCommand, type OwnerCommand } from '../../shared/seriesCommands';
 import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
 import { resolveCreateCityId } from '../../shared/createCity';
 import { uploadEventPicture } from '../../events/media';
@@ -367,17 +367,20 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     noteServerFormat(seriesId, 'one_off');
   };
 
-  /** B80: one date turned repeating keeps its old date row on the server. One that is no longer part of the night goes (cancel, then delete). */
-  const dropOldDate = async () => {
+  /**
+   * B80: one date turned repeating keeps its old date row on the server. One that is no longer part of the night MOVES onto the
+   * first date, before the rule goes (organisers never delete a date: owner answer 20, as eventModel.savePlan does).
+   */
+  const moveOldDate = async () => {
     const ws = await fetchSeriesWorkspace(seriesId);
     if (ws.series.recurrence_rule) return; // the rule landed: its dates are the server's own
     version.current = ws.series.version;
-    for (const x of ws.dates) {
-      if (x.occurrence_date < today || dateStays(draft, x.occurrence_date)) continue;
-      const cmd: OwnerCommand = { kind: 'series.remove_date', payload: { occurrence_id: x.id } };
-      if (x.lifecycle_status === 'scheduled') await sendNow(cmd, `old_date|cancel|${x.id}`);
-      await sendNow(cmd, `old_date|delete|${x.id}`);
-    }
+    const to = draft.firstDate;
+    const old = ws.dates.find((x) => x.lifecycle_status === 'scheduled' && x.occurrence_date >= today && !dateStays(draft, x.occurrence_date));
+    // the server refuses a day that already has a row (date_taken)
+    if (!to || !old || ws.dates.some((x) => x.occurrence_date === to)) return;
+    await runOccurrenceCommand(envelope(old.id, old.version, moveDateCommand(to), keyFor(`old_date|${old.id}|${old.version}|${to}`)));
+    await reread(); // the move raises the event's version too
   };
 
   /** S2.2: after an early create, what was typed since goes as one upsert at the draft's version (skipped when unchanged). */
@@ -571,7 +574,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       if (earlyLanded.current) {
         at = 'create';
         await syncFields();
-        if (draft.hadOneDate && kindInfo(draft.kind)?.format === 'recurring') await dropOldDate();
+        if (draft.hadOneDate && kindInfo(draft.kind)?.format === 'recurring') await moveOldDate();
         // Save takes over from here: a reload during or after it opens the draft's page, as before
         tookOver.current = true;
       }
