@@ -8,7 +8,7 @@ execSync(`npx vite build --config "${path.join(here, 'vite.config.mjs')}"`, { cw
 const dir = path.join(out, 'dist', 'assets');
 const read = (ext) => fs.readdirSync(dir).filter((f) => f.endsWith(ext)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 const js = read('.js').replace(/<\/script/gi, '<\\/script');
-fs.writeFileSync(path.join(out, 'page.html'), `<title>Courses drawing</title>\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<style>${read('.css')}</style>\n<div id="root"></div>\n<script type="module">${js}</script>\n`);
+fs.writeFileSync(path.join(out, 'page.html'), `<!DOCTYPE html>\n<meta charset="utf-8">\n<title>Courses drawing</title>\n<meta name="claude:search" content="A tappable phone drawing of new course screens for a dance calendar: course page, search and classes page, with made-up data. A picker at the top switches between cases.">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<style>${read('.css')}</style>\n<div id="root"></div>\n<script type="module">${js}</script>\n`);
 console.log(fs.statSync(path.join(out, 'page.html')).size);
 // Printed so the page can be read back from the build machine's log.
 const { gzipSync } = await import('node:zlib');

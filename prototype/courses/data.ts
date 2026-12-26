@@ -10,7 +10,7 @@ export const CASES: Record<Case, string> = {
   search: 'Search',
   classes: 'Classes page',
 };
-export const kind = (new URLSearchParams(location.hash.slice(1)).get('case') as Case) || 'new';
+export const kind = (location.hash.slice(1) as Case) || 'new'; // a plain #name: the only address part a shared link keeps
 
 const DAY = 86400000;
 /** The Tuesday `weeks` weeks from the next one. */

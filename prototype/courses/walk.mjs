@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const out = path.resolve(process.argv[2]);
 const html = path.join(out, 'walk.html');
-fs.writeFileSync(html, '<!doctype html><meta charset="utf-8">' + fs.readFileSync(path.join(out, 'page.html'), 'utf8'));
+fs.writeFileSync(html, fs.readFileSync(path.join(out, 'page.html'), 'utf8'));
 const browser = await chromium.launch();
 const shot = async (page, name) => console.log(`SHOT ${name} ${(await page.screenshot({ type: 'jpeg', quality: 55 })).toString('base64')}`);
 const spill = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -16,7 +16,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
     page.on('pageerror', (e) => console.log(`CASE error ${w} ${c}: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') console.log(`CASE console ${w} ${c} ${m.text().slice(0, 300)}`); });
-    await page.goto(`${pathToFileURL(html)}#case=${c}`);
+    await page.goto(`${pathToFileURL(html)}#${c}`);
     await page.waitForTimeout(5000);
     console.log(`CASE ${w} ${c} spill=${await spill(page)} height=${await page.evaluate(() => document.body.scrollHeight)}`);
     await shot(page, `${w}-${c}-top`);

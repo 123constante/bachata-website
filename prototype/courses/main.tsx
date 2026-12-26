@@ -36,7 +36,7 @@ function Picker() {
   return (
     <select
       value={kind}
-      onChange={(e) => { location.hash = `case=${e.target.value as Case}`; location.reload(); }}
+      onChange={(e) => { location.hash = e.target.value as Case; location.reload(); }}
       aria-label="Which case to show"
       style={{ position: 'fixed', top: 2, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, font: '12px sans-serif', padding: 4, background: '#fff', color: '#111', border: '2px solid #FFA600', borderRadius: 8 }}
     >
