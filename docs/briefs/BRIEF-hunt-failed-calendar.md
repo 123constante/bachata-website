@@ -14,7 +14,7 @@ Brief-version: 2
 - `src/components/calendar/DayDetailModal.tsx`
 - `src/pages/Index.tsx`
 - `src/modules/dancer-app/gate/DancerAreaGate.tsx`
-- one shared failed-state component only if none exists yet, and the tests
+- the calendar tests
 
 ## The bugs
 ### B4 Parties and Classes calendar shows a failed load as an empty month
