@@ -244,6 +244,8 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK ? organiser.id : undefined).state;
   const back = backOf('form', kind.kind, organiser.id, pageCount);
   const cancel = () => {
+    // A draft already on the server: Cancel saves all of it (dates, sessions, flyer) and leaves; nothing is lost, so no warning (B82).
+    if (d.created && !draftWhy) { void save.run(false, P3_PATHS.events); return; }
     if (!untouched) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
     forgetFlyerHandoff();
     forgetStoredDraft();
