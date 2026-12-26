@@ -21,16 +21,15 @@ import SignInDoor from '@/components/auth/SignInDoor';
 import SignInPopup from '@/components/auth/SignInPopup';
 
 let accepted: (ok: boolean) => void;
-let drop: () => void;
 const noop = () => {};
 function Page({ box }: { box: 'door' | 'popup' }) {
   const navigate = useNavigate();
   const [shown, setShown] = useState(true);
-  drop = () => setShown(false);
   if (!shown) return <p>signing in</p>;
-  return box === 'door'
+  const door = box === 'door'
     ? <SignInDoor place="inline" title="Sign in" returnTo="/box" surface="t" />
     : <SignInPopup door="going" returnTo="/box" onClose={noop} onSignedInElsewhere={noop} onSignedIn={(href) => navigate(href, { replace: true })} />;
+  return <>{door}<button type="button" onClick={() => setShown(false)}>take the box down</button></>;
 }
 const here = () => window.location.pathname + window.location.search;
 const start = async (box: 'door' | 'popup') => {
@@ -69,7 +68,7 @@ describe.each(['door', 'popup'] as const)('hunt_w3_b48_fixed: %s', (box) => {
 
   it('the page takes the box down because the sign-in worked: still goes to the callback', async () => {
     await start(box);
-    act(() => drop());
+    fireEvent.click(screen.getByText('take the box down'));
     await act(async () => accepted(true));
     await waitFor(() => expect(here()).toMatch(/^\/auth\/callback\?/));
     expect(h.finish).not.toHaveBeenCalled();
