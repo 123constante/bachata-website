@@ -83,6 +83,7 @@ function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
 
   const copy = POSTER_COPY[field];
   const off = reason !== null || saving || photoBusy;
+  const inHand = field === 'avatar_url' && photoBusy;
   const shownReason = reason === null ? null : field === 'based_city_id' && q.cityRequested ? reason : copy.reason;
   const submit = async () => {
     if (off || tapped.current) return;
@@ -151,10 +152,13 @@ function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
         <button type="button" className="why ask-link" onClick={() => { city.setAsking(true); city.setRequestName(city.query.trim()); }}>Not listed? Message us and we add your city</button>
       )}
       {error && <p role="alert" className="err" data-testid="poster-error">{error}</p>}
-      <button type="submit" className={off ? 'go off' : 'go'} disabled={off} aria-describedby={shownReason ? 'poster-reason' : undefined}>
-        {saving ? 'Saving\u2026' : 'Continue'}
-      </button>
-      {shownReason && <p id="poster-reason" className="why" data-testid="poster-reason">{shownReason}</p>}
+      {/* A photo in hand (moving, checking, confirming, saving): its own buttons are the only way on, so Continue steps aside. */}
+      {!inHand && (
+        <button type="submit" className={off ? 'go off' : 'go'} disabled={off} aria-describedby={shownReason ? 'poster-reason' : undefined}>
+          {saving ? 'Saving\u2026' : 'Continue'}
+        </button>
+      )}
+      {!inHand && shownReason && <p id="poster-reason" className="why" data-testid="poster-reason">{shownReason}</p>}
     </form>
   );
 }
