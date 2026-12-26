@@ -44,7 +44,7 @@ describe('EventTopBoxes', () => {
     render(<EventTopBoxes {...base} />);
     fireEvent.click(screen.getByText('Get directions'));
     expect(h.click).toHaveBeenCalledWith(expect.objectContaining({ source: 'bento_quick_row:directions' }));
-    render(<EventShareButton eventId="e1" title="t" subtitle={null} />);
+    render(<EventShareButton eventId="e1" title="t" subtitle={null} night={null} />);
     fireEvent.click(screen.getByLabelText('Share'));
     expect(h.share).toHaveBeenCalledWith(expect.objectContaining({ source: 'bento_quick_row' }));
   });

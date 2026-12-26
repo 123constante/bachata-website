@@ -13,6 +13,8 @@ import { allDayDateRange, icsDateLines, wallClockToInstant, type WallClock } fro
 
 export type CalendarEventInput = {
   eventId: string;
+  // One calendar entry per date: without it a second date replaces the first (B27).
+  occurrenceId?: string | null;
   title: string;
   startIso: WallClock | null;
   endIso: WallClock | null;
@@ -72,7 +74,7 @@ export const buildIcs = (input: CalendarEventInput): string => {
     compactFromWallClock(wc, input.timezone),
   );
   const dtStamp = instantToCompactUtc(new Date().toISOString()) ?? '';
-  const uid = `${input.eventId}@bachatacalendar.co.uk`;
+  const uid = `${[input.eventId, input.occurrenceId].filter(Boolean).join('-')}@bachatacalendar.co.uk`;
   const location = buildLocation(input);
 
   const descriptionParts: string[] = [];

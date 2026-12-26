@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
 import { LoadingShapes } from '../../ui/StateKit';
-import { P3_PATHS } from '../shell/paths';
 import { fetchNightCount } from '../dash/pastNights';
 import { fetchRaffleNights, raffleNightsQueryKey, saveWinnerCame } from '../events/raffle/raffleApi';
 import type { PastWinner, RaffleNight } from '../events/raffle/raffleModel';
@@ -84,7 +82,6 @@ export function PastDateSheet({ d, onClose, onBack, name }: {
   // The tile: every winner that can be asked about (a missing name reads "Name not shown"), else the one name the read gives.
   const names = cancelled || !night ? [] : winners.length ? winnersOf(night) : night.winner?.firstName ? [night.winner.firstName] : [];
   const viewOnly = raffle.data?.kind === 'ok' && !raffle.data.read.canEdit;
-  const to = occ ? P3_PATHS.eventNight(d.seriesId, occ) : '';
   const ready = !loading && !failed;
   // A party can end after midnight. Its close time is its end: until then the server takes no answer.
   const running = !cancelled && !!night?.cutoffAt && Date.parse(night.cutoffAt) > openedAt;
@@ -100,9 +97,9 @@ export function PastDateSheet({ d, onClose, onBack, name }: {
             <p className="big">{title}</p>
             {(sold || names.length > 0) && (
               <div className="tiles" data-testid="pst-tiles">
-                {sold && <Link to={to} className="tile" data-testid="pst-sold"><span><b>{sold.ticketsSold}</b>Sold</span></Link>}
-                {sold && <Link to={to} className="tile" data-testid="pst-came"><span><b>{sold.cameIn ?? 0}</b>Came in</span></Link>}
-                {names.length > 0 && <Link to={to} className="tile wide" data-testid="pst-winner"><span><b>{names.join(', ')}</b>Raffle winner</span></Link>}
+                {sold && <div className="tile" data-testid="pst-sold"><span><b>{sold.ticketsSold}</b>Sold</span></div>}
+                {sold && <div className="tile" data-testid="pst-came"><span><b>{sold.cameIn ?? 0}</b>Came in</span></div>}
+                {names.length > 0 && <div className="tile wide" data-testid="pst-winner"><span><b>{names.join(', ')}</b>Raffle winner</span></div>}
               </div>
             )}
           </div>
