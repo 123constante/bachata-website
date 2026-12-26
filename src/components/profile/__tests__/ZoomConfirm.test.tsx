@@ -99,8 +99,8 @@ describe('frameWords and FaceRefusal words', () => {
     expect(frameWords(reason, canZoom)).toBe(text);
   });
 
-  it('FaceRefusal shows the words it is given', () => {
+  it('FaceRefusal shows the words it is given, and that nothing was saved', () => {
     render(<FaceRefusal verdict="none" words={frameWords('far', false)} photoUrl={null} canZoom={false} tone="dark" showHelp={false} />);
-    expect(screen.getByTestId('face-refusal').textContent).toBe('You\u2019re too far away. Choose a closer photo.');
+    expect(screen.getByTestId('face-refusal').textContent).toBe('You\u2019re too far away. Choose a closer photo.This photo was not saved.');
   });
 });

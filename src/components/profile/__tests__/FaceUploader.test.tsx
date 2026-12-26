@@ -1,0 +1,333 @@
+// @vitest-environment jsdom
+/** face-photo3: the one shared uploader, state by state (brief face-photo3-s1, "Failure list"). */
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const h = vi.hoisted(() => ({ frame: vi.fn(), find: vi.fn(), warm: vi.fn(), cut: vi.fn() }));
+vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame, findFace: h.find, warmFaceFinder: h.warm }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: h.cut }));
+
+import { DecodeError } from '@/modules/dancer-app/screens/photo/decodeImage';
+import { photoScreenDeps } from '@/modules/dancer-app/screens/photo/photoScreenDeps';
+import { FaceSendError, FaceUploader, faceSendError, type FaceStage } from '../FaceUploader';
+import { acceptZoom, crop, flush, input, jpg, pick, stubFaceBrowser, tap } from './faceUploaderHarness';
+
+const realDecode = photoScreenDeps.decode;
+let stages: FaceStage[] = [];
+const mount = (p: Partial<React.ComponentProps<typeof FaceUploader>> = {}) => {
+  const send = vi.fn(async (_b: Blob) => undefined);
+  const onSignIn = vi.fn();
+  const ui = (q = {}) => <FaceUploader value={null} send={send} tone="light" onSignIn={onSignIn} onStage={(s) => stages.push(s)} {...p} {...q} />;
+  const r = render(ui());
+  return { ...r, send, onSignIn, again: (q: object) => r.rerender(ui(q)) };
+};
+const stage = () => screen.getByTestId('face-uploader').getAttribute('data-stage');
+const isOff = (id: string) => (screen.getByTestId(id) as HTMLButtonElement).disabled;
+const toPreview = async () => { await pick(); await tap('face-next'); };
+const setOnline = (on: boolean) => {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: on });
+  act(() => { window.dispatchEvent(new Event(on ? 'online' : 'offline')); });
+};
+
+beforeEach(() => {
+  stages = [];
+  stubFaceBrowser();
+  h.frame.mockReset().mockResolvedValue({ kind: 'ok' });
+  h.find.mockReset().mockResolvedValue(null);
+  h.warm.mockReset();
+  h.cut.mockReset().mockResolvedValue(null);
+});
+afterEach(() => { cleanup(); setOnline(true); photoScreenDeps.decode = realDecode; });
+
+describe('before a pick', () => {
+  it('shows the rule, five examples and Upload photo, and starts loading the face finder', () => {
+    mount();
+    expect(stage()).toBe('idle');
+    expect(screen.getByTestId('face-rule').textContent).toBe('Just you. A close photo of your face, looking at the camera.A real photo: no drawings, no AI pictures.');
+    expect([...screen.getByTestId('face-examples').querySelectorAll('figcaption')].map((c) => c.textContent)).toEqual(['Like this', 'Too far', 'Turned away', 'A group', 'Drawing or AI']);
+    expect(screen.getByTestId('face-pick').textContent).toBe('Upload photo');
+    expect(h.warm).toHaveBeenCalledTimes(1);
+  });
+
+  it('a saved photo that no longer loads shows the plain disc, not a broken picture', () => {
+    mount({ value: 'https://cdn/gone.jpg' });
+    fireEvent.error(screen.getByTestId('face-live'));
+    expect(screen.queryByTestId('face-live')).toBeNull();
+    expect(screen.getByTestId('face-empty')).toBeTruthy();
+  });
+
+  it('the picker lets an iPhone HEIC photo in, and it is opened like any other', async () => {
+    mount();
+    expect(input().accept).toBe('image/*');
+    await pick(jpg('IMG_1.HEIC', 'image/heic'));
+    expect(stage()).toBe('move');
+    cleanup();
+    mount();
+    await pick(jpg('IMG_1.HEIC', '')); // some phones give no type
+    expect(stage()).toBe('move');
+  });
+});
+
+describe('the move box', () => {
+  /** The square drawn in the box, read back from the last canvas transform. */
+  const drawn = () => {
+    const ctx = document.createElement('canvas').getContext('2d') as unknown as { setTransform: ReturnType<typeof vi.fn> };
+    const [k, , , , e, f] = ctx.setTransform.mock.calls.at(-1) as number[];
+    const side = 600 / k;
+    return { side: Math.round(side), cx: Math.round(-e / k + side / 2), cy: Math.round(-f / k + side / 2) };
+  };
+  const side = Math.round(1200 / 1.15);
+  it.each([
+    ['a face low in the picture', { x: 0.5, y: 0.6 }, { cx: 600, cy: 960 }],
+    ['a face near the edge stays inside the picture', { x: 0.02, y: 0.05 }, { cx: Math.round(1200 / 2.3), cy: Math.round(1200 / 2.3) }],
+    ['no face found: near the top', null, { cx: 600, cy: Math.round(1200 / 2.3) }],
+  ])('%s', async (_n, face, at) => {
+    h.find.mockResolvedValue(face);
+    mount();
+    await pick();
+    expect(drawn()).toEqual({ side, ...at });
+  });
+
+  it('a face finder that throws still opens the box', async () => {
+    h.find.mockRejectedValue(new Error('no model'));
+    mount();
+    await pick();
+    expect(stage()).toBe('move');
+  });
+
+  it('counts as busy from the pick, before the box opens, and takes no second pick meanwhile', async () => {
+    h.find.mockReturnValue(new Promise(() => undefined));
+    mount();
+    await pick();
+    expect(stage()).toBe('checking');
+    expect(isOff('face-pick')).toBe(true);
+    expect(input().disabled).toBe(true);
+  });
+
+  it('checks the crop with the strict rules, scaled to the photo\u2019s own pixels', async () => {
+    mount();
+    await toPreview();
+    expect(h.frame).toHaveBeenCalledWith(crop, { faces: 1, strict: true, scale: 1 }); // 1043 own pixels: not enlarged
+    await tap('face-move');
+    fireEvent.change(screen.getByTestId('face-zoom'), { target: { value: '4' } });
+    await tap('face-next');
+    expect(h.frame.mock.lastCall?.[1].scale).toBeCloseTo(1024 / 300);
+  });
+});
+
+describe('what the check answers', () => {
+  const WORDS = {
+    none: 'We can\u2019t see a real face.', many: 'We found more than one person.', cut: 'Your whole face isn\u2019t in the picture.',
+    far: 'You\u2019re too far away.', turned: 'Look at the camera.', drawn: 'Use a real photo of you, not a drawing or AI picture.',
+    'one-small': 'One face is too small.', 'too-many': 'Only the two of you, please.',
+  } as const;
+  it.each([
+    ['none', true], ['cut', true], ['many', true], ['far', false], ['turned', false], ['drawn', false], ['one-small', false], ['too-many', false],
+  ] as const)('refused %s: says why, sends nothing, offers Move the photo: %s', async (reason, canMove) => {
+    h.frame.mockResolvedValue({ kind: 'refused', reason });
+    const { send } = mount({ value: 'https://cdn/old.jpg' });
+    await toPreview();
+    expect(stage()).toBe('refused');
+    expect(screen.getByTestId('face-refusal').textContent).toContain(WORDS[reason]);
+    expect(screen.getByTestId('face-refusal').textContent).toContain('This photo was not saved.');
+    expect(screen.queryByTestId('face-move') !== null).toBe(canMove);
+    expect(screen.queryByTestId('face-use')).toBeNull();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it.each([['ok'], ['unchecked']])('%s goes to the preview, with no cut-out spinner or choice, and nothing is sent yet', async (kind) => {
+    h.frame.mockResolvedValue({ kind });
+    const { send } = mount();
+    await toPreview();
+    expect(stage()).toBe('preview');
+    expect(screen.queryByTestId('face-cutting')).toBeNull();
+    expect(screen.queryByTestId('face-keep')).toBeNull();
+    expect(send).not.toHaveBeenCalled();
+    await tap('face-use');
+    expect(send.mock.calls).toEqual([[crop]]);
+    expect(stage()).toBe('idle');
+  });
+
+  it('zoom: shows the zoomed square; only that square is sent, only after Use this photo', async () => {
+    const square = new Blob(['square']);
+    h.frame.mockResolvedValue({ kind: 'zoom', blob: square });
+    const { send } = mount();
+    await toPreview();
+    expect(stage()).toBe('zoom');
+    await acceptZoom();
+    expect(stage()).toBe('preview');
+    expect(send).not.toHaveBeenCalled();
+    await tap('face-use');
+    expect(send.mock.calls).toEqual([[square]]);
+  });
+
+  it('while checking: the panel shows, buttons and picker are off, and a double Next checks once', async () => {
+    h.frame.mockReturnValue(new Promise(() => undefined));
+    mount();
+    await pick();
+    act(() => { const next = screen.getByTestId('face-next'); next.click(); next.click(); });
+    await flush();
+    expect(h.frame).toHaveBeenCalledTimes(1);
+    expect(stage()).toBe('checking');
+    expect(screen.getByTestId('face-checking').textContent).toContain('Nothing is saved yet.');
+    expect([isOff('face-next'), isOff('face-another'), input().disabled]).toEqual([true, true, true]);
+  });
+
+  it('the second refused photo offers Message us, with nothing personal in the link', async () => {
+    h.frame.mockResolvedValue({ kind: 'refused', reason: 'turned' });
+    mount({ value: 'https://cdn/old.jpg' });
+    await toPreview();
+    expect(screen.queryByTestId('face-help')).toBeNull();
+    await toPreview();
+    expect(decodeURIComponent((screen.getByTestId('face-help') as HTMLAnchorElement).href)).not.toMatch(/cdn|blob|me\.jpg/);
+  });
+
+  it('couple act: offered only with allowCouple and after "many"; ticking checks the same photo for two, not counted again', async () => {
+    h.frame.mockResolvedValue({ kind: 'refused', reason: 'many' });
+    mount();
+    await toPreview();
+    expect(screen.queryByTestId('couple-tick')).toBeNull();
+    cleanup();
+    mount({ allowCouple: true });
+    await toPreview();
+    h.frame.mockResolvedValue({ kind: 'refused', reason: 'one-small' });
+    fireEvent.click(screen.getByRole('checkbox'));
+    await flush();
+    expect(h.frame.mock.lastCall?.[1].faces).toBe(2);
+    expect(screen.queryByTestId('face-help')).toBeNull();
+    h.frame.mockResolvedValue({ kind: 'ok' });
+    await toPreview();
+    expect(h.frame.mock.lastCall?.[1].faces).toBe(2);
+    expect(stage()).toBe('preview');
+  });
+});
+
+describe('a cut-out, once a later job makes one', () => {
+  it('the picked one is sent: background removed by default, the original on Keep original', async () => {
+    const cut = new Blob(['cut']);
+    h.cut.mockResolvedValue(cut);
+    const { send } = mount();
+    await toPreview();
+    await tap('face-use');
+    await toPreview();
+    await tap('face-keep');
+    await tap('face-use');
+    expect(send.mock.calls).toEqual([[cut], [crop]]);
+  });
+  it('one that fails leaves the original', async () => {
+    h.cut.mockRejectedValue(new Error('no'));
+    mount();
+    await toPreview();
+    expect(isOff('face-use')).toBe(false);
+  });
+});
+
+describe('sending', () => {
+  it('a double tap on Use this photo sends once; the buttons wait', async () => {
+    let done!: () => void;
+    const send = vi.fn(() => new Promise<void>((r) => { done = r; }));
+    mount({ send });
+    await toPreview();
+    act(() => { const use = screen.getByTestId('face-use'); use.click(); use.click(); });
+    fireEvent.click(screen.getByTestId('face-use'));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(stage()).toBe('saving');
+    expect([isOff('face-use'), isOff('face-move'), isOff('face-another')]).toEqual([true, true, true]);
+    await act(async () => { done(); });
+    expect(stage()).toBe('idle');
+  });
+
+  it.each([
+    ['upload failed', new TypeError('Failed to fetch'), 'Photo upload failed. Check your connection and try again.'],
+    ['uploaded but not saved', new FaceSendError('save'), 'Your photo uploaded but we could not save it to your profile.'],
+  ])('%s: says so, keeps the photo, and Try again sends the same one', async (_n, err, words) => {
+    const send = vi.fn(async (_b: Blob) => undefined).mockRejectedValueOnce(err);
+    mount({ send, value: 'https://cdn/old.jpg' });
+    await toPreview();
+    await tap('face-use');
+    expect(screen.getByTestId('face-failure').textContent).toContain(words);
+    expect(screen.getByTestId('face-failure').textContent).toContain('Your old photo is still up.');
+    expect(screen.getByTestId('face-use').textContent).toBe('Try again');
+    await tap('face-use');
+    expect(send.mock.calls[1][0]).toBe(send.mock.calls[0][0]);
+    expect(stage()).toBe('idle');
+  });
+
+  it('signed out part-way: says it was not saved and offers Sign in instead of sending again', async () => {
+    const send = vi.fn(async () => { throw new Error('Your session has expired. Please sign in again, then retry the upload.'); });
+    const { onSignIn } = mount({ send });
+    await toPreview();
+    await tap('face-use');
+    expect(screen.getByTestId('face-failure').textContent).toBe('You were signed out, so your new photo was not saved.');
+    expect(screen.queryByTestId('face-use')).toBeNull();
+    await tap('face-sign-in');
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('no signal: can pick and crop, Use this photo is off until back online', async () => {
+    setOnline(false);
+    const { send } = mount();
+    expect(screen.getByTestId('face-offline').textContent).toContain('You are offline.');
+    await toPreview();
+    expect(isOff('face-use')).toBe(true);
+    expect(screen.getByTestId('face-use-off').textContent).toBe('Use this photo is off until you are back online.');
+    setOnline(true);
+    expect(isOff('face-use')).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('faceSendError keeps its own kinds and reads the session message as signed out', () => {
+    expect(faceSendError(new FaceSendError('save')).kind).toBe('save');
+    expect(faceSendError(new Error('Your session has expired. Please sign in again, then retry the upload.')).kind).toBe('signed-out');
+    expect(faceSendError(new Error('That photo is blank')).message).toBe('That photo is blank');
+  });
+});
+
+describe('files that cannot be used', () => {
+  it.each([
+    ['a pdf', jpg('cv.pdf', 'application/pdf'), null, /Only image files are allowed/],
+    ['a photo the browser cannot open', jpg(), new DecodeError('This phone photo type (HEIC) cannot be opened here.'), /HEIC/],
+    ['any other decode error', jpg(), new Error('boom'), /We could not open that photo/],
+  ])('%s: says why and goes back to the start', async (_n, file, err, words) => {
+    if (err) photoScreenDeps.decode = vi.fn(async () => { throw err; });
+    const { send } = mount();
+    await pick(file);
+    expect(screen.getByTestId('face-wrong').textContent).toMatch(words);
+    expect(stage()).toBe('idle');
+    expect(isOff('face-pick')).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('running out of memory while preparing the photo says so and does not lock the box', async () => {
+    mount();
+    await pick();
+    HTMLCanvasElement.prototype.toBlob = function toBlob(cb: BlobCallback) { cb(null); };
+    await tap('face-next');
+    expect(screen.getByTestId('face-wrong').textContent).toMatch(/could not prepare/);
+    expect(isOff('face-next')).toBe(false);
+  });
+});
+
+describe('the page around it', () => {
+  it('hears every stage, and idle when the uploader goes away', async () => {
+    const { unmount } = mount();
+    await toPreview();
+    expect(stages).toEqual(['idle', 'checking', 'move', 'checking', 'preview']);
+    unmount();
+    expect(stages.at(-1)).toBe('idle');
+  });
+  it('gone mid-check: nothing follows, and every blob URL is released', async () => {
+    let answer!: (v: unknown) => void;
+    h.frame.mockReturnValue(new Promise((r) => { answer = r; }));
+    const { unmount, send } = mount();
+    await toPreview();
+    unmount();
+    await act(async () => { answer({ kind: 'ok' }); });
+    expect(send).not.toHaveBeenCalled();
+    expect(vi.mocked(URL.revokeObjectURL).mock.calls.length).toBe(vi.mocked(URL.createObjectURL).mock.calls.length);
+  });
+  it('disabled (the page is saving): no new photo can be picked', () => {
+    mount({ disabled: true });
+    expect([isOff('face-pick'), input().disabled]).toEqual([true, true]);
+  });
+});
