@@ -1,65 +1,161 @@
-// Prototype only. The real app frame and photo screen; the face check is faked to give each new refusal.
+// Prototype only. The five real photo screens with a made-up person; the bar at the top taps to every state.
+import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@/index.css';
 import DancerAppRoutes from '@/modules/dancer-app/shell/DancerAppRoutes';
 import { photoScreenDeps } from '@/modules/dancer-app/screens/photo/photoScreenDeps';
+import { FinishYourPage } from '@/modules/areas/teacher/finish/FinishYourPage';
+import { wizardDancerQueryKey } from '@/modules/organiser/wizard/dancerApi';
+import { EMPTY_DRAFT } from '@/modules/organiser/p3/onboarding/personModel';
+import { PersonScreens } from './screens/PersonFlow';
+import { PhotoStep } from './screens/PhotoStep';
+import OldPhotoSheet from './screens/OldPhotoSheet';
+import { SCREENS, dancer, fakePhotoFlow, livePhoto, raffleNight, scene, scenesFor, screen, wizardDancer, type ScreenId } from './fake';
+import { picture, pictureFile } from './pictures';
 
-type Case = 'turned' | 'drawn';
-const which: Case = location.hash === '#drawn' ? 'drawn' : 'turned';
+/** Where the old-photo sheet opens in this drawing: the dancer app's first page. */
+const OLD_SHEET_PAGE = '/app/home';
 
-/** A made-up face, drawn here: side on for "turned", a cartoon for "drawn". */
-function picture(c: Case): HTMLCanvasElement {
-  const el = document.createElement('canvas');
-  el.width = el.height = 1024;
-  const g = el.getContext('2d')!;
-  const dot = (x: number, y: number, r: number, fill: string) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
-  g.fillStyle = c === 'drawn' ? '#ffd84d' : '#c9d6dd';
-  g.fillRect(0, 0, 1024, 1024);
-  dot(512, 1150, 420, '#3b6ea8');
-  dot(512, 470, 270, '#e8b48c');
-  g.fillStyle = '#3a2a1c'; g.beginPath(); g.arc(c === 'drawn' ? 512 : 540, 440, 285, Math.PI * (c === 'drawn' ? 1 : 0.95), Math.PI * (c === 'drawn' ? 2 : 2.35)); g.fill();
-  if (c === 'drawn') {
-    dot(415, 480, 70, '#fff'); dot(610, 480, 70, '#fff'); dot(415, 490, 34, '#222'); dot(610, 490, 34, '#222');
-    g.lineWidth = 16; g.strokeStyle = '#111'; g.beginPath(); g.arc(512, 470, 270, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.arc(512, 570, 100, 0.2, Math.PI - 0.2); g.stroke();
-  } else {
-    dot(245, 500, 60, '#e8b48c'); dot(350, 440, 24, '#222');
-    g.lineWidth = 16; g.strokeStyle = '#8a3b2a'; g.beginPath(); g.moveTo(270, 600); g.lineTo(380, 610); g.stroke();
-  }
-  return el;
-}
+// The dancer app photo screen reads the picked file and saves through these; both are made up here.
+photoScreenDeps.decode = (async () => ({ source: picture(scene.picture), w: 1024, h: 1024, rawW: 1024, rawH: 1024, orientation: 1, release: () => undefined, close: () => undefined })) as unknown as typeof photoScreenDeps.decode;
+photoScreenDeps.flow = fakePhotoFlow as unknown as typeof photoScreenDeps.flow;
+if (scene.offline) Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
 
-const file = () => new Promise<File>((ok) => picture(which).toBlob((b) => ok(new File([b!], 'me.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.9));
+const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, refetchOnWindowFocus: false } } });
+client.setQueryData(wizardDancerQueryKey(dancer.user_id), wizardDancer);
 
-photoScreenDeps.decode = (async () => ({ source: picture(which), w: 1024, h: 1024, rawW: 1024, rawH: 1024, orientation: 1, release: () => undefined, close: () => undefined })) as unknown as typeof photoScreenDeps.decode;
-photoScreenDeps.frame = (async () => ({ kind: 'refused', reason: which })) as unknown as typeof photoScreenDeps.frame;
+/* ---------- taps the drawing makes for you ---------- */
 
+const test = (id: string) => `[data-testid="${id}"]`;
+const INPUT: Record<ScreenId, string> = {
+  app: `${test('photo-refused-input')}, ${test('photo-input-library')}`,
+  teacher: `${test('face-photo-block')} input[type="file"]`,
+  organiser: test('p3-ob-photo-file'),
+  raffle: test('photo-library'),
+  old: test('old-photo-input'),
+};
 const ready = (sel: string) => new Promise<HTMLElement>((ok) => {
   const t = setInterval(() => { const el = document.querySelector<HTMLElement>(sel); if (el) { clearInterval(t); ok(el); } }, 50);
 });
+const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+const tap = async (id: string) => (await ready(test(id))).click();
 
-/** Picks the made-up photo and taps Next, so the page opens on the refusal. */
-async function drive() {
-  const input = (await ready('[data-testid="photo-input-library"]')) as HTMLInputElement;
+async function pick() {
+  const input = (await ready(INPUT[screen])) as HTMLInputElement;
   const bag = new DataTransfer();
-  bag.items.add(await file());
+  bag.items.add(scene.wrongFile ? new File(['These are my notes, not a photo.'], 'notes.txt', { type: 'text/plain' }) : await pictureFile(scene.picture));
   input.files = bag.files;
   input.dispatchEvent(new Event('change', { bubbles: true }));
-  (await ready('[data-testid="photo-crop-done"]')).click();
+  if (screen === 'app' && !scene.wrongFile && scene.stop !== 'crop') { await pause(300); await tap('photo-crop-done'); }
+}
+
+/** Opens the screen on the chosen state: picks the made-up photo and taps on as far as that state needs. */
+async function drive() {
+  if (screen === 'teacher') { await tap('finish-open'); await tap('finish-about-next'); }
+  if (scene.stop === 'pick') return;
+  await pick();
+  if (scene.twice) { await ready(test('face-refusal')); await pause(600); await pick(); }
+  if (scene.couple) (await ready(`${test('couple-tick')} input`)).click();
+  if (scene.use && screen === 'app') await tap('photo-use');
+}
+
+/* ---------- the bar that taps to each screen and state ---------- */
+
+const go = (s: ScreenId, id: string) => { location.hash = `${s}/${id}`; location.reload(); };
+
+function Picker() {
+  const list = scenesFor(screen);
+  const at = Math.max(0, list.findIndex((s) => s.id === scene.id));
+  const step = (by: number) => go(screen, list[(at + by + list.length) % list.length].id);
+  const groups = [...new Set(list.map((s) => s.group))];
+  const arrow = { width: 44, height: 44, flexShrink: 0, borderRadius: 8, background: '#333', color: '#fff', fontSize: 20, fontWeight: 700 } as const;
+  return (
+    <nav data-testid="state-picker" style={{ background: '#111', color: '#fff', padding: 8, fontFamily: 'system-ui, sans-serif' }}>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {SCREENS.map((s) => (
+          <button key={s.id} type="button" aria-pressed={s.id === screen} onClick={() => go(s.id, scene.id)} style={{ flex: '1 1 0', minWidth: 0, height: 44, padding: '0 2px', borderRadius: 8, fontSize: 12, lineHeight: '14px', fontWeight: 700, background: s.id === screen ? '#fff' : '#333', color: s.id === screen ? '#111' : '#fff' }}>{s.label}</button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
+        <button type="button" aria-label="Previous state" onClick={() => step(-1)} style={arrow}>&lsaquo;</button>
+        <select aria-label="State" value={scene.id} onChange={(e) => go(screen, e.target.value)} style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 8, padding: '0 8px', fontSize: 14, fontWeight: 700, background: '#fff', color: '#111' }}>
+          {groups.map((g) => (
+            <optgroup key={g} label={g}>
+              {list.filter((s) => s.group === g).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <button type="button" aria-label="Next state" onClick={() => step(1)} style={arrow}>&rsaquo;</button>
+      </div>
+      <p style={{ margin: '6px 2px 0', fontSize: 12, lineHeight: '16px' }}>
+        <b>{at + 1} of {list.length}.</b> {scene.rule} <span style={{ opacity: 0.7 }}>({SCREENS.find((s) => s.id === screen)?.where})</span>
+      </p>
+    </nav>
+  );
+}
+
+/* ---------- the five screens ---------- */
+
+function Raffle() {
+  const [url, setUrl] = useState(livePhoto ?? '');
+  return (
+    <PhotoStep
+      value={url}
+      onChange={setUrl}
+      onContinue={() => undefined}
+      userId={dancer.user_id}
+      name={dancer.first_name}
+      chrome={{ index: 1, total: 3, intro: null, night: raffleNight, onBack: () => undefined, onBackToPick: () => undefined }}
+    />
+  );
+}
+
+function Screen(): ReactNode {
+  switch (screen) {
+    case 'app':
+      return <MemoryRouter initialEntries={['/app/me/photo']}><Routes><Route path="/app/*" element={<DancerAppRoutes />} /></Routes></MemoryRouter>;
+    case 'old':
+      return (
+        <MemoryRouter initialEntries={[OLD_SHEET_PAGE]}>
+          <Routes><Route path="/app/*" element={<DancerAppRoutes />} /></Routes>
+          <OldPhotoSheet userId={dancer.user_id} />
+        </MemoryRouter>
+      );
+    case 'teacher':
+      // The card as it sits on the teacher's page. The page around it (header, tabs) is not drawn here.
+      return (
+        <MemoryRouter>
+          <div style={{ minHeight: '100vh', background: '#fff', color: '#111' }}>
+            <div className="mx-auto max-w-[430px] p-3"><FinishYourPage /></div>
+          </div>
+        </MemoryRouter>
+      );
+    case 'organiser':
+      return (
+        <MemoryRouter>
+          <PersonScreens
+            held={{ ...EMPTY_DRAFT, first_name: dancer.first_name, avatar_url: livePhoto ?? '' }}
+            organiser={null}
+            userId={dancer.user_id}
+            writes={{ run: async () => undefined, skipAbout: async () => undefined } as never}
+            theme="light"
+            onExit={() => undefined}
+            onDone={() => undefined}
+            initialStep="photo"
+          />
+        </MemoryRouter>
+      );
+    case 'raffle':
+      return <MemoryRouter><Raffle /></MemoryRouter>;
+  }
 }
 
 createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={new QueryClient()}>
-    <nav style={{ display: 'flex', gap: 8, padding: 8, background: '#111' }}>
-      {([['turned', 'Turned away'], ['drawn', 'Drawing or AI']] as const).map(([c, label]) => (
-        <button key={c} type="button" onClick={() => { location.hash = c; location.reload(); }} style={{ flex: 1, height: 36, borderRadius: 8, fontSize: 14, fontWeight: 700, background: which === c ? '#fff' : '#333', color: which === c ? '#111' : '#fff' }}>{label}</button>
-      ))}
-    </nav>
-    <MemoryRouter initialEntries={['/app/me/photo']}>
-      <Routes><Route path="/app/*" element={<DancerAppRoutes />} /></Routes>
-    </MemoryRouter>
+  <QueryClientProvider client={client}>
+    <Picker />
+    <Screen />
   </QueryClientProvider>,
 );
 void drive();

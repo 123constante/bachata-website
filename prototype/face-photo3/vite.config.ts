@@ -5,9 +5,21 @@ import react from '@vitejs/plugin-react-swc';
 
 const repo = path.resolve(__dirname, '../..');
 const here = (f: string) => path.join(__dirname, f);
+const slash = (p: string) => p.replace(/\\/g, '/');
 
-// The live dancer app's look. Set before Vite reads its settings.
+// The live look of each screen. Set before Vite reads its settings.
 for (const k of ['GIG_POSTER', 'DANCER_PROGRESS_COUNT', 'DANCER_RATE_AND_GROUP', 'GOING', 'PUBLIC_TICKETING', 'DANCER_SIGNUP_POSTER', 'DANCER_LAYOUT_C', 'FACE_PHOTO2', 'DANCER_BELL', 'POSTPAY_TICKETS_TAB', 'BUYER_ONBOARDING']) process.env[`VITE_ENABLE_${k}`] = 'true';
+
+/** The five screens drawn here: screens/<Name>.tsx is a copy of src/<folder>/<Name>.tsx with small additions. */
+const COPIES: Record<string, string> = {
+  AvatarUpload: 'components/profile',
+  OldPhotoSheet: 'components/profile',
+  PhotoScreen: 'modules/dancer-app/screens/photo',
+  PersonFlow: 'modules/organiser/p3/onboarding',
+  PhotoStep: 'modules/raffle-win/profile',
+};
+/** Modules answered by fake.ts: sign-in, the dancer's profile, the face check, the upload, the old-photo data. */
+const FAKED = /(^|\/)(useAuth|useMyDancerEdit|useDancerArea|faceFrame|uploadToR2|oldPhotoSheetModel)$/;
 
 export default defineConfig({
   root: __dirname,
@@ -18,11 +30,23 @@ export default defineConfig({
       name: 'fake-parts',
       enforce: 'pre',
       async resolveId(source, importer, opts) {
-        if (/(^|\/)(useAuth|useMyDancerEdit|useDancerArea)$/.test(source)) return here('fake.ts');
+        if (FAKED.test(source)) return here('fake.ts');
         if (/(^|\/)FacePhotoParts$/.test(source)) return here('FacePhotoParts.tsx');
+        const from = slash(importer ?? '');
+        // A copy keeps the real file's import lines: its "./x" means the real file's neighbour.
+        const copy = /\/face-photo3\/screens\/(\w+)\.tsx$/.exec(from);
+        if (copy && COPIES[copy[1]] && source.startsWith('.')) {
+          return this.resolve('@/' + path.posix.join(COPIES[copy[1]], source), importer, { ...opts, skipSelf: true });
+        }
+        // Anything in the app that asks for one of the five real screens gets the copy.
+        const name = /(^|\/)(\w+)$/.exec(source)?.[2] ?? '';
+        if (COPIES[name] && !copy) {
+          const r = await this.resolve(source, importer, { ...opts, skipSelf: true });
+          return r && slash(r.id).endsWith(`/src/${COPIES[name]}/${name}.tsx`) ? here(`screens/${name}.tsx`) : null;
+        }
         if (!/(client|getSupabase)$/.test(source)) return null;
         const r = await this.resolve(source, importer, { ...opts, skipSelf: true });
-        return r && /\/integrations\/supabase\/(client|getSupabase)\.ts$/.test(r.id) ? here('fake.ts') : null;
+        return r && /\/integrations\/supabase\/(client|getSupabase)\.ts$/.test(slash(r.id)) ? here('fake.ts') : null;
       },
     },
     react(),
