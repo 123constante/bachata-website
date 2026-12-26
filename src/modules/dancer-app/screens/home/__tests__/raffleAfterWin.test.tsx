@@ -116,10 +116,13 @@ describe('I can\u2019t come page', () => {
     fireEvent.click(await screen.findByText('I can\u2019t come'));
     expect(await screen.findByText(words)).toBeTruthy();
   });
-  it('given back: Home forgets the old ticket, even when its next read fails', async () => {
+  it.each([
+    ['given back', { data: { status: 'reopened' }, error: null }],
+    ['no answer, so it may have saved', { data: null, error: { message: 'net' } }],
+  ])('%s: Home forgets the old ticket, even when its next read fails', async (_n, reply) => {
     let gone = false;
     rpc.mockImplementation(async (fn: string) => {
-      if (fn === 'raffle_win_cant_come_v1') { gone = true; return { data: { status: 'reopened' }, error: null }; }
+      if (fn === 'raffle_win_cant_come_v1') { gone = true; return reply; }
       return gone ? { data: null, error: { message: 'net' } } : wins(locked());
     });
     const first = home();
@@ -127,7 +130,8 @@ describe('I can\u2019t come page', () => {
     first.unmount();
     const second = page();
     fireEvent.click(await screen.findByText('I can\u2019t come'));
-    await screen.findByTestId('where');
+    if (reply.data) await screen.findByTestId('where');
+    else await screen.findByRole('alert');
     second.unmount();
     home();
     expect(await screen.findByTestId('raffle-win-load-failed')).toBeTruthy();

@@ -67,8 +67,8 @@ export default function RaffleCantCome() {
       answered = !error && !!data && typeof data === 'object';
       if (!error && data && typeof data === 'object') status = String((data as { status?: unknown }).status ?? '');
     } catch { status = ''; }
-    // The ticket Home remembers has stopped working: Home must not keep it if its next read fails.
-    if (status === 'reopened' || status === 'cancelled') queryClient.removeQueries({ queryKey: myRaffleWinsKey(userId) });
+    // The ticket Home remembers has stopped working, or may have (no answer): Home must ask again, not keep it.
+    if (!answered || status === 'reopened' || status === 'cancelled') queryClient.removeQueries({ queryKey: myRaffleWinsKey(userId) });
     if (status === 'reopened') {
       let path = HOME;
       try { path = findWin(await fetchMyRaffleWins(), winId)?.pickAgain?.pickPath ?? HOME; } catch { /* Home has the card */ }
