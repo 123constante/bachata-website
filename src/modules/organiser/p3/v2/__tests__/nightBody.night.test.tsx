@@ -5,12 +5,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
-const hoisted = vi.hoisted(() => ({ people: [] as unknown[], invites: [] as unknown[],  missing: [] as { code: string; section: string }[], on: false, sessions: [] as unknown[], detail: null as unknown }));
+const hoisted = vi.hoisted(() => ({ people: [] as unknown[], invites: [] as unknown[],  missing: [] as { code: string; section: string }[], on: false, sessions: [] as unknown[], detail: null as unknown, fail: false }));
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn(), useRunCommands: () => vi.fn() }));
 vi.mock('../../../shared/selfServeApi', async (orig) => ({
   ...((await orig()) as object),
   dateDetailQueryKey: (id: string) => ['d', id], occurrenceProgrammeQueryKey: (id: string) => ['p', id],
-  runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => (hoisted.detail ? Promise.resolve(hoisted.detail) : new Promise(() => undefined)),
+  runOccurrenceCommand: vi.fn(), saveOccurrenceProgramme: vi.fn(), fetchDateDetail: () => (hoisted.fail ? Promise.reject(new Error('net')) : hoisted.detail ? Promise.resolve(hoisted.detail) : new Promise(() => undefined)),
   fetchOccurrenceProgramme: async () => ({ occurrenceId: 'a', seriesId: 's1', occurrenceDate: '2026-12-04', version: 1, editable: true, notEditableReason: null, sessions: hoisted.sessions, sessionPeople: hoisted.people }),
 }));
 vi.mock('../../../shared/goLiveCheck', async (orig) => ({
@@ -35,10 +35,10 @@ const w = { series: { id: 's1', format: 'recurring', name: 'Fridays', lifecycle_
 const cls = [{ id: 'x1', series_item_id: 'i1', type: 'class', title: 'Beginners class', start_time: '20:00:00', end_time: '21:00:00', level_keys: ['beginner'] }];
 const person = (id: string, n: string) => ({ profile_id: id, display_name: n, role: 'teaching' });
 const body = (onSave: unknown) => render(
-  <QueryClientProvider client={new QueryClient()}><MemoryRouter>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>
     <NightBody ws={w} date={date as never} onSave={onSave as never} onBack={vi.fn()} onCancelNight={vi.fn()} onBringBack={vi.fn()}><i data-testid="hub-stub" /></NightBody>
   </MemoryRouter></QueryClientProvider>);
-afterEach(() => { cleanup(); hoisted.on = false; hoisted.sessions = []; hoisted.people = []; hoisted.invites = []; });
+afterEach(() => { cleanup(); hoisted.on = false; hoisted.sessions = []; hoisted.people = []; hoisted.invites = []; hoisted.fail = false; hoisted.detail = null; });
 
 describe('night body (flag on)', () => {
   it('teacher tags: Invited, Expired, Not claimed', async () => {
@@ -73,5 +73,22 @@ describe('night body (flag on)', () => {
     release({ ok: true, error: null });
     await waitFor(() => expect(screen.queryByLabelText('Title')).toBeNull());
     expect(onSave).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('night body before the date is read (B78)', () => {
+  const chips = ['nb-chip-venue', 'nb-chip-flyer', 'nb-chip-about', 'nb-price'];
+  it.each([['loading', false], ['failed', true]] as const)('%s: no sheet opens and nothing is saved', async (_n, fail) => {
+    hoisted.fail = fail;
+    const onSave = vi.fn();
+    body(onSave);
+    await screen.findByTestId('cancel-open');
+    if (fail) await screen.findByTestId('nb-load-fail');
+    else expect(screen.queryByTestId('nb-load-fail')).toBeNull();
+    for (const id of chips) {
+      fireEvent.click(screen.getByTestId(id));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
+    expect(onSave).not.toHaveBeenCalled();
   });
 });
