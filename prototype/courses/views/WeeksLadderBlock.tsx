@@ -53,6 +53,11 @@ export const WeeksLadderBlock = ({
   const shortDate = (r: CourseLadderRow) =>
     new Date(`${r.occurrence.localDate}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const weekday = going[0] && new Date(`${going[0].occurrence.localDate}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+  // "8 to 9:30 PM": drop ":00", and the first AM/PM when both match.
+  const short = (t: string) => t.replace(':00', '');
+  const from = going[0] ? short(formatTime(going[0].occurrence.startsAt) ?? '') : '';
+  const to = going[0]?.occurrence.endsAt ? short(formatTime(going[0].occurrence.endsAt) ?? '') : '';
+  const hours = to ? `${from.slice(-2) === to.slice(-2) ? from.slice(0, -3) : from} to ${to}` : from;
   const headline = finished || !next
     ? 'This course has finished'
     : started
@@ -183,8 +188,9 @@ export const WeeksLadderBlock = ({
         {/* Facts only: the one action button is the bar at the bottom of the page. */}
         <div className="mb-3 flex flex-col gap-2 text-center">
           <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
+          {weekday && <p className="text-[14px] font-extrabold" style={{ color: 'hsl(var(--bento-accent))' }}>{`${weekday}s ${hours}`}</p>}
         <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
-          {[level, `${weekCount} classes`, weekday && `${weekday}s ${formatTime(going[0].occurrence.startsAt)}`].filter(Boolean).join(' \u00b7 ')}
+          {[level, `${weekCount} classes`].filter(Boolean).join(' \u00b7 ')}
         </p>
           {started && !finished && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>This course has started. Ask the organiser if you can still join.</p>}
         </div>

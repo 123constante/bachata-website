@@ -8,6 +8,7 @@ const root = path.resolve(here, '../..');
 // Real module -> drawn or made-up stand-in. The stand-ins themselves still get the real one.
 const swaps = {
   'src/modules/event-page/bento/blocks/WeeksLadderBlock.tsx': 'fake/WeeksLadderBlock.tsx',
+  'src/modules/event-page/bento/blocks/ScheduleBlock.tsx': 'fake/ScheduleBlock.tsx',
   'src/hooks/useSearchResults.ts': 'fake/useSearchResults.ts',
   'src/lib/searchEventSubtitle.ts': 'views/searchEventSubtitle.ts',
 };
