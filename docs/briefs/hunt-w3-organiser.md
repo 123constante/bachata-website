@@ -34,7 +34,6 @@ Inventory first: before editing, list every screen and save you will touch (INVE
 - `src/modules/organiser/p3/v2/ClassInvites.tsx`
 - `src/modules/organiser/p3/v2/UnclaimedTeachers.tsx`
 
-- tests beside the files above (new)
 
 ## Bugs
 ### B79 'No door on this night' switch carries over to the next night you look at
