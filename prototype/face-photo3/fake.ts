@@ -1,8 +1,10 @@
 // Prototype only. Made-up person, nothing is read or sent.
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode } from 'react';
 
 const user = { id: 'made-up-user', email: 'maya@example.com', user_metadata: {} };
-export const useAuth = () => ({ user, session: { user }, loading: false, isLoading: false, signOut: async () => ({ error: null }) });
+export const useAuth = () => ({ user, session: { user }, isLoading: false, authStatus: 'signed-in', signOut: async () => 'signed-out' as const, retryAuth: () => undefined });
+export const ProfileGateContext = createContext(null);
+export const AUTH_RESOLVE_TIMEOUT_MS = 8000;
 export const AuthProvider = ({ children }: { children: ReactNode }) => children;
 
 export const dancer = {
