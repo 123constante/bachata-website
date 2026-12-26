@@ -12,18 +12,47 @@
 
 import { getSupabase } from './getSupabase';
 
-export type RpcResult = { data: unknown; error: { message: string } | null };
+/** load: the client code did not arrive. network: no answer. server: answered with an error. */
+type RpcErrorKind = 'load' | 'network' | 'server';
 
-/** Call an RPC the generated types do not know about yet. */
+export type RpcResult = {
+  data: unknown;
+  error: { message: string; kind?: RpcErrorKind; name?: string } | null;
+  status?: number;
+};
+
+const NETWORK = /failed to fetch|network|load failed|fetch failed|abort/i;
+
+const messageOf = (e: unknown): string => String((e as { message?: unknown } | null)?.message ?? e);
+
+/** Call an RPC the generated types do not know about yet. Never rejects. */
 export async function rpcLoose(
   fn: string,
   args?: Record<string, unknown>,
 ): Promise<RpcResult> {
-  const supabase = await getSupabase();
-  return (
-    supabase.rpc as unknown as (
-      f: string,
-      a?: Record<string, unknown>,
-    ) => Promise<RpcResult>
-  )(fn, args);
+  let supabase: Awaited<ReturnType<typeof getSupabase>>;
+  try {
+    supabase = await getSupabase();
+  } catch (e) {
+    // Named TypeError so callers that read "no signal" from the name (goingErrorCode) still do.
+    return { data: null, error: { message: messageOf(e), name: 'TypeError', kind: 'load' } };
+  }
+  try {
+    const res = await (
+      supabase.rpc as unknown as (
+        f: string,
+        a?: Record<string, unknown>,
+      ) => Promise<RpcResult>
+    )(fn, args);
+    if (res?.error) {
+      // supabase-js resolves a failed fetch with status 0.
+      const offline = res.status === undefined ? NETWORK.test(res.error.message) : res.status === 0;
+      res.error.kind = offline ? 'network' : 'server';
+    }
+    return res;
+  } catch (e) {
+    const message = messageOf(e);
+    const offline = (e as { name?: string } | null)?.name === 'TypeError' || NETWORK.test(message);
+    return { data: null, error: { message, name: (e as { name?: string } | null)?.name, kind: offline ? 'network' : 'server' } };
+  }
 }

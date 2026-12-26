@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
+import { LoadFailedBox } from '@/modules/person-page/restore/StateBoxes';
 import { ProfileStep, type StepProps } from './ProfileStep';
 
 // Seam file (scripts/dancer-area-isolation-allowlist.json). The list is the real ISO list in dancer-app's
@@ -15,11 +16,13 @@ export const loadLanguageNames = async (): Promise<readonly string[]> => (await 
 export function LanguagesStep({ value, onChange, onContinue, chrome }: StepProps<string[]>) {
   const [lib, setLib] = useState<Lib | null>(null);
   const [query, setQuery] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    void loadLib().then((m) => { if (live) setLib(m); });
+    void loadLib().then((m) => { if (live) setLib(m); }, () => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, []);
+  }, [attempt]);
 
   const names = lib ? lib.filterLanguages(query) : [];
   const toggle = (n: string) => onChange(value.includes(n) ? value.filter((x) => x !== n) : [...value, n]);
@@ -34,6 +37,7 @@ export function LanguagesStep({ value, onChange, onContinue, chrome }: StepProps
         onChange={(e) => setQuery(e.target.value)}
         className="h-[52px] w-full flex-none rounded-[16px] border-[1.5px] border-[rgba(247,236,217,.16)] bg-[rgba(247,236,217,.08)] px-[16px] text-[17px] text-[#f7ecd9] outline-none focus:border-[#ff5470]"
       />
+      {failed ? <LoadFailedBox onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} /> : (
       <div className="flex max-h-[44vh] flex-col gap-[6px] overflow-y-auto">
         {names.map((n) => {
           const on = value.includes(n);
@@ -51,6 +55,7 @@ export function LanguagesStep({ value, onChange, onContinue, chrome }: StepProps
           );
         })}
       </div>
+      )}
     </ProfileStep>
   );
 }
