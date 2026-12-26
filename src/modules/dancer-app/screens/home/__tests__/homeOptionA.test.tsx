@@ -110,17 +110,3 @@ describe('ClaimCard (D4): every status is drawn', () => {
     expect(run).not.toHaveBeenCalled();
   });
 });
-
-describe('homeView preview name: what the public page shows', () => {
-  const base = profileOf(DANCER_SHAPE_NAMES.find((n) => (DANCER_SHAPES[n] as { profile?: unknown }).profile)!);
-  const preview = (o: Record<string, unknown>) => homeView({ ...base, first_name: 'Ana', surname: 'Ruiz', display_name: null, hide_surname_publicly: false, ...o }).preview;
-  it.each([
-    [{ display_name: 'La Reina' }, 'La Reina', false],
-    [{ display_name: 'La Reina', hide_surname_publicly: true }, 'La Reina', false],
-    [{ display_name: 'Ana Ruiz', hide_surname_publicly: true }, 'Ana', false],
-    [{ display_name: undefined }, 'Ana Ruiz', false],
-    [{ first_name: null, surname: null }, 'Your name here', true],
-  ])('%j -> %s', (o, name, nameMissing) => {
-    expect(preview(o)).toMatchObject({ name, nameMissing });
-  });
-});

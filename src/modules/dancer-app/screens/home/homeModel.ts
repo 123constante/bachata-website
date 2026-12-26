@@ -5,7 +5,6 @@
  * Strength is read from the server (`profile.strength`), never computed.
  */
 import { NEXT_STEP, REQUIRED_STEPS, nextStepFor, type NextStepTarget } from '../../api/nextStep';
-import { NO_NAME_YET, ownPublicName } from '../../api/publicName';
 import type { MyDancerEdit, StrengthStep } from '../../api/types';
 
 /** The four steps in the order the checklist draws them, with the noun the list shows. */
@@ -45,10 +44,10 @@ export const homeView = (p: MyDancerEdit): HomeView => {
   const doneCount = CHECKLIST.length - missing.size;
   const firstMissing = CHECKLIST.find((c) => missing.has(c.step))?.step ?? null;
   const kind: HomeKind = missing.size === 0 ? 'complete' : doneCount === 0 ? 'new' : 'unfinished';
-  const nameText = ownPublicName(p);
+  const nameText = [p.first_name, p.surname && !p.hide_surname_publicly ? p.surname : null].filter(filled).join(' ');
   const name = filled(p.first_name) ? p.first_name!.trim() : '';
   const photoMissing = !filled(p.avatar_url);
-  const nameMissing = nameText === NO_NAME_YET;
+  const nameMissing = !filled(nameText);
   const line = filled(p.city_name) ? p.city_name!.trim() : 'Your city here';
   return {
     kind,
