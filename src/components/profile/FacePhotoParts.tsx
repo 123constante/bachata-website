@@ -183,19 +183,20 @@ export function FaceExamples({ shared = false }: PartProps) {
  * wait of up to 8 seconds is never a blank. photo: the picked file, when the screen does not show it itself.
  */
 export function FaceChecking({ photo = null, couple = false, tone }: { photo?: Blob | null; couple?: boolean; tone: FaceTone }) {
-  const [url, setUrl] = React.useState<string | null>(null);
+  // Set on the element, not in state (as in ZoomConfirm): no render per URL.
+  const img = React.useRef<HTMLImageElement>(null);
   React.useEffect(() => {
-    if (!photo) { setUrl(null); return undefined; }
+    if (!photo) return undefined;
     const made = URL.createObjectURL(photo);
-    setUrl(made);
+    if (img.current) img.current.src = made;
     return () => URL.revokeObjectURL(made);
   }, [photo]);
   const line = tone === 'dark' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.16)';
   return (
     <div role="status" data-testid="face-checking" style={{ display: 'flex', gap: 12, alignItems: 'center', border: `1px solid ${line}`, borderRadius: 12, padding: 10, textAlign: 'left' }}>
-      {url && (
+      {photo && (
         <div style={{ ...thumb('#999999', 72, '0'), flexShrink: 0 }}>
-          <img src={url} alt="" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <img ref={img} alt="" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </div>
       )}
       <div style={{ minWidth: 0, flex: 1 }}>

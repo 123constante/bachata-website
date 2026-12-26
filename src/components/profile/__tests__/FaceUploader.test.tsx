@@ -184,6 +184,15 @@ describe('what the check answers', () => {
     expect(send.mock.calls).toEqual([[square]]);
   });
 
+  it('zoom: opening another photo says it is being checked, not saved', async () => {
+    h.frame.mockResolvedValue({ kind: 'zoom', blob: new Blob(['z']) });
+    mount();
+    await toPreview();
+    photoScreenDeps.decode = vi.fn(() => new Promise<never>(() => undefined));
+    await pick();
+    expect(screen.getByTestId('zoom-confirm').querySelector('button')?.textContent).toBe('Checking your photo\u2026');
+  });
+
   it('while checking: the panel shows, buttons and picker are off, and a double Next checks once', async () => {
     h.frame.mockReturnValue(new Promise(() => undefined));
     mount();
@@ -285,6 +294,46 @@ describe('sending', () => {
     expect(screen.queryByTestId('face-use')).toBeNull();
     await tap('face-sign-in');
     expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['upload failed', new TypeError('Failed to fetch'), true],
+    ['upload failed, then no signal', new TypeError('Failed to fetch'), false],
+    ['uploaded but not saved', new FaceSendError('save'), true],
+    ['signed out', new FaceSendError('signed-out'), true],
+  ])('%s: Cancel, last in the list, drops the new photo and goes back to the start', async (_n, err, on) => {
+    const send = vi.fn(async (_b: Blob) => { throw err; });
+    const { onSignIn } = mount({ send, value: 'https://cdn/old.jpg' });
+    await toPreview();
+    expect(screen.queryByTestId('face-cancel')).toBeNull();
+    await tap('face-use');
+    setOnline(on);
+    const buttons = [...screen.getByTestId('face-actions').querySelectorAll('button')];
+    expect(buttons.at(-1)?.textContent).toBe('Cancel');
+    expect(buttons.at(-1)?.getAttribute('style')).toBe(screen.getByTestId('face-another').getAttribute('style'));
+    await tap('face-cancel');
+    expect(stage()).toBe('idle');
+    expect(stages.at(-1)).toBe('idle');
+    expect(screen.queryByTestId('face-failure')).toBeNull();
+    expect(screen.queryByTestId('face-preview')).toBeNull();
+    expect(screen.getByTestId('face-live').getAttribute('src')).toBe('https://cdn/old.jpg');
+    expect(isOff('face-pick')).toBe(false);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(onSignIn).not.toHaveBeenCalled();
+    await toPreview(); // a new pick starts clean
+    expect(screen.queryByTestId('face-cancel')).toBeNull();
+  });
+
+  it('no Cancel while saving, not even on Try again after a failure', async () => {
+    let fail!: (e: Error) => void;
+    mount({ send: vi.fn(() => new Promise<void>((_r, no) => { fail = no; })) });
+    await toPreview();
+    await tap('face-use');
+    expect([stage(), screen.queryByTestId('face-cancel')]).toEqual(['saving', null]);
+    await act(async () => { fail(new TypeError('Failed to fetch')); });
+    expect(screen.getByTestId('face-cancel')).toBeTruthy();
+    await tap('face-use');
+    expect([stage(), screen.queryByTestId('face-cancel')]).toEqual(['saving', null]);
   });
 
   it('no signal: can pick and crop, Use this photo is off until back online', async () => {

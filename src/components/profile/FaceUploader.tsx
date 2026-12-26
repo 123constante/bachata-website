@@ -122,6 +122,35 @@ const BUTTON: React.CSSProperties = {
   borderRadius: 8, fontSize: 15, lineHeight: '21px', fontFamily: 'inherit', padding: '0 14px', textAlign: 'center',
 };
 
+interface FaceButtonProps {
+  kind: 'primary' | 'second';
+  tone: FaceTone;
+  skin: FaceUploaderProps['skin'];
+  /** Set on the primary button only: the step's main button. */
+  mainRef: React.RefObject<HTMLButtonElement>;
+  testId: string;
+  off?: boolean;
+  onClick(): void;
+  children: React.ReactNode;
+}
+
+/** Every button of the uploader: the page's own colours (skin), or ink on the page. */
+function FaceButton({ kind, tone, skin, mainRef, testId, off = false, onClick, children }: FaceButtonProps) {
+  const own = skin?.[kind];
+  const ink = tone === 'dark' ? '#f5f5f5' : '#17141a';
+  const offStyle: React.CSSProperties = off ? { opacity: 0.6, cursor: 'not-allowed' } : { cursor: 'pointer' };
+  const style: React.CSSProperties = own
+    ? { ...own.style, ...offStyle }
+    : kind === 'primary'
+      ? { ...BUTTON, fontWeight: 700, border: 'none', background: ink, color: tone === 'dark' ? '#111111' : '#ffffff', ...offStyle }
+      : { ...BUTTON, fontWeight: 400, border: '1px solid #777777', background: 'transparent', color: ink, ...offStyle };
+  return (
+    <button ref={kind === 'primary' ? mainRef : undefined} type="button" data-testid={testId} disabled={off} onClick={onClick} className={own?.className} style={style}>
+      {children}
+    </button>
+  );
+}
+
 const Guide = () => (
   <svg viewBox="0 0 100 100" aria-hidden="true" data-testid="face-guide" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
     <ellipse cx="50" cy="38" rx="17" ry="22" fill="none" stroke="#ffffff" strokeWidth="1" strokeDasharray="3 2.5" opacity="0.9" />
@@ -409,6 +438,16 @@ export function FaceUploader({
     setPhase('move');
   };
 
+  /** Cancel after a failed send: the new photo goes, the live one stays. */
+  const dropPhoto = () => {
+    run.current++;
+    setFailure(null);
+    setDecoded(null);
+    setZoom(null);
+    setOut(null);
+    setPhase('idle');
+  };
+
   /* ---------- the looks ---------- */
   const ink = tone === 'dark' ? '#f5f5f5' : '#17141a';
   const bad = tone === 'dark' ? 'rgb(255, 122, 112)' : '#b3261e';
@@ -417,20 +456,7 @@ export function FaceUploader({
   const quiet: React.CSSProperties = { ...note, opacity: 0.75 };
   const alert: React.CSSProperties = { ...note, fontWeight: 700, color: bad };
 
-  const act = (kind: 'primary' | 'second', label: React.ReactNode, onClick: () => void, testId: string, off = false) => {
-    const own = skin?.[kind];
-    const offStyle: React.CSSProperties = off ? { opacity: 0.6, cursor: 'not-allowed' } : { cursor: 'pointer' };
-    const style: React.CSSProperties = own
-      ? { ...own.style, ...offStyle }
-      : kind === 'primary'
-        ? { ...BUTTON, fontWeight: 700, border: 'none', background: ink, color: tone === 'dark' ? '#111111' : '#ffffff', ...offStyle }
-        : { ...BUTTON, fontWeight: 400, border: '1px solid #777777', background: 'transparent', color: ink, ...offStyle };
-    return (
-      <button key={testId} ref={kind === 'primary' ? main : undefined} type="button" data-testid={testId} disabled={off} onClick={onClick} className={own?.className} style={style}>
-        {label}
-      </button>
-    );
-  };
+  const look = { tone, skin, mainRef: main };
 
   const has = Boolean(value);
   const livePhoto = (
@@ -467,7 +493,6 @@ export function FaceUploader({
     </p>
   );
   const offLine = offWhy && <p data-testid="face-use-off" style={quiet}>{offWhy}</p>;
-  const signIn = (kind: 'primary' | 'second') => act(kind, 'Sign in', onSignIn, 'face-sign-in');
 
   let content: React.ReactNode;
   let actions: React.ReactNode;
@@ -482,7 +507,7 @@ export function FaceUploader({
         <p data-testid="face-pick-off" style={quiet}>{TOMORROW_OFF}</p>
       </>
     );
-    actions = act('primary', PICK, () => undefined, 'face-pick', true);
+    actions = <FaceButton key="face-pick" {...look} kind="primary" testId="face-pick" off onClick={() => undefined}>{PICK}</FaceButton>;
   } else if (phase === 'move' && decoded) {
     content = (
       <>
@@ -531,8 +556,8 @@ export function FaceUploader({
     );
     actions = (
       <>
-        {act('primary', checking ? <>Checking your photo&hellip;</> : 'Next', () => void check(couple ? 2 : 1), 'face-next', locked)}
-        {act('second', ANOTHER, openPicker, 'face-another', locked)}
+        <FaceButton key="face-next" {...look} kind="primary" testId="face-next" off={locked} onClick={() => void check(couple ? 2 : 1)}>{checking ? <>Checking your photo&hellip;</> : 'Next'}</FaceButton>
+        <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>
       </>
     );
   } else if (phase === 'refused' && refused.refusal) {
@@ -547,9 +572,9 @@ export function FaceUploader({
     );
     actions = (
       <>
-        {act('primary', ANOTHER, openPicker, 'face-another', disabled || locked)}
+        <FaceButton key="face-another" {...look} kind="primary" testId="face-another" off={disabled || locked} onClick={openPicker}>{ANOTHER}</FaceButton>
         {/* No face, cut or other people: moving and zooming can fix it (not far: it adds no detail). Back to the box, same photo. */}
-        {(reason === 'none' || reason === 'cut' || reason === 'many') && act('second', 'Move the photo', () => { refused.clear(); setPhase('move'); }, 'face-move', locked)}
+        {(reason === 'none' || reason === 'cut' || reason === 'many') && <FaceButton key="face-move" {...look} kind="second" testId="face-move" off={locked} onClick={() => { refused.clear(); setPhase('move'); }}>Move the photo</FaceButton>}
       </>
     );
   } else if (phase === 'zoom' && zoom) {
@@ -564,14 +589,14 @@ export function FaceUploader({
             faces={couple ? 2 : 1}
             tone={tone}
             busy={opening}
-            busyLabel={<>Saving&hellip;</>}
+            busyLabel={<>Checking your photo&hellip;</>}
             onUse={() => startCut(zoom.square)}
             onChooseAnother={openPicker}
           />
         </div>
       </>
     );
-    actions = act('second', 'Move the photo', moveAgain, 'face-move', opening);
+    actions = <FaceButton key="face-move" {...look} kind="second" testId="face-move" off={opening} onClick={moveAgain}>Move the photo</FaceButton>;
   } else if (phase === 'preview' && out?.cutting) {
     content = (
       <>
@@ -584,9 +609,9 @@ export function FaceUploader({
     );
     actions = (
       <>
-        {act('primary', 'Use this photo', () => undefined, 'face-use', true)}
-        {act('second', 'Skip, keep my photo as it is', () => setOut((o) => (o ? { ...o, cutting: false } : o)), 'face-skip')}
-        {act('second', ANOTHER, openPicker, 'face-another')}
+        <FaceButton key="face-use" {...look} kind="primary" testId="face-use" off onClick={() => undefined}>Use this photo</FaceButton>
+        <FaceButton key="face-skip" {...look} kind="second" testId="face-skip" onClick={() => setOut((o) => (o ? { ...o, cutting: false } : o))}>Skip, keep my photo as it is</FaceButton>
+        <FaceButton key="face-another" {...look} kind="second" testId="face-another" onClick={openPicker}>{ANOTHER}</FaceButton>
       </>
     );
   } else if (phase === 'preview' && out && chosen) {
@@ -621,10 +646,12 @@ export function FaceUploader({
     actions = (
       <>
         {signedOut
-          ? signIn('primary')
-          : act('primary', saving ? <>Saving&hellip;</> : failure ? 'Try again' : 'Use this photo', () => void use(chosen.blob), 'face-use', locked || Boolean(offWhy))}
-        {act('second', 'Move the photo', moveAgain, 'face-move', locked)}
-        {act('second', ANOTHER, openPicker, 'face-another', locked)}
+          ? <FaceButton key="face-sign-in" {...look} kind="primary" testId="face-sign-in" onClick={onSignIn}>Sign in</FaceButton>
+          : <FaceButton key="face-use" {...look} kind="primary" testId="face-use" off={locked || Boolean(offWhy)} onClick={() => void use(chosen.blob)}>{saving ? <>Saving&hellip;</> : failure ? 'Try again' : 'Use this photo'}</FaceButton>}
+        <FaceButton key="face-move" {...look} kind="second" testId="face-move" off={locked} onClick={moveAgain}>Move the photo</FaceButton>
+        <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>
+        {/* The way out after a failure: the page's own Save, Skip and Back wait until this photo is dropped. */}
+        {failure && <FaceButton key="face-cancel" {...look} kind="second" testId="face-cancel" off={locked} onClick={dropPhoto}>Cancel</FaceButton>}
       </>
     );
   } else {
@@ -637,7 +664,7 @@ export function FaceUploader({
         {wrongLine}
       </>
     );
-    actions = act('primary', opening ? <>Checking your photo&hellip;</> : PICK, openPicker, 'face-pick', disabled || opening);
+    actions = <FaceButton key="face-pick" {...look} kind="primary" testId="face-pick" off={disabled || opening} onClick={openPicker}>{opening ? <>Checking your photo&hellip;</> : PICK}</FaceButton>;
   }
 
   const body = (

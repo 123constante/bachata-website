@@ -56,6 +56,19 @@ describe.each([[false], [true]])('circle: %s', (circle) => {
   });
 });
 
+it('a failed upload then Cancel: the page is told it is no longer busy and its photo stays', async () => {
+  h.upload.mockRejectedValue(new TypeError('Failed to fetch'));
+  const { onChange, onBusyChange } = mount({ value: 'https://cdn/old.jpg' });
+  await pick();
+  await tap('face-next');
+  await tap('face-use');
+  expect(onBusyChange.mock.calls).toEqual([[true]]);
+  await tap('face-cancel');
+  expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
+  expect(onChange).not.toHaveBeenCalled();
+  expect(screen.getByTestId('face-live').getAttribute('src')).toBe('https://cdn/old.jpg');
+});
+
 it('the page can tell waiting-for-a-tap from working', async () => {
   h.frame.mockResolvedValue({ kind: 'zoom', blob: new Blob(['z']) });
   const { onZoomWaitChange, unmount } = mount();
