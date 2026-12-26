@@ -96,19 +96,19 @@ const Vendors = () => {
               ref={searchInputRef}
               placeholder="Search by business name"
               value={search}
-              onChange={(e) => change({ search: e.target.value })}
+              onChange={(e) => change({ search: e.target.value, page: 1 })}
             />
             <Input
               ref={cityInputRef}
               placeholder="Filter by city"
               value={city}
-              onChange={(e) => change({ city: e.target.value })}
+              onChange={(e) => change({ city: e.target.value, page: 1 })}
             />
             <Input
               ref={categoryInputRef}
               placeholder="Filter by category"
               value={category}
-              onChange={(e) => change({ category: e.target.value })}
+              onChange={(e) => change({ category: e.target.value, page: 1 })}
             />
             <div className="flex gap-2">
               <Button onClick={applyFilters}>Apply</Button>

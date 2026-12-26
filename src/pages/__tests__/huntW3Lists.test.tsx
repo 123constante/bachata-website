@@ -47,10 +47,11 @@ import SearchResults, { FILTER_PARAMS } from '../SearchResults';
 import Vendors from '../Vendors';
 import VendorDetail from '../VendorDetail';
 
-let url = '';
+const seenUrl = vi.fn();
+const url = () => seenUrl.mock.lastCall?.[0] as string;
 const Where = () => {
   const l = useLocation();
-  url = l.pathname + l.search;
+  seenUrl(l.pathname + l.search);
   return null;
 };
 const mount = (at: string, path: string, page: ReactNode) =>
@@ -115,7 +116,7 @@ describe('hunt_w3_b22_fixed search Clear all', () => {
     expect(filters.textContent).toContain('7'); // from + to is one group
     fireEvent.click(filters);
     fireEvent.click(await screen.findByText('Clear all'));
-    await waitFor(() => expect(url).toBe('/search?q=x&type=events'));
+    await waitFor(() => expect(url()).toBe('/search?q=x&type=events'));
   });
 });
 
@@ -125,7 +126,17 @@ describe('hunt_w3_b96_fixed vendor links', () => {
     expect(h.directory).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'Shoes', city: 'Leeds', search: 'ab', page: 2 }));
     fireEvent.change(screen.getByPlaceholderText('Filter by category'), { target: { value: 'Hats ' } });
     expect((screen.getByPlaceholderText('Filter by category') as HTMLInputElement).value).toBe('Hats ');
-    await waitFor(() => expect(url).toContain('category=Hats+'));
+    await waitFor(() => expect(url()).toContain('category=Hats+'));
+  });
+  it.each([
+    ['Search by business name', 'search'],
+    ['Filter by city', 'city'],
+    ['Filter by category', 'category'],
+  ])('typing in "%s" on page 2 goes back to page 1', async (placeholder, key) => {
+    mount('/vendors?page=2', '/vendors', <Vendors />);
+    fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value: 'sho' } });
+    expect(h.directory).toHaveBeenLastCalledWith(expect.objectContaining({ [key]: 'sho', page: 1 }));
+    await waitFor(() => expect(url()).toBe(`/vendors?${key}=sho`));
   });
   it.each([['products', 'Products'], ['nonsense', 'Overview']])('?tab=%s opens %s', async (tab, label) => {
     mount(`/vendors/v1?tab=${tab}`, '/vendors/:id', <VendorDetail />);
@@ -154,6 +165,6 @@ describe('hunt_w3_b105_fixed vendors empty states', () => {
   it('the filtered state resets', async () => {
     mount('/vendors?category=Shoes', '/vendors', <Vendors />);
     fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
-    await waitFor(() => expect(url).toBe('/vendors'));
+    await waitFor(() => expect(url()).toBe('/vendors'));
   });
 });
