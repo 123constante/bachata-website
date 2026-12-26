@@ -525,8 +525,8 @@ export function FaceUploader({
     actions = (
       <>
         {act('primary', ANOTHER, openPicker, 'face-another', disabled)}
-        {/* No face, cut, far or other people: moving and zooming can fix it. Back to the box, same photo. */}
-        {(reason === 'none' || reason === 'cut' || reason === 'far' || reason === 'many') && act('second', 'Move the photo', () => { refused.clear(); setPhase('move'); }, 'face-move')}
+        {/* No face, cut or other people: moving and zooming can fix it (not far: it adds no detail). Back to the box, same photo. */}
+        {(reason === 'none' || reason === 'cut' || reason === 'many') && act('second', 'Move the photo', () => { refused.clear(); setPhase('move'); }, 'face-move')}
       </>
     );
   } else if (phase === 'zoom' && zoom) {
