@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { dateDetailQueryKey, fetchDateDetail, fetchOccurrenceProgramme, setNightNoDoor } from '../../shared/selfServeApi';
+import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { shortDay } from './eventStatusModel';
 import { fullDate } from '../../shared/dateWords';
 import { upsertCommand } from '../../shared/seriesCommands';
@@ -434,6 +435,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     setNoDoorErr(false); setNoDoorOpt(next); setNoDoorPending(true);
     try {
       await setNightNoDoor(date.id, next);
+      invalidatePublicEventCaches(qc);
       await qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id, uid) });
     } catch (e) {
       const g = gated(e, () => 'x');

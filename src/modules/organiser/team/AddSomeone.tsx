@@ -6,7 +6,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Share2 } from 'lucide-react';
 import { ORGANISER_HOME_KEY } from '@/modules/organiser/shared/selfServeApi';
 import { TEAM_COPY, selfServeErrorCode, teamErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
-import { addTeamMemberByProfile, organiserTeamQueryKey, searchTeamPeople } from '@/modules/organiser/shared/teamRpcApi';
+import { invalidateTeam } from '@/modules/organiser/shared/teamCache';
+import { addTeamMemberByProfile, searchTeamPeople } from '@/modules/organiser/shared/teamRpcApi';
 import { ADD_ROLE_REASON, TEAM_FULL_REASON, shortName, teamIsFull } from '@/modules/organiser/shared/teamModel';
 import { MIN_QUERY, SEARCH_LIMIT, inviteShare, parsePeople, searchTerm } from '@/modules/organiser/edit-in-place/teamPickerModel';
 import { goDone } from '../flows/doneState';
@@ -66,7 +67,7 @@ export default function AddSomeone() {
   const add = useMutation({
     mutationFn: (p: { profileId: string; name: string }) => addTeamMemberByProfile(organiser!.id, p.profileId, 'manager', null),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: organiserTeamQueryKey(organiser!.id) });
+      invalidateTeam(queryClient, organiser!.id);
       void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
     },
     onError: (err) => {

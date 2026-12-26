@@ -149,6 +149,8 @@ describe('R4 Team R2 screen (flag ON)', () => {
     expect(api.set).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByTestId('r4-team-r2-remove'));
     await waitFor(() => expect(api.set).toHaveBeenCalledWith('org1', 'm', false, false));
+    // The server still lists Mia (an Undo or a re-add): the fresh list shows the row again.
+    await waitFor(() => expect(screen.getAllByTestId('r4-team-r2-row')).toHaveLength(2));
   });
   it('manager viewer: every sign-in switch is read-only', async () => {
     ctx.viewerRole = 'manager'; seed();

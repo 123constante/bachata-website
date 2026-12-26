@@ -158,6 +158,8 @@ export const FinishProfileScreen = () => {
       clearInvitePrefill();
       // The dancer home's summary (name, city, role, photo) read the row before this save.
       void queryClient.invalidateQueries({ queryKey: [MY_DANCER_SUMMARY_ROOT] });
+      // The dancer app's own read (api/useMyDancerEdit) is fresh for a minute: without this it shows the unsaved profile.
+      void queryClient.invalidateQueries({ queryKey: ["my-dancer-edit"] });
       // The SAME cache the rating card's gate is published from (ProfileCompletionChrome):
       // refetching it here is what lets the card open on return, with no reload.
       const fresh = await completion.refetch();

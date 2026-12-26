@@ -37,6 +37,7 @@ import { flags } from "@/lib/featureFlags";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { DANCER_LAYOUT_C_ENABLED } from "@/modules/dancer-app/screens/home/layoutCFlag";
 import { ACCOUNT_SETTINGS_LABEL, HIDDEN_STATE_LINE, SHOW_AGAIN_LABEL } from "@/lib/accountRouting";
+import { MY_DANCER_SUMMARY_ROOT } from "@/lib/myPersona";
 
 /**
  * /account/settings, /account/settings/ownership, /account/settings/delete.
@@ -338,6 +339,9 @@ function VisibilitySection() {
     setLocal(res.disabled);
     setConfirming(false);
     void queryClient.invalidateQueries({ queryKey: ["my-profile-visibility"] });
+    // The dancer app reads hidden or visible from its own caches.
+    void queryClient.invalidateQueries({ queryKey: ["my-dancer-edit"] });
+    void queryClient.invalidateQueries({ queryKey: [MY_DANCER_SUMMARY_ROOT] });
   };
 
   return (

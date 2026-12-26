@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORGANISER_HOME_KEY, fetchIncomingAccessRequests, incomingAccessRequestsQueryKey } from '@/modules/organiser/shared/selfServeApi';
-import { addTeamMemberByProfile, organiserTeamQueryKey, searchTeamPeople } from '@/modules/organiser/shared/teamRpcApi';
+import { invalidateTeam } from '@/modules/organiser/shared/teamCache';
+import { addTeamMemberByProfile, searchTeamPeople } from '@/modules/organiser/shared/teamRpcApi';
 import { ROLE_LABEL, TEAM_CAP, TEAM_FULL_REASON, teamIsFull } from '@/modules/organiser/shared/teamModel';
 import { MESSAGE_US, NO_PAGE, canDecline, isInterim } from '@/modules/organiser/shared/teamRules';
 import { useSeatState } from '@/modules/organiser/shared/useSeatKind';
@@ -100,7 +101,7 @@ function AddTeammateSheet({ organiserId, pageName, memberCount, memberIds, onClo
   const add = useMutation({
     mutationFn: (p: { profileId: string; name: string; role: R4AddRole }) => addTeamMemberByProfile(organiserId, p.profileId, p.role, null),
     onSuccess: (_r, p) => {
-      void qc.invalidateQueries({ queryKey: organiserTeamQueryKey(organiserId) });
+      invalidateTeam(qc, organiserId);
       void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
       onAdded(R4_ADD_COPY.done(p.name, p.role));
     },

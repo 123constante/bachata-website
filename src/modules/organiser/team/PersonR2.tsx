@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORGANISER_HOME_KEY, removeOrganiserMember } from '@/modules/organiser/shared/selfServeApi';
 import { teamErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
-import { organiserTeamQueryKey } from '@/modules/organiser/shared/teamRpcApi';
+import { invalidateTeam } from '@/modules/organiser/shared/teamCache';
 import { canReceiveOwnership } from '@/modules/organiser/shared/teamModel';
 import { canLeave, canManagePeople, canRemove as removeGate } from '@/modules/organiser/shared/teamRules';
 import { fetchTeamR2Changes, fetchTeamR2People, setTeamR2Switches, teamR2ChangesKey, teamR2PeopleKey } from '../p3/r4/r4TeamR2Api';
@@ -42,10 +42,10 @@ export default function PersonR2() {
   const save = useMutation({
     mutationFn: (v: { signIn: boolean; pub: boolean; role?: 'manager' | 'contributor' }) => setTeamR2Switches(org!, userId, v.signIn, v.pub, v.role),
     onError: (e) => setError(switchErrorLine(e)),
-    onSettled: () => { void qc.invalidateQueries({ queryKey: teamR2PeopleKey(org) }); void qc.invalidateQueries({ queryKey: teamR2ChangesKey(org) }); },
+    onSettled: () => { void invalidateTeam(qc, org); },
   });
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: organiserTeamQueryKey(org!) });
+    invalidateTeam(qc, org!);
     void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
   };
   const remove = useMutation({ mutationFn: () => removeOrganiserMember(org!, userId), onSuccess: refresh, onError: (e) => setError(teamErrorMessage(e)) });

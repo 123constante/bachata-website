@@ -17,6 +17,7 @@ vi.mock('../../../shared/runCommands', () => ({
   useSendOnce: () => (c: unknown, v: number | null, k: string) => net.series(c, v, k),
 }));
 vi.mock('../../../shared/selfServeApi', () => ({
+  ORGANISER_HOME_KEY: ['organiser-home'],
   dateDetailQueryKey: (id: string) => ['d', id],
   occurrenceProgrammeQueryKey: (id: string) => ['p', id],
   runOccurrenceCommand: (env: unknown) => net.occ(env),
