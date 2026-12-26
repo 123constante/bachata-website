@@ -36,7 +36,6 @@ type WeeksLadderBlockProps = {
   currentOccurrenceId: string | null;
   level?: string | null;
   /** The organiser's booking link; null = none. */
-  bookUrl: string | null;
   /** Local dates (YYYY-MM-DD) of classes added to replace a cancelled one. */
   extraDates: Set<string>;
 };
@@ -45,7 +44,6 @@ export const WeeksLadderBlock = ({
   occurrences,
   currentOccurrenceId,
   level,
-  bookUrl,
   extraDates,
 }: WeeksLadderBlockProps) => {
   const { rows, weekCount, finished, multiBlock } = courseLadderModel(occurrences);
@@ -180,46 +178,15 @@ export const WeeksLadderBlock = ({
   };
 
   return (
-    // One column: each tile fills its parent, so two loose tiles would each claim the whole grid slot.
-    <div className="flex w-full flex-col gap-3">
-    <BentoTile title="Book" color="hsl(var(--bento-surface-raised))" mode="multi-target">
-      <div className="flex flex-col gap-2 px-1 pb-2 text-center">
-        <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
+    <BentoTile title="Classes" color="hsl(var(--bento-surface-raised))" mode="multi-target">
+      <div className="px-1 pb-1">
+        {/* Facts only: the one action button is the bar at the bottom of the page. */}
+        <div className="mb-3 flex flex-col gap-2 text-center">
+          <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
         <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
           {[level, `${weekCount} classes`, weekday && `${weekday}s ${formatTime(going[0].occurrence.startsAt)}`].filter(Boolean).join(' \u00b7 ')}
         </p>
-        {!finished && (bookUrl ? (
-          <>
-            <a href={bookUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] items-center justify-center rounded-full text-[15px] font-extrabold" style={{ background: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-surface))' }}>
-              Book with the organiser
-            </a>
-            {started && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>This course has started. Ask the organiser if you can still join.</p>}
-          </>
-        ) : (
-          <p className="text-[13px] font-extrabold" style={{ color: 'hsl(var(--bento-accent))' }}>Book with the organiser first.</p>
-        ))}
-        {!finished && (
-          <ul className="mt-1 flex flex-col gap-1 text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>
-            <li>No partner needed, you&rsquo;ll swap partners</li>
-            <li>Most people come alone</li>
-            <li>First class: come 10 minutes early</li>
-          </ul>
-        )}
-      </div>
-    </BentoTile>
-    <BentoTile title="Classes" color="hsl(var(--bento-surface-raised))" mode="multi-target">
-      <div className="px-1 pb-1">
-        <div
-          className="mb-2 flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.04em]"
-          style={{ color: 'hsl(var(--bento-accent))' }}
-        >
-          {finished ? (
-            <span style={{ color: 'hsl(var(--bento-fg-muted))' }}>Course finished</span>
-          ) : (
-            <>
-              <span>{weekCount} classes</span>
-            </>
-          )}
+          {started && !finished && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>This course has started. Ask the organiser if you can still join.</p>}
         </div>
 
         {shownRows.length > 0 && (
@@ -258,8 +225,14 @@ export const WeeksLadderBlock = ({
             </div>
           </div>
         )}
+        {!finished && (
+          <ul className="mt-3 flex text-center flex-col gap-1 text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>
+            <li>No partner needed, you&rsquo;ll swap partners</li>
+            <li>Most people come alone</li>
+            <li>First class: come 10 minutes early</li>
+          </ul>
+        )}
       </div>
     </BentoTile>
-    </div>
   );
 };

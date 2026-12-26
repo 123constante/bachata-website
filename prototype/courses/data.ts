@@ -58,7 +58,7 @@ export const snapshot = {
   eventId: 'demo-course',
   occurrenceId: next.occurrenceId,
   event: {
-    name: 'Bachata for Beginners', description: 'A course from the very first step. No partner needed.', date: next.localDate, type: 'course',
+    name: 'Bachata for Beginners', description: 'A course from the very first step. No partner needed.', date: next.localDate, type: 'course', signupRule: 'sign_up_first',
     timezone: 'Europe/London', citySlug: 'london-gb', location: null, status: 'published', lifecycleStatus: 'live', isPublished: true,
     createdBy: null, imageUrl: null, posterUrl: null, galleryUrls: [], musicStyles: [], paymentMethods: null, level: 'Beginner',
     keyTimes: null, metaDataPublic: {}, tickets: [], promoCodes: [],
