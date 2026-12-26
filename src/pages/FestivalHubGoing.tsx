@@ -52,6 +52,8 @@ export type FestivalGoingProps = {
   onSignIn: (going: number | null) => void;
   /** signinPopup: a sign-in box is open, so a remembered tap waits. */
   signingIn?: boolean;
+  /** The one-third-width grid card: button and count only. The sign-in box explains. */
+  compact?: boolean;
 };
 
 // signinPopup only: never loaded while the switch is off.
@@ -61,7 +63,7 @@ const SaveRememberedTap = lazyWithRetry(() => import('@/pages/FestivalHubSignIn'
  * One festival card's going: the count, up to 8 people and the "I'm going"
  * button for its ONE night. Words, rules and states are the going module's.
  */
-export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, batchIds, ready, now, onSignIn, signingIn = false }: FestivalGoingProps) => {
+export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, batchIds, ready, now, onSignIn, signingIn = false, compact = false }: FestivalGoingProps) => {
   const viewer = useGoingViewer();
   const status = goingNightStatus(
     {
@@ -116,7 +118,8 @@ export const FestivalGoing = ({ festivalId, night, nightFailed, onRetryNight, ba
           <SaveRememberedTap occurrenceId={signingIn ? null : night.occurrenceId} night={status} viewer={viewer} view={going.view} mineError={going.mineError} tap={going.tap} />
         </Suspense>
       )}
-      <GoingButton view={going.view} onTap={going.tap} onSignIn={() => onSignIn(going.countKnown ? going.count : null)} theme={HUB_GOING_THEME} testId="festival-going-button" onRetry={going.mineError ? going.retryMine : undefined} />
+      {/* hunt_w3_b102_fixed: the sign-in sentence does not fit a narrow card. */}
+      <GoingButton hideMessage={compact && going.view.control.action === 'sign_in'} view={going.view} onTap={going.tap} onSignIn={() => onSignIn(going.countKnown ? going.count : null)} theme={HUB_GOING_THEME} testId="festival-going-button" onRetry={going.mineError ? going.retryMine : undefined} />
     </div>
   );
 };
