@@ -1,10 +1,12 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { PickerRow } from './peoplePicker';
+import { personPublicName } from '@/lib/personPublicName';
 
 export const teacherListQueryKey = ['organiser-picker-teacher-list'] as const;
 
 interface TeacherListRow {
   entity_id: string;
+  display_name?: string | null;
   first_name: string | null;
   surname: string | null;
   hide_surname: boolean | null;
@@ -16,8 +18,7 @@ export async function fetchAllTeacherRows(): Promise<PickerRow[]> {
   const { data, error } = await supabase.rpc('get_public_teachers_list_v1', { p_limit: 200, p_offset: 0 });
   if (error) throw error;
   return ((data ?? []) as TeacherListRow[]).flatMap((r) => {
-    const first = (r.first_name ?? '').trim();
-    const name = [first, r.hide_surname ? '' : (r.surname ?? '').trim()].filter(Boolean).join(' ');
+    const name = personPublicName({ ...r, surname: r.hide_surname ? null : r.surname });
     return r.entity_id && name ? [{ id: r.entity_id, name, sublabel: '', avatarUrl: (r.photo_url ?? '').trim() || null }] : [];
   });
 }

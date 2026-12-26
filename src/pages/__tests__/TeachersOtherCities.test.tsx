@@ -191,6 +191,14 @@ describe('styles', () => {
   });
 });
 
+describe('a display name that differs from first name + surname', () => {
+  it('is the name on the face', async () => {
+    h.other = [person('p1', 'Dana', 'Paris', { city_slug: 'paris-fr', display_name: 'La Reina' })];
+    renderAt('/city/madrid-es/teachers');
+    await waitFor(() => expect(other()).toEqual(['La Reina']));
+  });
+});
+
 describe('search', () => {
   it('ignores capitals and accents, and searches this city and Other cities', async () => {
     renderAt('/city/london-gb/teachers');

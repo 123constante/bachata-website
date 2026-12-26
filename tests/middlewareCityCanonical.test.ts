@@ -222,3 +222,16 @@ describe('/city/:slug/teachers is served as ITSELF', () => {
     expect(canonicalOf(body)).toBe('https://www.bachatacalendar.co.uk/city/london-gb/teachers');
   });
 });
+
+describe('teacher share card name', () => {
+  it.each([
+    ['La Reina', 'La Reina'],
+    [null, 'Ana Ruiz'],
+    [undefined, 'Ana Ruiz'],
+  ])('display_name %s -> %s', async (display_name, name) => {
+    const row = { id: 'x', first_name: 'Ana', surname: 'Ruiz', display_name, city: 'Madrid', photo_url: null };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([row]), { status: 200 })));
+    const { body } = await get('/teachers/0f8fad5b-d9cb-469f-a165-70867728950e', WHATSAPP);
+    expect(titleOf(body)).toBe(`${name} - Bachata Teacher, Madrid | Bachata Calendar`);
+  });
+});

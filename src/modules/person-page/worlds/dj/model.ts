@@ -8,7 +8,7 @@ import { FIND_A_PARTY, cityLabel, countLabel, dayNumber, flagCode, gigDateLabel,
 
 export type DjWorldInput = {
   /** The get_public_dj_v1 row, read through djRoleFields for the text fields. */
-  row: { id?: string | null; dj_name?: string | null; first_name?: string | null; surname?: string | null };
+  row: { id?: string | null; display_name?: string | null; dj_name?: string | null; first_name?: string | null; surname?: string | null };
   cityName: string | null;
   nationalityCode: string | null;
   links: { soundcloud: string | null; mixcloud: string | null; instagram: string | null; website: string | null; facebook: string | null };
@@ -48,9 +48,10 @@ export const linkText = (href: string): string =>
   href.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
 
 export function djWorldView(p: DjWorldInput): DjWorldView {
-  // The public name is the person's own (first + surname): get_public_dj_v1's display_name is
-  // COALESCE(dj_name, ...), so it is left out here and the DJ name goes in as djName.
-  const name = resolvePublicName({ id: p.row.id, first_name: p.row.first_name, surname: p.row.surname });
+  // get_public_dj_v1's display_name is COALESCE(dj_name, person name): it is the person's own
+  // name only when dj_name is blank. With a DJ name set, first + surname stay the person's name.
+  const personName = p.row.dj_name?.trim() ? null : p.row.display_name;
+  const name = resolvePublicName({ id: p.row.id, display_name: personName, first_name: p.row.first_name, surname: p.row.surname });
   const { big, small } = worldNames({ name, djName: p.row.dj_name }, 'dj');
   const city = cityLabel(p.cityName);
   const upcoming = p.upcoming.map((g, i) => ({

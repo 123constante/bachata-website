@@ -195,6 +195,13 @@ describe('teacherWorldView: every prod shape', () => {
   });
 });
 
+describe('/teachers/:id: a display name that differs from first name + surname', () => {
+  it('is the big name', () => {
+    const v = view(ROW({ display_name: 'La Reina' }) as TeacherWorldInput['row']);
+    expect(v.big).toBe('La Reina');
+  });
+});
+
 describe('/teachers/:id, flag ON: the teacher world on the shared frame', () => {
   beforeEach(() => setWorlds(true));
 

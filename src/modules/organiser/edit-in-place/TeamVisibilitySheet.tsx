@@ -25,6 +25,7 @@ import {
 } from '@/modules/organiser/team/publicTeamApi';
 import type { PublicTeamRow } from '@/modules/profile/organiserTeam';
 import { supabase } from '@/integrations/supabase/client';
+import { personPublicName } from '@/lib/personPublicName';
 import { useKeyboardInset } from '@/modules/organiser/ui/useKeyboardInset';
 import { inBody } from './layers';
 import { GOLD } from './parts';
@@ -38,10 +39,10 @@ const ERROR = '#FF8A70';
 async function defaultFetchNames(ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (ids.length === 0) return out;
-  const { data, error } = await supabase.from('dancer_profiles').select('id, first_name, surname').in('id', ids);
+  const { data, error } = await supabase.from('dancer_profiles').select('id, display_name, first_name, surname').in('id', ids);
   if (error) throw error;
-  for (const r of (data ?? []) as { id: string; first_name: string | null; surname: string | null }[]) {
-    const name = [r.first_name, r.surname].filter((s) => typeof s === 'string' && s.trim() !== '').join(' ').trim();
+  for (const r of (data ?? []) as { id: string; display_name?: string | null; first_name: string | null; surname: string | null }[]) {
+    const name = personPublicName({ entity_id: r.id, display_name: r.display_name, first_name: r.first_name, surname: r.surname });
     if (name) out.set(r.id, name);
   }
   return out;

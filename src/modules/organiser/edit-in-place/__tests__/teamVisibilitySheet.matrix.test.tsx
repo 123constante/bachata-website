@@ -8,6 +8,7 @@ import { render, screen, within, waitFor, fireEvent, cleanup } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach } from 'vitest';
 import TeamVisibilitySheet from '../TeamVisibilitySheet';
+import { supabase } from '@/integrations/supabase/client';
 import { VISIBILITY_COPY, visibilityAccess, visibilityRows } from '../teamVisibilityModel';
 import type { TeamMember, TeamRole } from '@/modules/organiser/shared/teamModel';
 import type { PublicTeamRow } from '@/modules/profile/organiserTeam';
@@ -200,5 +201,25 @@ describe('status says what the public read says (prod: 60 seats, page may be a d
     const row = rows.find((r) => r.personId === 'p-a');
     expect(row?.status).toBe(status);
     expect(row?.action).toBe(action);
+  });
+});
+
+describe('hidden people: the default name read', () => {
+  it('a display name wins, else first name + surname', async () => {
+    const select = vi.fn(() => ({ in: async () => ({ data: [
+      { id: P.listed, display_name: '  La Reina ', first_name: 'Lia', surname: 'Listed' },
+      { id: P.me, display_name: ' ', first_name: 'Me', surname: 'Myself' },
+    ], error: null }) }));
+    Object.assign(supabase, { from: () => ({ select }) });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <TeamVisibilitySheet organiserId={ORG} {...teamFor('owner')} onClose={() => {}}
+          fetchPublic={async () => []} fetchHidden={async () => new Set([P.listed, P.me])} setHidden={async () => ({})} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('La Reina')).toBeTruthy();
+    expect(select).toHaveBeenCalledWith('id, display_name, first_name, surname');
+    expect(screen.queryByText(/Lia Listed/)).toBeNull();
   });
 });
