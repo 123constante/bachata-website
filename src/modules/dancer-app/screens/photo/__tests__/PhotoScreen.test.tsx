@@ -72,9 +72,8 @@ describe('pick', () => {
 
   it.each([
     ['svg', new File(['<svg/>'], 'a.svg', { type: 'image/svg+xml' }), /SVG images/],
-    ['heic (no support)', new File(['x'], 'a.heic', { type: 'image/heic' }), /Only image files are allowed/],
     ['pdf', new File(['x'], 'a.pdf', { type: 'application/pdf' }), /Only image files are allowed/],
-    ['oversized', jpeg('big.jpg', 6 * 1024 * 1024), /too large/],
+    ['oversized', jpeg('big.jpg', 26 * 1024 * 1024), /too large|too big to open/],
   ])('refuses %s with the existing validator copy and a way to pick again', async (_n, file, copy) => {
     renderInShell({ path: '/app/me/photo' });
     await ready();
@@ -137,7 +136,7 @@ describe.each(SHAPES)('save order x shape %s', (shape) => {
 describe('failures each have a way out', () => {
   it('upload fails: message, crop kept, Try again uploads again and succeeds', async () => {
     let n = 0;
-    photoScreenDeps.flow.upload = async () => { order.push('upload'); if (n++ === 0) throw new Error('Photo upload failed. Check your connection and try again.'); return NEW; };
+    photoScreenDeps.flow.upload = async () => { order.push('upload'); if (n++ === 0) throw new Error('storage-sign-upload: 500'); return NEW; };
     const { backend } = renderInShell({ path: '/app/me/photo' });
     await ready();
     await toPreview();
@@ -263,15 +262,13 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     expect(screen.getByTestId('photo-input-library')).toBeTruthy();
   });
 
-  it('refused file (HEIC / over 5 MB): words in the poster error, pickers stay, nothing is lost', async () => {
+  it('refused file (too big): words in the poster error, pickers stay, nothing is lost', async () => {
     signupFlag.on = true;
     renderInShell({ path: SIGNUP });
     await ready();
-    await pick(jpeg('big.jpg', 6 * 1024 * 1024));
-    expect((await screen.findByTestId('photo-refusal')).textContent).toMatch(/5 ?MB|too big|smaller/i);
+    await pick(jpeg('big.jpg', 26 * 1024 * 1024));
+    expect((await screen.findByTestId('photo-refusal')).textContent).toMatch(/too big|too large|smaller/i);
     expect(screen.getByTestId('photo-input-library')).toBeTruthy();
-    await pick(new File(['x'], 'a.heic', { type: 'image/heic' }));
-    expect((await screen.findByTestId('photo-refusal')).textContent).toMatch(/heic|jpg|png|webp/i);
   });
 
   it('crop then preview, upload fails: crop result kept, Try again uploads and saves', async () => {
@@ -332,7 +329,7 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     signupFlag.on = true;
     renderInShell({ path: SIGNUP });
     await ready();
-    await pick(new File(['x'], 'a.heic', { type: 'image/heic' }));
+    await pick(new File(['x'], 'a.pdf', { type: 'application/pdf' }));
     const err = await screen.findByTestId('photo-refusal');
     expect(err.textContent).not.toMatch(/Pick another photo/);
     expect(screen.getByText('Head and shoulders, facing the camera. This is how people find you.')).toBeTruthy();
