@@ -124,11 +124,17 @@ export const shouldRetryAssetOnly = (rs, retried = false) => {
     if ((r.supabaseFailures || []).length > 0) return false;
     if ((r.supabaseStatuses || []).some((s) => s >= 400)) return false;
     if (!(r.notes || []).every((n) => OK_NOTE.test(n))) return false;
+    // A missing script aborts whatever else was still loading (images, map
+    // tiles), so once an asset 404 is seen, aborted requests of any URL count.
+    const asset404 = res.some((s) => {
+      const m = /^404 (\S+)$/.exec(s);
+      return !!m && isAssetPath(m[1]);
+    });
     const resOk = res.every((s) => {
       const a = /^404 (\S+)$/.exec(s);
       if (a) return isAssetPath(a[1]);
       const b = /^FAILED (\S+) \(net::ERR_ABORTED\)$/.exec(s);
-      return !!b && isAssetPath(b[1]);
+      return !!b && (asset404 || isAssetPath(b[1]));
     });
     const consoleOk = (r.consoleErrors || []).every((s) => {
       const m = /^Failed to load resource: .* \[(\S+)\]$/.exec(s);
@@ -205,6 +211,8 @@ const selfTest = () => {
     ['non-asset 404', shouldRetryAssetOnly([{ ...assetOnly(), failedResources: ['404 https://x.co.uk/api/y'] }]), false],
     ['runtime exception', shouldRetryAssetOnly([{ ...assetOnly(), notes: ['Runtime exception: x'] }]), false],
     ['no failures', shouldRetryAssetOnly([{ ...assetOnly(), ok: true }]), false],
+    ['asset 404 plus other aborted retries', shouldRetryAssetOnly([{ ...assetOnly(), failedResources: [...assetOnly().failedResources, 'FAILED https://x.co.uk/_vercel/image?url=a (net::ERR_ABORTED)'] }]), true],
+    ['other aborted without asset 404', shouldRetryAssetOnly([{ ...assetOnly(), consoleErrors: [], failedResources: ['FAILED https://x.co.uk/_vercel/image?url=a (net::ERR_ABORTED)'] }]), false],
     ['both markers present', missingBootMarkers('<script>document.cookie="__vdpl=dpl_x; Path=/";(function(){window.__bcBoot=function(){}})()</script>').length, 0],
     ['skew cookie missing', missingBootMarkers('<script>window.__bcBoot=function(){}</script>').join(), 'skew cookie script (__vdpl)'],
     ['watchdog missing', missingBootMarkers('<script>document.cookie="__vdpl=dpl_x"</script>').join(), 'boot watchdog (__bcBoot)'],
