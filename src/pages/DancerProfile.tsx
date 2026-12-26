@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
+import { useProfilePageView } from '@/lib/useProfilePageView';
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
@@ -28,7 +29,6 @@ import { NO_EXTRAS, buildPublicDancerPage, joinHref, type PublicPageV2Data } fro
 import { DancerWorldLoading, DancerWorldMissing, DancerWorldPage } from "@/modules/person-page/worlds/dancer/DancerWorldPage";
 import { showsJoinInvite } from "@/modules/person-page/facts";
 import { buildBreadcrumbs } from "@/lib/breadcrumbs";
-import { emitProfileView } from '@/lib/profileViewEmit';
 import { londonTodayKey } from '@/lib/londonDate';
 import { usePersonSnapshot } from '@/modules/person-page/usePersonRoles';
 import { personTemplateModel } from '@/modules/person-page/template/model';
@@ -148,13 +148,7 @@ const DancerProfile = ({ publicPage = null }: DancerProfileProps = {}) => {
   // The world shell's join invite reads the viewer (signed-out / anonymous only).
   const { user } = useAuth();
   const error = dancerError ? (dancerError as Error).message || "Failed to load dancer profile" : null;
-  // Count every open of the profile page (shared link, search, typed URL, Back), not just link taps.
-  // Server dedupes per person + browser session + UTC day, so this is a no-op after a link-tap emit.
-  const viewedId = dancer && dancerView ? dancerView.id : undefined;
-  useEffect(() => {
-    if (!viewedId) return;
-    emitProfileView({ personId: viewedId, profileType: 'dancer', context: 'profile-page' });
-  }, [viewedId]);
+  useProfilePageView(dancer && dancerView ? dancerView.id : undefined, 'dancer');
   // Dancer restore (flags.dancerRestore && flags.personTemplate): every state, including not-found and failed,
   // in the restored page. `publicPage` keeps its meaning (B3): the page reads the extras itself when it is null.
   if (flags.dancerRestore && flags.personTemplate) {
