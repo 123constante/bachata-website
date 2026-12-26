@@ -28,7 +28,7 @@ export function pillOf(lifecycle: string, cancelledNight: boolean): Pill | null 
   switch (lifecycle) {
     case 'live': return { word: 'Live', color: '#17713a', bg: '#e6f4ea' };
     case 'paused': return { word: 'Paused', ...PAUSED };
-    case 'draft': return { word: 'Draft', ...GREY };
+    case 'draft': return { word: 'Draft', color: '#8a3510', bg: '#fde8dc', nowrap: true };
     case 'ended': return { word: 'Finished', ...GREY };
     case 'archived': return { word: V2.statusArchived, ...GREY };
     case 'rejected': return { word: 'Not approved', ...GREY };

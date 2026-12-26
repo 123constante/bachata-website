@@ -22,6 +22,9 @@
 .ev2-look.ev2-look:is(.ev2, .ev2-sheet) :is(.ev2-btn-primary, .btn.pri),
 .ev2-look.ev2-look.v2-page .v2-savebar [data-testid="v2-save"],
 .ev2-look.ev2-look .v2-btn:not(.v2-sec):not(:disabled) { background: #1d0a03; color: #ffffff; border-color: #1d0a03; border-radius: 99px; }
+/* Drafts: the bottom Put it live button has the other bottom bars' shape and weight, and the Draft tag is peach as on Home and Events. */
+.ev2-look.ev2-look [data-testid="golive-bar"] .v2-btn.v2-btn { border-radius: 14px; font-size: 15px; font-weight: 700; }
+.ev2-look.ev2-look .pill.off[data-testid="draft-pill"] { background: #fde8dc; color: #8a3510; border-color: #fde8dc; }
 .ev2-look.ev2-look:is(.ev2, .ev2-sheet) :is(.ev2-chip, .ev2-choice, .tchip, .fopt) { border: 1.5px solid #e8e2dc; border-radius: 99px; }
 
 /* Batch 2: Tickets and door */
