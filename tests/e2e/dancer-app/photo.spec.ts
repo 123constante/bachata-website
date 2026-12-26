@@ -30,6 +30,8 @@ async function setup(page: Page, opts: { avatar?: string | null; uploadFails?: n
   const avatar = opts.avatar === undefined ? OLD : opts.avatar;
   const fake = new OrganiserFake({ noOrganiser: true });
   await fake.install(page);
+  // The test picture is a drawing, so the face model is kept from loading: the check answers "unchecked" and lets it through.
+  await page.route('**/mediapipe/**', (r) => r.abort());
   await page.route('**/rest/v1/rpc/dancer_area_gate_v1', (r) => json(r, { open: false, allowed: true }));
   await page.route('**/rest/v1/rpc/my_dancer_edit_v1', (r) => json(r, profile(avatar)));
   await page.route('**/rest/v1/rpc/save_my_dancer_profile_v2', (r) => {
@@ -76,7 +78,9 @@ test.describe('photo screen 390x844', () => {
     const { order } = await setup(page);
     await page.goto('/app/me/photo');
     await expect(page.getByTestId('photo-pick')).toBeVisible();
-    await expect(page.getByTestId('photo-input-camera')).toHaveAttribute('capture', 'user');
+    // One "Upload photo" input, no capture: the phone's picker offers the camera and the library.
+    await expect(page.getByTestId('photo-input-camera')).toHaveCount(0);
+    await expect(page.getByTestId('photo-input-library')).not.toHaveAttribute('capture', /./);
     await page.screenshot({ path: `${SHOTS}/1-pick.png` });
     await page.getByTestId('photo-input-library').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page) });
     await expect(page.getByTestId('photo-crop')).toBeVisible();
