@@ -23,7 +23,7 @@ export function reminderEmail(firstName: string, { nth, photoOnly }: Reminder, r
       : nth === 1 ? 'Teachers and DJs from our calendar, and one empty square for you. It takes about 2 minutes.'
         : 'Your spot is still open. This is our last reminder.';
   const button = photoOnly ? 'Add my photo' : 'Take my spot';
-  const why = 'You get this because you started a Bachata Calendar profile.';
+  const why = 'You get this because your Bachata Calendar profile is not finished yet.';
   const html = [
     `<div style="${BODY};background:#f2eadb;color:#151311;max-width:480px;margin:0 auto">`,
     `<div style="${HEAD};letter-spacing:2px;font-size:12px;padding:12px 16px">BACHATA CALENDAR</div>`,
