@@ -54,8 +54,8 @@ describe('Auth after a bounced magic link', () => {
     expect(screen.queryByTestId('auth-callback-notice')).toBeNull();
   });
 
-  it('is a sign-in notice only: sign-up mode ignores the param', () => {
+  it('B42: a sign-up comes back to sign-up, so it says what happened there too', () => {
     mount('/auth?mode=signup&callbackError=expired');
-    expect(screen.queryByTestId('auth-callback-notice')).toBeNull();
+    expect(screen.getByTestId('auth-callback-notice').textContent).toContain('run out');
   });
 });

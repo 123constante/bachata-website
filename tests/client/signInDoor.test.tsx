@@ -192,6 +192,10 @@ describe('the code step', () => {
     code('33333333');
     await says('Too many tries. Send a new code to carry on.');
     expect(boxes()[0].disabled).toBe(true);
+    // B44: the mail server refuses a second email inside the minute, so the button counts it down.
+    expect((screen.getByRole('button', { name: /^Send a new code in \d+s$/ }) as HTMLButtonElement).disabled).toBe(true);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
+    await screen.findByRole('button', { name: 'Send a new code' }, { timeout: 3000 });
     fireEvent.click(button('Send a new code'));
     await waitFor(() => expect(h.send).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(boxes()[0].disabled).toBe(false));

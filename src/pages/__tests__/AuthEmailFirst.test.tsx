@@ -205,6 +205,12 @@ describe('flag ON: send failures keep the email', () => {
   });
 });
 
+/** The locked or run-out button, once the minute since the last email is over. */
+const afterTheMinute = async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
+  return await screen.findByRole('button', { name: 'Send a new code' }, { timeout: 3000 }) as HTMLButtonElement;
+};
+
 describe('flag ON: the code screen', () => {
   it('the 8th digit submits by itself, records the consent, and hands over to the callback', async () => {
     await reachCode('/auth?mode=signup');
@@ -250,7 +256,9 @@ describe('flag ON: the code screen', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Too many tries. Send a new code to carry on.'));
     expect(box().readOnly).toBe(true);
     expect(mocks.verifyOtp).toHaveBeenCalledTimes(3);
-    const again = screen.getByRole('button', { name: 'Send a new code' }) as HTMLButtonElement;
+    // B44: refused by the mail server inside the minute, so it counts down first.
+    expect((screen.getByRole('button', { name: /^Send a new code in \d+s$/ }) as HTMLButtonElement).disabled).toBe(true);
+    const again = await afterTheMinute();
     expect(again.disabled).toBe(false);
     expect(screen.getByRole('button', { name: 'Use a different email' })).toBeTruthy();
     fireEvent.click(again);
@@ -317,7 +325,7 @@ describe('flag ON: S2 fix round 1', () => {
     await typeWrong(2);
     await typeWrong(3);
     mocks.signInWithOtp.mockResolvedValue({ error: { message: 'Failed to fetch', status: 0 } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Send a new code' }));
+    fireEvent.click(await afterTheMinute());
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/couldn.t send your email/i));
   });
 
@@ -328,7 +336,7 @@ describe('flag ON: S2 fix round 1', () => {
     await typeWrong(2);
     await typeWrong(3);
     mocks.signInWithOtp.mockResolvedValue({ error: { message: 'rate limit', status: 429, code: 'over_email_send_rate_limit' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Send a new code' }));
+    fireEvent.click(await afterTheMinute());
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/too many/i));
     expect((screen.getByRole('button', { name: /send a new code/i }) as HTMLButtonElement).disabled).toBe(true);
   });

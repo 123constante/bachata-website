@@ -388,7 +388,13 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setCodeKind(''); setSecs(resendSecsLeft(at, Date.now())); setStage('code');
   }
 
+  // B45: this sign-in ends here, not on /auth/callback, so its claims run from here. Never awaited: payment never waits on it.
+  function linkAdminPages() {
+    void import('@/lib/finishSignIn').then((m) => m.finishInPageSignIn(queryClient)).catch(() => { /* the next sign-in tries again */ });
+  }
+
   function codePassed(v: string) {
+    linkAdminPages();
     if (codeStep) forgetCodeStep();
     setCodeErr(''); setCodeKind(''); setVerifiedEmail(v); void startPayment(v);
   }
@@ -414,11 +420,12 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
       const buyer = await buyerAfterSwap(email.trim());
       setBusy(false);
       if (!buyer) return;
+      linkAdminPages();
       setCodeErr(''); setVerifiedEmail(buyer); void startPayment(buyer);
       return;
     }
     setBusy(false);
-    if (!error) { setCodeErr(''); setVerifiedEmail(email.trim()); void startPayment(email.trim()); return; }
+    if (!error) { linkAdminPages(); setCodeErr(''); setVerifiedEmail(email.trim()); void startPayment(email.trim()); return; }
     setCodeErr(verifyCodeError(error));
     setShake(true); setTimeout(() => setShake(false), 300); buzz([40, 60, 40]);
     setDigits(Array(CODE_LENGTH).fill(''));
