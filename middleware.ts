@@ -11,6 +11,8 @@ import { sameHostImage } from './app/sameHostImage';
 // The per-role person card rule (people arc S5): a pure, import-free leaf shared with
 // buildSeoForRoute, so this bot card and the SSR route's card are one mapping.
 import { PERSON_CARD_OG_TYPE, personCardDescription, personCardPhoto, personCardTitle } from './src/lib/seo/personCard';
+// Import-free leaf too (the teacher's public name).
+import { personPublicName } from './src/lib/personPublicName';
 // Same dependency-free-leaf rule as the two imports above: the city canonical
 // rule and the OG copy for self-canonical city subpages live in app/ so they
 // can be imported by the Edge bundle AND covered by a spec (app/cityCanonical.test.ts).
@@ -198,7 +200,7 @@ async function fetchTeacherMeta(id: string, url: string): Promise<OgMeta | null>
   // adds, so a bot gets the card a person gets once the teacher pages open. Before S5 this title
   // was the bare name (no role) and the description its own template.
   const card = {
-    name: `${t.first_name ?? ''} ${t.surname ?? ''}`,
+    name: personPublicName(t),
     slug: null,
     city: typeof t.city === 'string' ? t.city : null,
   };

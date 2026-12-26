@@ -14,6 +14,7 @@ describe('personPublicName', () => {
     ['display name alone', { display_name: 'La Reina', first_name: null, surname: null }, 'La Reina'],
     ['all empty', { display_name: '', first_name: ' ', surname: null }, null],
     ['no fields', {}, null],
+    ['display name that is an id', { entity_id: 'x1', display_name: '0f8fad5b-d9cb-469f-a165-70867728950e', first_name: 'Ana' }, 'Ana'],
   ])('%s', (_label, row, expected) => {
     expect(personPublicName(row)).toBe(expected);
   });
