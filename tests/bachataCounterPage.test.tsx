@@ -53,7 +53,7 @@ describe('/bachata-counter', () => {
   });
 
   it('the learn page and the classes page link to it', () => {
-    for (const file of ['src/pages/seo/LearnBachataLondon.tsx', 'src/components/seo/classes/ClassesTwoDoors.tsx']) {
+    for (const file of ['src/pages/seo/LearnBachataLondon.tsx', 'src/pages/Classes.tsx']) {
       expect(read(file)).toContain('to="/bachata-counter"');
     }
   });

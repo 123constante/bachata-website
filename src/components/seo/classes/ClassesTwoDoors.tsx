@@ -169,10 +169,6 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
 
   return (
     <div className="text-white text-[14px] leading-[1.4]" data-testid="classes-two-doors">
-      <p className="px-[16px] mb-[8px] text-[14px]">
-        Not sure of the count?{' '}
-        <Link to="/bachata-counter" className="text-primary underline">Try the bachata counter</Link>.
-      </p>
       <p className="px-[16px] text-[13px] text-[#ababab]" data-testid="updated-line">
         {failure ? null : <>{nClasses} this week{updated ? <> &middot; updated {updated}</> : null}</>}
       </p>
