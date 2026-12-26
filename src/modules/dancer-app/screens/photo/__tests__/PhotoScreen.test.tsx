@@ -27,9 +27,12 @@ const ctxStub = { setTransform: vi.fn(), clearRect: vi.fn(), drawImage: vi.fn() 
 const fakeDecoded = { source: {} as ImageBitmap, rawW: 800, rawH: 600, orientation: 1 as const, w: 800, h: 600 };
 
 const savedFlow = { ...realPhotoDeps };
+const savedFrame = photoScreenDeps.frame;
 beforeEach(() => {
   order = [];
   photoScreenDeps.decode = vi.fn(async () => fakeDecoded);
+  // The photo check answers ok: these tests are about the screen around it (photoFace2.test covers the check).
+  photoScreenDeps.frame = vi.fn(async () => ({ kind: 'ok' })) as typeof savedFrame;
   photoScreenDeps.flow = {
     upload: async () => { order.push('upload'); return NEW; },
     save: (url, current) => { order.push('save'); return savedFlow.save(url, current); },
@@ -44,7 +47,7 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:preview');
   URL.revokeObjectURL = vi.fn();
 });
-afterEach(() => { cleanup(); resetShell(); vi.restoreAllMocks(); photoScreenDeps.flow = realPhotoDeps; photoScreenDeps.decode = decodePhoto; });
+afterEach(() => { cleanup(); resetShell(); vi.restoreAllMocks(); photoScreenDeps.flow = realPhotoDeps; photoScreenDeps.decode = decodePhoto; photoScreenDeps.frame = savedFrame; });
 
 const jpeg = (name = 'me.jpg', size = 1000) => {
   const f = new File(['x'], name, { type: 'image/jpeg' });
@@ -65,15 +68,15 @@ const toPreview = async (file = jpeg()) => {
   fireEvent.click(screen.getByTestId('photo-crop-done'));
   await screen.findByTestId('photo-preview');
 };
-const ready = async () => { await waitFor(() => expect(screen.getByTestId('photo-pick')).toBeTruthy()); await screen.findByText(/Choose from my photos/); };
+const ready = async () => { await waitFor(() => expect(screen.getByTestId('photo-pick')).toBeTruthy()); await screen.findByTestId('photo-input-library'); };
 
 describe('pick', () => {
-  it('offers camera (capture) and library inputs', async () => {
+  it('offers one "Upload photo" input with no capture (the phone\'s picker offers camera and library)', async () => {
     renderInShell({ path: '/app/me/photo' });
     await ready();
-    expect(screen.getByTestId('photo-input-camera').getAttribute('capture')).toBe('user');
+    expect(screen.queryByTestId('photo-input-camera')).toBeNull();
     expect(screen.getByTestId('photo-input-library').hasAttribute('capture')).toBe(false);
-    expect(screen.getByText(/If your camera does not open/)).toBeTruthy();
+    expect(screen.getByLabelText('Upload photo')).toBeTruthy();
   });
 
   it.each([
@@ -99,7 +102,7 @@ describe('pick', () => {
         cannotDecode();
         await pick(heic());
         expect((await screen.findByTestId('photo-refusal')).textContent).toContain(HEIC_MESSAGE);
-        expect(screen.getByTestId('photo-input-camera')).toBeTruthy();
+        expect(screen.queryByTestId('photo-input-camera') !== null).toBe(poster);
         expect(screen.getByTestId('photo-input-library')).toBeTruthy();
         photoScreenDeps.decode = vi.fn(async () => fakeDecoded);
         await pick(heic());
@@ -296,7 +299,7 @@ describe('flags.dancerSignupPoster: sign-up poster look', () => {
     await ready();
     expect(container.querySelector('.photo-signup')).toBeNull();
     expect(screen.queryByText('8 of 9')).toBeNull();
-    expect(screen.getByText('Your photo')).toBeTruthy();
+    expect(screen.getByText('Add your photo')).toBeTruthy();
   });
 
   it('flag ON but another entry (Edit): unchanged', async () => {
