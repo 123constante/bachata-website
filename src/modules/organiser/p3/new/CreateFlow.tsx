@@ -244,9 +244,9 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK ? organiser.id : undefined).state;
   const back = backOf('form', kind.kind, organiser.id, pageCount);
   const cancel = () => {
-    if (leaveSheetNeeded(d, hasCover)) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
-    // A draft already on the server is kept, like Back: nothing is lost, so no warning (B82). Leaving sends the typed fields.
-    if (!d.created) { forgetFlyerHandoff(); forgetStoredDraft(); }
+    if (!untouched) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
+    forgetFlyerHandoff();
+    forgetStoredDraft();
     navigate(P3_PATHS.events);
   };
   // Option C leave guard: Back, Cancel and the phone back open the sheet; a tab close or reload asks the browser.

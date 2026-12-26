@@ -140,10 +140,8 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const back = step === 1 ? { to: P3_PATHS.events, label: 'Back' } : { to: stepUrl(step - 1), label: 'Back' };
   const goStep = (n: number) => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; });
   const cancel = () => {
-    if (leaveSheetNeeded(d, hasCover)) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
-    // A draft already on the server is kept, like Back: nothing is lost, so no warning (B82). Leaving sends the typed fields.
-    if (!d.created) { forgetFlyerHandoff(); forgetStoredDraft(); }
-    navigate(P3_PATHS.events);
+    if (!untouched) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
+    forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events);
   };
   // Leave guard (as CreateFlow): step 1 Back, Cancel and the phone back open the sheet (Back between steps never does); a tab close asks the browser.
   const backTo = step === 1 ? P3_PATHS.events : back.to;
