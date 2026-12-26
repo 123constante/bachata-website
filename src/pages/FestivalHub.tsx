@@ -131,7 +131,12 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
       hero={{
         emoji: '🎪',
         titleWhite: 'Festival',
-        titleOrange: 'Hub',
+        // Hidden search words inside the H1 (as on the home page). The cast: PageHero types this as a string.
+        titleOrange: (
+          <>
+            Hub<span className="sr-only"> &mdash; bachata festivals</span>
+          </>
+        ) as unknown as string,
         subtitle: '',
         floatingIcons: floatingIcons,
         largeTitle: true,

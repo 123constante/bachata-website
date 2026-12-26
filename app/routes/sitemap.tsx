@@ -2,7 +2,8 @@ import { isThinDancerProfile } from "@/lib/seo/thinDancerProfile";
 import { withPublicNames } from "@/lib/publicDancerNames";
 import { supabase } from "@/integrations/supabase/client";
 import { flags } from "@/lib/featureFlags";
-import { homeOnRootEnabled } from "@/lib/homeOnRoot";
+import { HOME_ROOT_CITY_SLUG, homeOnRootEnabled } from "@/lib/homeOnRoot";
+import { personCardPhoto } from "@/lib/seo/personCard";
 import { edgeCacheControl } from "../detailLoader";
 import { resolvePublicName, type PublicNameSource } from "@/lib/publicName";
 import { NOT_DEACTIVATED } from "@/lib/notDeactivatedFilter";
@@ -161,18 +162,47 @@ async function fetchVenues(): Promise<UrlRow[]> {
 // serves. 0 rows are is_active = false today, so this is a latent mismatch
 // being closed, not a live one being repaired.
 async function fetchDancerProfiles(): Promise<Array<ProfileRow & PublicNameSource & { avatar_url?: string | null }>> {
-  const { data, error } = await db
-    .from("dancer_profiles")
-    .select("id, slug, updated_at, first_name, avatar_url")
-    .not(...NOT_DEACTIVATED)
-    .order("updated_at", { ascending: false })
-    .limit(500);
-  if (error) throw error;
+  const all: Array<ProfileRow & { first_name: string | null }> = [];
+  // Read until an empty page: the API may return fewer rows than asked for.
+  for (;;) {
+    const { data, error } = await db
+      .from("dancer_profiles")
+      .select("id, slug, updated_at, first_name, avatar_url")
+      .not(...NOT_DEACTIVATED)
+      .order("updated_at", { ascending: false })
+      .order("id")
+      .range(all.length, all.length + 499);
+    if (error) throw error;
+    if (!data?.length) break;
+    all.push(...data);
+  }
   // Names come from the masked RPC, never the table columns (surname switch).
-  const named = (await withPublicNames((data ?? []) as Array<ProfileRow & { first_name: string | null }>)) as Array<
-    ProfileRow & PublicNameSource
-  >;
-  return named.filter((d) => resolvePublicName(d) !== null);
+  // Unnamed rows stay in: DJ URLs take their slug from here.
+  return (await withPublicNames(all)) as Array<ProfileRow & PublicNameSource>;
+}
+
+// DJ pages: the /djs page's own read, photo holders only. Like the teacher read, a failed
+// or slow one omits the DJ links and never fails the sitemap.
+type DjRow = PublicNameSource & { id: string; photo_url?: unknown };
+
+const readDjs = withSsrLoaderTimeout(
+  "sitemap-djs",
+  async function (): Promise<DjRow[]> {
+    const { data, error } = await db.rpc("list_public_djs_v1", { p_city_id: null, p_limit: 200 });
+    if (error) throw error;
+    return (data ?? []) as DjRow[];
+  },
+  4_000,
+);
+
+async function fetchDjRows(): Promise<DjRow[]> {
+  try {
+    const rows = await readDjs();
+    return rows.filter((d) => personCardPhoto(null, d.photo_url) !== null && resolvePublicName(d) !== null);
+  } catch (error) {
+    console.error("[sitemap] DJ list failed; DJ links omitted", error);
+    return [];
+  }
 }
 
 // Teacher pages: the public list reads (every switched-on city, plus "other cities")
@@ -272,27 +302,39 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
     if (flags.rafflesPage) staticRoutes.push({ path: "/raffles", changefreq: "weekly", priority: "0.5" });
 
     const citiesRead = fetchActiveCities();
-    const [events, venueUrls, dancerRows, organiserUrls, teacherRows, activeCities] = await Promise.all([
+    const [events, venueUrls, dancerRows, organiserUrls, teacherRows, activeCities, djRows] = await Promise.all([
       fetchEvents(),
       fetchVenues(),
       fetchDancerProfiles(),
       flags.organiserDetail ? fetchOrganiserProfiles() : Promise.resolve([] as UrlRow[]),
       flags.teacherDetail ? citiesRead.then(fetchTeacherRows) : Promise.resolve([] as TeacherListRow[]),
       citiesRead,
+      fetchDjRows(),
     ]);
     for (const path of teachersSitemapPaths(activeCities)) {
       staticRoutes.push({ path, changefreq: "weekly", priority: "0.7" });
     }
+    // Every switched-on city's home page is its own canonical. London is already in
+    // STATIC_ROUTES (as "/" under HOME_ON_ROOT).
+    for (const { slug } of [...activeCities].sort((a, b) => a.slug.localeCompare(b.slug))) {
+      if (slug !== HOME_ROOT_CITY_SLUG) staticRoutes.push({ path: `/city/${slug}`, changefreq: "daily", priority: "0.8" });
+    }
 
     // Thin profiles (no photo) render noindex, so they stay out of the sitemap.
     // dancerRows is NOT filtered: teacher URLs take slug and lastmod from it.
-    const dancerUrls: UrlRow[] = dancerRows.filter((d) => !isThinDancerProfile(d)).map((d) => ({
+    const dancerUrls: UrlRow[] = dancerRows.filter((d) => !isThinDancerProfile(d) && resolvePublicName(d) !== null).map((d) => ({
       loc: `${BASE_URL}/dancers/${d.slug || d.id}`,
       lastmod: toDate(d.updated_at),
       changefreq: "weekly",
       priority: "0.6",
     }));
     const dancerById = new Map(dancerRows.map((d) => [d.id, d]));
+    const djUrls: UrlRow[] = djRows.map((d) => ({
+      loc: `${BASE_URL}/djs/${dancerById.get(d.id)?.slug || d.id}`,
+      lastmod: toDate(dancerById.get(d.id)?.updated_at),
+      changefreq: "weekly",
+      priority: "0.6",
+    }));
     const teacherUrls: UrlRow[] = teacherListSitemapPaths(
       teacherRows,
       new Map(dancerRows.map((d) => [d.id, d.slug])),
@@ -309,7 +351,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
       ...staticRoutes.map((r) =>
         urlEntry({ loc: `${BASE_URL}${r.path}`, changefreq: r.changefreq, priority: r.priority }),
       ),
-      ...[...events, ...venueUrls, ...dancerUrls, ...teacherUrls, ...organiserUrls].map(urlEntry),
+      ...[...events, ...venueUrls, ...dancerUrls, ...djUrls, ...teacherUrls, ...organiserUrls].map(urlEntry),
       "</urlset>",
     ].join("\n");
   } catch (error) {
