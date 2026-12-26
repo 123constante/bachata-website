@@ -1,7 +1,7 @@
 // People arc S4: the teacher world (the studio timetable) as data. Pure, so the matrix test runs every
 // prod shape through it without rendering. Every fact comes from facts/: this file only picks.
 import { buildSignInHref } from '@/lib/authRouting';
-import { resolvePublicName } from '@/lib/publicName';
+import { personPublicName } from '@/lib/personPublicName';
 import { instagramUrl, normalizeUrl } from '@/components/dj/djFormat';
 import { cityLabel, flagCode, gigDateLabel, languageLine, publicName, showsJoinInvite, timeLabel, wallDayOf, worldNames } from '../../facts';
 import { linkText } from '../dj/model';
@@ -16,6 +16,7 @@ export type TeacherWorldInput = {
   /** The get_public_teacher_detail_v1 row (only the fields the world reads). */
   row: {
     entity_id?: string | null;
+    display_name?: string | null;
     first_name?: string | null;
     surname?: string | null;
     city?: string | null;
@@ -72,10 +73,11 @@ function detailsOf(row: TeacherWorldInput['row']): TeacherWorldView['details'] {
 }
 
 export function teacherWorldView(p: TeacherWorldInput): TeacherWorldView {
-  const name = resolvePublicName({ id: p.row.entity_id, first_name: p.row.first_name, surname: p.row.surname });
+  const name = personPublicName(p.row);
   const { big } = worldNames({ name }, 'teacher');
   // No name at all: the h1 says "Teacher" (worldNames), but "Learn with Teacher" reads like a bug.
-  const first = publicName(p.row.first_name) ?? publicName(name) ?? null;
+  // A typed display name is the public name, so it is used whole; else the first name alone.
+  const first = publicName(p.row.display_name) ?? publicName(p.row.first_name) ?? publicName(name) ?? null;
   const city = cityLabel(p.row.city);
   const langs = languageLine(p.row.languages);
   const lines = [city ? `Teaches in ${city}` : null, langs ? `Speaks ${langs}` : null].filter((l): l is string => !!l);

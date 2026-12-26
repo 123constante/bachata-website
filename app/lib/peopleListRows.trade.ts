@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { buildFullName } from "@/lib/name-utils";
+import { personPublicName } from "@/lib/personPublicName";
 import { DEFAULT_TEACHERS_CITY } from "@/modules/teachers-directory/teachersCity";
 import { OTHER_CITIES_ARGS, OTHER_CITIES_RPC } from "@/modules/teachers-directory/otherCities";
 import { fetchVendorDirectoryRpc } from "@/hooks/vendor/useVendorDirectory";
@@ -10,6 +10,7 @@ const MAX_ROWS = 200;
 
 type TeacherRpcRow = {
   entity_id: string;
+  display_name?: string | null;
   first_name: string | null;
   surname: string | null;
   hide_surname: boolean | null;
@@ -17,7 +18,7 @@ type TeacherRpcRow = {
 
 function teacherRowsFrom(data: unknown): PeopleRow[] {
   return ((data ?? []) as TeacherRpcRow[]).slice(0, MAX_ROWS).map((t) => ({
-    name: buildFullName(t.first_name ?? "", t.hide_surname ? null : t.surname),
+    name: personPublicName({ ...t, surname: t.hide_surname ? null : t.surname }) ?? "",
     href: `/teachers/${t.entity_id}`,
   }));
 }

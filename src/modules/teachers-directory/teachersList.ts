@@ -3,7 +3,7 @@
  * styles together, orders them once, and the screen never reorders them.
  */
 import { supabase } from '@/integrations/supabase/client';
-import { buildFullName } from '@/lib/name-utils';
+import { personPublicName } from '@/lib/personPublicName';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { londonTodayKey } from '@/lib/londonDate';
 import { STYLE_NAMES, tidyStyles } from '@/modules/areas/shared/teachingStyles';
@@ -16,6 +16,7 @@ const ID_CHUNK = 100;
 
 type ListRow = {
   entity_id: string;
+  display_name?: string | null;
   first_name: string | null;
   surname: string | null;
   hide_surname: boolean | null;
@@ -28,7 +29,7 @@ type OtherRow = ListRow & { city: string | null; city_slug?: string | null };
 
 const face = (r: ListRow) => ({
   key: r.entity_id,
-  name: buildFullName(r.first_name ?? '', r.hide_surname ? null : r.surname),
+  name: personPublicName({ ...r, surname: r.hide_surname ? null : r.surname }) ?? '',
   photo: optimizedImageUrl(r.photo_url ?? '', 160) || null,
   href: `/teachers/${r.entity_id}`,
 });

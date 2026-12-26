@@ -4,8 +4,6 @@ type NameSource = {
   name?: string | null;
 };
 
-type PublicNameSource = NameSource & { hide_surname?: boolean | null };
-
 const clean = (value?: string | null) => (value ?? '').trim();
 
 export const buildFullName = (firstName?: string | null, surname?: string | null) => {
@@ -37,16 +35,6 @@ const extractNameParts = (source: NameSource) => {
 
   const fallback = clean(source.name);
   return splitNameFromString(fallback);
-};
-
-export const getPublicName = (source: PublicNameSource, fallback = 'Dancer') => {
-  const { firstName, surname } = extractNameParts(source);
-  if (!firstName && !surname) return fallback;
-  if (source.hide_surname) {
-    return firstName || fallback;
-  }
-  const full = buildFullName(firstName, surname);
-  return full || fallback;
 };
 
 export const getInitials = (source: NameSource, fallback = 'ME') => {
