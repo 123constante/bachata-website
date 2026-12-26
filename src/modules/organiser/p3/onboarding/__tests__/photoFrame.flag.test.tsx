@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Brief face-photo2-s3: the organiser "Your photo" step frames the photo (flags.facePhoto2, faces 1)
+ * Brief face-photo2-s3: the organiser "Your photo" step frames the photo (faces 1)
  * before the upload. Refused never uploads; zoom uploads the square only after "Use this photo";
  * Continue waits from the pick until the zoom is used or dropped; Back mid-zoom releases it.
  */
@@ -8,14 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const h = vi.hoisted(() => ({ flags: { facePhoto: false, facePhoto2: true }, check: vi.fn(), frame: vi.fn() }));
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  return {
-    ...real,
-    flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto' || k === 'facePhoto2' ? h.flags[k] : Reflect.get(t, k)) }),
-  };
-});
+const h = vi.hoisted(() => ({ check: vi.fn(), frame: vi.fn() }));
 vi.mock('@/lib/facePhoto', async (orig) => ({ ...(await orig<typeof import('@/lib/facePhoto')>()), checkFacePhoto: h.check }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: vi.fn(), from: vi.fn() } }));
@@ -51,8 +44,6 @@ const cont = () => screen.getByTestId('p3-ob-continue');
 const held = () => cont().getAttribute('aria-disabled') === 'true';
 
 beforeEach(() => {
-  h.flags.facePhoto = false;
-  h.flags.facePhoto2 = true;
   h.check.mockReset();
   h.frame.mockReset();
   URL.createObjectURL = vi.fn(() => 'blob:x');
@@ -60,7 +51,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); document.body.innerHTML = ''; });
 
-describe('facePhoto2 on', () => {
+describe('framing', () => {
   it('shows the v2 rule and examples; ok uploads the original', async () => {
     h.frame.mockResolvedValue({ kind: 'ok' });
     const f = mount();
@@ -116,6 +107,7 @@ describe('facePhoto2 on', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use this photo' })); });
     await flush();
     expect(shownUrl()).toBe(NEW);
+    expect(h.frame).toHaveBeenCalledTimes(1);
   });
 
   it('zoom: "Choose another photo" drops it and releases Continue', async () => {
@@ -165,7 +157,7 @@ function mountEmpty() {
   );
 }
 
-describe('facePhoto2 on: matches specs 15-18 (brief s3b)', () => {
+describe('matches specs 15-18 (brief s3b)', () => {
   it('button text: "Take a photo" and "Choose a photo", side by side under a 120px disc', () => {
     mount();
     expect(screen.getByTestId('p3-ob-photo-camera').textContent).toBe('Take a photo');

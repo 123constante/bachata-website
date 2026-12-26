@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { flags } from '@/lib/featureFlags';
 import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
@@ -21,7 +20,7 @@ import {
 } from './oldPhotoSheetModel';
 
 /**
- * "Time for a new photo" (flag facePhoto2, brief face-photo2-s5; specs 23-27). Signed-in
+ * "Time for a new photo" (brief face-photo2-s5; specs 23-27). Signed-in
  * pages only (AppChrome lazy-loads it), once per visit, while an admin "not a portrait"
  * flag is on the photo still up. Reuses the face-photo2 frame check, ZoomConfirm and
  * upload: a refused photo never uploads; a zoom saves only the confirmed square.
@@ -58,7 +57,7 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
 
   // One look per visit, only on a page that is not itself a sign-in or photo screen.
   useEffect(() => {
-    if (!flags.facePhoto2 || !allowed || open || oldPhotoSheetSeen(userId)) return;
+    if (!allowed || open || oldPhotoSheetSeen(userId)) return;
     let cancelled = false;
     fetchOldPhoto().then(
       (url) => {
@@ -92,7 +91,7 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
   // React pattern for state that follows a prop). A check or save still running is only
   // hidden; it finishes, then closes.
   if (open && !busy && !allowed) setOpen(false);
-  if (!flags.facePhoto2 || !open || !oldUrl || !allowed) return null;
+  if (!open || !oldUrl || !allowed) return null;
 
   const save = async (p: Picked) => {
     const mine = pickRef.current;

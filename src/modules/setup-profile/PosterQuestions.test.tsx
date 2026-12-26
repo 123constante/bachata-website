@@ -26,7 +26,6 @@ vi.mock('@/components/profile/AvatarUpload', () => ({
     return <button type="button" onClick={() => props.onChange('https://img/me.jpg')}>Choose a picture</button>;
   },
 }));
-vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<object>()), flags: { facePhoto: true, facePhoto2: true } }));
 
 import { PosterQuestions } from './PosterQuestions';
 

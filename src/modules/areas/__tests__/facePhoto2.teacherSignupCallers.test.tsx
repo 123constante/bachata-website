@@ -1,19 +1,17 @@
 // @vitest-environment jsdom
 /**
- * Brief face-photo2-s2d: with ONLY flags.facePhoto2 on (facePhoto off), the teacher and organiser sign-up callers hold
- * leaving while the photo block is busy, exactly as facePhoto does; both teacher screens pass allowCouple to the photo
- * block; with both flags off nothing is held.
+ * Brief face-photo2-s2d: the teacher and organiser sign-up callers hold leaving while the photo block is busy;
+ * both teacher screens pass allowCouple to the photo block.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-const w = vi.hoisted(() => ({ facePhoto: false, facePhoto2: true }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
   const own: Record<string, () => boolean> = {
-    facePhoto: () => w.facePhoto, facePhoto2: () => w.facePhoto2, teacherShare: () => false, teacherAdminClaim: () => true,
+    teacherShare: () => false, teacherAdminClaim: () => true,
     switchPillAreas: () => false,
   };
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (typeof k === 'string' && own[k] ? own[k]() : Reflect.get(t, k)) }) };
@@ -114,13 +112,9 @@ const signupAboutStep = async () => {
   await screen.findByTestId('about-busy');
 };
 
-beforeEach(() => {
-  w.facePhoto = false;
-  w.facePhoto2 = true;
-});
 afterEach(cleanup);
 
-describe('only facePhoto2 on: leaving waits while the photo is busy', () => {
+describe('leaving waits while the photo is busy', () => {
   it.each([['edit-details'], ['lineup-row'], ['finish-back']])('teacher area: %s is held, then free once idle', async (id) => {
     await teacherPhotoStep();
     fireEvent.click(screen.getByTestId('stub-busy'));

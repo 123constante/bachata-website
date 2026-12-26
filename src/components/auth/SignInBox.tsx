@@ -98,7 +98,7 @@ export function SignInBox(p: SignInBoxProps) {
           <div className="flex min-w-0 flex-col gap-[10px]">
             <CodeBoxes digits={p.digits} onDigits={fix.onDigits} onComplete={fix.onComplete} busy={p.busy || p.locked} bad={!!p.error} shake={false} boxes={p.boxes} colors={COLORS} />
             {p.error && <p role="alert" className={BAD}>{p.error}</p>}
-            {p.locked && <Button type="button" className={GOLD} disabled={p.resending} onClick={p.onResend}>{p.resending ? 'Sending…' : 'Send a new code'}</Button>}
+            {p.locked && <Button type="button" className={GOLD} disabled={p.resending || p.wait > 0} onClick={p.onResend}>{p.resending ? 'Sending…' : p.wait > 0 ? `Send a new code in ${p.wait}s` : 'Send a new code'}</Button>}
             {!p.locked && (p.retry || (fix.edited && !(p.error && fix.unchanged))) && <Button type="button" className={GOLD} disabled={p.busy} onClick={() => fix.onComplete(p.digits.join(''))}>{p.busy ? 'Checking…' : 'Try again'}</Button>}
             {!p.locked && <p role="status" className="text-center text-[13px] text-[#6b675f]">{p.busy ? 'Checking code…' : 'Use the code to stay on this page. Can’t see it? Check spam.'}</p>}
             <div className="flex flex-wrap justify-center gap-x-[8px]">
