@@ -36,7 +36,8 @@ const PageScreen = () => {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'manual'>('idle');
 
   if (profile.isLoading) return <Card variant="padded" role="status" testId="dancer-screen-page" className="page-poster-state">Loading your page&hellip;</Card>;
-  if (profile.isError || !profile.data) {
+  // failedRefreshKeepsForm (P741 B62): only with no data held; a failed refresh keeps the form and its typed text.
+  if (!profile.data) {
     const err = toDancerError(profile.error);
     if (err.code === 'no_profile') {
       return (

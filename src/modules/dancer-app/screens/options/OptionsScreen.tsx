@@ -34,7 +34,8 @@ const OptionsScreen = () => {
   const [sheet, setSheet] = useState<'install' | 'feedback' | null>(null);
   const [copied, setCopied] = useState<'idle' | 'copied' | 'manual'>('idle');
 
-  if (profile.isError) {
+  // failedRefreshKeepsForm (P741 B62): only with no data held; a failed refresh keeps the form and its typed text.
+  if (profile.isError && !profile.data) {
     // No profile / wrong profile: Retry cannot help, so say so and offer the one way out (journey matrix, check b).
     const err = toDancerError(profile.error);
     if (err.code === 'no_profile') {
