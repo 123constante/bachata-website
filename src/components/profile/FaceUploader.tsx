@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { findFace, frameFacePhoto, warmFaceFinder, type FrameRefusal } from '@/lib/faceFrame';
+import { findFace, warmFaceFinder, type FrameRefusal } from '@/lib/faceFrame';
+import { checkFacePhoto } from '@/lib/photoAiCheck';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
 import {
@@ -189,6 +190,8 @@ export function FaceUploader({
   const main = useRef<HTMLButtonElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; zoom: number } | null>(null);
+  /** The picked file behind `decoded`: the check remembers its answer by it. */
+  const picked = useRef<File | null>(null);
   const run = useRef(0);
   /** A check or a send has started: a second tap before the next render does nothing. */
   const acting = useRef(false);
@@ -273,6 +276,7 @@ export function FaceUploader({
       refused.clear();
       setZoom(null);
       setOut(null);
+      picked.current = file;
       setDecoded(photo);
       // Starts a little zoomed in, so the photo can be dragged at once (a square photo cannot move at zoom 1).
       const at = face ? { cx: face.x * photo.w, cy: face.y * photo.h } : { cx: photo.w / 2, cy: 0 };
@@ -311,7 +315,8 @@ export function FaceUploader({
 
   /** Checks the photo as moved. Nothing is sent here. recheck: the same photo again (the couple tick), not counted twice. */
   const check = async (faces: 1 | 2, recheck = false) => {
-    if (!decoded || locked || limit || acting.current) return;
+    const file = picked.current;
+    if (!decoded || !file || locked || limit || acting.current) return;
     acting.current = true;
     const mine = ++run.current;
     const live = () => alive.current && run.current === mine;
@@ -322,8 +327,7 @@ export function FaceUploader({
     try {
       const crop = await renderOutput(decoded);
       // scale: the crop is resized to OUTPUT_SIZE, so "far" is judged on the person's own pixels.
-      const r = (await frameFacePhoto(crop, { faces, strict: true, scale: Math.max(1, OUTPUT_SIZE / cropRect(decoded.w, decoded.h, view).side) })) as
-        { kind: 'ok' | 'unchecked' | 'tomorrow' } | { kind: 'zoom'; blob: Blob } | { kind: 'refused'; reason: FrameRefusal };
+      const r = await checkFacePhoto(crop, file, { faces, strict: true, scale: Math.max(1, OUTPUT_SIZE / cropRect(decoded.w, decoded.h, view).side) });
       if (!live()) return;
       if (r.kind === 'tomorrow') {
         refused.refuse('drawn', crop, false); // shown beside the words; not checked, so not counted
