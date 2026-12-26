@@ -76,6 +76,13 @@ export type EventGuestList = {
    */
   waitlist_enabled: boolean | null;
   spots_left: number | null;
+  /**
+   * The night the server answered for, as its P5 id. Realtime rows carry this id, while the page
+   * may know the night by its legacy id, so it is the only safe key for "is this row on my night?".
+   */
+  occurrence_p5_id: string | null;
+  /** That night's local date, YYYY-MM-DD. */
+  night_date: string | null;
 };
 
 const EMPTY_GUEST_LIST: EventGuestList = {
@@ -97,10 +104,15 @@ const EMPTY_GUEST_LIST: EventGuestList = {
   capacity_max: null,
   waitlist_enabled: null,
   spots_left: null,
+  occurrence_p5_id: null,
+  night_date: null,
 };
 
-export const eventGuestListQueryKey = (eventId: string | null | undefined) =>
-  ['event-guest-list', eventId ?? null] as const;
+/** One list per NIGHT: a cache helper called without the night on screen would edit another night's names. */
+export const eventGuestListQueryKey = (
+  eventId: string | null | undefined,
+  occurrenceId: string | null | undefined,
+) => ['event-guest-list', eventId ?? null, occurrenceId ?? null] as const;
 
 /** The list's identity key for a dancer. Exported so callers match rows the same way
  *  the cache merges them -- the public payload carries no ids, so this IS the key. */
@@ -182,10 +194,11 @@ const withEntries = (prev: EventGuestList, nextEntries: GuestListEntry[]): Event
 export const mergeEntry = (
   queryClient: QueryClient,
   eventId: string,
+  occurrenceId: string,
   entry: GuestListEntry,
 ): void => {
   queryClient.setQueryData<EventGuestList>(
-    eventGuestListQueryKey(eventId),
+    eventGuestListQueryKey(eventId, occurrenceId),
     (prev) => {
       if (!prev) return prev;
 
@@ -233,10 +246,11 @@ export const mergeEntry = (
 export const removeEntry = (
   queryClient: QueryClient,
   eventId: string,
+  occurrenceId: string,
   id: string,
 ): void => {
   queryClient.setQueryData<EventGuestList>(
-    eventGuestListQueryKey(eventId),
+    eventGuestListQueryKey(eventId, occurrenceId),
     (prev) => {
       if (!prev) return prev;
       const idx = prev.entries.findIndex((e) => e.id === id);
@@ -258,11 +272,12 @@ export const removeEntry = (
 export const removeEntryByName = (
   queryClient: QueryClient,
   eventId: string,
+  occurrenceId: string,
   firstName: string,
 ): void => {
   const key = normalize(firstName);
   queryClient.setQueryData<EventGuestList>(
-    eventGuestListQueryKey(eventId),
+    eventGuestListQueryKey(eventId, occurrenceId),
     (prev) => {
       if (!prev) return prev;
       const next = prev.entries.filter((e) => normalize(e.first_name) !== key);
@@ -303,21 +318,28 @@ const coerceGuestList = (data: unknown): EventGuestList => {
     // Absent (pre-P6 server) and JSON null (P6, uncapped event) both mean "not applicable".
     waitlist_enabled: typeof raw.waitlist_enabled === 'boolean' ? raw.waitlist_enabled : null,
     spots_left: typeof raw.spots_left === 'number' ? raw.spots_left : null,
+    occurrence_p5_id: typeof raw.occurrence_p5_id === 'string' ? raw.occurrence_p5_id : null,
+    night_date: typeof raw.night_date === 'string' ? raw.night_date : null,
   };
 };
 
-export const useEventGuestList = (eventId: string | null | undefined) => {
+/** Asks only once the night is known: without one the server would answer for the next night. */
+export const useEventGuestList = (
+  eventId: string | null | undefined,
+  occurrenceId: string | null | undefined,
+) => {
   return useQuery<EventGuestList>({
-    queryKey: eventGuestListQueryKey(eventId),
+    queryKey: eventGuestListQueryKey(eventId, occurrenceId),
     queryFn: async () => {
-      if (!eventId) return EMPTY_GUEST_LIST;
+      if (!eventId || !occurrenceId) return EMPTY_GUEST_LIST;
       const { data, error } = await supabase.rpc('get_event_guest_list', {
         p_event_id: eventId,
+        p_occurrence_id: occurrenceId,
       });
       if (error) throw new Error(error.message ?? JSON.stringify(error));
       return coerceGuestList(data);
     },
-    enabled: Boolean(eventId),
+    enabled: Boolean(eventId && occurrenceId),
     staleTime: 10_000,
   });
 };

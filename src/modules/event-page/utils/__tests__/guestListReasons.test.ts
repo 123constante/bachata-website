@@ -26,7 +26,7 @@ import {
 // Pinned deliberately rather than derived from the type: a literal list is what makes
 // "someone added a reason and forgot the message" a test failure instead of a type that
 // quietly widened. Transcribed from the installed body of public.submit_guest_list_entry
-// on 2026-09-21 (migration 20261101090000, which added event_archived).
+// on 2026-12-26 (guest_list_night_param added night_not_found, cancelled and past).
 const SERVER_REASONS = [
   'name_required',
   'name_too_long',
@@ -37,6 +37,9 @@ const SERVER_REASONS = [
   'capacity_full',
   'duplicate_name',
   'rate_limited',
+  'night_not_found',
+  'cancelled',
+  'past',
 ] as const;
 
 describe('guest list reason map', () => {
@@ -97,6 +100,9 @@ describe('guest list reason map', () => {
     expect(GUEST_LIST_REASON_MESSAGES.cutoff_passed.invalidates).toBe(true);
     expect(GUEST_LIST_REASON_MESSAGES.guest_list_not_enabled.invalidates).toBe(true);
     expect(GUEST_LIST_REASON_MESSAGES.event_archived.invalidates).toBe(true);
+    for (const r of ['night_not_found', 'cancelled', 'past'] as const) {
+      expect(GUEST_LIST_REASON_MESSAGES[r].invalidates).toBe(true);
+    }
     expect(GUEST_LIST_REASON_MESSAGES.name_too_long.invalidates).toBe(false);
     expect(GUEST_LIST_REASON_MESSAGES.name_required.invalidates).toBe(false);
     // rate_limited is a client-side throttle, not a stale cache — refetching would just

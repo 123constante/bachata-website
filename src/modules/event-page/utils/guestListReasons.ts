@@ -10,7 +10,7 @@
  * `UNKNOWN_REASON` fallback that always says something.
  *
  * The reason union below is the SERVER's union, transcribed from the installed body of
- * public.submit_guest_list_entry on 2026-08-27. `guestListReasonMessage` accepts an arbitrary
+ * public.submit_guest_list_entry on 2026-12-26. `guestListReasonMessage` accepts an arbitrary
  * string on purpose -- a server that grows a ninth reason before this file learns about it
  * must still produce a toast, not a silent rollback.
  */
@@ -26,6 +26,9 @@ export const SUBMIT_GUEST_LIST_REASONS = [
   'capacity_full',
   'duplicate_name',
   'rate_limited',
+  'night_not_found',
+  'cancelled',
+  'past',
 ] as const;
 
 export type SubmitGuestListReason = (typeof SUBMIT_GUEST_LIST_REASONS)[number];
@@ -96,6 +99,24 @@ export const GUEST_LIST_REASON_MESSAGES: Record<SubmitGuestListReason, GuestList
     ...base,
     title: 'Too many sign-ups from this connection',
     description: 'Give it a few minutes and try again.',
+  },
+  night_not_found: {
+    ...base,
+    title: 'We couldn\u2019t find this night',
+    description: 'Your name was not added. Open the event again and pick a date.',
+    invalidates: true,
+  },
+  cancelled: {
+    ...base,
+    title: 'This night is cancelled',
+    description: 'Your name was not added. Pick another date.',
+    invalidates: true,
+  },
+  past: {
+    ...base,
+    title: 'This night is over',
+    description: 'Your name was not added. Pick another date.',
+    invalidates: true,
   },
   duplicate_name: {
     ...base,

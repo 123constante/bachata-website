@@ -1,4 +1,4 @@
-﻿import { Suspense, memo, useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
+﻿import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { ReportProblemLink } from '@/lib/contactLinks';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -224,8 +224,15 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // so GuestListBlock (which self-fetches) hits the same cache. The
   // realtime subscription is mounted here so it stays active for the
   // entire page lifetime and streams INSERTs into the shared cache.
-  const { data: guestList } = useEventGuestList(eventId);
-  useGuestListRealtime(eventId);
+  // The night is the snapshot's own, which wins over a stale ?occurrenceId; null (nothing asked, nothing
+  // sent) until the snapshot is in. The raffle box below asks about the same night.
+  const shownNight = snapshot ? snapshot.occurrenceId ?? occurrenceId : null;
+  const { data: guestList } = useEventGuestList(eventId, shownNight);
+  useGuestListRealtime(eventId, shownNight);
+  // The typed name outlives a night change: the tile unmounts while the next night loads.
+  const guestNameDraft = useRef('');
+  const readNameDraft = useCallback(() => guestNameDraft.current, []);
+  const saveNameDraft = useCallback((name: string) => { guestNameDraft.current = name; }, []);
 
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [ticketsOpen, setTicketsOpen] = useState(false);
@@ -666,7 +673,11 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
       case 'guest':
         return (
           <GuestListBlock
+            key={shownNight ?? ''}
             eventId={eventId}
+            occurrenceId={shownNight}
+            readNameDraft={readNameDraft}
+            saveNameDraft={saveNameDraft}
             eventStartIso={occurrence?.startsAt ?? null}
             eventTimezone={
               occurrence?.timezone ?? pageModel.schedule.timezoneLabel ?? null

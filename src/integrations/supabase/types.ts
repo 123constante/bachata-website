@@ -15682,7 +15682,10 @@ export type Database = {
           interested_count: number
         }[]
       }
-      get_event_guest_list: { Args: { p_event_id: string }; Returns: Json }
+      get_event_guest_list: {
+        Args: { p_event_id: string; p_occurrence_id?: string }
+        Returns: Json
+      }
       get_event_profile_connections: {
         Args: { p_event_id: string }
         Returns: {
@@ -17740,7 +17743,7 @@ export type Database = {
         Returns: Json
       }
       submit_guest_list_entry: {
-        Args: { p_event_id: string; p_first_name: string }
+        Args: { p_event_id: string; p_first_name: string; p_occurrence_id?: string }
         Returns: Json
       }
       submit_listing_request_v1: { Args: { p_payload: Json }; Returns: Json }

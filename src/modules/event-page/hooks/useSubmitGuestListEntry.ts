@@ -27,8 +27,18 @@ export type SubmitGuestListResult =
     }
   | { ok: false; reason: SubmitGuestListReason | string };
 
+/** The night travels WITH the name, so switching night mid-save can never redirect it. */
+type SubmitGuestListInput = {
+  eventId: string;
+  occurrenceId: string;
+  firstName: string;
+};
+
 type MutationContext = {
   tempId: string;
+  /** The night the name was sent for: every rollback and refetch goes there. */
+  eventId: string;
+  occurrenceId: string;
   firstName: string;
 };
 
@@ -63,26 +73,26 @@ const coerceResult = (data: unknown): SubmitGuestListResult => {
   return { ok: false, reason: typeof raw.reason === 'string' ? raw.reason : '' };
 };
 
-export const useSubmitGuestListEntry = (eventId: string | null | undefined) => {
+export const useSubmitGuestListEntry = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  return useMutation<SubmitGuestListResult, Error, string, MutationContext>({
-    mutationFn: async (firstName) => {
-      if (!eventId) throw new Error('eventId is required');
+  return useMutation<SubmitGuestListResult, Error, SubmitGuestListInput, MutationContext>({
+    // Offline the default mode parks the save with no message; run it so it fails and says so.
+    networkMode: 'always',
+    mutationFn: async ({ eventId, occurrenceId, firstName }) => {
       const { data, error } = await supabase.rpc('submit_guest_list_entry', {
         p_event_id: eventId,
         p_first_name: firstName,
+        p_occurrence_id: occurrenceId,
       });
       if (error) throw error;
       return coerceResult(data);
     },
 
-    onMutate: async (firstName) => {
-      if (!eventId) return { tempId: '', firstName };
-
+    onMutate: async ({ eventId, occurrenceId, firstName }) => {
       // Stop any in-flight refetch so it can't overwrite our optimistic row.
-      await queryClient.cancelQueries({ queryKey: eventGuestListQueryKey(eventId) });
+      await queryClient.cancelQueries({ queryKey: eventGuestListQueryKey(eventId, occurrenceId) });
 
       const trimmed = firstName.trim();
       const tempId = makeTempId();
@@ -95,13 +105,13 @@ export const useSubmitGuestListEntry = (eventId: string | null | undefined) => {
         pending: true,
       };
 
-      mergeEntry(queryClient, eventId, optimistic);
+      mergeEntry(queryClient, eventId, occurrenceId, optimistic);
 
-      return { tempId, firstName: trimmed };
+      return { tempId, eventId, occurrenceId, firstName: trimmed };
     },
 
-    onSuccess: (result, _firstName, context) => {
-      if (!eventId) return;
+    onSuccess: (result, _input, context) => {
+      const { eventId, occurrenceId, tempId, firstName } = context;
 
       if (result.ok) {
         const status: GuestListEntryStatus = result.status === 'waitlist' ? 'waitlist' : 'active';
@@ -110,27 +120,29 @@ export const useSubmitGuestListEntry = (eventId: string | null | undefined) => {
         // by normalized first_name and replaces the pending entry in place,
         // so if the realtime INSERT has already arrived this is a no-op —
         // unless the status differs, in which case the server's ruling wins.
-        mergeEntry(queryClient, eventId, {
+        mergeEntry(queryClient, eventId, occurrenceId, {
           id: result.entry_id,
-          first_name: context?.firstName ?? '',
+          first_name: firstName,
           created_at: new Date().toISOString(),
           status,
         });
+
+        // A read already on its way may predate this save and would wipe the name: ask again.
+        const queryKey = eventGuestListQueryKey(eventId, occurrenceId);
+        if (queryClient.isFetching({ queryKey })) void queryClient.invalidateQueries({ queryKey });
 
         return;
       }
 
       // Server said no — roll back the optimistic row.
-      if (context?.tempId) {
-        removeEntry(queryClient, eventId, context.tempId);
-      }
+      removeEntry(queryClient, eventId, occurrenceId, tempId);
 
       // ONE lookup, TOTAL by construction. Before P6 this was a `switch` with no `default:`,
       // so a reason it did not name removed the dancer's pill and said nothing at all.
       const message = guestListReasonMessage(result.ok === false ? result.reason : '');
 
       if (message.invalidates) {
-        queryClient.invalidateQueries({ queryKey: eventGuestListQueryKey(eventId) });
+        queryClient.invalidateQueries({ queryKey: eventGuestListQueryKey(eventId, occurrenceId) });
       }
 
       // duplicate_name is rendered by the calling component as the collision card, which lets
@@ -144,9 +156,9 @@ export const useSubmitGuestListEntry = (eventId: string | null | undefined) => {
       });
     },
 
-    onError: (err, _firstName, context) => {
-      if (eventId && context?.tempId) {
-        removeEntry(queryClient, eventId, context.tempId);
+    onError: (err, _input, context) => {
+      if (context) {
+        removeEntry(queryClient, context.eventId, context.occurrenceId, context.tempId);
       }
       toast({
         title: 'Something went wrong',
