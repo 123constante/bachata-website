@@ -1,10 +1,13 @@
 import { supabase } from '@/integrations/supabase/client';
 import { BLANK_PHOTO_MESSAGE, isBlankImage, type BlankSampler } from '@/lib/blankness';
+import { CANNOT_OPEN_MESSAGE, HEIC_MESSAGE, isHeic, pickedType } from '@/lib/upload-validation';
 import { reencodeFlyer, type ReencodeDeps, type ReencodeLimits } from '@/modules/organiser/shared/flyerModel';
 
 /** Proxy-mode caps enforced by `storage-sign-upload` (413 `file_too_large`). */
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+/** Our own, lower limit for a stored profile picture: a bigger pick is re-encoded, not refused. */
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 const IMAGE_DOWNSCALE_LIMITS: ReencodeLimits = {
   maxEdge: 2400,
@@ -50,8 +53,9 @@ async function readReason(error: unknown): Promise<string | undefined> {
  * (422 `presign_not_allowed`), and old and new function versions both accept this.
  *
  * Files over the proxy cap (10 MB images, 50 MB videos) are refused here before
- * any network call; an oversized non-GIF image is first downscaled with the
- * repo's existing re-encoder (`reencodeFlyer`).
+ * any network call. Three kinds of image are first re-encoded with the repo's
+ * existing re-encoder (`reencodeFlyer`): HEIC/HEIF (the server refuses it), an
+ * avatar over 5 MB, and any other non-GIF image over 10 MB.
  *
  * @param file   the file to upload (caller is responsible for type validation)
  * @param bucket logical bucket: "images" | "events" | "venues" | "avatars" | "teachers"
@@ -67,21 +71,26 @@ export async function uploadToR2(
   opts: { deps?: ReencodeDeps; sample?: BlankSampler } = {},
 ): Promise<string> {
   let body: File | Blob = file;
-  let contentType = (file as File).type || 'application/octet-stream';
+  let contentType = pickedType(file) || 'application/octet-stream';
   const isVideo = contentType.startsWith('video/');
   const cap = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+  const heic = isHeic(file);
+  const avatar = bucket === 'avatars';
+  const canResize = contentType.startsWith('image/') && contentType !== 'image/gif';
 
-  if (body.size > cap) {
-    const canResize = !isVideo && contentType.startsWith('image/') && contentType !== 'image/gif';
-    if (!canResize) throw new Error(tooLargeMessage(body.size, isVideo));
+  if (heic || (canResize && file.size > (avatar ? MAX_AVATAR_BYTES : cap))) {
     try {
-      const encoded = await reencodeFlyer(body, opts.deps, IMAGE_DOWNSCALE_LIMITS);
+      const limits = avatar ? { ...IMAGE_DOWNSCALE_LIMITS, limitBytes: MAX_AVATAR_BYTES } : IMAGE_DOWNSCALE_LIMITS;
+      const encoded = await reencodeFlyer(file, opts.deps, limits);
       body = encoded.blob;
       contentType = encoded.mime;
     } catch {
-      throw new Error(tooLargeMessage(file.size, false));
+      throw new Error(heic ? HEIC_MESSAGE : avatar ? CANNOT_OPEN_MESSAGE : tooLargeMessage(file.size, false));
     }
-    if (body.size > cap) throw new Error(tooLargeMessage(file.size, false));
+  } else if (file.size > cap) {
+    throw new Error(tooLargeMessage(file.size, isVideo));
+  } else if (contentType.startsWith('image/') && file.type !== contentType) {
+    body = file.slice(0, file.size, contentType); // the picker gave no type: label it, same bytes
   }
 
   // Profile pictures only: a flat or near-empty image is refused before it is stored (2026-12-01).

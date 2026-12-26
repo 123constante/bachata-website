@@ -50,9 +50,10 @@ describe('uploadErrorMessage', () => {
     const msg = uploadErrorMessage(err);
     expect(msg).toBe(UPLOAD_NETWORK_MESSAGE);
     expect(msg).not.toMatch(/failed to fetch/i);
+    expect(msg).toBe('Photo upload failed. Check your connection and try again.');
   });
   it.each([
-    ['too big', 'File is too large (6.0 MB). Maximum is 5 MB.'],
+    ['too big', 'That photo is too big to open (31 MB). Choose a smaller one or take a new photo.'],
     ['wrong type', 'Only image files are allowed (JPEG, PNG, WebP, GIF). Got "application/pdf".'],
     ['server', 'Upload failed: 403 Forbidden'],
   ])('real message kept (%s)', (_n, message) => {

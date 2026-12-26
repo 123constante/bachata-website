@@ -5,7 +5,7 @@ const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke } } }));
 
 import { uploadToR2, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from './uploadToR2';
-import { validateImageFile, SVG_REJECTED_MESSAGE } from './upload-validation';
+import { validateImageFile, CANNOT_OPEN_MESSAGE, HEIC_MESSAGE, SVG_REJECTED_MESSAGE } from './upload-validation';
 
 const MB = 1024 * 1024;
 const png = () => new File([new Uint8Array(4)], 'a.png', { type: 'image/png' });
@@ -111,8 +111,104 @@ describe('uploadToR2 (storage-sign-upload proxy mode)', () => {
       invoke.mockResolvedValue({ data: { ok: true, publicUrl: 'https://cdn/y.png' }, error: null });
       await uploadToR2(sized(MAX_IMAGE_BYTES, 'image/png'), 'images', 'p');
       expect(invoke).toHaveBeenCalledTimes(1);
-      void MB;
     });
+  });
+
+  // The size and type rules apply to what is SENT, never to what was picked.
+  describe('a picked phone photo is made sendable', () => {
+    const ok = () => invoke.mockResolvedValue({ data: { ok: true, publicUrl: 'https://cdn/n.webp' }, error: null });
+    const sent = () => invoke.mock.calls[0][1].body as FormData;
+    const named = (bytes: number, name: string, type: string) => new File([new Uint8Array(bytes)], name, { type });
+    /** A working re-encoder; `webp: false` is a browser that cannot write WebP. */
+    const encoder = (webp = true) => {
+      const canvas = {
+        width: 0, height: 0,
+        getContext: () => ({ drawImage() {}, fillRect() {}, clearRect() {}, fillStyle: '' }),
+        toBlob: (cb: (b: Blob | null) => void, type?: string) => cb(new Blob([new Uint8Array(900)], { type: type === 'image/webp' && !webp ? 'image/png' : type })),
+      };
+      return { decode: vi.fn(async () => ({ width: 4032, height: 3024, image: {} as CanvasImageSource })), createCanvas: () => canvas };
+    };
+    const broken = () => ({ decode: vi.fn().mockRejectedValue(new Error('x')), createCanvas: vi.fn() });
+
+    it('a 7 MB avatar JPEG is sent under 5 MB', async () => {
+      ok();
+      await uploadToR2(named(7 * MB, 'me.jpg', 'image/jpeg'), 'avatars', 'p', { deps: encoder() });
+      expect((sent().get('file') as Blob).size).toBeLessThan(5 * MB);
+      expect(sent().get('contentType')).toBe('image/webp');
+    });
+
+    it.each([
+      ['image/heic', 'a.heic', 'image/heic', 'avatars', true, 'image/webp'],
+      ['image/heif', 'a.heif', 'image/heif', 'avatars', true, 'image/webp'],
+      ['no type, .HEIC', 'A.HEIC', '', 'avatars', true, 'image/webp'],
+      ['no WebP writer', 'a.heic', 'image/heic', 'avatars', false, 'image/jpeg'],
+      ['another bucket', 'a.heic', 'image/heic', 'events', true, 'image/webp'],
+    ] as const)('HEIC is converted before it is sent (%s)', async (_n, name, type, bucket, webp, want) => {
+      ok();
+      await uploadToR2(named(1000, name, type), bucket, 'p', { deps: encoder(webp) });
+      expect(sent().get('contentType')).toBe(want);
+      expect((sent().get('file') as Blob).type).toBe(want);
+    });
+
+    it.each([
+      ['HEIC', 1000, 'a.heic', 'image/heic', HEIC_MESSAGE],
+      ['HEIC over 10 MB', 11 * MB, 'a.heic', 'image/heic', HEIC_MESSAGE],
+      ['7 MB JPEG', 7 * MB, 'a.jpg', 'image/jpeg', CANNOT_OPEN_MESSAGE],
+    ])('an avatar that will not open says so and sends nothing (%s)', async (_n, bytes, name, type, copy) => {
+      const err = await uploadToR2(named(bytes, name, type), 'avatars', 'p', { deps: broken() }).catch((e) => e);
+      expect(copy).toBeTruthy();
+      expect(err.message).toBe(copy);
+      expect(invoke).not.toHaveBeenCalled();
+    });
+
+    it.each(['', 'application/octet-stream'])('a .jpg the picker typed "%s" is sent as image/jpeg', async (type) => {
+      ok();
+      await uploadToR2(named(1000, 'me.JPG', type), 'avatars', 'p');
+      expect(sent().get('contentType')).toBe('image/jpeg');
+      expect((sent().get('file') as Blob).type).toBe('image/jpeg');
+      expect((sent().get('file') as Blob).size).toBe(1000);
+    });
+
+    it.each([
+      ['3 MB avatar', 3 * MB, 'me.jpg', 'image/jpeg', 'avatars'],
+      ['7 MB events image', 7 * MB, 'me.jpg', 'image/jpeg', 'events'],
+      ['20 MB video', 20 * MB, 'v.mp4', 'video/mp4', 'venue-videos'],
+    ])('control: a %s is sent byte for byte', async (_n, bytes, name, type, bucket) => {
+      ok();
+      const deps = encoder();
+      await uploadToR2(named(bytes, name, type), bucket, 'p', { deps });
+      expect(deps.decode).not.toHaveBeenCalled();
+      expect((sent().get('file') as Blob).size).toBe(bytes);
+      expect(sent().get('contentType')).toBe(type);
+    });
+  });
+});
+
+describe('validateImageFile judges only what can be opened', () => {
+  const f = (name: string, type: string, mb: number) => {
+    const file = new File(['x'], name, { type });
+    Object.defineProperty(file, 'size', { value: mb * MB });
+    return file;
+  };
+  it.each([
+    ['6 MB JPEG', f('a.jpg', 'image/jpeg', 6)],
+    ['12 MB JPEG', f('a.jpg', 'image/jpeg', 12)],
+    ['exactly 25 MB', f('a.jpg', 'image/jpeg', 25)],
+    ['image/heic', f('a.heic', 'image/heic', 3)],
+    ['image/heif', f('a.heif', 'image/heif', 3)],
+    ['.HEIC, no type', f('IMG_1.HEIC', '', 3)],
+    ['5 MB GIF', f('a.gif', 'image/gif', 5)],
+  ])('ok: %s', (_n, file) => expect(validateImageFile(file)).toEqual({ ok: true }));
+  it.each([
+    ['31 MB JPEG', f('a.jpg', 'image/jpeg', 31), /^That photo is too big to open \(31 MB\)\. Choose a smaller one or take a new photo\.$/],
+    ['26 MB JPEG', f('a.jpg', 'image/jpeg', 26), /too big to open/],
+    ['6 MB GIF', f('a.gif', 'image/gif', 6), /Maximum for a GIF is 5 MB/],
+    ['6 MB GIF, no type', f('a.gif', '', 6), /Maximum for a GIF is 5 MB/],
+    ['SVG', f('a.svg', 'image/svg+xml', 1), /SVG images/],
+    ['PDF', f('a.pdf', 'application/pdf', 1), /Only image files are allowed/],
+  ])('refused: %s', (_n, file, copy) => {
+    const r = validateImageFile(file);
+    expect(r.ok === false && r.message).toMatch(copy);
   });
 });
 
