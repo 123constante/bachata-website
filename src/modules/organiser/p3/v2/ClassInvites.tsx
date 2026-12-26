@@ -9,6 +9,7 @@ import { flags } from '@/lib/featureFlags';
 import { SESSION_ENDED, isNetworkFailure } from '../../shared/selfServeErrors';
 import { isSessionEndedError } from '../data/sessionEnded';
 import { SAVE_TIMEOUT_MS, withTimeout } from '../../shared/venueAdd';
+import { ONE_PERSON_LINK } from '../../shared/singleUseLink';
 import './people.css';
 
 type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
@@ -143,6 +144,7 @@ export function InviteReadySheet({ ready, onClose, look }: { ready: { name: stri
   return (
     <V2Sheet open title={`Send this to ${firstName(ready.name)}`} onClose={close} {...(match ? { className: 'pm-sheet', closeWord: 'Close' } : {})}>
       <textarea readOnly rows={7} className="fld" value={ready.message} aria-label="Invite message" data-testid="class-invite-message" onFocus={(e) => e.currentTarget.select()} />
+      <p className="hint" data-testid="class-invite-one-person">{ONE_PERSON_LINK}</p>
       <button type="button" className="btn sec" style={match ? undefined : { minHeight: 48 }} onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
       <a className="btn sec" style={{ ...(match ? {} : { minHeight: 48 }), display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={shareHref(ready.message)} target="_blank" rel="noopener noreferrer" data-testid="class-invite-whatsapp">WhatsApp</a>
       <button type="button" className="btn pri" style={match ? undefined : { minHeight: 48 }} data-testid="class-invite-done" onClick={close}>Done</button>
