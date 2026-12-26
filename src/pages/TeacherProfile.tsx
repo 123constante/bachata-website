@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useProfilePageView } from '@/lib/useProfilePageView';
 import { motion } from 'framer-motion';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import {
@@ -157,6 +158,7 @@ const TeacherProfile = () => {
     },
     enabled: !!id,
   });
+  useProfilePageView(teacher?.id, 'teacher');
   // No useSeo() here. TeacherProfile renders only under app/routes/teachers.tsx,
   // which wraps in InitialVisiblePageTransition and so sets RouteOwnsHeadContext --
   // useSeo returns before touching the head. That route's loader + meta() own it,

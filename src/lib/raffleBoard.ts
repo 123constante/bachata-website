@@ -56,25 +56,22 @@ export type RaffleBoard = {
   winners?: RaffleWinner[];
 };
 
-/** Up to 6 recent winners for the "Recent winners" wall. Top-level winners[] has no photo field, so a photo
- *  comes from a night's winner chip with the same first name; otherwise the avatar falls back to initials. */
+/** Who a winner is: their profile, else first name plus last initial (the photo too when there is no initial,
+ *  so two chips called the same are not one person). Never first name alone (hunt_w3_b75_fixed). */
+const winnerKey = (w: { firstName: string; profileSlug?: string | null; lastInitial?: string; avatarUrl?: string | null }): string =>
+  w.profileSlug || `${w.firstName}|${w.lastInitial || w.avatarUrl || ''}`;
+
+/** Up to 6 recent winners for the "Recent winners" wall, each with their own photo or initials. */
 export function recentWinnersForWall(board: RaffleBoard, max = 6): Array<{ firstName: string; avatarUrl: string | null }> {
-  const photos = new Map<string, string>();
-  for (const n of board.nights) {
-    for (const c of n.winnerChips) if (c.avatarUrl && !photos.has(c.firstName)) photos.set(c.firstName, c.avatarUrl);
+  const rows = board.winners?.length ? board.winners : board.nights.flatMap((n) => n.winnerChips);
+  const people = new Map<string, { firstName: string; avatarUrl: string | null }>();
+  for (const w of rows) {
+    const key = winnerKey(w);
+    const had = people.get(key);
+    if (!had) people.set(key, { firstName: w.firstName, avatarUrl: w.avatarUrl ?? null });
+    else if (!had.avatarUrl && w.avatarUrl) had.avatarUrl = w.avatarUrl;
   }
-  const names = board.winners?.length
-    ? board.winners.map((w) => w.firstName)
-    : board.nights.flatMap((n) => n.winnerChips.map((c) => c.firstName));
-  const seen = new Set<string>();
-  const out: Array<{ firstName: string; avatarUrl: string | null }> = [];
-  for (const name of names) {
-    if (seen.has(name)) continue;
-    seen.add(name);
-    out.push({ firstName: name, avatarUrl: photos.get(name) ?? null });
-    if (out.length >= max) break;
-  }
-  return out;
+  return [...people.values()].slice(0, max);
 }
 
 const emptyRaffleBoard = (): RaffleBoard => ({

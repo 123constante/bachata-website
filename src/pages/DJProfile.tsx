@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Share2 } from 'lucide-react';
+import { useProfilePageView } from '@/lib/useProfilePageView';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -209,6 +210,8 @@ const DJProfile = () => {
     enabled: !!id,
     staleTime: 5 * 60 * 1000,
   });
+
+  useProfilePageView(dj ? id : undefined, 'dj');
 
   // The event-timeline query is NOT dehydrated by the SSR loader (loader only
   // prefetches get_public_dj_v1). Firing it during hydration produces a setState

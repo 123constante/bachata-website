@@ -1,6 +1,7 @@
 import { batchLoader } from '@/lib/batchRpc';
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useProfilePageView } from "@/lib/useProfilePageView";
 import { emitProfileView } from "@/lib/profileViewEmit";
 import { ArrowLeft, CalendarDays, Facebook, Globe, Instagram, Mail, MessageCircle, Package, Store, Tag, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,6 +56,7 @@ const VendorDetail = () => {
   const [eventItems, setEventItems] = useState<EventLinkItem[]>([]);
   const [activeTab, setActiveTab] = useState<ViewTab>("overview");
   const [promoCopied, setPromoCopied] = useState(false);
+  useProfilePageView(vendor?.id, "vendor");
 
   useEffect(() => {
     const fetchVendor = async () => {
