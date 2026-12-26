@@ -23,7 +23,9 @@ import { eventLock } from '../../shared/eventState';
 
 const P = V2.priceSheet;
 
-type PriceState = 'door' | 'link' | 'noStripe' | 'noTickets' | 'tickets' | 'loading';
+type PriceState = 'door' | 'link' | 'noStripe' | 'noTickets' | 'tickets' | 'loading' | 'failed';
+
+const LOAD_FAILED = 'Could not load the prices. Check your connection and try again.';
 
 /**
  * `pence` is what the field shows (night price, else usual). `canChange` is true only when the per-night read said so;
@@ -53,6 +55,8 @@ const nightPriceLine = (reason: string | null): string =>
 
 export interface PriceSheetProps {
   state: PriceState;
+  /** failed state: read again */
+  onRetry?: () => void;
   /** weekly: the bold long date + the "this night only" line */
   weekly: boolean;
   /** "Thursday 26 November" */
@@ -166,6 +170,14 @@ export function PriceSheet(p: PriceSheetProps) {
   let body;
   if (p.state === 'loading') {
     body = <p className="txt" data-testid="price-loading">{P.loading}</p>;
+  } else if (p.state === 'failed') {
+    body = (
+      <>
+        <p className="err" role="alert" data-testid="price-failed">{LOAD_FAILED}</p>
+        <button type="button" className="btn pri" data-testid="price-retry" onClick={p.onRetry}>Try again</button>
+        {usual}
+      </>
+    );
   } else if (p.state === 'door' && p.readOnlyOver) {
     body = (
       <>
@@ -304,11 +316,13 @@ function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, l
   const mode = list ? payModeOf({ ticketTypes: list, defaultTicketUrl: link, stripeConnected: connected }) : null;
   const here = (list ?? []).filter((t) => t.status === 'on_sale' && (!t.occurrenceId || t.occurrenceId === date.id));
   const passes = detail?.passesOverride ?? s.passes;
-  let state: PriceState = 'loading';
+  // A read that failed, or is paused offline with nothing cached, is not "Loading".
+  const typesFailed = !list && (types.isError || types.isPaused);
+  let state: PriceState = typesFailed ? 'failed' : 'loading';
   if (mode === 'door') state = 'door';
   else if (mode === 'link') state = 'link';
   else if (mode === 'here') {
-    if (stripe.state === null) state = 'loading';
+    if (stripe.state === null) state = stripe.failed ? 'failed' : 'loading';
     else if (!connected) state = 'noStripe';
     else state = here.length ? 'tickets' : 'noTickets';
   }
@@ -316,6 +330,13 @@ function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, l
   const wantNight = state === 'tickets';
   const np = useQuery({ queryKey: ticketKeys.nightPrices(date.id), queryFn: () => fetchNightPrices(date.id), enabled: wantNight, retry: 1 });
   const known = wantNight && np.data?.ok === true;
+  const nightFailed = wantNight && !np.data && (np.isError || np.isPaused);
+  if (nightFailed) state = 'failed';
+  const retry = () => {
+    if (typesFailed) void types.refetch();
+    if (stripe.failed) void stripe.refetch();
+    if (nightFailed) void np.refetch();
+  };
   const byId = new Map((known ? np.data!.tickets : []).map((t) => [t.ticketTypeId, t]));
   const ticketRows = here.map((t) => {
     const n = known ? byId.get(t.id) : undefined;
@@ -380,7 +401,7 @@ function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, l
     return onSave([step], [{ passes: detail?.passesOverride ?? null }], label);
   };
   return (
-    <PriceSheet state={state} weekly={weekly} long={long} day={day} doorPrice={doorPriceOf(passes)} link={link}
+    <PriceSheet state={state} onRetry={retry} weekly={weekly} long={long} day={day} doorPrice={doorPriceOf(passes)} link={link}
       tickets={ticketRows} ticketsKnown={known} onSaveTickets={saveTickets} onBackTickets={backTickets} changed={changed}
       onSaveDoor={saveDoor} onBack={onBack} onGoTickets={onGoTickets} onLink={onLink} matchSelling={matchSelling} readOnlyOver={over || undefined} shortDate={matchSelling ? shortNightDate(date.occurrence_date, dateWords) : undefined} seriesLink={!!s.default_ticket_url?.trim()} onClose={onClose} />
   );

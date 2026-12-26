@@ -13,6 +13,8 @@ export const PICKER_COPY = {
   back: '‹ Back',
   searchPh: 'Search by name',
   noResults: 'No one found for that name.',
+  failed: 'Could not load the names. Check your connection and try again.',
+  retry: 'Try again',
   title: (word: string) => `Add a ${word}`,
   addRow: (word: string) => `+ Add a ${word}`,
   team: 'On your team',
@@ -20,6 +22,8 @@ export const PICKER_COPY = {
   inviteRow: (name: string) => `+ Invite \u201c${name}\u201d on WhatsApp`,
   inviteHint: 'Not on the site yet? They join from your link.',
 };
+
+const RETRY = { minHeight: 44, padding: '0 16px', border: '1px solid #CFCFCF', borderRadius: 10, background: '#FFFFFF', color: '#1A1A1A', fontSize: 15, fontWeight: 600 } as const;
 
 /** Words only the new look (flag organiserMatchEventPage) uses. */
 const PM_COPY = {
@@ -86,6 +90,17 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
   const listMode = flags.organiserPickerList && role === 'teaching';
   const all = useQuery({ queryKey: teacherListQueryKey, queryFn: fetchAllTeacherRows, enabled: listMode && t.length === 0, staleTime: 5 * 60_000 });
   const groups = listMode && t.length === 0 ? groupTeachers(all.data ?? [], teamIds ?? new Set(), onIds) : null;
+  // A read that failed, or is paused offline with nothing cached, is not "No one found".
+  const broke = (r: { data?: unknown; isError: boolean; isPaused: boolean }) => !r.data && (r.isError || r.isPaused);
+  const searchFailed = ready && broke(q);
+  const browseFailed = browseMode && !ready && broke(browse);
+  const allFailed = listMode && t.length === 0 && broke(all);
+  const failed = searchFailed || browseFailed || allFailed;
+  const retry = () => {
+    if (searchFailed) void q.refetch();
+    if (browseFailed) void browse.refetch();
+    if (allFailed) void all.refetch();
+  };
   const showRow = (r: PickerRow) => (
     <button type="button" role="option" aria-selected={false} key={r.id} onClick={() => onPick(r)}
       style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 52, padding: '8px 12px', border: 0, borderTop: '1px solid #E9E9E9', background: '#FFFFFF', textAlign: 'left' }}>
@@ -130,10 +145,16 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
               {groups.all.length > 0 && <>{groups.team.length > 0 && <div role="presentation" className="pm-why">{PICKER_COPY.allTeachers}</div>}{groups.all.map(mRow)}</>}
             </>
           )}
-          {ready && !q.isLoading && rows.length === 0 && <p className="pm-why">{PICKER_COPY.noResults}</p>}
+          {failed && (
+            <div role="alert" data-testid="picker-failed">
+              <p className="pm-why">{PICKER_COPY.failed}</p>
+              <button type="button" onClick={retry} style={RETRY}>{PICKER_COPY.retry}</button>
+            </div>
+          )}
+          {ready && !q.isLoading && !searchFailed && rows.length === 0 && <p className="pm-why">{PICKER_COPY.noResults}</p>}
           {rows.map(mRow)}
           {browsed.map(mRow)}
-          {onInvite && ready && !q.isLoading && (
+          {onInvite && ready && !q.isLoading && !searchFailed && (
             <button type="button" role="option" aria-selected={false} className="pm-row pm-invite" data-testid="picker-invite-row" onClick={() => onInvite(t)}>
               <b>{PM_COPY.inviteRow(t)}</b>
               <small>{PICKER_COPY.inviteHint}</small>
@@ -163,7 +184,13 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
             {groups.all.length > 0 && <>{head(PICKER_COPY.allTeachers)}{groups.all.map(showRow)}</>}
           </>
         )}
-        {ready && !q.isLoading && rows.length === 0 && <p style={{ padding: '0 12px', color: '#6B6B6B', fontSize: 15 }}>{PICKER_COPY.noResults}</p>}
+        {failed && (
+          <div role="alert" data-testid="picker-failed" style={{ padding: '0 12px' }}>
+            <p style={{ color: '#6B6B6B', fontSize: 15 }}>{PICKER_COPY.failed}</p>
+            <button type="button" onClick={retry} style={RETRY}>{PICKER_COPY.retry}</button>
+          </div>
+        )}
+        {ready && !q.isLoading && !searchFailed && rows.length === 0 && <p style={{ padding: '0 12px', color: '#6B6B6B', fontSize: 15 }}>{PICKER_COPY.noResults}</p>}
         {listMode ? rows.map(showRow) : rows.map((r) => (
           <button type="button" role="option" aria-selected={false} key={r.id} onClick={() => onPick(r)}
             style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 52, padding: '8px 12px', border: 0, borderTop: '1px solid #E9E9E9', background: '#FFFFFF', textAlign: 'left' }}>
@@ -174,7 +201,7 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
             </span>
           </button>
         ))}
-        {onInvite && ready && !q.isLoading && (
+        {onInvite && ready && !q.isLoading && !searchFailed && (
           <button type="button" role="option" aria-selected={false} data-testid="picker-invite-row" onClick={() => onInvite(t)}
             style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', width: '100%', minHeight: 56, padding: '8px 12px', border: 0, borderTop: '1px solid #E9E9E9', background: '#FFFFFF', textAlign: 'left' }}>
             <b style={{ fontSize: 15, fontWeight: 600, color: '#C2410C' }}>{PICKER_COPY.inviteRow(t)}</b>
