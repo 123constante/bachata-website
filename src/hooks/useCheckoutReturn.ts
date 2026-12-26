@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 /**
@@ -18,7 +18,8 @@ let cancelledHere = false;
 export function useCheckoutReturn(open: () => void, ready: boolean): void {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
-  const [waiting, setWaiting] = useState(false);
+  // A ref: nothing renders from it. The effect below runs after this one in the same commit, so it sees it.
+  const waiting = useRef(false);
 
   useEffect(() => {
     if (!isCancelled(search)) return;
@@ -29,14 +30,14 @@ export function useCheckoutReturn(open: () => void, ready: boolean): void {
     q.delete(CANCELLED_PARAM);
     const rest = q.toString();
     navigate(`${pathname}${rest ? `?${rest}` : ''}${hash}`, { replace: true, preventScrollReset: true });
-    setWaiting(true);
+    waiting.current = true;
   }, [pathname, search, hash, navigate]);
 
   useEffect(() => {
-    if (!waiting || !ready) return;
-    setWaiting(false);
+    if (!waiting.current || !ready) return;
+    waiting.current = false;
     open();
-  }, [waiting, ready, open]);
+  }, [search, ready, open]);
 
   useEffect(() => () => { cancelledHere = false; }, []);
 }

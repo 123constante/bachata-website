@@ -3,6 +3,7 @@
  * hunt wave 3, B33: back from Stripe without paying, on the REAL event page and the REAL festival page: the sheet
  * opens again with the basket, it says nobody was charged, the hold is given back once, and the marker leaves the address.
  */
+import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -59,8 +60,8 @@ import { CityProvider } from '@/contexts/CityContext';
 import { BentoPage } from '@/modules/event-page/bento/BentoPage';
 import { attemptAtStripe, attemptId, saveOrderId } from '@/modules/tickets/orderStorage';
 
-let where = '';
-const Spy = () => { const l = useLocation(); where = `${l.pathname}${l.search}`; return null; };
+const at = { where: '' };
+const Spy = () => { const l = useLocation(); useEffect(() => { at.where = `${l.pathname}${l.search}`; }); return null; };
 const released: unknown[] = [];
 let load = 1;
 
@@ -115,10 +116,10 @@ describe.each([['event page', mountEvent], ['festival page', mountFestival]] as 
     expect((await screen.findByTestId('picker-cancelled', {}, { timeout: 8000 })).textContent).toBe('Payment cancelled. You weren\u2019t charged.');
     await waitFor(() => expect(screen.getByTestId('picker-count').textContent).toBe('2 tickets'));
     await waitFor(() => expect(released).toHaveLength(1));
-    expect(where).toMatch(new RegExp(`\\?occurrenceId=${NIGHT}&code=SUMMER10$`));
+    expect(at.where).toMatch(new RegExp(`\\?occurrenceId=${NIGHT}&code=SUMMER10$`));
     expect(sessionStorage.getItem('bc.ticketOrderId')).toBeNull();
     // A reload of the cleaned address: the plain page.
-    const search = where.slice(where.indexOf('?'));
+    const search = at.where.slice(at.where.indexOf('?'));
     cleanup();
     load += 1;
     await mount(search);
@@ -140,7 +141,7 @@ describe.each([['event page', mountEvent], ['festival page', mountFestival]] as 
 it.each(['past', 'cancelledNight'] as const)('event page, a night that cannot be sold (%s): no sheet, the address is still cleaned', async (key) => {
   h.state[key] = true;
   await mountEvent('?tickets=cancelled');
-  await waitFor(() => expect(where).toBe('/page/x'));
+  await waitFor(() => expect(at.where).toBe('/page/x'));
   await screen.findAllByText('Test Night');
   expect(screen.queryByTestId('ticket-picker-b1')).toBeNull();
 });
