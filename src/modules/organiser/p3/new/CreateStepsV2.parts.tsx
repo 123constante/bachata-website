@@ -94,3 +94,16 @@ export function KindTilesStep({ organiserId, pageCount, current, busy = false }:
     </Shell>
   );
 }
+
+/**
+ * P761: puts the phone-Back guard entry on top of history, unless it is there already. History decides, never a ref: the
+ * entry may have been used up while nothing was listening. A guard the router has since replaced (the link gaining `sid`)
+ * has lost the mark but keeps an empty `idx`, and is still a guard, so two are never stacked. False: history is off.
+ */
+export function pushLeaveGuard(): boolean {
+  try {
+    const s = window.history.state as { p3LeaveGuard?: number; idx?: number | null } | null;
+    if (!(s && (s.p3LeaveGuard === 1 || ('idx' in s && s.idx == null)))) window.history.pushState({ p3LeaveGuard: 1 }, '');
+    return true;
+  } catch { return false; }
+}

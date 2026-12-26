@@ -28,7 +28,7 @@ import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from '@/modules/organiser/p3/new/flyerToDraft';
 import { useKeptFlyer } from '@/modules/organiser/p3/new/flyerStore';
 import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from '@/modules/organiser/p3/new/useFlyerRead';
-import { Field, KindTilesStep, Shell, keepForKind, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
+import { Field, KindTilesStep, Shell, keepForKind, pushLeaveGuard, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
 import '@/modules/organiser/p3/new/create.css';
 
 export { KindTilesStep };
@@ -143,7 +143,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const goStep = (n: number) => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; });
   const cancel = () => {
     // A draft already on the server: Cancel saves all of it (dates, sessions, flyer) and leaves; nothing is lost, so no warning (B82).
-    if (d.created && !draftWhy) { void save.run(false, P3_PATHS.events); return; }
+    if (d.created && !draftWhy) { setGuard((g) => g + 1); void save.run(false, P3_PATHS.events); return; } // the guard goes back on: a second phone Back must not leave mid-save
     if (!untouched) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
     forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events);
   };
@@ -174,7 +174,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       setSheet('leave');
     };
     const onUnload = (e: BeforeUnloadEvent) => { if (savesOnBack) return; e.preventDefault(); e.returnValue = ''; };
-    if (!guardOn.current) { try { window.history.pushState({ p3LeaveGuard: 1 }, ''); guardOn.current = true; } catch { /* history off */ } }
+    if (pushLeaveGuard()) guardOn.current = true;
     document.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onPop);
     window.addEventListener('beforeunload', onUnload);

@@ -32,7 +32,7 @@ import { FlyerStart } from './FlyerStart';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
 import { fieldSig, flyerHandoffFor, flyerReaderOn, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import { CreateStepsV2, KindTilesStep } from './CreateStepsV2';
-import { keepForKind } from './CreateStepsV2.parts';
+import { keepForKind, pushLeaveGuard } from './CreateStepsV2.parts';
 import { NewNightPage } from './NewNightPage';
 import { KitLoading, KitScreen, NoSignalBanner, StateBlock } from '../../ui/StateKit';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
@@ -271,7 +271,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       setSheet('leave');
     };
     const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
-    if (!guardOn.current) { try { window.history.pushState({ p3LeaveGuard: 1 }, ''); guardOn.current = true; } catch { /* history off */ } }
+    if (pushLeaveGuard()) guardOn.current = true;
     document.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onPop);
     window.addEventListener('beforeunload', onUnload);
