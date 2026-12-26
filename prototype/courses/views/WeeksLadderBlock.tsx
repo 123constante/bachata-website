@@ -180,7 +180,8 @@ export const WeeksLadderBlock = ({
   };
 
   return (
-    <>
+    // One column: each tile fills its parent, so two loose tiles would each claim the whole grid slot.
+    <div className="flex w-full flex-col gap-3">
     <BentoTile title="Book" color="hsl(var(--bento-surface-raised))" mode="multi-target">
       <div className="flex flex-col gap-2 px-1 pb-2 text-center">
         <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
@@ -259,6 +260,6 @@ export const WeeksLadderBlock = ({
         )}
       </div>
     </BentoTile>
-    </>
+    </div>
   );
 };
