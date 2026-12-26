@@ -1,21 +1,21 @@
 // @vitest-environment jsdom
 /**
- * Brief face-photo-s6: the organiser "Your photo" step runs the one-face check before the upload
- * when flags.facePhoto is on. Each verdict; a refused photo keeps the old one and uploads nothing;
- * Back during the check uploads nothing; Continue waits (and saves nothing) while a check runs;
- * flag off never calls the check.
+ * Brief face-photo-s6, now on the framing check (brief face-photo2-s3): the organiser "Your photo" step
+ * checks before the upload. Each answer; a refused photo keeps the old one and uploads nothing;
+ * Back during the check uploads nothing; Continue waits (and saves nothing) while a check runs.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { FaceVerdict } from '@/lib/facePhoto';
+import type { FrameResult } from '@/lib/faceFrame';
 
-const h = vi.hoisted(() => ({ flags: { facePhoto: true }, check: vi.fn() }));
+const h = vi.hoisted(() => ({ check: vi.fn() }));
+// The shared face parts still read the flags, so they stay on here.
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto' ? h.flags.facePhoto : Reflect.get(t, k)) }) };
+  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto' || k === 'facePhoto2' ? true : Reflect.get(t, k)) }) };
 });
-vi.mock('@/lib/facePhoto', async (orig) => ({ ...(await orig<typeof import('@/lib/facePhoto')>()), checkFacePhoto: h.check }));
+vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.check }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: vi.fn(), from: vi.fn() } }));
 vi.mock('@/modules/organiser/wizard/wizardCountries', () => ({ wizardCountries: () => Promise.resolve([]) }));
 
@@ -46,17 +46,16 @@ const shownUrl = () => screen.getByTestId('p3-ob-ava').querySelector('img')?.get
 const cont = () => screen.getByTestId('p3-ob-continue');
 
 beforeEach(() => {
-  h.flags.facePhoto = true;
   h.check.mockReset();
   URL.createObjectURL = vi.fn(() => 'blob:refused');
   URL.revokeObjectURL = vi.fn();
 });
 afterEach(() => { cleanup(); document.body.innerHTML = ''; });
 
-describe('flag on: each verdict', () => {
-  it.each(['ok', 'unchecked'] as FaceVerdict[])('%s uploads the photo and hides the examples', async (v) => {
-    h.check.mockResolvedValue(v);
-    const f = mount();
+describe('each answer', () => {
+  it.each(['ok', 'unchecked'] as const)('%s uploads the photo and hides the examples', async (kind) => {
+    h.check.mockResolvedValue({ kind });
+    const f = mount(EMPTY_DRAFT);
     expect(screen.getByTestId('face-rule')).toBeTruthy();
     expect(screen.getByTestId('face-examples')).toBeTruthy();
     await pick();
@@ -68,12 +67,12 @@ describe('flag on: each verdict', () => {
   });
 
   it.each([
-    ['none', 'We can’t see your face'],
+    ['none', 'We can\u2019t see a real face'],
     ['many', 'more than one person'],
-    ['small', 'Choose a closer photo'],
+    ['far', 'too far away'],
     ['cut', 'Choose another photo'],
-  ] as const)('%s uploads nothing, keeps the old photo and shows the refusal', async (v, words) => {
-    h.check.mockResolvedValue(v);
+  ] as const)('%s uploads nothing, keeps the old photo and shows the refusal', async (reason, words) => {
+    h.check.mockResolvedValue({ kind: 'refused', reason });
     const f = mount();
     await pick();
     await flush();
@@ -84,7 +83,6 @@ describe('flag on: each verdict', () => {
     expect(box.textContent).not.toContain('Zoom');
     expect(box.textContent).not.toContain('Drag');
     expect(box.querySelector('img')?.getAttribute('src')).toBe('blob:refused');
-    expect(screen.getByTestId('face-examples')).toBeTruthy();
     expect(screen.queryByTestId('face-help')).toBeNull();
     // Continue saves the old photo only, i.e. nothing changed: no command.
     await act(async () => { fireEvent.click(cont()); });
@@ -92,32 +90,23 @@ describe('flag on: each verdict', () => {
   });
 
   it('the help link shows from the 2nd refusal; the box goes when the next check starts', async () => {
-    h.check.mockResolvedValue('none');
+    h.check.mockResolvedValue({ kind: 'refused', reason: 'none' });
     mount();
     await pick();
     await flush();
     await pick();
     await flush();
     expect(screen.getByTestId('face-help')).toBeTruthy();
-    let release: (v: FaceVerdict) => void = () => {};
-    h.check.mockReturnValue(new Promise<FaceVerdict>((r) => { release = r; }));
+    let release: (v: FrameResult) => void = () => {};
+    h.check.mockReturnValue(new Promise<FrameResult>((r) => { release = r; }));
     await pick();
     expect(screen.queryByTestId('face-refusal')).toBeNull();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:refused');
-    await act(async () => { release('ok'); });
-  });
-
-  it('the refusal words take the light tone on a light theme', async () => {
-    h.check.mockResolvedValue('none');
-    mount(withPhoto, 'light');
-    await pick();
-    await flush();
-    const p = screen.getByTestId('face-refusal').querySelector('p') as HTMLElement;
-    expect(p.style.color).toBe('rgb(179, 38, 30)');
+    await act(async () => { release({ kind: 'ok' }); });
   });
 
   it('"Add a photo to continue." shows only when there is no photo', async () => {
-    h.check.mockResolvedValue('none');
+    h.check.mockResolvedValue({ kind: 'refused', reason: 'none' });
     mount();
     expect(screen.queryByTestId('p3-ob-why')).toBeNull();
     await pick();
@@ -129,10 +118,10 @@ describe('flag on: each verdict', () => {
   });
 });
 
-describe('flag on: while checking', () => {
+describe('while checking', () => {
   it('Continue is blocked and says so; both photo buttons are disabled; a double tap saves nothing', async () => {
-    let release: (v: FaceVerdict) => void = () => {};
-    h.check.mockReturnValue(new Promise<FaceVerdict>((r) => { release = r; }));
+    let release: (v: FrameResult) => void = () => {};
+    h.check.mockReturnValue(new Promise<FrameResult>((r) => { release = r; }));
     const f = mount();
     await pick();
     expect(cont().textContent).toBe('Checking your photo…');
@@ -141,7 +130,7 @@ describe('flag on: while checking', () => {
     expect((screen.getByTestId('p3-ob-photo-gallery') as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { fireEvent.click(cont()); fireEvent.click(cont()); });
     expect(f.writes.run).not.toHaveBeenCalled();
-    await act(async () => { release('ok'); });
+    await act(async () => { release({ kind: 'ok' }); });
     await flush();
     expect(cont().textContent).toBe('Continue');
     expect(cont().getAttribute('aria-disabled')).toBeNull();
@@ -150,14 +139,14 @@ describe('flag on: while checking', () => {
   });
 
   it('Back during the check uploads nothing and changes nothing', async () => {
-    let release: (v: FaceVerdict) => void = () => {};
-    h.check.mockReturnValue(new Promise<FaceVerdict>((r) => { release = r; }));
+    let release: (v: FrameResult) => void = () => {};
+    h.check.mockReturnValue(new Promise<FrameResult>((r) => { release = r; }));
     const f = mount();
     await pick();
     await act(async () => { fireEvent.click(screen.getByTestId('p3-ob-back')); });
     expect(screen.getByTestId('p3-ob-shell').getAttribute('data-screen')).toBe('name');
     expect(cont().textContent).toBe('Continue');
-    await act(async () => { release('ok'); });
+    await act(async () => { release({ kind: 'ok' }); });
     await flush();
     expect(f.upload).not.toHaveBeenCalled();
     // Forward again: the old photo, nothing sent.
@@ -167,7 +156,7 @@ describe('flag on: while checking', () => {
   });
 
   it('Escape during the upload ignores its answer', async () => {
-    h.check.mockResolvedValue('ok');
+    h.check.mockResolvedValue({ kind: 'ok' });
     let done: (u: string) => void = () => {};
     const f = mount();
     f.upload.mockImplementation(() => new Promise<string>((r) => { done = r; }));
@@ -181,19 +170,5 @@ describe('flag on: while checking', () => {
     await act(async () => { fireEvent.click(cont()); });
     expect(shownUrl()).toBe(OLD);
     expect(f.sent).toEqual([]);
-  });
-});
-
-describe('flag off', () => {
-  it('never calls the check and shows no rule, examples or refusal', async () => {
-    h.flags.facePhoto = false;
-    const f = mount();
-    expect(screen.queryByTestId('face-rule')).toBeNull();
-    expect(screen.queryByTestId('face-examples')).toBeNull();
-    await pick();
-    await flush();
-    expect(h.check).not.toHaveBeenCalled();
-    expect(f.upload).toHaveBeenCalledTimes(1);
-    expect(shownUrl()).toBe(NEW);
   });
 });

@@ -78,7 +78,7 @@ export interface LineupListProps {
   today?: string;
   /** Teacher share (flag teacherShare): a share icon beside each row that has a public link. */
   shareable?: boolean;
-  /** flags.facePhoto: a photo on the same page is being checked or uploaded; the event links wait. */
+  /** A photo on the same page is being checked or uploaded; the event links wait. */
   hold?: boolean;
 }
 

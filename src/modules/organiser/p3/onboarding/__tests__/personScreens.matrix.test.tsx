@@ -19,6 +19,7 @@ vi.mock('@/modules/organiser/wizard/wizardCountries', () => ({
   ]),
 }));
 
+vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: async () => ({ kind: 'ok' }) }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: { organisers: [] }, isPending: false }) }));
 

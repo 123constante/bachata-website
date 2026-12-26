@@ -5,7 +5,6 @@ import { useForwardBusy } from '@/lib/useForwardBusy';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/forms/PhoneInput';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
-import { flags } from '@/lib/featureFlags';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { saveMyDancerProfile } from '@/lib/saveMyDancerProfile';
 import { saveAboutYou } from './claimLinkApi';
@@ -36,7 +35,7 @@ interface Props {
   onSaved: () => void;
   onSkip: () => void;
   onBack: () => void;
-  /** Optional: told while the photo is busy, so a host's own links wait too (flags.facePhoto or facePhoto2). */
+  /** Optional: told while the photo is busy, so a host's own links wait too. */
   onBusyChange?: (busy: boolean) => void;
 }
 
@@ -52,7 +51,7 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
   const [email, setEmail] = useState('');
   const [showContact, setShowContact] = useState(false);
   const [saving, setSaving] = useState(false);
-  // flags.facePhoto / facePhoto2: while the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
+  // While the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
   useForwardBusy(photoBusy, onBusyChange);
   const [fieldError, setFieldError] = useState<{ field: AboutYouField; message: string } | null>(null);
@@ -109,7 +108,7 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
       <p className="text-[14px] font-medium">Your photo</p>
       {/* The server cannot clear a saved photo, so it has no remove x; removing a new one already brings it back. */}
       <div className={saved?.avatarUrl && avatarUrl === saved.avatarUrl ? '[&_button[aria-label="Remove_photo"]]:hidden' : undefined} data-testid="about-you-photo">
-        <AvatarUpload value={avatarUrl || null} onChange={(url) => setAvatarUrl(url || null)} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} disabled={(flags.facePhoto || flags.facePhoto2) && saving} userId={userId} name={firstName || null} />
+        <AvatarUpload value={avatarUrl || null} onChange={(url) => setAvatarUrl(url || null)} onBusyChange={setPhotoBusy} disabled={saving} userId={userId} name={firstName || null} />
       </div>
       {err('photo')}
       <label className="text-[14px] font-medium" htmlFor="aboutYouPhone">Phone number</label>

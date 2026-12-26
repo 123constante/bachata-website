@@ -224,28 +224,3 @@ describe('facePhoto2 on: matches specs 15-18 (brief s3b)', () => {
     expect(screen.getByTestId('p3-ob-title').className).toBe('p3-ob-sr');
   });
 });
-
-describe('facePhoto2 off: unchanged', () => {
-  it.each([false, true])('facePhoto %s: the old stacked buttons and the footer reason while checking', async (one) => {
-    h.flags.facePhoto2 = false;
-    h.flags.facePhoto = one;
-    h.check.mockReturnValue(new Promise(() => {}));
-    mountEmpty();
-    expect(screen.getByTestId('p3-ob-photo-gallery').textContent).toBe('Choose from gallery');
-    expect(screen.getByTestId('p3-ob-ava').className).toBe('p3-ob-ava');
-    if (!one) return; // no check runs with both flags off
-    await pick();
-    expect(screen.getByTestId('p3-ob-why').textContent).toBe('Add a photo to continue.');
-  });
-
-  it.each([false, true])('facePhoto %s: never frames', async (one) => {
-    h.flags.facePhoto2 = false;
-    h.flags.facePhoto = one;
-    h.check.mockResolvedValue('ok');
-    const f = mount();
-    await pick();
-    await flush();
-    expect(h.frame).not.toHaveBeenCalled();
-    expect(f.upload).toHaveBeenCalledTimes(1);
-  });
-});

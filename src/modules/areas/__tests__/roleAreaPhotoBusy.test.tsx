@@ -2,7 +2,7 @@
 /**
  * Brief face-photo-s4 fix 1 (review 3126 r1 blocker): on the teacher area page, while the Finish your page photo
  * is checked or uploaded, the body controls that leave the page wait (flag facePhoto on). Site header and area
- * tabs stay live (accepted). Flag off: they leave as on main.
+ * tabs stay live (accepted).
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -106,18 +106,6 @@ describe.each(CASES)('teacher area, photo busy: $name', (c) => {
     fireEvent.click(screen.getByTestId('stub-idle'));
     expect(off(c.pick())).toBe(false);
     fireEvent.click(c.pick());
-    await flush();
-    expect(screen.getByTestId('left')).toBeTruthy();
-  });
-});
-
-describe('teacher area, photo busy, flag off (as main)', () => {
-  it.each([['edit-details'], ['lineup-row']])('%s leaves at once', async (id) => {
-    w.facePhoto = false;
-    await toPhotoBusy();
-    expect(off(screen.getByTestId(id))).toBe(false);
-    expect(screen.getByTestId(id).hasAttribute('aria-disabled')).toBe(false);
-    fireEvent.click(screen.getByTestId(id));
     await flush();
     expect(screen.getByTestId('left')).toBeTruthy();
   });
