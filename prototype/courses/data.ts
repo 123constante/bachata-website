@@ -60,7 +60,7 @@ export const snapshot = {
   event: {
     name: 'Bachata for Beginners', description: 'A course from the very first step. No partner needed.', date: next.localDate, type: 'course', signupRule: 'sign_up_first',
     timezone: 'Europe/London', citySlug: 'london-gb', location: null, status: 'published', lifecycleStatus: 'live', isPublished: true,
-    createdBy: null, imageUrl: null, posterUrl: null, galleryUrls: [], musicStyles: [], paymentMethods: null, level: 'Beginner',
+    createdBy: null, imageUrl: null, posterUrl: null, galleryUrls: [], musicStyles: [], paymentMethods: null, level: 'beginner',
     keyTimes: null, metaDataPublic: {}, tickets: [], promoCodes: [],
     actions: { ticketUrl: bookUrl, websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: null, tiktokUrl: null, livestreamUrl: null, pricing: null },
   },
