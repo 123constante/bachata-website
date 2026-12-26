@@ -14,7 +14,9 @@ const input = (occurrenceId: string | null): CalendarEventInput => ({
 const uid = (occ: string | null) => /UID:(.*)/.exec(buildIcs(input(occ)).replace(/\r\n /g, ''))?.[1].trim();
 
 describe('the night on screen', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   it('B27: two dates of one party are two calendar entries', () => {
     expect(uid('n1')).not.toBe(uid('n2'));
