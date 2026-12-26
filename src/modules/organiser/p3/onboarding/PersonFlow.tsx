@@ -496,8 +496,8 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
       {zoom && (
         <ZoomConfirm original={zoom.original} zoomed={zoom.blob} faces={1} tone={theme} busy={busy} onUse={() => void sendZoom()} onChooseAnother={dropZoom} />
       )}
-      {!zoom && <FaceRule />}
-      {!zoom && !url && <FaceExamples />}
+      {!zoom && <FaceRule v2 />}
+      {!zoom && !url && <FaceExamples v2 />}
       {!zoom && (
       <>
         <div style={{ display: 'flex', justifyContent: 'center' }}>

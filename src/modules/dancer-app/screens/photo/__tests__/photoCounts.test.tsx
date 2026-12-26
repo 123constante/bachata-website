@@ -9,6 +9,10 @@ const h = vi.hoisted(() => ({ host: 'www.bachatacalendar.co.uk', rpc: vi.fn() })
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 vi.mock('@/lib/signedInHint', async (orig) => ({ ...(await orig<typeof import('@/lib/signedInHint')>()), currentHost: () => h.host }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const real = await orig<typeof import('@/lib/featureFlags')>();
+  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto2' ? true : Reflect.get(t, k)) }) };
+});
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc } }));
 
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';

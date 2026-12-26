@@ -37,7 +37,8 @@ export function frameWords(reason: FrameRefusal, canZoom: boolean): string {
   }
 }
 
-export function FaceRule() {
+/** v2: still passed by callers; there is only one rule now. */
+export function FaceRule(_props: { v2?: boolean }) {
   return <p data-testid="face-rule" style={{ fontSize: 15, lineHeight: '21px', fontWeight: 700, margin: 0 }}>{FACE_RULE}</p>;
 }
 
@@ -74,7 +75,8 @@ function Example({ caption, good, children }: { caption: string; good: boolean; 
   );
 }
 
-export function FaceExamples() {
+/** v2: still passed by callers; there is only one set of examples now. */
+export function FaceExamples(_props: { v2?: boolean }) {
   return (
     <div data-testid="face-examples" style={{ display: 'flex', gap: 6, justifyContent: 'space-between' }}>
       <Example caption="Yes" good><Person x={50} y={44} r={23} h="#3a2317" /></Example>
