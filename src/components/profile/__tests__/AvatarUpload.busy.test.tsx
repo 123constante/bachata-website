@@ -215,7 +215,8 @@ describe.each(CALLERS)('$name while the photo is busy', (c) => {
     expect(h.save.mock.calls.length + h.saveAbout.mock.calls.length).toBe(before);
   });
 
-  it('flag off: busy is not passed, nothing is disabled (as main)', async () => {
+  // Only Dancer4Flow still reads the switch; the other callers always pass their busy callback.
+  if (c.name.startsWith('Dancer4')) it('flag off: busy is not passed, nothing is disabled (as main)', async () => {
     h.stub = true;
     h.flags.facePhoto = false;
     await toPhoto();
@@ -248,14 +249,6 @@ describe('fix 1 (review r1)', () => {
     expect(off(screen.getByTestId('signup-save-later'))).toBe(true);
     expect(fireEvent.click(screen.getByTestId('signup-save-later'))).toBe(false); // navigation prevented
     expect(screen.getByTestId('about-you')).toBeTruthy();
-  });
-
-  it('SelfSignupPage "Save later" stays live with the flag off (as main)', async () => {
-    h.stub = true;
-    h.flags.facePhoto = false;
-    await toAbout();
-    fireEvent.click(screen.getByTestId('stub-busy'));
-    expect(off(screen.getByTestId('signup-save-later'))).toBe(false);
   });
 
   it('AvatarUpload Remove (X) is disabled while a new photo is checked', async () => {
@@ -306,11 +299,6 @@ describe('FinishYourPage photo step while the photo is busy', () => {
     expect(screen.getByTestId('finish-photo')).toBeTruthy();
   });
 
-  it('flag off: Back stays live (as main)', async () => {
-    h.flags.facePhoto = false;
-    await toPhoto();
-    expect(off(screen.getByTestId('finish-back'))).toBe(false);
-  });
 });
 
 // Review 3126 r1 nit 2: Dancer4Flow tells its page it is busy, and releases the page when it unmounts mid-check.
