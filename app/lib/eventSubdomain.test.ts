@@ -321,7 +321,7 @@ describe("D2a rows 6-7: sitemap loc and cache purge", () => {
     });
     // Chainable, awaitable empty query: every other sitemap source returns no rows.
     const q: Record<string, unknown> = {};
-    for (const m of ["select", "not", "neq", "eq", "order", "limit", "in"]) q[m] = () => q;
+    for (const m of ["select", "not", "neq", "eq", "order", "limit", "in", "range"]) q[m] = () => q;
     q.then = (res: (v: unknown) => unknown) => res({ data: [], error: null });
     vi.doMock("@/integrations/supabase/client", () => ({ supabase: { rpc, from: () => q } }));
     const { loader } = await import("../routes/sitemap");

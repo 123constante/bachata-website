@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({ calls: [] as { table: string; method: string; args
 vi.mock('@/integrations/supabase/client', () => {
   const builder = (table: string): Record<string, unknown> => {
     const b: Record<string, unknown> = {};
-    for (const method of ['select', 'neq', 'order', 'limit', 'not', 'eq']) {
+    for (const method of ['select', 'neq', 'order', 'limit', 'not', 'eq', 'range']) {
       b[method] = (...args: unknown[]) => {
         h.calls.push({ table, method, args });
         return b;

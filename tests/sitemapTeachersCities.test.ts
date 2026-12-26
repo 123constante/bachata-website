@@ -18,14 +18,16 @@ const h = vi.hoisted(() => ({
 vi.mock('@/integrations/supabase/client', () => {
   const builder = (table: string): Record<string, unknown> => {
     const eqs: [string, unknown][] = [];
+    let window: [number, number] = [0, Infinity];
     const b: Record<string, unknown> = {};
     for (const m of ['select', 'neq', 'order', 'limit', 'not']) b[m] = () => b;
     b.eq = (k: string, v: unknown) => { eqs.push([k, v]); return b; };
+    b.range = (from: number, to: number) => ((window = [from, to]), b);
     b.then = (resolve: (v: unknown) => unknown) => {
       const rows = table === 'cities'
         ? h.cities.filter((r) => eqs.every(([k, v]) => (r as Record<string, unknown>)[k] === v))
         : [];
-      return Promise.resolve({ data: rows, error: null }).then(resolve);
+      return Promise.resolve({ data: rows.slice(window[0], window[1] + 1), error: null }).then(resolve);
     };
     return b;
   };
