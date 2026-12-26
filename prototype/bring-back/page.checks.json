@@ -1,0 +1,135 @@
+[
+{
+"name": "Email 1",
+"taps": [],
+"shows": [
+"Come and join us, Maria",
+"Take my spot",
+"Stop these reminders",
+"YOU?"
+]
+},
+{
+"name": "Email 2",
+"taps": [
+"[data-case=second]"
+],
+"shows": [
+"This is our last reminder"
+]
+},
+{
+"name": "Photo only",
+"taps": [
+"[data-case=photo]"
+],
+"shows": [
+"except your photo",
+"Add my photo"
+]
+},
+{
+"name": "Welcome back",
+"taps": [
+"[data-screen=welcome]"
+],
+"shows": [
+"Your space is still here",
+"Step in",
+"Not now"
+]
+},
+{
+"name": "Welcome photo only",
+"taps": [
+"[data-screen=welcome]",
+"[data-case=photo]"
+],
+"shows": [
+"Only your photo is left"
+]
+},
+{
+"name": "Step in",
+"taps": [
+"[data-screen=welcome]",
+"[data-testid=welcome-step]"
+],
+"shows": [
+"Not now"
+]
+},
+{
+"name": "Resume name",
+"taps": [
+"[data-screen=resume]"
+],
+"shows": [
+"Not now"
+]
+},
+{
+"name": "Not now",
+"taps": [
+"[data-screen=resume]",
+"[data-testid=onboarding-not-now]"
+],
+"shows": [
+"The event page you came from opens here"
+]
+},
+{
+"name": "Stop page",
+"taps": [
+"[data-screen=stop]"
+],
+"shows": [
+"Remind me next month",
+"Stop all reminders"
+],
+"gone": [
+"Stop photo emails?"
+]
+},
+{
+"name": "Snoozed",
+"taps": [
+"[data-screen=stop]",
+"[data-testid=stop-snooze]"
+],
+"shows": [
+"We will send one more reminder"
+]
+},
+{
+"name": "Stopped",
+"taps": [
+"[data-screen=stop]",
+"[data-testid=stop-all]"
+],
+"shows": [
+"no more profile reminders"
+]
+},
+{
+"name": "Stop tap fails",
+"taps": [
+"[data-screen=stop]",
+"[data-case=offline]",
+"[data-testid=stop-all]"
+],
+"shows": [
+"That did not work"
+]
+},
+{
+"name": "Daily email",
+"taps": [
+"[data-screen=daily]"
+],
+"shows": [
+"Reminders yesterday",
+"answered of shown"
+]
+}
+]

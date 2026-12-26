@@ -1,0 +1,14 @@
+.bb { background: #f2eadb; color: #151311; min-height: 100vh; font-family: 'Inter Tight', sans-serif; }
+.bb h1 { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 56px; line-height: .9; letter-spacing: -1px; margin: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.bb p { font-size: 18px; line-height: 1.4; margin: 12px 0; }
+.bb-pad { padding: 18px 16px; }
+.bb-wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; background: #151311; border-bottom: 2px solid #151311; }
+.bb-wall > * { display: flex; align-items: center; justify-content: center; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.bb-you { border: 3px dashed #e23a24; background: #fffaf0; color: #e23a24; font: 800 17px 'Bricolage Grotesque', sans-serif; }
+.bb-band { background: #151311; color: #f2eadb; padding: 22px 16px; }
+.bb button.bb-go, .bb button.bb-line { display: block; width: 100%; min-height: 52px; border: 2px solid #151311; border-radius: 4px; font: 800 18px 'Bricolage Grotesque', sans-serif; margin-top: 14px; cursor: pointer; }
+.bb button.bb-go { background: #e23a24; color: #fffaf0; box-shadow: 4px 4px 0 #151311; }
+.bb button.bb-line { background: none; color: #151311; font-size: 16px; }
+.bb button:disabled { opacity: .6; }
+.bb button.bb-not { display: block; width: 100%; min-height: 48px; margin-top: 4px; background: none; border: 0; color: #6b6257; font-size: 15px; cursor: pointer; }
+.bb-err { border: 2px solid #e23a24; background: #fffaf0; border-radius: 4px; padding: 10px 12px; font-size: 15px; margin-top: 12px; }
