@@ -414,7 +414,7 @@ exports[`organiser email-code screens at '390x844' > EmailCodeProof > code box a
 text "Code from your email"
 textbox "The code from your email" value=""
 button "Confirm"
-button "Resend in 30s" [disabled]"
+button "Resend in 60s" [disabled]"
 `;
 
 exports[`organiser email-code screens at '390x844' > EmailCodeProof > send failure 1`] = `
@@ -437,7 +437,7 @@ exports[`organiser email-code screens at 'desktop' > EmailCodeProof > code box a
 text "Code from your email"
 textbox "The code from your email" value=""
 button "Confirm"
-button "Resend in 30s" [disabled]"
+button "Resend in 60s" [disabled]"
 `;
 
 exports[`organiser email-code screens at 'desktop' > EmailCodeProof > send failure 1`] = `

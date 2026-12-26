@@ -13,6 +13,7 @@ import {
   CANCELLED_PARAM, MAX_PER_ORDER, PREVIEW_ORIGIN_REASON, THANKS_PATH, availability, checkoutOriginOk, earlySavingPence, formatPence, isEarlyOpen, maxQuantity, reasonCopy, typesForNight,
 } from './ticketCheckoutModel';
 import { flags } from '@/lib/featureFlags';
+import { OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
 import { forgetCodeStep, readCodeStep, rememberCodeStep, withTimeout } from '@/lib/codeStep';
 
 /** Early bird (flag ticketEarlyBird, needs ticketPriceSteps): the refusal when the early tickets ran out. */
@@ -22,7 +23,7 @@ import { PRICE_CONFIRM_LABEL, parsePriceChanged, priceChangedText, stepReasonCop
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_OF_SALE } from './legalCopy';
 import { CodeBoxes, useCorrectedCode } from './CodeBoxes';
 import {
-  CANCELLED_NOTE, CODE_LENGTH, ORDER_CAP_NOTE, RESEND_SECONDS, TRUST_LINE_BOLD, basketKey, basketTotals, buildPickerBody,
+  CANCELLED_NOTE, CODE_LENGTH, ORDER_CAP_NOTE, TRUST_LINE_BOLD, basketKey, basketTotals, buildPickerBody,
   basketSummaryLines, cleanBasket, CODE_STEP_MODE, CODE_STEP_TIMEOUT_MS, codeSendLine, codeVerifyLine, isSendRateLimited, resendSecsLeft, countLabel, isFreeOnly, dateOnly, heldFrom, isEmail, loadBasket, perLine, roomFor, saveBasket, sendCodeError, verifyCodeError,
   type Basket, type PickerHeld,
 } from './pickerModel';
@@ -359,7 +360,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
       const { error } = await supabase.auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } });
       setBusy(false);
       if (error) { setSendErr(sendCodeError(error)); return; }
-      setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setSecs(RESEND_SECONDS); setStage('code');
+      setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setSecs(OTP_RESEND_COOLDOWN_SECONDS); setStage('code');
       return;
     }
     // A failed resend shows its own line, not the code card's old one.
@@ -378,7 +379,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const error = r ? r.error : null;
     const prior = timedOutSend.current;
     // Sent; or rate limited right after a timed-out send to this address (that one did go).
-    const sentAt = r && !error ? at : r && prior && prior.email === v && at - prior.at <= RESEND_SECONDS * 1000 && isSendRateLimited(error) ? prior.at : null;
+    const sentAt = r && !error ? at : r && prior && prior.email === v && at - prior.at <= OTP_RESEND_COOLDOWN_SECONDS * 1000 && isSendRateLimited(error) ? prior.at : null;
     if (sentAt !== null) { timedOutSend.current = null; rememberCodeStep(v, CODE_STEP_MODE, sentAt); openCodeCard(sentAt); return; }
     if (!r) timedOutSend.current = { email: v, at };
     setSendErr(codeSendLine(error));

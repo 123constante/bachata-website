@@ -7,7 +7,7 @@ import { DoorPanel } from '@/components/auth/DoorPanel';
 import { classifyVerifyError } from '@/lib/codeStep';
 import { signinDoorsWrongCode } from '@/lib/signInWords';
 import { emptyDigits } from '@/modules/tickets/CodeBoxes';
-import { OTP_CODE_LENGTH, OTP_RATE_LIMITED_MESSAGE, ROLE_INTENT_META_KEY, SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE, isSignupAllowlistRefusal } from '@/lib/auth-otp-routing';
+import { OTP_CODE_LENGTH, OTP_RATE_LIMITED_MESSAGE, OTP_RESEND_COOLDOWN_SECONDS, ROLE_INTENT_META_KEY, SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE, isOtpRateLimitedError, isSignupAllowlistRefusal } from '@/lib/auth-otp-routing';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,8 +27,7 @@ import { Label } from '@/components/ui/label';
 /** The project's configured code length varies (prod and E2E use 8, the default is 6), so accept 6 to 10 digits (S7). */
 export const EMAIL_CODE_PATTERN = /^\d{6,10}$/;
 export const EMAIL_CODE_MAX_LENGTH = 10;
-/** Seconds before another code can be requested; the mail provider rate-limits sends. */
-export const RESEND_COOLDOWN_SECONDS = 30;
+
 /** For a caller that draws the code box again (front door, case 37): it holds the time Resend opens, so the countdown runs on. */
 export const ResendClock = createContext<{ secondsLeft: () => number; start: (seconds: number) => void } | null>(null);
 
@@ -86,6 +85,12 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  /** Resend waits as long as the server does (hunt_w3_b40_fixed). */
+  const startWait = () => {
+    setCooldown(OTP_RESEND_COOLDOWN_SECONDS);
+    clock?.start(OTP_RESEND_COOLDOWN_SECONDS);
+  };
+
   const send = async () => {
     if (sending.current) return;
     sending.current = true;
@@ -106,6 +111,11 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
         setError(`${SIGNUP_INVITE_ONLY_TITLE}. ${SIGNUP_INVITE_ONLY_DESCRIPTION}`);
         return;
       }
+      if (isOtpRateLimitedError(sendError)) {
+        setError(OTP_RATE_LIMITED_MESSAGE);
+        startWait();
+        return;
+      }
       setError('We could not send the code. Please try again in a moment.');
       return;
     }
@@ -113,8 +123,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     setSent(true);
     sentAt.current = Date.now();
     setDigits(emptyDigits(OTP_CODE_LENGTH));
-    setCooldown(RESEND_COOLDOWN_SECONDS);
-    clock?.start(RESEND_COOLDOWN_SECONDS);
+    startWait();
   };
 
   // The caller's own button was already "Email me a code": send now, once. The caller then drops autoSend,
