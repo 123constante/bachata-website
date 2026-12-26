@@ -175,14 +175,16 @@ const PartyChatScreen = () => {
 
   const closed = closedNow;
   const send = async () => {
-    const body = text.trim();
+    const sent = text;
+    const body = sent.trim();
     if (!body || sending || closed) return;
     setSending(true);
     setSendErr(null);
     const err = await command('post_party_chat_message_v1', { p_chat_id: chatId, p_body: body });
     setSending(false);
     if (!err) {
-      setText('');
+      // The box stays editable while sending: take off only what went, never what was typed since.
+      setText((now) => (now.startsWith(sent) ? now.slice(sent.length).trimStart() : now));
       atBottom.current = true;
       forceStick.current = true;
       sync.pollNow();

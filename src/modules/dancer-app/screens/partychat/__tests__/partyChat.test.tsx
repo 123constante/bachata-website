@@ -72,6 +72,15 @@ describe('party chat screen', () => {
     fireEvent.click(screen.getByTestId('party-chat-send'));
     await waitFor(() => expect(h.calls.find((c) => c.fn === 'post_party_chat_message_v1')?.args).toEqual({ p_chat_id: 'c1', p_body: 'hi' }));
   });
+  it.each([['hi', ''], ['hi and more', 'and more'], ['something else', 'something else']])('text typed while sending survives: %s', async (typed, left) => {
+    open();
+    await screen.findByTestId('party-chat-input');
+    type('hi');
+    fireEvent.click(screen.getByTestId('party-chat-send'));
+    type(typed);
+    await waitFor(() => expect(h.calls.filter((c) => c.fn === 'post_party_chat_message_v1')).toHaveLength(1));
+    await waitFor(() => expect((screen.getByTestId('party-chat-input') as HTMLTextAreaElement).value).toBe(left));
+  });
   it.each([['too_long', 'Keep it under 500 characters.'], ['slow_down', 'Slow down a little.']])('refusal %s', async (e, line) => {
     st.post = { ok: false, error: e };
     open();
