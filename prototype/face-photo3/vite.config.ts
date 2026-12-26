@@ -18,7 +18,7 @@ export default defineConfig({
       name: 'fake-parts',
       enforce: 'pre',
       async resolveId(source, importer, opts) {
-        if (/(^|\/)(useAuth|useMyDancerEdit)$/.test(source)) return here('fake.ts');
+        if (/(^|\/)(useAuth|useMyDancerEdit|useDancerArea)$/.test(source)) return here('fake.ts');
         if (/(^|\/)FacePhotoParts$/.test(source)) return here('FacePhotoParts.tsx');
         if (!/(client|getSupabase)$/.test(source)) return null;
         const r = await this.resolve(source, importer, { ...opts, skipSelf: true });

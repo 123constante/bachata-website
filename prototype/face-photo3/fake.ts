@@ -2,7 +2,7 @@
 import { createContext, type ReactNode } from 'react';
 
 const user = { id: 'made-up-user', email: 'maya@example.com', user_metadata: {} };
-export const useAuth = () => ({ user, session: { user }, isLoading: false, authStatus: 'signed-in', signOut: async () => 'signed-out' as const, retryAuth: () => undefined });
+export const useAuth = () => ({ user, session: { user }, isLoading: false, authStatus: 'ready', signOut: async () => 'signed-out' as const, retryAuth: () => undefined });
 export const ProfileGateContext = createContext(null);
 export const AUTH_RESOLVE_TIMEOUT_MS = 8000;
 export const AuthProvider = ({ children }: { children: ReactNode }) => children;
@@ -22,6 +22,9 @@ export const usePutMyDancerEdit = () => ({ mutateAsync: async () => dancer, muta
 export const resetDancerGate = () => undefined;
 export const writeMyDancerEdit = () => undefined;
 export const resetStrength70ForTests = () => undefined;
+
+export const dancerAreaGateKey = (id: string | null | undefined) => ['made-up-gate', id ?? null] as const;
+export const useDancerArea = () => ({ status: 'ready' as const, open: true, allowed: true });
 
 /** A database client that answers "nothing" to everything. */
 const nothing = (): unknown => new Proxy(function () {}, {
