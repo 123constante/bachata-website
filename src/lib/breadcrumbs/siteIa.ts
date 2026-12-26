@@ -70,6 +70,7 @@ export const SITE_IA = {
   accountTeam:      { label: 'Team',              path: '/account/o/team', parent: 'account' },
   search:           { label: 'Search',            path: '/search' },
   faq:              { label: 'FAQ',               path: '/faq' },
+  'for-organisers': { label: 'For organisers',    path: '/for-organisers' },
   privacy:          { label: 'Privacy',           path: '/privacy' },
   terms:            { label: 'Terms of use',      path: '/terms' },
   stopPhotoEmails:  { label: 'Photo emails' },

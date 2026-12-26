@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from 'react';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { flags } from '@/lib/featureFlags';
 import { SITE_ORIGIN, type SeoInput } from '@/lib/seo';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
@@ -17,9 +18,8 @@ export const SEO_INPUT: SeoInput = {
   canonical: `${SITE_ORIGIN}/for-organisers`,
 };
 
-// No buildBreadcrumbs route id for this page yet (siteIa.ts is out of scope for
-// this slice), so pass the two-item trail directly.
-const BREADCRUMBS = [{ label: 'Home', path: '/' }, { label: 'For organisers' }];
+// hunt_w3_b106_fixed: PageBreadcrumb draws Home itself; never list it here.
+const BREADCRUMBS = buildBreadcrumbs('for-organisers');
 
 const BUTTON_CLASS =
   'flex w-full min-h-[44px] items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground';
