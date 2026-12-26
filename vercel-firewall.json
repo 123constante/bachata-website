@@ -85,6 +85,11 @@
           "conditions": [
             { "type": "user_agent", "op": "sub", "value": "DuckAssistBot" }
           ]
+        },
+        {
+          "conditions": [
+            { "type": "user_agent", "op": "sub", "value": "Applebot" }
+          ]
         }
       ],
       "action": {
