@@ -3,8 +3,8 @@ import { useLocation, useNavigate, type NavigateOptions } from 'react-router-dom
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { supabase } from '@/integrations/supabase/client';
-import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, createSeriesCommand, fetchSeriesWorkspace, runDateCommands, runSeriesCommand, runSeriesCommandKeepalive, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
-import { envelope, newIdempotencyKey, upsertCommand } from '../../shared/seriesCommands';
+import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, collapseToOneDate, createSeriesCommand, fetchSeriesWorkspace, runDateCommands, runSeriesCommand, runSeriesCommandKeepalive, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
+import { addDateCommand, envelope, newIdempotencyKey, upsertCommand, type OwnerCommand } from '../../shared/seriesCommands';
 import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
 import { resolveCreateCityId } from '../../shared/createCity';
 import { uploadEventPicture } from '../../events/media';
@@ -14,7 +14,7 @@ import { repeatFailure } from '../model/repeat';
 import { removeCommand } from '../data/eventPage';
 import { P3_PATHS } from '../shell/paths';
 import { useGatedCopy } from '../onboarding/gate';
-import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, draftBlock, kindInfo, savePlan, type CreateDraft, type CreateKind, type StepKey } from './model';
+import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, dateStays, draftBlock, kindInfo, parseStoredDraft, savePlan, type CreateDraft, type CreateKind, type StepKey } from './model';
 import { dropFlyer, flyerJobsDone, flyerLoading, isFlyerKept, noteUploaded, storedSeriesId, uploadedUrl } from './flyerStore';
 import { EARLY_CREATE_DEBOUNCE_MS, isOffline, quotaMessage, shouldCreateNow, type QuotaMessage } from './serverDraft';
 
@@ -85,6 +85,14 @@ export function readSentKeys(seriesId: string): string[] {
 /** P415 N3: only a RAISE is known to have rolled back; another coded error (a 5xx around the commit) may have landed. */
 const isRolledBack = (e: unknown) => (e as { code?: unknown } | null | undefined)?.code === 'P0001';
 
+/**
+ * B80: a form left for another kind of the same draft may still be sending its last fields. The new form waits for that before
+ * it reads the version or sends, so the two never meet as a version_conflict. `form` is the leaving form (it never waits for itself).
+ */
+const leavingSends = new Map<string, { form: object; sent: Promise<void> }>();
+/** The longest the new form waits: a send whose reply never comes must not hold every later save. */
+const LEAVING_WAIT_MS = 10_000;
+
 function writeSentKeys(seriesId: string, keys: string[]) {
   try {
     if (keys.length) window.sessionStorage.setItem(SENT_STORE_KEY, JSON.stringify({ seriesId, keys }));
@@ -115,7 +123,11 @@ export function claimStoredDraft(userId: string | null) {
 
 /** Review 1 F1: once the create lands, the kept draft says so, so a remount opens that draft instead of creating it again. */
 function rememberCreated(draft: CreateDraft) {
-  try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...draft, created: true })); } catch { /* storage off */ }
+  try {
+    // B80: the kind may have changed while the create was going: the stored copy of this same draft is the newer one
+    const kept = parseStoredDraft(window.sessionStorage.getItem(DRAFT_STORE_KEY));
+    window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...(kept?.seriesId === draft.seriesId ? kept : draft), created: true }));
+  } catch { /* storage off */ }
 }
 
 /** S2.2 (organiserDraftV2): the create sent as soon as there is a name. A refusal keeps every typed character. */
@@ -277,6 +289,15 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     invalidatePublicEventCaches(queryClient);
   };
 
+  /** See leavingSends. What the leaving form sent is on the server: its version is read again, and a key it carried counts as held. */
+  const afterLeavingForm = async () => {
+    const was = leavingSends.get(seriesId);
+    if (!was || was.form === syncing) return;
+    await Promise.race([was.sent, new Promise<void>((r) => { setTimeout(r, LEAVING_WAIT_MS); })]);
+    stale.current = true;
+    earlyKeys.current = [...new Set([...earlyKeys.current, ...(readEarlyResume(seriesId)?.keys ?? [])])];
+  };
+
   /** The series' version as the server has it now (a lost reply, a reply without new_version, a retry). Only THIS series counts (R2-3). */
   const reread = async () => {
     const ws = await fetchSeriesWorkspace(seriesId);
@@ -318,6 +339,47 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     else await reread();
   };
 
+  /** One more command on the draft, at the version it has now. */
+  const sendNow = async (cmd: OwnerCommand, sig: string) => {
+    const res = await runSeriesCommand(envelope(seriesId, version.current, cmd, keyFor(sig)));
+    if (typeof res?.new_version === 'number') version.current = res.new_version;
+    else await reread();
+  };
+
+  /** B80: a repeating row whose night is now one date. The server keeps one real date of it, so the first date is put on it first. */
+  const makeOneDate = async () => {
+    if (!draft.firstDate) return; // no date to keep yet: it goes with the first date
+    const theDate = (ws: Awaited<ReturnType<typeof fetchSeriesWorkspace>>) => ws.dates.find((x) => x.occurrence_date === draft.firstDate && x.lifecycle_status === 'scheduled');
+    let ws = await fetchSeriesWorkspace(seriesId);
+    version.current = ws.series.version;
+    if (ws.series.format !== 'one_off') { // already done when its reply was lost
+      if (!theDate(ws)) {
+        await sendNow(addDateCommand(draft.firstDate), `one_date|${ws.series.version}|${draft.firstDate}`);
+        ws = await fetchSeriesWorkspace(seriesId);
+        version.current = ws.series.version;
+      }
+      const keep = theDate(ws);
+      if (!keep) throw new Error('first date not found');
+      const res = await collapseToOneDate(seriesId, ws.series.version, keep.id, keyFor(`collapse|${ws.series.version}|${keep.id}`));
+      if (typeof res?.new_version === 'number') version.current = res.new_version;
+      else await reread();
+    }
+    noteServerFormat(seriesId, 'one_off');
+  };
+
+  /** B80: one date turned repeating keeps its old date row on the server. One that is no longer part of the night goes (cancel, then delete). */
+  const dropOldDate = async () => {
+    const ws = await fetchSeriesWorkspace(seriesId);
+    if (ws.series.recurrence_rule) return; // the rule landed: its dates are the server's own
+    version.current = ws.series.version;
+    for (const x of ws.dates) {
+      if (x.occurrence_date < today || dateStays(draft, x.occurrence_date)) continue;
+      const cmd: OwnerCommand = { kind: 'series.remove_date', payload: { occurrence_id: x.id } };
+      if (x.lifecycle_status === 'scheduled') await sendNow(cmd, `old_date|cancel|${x.id}`);
+      await sendNow(cmd, `old_date|delete|${x.id}`);
+    }
+  };
+
   /** S2.2: after an early create, what was typed since goes as one upsert at the draft's version (skipped when unchanged). */
   const syncFields = async (unload = false) => {
     if (!earlyLanded.current) return;
@@ -328,9 +390,19 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     // B1: an emptied key is cleared on the server too, each in the form the server takes (EMPTIED_VALUE);
     // S3: an emptied city is left out (never null)
     for (const k of earlyKeys.current) if (!(k in payload) && k !== 'default_city_id') payload[k] = k in EMPTIED_VALUE ? EMPTIED_VALUE[k] : null;
+    const wholeSig = JSON.stringify(upsertCommand(payload));
+    if (fieldsSent.current === wholeSig) return;
+    // B80: a repeating row never takes `one_off` on an upsert: the fields go without it, then makeOneDate turns the row
+    const toOneDate = payload.format === 'one_off' && serverFormats.get(seriesId) === 'recurring';
+    if (toOneDate) delete payload.format;
     const cmd = upsertCommand(payload);
     const sig = JSON.stringify(cmd);
-    if (fieldsSent.current === sig) return;
+    const finish = async () => {
+      if (!toOneDate) return;
+      await makeOneDate();
+      if (serverFormats.get(seriesId) === 'one_off') { fieldsSent.current = wholeSig; rememberEarly(); }
+    };
+    if (fieldsSent.current === sig) return finish();
     // a repeating format may land even when the reply is lost, so it counts as held from the send
     // fix 6: a read-back that throws, or a send the server refuses, gives the note back (nothing was sent / nothing landed)
     const undoFormat = payload.format === 'recurring' ? noteServerFormat(seriesId, 'recurring') : null;
@@ -357,6 +429,11 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       // S2.7 A1: the stored copy says so too, so a reload then still sends
       // S2.8 N3: the keys it carried may be on the server, so one emptied later is cleared too
       else { earlyKeys.current = [...new Set([...earlyKeys.current, ...Object.keys(payload)])]; fieldsSent.current = null; rememberEarly(); }
+      // B80: the row is repeating and this screen did not know (a reload): now it does, so send again the way it takes
+      if (payload.format === 'one_off' && /format_needs_collapse/.test(String((e as { message?: unknown } | null)?.message))) {
+        noteServerFormat(seriesId, 'recurring');
+        return syncFields();
+      }
       throw e;
     }
     fieldsSeq.current += 1;
@@ -367,6 +444,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     rememberEarly();
     if (typeof res?.new_version === 'number') version.current = res.new_version;
     else await reread();
+    await finish();
   };
 
   /** S2.2b: the early draft's sync state, kept in this tab so a reload resumes the form (cleared once Save takes over). */
@@ -416,6 +494,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     if (!earlyLanded.current || inFlight.current || tookOver.current || closing.current || earlyBlocked.current || draftBlock(draft, today)) return Promise.resolve();
     const p = (async () => {
       try {
+        if (leavingSends.has(seriesId)) await afterLeavingForm();
         await syncFields(unload);
         setEarly({ s: 'idle' });
       } catch (e) {
@@ -440,6 +519,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     if (earlyPending.current) await earlyPending.current;
     // S2.6 S2: a queued sync starts as the one in flight settles, so wait until none is left (one write, never two at one version)
     while (syncing.current) await syncing.current;
+    if (leavingSends.has(seriesId)) await afterLeavingForm();
     if (!organiser || inFlight.current) return;
     dropStaleCover();
     const hasCover = !!cover || !!coverUrl.current;
@@ -491,6 +571,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       if (earlyLanded.current) {
         at = 'create';
         await syncFields();
+        if (draft.hadOneDate && kindInfo(draft.kind)?.format === 'recurring') await dropOldDate();
         // Save takes over from here: a reload during or after it opens the draft's page, as before
         tookOver.current = true;
       }
@@ -751,7 +832,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       })();
     };
     const onVisibility = () => { if (document.visibilityState === 'hidden') onHide(); };
-    const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) void flush(true); else onHide(); };
+    let closed = false;
+    const onPageHide = (e: Event) => { if ((e as PageTransitionEvent).persisted === false) { closed = true; void flush(true); } else onHide(); };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
     return () => {
@@ -760,7 +842,13 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
       void flush();
+      if (closed || !syncing.current) return;
+      const entry = { form: syncing, sent: (async () => { while (syncing.current) await syncing.current; })() };
+      leavingSends.set(seriesId, entry);
+      void entry.sent.finally(() => { if (leavingSends.get(seriesId) === entry) leavingSends.delete(seriesId); });
     };
+    // one series id for the life of the form
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [earlyOn]);
 
   /** Try again after a partial save: the same request, Go live included when it was asked (F3). */

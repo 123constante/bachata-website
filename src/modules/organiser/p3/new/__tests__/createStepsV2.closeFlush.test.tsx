@@ -159,7 +159,7 @@ describe('S2.13 R1: Back to step 1, then the same kind again', () => {
     expect(creates()).toHaveLength(1);
   });
 
-  it('a DIFFERENT kind still starts a new blank event', async () => {
+  it('B80: a DIFFERENT kind keeps what was typed and the same server draft', async () => {
     at(FORM);
     await type('Salsa Sunday');
     await date('2026-12-05');
@@ -167,7 +167,12 @@ describe('S2.13 R1: Back to step 1, then the same kind again', () => {
     fireEvent.click(screen.getByTestId('org-back'));
     fireEvent.click(await screen.findByTestId('p3-new-kind-weekly'));
     await waitFor(() => expect(where()).toContain('kind=weekly'));
-    expect(where()).not.toContain('sid=');
+    await screen.findByTestId('p3-steps-details');
+    expect(where()).toContain('sid=');
+    expect(name()).toBe('Salsa Sunday');
+    await waitFor(() => expect(upserts().some((e) => e.command.payload.format === 'recurring')).toBe(true), { timeout: 3000 });
+    expect(creates()).toHaveLength(1);
+    expect(new Set(sent.map((e) => e.target_id)).size).toBe(1);
   });
 
   it('switch OFF: re-tapping the kind gives the link as on main (no sid, nothing sent)', async () => {

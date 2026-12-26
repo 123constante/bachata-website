@@ -17,7 +17,7 @@ import { rowsOf } from '@/modules/organiser/p3/data/home';
 import { latestTeachers } from '@/modules/organiser/p3/new/lastTeachers';
 import { SessionsSheetLook } from '@/modules/organiser/p3/new/SessionsSheetLook';
 import {
-  COPY, RESULT_COPY, addChosenDate, backOf, blankCreate, chosenDates, descriptionLine, draftBlock, isUntouched, leaveSheetNeeded, liveBlock, notSavedLine,
+  COPY, RESULT_COPY, addChosenDate, backOf, blankCreate, chosenDates, descriptionLine, draftBlock, isUntouched, leaveSheetNeeded, leaveWords, liveBlock, notSavedLine,
   priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, togglePay, whenLine, withFirstDate, DRAFT_STORE_KEY, NAME_MAX,
   type CreateDraft, type CreateKind, type KindInfo,
 } from '@/modules/organiser/p3/new/model';
@@ -28,7 +28,7 @@ import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from '@/modules/organiser/p3/new/flyerToDraft';
 import { useKeptFlyer } from '@/modules/organiser/p3/new/flyerStore';
 import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from '@/modules/organiser/p3/new/useFlyerRead';
-import { Field, KindTilesStep, Shell, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
+import { Field, KindTilesStep, Shell, keepForKind, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
 import '@/modules/organiser/p3/new/create.css';
 
 export { KindTilesStep };
@@ -60,7 +60,9 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const [params, setParams] = useSearchParams();
   const raw = Number(params.get('step'));
   const step = raw >= 1 && raw <= TOTAL ? raw : 2;
-  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserDraftV2));
+  const [boot] = useState(() => { keepForKind(kind.kind, null); return bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserDraftV2); });
+  // B80: an older history entry of this created draft names the kind it had then: the link follows the draft, never the reverse
+  const oldKind = boot.draft.kind !== kind.kind;
   const [d, setD] = useState<CreateDraft>(boot.draft);
   const [flyer] = useState(() => (boot.open ? null : flyerHandoffFor(boot.draft.seriesId)));
   const [choices, setChoices] = useState<SessionChoice[]>(() => flyer?.sessionChoices ?? []);
@@ -75,7 +77,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const guardOn = useRef(false);
   const CREATE_LOOK = createLookOn();
   const [addDate, setAddDate] = useState('');
-  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2, resume: boot.resume, onCreated: () => {
+  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2 && !oldKind, resume: boot.resume, onCreated: () => {
     if (flyer) { recordFlyerSave(flyer, dNow.current); forgetFlyerHandoff(); }
     setD((x) => ({ ...x, created: true }));
   } });
@@ -135,7 +137,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK ? organiser.id : undefined).state;
   // S2.12 F1: Back (link and phone back) keeps the query as it is, `sid` included, the way goStep does
   const stepUrl = (n: number) => { const q = new URLSearchParams(params); q.set('step', String(n)); return `${pathname}?${q.toString()}`; };
-  const title = step === 2 ? 'Name and date' : step === 3 ? 'Tickets' : 'Ready to go live?';
+  const title = step === 1 ? 'What kind of night?' : step === 2 ? 'Name and date' : step === 3 ? 'Tickets' : 'Ready to go live?';
   const small = `New event \u00b7 step ${step} of ${TOTAL}`;
   const back = step === 1 ? { to: P3_PATHS.events, label: 'Back' } : { to: stepUrl(step - 1), label: 'Back' };
   const goStep = (n: number) => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; });
@@ -147,7 +149,11 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   };
   // Leave guard (as CreateFlow): step 1 Back, Cancel and the phone back open the sheet (Back between steps never does); a tab close asks the browser.
   const backTo = step === 1 ? P3_PATHS.events : back.to;
-  const guardNow = CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed');
+  // P761: a draft already on the server leaves step 1 the way Cancel does (saves all of it, then goes); a blocked one opens the sheet.
+  const savesOnBack = step === 1 && !!d.created && !boot.open && !oldKind && (stateNow === 'idle' || stateNow === 'busy');
+  const cancelNow = useRef(cancel);
+  useEffect(() => { cancelNow.current = cancel; });
+  const guardNow = savesOnBack || (CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed'));
   useEffect(() => {
     if (!guardNow) return;
     const onClick = (e: MouseEvent) => {
@@ -155,6 +161,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       if (!a || step > 1) return; // between steps Back just goes to the previous step
       e.preventDefault();
       e.stopPropagation();
+      if (savesOnBack) { cancelNow.current(); return; }
       setLeaveTo(backTo);
       setSheet('leave');
     };
@@ -162,10 +169,11 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       if (!guardOn.current) return;
       guardOn.current = false;
       if (step > 1) { navigate(backTo); return; } // phone back between steps: previous step, no sheet
+      if (savesOnBack) { cancelNow.current(); return; }
       setLeaveTo(backTo);
       setSheet('leave');
     };
-    const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    const onUnload = (e: BeforeUnloadEvent) => { if (savesOnBack) return; e.preventDefault(); e.returnValue = ''; };
     if (!guardOn.current) { try { window.history.pushState({ p3LeaveGuard: 1 }, ''); guardOn.current = true; } catch { /* history off */ } }
     document.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onPop);
@@ -175,21 +183,21 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       window.removeEventListener('popstate', onPop);
       window.removeEventListener('beforeunload', onUnload);
     };
-  }, [guardNow, guard, backTo, step]);
+  }, [guardNow, guard, backTo, step, savesOnBack]);
   const keepEditing = () => { setSheet(null); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
   const leaveSheet = (<>
     {sheet === 'leave' && CREATE_LOOK && (
-      <Sheet title={COPY.leaveLookTitle} onClose={keepEditing}>
-        <p className="p3-note">{COPY.leaveLookBody}</p>
+      <Sheet title={leaveWords(d, draftWhy, true).title} onClose={keepEditing}>
+        <p className="p3-note">{leaveWords(d, draftWhy, true).body}</p>
         <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-editing">Keep editing</button>
         <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={leaveNow} data-testid="p3-new-leave-discard">Leave without saving</button>
       </Sheet>
     )}
     {sheet === 'leave' && !CREATE_LOOK && (
-      <Sheet title={COPY.leaveTitle} onClose={() => setSheet(null)}>
-        <p className="p3-note">{draftWhy ? COPY.leaveNoName : COPY.leaveBody}</p>
-        <button type="button" className="p3-btn" onClick={() => setSheet(null)} data-testid="p3-new-keep-going">Keep going</button>
+      <Sheet title={leaveWords(d, draftWhy, false).title} onClose={keepEditing}>
+        <p className="p3-note">{leaveWords(d, draftWhy, false).body}</p>
+        <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-going">Keep going</button>
         <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
           onClick={() => { setSheet(null); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
         {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
@@ -199,7 +207,9 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   </>);
 
   if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
-  if (step === 1) return <><KindTilesStep organiserId={organiser.id} pageCount={pageCount} current={kind.kind} />{leaveSheet}</>;
+  if (oldKind) { const q = new URLSearchParams(params); q.set('kind', boot.draft.kind); return <Navigate to={`${pathname}?${q.toString()}`} replace />; }
+  // a save from step 1 that stopped half way shows its card (below), never a silent stay on the kinds
+  if (step === 1 && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed')) return <><KindTilesStep organiserId={organiser.id} pageCount={pageCount} current={kind.kind} busy={busy} />{leaveSheet}</>;
 
   const pickCover = (file: File | undefined) => {
     if (!file) return;

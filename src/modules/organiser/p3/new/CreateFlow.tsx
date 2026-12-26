@@ -15,7 +15,7 @@ import { useStripe } from '../tickets/data';
 import { canSetUpPayouts } from '../../tickets/ticketModel';
 import {
   COPY, KINDS, RESULT_COPY, addChosenDate, afterKind, backOf, blankCreate, buildableKind, chosenDates, descriptionLine, draftBlock, isUntouched,
-  leaveSheetNeeded, liveBlock, notSavedLine, parseAt, parseStoredDraft, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate,
+  leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, parseAt, parseStoredDraft, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate,
   DRAFT_STORE_KEY, NAME_MAX, type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
 import { LANDED_PARAM, claimStoredDraft, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from './useCreateSave';
@@ -32,6 +32,7 @@ import { FlyerStart } from './FlyerStart';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
 import { fieldSig, flyerHandoffFor, flyerReaderOn, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import { CreateStepsV2, KindTilesStep } from './CreateStepsV2';
+import { keepForKind } from './CreateStepsV2.parts';
 import { NewNightPage } from './NewNightPage';
 import { KitLoading, KitScreen, NoSignalBanner, StateBlock } from '../../ui/StateKit';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
@@ -70,10 +71,10 @@ function KindStep({ organiserId, pageCount, forName, back }: { organiserId: stri
   const pick = (k: KindInfo) => {
     if (k.deferred) return;
     forgetFlyerHandoff();
-    // review 1 F5: Back to the kinds and the same kind again keeps what was typed; another kind starts blank.
+    // review 1 F5: Back to the kinds and a kind again keeps what was typed; another kind too (B80, keepForKind).
     // review 2 R2-2: a draft whose create landed is never picked up again from here.
     const kept = storedDraft();
-    if (!kept || kept.created || kept.kind !== k.kind) forgetStoredDraft();
+    if (!kept || kept.created) forgetStoredDraft();
     navigate(afterKind(k.kind, organiserId, pageCount));
   };
   return (
@@ -173,7 +174,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   const navigate = useNavigate();
   const today = useLondonToday();
   const [params] = useSearchParams();
-  const [boot] = useState(() => bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserDraftV2));
+  const [boot] = useState(() => { keepForKind(kind.kind, null); return bootDraft(kind.kind, params.get(LANDED_PARAM), flags.organiserDraftV2); });
   const [d, setD] = useState<CreateDraft>(boot.draft);
   // Start from a flyer: what the reader found, kept in memory for this draft only (a reload drops it)
   const [flyer] = useState(() => (boot.open ? null : flyerHandoffFor(boot.draft.seriesId)));
@@ -577,15 +578,15 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       {sheet === 'price' && <PriceSheet d={d} today={today} onChange={set} onClose={() => setSheet(null)}
         stripe={CREATE_LOOK && flags.stripeNudgeV2 && canSetUpPayouts(organiser.role) && stripeState !== null ? { connected: stripeState === 'connected', busy, why: draftWhy, onConnect: () => { setSheet(null); void save.run(false, P3_TICKET_PATHS.getPaid(organiser.id)); } } : undefined} />}
       {sheet === 'leave' && CREATE_LOOK && (
-        <Sheet title={COPY.leaveLookTitle} onClose={keepEditing}>
-          <p className="p3-note">{COPY.leaveLookBody}</p>
+        <Sheet title={leaveWords(d, draftWhy, true).title} onClose={keepEditing}>
+          <p className="p3-note">{leaveWords(d, draftWhy, true).body}</p>
           <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-editing">Keep editing</button>
           <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={leaveNow} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>
       )}
       {sheet === 'leave' && !CREATE_LOOK && (
-        <Sheet title={COPY.leaveTitle} onClose={() => setSheet(null)}>
-          <p className="p3-note">{draftWhy ? COPY.leaveNoName : COPY.leaveBody}</p>
+        <Sheet title={leaveWords(d, draftWhy, false).title} onClose={() => setSheet(null)}>
+          <p className="p3-note">{leaveWords(d, draftWhy, false).body}</p>
           <button type="button" className="p3-btn" onClick={() => setSheet(null)} data-testid="p3-new-keep-going">Keep going</button>
           <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
             onClick={() => { setSheet(null); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>

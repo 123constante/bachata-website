@@ -87,6 +87,8 @@ export interface CreateDraft {
   raffle?: boolean;
   /** Kept only in storage: the create landed (review 1 F1), so this draft is opened, never created again. */
   created?: true;
+  /** The kind went from one date to a repeating one: the server's draft may still hold the old date (useCreateSave.dropOldDate). */
+  hadOneDate?: true;
 }
 
 export const NAME_MAX = 120;
@@ -111,6 +113,23 @@ export function blankCreate(kind: CreateKind, seriesId: string = newSeriesId()):
   };
 }
 
+/**
+ * Another kind of night for the same draft (B80): everything typed stays, on the same series id. Only what cannot fit goes:
+ * the old kind's repeat rule, extra dates, and sessions nobody touched (they become the new kind's own blank ones).
+ */
+export function changeKind(d: CreateDraft, kind: CreateKind): CreateDraft {
+  if (kind === d.kind) return d;
+  const blank = blankCreate(kind, d.seriesId);
+  const oldBlank = JSON.stringify(blankCreate(d.kind, d.seriesId).sessions);
+  const sessions = JSON.stringify(d.sessions) === oldBlank ? blank.sessions : d.sessions;
+  const hadOneDate = !!d.firstDate && kindInfo(d.kind)?.format === 'one_off' && kindInfo(kind)?.format === 'recurring';
+  const base: CreateDraft = {
+    ...d, kind, repeat: blank.repeat, sessions, extraDates: kindInfo(kind)?.when === 'dates' ? d.extraDates : [],
+    ...(hadOneDate ? { hadOneDate: true as const } : {}),
+  };
+  return withFirstDate(base, d.firstDate);
+}
+
 /** What the draft means, everything but its id (what "untouched" is measured on). */
 function createSig(d: CreateDraft): string {
   return JSON.stringify({
@@ -124,6 +143,13 @@ export const isUntouched = (d: CreateDraft, hasCover = false): boolean => !hasCo
 
 /** Option C leave sheet: the draft has something typed and its create has not landed. */
 export const leaveSheetNeeded = (d: CreateDraft, hasCover = false): boolean => !d.created && !isUntouched(d, hasCover);
+
+/** The leave sheet's words. A draft already on the server is not lost: only the latest changes are, and `why` says what stops them (P761). */
+export function leaveWords(d: CreateDraft, why: string | null, look: boolean): { title: string; body: string } {
+  if (d.created) return { title: COPY.leaveSavedTitle, body: why ? `${COPY.leaveSavedBody} ${why}` : COPY.leaveSavedBody };
+  if (look) return { title: COPY.leaveLookTitle, body: COPY.leaveLookBody };
+  return { title: COPY.leaveTitle, body: why ? COPY.leaveNoName : COPY.leaveBody };
+}
 
 // ---- dates ------------------------------------------------------------------------------
 
@@ -162,6 +188,18 @@ function setChosen(d: CreateDraft, dates: string[]): CreateDraft {
 }
 export const addChosenDate = (d: CreateDraft, date: string) => setChosen(d, [...chosenDates(d), date]);
 export const removeChosenDate = (d: CreateDraft, date: string) => setChosen(d, chosenDates(d).filter((x) => x !== date));
+
+/** Whether a date the server holds from before a kind change still belongs to this draft: picked, or one the rule makes. */
+export function dateStays(d: CreateDraft, date: string): boolean {
+  if (chosenDates(d).includes(date)) return true;
+  if (kindInfo(d.kind)?.when !== 'repeat' || !d.firstDate || date < d.firstDate || !firstDateFits(d.repeat, date)) return false;
+  const [y, m] = partsOf(date);
+  const [fy, fm] = partsOf(d.firstDate);
+  // Monday-based week number, so every weekday of one week counts as the same week
+  const week = (x: string) => Math.floor((Date.parse(`${x}T00:00:00Z`) / 86_400_000 + 3) / 7);
+  const apart = d.repeat.freq === 'weekly' ? week(date) - week(d.firstDate) : (y - fy) * 12 + m - fm;
+  return apart % d.repeat.interval === 0;
+}
 
 /** Whether the first date is one of the rule's own dates (else the event would get a stray first date). */
 export function firstDateFits(r: RepeatDraft, date: string): boolean {
@@ -223,6 +261,8 @@ export const COPY = {
   leaveNoName: 'Nothing is saved yet. To keep it as a draft, add a name first.',
   leaveLookTitle: "Your event isn't saved yet",
   leaveLookBody: 'If you leave now, what you entered is lost.',
+  leaveSavedTitle: 'Your last changes are not saved yet',
+  leaveSavedBody: 'Your draft is saved. If you leave now, only your last changes are lost.',
 } as const;
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
@@ -486,6 +526,7 @@ export function parseStoredDraft(raw: string | null): CreateDraft | null {
       ...(Array.isArray(d.videoUrls) && d.videoUrls.length ? { videoUrls: d.videoUrls.filter((x): x is string => typeof x === 'string') } : {}),
       ...(d.raffle === true ? { raffle: true } : {}),
       ...(d.created === true ? { created: true as const } : {}),
+      ...(d.hadOneDate === true ? { hadOneDate: true as const } : {}),
     };
   } catch {
     return null;

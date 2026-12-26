@@ -3,8 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
-import { COPY, KINDS, afterKind, backOf, parseStoredDraft, DRAFT_STORE_KEY, type CreateKind, type KindInfo } from '@/modules/organiser/p3/new/model';
-import { LANDED_PARAM, forgetStoredDraft } from '@/modules/organiser/p3/new/useCreateSave';
+import { COPY, KINDS, afterKind, backOf, changeKind, parseStoredDraft, DRAFT_STORE_KEY, type CreateKind, type KindInfo } from '@/modules/organiser/p3/new/model';
+import { LANDED_PARAM, forgetStoredDraft, readEarlyResume } from '@/modules/organiser/p3/new/useCreateSave';
 import { FlyerStart } from '@/modules/organiser/p3/new/FlyerStart';
 import { flyerReaderOn, forgetFlyerHandoff } from '@/modules/organiser/p3/new/useFlyerRead';
 import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
@@ -32,12 +32,23 @@ export function storedDraft() {
   try { return parseStoredDraft(window.sessionStorage.getItem(DRAFT_STORE_KEY)); } catch { return null; }
 }
 
+/**
+ * B80: another kind takes the stored draft over, so what was typed (and its server draft) stays. A created draft only when
+ * picked on its own screen (`landedId`, R2-2); one a Save half finished keeps its kind (its dates may be on the server).
+ */
+export function keepForKind(kind: CreateKind, landedId: string | null) {
+  const kept = storedDraft();
+  if (!kept || kept.kind === kind) return;
+  if (kept.created && (kept.seriesId !== landedId || readEarlyResume(kept.seriesId)?.coverLeft)) return;
+  try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(changeKind(kept, kind))); } catch { /* storage off */ }
+}
+
 const MAIN: CreateKind[] = ['one_date', 'weekly', 'workshop'];
 const MORE: CreateKind[] = ['monthly', 'class_party', 'other_dates', 'course', 'festival', 'online'];
 const MAIN_LABEL: Partial<Record<CreateKind, string>> = { workshop: 'Festival or workshop' };
 
 /** Step 1: "What kind of night?" (also reached with no kind chosen yet). */
-export function KindTilesStep({ organiserId, pageCount, current }: { organiserId: string | null; pageCount: number; current: CreateKind | null }) {
+export function KindTilesStep({ organiserId, pageCount, current, busy = false }: { organiserId: string | null; pageCount: number; current: CreateKind | null; busy?: boolean }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const today = useLondonToday();
@@ -48,16 +59,18 @@ export function KindTilesStep({ organiserId, pageCount, current }: { organiserId
     if (k.deferred) return;
     forgetFlyerHandoff();
     const kept = storedDraft();
-    // S2.13 R1: the same kind again on the screen that holds this created draft (its sid on the link) keeps the draft and its sid
+    // S2.13 R1: a kind picked on the screen that holds this created draft (its sid on the link) keeps the draft and its sid;
+    // B80: another kind too
     const sid = params.get(LANDED_PARAM);
-    const held = flags.organiserDraftV2 && !!kept?.created && kept.kind === k.kind && current === k.kind && !!sid && kept.seriesId === sid;
-    if (!held && (!kept || kept.created || kept.kind !== k.kind)) forgetStoredDraft();
+    const held = flags.organiserDraftV2 && !!kept?.created && !!current && !!sid && kept.seriesId === sid;
+    if (!held && (!kept || kept.created)) forgetStoredDraft();
+    keepForKind(k.kind, held ? sid : null);
     const to = afterKind(k.kind, organiserId, pageCount);
     const url = to.includes('at=form') ? `${to}&step=2` : to;
     navigate(held && sid ? `${url}&${LANDED_PARAM}=${encodeURIComponent(sid)}` : url);
   };
   const tile = (k: KindInfo) => (
-    <button key={k.kind} type="button" disabled={!!k.deferred} aria-pressed={current === k.kind} aria-describedby={k.deferred ? `p3-new-why-${k.kind}` : undefined}
+    <button key={k.kind} type="button" disabled={!!k.deferred || busy} aria-pressed={current === k.kind} aria-describedby={k.deferred ? `p3-new-why-${k.kind}` : undefined}
       onClick={() => pick(k)} data-testid={`p3-new-kind-${k.kind}`} className="nnt-block wk-block">
       <b>{MAIN_LABEL[k.kind] ?? k.label}</b>
       <small>{k.hint}</small>
@@ -75,7 +88,7 @@ export function KindTilesStep({ organiserId, pageCount, current }: { organiserId
           {more && MORE.map((m) => KINDS.find((k) => k.kind === m)!).map(tile)}
         </div>
         {!more && <button type="button" className="nb-chip wk-wide" onClick={() => setMore(true)} data-testid="p3-steps-more">More kinds</button>}
-        <p className="p3-note" data-testid="p3-steps-kind-note">{COPY.kindNote}</p>
+        <p className="p3-note" role="status" data-testid="p3-steps-kind-note">{busy ? 'Saving your draft\u2026' : COPY.kindNote}</p>
         {flyerOn && <button type="button" className="nb-add" onClick={() => setFlyerOpen(true)} data-testid="p3-new-flyer">Start from a flyer</button>}
       </>)}
     </Shell>
