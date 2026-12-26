@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CityPicker } from "@/components/ui/city-picker";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
-import { flags } from "@/lib/featureFlags";
 import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { AuthGuard } from "@/components/auth/AuthGuard";
@@ -87,7 +86,7 @@ export const FinishProfileScreen = () => {
     avatar_url: edits.avatar_url ?? "",
   };
   const [saving, setSaving] = useState(false);
-  // flags.facePhoto / facePhoto2: while the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
+  // While the photo is checked or uploaded nothing saves or leaves (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -209,7 +208,7 @@ export const FinishProfileScreen = () => {
     );
   } else if (gated && completion.profileId) {
     // Arc 1 dancer 4: behind the dancer-first gate the four questions come one per screen.
-    body = <Dancer4Flow key={prefill ? "prefill" : "none"} missing={fields} more={moreMissing.length} profileId={completion.profileId} prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }} refetch={completion.refetch} onDone={() => setFourDone(true)} onPhotoBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} />;
+    body = <Dancer4Flow key={prefill ? "prefill" : "none"} missing={fields} more={moreMissing.length} profileId={completion.profileId} prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }} refetch={completion.refetch} onDone={() => setFourDone(true)} onPhotoBusyChange={setPhotoBusy} />;
   } else {
     body = (
       <form
@@ -271,7 +270,7 @@ export const FinishProfileScreen = () => {
             <AvatarUpload
               value={draft.avatar_url}
               onChange={(url) => set("avatar_url", url)}
-              onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined}
+              onBusyChange={setPhotoBusy}
               userId={completion.profileId}
               name={draft.first_name.trim() || null}
             />
@@ -353,7 +352,7 @@ export const FinishProfileScreen = () => {
           more={moreMissing.length}
           onDone={() => setFourDone(true)}
           onBackFromFirst={() => setWelcomeAgain(true)}
-          onPhotoBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined}
+          onPhotoBusyChange={setPhotoBusy}
         />
       </Suspense>
     );

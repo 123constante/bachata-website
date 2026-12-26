@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
-import { flags } from '@/lib/featureFlags';
 import { DANCE_ROLE_OPTIONS } from '@/lib/auth-otp-routing';
 import type { ProfileField } from '@/lib/profileCompletion';
 import {
@@ -142,7 +141,7 @@ function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
 
       {field === 'avatar_url' && (
         <div className="photo-up">
-          <AvatarUpload circle value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={(flags.facePhoto || flags.facePhoto2) ? setPhotoBusy : undefined} userId={q.profileId} name={firstName} />
+          <AvatarUpload circle value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={setPhotoBusy} userId={q.profileId} name={firstName} />
         </div>
       )}
 
