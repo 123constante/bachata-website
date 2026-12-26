@@ -1,6 +1,6 @@
 // Join ask: the signed-out Poster card's link, and where a visitor first landed. Pure except for
 // reading this page load (lib/entryReferrer) -- no storage, no Supabase, so listing pages stay light.
-import { pageLoad, referrerHostForTracking, toHost } from '@/lib/entryReferrer';
+import { hasSignedIn, onEventHost, pageLoad, referrerHostForTracking, toHost } from '@/lib/entryReferrer';
 
 export const JOIN_ASK_STORAGE_KEY = 'join-ask-dismissed-at';
 export const JOIN_ASK_HIDE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -42,7 +42,7 @@ export function entryTypeOf(pathname: string): EntryType {
 const cleanPath = (value: string | null): string | null => {
   const p = value?.split(/[?#]/, 1)[0] ?? '';
   if (!/^\/(?!\/)[A-Za-z0-9/_.~%-]{0,199}$/.test(p)) return null;
-  return NO_PATH.includes(entryTypeOf(p)) ? null : p;
+  return NO_PATH.includes(entryTypeOf(p)) ? null : p.slice(0, 120);
 };
 
 /** A referrer HOST from outside the site, else null. Our own hosts are never a referrer. */
@@ -52,13 +52,16 @@ const outsideHost = (value: string | null): string | null => {
   return host === 'internal' ? null : host;
 };
 
-const cleanUtm = (value: string | null): string | null => (value && /^[A-Za-z0-9_.-]{1,64}$/.test(value) ? value : null);
+const cleanUtm = (value: string | null): string | null =>
+  value && /^[A-Za-z0-9_.-]+$/.test(value) ? value.toLowerCase().slice(0, 40) : null;
 
 /** The source a join link carries, or null when the address has none. */
 export function sourceFromParams(search: string): SignupSource | null {
   const q = new URLSearchParams(search);
   const type = ENTRY_TYPES.find((t) => t === q.get('from'));
   if (!type) return null;
+  // `from` alone is not a join link (the map uses ?from=tonight): a type with a path also sends fp or ref.
+  if (!NO_PATH.includes(type) && !q.has('fp') && !q.has('ref')) return null;
   return {
     type,
     path: NO_PATH.includes(type) ? null : cleanPath(q.get('fp')),
@@ -71,7 +74,7 @@ export function sourceFromParams(search: string): SignupSource | null {
 export function sourceFromPageLoad(): SignupSource {
   const held = referrerHostForTracking() ?? toHost(pageLoad.referrer);
   return {
-    type: entryTypeOf(pageLoad.path),
+    type: onEventHost(pageLoad.host) ? 'event' : entryTypeOf(pageLoad.path),
     path: cleanPath(pageLoad.path),
     referrer: held === 'internal' ? null : outsideHost(held),
     utm: cleanUtm(new URLSearchParams(pageLoad.search).get('utm_source')),
@@ -92,7 +95,19 @@ export function carryJoinSource(target: URLSearchParams, search: string): void {
   if (s) toParams(s, target);
 }
 
+/** The page on screen alone, with no referrer or utm: for whoever follows a signed-in person. */
+function sourceFromCurrentPage(): SignupSource {
+  const path = window.location.pathname;
+  return {
+    type: onEventHost(pageLoad.host) ? 'event' : entryTypeOf(path),
+    path: cleanPath(path),
+    referrer: null,
+    utm: null,
+  };
+}
+
 export function joinHref(returnTo: string): string {
   const q = new URLSearchParams({ mode: 'signup', userType: 'dancer', returnTo });
-  return `/auth?${toParams(sourceFromParams(pageLoad.search) ?? sourceFromPageLoad(), q).toString()}`;
+  const source = hasSignedIn() ? sourceFromCurrentPage() : (sourceFromParams(pageLoad.search) ?? sourceFromPageLoad());
+  return `/auth?${toParams(source, q).toString()}`;
 }

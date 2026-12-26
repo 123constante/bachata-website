@@ -1,3 +1,4 @@
+import { authHopSearch } from "@/lib/entryReferrer";
 import { EVENT_SUBDOMAIN_DOMAIN, parseEventHost, parseNightPath } from "./eventSubdomain";
 
 // Event subdomain hosts only serve their own event: "/" and "/<night>" (served by
@@ -26,5 +27,5 @@ export function eventHostForwardUrl(
   // React Router single-fetch data requests (/x.data, /_root.data): never forward,
   // a redirect here would send the browser to a www .data URL.
   if (pathname.endsWith(".data")) return null;
-  return `https://www.${EVENT_SUBDOMAIN_DOMAIN}${pathname}${search}`;
+  return `https://www.${EVENT_SUBDOMAIN_DOMAIN}${pathname}${authHopSearch(pathname, search)}`;
 }

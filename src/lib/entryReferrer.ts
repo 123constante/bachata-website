@@ -3,6 +3,7 @@
 //
 // Never the full URL, path or query. First referrer per tab wins (arrival
 // source, not last page). Own domains are held as `internal`.
+import { EVENT_SUBDOMAIN_RESERVED_LABELS } from '@/lib/seo/eventHref';
 
 const STORAGE_KEY = 'bc_entry_referrer';
 const MAX_LEN = 64;
@@ -36,8 +37,56 @@ function read(): string | null {
 /** This page load's first address and referrer, held in memory only (lib/joinAsk reads it). */
 export const pageLoad =
   typeof window === 'undefined'
-    ? { path: '/', search: '', referrer: '' }
-    : { path: window.location.pathname, search: window.location.search, referrer: document.referrer };
+    ? { host: '', path: '/', search: '', referrer: '' }
+    : {
+        host: window.location.hostname,
+        path: window.location.pathname,
+        search: window.location.search,
+        referrer: document.referrer,
+      };
+
+/** An event's own address: <label>.bachatacalendar.co.uk, never www or infrastructure. */
+export function onEventHost(host: string = pageLoad.host): boolean {
+  const label = /^([a-z0-9]+)\.bachatacalendar\.co\.uk$/.exec(host)?.[1];
+  return !!label && !EVENT_SUBDOMAIN_RESERVED_LABELS.includes(label);
+}
+
+// Once someone has been signed in during this page load, its first page and referrer are theirs.
+let signedIn = false;
+export const hasSignedIn = (): boolean => signedIn;
+export const noteSignedIn = (): void => {
+  signedIn = true;
+};
+
+/**
+ * After a sign-out: the next person on this phone must not inherit the held referrer. Held as
+ * `internal`, not removed: a reload keeps document.referrer and would capture it again.
+ */
+export function forgetEntryReferrer(): void {
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, 'internal');
+  } catch {
+    /* blocked storage: nothing was held */
+  }
+}
+
+/**
+ * The query for the hop from an event's own address to www /auth: the other origin cannot see this
+ * page load, so its source rides the link. Anywhere else the query comes back unchanged.
+ */
+export function authHopSearch(pathname: string, search: string): string {
+  const q = new URLSearchParams(search);
+  if (pathname !== '/auth' || !onEventHost() || q.has('from')) return search;
+  q.set('from', 'event');
+  q.set('fp', pageLoad.path);
+  if (!signedIn) {
+    const referrer = referrerHostForTracking() ?? toHost(pageLoad.referrer);
+    if (referrer && referrer !== 'internal') q.set('ref', referrer);
+    const utm = new URLSearchParams(pageLoad.search).get('utm_source');
+    if (utm) q.set('utm_source', utm);
+  }
+  return `?${q.toString()}`;
+}
 
 /** Call once at app load. A held value is never overwritten. */
 export function captureEntryReferrer(

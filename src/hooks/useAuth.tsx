@@ -13,6 +13,8 @@ import {
   type AuthStatus,
 } from "@/lib/authResolution";
 
+import { forgetEntryReferrer, hasSignedIn, noteSignedIn } from "@/lib/entryReferrer";
+
 export type { AuthStatus } from "@/lib/authResolution";
 export { AUTH_RESOLVE_TIMEOUT_MS } from "@/lib/authResolution";
 
@@ -158,7 +160,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const nextId = next?.user?.id ?? null;
         knownUserId.current = nextId;
         const person = next?.user;
+        // Someone real was here and has left or been replaced: drop the arrival held for them.
+        if (previousId && previousId !== nextId && hasSignedIn()) forgetEntryReferrer();
         if (person && !person.is_anonymous) {
+          noteSignedIn();
           firstUserId.current ??= person.id;
           // A new account (under 24 h): save where it came from. Lazy and deferred, so it never
           // blocks sign-in or calls Supabase inside the auth listener.

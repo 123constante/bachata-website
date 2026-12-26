@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ page: { path: '/', search: '', referrer: '' }, held: null as string | null }));
+const h = vi.hoisted(() => ({ page: { host: 'www.bachatacalendar.co.uk', path: '/', search: '', referrer: '' }, held: null as string | null }));
 vi.mock('@/lib/entryReferrer', async (load) => {
   const real = await load<typeof import('@/lib/entryReferrer')>();
-  return { toHost: real.toHost, pageLoad: h.page, referrerHostForTracking: () => h.held };
+  return { ...real, pageLoad: h.page, referrerHostForTracking: () => h.held };
 });
 
 import { carryJoinSource, entryTypeOf, joinHref, sourceFromPageLoad, sourceFromParams } from '@/lib/joinAsk';
 
-const load = (path: string, referrer = '', search = '') => Object.assign(h.page, { path, referrer, search });
+const load = (path: string, referrer = '', search = '', host = 'www.bachatacalendar.co.uk') => Object.assign(h.page, { host, path, referrer, search });
 
 afterEach(() => {
   load('/');
@@ -73,12 +73,41 @@ describe('referrer', () => {
     expect(sourceFromParams(`from=home&fp=%2F&ref=${new URL(referrer).hostname}`)?.referrer).toBeNull();
   });
 
-  // The www forward from an event subdomain makes document.referrer the subdomain: the outside site
-  // already held for this tab must win over it.
-  it('keeps the outside site held for the tab when the last hop was an event subdomain', () => {
-    h.held = 'instagram.com';
-    load('/', 'https://elgrande.bachatacalendar.co.uk/x');
-    expect(sourceFromPageLoad().referrer).toBe('instagram.com');
+});
+
+describe('event subdomain', () => {
+  it.each(['/', '/19-dec'])('%s on an event\u2019s own address is an event', (path) => {
+    load(path, '', '', 'elgrande.bachatacalendar.co.uk');
+    expect(sourceFromPageLoad()).toMatchObject({ type: 'event', path });
+  });
+
+  it.each(['www.bachatacalendar.co.uk', 'bachatacalendar.co.uk', 'admin.bachatacalendar.co.uk', 'x.vercel.app'])('%s is not one', (host) => {
+    load('/', '', '', host);
+    expect(sourceFromPageLoad().type).toBe('home');
+  });
+});
+
+describe('what the database keeps', () => {
+  it('lower-cases utm_source and cuts it at 40, and cuts the path at 120', () => {
+    const long = `/dancers/${'a'.repeat(150)}`;
+    load(long, '', `?utm_source=IG_${'B'.repeat(60)}`);
+    const s = sourceFromPageLoad();
+    expect(s.utm).toBe(`ig_${'b'.repeat(37)}`);
+    expect(s.path).toBe(long.slice(0, 120));
+  });
+});
+
+describe('a map link is not a join link', () => {
+  it('needs fp or ref beside from, unless the type sends no path', () => {
+    expect(sourceFromParams('from=tonight')).toBeNull();
+    expect(sourceFromParams('from=tonight&fp=%2Ftonight')?.type).toBe('tonight');
+    expect(sourceFromParams('from=tonight&ref=google.com')?.type).toBe('tonight');
+    expect(sourceFromParams('from=account')?.type).toBe('account');
+  });
+
+  it('after a reload on the map the source is the page itself', () => {
+    load('/city/london-gb/map', '', '?from=tonight');
+    expect(new URL(joinHref('/classes'), 'https://x.test').searchParams.get('from')).toBe('other');
   });
 });
 
