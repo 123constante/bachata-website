@@ -165,6 +165,7 @@ vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => null }));
 
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import AuthCallback from '@/pages/AuthCallback';
+import { DANCER_PUBLIC_COLS } from '@/modules/profile/dancerPublicProfile';
 
 /** A complete persona row. The private columns are SET, so a leak would show. */
 const ROW = {
@@ -320,6 +321,20 @@ describe('every .from("dancer_profiles") read names no private column', () => {
 
   it('finds the known readers (the scan is not vacuous)', () => {
     expect(sites.length).toBeGreaterThanOrEqual(10);
+  });
+
+  // P760: surname / display_name are read only through get_public_dancer_names_v1
+  // (publicDancerNames), which applies "hide my surname". A later migration revokes both columns.
+  it('no select in src or app names surname or display_name', () => {
+    const named = /\b(surname|display_name)\b/;
+    const direct = sites.filter((s) => /^(src|app)\//.test(s.at) && named.test(s.arg));
+    const embedded = files
+      .filter((f) => /^(src|app)\//.test(relative(ROOT, f)) && !f.endsWith('supabase/types.ts'))
+      .filter((f) => /dancer_profiles(![a-z_0-9]+)?\([^)]*\b(surname|display_name)\b/.test(readFileSync(f, 'utf8')))
+      .map((f) => relative(ROOT, f));
+    expect(direct).toEqual([]);
+    expect(embedded).toEqual([]);
+    expect(DANCER_PUBLIC_COLS).not.toMatch(named);
   });
 
   it.each(sites.map((s) => [s.at, s.arg]))('%s', (_at, arg) => {
