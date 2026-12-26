@@ -89,6 +89,7 @@ const HideSurnameRow = ({ profile }: { profile: MyDancerEdit }) => {
     onSuccess: (next) => put(next),
   });
   const reason = hideSurnameDisabledReason({
+    load: 'ready', // the screen only renders after a successful read (QueryGate)
     isSaving: m.isPending,
     firstName: profile.first_name ?? '',
     cityId: profile.based_city_id ?? '',

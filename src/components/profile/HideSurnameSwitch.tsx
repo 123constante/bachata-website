@@ -2,11 +2,15 @@ import { Switch } from '@/components/ui/switch';
 
 /** Why the switch cannot be used right now, or null when it can. One mapping for the screen and the tests. */
 export const hideSurnameDisabledReason = (s: {
+  /** The read behind name, city and switch: nothing about them is known until it is ready. */
+  load: 'loading' | 'failed' | 'ready';
   isSaving: boolean;
   firstName: string;
   cityId: string;
   switchReadable: boolean;
 }): string | null => {
+  if (s.load === 'loading') return 'Loading this setting…';
+  if (s.load === 'failed') return 'We could not load this setting.';
   if (s.isSaving) return 'Saving your profile…';
   if (!s.firstName.trim() || !s.cityId.trim()) return 'Add your first name and city first, then you can choose.';
   if (!s.switchReadable) return 'We could not load this setting. Try again in a moment.';
