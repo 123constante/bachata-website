@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { GOING_CHECKIN_ENABLED } from '@/lib/goingCheckin';
 import { londonTodayKey } from '@/lib/londonDate';
-import { useMyGoing } from '@/modules/going';
+import { readFailed, useMyGoing } from '@/modules/going';
 import { goingUpcomingCount, mapMyGoing, type MappedNights } from './nightsModel';
 
 /**
@@ -29,7 +29,7 @@ export const useMyNights = (): {
   return {
     on: GOING_CHECKIN_ENABLED,
     isLoading: GOING_CHECKIN_ENABLED && q.isLoading,
-    isError: GOING_CHECKIN_ENABLED && q.isError,
+    isError: GOING_CHECKIN_ENABLED && readFailed(q),
     retry,
     todayKey,
     nights,
