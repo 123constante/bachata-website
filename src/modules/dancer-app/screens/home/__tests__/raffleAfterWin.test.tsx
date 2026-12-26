@@ -2,6 +2,7 @@
 /** Raffle after a win: the pick-again card, "I can't come" on the card and its page. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { findWin, parseMyWins, parsePickAgain } from '../raffleWinModel';
 
@@ -23,12 +24,13 @@ const wins = (w: object) => ({ data: [w], error: null });
 
 const Where = () => { const l = useLocation(); return <div data-testid="where">{l.pathname}{l.search}</div>; };
 const HasWin = () => <i data-testid="has-win">{String(useHasRaffleWin())}</i>;
-const home = () => render(<MemoryRouter><Routes><Route path="/" element={<><HomeRaffleWin /><HasWin /></>} /><Route path="*" element={<Where />} /></Routes></MemoryRouter>);
+let client = new QueryClient();
+const home = () => render(<QueryClientProvider client={client}><MemoryRouter><Routes><Route path="/" element={<><HomeRaffleWin /><HasWin /></>} /><Route path="*" element={<Where />} /></Routes></MemoryRouter></QueryClientProvider>);
 const page = (url = '/dashboard/cant-come?win=w1&night=n1') => render(
-  <MemoryRouter initialEntries={[url]}><Routes><Route path="/dashboard/cant-come" element={<RaffleCantCome />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter>);
+  <QueryClientProvider client={client}><MemoryRouter initialEntries={[url]}><Routes><Route path="/dashboard/cant-come" element={<RaffleCantCome />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter></QueryClientProvider>);
 const names = () => rpc.mock.calls.map((c) => c[0]);
 
-beforeEach(() => { auth.user = { id: 'u1', is_anonymous: false }; auth.authStatus = 'ready'; rpc.mockReset(); sessionStorage.clear(); });
+beforeEach(() => { auth.user = { id: 'u1', is_anonymous: false }; auth.authStatus = 'ready'; rpc.mockReset(); sessionStorage.clear(); client = new QueryClient(); });
 afterEach(cleanup);
 
 describe('model', () => {
@@ -113,6 +115,28 @@ describe('I can\u2019t come page', () => {
     page();
     fireEvent.click(await screen.findByText('I can\u2019t come'));
     expect(await screen.findByText(words)).toBeTruthy();
+  });
+  it('given back: Home forgets the old ticket, even when its next read fails', async () => {
+    let gone = false;
+    rpc.mockImplementation(async (fn: string) => {
+      if (fn === 'raffle_win_cant_come_v1') { gone = true; return { data: { status: 'reopened' }, error: null }; }
+      return gone ? { data: null, error: { message: 'net' } } : wins(locked());
+    });
+    const first = home();
+    await screen.findByTestId('raffle-win-qr');
+    first.unmount();
+    const second = page();
+    fireEvent.click(await screen.findByText('I can\u2019t come'));
+    await screen.findByTestId('where');
+    second.unmount();
+    home();
+    expect(await screen.findByTestId('raffle-win-load-failed')).toBeTruthy();
+    expect(screen.queryByTestId('raffle-win-qr')).toBeNull();
+  });
+  it('a reply that is not a wins list is an error here, not "Already claimed"', async () => {
+    rpc.mockResolvedValue({ data: { ok: false }, error: null });
+    page();
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
   });
   it('status cancelled goes to the dashboard', async () => {
     rpc.mockImplementation(async (fn: string) => (fn === 'raffle_win_cant_come_v1' ? { data: { status: 'cancelled' }, error: null } : wins(locked())));

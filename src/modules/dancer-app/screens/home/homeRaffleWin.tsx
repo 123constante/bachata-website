@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { Card } from '@/modules/organiser/ui';
 import { useAuth } from '@/hooks/useAuth';
-import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { flags } from '@/lib/featureFlags';
 import { londonDaysBetweenKeys, londonTodayKey } from '@/lib/londonDate';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
@@ -13,6 +12,7 @@ import { doorUrl } from '../../../raffle-win/model';
 import { parseMyWins, parsePickAgain, takeFreshFlag, type PickAgain, type RaffleWinCard } from './raffleWinModel';
 import { PickAgainCard } from './raffleNightCards';
 import RaffleDoorView from './RaffleDoorView';
+import { useMyRaffleWins } from './useMyRaffleWins';
 
 const svgP = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 const BigIcon = () => <svg {...svgP} width={16} height={16}><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg>;
@@ -176,44 +176,31 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
   const { user } = useAuth();
   const signedIn = !!user && !user.is_anonymous;
   const [fresh] = useState(takeFreshFlag);
-  // Plain effect, not react-query: Home renders in tests and shells without a QueryClientProvider.
-  const [card, setCard] = useState<RaffleWinCard | null>(null);
-  const [pick, setPick] = useState<PickAgain | null>(null);
-  const [tick, setTick] = useState(0);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const userId = user?.id;
-  useEffect(() => {
-    if (!signedIn) { setCard(null); setPick(null); return; }
-    let live = true;
-    void (async () => {
-      try {
-        const { data, error } = await rpcLoose('raffle_my_wins_v1');
-        if (live) { setCard(error ? null : parseMyWins(data, true, londonTodayKey())); setPick(error ? null : parsePickAgain(data)); setLoadFailed(!!error); }
-      } catch {
-        if (live) { setCard(null); setPick(null); setLoadFailed(true); }
-      }
-    })();
-    return () => { live = false; };
-  }, [signedIn, userId, tick]);
+  // Just won or just picked a night: an answer remembered from before that is out of date.
+  const [since] = useState(() => (fresh ? Date.now() : 0));
+  // react-query, so the last good ticket outlives a failed re-read. Needs a QueryClientProvider (the app has one; tests bring theirs).
+  const wins = useMyRaffleWins(signedIn ? user.id : undefined, since);
+  const card = wins.kind === 'ready' ? parseMyWins(wins.data, true, londonTodayKey()) : null;
+  const pick = wins.kind === 'ready' ? parsePickAgain(wins.data) : null;
   const hasCard = !!card;
   const shown = (hasCard || !!pick) && signedIn;
   useEffect(() => { setWinShown(shown); return () => setWinShown(false); }, [shown]);
   useEffect(() => { if (fresh && hasCard) fireConfetti(); }, [fresh, hasCard]);
 
-  if (signedIn && !card && !pick && loadFailed) {
+  if (wins.kind === 'failed') {
     return (
       <section data-testid="raffle-win-load-failed">
         <div role="alert" style={{ margin: '18px 12px', border: '2px solid var(--b-ink, var(--da-border))', borderRadius: 14, padding: 14, background: 'var(--b-stub, transparent)', fontWeight: 600 }}>
           Your free night didn&rsquo;t load, if you have one. Check your connection.
           <button type="button" className="da-tap" data-testid="raffle-win-retry" style={{ display: 'block', width: '100%', minHeight: 44, marginTop: 12, fontWeight: 800, fontSize: 15, border: 0, borderRadius: 12, background: '#ff6f5e', color: '#2b0b05' }}
-            onClick={() => { setLoadFailed(false); setTick((t) => t + 1); }}>Retry</button>
+            onClick={wins.retry}>Retry</button>
         </div>
       </section>
     );
   }
-  if (!signedIn) return null;
+  if (wins.kind !== 'ready') return null;
   if (!card) return pick ? <PickWin pick={pick} /> : null;
-  return <GoldenWin card={card} fresh={fresh} onRetry={() => setTick((t) => t + 1)} onShare={onShare} onReload={() => setTick((t) => t + 1)} />;
+  return <GoldenWin card={card} fresh={fresh} onRetry={wins.retry} onShare={onShare} onReload={wins.retry} />;
 };
 
 export default HomeRaffleWin;

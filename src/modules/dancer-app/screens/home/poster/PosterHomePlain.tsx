@@ -10,7 +10,7 @@ import { PARTY_WEEK_ENABLED } from '../../nights/partyWeekApi';
 import { PartyWeekPicker } from '../../nights/partyWeekPickerLazy';
 import { useMyNights } from '../../nights/useMyNights';
 import { doorDate } from '../../tickets/cardKit';
-import type { CardTicket } from '../../tickets/model';
+import { homeTicketNote, type CardTicket } from '../../tickets/model';
 import { useTicketCard } from '../../tickets/useTicketCard';
 import PhotoNudgeCard from '../../photo/PhotoNudgeCard';
 import { SHARE_PHOTO_REASON, photoNudgeDue, usePhotoNudge } from '../../photo/photoNudge';
@@ -51,7 +51,8 @@ type Props = {
 
 /** Plain Home (no ?o=) in the Gig Poster look (S7): mockup sections 02, 03, 03B. Reads only what Home reads, plus the Nights list for the stamps. */
 const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alerts, rate, wentError, onRetryWent }: Props) => {
-  const { view } = useTicketCard();
+  const { view, retry } = useTicketCard();
+  const note = homeTicketNote(view);
   const mine = useMyNights();
   const todayKey = mine.todayKey;
   const v = homeCView(profile, { went, night, goingCount });
@@ -182,10 +183,12 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
             </div>
           ) : null}
         </div>
-        <div className="spot" data-testid="poster-plain-spot">
-          <div className="qph"><svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg></div>
-          <div><b>Your next ticket lands here</b><span>Buy one on the calendar and its QR shows up on this spot.</span></div>
-        </div>
+        {view.kind === 'none' && (
+          <div className="spot" data-testid="poster-plain-spot">
+            <div className="qph"><svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg></div>
+            <div><b>Your next ticket lands here</b><span>Buy one on the calendar and its QR shows up on this spot.</span></div>
+          </div>
+        )}
       </>
     );
   }
@@ -213,6 +216,14 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
 
   return (
     <div className="pp" data-testid="poster-home-plain">
+      {note?.failed && (
+        <div className="hist">
+          <div className="kick">Your tickets</div>
+          <div className="load" role="alert" data-testid="poster-plain-ticket-error">{note.text}</div>
+          <button type="button" className="btn" style={{ minHeight: 44 }} data-testid="poster-plain-ticket-retry" onClick={retry}>Try again</button>
+        </div>
+      )}
+      {note && !note.failed && <div className="load" role="status" data-testid="poster-plain-order">{note.text}</div>}
       <div className="alerts">{alerts}</div>
       {!ticketNight && photoCard}
       {top}

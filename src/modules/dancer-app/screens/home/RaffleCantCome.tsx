@@ -2,24 +2,20 @@
 // Opening it only reads (mail scanners open links). The one write is the red button.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { buildSignInHref } from '@/lib/authRouting';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 import { CantCome, CantNotNow } from './raffleNightCards';
 import { findWin, longDate } from './raffleWinModel';
+import { fetchMyRaffleWins, myRaffleWinsKey } from './useMyRaffleWins';
 
 const HOME = '/app/home';
 
 type View =
   | { kind: 'loading' | 'error' | 'other' | 'home' | 'passed' | 'scanned' | 'used' }
   | { kind: 'ask'; night: string; title: string };
-
-async function readWins(): Promise<unknown> {
-  const { data, error } = await rpcLoose('raffle_my_wins_v1');
-  if (error) throw new Error(error.message);
-  return data;
-}
 
 /** What this link shows now. The link is bound to its night: an old one never offers a newer night. */
 function viewFor(data: unknown, winId: string, nightId: string): View {
@@ -41,6 +37,7 @@ function viewFor(data: unknown, winId: string, nightId: string): View {
 export default function RaffleCantCome() {
   const { user, isLoading, authStatus, retryAuth } = useAuth();
   const signedIn = !!user && !user.is_anonymous;
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -52,7 +49,8 @@ export default function RaffleCantCome() {
   const inFlight = useRef(false);
   const userId = user?.id;
 
-  const load = useCallback(() => readWins().then(
+  // Always a new read, never Home's cached one: this page decides something that cannot be undone.
+  const load = useCallback(() => fetchMyRaffleWins().then(
     (data) => setView(viewFor(data, winId, nightId)),
     () => setView({ kind: 'error' }),
   ), [winId, nightId]);
@@ -69,9 +67,11 @@ export default function RaffleCantCome() {
       answered = !error && !!data && typeof data === 'object';
       if (!error && data && typeof data === 'object') status = String((data as { status?: unknown }).status ?? '');
     } catch { status = ''; }
+    // The ticket Home remembers has stopped working: Home must not keep it if its next read fails.
+    if (status === 'reopened' || status === 'cancelled') queryClient.removeQueries({ queryKey: myRaffleWinsKey(userId) });
     if (status === 'reopened') {
       let path = HOME;
-      try { path = findWin(await readWins(), winId)?.pickAgain?.pickPath ?? HOME; } catch { /* Home has the card */ }
+      try { path = findWin(await fetchMyRaffleWins(), winId)?.pickAgain?.pickPath ?? HOME; } catch { /* Home has the card */ }
       navigate(path, { replace: true });
       return;
     }

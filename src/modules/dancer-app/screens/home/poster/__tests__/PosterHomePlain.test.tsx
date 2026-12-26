@@ -4,19 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { CardTicket, CardView } from '../../../tickets/model';
 import type { HeroNight } from '../../homeParts';
 import type { Night } from '../../../nights/nightsModel';
 
-const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, past: [] as unknown[], upcoming: [] as unknown[], loading: false, on: true, poster: true, ticketing: true, week: false }));
+const h = vi.hoisted(() => ({ view: { kind: 'loading' } as unknown, retry: vi.fn(), past: [] as unknown[], upcoming: [] as unknown[], loading: false, on: true, poster: true, ticketing: true, week: false }));
 vi.mock('../../../nights/partyWeekApi', () => ({ PARTY_WEEK_ENABLED: () => h.week }));
 vi.mock('../../../nights/partyWeekPickerLazy', () => ({
   PartyWeekPicker: (p: { where: string; ticketDates?: string[]; startDate?: string | null }) => (
     <section aria-label="After-party: pick a night" data-testid="party-week-picker" data-where={p.where} data-dates={JSON.stringify(p.ticketDates ?? [])} data-start={String(p.startDate ?? null)} />
   ),
 }));
-vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: () => undefined }) }));
+vi.mock('../../../tickets/useTicketCard', () => ({ useTicketCard: () => ({ view: h.view as CardView, retry: h.retry }) }));
 vi.mock('../../../nights/useMyNights', () => ({
   useMyNights: () => ({ on: h.on, isLoading: h.loading, isError: false, retry: () => undefined, todayKey: '2026-12-01', nights: { upcoming: h.upcoming, past: h.past }, goingCount: 0 }),
 }));
@@ -40,6 +40,7 @@ vi.mock('../../claimCard', () => ({ ClaimCard: () => <div /> }));
 vi.mock('../../MatchAskCard', () => ({ MatchAskCard: () => null }));
 vi.mock('../../homeRaffleWin', () => ({ default: () => null }));
 
+import PosterHome from '../PosterHome';
 import PosterHomePlain from '../PosterHomePlain';
 import HomeScreen from '../../HomeScreen';
 import { CITY_LONDON, makeProfile } from '../../../../api/fixtures';
@@ -222,6 +223,63 @@ describe('PosterHomePlain matrix', () => {
     a.addEventListener('click', (e) => { click(e); });
     expect(a.getAttribute('href')).toBe('/event/abc');
     expect(fireEvent.click(a)).toBe(false); // react-router prevents the default navigation
+  });
+
+  describe('B61: a failed ticket read is not "no ticket"', () => {
+    beforeEach(() => { h.view = { kind: 'qr_error' }; h.past = pasts(3); h.upcoming = []; h.loading = false; h.retry.mockReset(); });
+    it('no going night: failed box, no buy words, Try again retries once', () => {
+      show();
+      expect(screen.getByRole('alert').textContent).toBe('We couldn\u2019t load your tickets just now. If you have one, its code is in your email too.');
+      expect(screen.queryByText(/buy one/i)).toBeNull();
+      const btn = screen.getByRole('button', { name: 'Try again' });
+      expect(btn.style.minHeight).toBe('44px');
+      fireEvent.click(btn);
+      expect(h.retry).toHaveBeenCalledTimes(1);
+      // The rest of Home stays.
+      expect(screen.getByTestId('poster-plain-hist')).toBeTruthy();
+    });
+    it('going night: the night and the ticket failure both show, failure first', () => {
+      h.upcoming = [UPCOMING];
+      show({ night: GOING, goingCount: 1 });
+      const hero = screen.getByTestId('poster-plain-hero');
+      expect(hero.textContent).toContain('WALK Friday Social');
+      expect(screen.getByRole('alert').compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+    it('the going list still loading: the failure already shows', () => {
+      show({ focusLoading: true });
+      expect(screen.getByRole('alert')).toBeTruthy();
+      expect(screen.getByTestId('poster-plain-loading')).toBeTruthy();
+    });
+  });
+
+  // Every CardView kind on every Home that reads the ticket card. Record<kind> = a new kind is a type error here.
+  const KINDS: Record<CardView['kind'], CardView> = {
+    loading: { kind: 'loading' }, pending: { kind: 'pending', free: false }, processing: { kind: 'processing' }, paid_email: { kind: 'paid_email' },
+    failed: { kind: 'failed', eventId: null, free: false }, qr_error: { kind: 'qr_error' }, none: NONE, tickets: tickets(many(1)),
+  };
+  const HOMES: Record<string, () => Promise<void>> = {
+    PosterHomePlain: async () => { show(); },
+    PosterHome: async () => { render(<MemoryRouter><PosterHome profile={PROFILE} went={3} rate={null} alerts={null} /></MemoryRouter>); },
+    HomeTicket: async () => {
+      const { default: HomeTicket } = await vi.importActual<typeof import('../../homeTicket')>('../../homeTicket');
+      render(<MemoryRouter><HomeTicket /></MemoryRouter>);
+      await waitFor(() => expect(screen.getByTestId('home-c-ticket')).toBeTruthy());
+    },
+  };
+  it.each(Object.keys(HOMES).flatMap((home) => Object.values(KINDS).map((view) => [home, view.kind, view] as const)))('%s / %s: buy words only for none, retry for a failed read', async (home, kind, view) => {
+    h.view = view; h.past = pasts(3); h.upcoming = []; h.loading = false; h.retry.mockReset();
+    await HOMES[home]();
+    expect(screen.queryAllByText(/buy one/i)).toHaveLength(home === 'PosterHomePlain' && kind === 'none' ? 1 : 0);
+    if (kind !== 'qr_error') return;
+    fireEvent.click(await screen.findByText('Try again'));
+    expect(h.retry).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    [KINDS.pending, /Confirming your payment/], [KINDS.processing, /./], [KINDS.paid_email, /./], [KINDS.failed, /no tickets were issued/],
+  ] as const)('an order that is not a ticket yet says so: %o', (view, words) => {
+    h.view = view; h.past = pasts(3); h.upcoming = []; h.loading = false;
+    show();
+    expect(screen.getByTestId('poster-plain-order').textContent).toMatch(words);
   });
 
   it('ticket hero: weekday words, days away, full date, no Booked stamp', () => {
