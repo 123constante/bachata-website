@@ -388,11 +388,18 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   /**
    * B80: the night is one date, so the server ends with exactly that date on. A row that is already one date is checked too: its
    * upsert counts a cancelled row on the new date as present and leaves the event on the old one, so that row goes back to
-   * repeating for a moment and is cut down again (the collapse only takes a repeating row).
+   * repeating for a moment and is cut down again (the collapse only takes a repeating row). `check`: the row is one date already,
+   * so nothing is sent when that date is the only one on (or the server holds none at all).
    */
-  const makeOneDate = async () => {
+  const makeOneDate = async (check: boolean) => {
     if (!draft.firstDate) return; // no date to keep yet: it goes with the first date
-    let { ws, keep } = await putFirstDateOn(await readDates());
+    const now = await readDates();
+    const coming = now.dates.filter((x) => isOn(x) && x.occurrence_date >= today);
+    if (check && (!now.dates.length || (coming.length === 1 && coming[0].occurrence_date === draft.firstDate))) {
+      settledDate.current = draft.firstDate;
+      return;
+    }
+    let { ws, keep } = await putFirstDateOn(now);
     if (ws.series.format === 'one_off' && ws.dates.some((x) => isOn(x) && x.id !== keep.id && x.occurrence_date >= today)) {
       noteServerFormat(seriesId, 'recurring');
       await sendNow(upsertCommand({ name: draft.name.trim(), format: 'recurring' }), `reopen|${ws.series.version}`);
@@ -447,7 +454,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     const finish = async () => {
       if (payload.format === 'recurring') settledDate.current = null;
       if (!toOneDate && (payload.format !== 'one_off' || settledDate.current === draft.firstDate)) return;
-      await makeOneDate();
+      await makeOneDate(!toOneDate);
       if (serverFormats.get(seriesId) === 'one_off') { fieldsSent.current = wholeSig; rememberEarly(); }
     };
     if (fieldsSent.current === sig || fieldsSent.current === wholeSig) return finish();

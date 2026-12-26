@@ -290,6 +290,16 @@ describe('a date chosen again ends up on, never quietly on another date', () => 
     expect(refused).toBe(0);
   });
 
+  it('every date cancelled and a new one chosen: the event ends up on the new one', async () => {
+    await savedDraft('one_date');
+    leftover('2026-12-05');
+    srv.rows.pop();
+    await date('2026-12-06');
+    await saveAll();
+    await saved();
+    expect(dates()).toEqual(['2026-12-06']);
+  });
+
   it('weekly from a cancelled date: it is brought back, and the old one moves to a date of the rule', async () => {
     await savedDraft('one_date');
     await pickKind('weekly');
