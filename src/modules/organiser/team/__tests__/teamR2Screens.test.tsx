@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Route } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn(), home: vi.fn(), link: vi.fn(), people: vi.fn(), set: vi.fn(), changes: vi.fn() }));
@@ -72,11 +72,35 @@ describe('AddSomeoneR2', () => {
     expect(h.link).toHaveBeenCalledTimes(2);
     expect(screen.getByTestId('add-one-person').textContent).toBe('This link works for one person.');
   });
-  it('too_many_open_links shows the plain line', async () => {
+  it.each(['add-copy-link', 'add-whatsapp'])('a double tap inside one frame on %s mints one link', async (id) => {
+    vi.spyOn(window, 'open').mockReturnValue({ opener: null, location: { href: '' }, close: vi.fn() } as unknown as Window);
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    mountAt(ORG_PATHS.teamAdd, routes);
+    const button = await screen.findByTestId(id);
+    act(() => { button.click(); button.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(h.link).toHaveBeenCalledTimes(1);
+  });
+  it('two people by Copy get two different links', async () => {
+    h.link.mockResolvedValueOnce({ token: 'tok1', expiresAt: null }).mockResolvedValueOnce({ token: 'tok2', expiresAt: null });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    mountAt(ORG_PATHS.teamAdd, routes);
+    fireEvent.click(await screen.findByTestId('add-copy-link'));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByTestId('add-copy-link'));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(writeText.mock.calls.map((c) => String(c[0]).split('/invite/')[1])).toEqual(['tok1', 'tok2']);
+  });
+  it('too_many_open_links shows the plain line, keeps what was typed and never says to send a link again', async () => {
     h.link.mockRejectedValue({ message: 'too_many_open_links' });
     mountAt(ORG_PATHS.teamAdd, routes);
-    fireEvent.click(await screen.findByTestId('add-whatsapp'));
-    expect((await screen.findByTestId('add-link-error')).textContent).toContain('10 links waiting');
+    fireEvent.change(await screen.findByTestId('add-search'), { target: { value: 'Ana' } });
+    fireEvent.click(screen.getByTestId('add-whatsapp'));
+    const line = (await screen.findByTestId('add-link-error')).textContent;
+    expect(line).toContain('10 links waiting');
+    expect(line).not.toContain('already sent'); // a sent link belongs to the person it went to
+    expect((screen.getByTestId('add-search') as HTMLInputElement).value).toBe('Ana');
   });
   it('a refusal hides both buttons and shows the read-only reason', async () => {
     h.link.mockRejectedValue({ message: 'not_owner' });

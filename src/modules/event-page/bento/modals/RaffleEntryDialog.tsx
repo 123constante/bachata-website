@@ -46,6 +46,18 @@ type RoleChoice = 'Leader' | 'Follower' | 'Both';
 const ROLE_CHOICES: readonly RoleChoice[] = ['Leader', 'Follower', 'Both'];
 const ROLE_VALUES: Record<RoleChoice, string> = { Leader: 'Leader', Follower: 'Follower', Both: 'Lead and Follow' };
 
+/**
+ * B68: the line for an ok reply that did not save. `saved: false` carries the role the server still holds;
+ * no `saved` key means this session does not own the entry, so nothing is claimed either way.
+ */
+function roleNotSavedLine(reply: { saved?: boolean; role?: string | null } | null | undefined): string {
+  if (typeof reply?.saved !== 'boolean') return 'We can\u2019t check your choice from here.';
+  const stored = ROLE_CHOICES.find((c) => ROLE_VALUES[c] === reply.role);
+  return stored
+    ? `Not changed. You are still down as ${stored}. Try again in a few minutes.`
+    : 'Not saved yet. Try again in a few minutes.';
+}
+
 interface RaffleEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -165,6 +177,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   const [roleTapped, setRoleTapped] = useState<RoleChoice | null>(null);
   const [roleError, setRoleError] = useState(false);
   const [roleSaved, setRoleSaved] = useState(false);
+  const [roleNote, setRoleNote] = useState<string | null>(null);
   const roleTapSeq = useRef(0);
   const [ackState, setAckState] = useState<{ title: string; body: string; emoji: string; testId?: string } | null>(null);
 
@@ -193,6 +206,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         setFormError(null);
         setRoleTapped(null);
         setRoleError(false);
+        setRoleNote(null);
       }, 200);
       return () => window.clearTimeout(t);
     }
@@ -211,6 +225,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
     setRoleTapped(choice);
     setRoleError(false);
     setRoleSaved(false);
+    setRoleNote(null);
     try {
       const res = await rpcLoose('raffle_set_entry_role_v1', {
         p_phone_e164: phoneE164,
@@ -219,8 +234,10 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
         p_honeypot: '',
       });
       if (seq !== roleTapSeq.current) return; // a newer tap owns the result
-      const okReply = !res?.error && (res?.data as { ok?: boolean } | null | undefined)?.ok !== false;
-      if (okReply) setRoleSaved(true); else setRoleError(true);
+      const reply = res?.data as { ok?: boolean; saved?: boolean; role?: string | null } | null | undefined;
+      if (res?.error || reply?.ok === false) setRoleError(true);
+      else if (reply?.saved === true) setRoleSaved(true);
+      else setRoleNote(roleNotSavedLine(reply));
     } catch {
       if (seq === roleTapSeq.current) setRoleError(true);
     }
@@ -496,6 +513,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                     ))}
                   </div>
                   {roleError && <p className="warnl" data-testid="raffle-role-help" role="alert">Could not save that. Tap again.</p>}
+                  {roleNote && <p className="tell" data-testid="raffle-role-note" role="status">{roleNote}</p>}
                 </div>
               ) : (
                 <div className="in"><p className="tell" data-testid="raffle-winner-headsup">{HEADSUP}</p></div>
