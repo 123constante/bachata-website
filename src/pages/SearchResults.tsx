@@ -167,6 +167,10 @@ const SectionGrid = ({ children }: { children: React.ReactNode }) => (
   <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">{children}</div>
 );
 
+// hunt_w3_b22_fixed: every filter param the page reads. Clear all and the badge
+// both come from this list (q and type are the query and the tab, not filters).
+export const FILTER_PARAMS = ['time', 'eformat', 'ecat', 'styles', 'from', 'to', 'city', 'level'] as const;
+
 const SearchResults = () => {
   const trackImpression = useListImpressions('search');
   const [params, setParams] = useSearchParams();
@@ -220,7 +224,7 @@ const SearchResults = () => {
       if (next.length) p.set(key, next.join(',')); else p.delete(key);
     });
   const clearAllFilters = () =>
-    update((p) => { ['time', 'eformat', 'ecat', 'styles', 'from', 'to', 'city'].forEach((k) => p.delete(k)); });
+    update((p) => { FILTER_PARAMS.forEach((k) => p.delete(k)); });
 
   const dym = data?.did_you_mean ?? null;
   const total = data?.total_count ?? 0;
@@ -235,8 +239,12 @@ const SearchResults = () => {
     vendors: data?.vendors.length ?? 0,
     cities: data?.cities.length ?? 0,
   };
-  const activeGroups =
-    (eformat.length ? 1 : 0) + (ecat.length ? 1 : 0) + (styles.length ? 1 : 0) + (from || to ? 1 : 0) + (time === 'all' ? 1 : 0) + (cityOverride ? 1 : 0);
+  // A date range counts once, under `from`.
+  const isActive: Record<(typeof FILTER_PARAMS)[number], boolean> = {
+    time: time === 'all', eformat: eformat.length > 0, ecat: ecat.length > 0, styles: styles.length > 0,
+    from: !!(from || to), to: false, city: !!cityOverride, level: levels.length > 0,
+  };
+  const activeGroups = FILTER_PARAMS.filter((k) => isActive[k]).length;
   const showSection = (key: string) => facet === 'all' || facet === key;
   const facetCount = (key: string) => (key === 'all' ? total : counts[key] ?? 0);
   // The chosen facet has no hits although others do (review F6): say so, and offer the rest.
