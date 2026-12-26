@@ -15,7 +15,7 @@ import { repeatFailure } from '../model/repeat';
 import { removeCommand } from '../data/eventPage';
 import { P3_PATHS } from '../shell/paths';
 import { useGatedCopy } from '../onboarding/gate';
-import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, dateStays, draftBlock, kindInfo, parseStoredDraft, savePlan, type CreateDraft, type CreateKind, type StepKey } from './model';
+import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, dateStays, draftBlock, kindInfo, parseStoredDraft, pastEnd, savePlan, type CreateDraft, type CreateKind, type StepKey } from './model';
 import { dropFlyer, flyerJobsDone, flyerLoading, isFlyerKept, noteUploaded, storedSeriesId, uploadedUrl } from './flyerStore';
 import { EARLY_CREATE_DEBOUNCE_MS, isOffline, quotaMessage, shouldCreateNow, type QuotaMessage } from './serverDraft';
 
@@ -434,7 +434,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     }
     // a move leaves its old date in removed_dates and the rule skips those, so each date of the night left there is added
     // back. Read after the moves: a row moved back onto one has cleared it. The read also takes the version they raised.
-    const left = (await readDates()).series.removed_dates.filter((d) => d >= today && dateStays(draft, d));
+    const left = (await readDates()).series.removed_dates.filter((d) => d >= today && dateStays(draft, d) && !pastEnd(draft, d));
     for (const day of left) await sendNow(addDateCommand(day), `left|${version.current}|${day}`);
   };
 

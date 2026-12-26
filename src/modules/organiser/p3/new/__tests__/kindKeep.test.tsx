@@ -37,8 +37,12 @@ const on = (r: Row) => r.lifecycle_status === 'scheduled';
 const addRow = (day: string) => { if (!srv.rows.some((r) => r.occurrence_date === day)) srv.rows.push({ id: `row-${srv.rows.length}-${day}`, occurrence_date: day, lifecycle_status: 'scheduled', version: 1 }); };
 /** A move leaves its old date in removed_dates; only an add, or a move back onto it, clears it. */
 const unremove = (day: string) => { srv.removed = srv.removed.filter((d) => d !== day); };
-/** The rule makes its first two weeks from the first date, and skips every removed date. */
-const ruleRows = () => [0, 7].map((n) => new Date(Date.parse(srv.start) + n * 86_400_000).toISOString().slice(0, 10)).filter((d) => !srv.removed.includes(d)).forEach(addRow);
+/** The rule makes its first two weeks from the first date, up to its end, and skips every removed date. */
+const ruleRows = () => {
+  const { end } = srv.rule as { end: { kind: string; date?: string; count?: number } };
+  [0, 7].slice(0, end.count ?? 2).map((n) => new Date(Date.parse(srv.start) + n * 86_400_000).toISOString().slice(0, 10))
+    .filter((d) => !srv.removed.includes(d) && (!end.date || d <= end.date)).forEach(addRow);
+};
 /** _ensure_first_date_occurrence_p5_v1 on a draft with no rule: a row on the day counts as present, a cancelled one too. */
 const ensureFirst = (was: string) => {
   if (srv.format !== 'one_off' || !srv.start || srv.rows.some((r) => r.occurrence_date === srv.start)) return;
@@ -301,6 +305,27 @@ describe('a date chosen again ends up on, never quietly on another date', () => 
       expect(srv.removed).toEqual([]);
       expect(refused).toBe(0);
       oneDraft();
+    }, 15000);
+
+  it.each([['Stops on a date', '#p3-repeat-until', '2026-12-19'], ['Stops after', '#p3-repeat-count', '3']])(
+    'a date left by a move is not added back past the end (%s)',
+    async (end, box, value) => {
+      await savedDraft('one_date', '2026-12-26');
+      await pickKind('weekly');
+      await date('2026-12-05');
+      await pickKind('one_date');
+      await waitFor(() => expect(srv.format).toBe('one_off'), SLOW);
+      expect(srv.removed).toEqual(['2026-12-26']);
+      await pickKind('weekly');
+      await date('2026-12-05');
+      fireEvent.click(screen.getByTestId('p3-new-row-repeat'));
+      fireEvent.click(screen.getByRole('button', { name: end }));
+      fireEvent.change(document.querySelector(box)!, { target: { value } });
+      fireEvent.click(screen.getByTestId('p3-new-repeat-done'));
+      await saveAll();
+      await saved();
+      expect(dates().sort()).toEqual(['2026-12-05', '2026-12-12']);
+      expect(srv.removed).toEqual(['2026-12-26']);
     }, 15000);
 
   it('a date an earlier collapse cancelled is brought back when chosen, and the event leaves the other one', async () => {

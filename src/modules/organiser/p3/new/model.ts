@@ -2,6 +2,7 @@ import { addDateCommand, createDraftPayload, lifecycleCommand, newSeriesId, setP
 import { createSeriesCommand } from '../../shared/selfServeApi';
 import { A1_APPLIED } from '../../shared/a1Gate';
 import { fullDate, WEEKDAY_NAMES } from '../../shared/dateWords';
+import { addDaysToKey } from '@/lib/londonDate';
 import { TYPE_LABEL, type SessionType } from '../../shared/programmeModel';
 import { parseTree } from '../../events/programmeSeriesModel';
 import { PAYMENT_LABEL, PAYMENT_METHODS, type PaymentMethod } from '../../events/paymentModel';
@@ -199,6 +200,16 @@ export function dateStays(d: CreateDraft, date: string): boolean {
   const week = (x: string) => Math.floor((Date.parse(`${x}T00:00:00Z`) / 86_400_000 + 3) / 7);
   const apart = d.repeat.freq === 'weekly' ? week(date) - week(d.firstDate) : (y - fy) * 12 + m - fm;
   return apart % d.repeat.interval === 0;
+}
+
+/** Whether a date the rule makes is after the repeat's end (the server never prunes a date added past it). */
+export function pastEnd(d: CreateDraft, date: string): boolean {
+  const { end, until, count } = d.repeat;
+  if (end === 'until_date') return date > until;
+  if (end !== 'after_count') return false;
+  let made = 0;
+  for (let day = d.firstDate; day <= date && made <= count; day = addDaysToKey(day, 1)) if (dateStays(d, day)) made += 1;
+  return made > count;
 }
 
 /** Whether the first date is one of the rule's own dates (else the event would get a stray first date). */
