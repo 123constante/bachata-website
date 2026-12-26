@@ -15,14 +15,10 @@ const RED = '#e0453a';
 const GREEN = '#2fa35c';
 const HELP_URL = whatsAppWith('Hi! My photo was refused on Bachata Calendar and I think that is wrong.');
 
-/** The words for a refused photo. canZoom: the screen offers zoom/drag to fit. */
-function faceWords(verdict: FaceRefusalVerdict, canZoom: boolean): string {
+/** The words shared with the frame check. canZoom: the screen offers zoom/drag to fit. */
+function faceWords(verdict: 'many' | 'cut', canZoom: boolean): string {
   switch (verdict) {
-    case 'none': return 'We can\u2019t see your face. Choose a clear photo of just you.';
     case 'many': return 'We found more than one person. Choose a photo of just you.';
-    case 'small': return canZoom
-      ? 'Your face is too small. Zoom in or choose a closer photo.'
-      : 'Your face is too small. Choose a closer photo.';
     case 'cut': return canZoom
       ? 'Your whole face isn\u2019t in the picture. Drag to fit your face in, or choose another photo.'
       : 'Your whole face isn\u2019t in the picture. Choose another photo.';
@@ -41,8 +37,7 @@ export function frameWords(reason: FrameRefusal, canZoom: boolean): string {
   }
 }
 
-/** v2: still passed by callers; there is only one rule now. */
-export function FaceRule(_props: { v2?: boolean }) {
+export function FaceRule() {
   return <p data-testid="face-rule" style={{ fontSize: 15, lineHeight: '21px', fontWeight: 700, margin: 0 }}>{FACE_RULE}</p>;
 }
 
@@ -79,8 +74,7 @@ function Example({ caption, good, children }: { caption: string; good: boolean; 
   );
 }
 
-/** v2: still passed by callers; there is only one set of examples now. */
-export function FaceExamples(_props: { v2?: boolean }) {
+export function FaceExamples() {
   return (
     <div data-testid="face-examples" style={{ display: 'flex', gap: 6, justifyContent: 'space-between' }}>
       <Example caption="Yes" good><Person x={50} y={44} r={23} h="#3a2317" /></Example>
@@ -108,48 +102,31 @@ interface FaceRefusalProps {
   photoUrl: string | null;
   canZoom: boolean;
   tone: FaceTone;
-  /** From the 2nd refusal on: the WhatsApp "Message us" link under the box. */
+  /** From the 2nd refusal on: the WhatsApp "Message us" link under the words. */
   showHelp: boolean;
-  /** Replaces the verdict's words (e.g. frameWords). */
-  words?: string;
+  /** The refusal's words (frameWords). verdict, canZoom and tone are still passed by callers. */
+  words: string;
 }
 
-export function FaceRefusal({ verdict, photoUrl, canZoom, tone, showHelp, words }: FaceRefusalProps) {
+export function FaceRefusal({ photoUrl, showHelp, words }: FaceRefusalProps) {
   return (
     <>
-      {words !== undefined ? (
-        // Specs 14, 19, 21, 22: no box, no red words; the photo carries the red.
-        <div role="alert" data-testid="face-refusal" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <div style={{ ...thumb(RED, 102, '0'), flexShrink: 0 }}>
-            {photoUrl && <img src={photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
-          </div>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: '21px', fontWeight: 400 }}>{words}</p>
-        </div>
-      ) : (
-      <div
-        role="alert"
-        data-testid="face-refusal"
-        style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, alignItems: 'center', border: `2px solid ${RED}`, borderRadius: 12, padding: 10 }}
-      >
-        <div style={thumb(RED, 74, '0')}>
+      {/* Specs 14, 19, 21, 22: no box, no red words; the photo carries the red. */}
+      <div role="alert" data-testid="face-refusal" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+        <div style={{ ...thumb(RED, 102, '0'), flexShrink: 0 }}>
           {photoUrl && <img src={photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
         </div>
-        <p style={{ margin: 0, fontSize: 14, lineHeight: '19.6px', fontWeight: 700, color: tone === 'dark' ? '#ff7a6b' : '#b3261e' }}>
-          {faceWords(verdict, canZoom)}
-        </p>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: '21px', fontWeight: 400 }}>{words}</p>
       </div>
-      )}
       {showHelp && (
         <a
           href={HELP_URL}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="face-help"
-          style={words !== undefined
-            ? { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 44, padding: '8px 0', fontSize: 13, lineHeight: '21px', color: 'inherit', textAlign: 'center', textDecoration: 'none' }
-            : { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 44, padding: '8px 0', fontSize: 15, lineHeight: '21px', textDecoration: 'underline', color: 'inherit', textAlign: 'center' }}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 44, padding: '8px 0', fontSize: 13, lineHeight: '21px', color: 'inherit', textAlign: 'center', textDecoration: 'none' }}
         >
-          {words !== undefined ? <>Think this is wrong?&nbsp;<span style={{ textDecoration: 'underline' }}>Message us</span></> : 'Think this is wrong? Message us'}
+          Think this is wrong?&nbsp;<span style={{ textDecoration: 'underline' }}>Message us</span>
         </a>
       )}
     </>

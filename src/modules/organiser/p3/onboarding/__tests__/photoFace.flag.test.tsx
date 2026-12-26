@@ -10,11 +10,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { FrameResult } from '@/lib/faceFrame';
 
 const h = vi.hoisted(() => ({ check: vi.fn() }));
-// The shared face parts still read the flags, so they stay on here.
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto' || k === 'facePhoto2' ? true : Reflect.get(t, k)) }) };
-});
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.check }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: vi.fn(), from: vi.fn() } }));
 vi.mock('@/modules/organiser/wizard/wizardCountries', () => ({ wizardCountries: () => Promise.resolve([]) }));

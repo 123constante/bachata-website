@@ -1,9 +1,9 @@
-// Browser-only check that a person photo shows one whole face (flag: facePhoto).
+// Browser-only check that a person photo shows one whole face.
 // MediaPipe bundle, wasm and both models are self-hosted under /mediapipe/: prod CSP
 // blocks off-origin hosts. Everything loads lazily, so none of it touches the app bundle.
-// The vision loader below is also used by cutout.ts; hasFace there keeps its own loader.
+// The vision loader below is also used by cutout.ts.
 // checkFacePhoto's thresholds were measured on 178 real photos: do not change them for
-// that rule. faceFrame.ts (flag facePhoto2) reuses the loaders here with its own rules.
+// that rule. faceFrame.ts reuses the loaders here with its own rules.
 import { withOptionalAssetLoad } from '@/lib/staleChunk';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 

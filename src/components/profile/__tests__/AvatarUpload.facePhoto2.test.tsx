@@ -12,11 +12,6 @@ const h = vi.hoisted(() => ({
   upload: vi.fn(),
   toast: vi.fn(),
 }));
-// OldPhotoSheet (last block) still sits behind its own switch.
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto2' ? true : Reflect.get(t, k)) }) };
-});
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: h.toast }) }));

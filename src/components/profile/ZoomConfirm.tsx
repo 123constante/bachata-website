@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import type { FaceTone } from '@/components/profile/FacePhotoParts';
 
 /**
- * "We zoomed in on your face" (flag facePhoto2, brief face-photo2-s1; specs 2, 9, 13,
+ * "We zoomed in on your face" (brief face-photo2-s1; specs 2, 9, 13,
  * 17, 20, 25). The original beside the zoomed square, then use it or choose another.
  * Nothing uploads here; the surrounding card or sheet belongs to the caller.
  * Sizes are px, not rem: the public site's html font-size is ~13.5px on phones.

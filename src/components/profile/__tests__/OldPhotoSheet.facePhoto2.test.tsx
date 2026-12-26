@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Brief face-photo2-s5: the old-photo sheet (specs 23-27). Each state, the flag off,
+ * Brief face-photo2-s5: the old-photo sheet (specs 23-27). Each state,
  * photo_url mismatch, signed out, a stale check ignored, "Not now" off while busy.
  * Reads the real model (oldPhotoSheetModel); the server, check and upload are mocked.
  */
@@ -11,7 +11,6 @@ import { MemoryRouter, useNavigate } from 'react-router-dom';
 import type { FrameResult } from '@/lib/faceFrame';
 
 const h = vi.hoisted(() => ({
-  flags: { facePhoto2: true },
   user: { id: 'u1' } as null | { id: string; is_anonymous?: boolean },
   rpc: vi.fn(),
   frame: vi.fn(),
@@ -22,10 +21,6 @@ const h = vi.hoisted(() => ({
 // The live session the save guard reads (supabase.auth.getSession), apart from useAuth's user.
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { getSession: h.getSession } }) }));
 const session = (id: string | null) => h.getSession.mockResolvedValue({ data: { session: id ? { user: { id } } : null }, error: null });
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto2' ? h.flags.facePhoto2 : Reflect.get(t, k)) }) };
-});
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.rpc }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
@@ -79,7 +74,6 @@ async function mount(path = '/city/london') {
 }
 
 beforeEach(() => {
-  h.flags.facePhoto2 = true;
   h.user = { id: 'u1' };
   h.rpc.mockReset();
   h.frame.mockReset();
@@ -127,13 +121,6 @@ describe('when it shows', () => {
     expect(btn('Not now').disabled).toBe(false);
   });
 
-  it('flag off: no request, nothing drawn', async () => {
-    h.flags.facePhoto2 = false;
-    await mount();
-    expect(h.rpc).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
-  });
-
   it('photo_url mismatch (photo changed since the flag): no sheet', async () => {
     server({ flag: { flagged: true, photo_url: 'https://cdn.example/older.jpg' } });
     await mount();
@@ -178,7 +165,7 @@ describe('AppChrome mount', () => {
     render(wrap(<AppChrome><div /></AppChrome>, path));
     for (let i = 0; i < 6; i++) await flush();
   };
-  it('signed in, flag on: the sheet', async () => {
+  it('signed in: the sheet', async () => {
     await chrome();
     expect(await screen.findByTestId('old-photo-sheet')).toBeTruthy();
   });
@@ -190,11 +177,6 @@ describe('AppChrome mount', () => {
   });
   it('anonymous session: no request', async () => {
     h.user = { id: 'anon', is_anonymous: true };
-    await chrome();
-    expect(h.rpc).not.toHaveBeenCalled();
-  });
-  it('flag off: no request', async () => {
-    h.flags.facePhoto2 = false;
     await chrome();
     expect(h.rpc).not.toHaveBeenCalled();
   });

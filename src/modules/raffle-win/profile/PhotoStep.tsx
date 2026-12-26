@@ -161,8 +161,8 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = 
       {zoom && (
         <ZoomConfirm original={zoom.original} zoomed={zoom.blob} faces={1} tone="dark" busy={busy} onUse={() => void sendZoom()} onChooseAnother={dropZoom} />
       )}
-      {!zoom && <FaceRule v2 />}
-      {!zoom && !has && <FaceExamples v2 />}
+      {!zoom && <FaceRule />}
+      {!zoom && !has && <FaceExamples />}
       {featureFlags.raffleCutout && cut && <CutoutPreview url={cut.url} busy={busy} onUse={useCut} onRetry={clearCut} />}
       {!(featureFlags.raffleCutout && cut) && !zoom && (
       <div className="flex justify-center">

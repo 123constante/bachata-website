@@ -521,8 +521,8 @@ const PhotoScreen = () => {
             {cardTitle}
             {/* Spec 1: the rule, then the examples only while there is no saved photo (12/14 drop them). */}
             <div className="grid gap-[14px]">
-              <FaceRule v2 />
-              {!current?.avatar_url && <FaceExamples v2 />}
+              <FaceRule />
+              {!current?.avatar_url && <FaceExamples />}
             </div>
             {refusal && (
               <p role="alert" data-testid="photo-refusal" className={NOTE_DANGER}>
@@ -541,7 +541,7 @@ const PhotoScreen = () => {
         <div data-testid="photo-refused" className="grid gap-[12px]">
           <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
             {cardTitle}
-            <FaceRule v2 />
+            <FaceRule />
             <div ref={refusalRef} className={spec ? undefined : 'mt-[8px]'}>
               <FaceRefusal
                 verdict="none" /* unused: words given */
@@ -563,7 +563,7 @@ const PhotoScreen = () => {
         <div data-testid="photo-crop" className="grid gap-[12px]">
           <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0" style={specCard}>
             {cardTitle}
-            {!signup && <FaceRule v2 />}
+            {!signup && <FaceRule />}
             <p className={`${NOTE_MUTED}${signup ? ' photo-signup-hint' : ''}`}>
               Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.
             </p>
