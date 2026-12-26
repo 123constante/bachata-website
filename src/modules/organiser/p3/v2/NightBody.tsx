@@ -19,6 +19,7 @@ import { useGatedCopy } from '../onboarding/gate';
 import { useSeriesTypes } from '../tickets/data';
 import { venueOverridePatch } from '../../dates/venueOverride';
 import { dateGalleryOf, dateGalleryPatch } from '../data/dateFields';
+import { DATE_COPY } from '../data/dates';
 import { draftsOf, roomNameOf, roomsShown, seriesTree, storedRoomId, useDateProgramme, useVenueRooms, type SessForm } from '../data/sessions';
 import { NightTimeline } from '../new/SheetSession';
 import { Avatar } from './PeoplePickerScreen';
@@ -211,6 +212,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const dateWords = fullDate(date.occurrence_date, today);
   const detail = useQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
   const dt = detail.data;
+  // B78: until this date is read, the usual text, flyer, venue and price must not pass as this night's: no sheet opens.
+  const known = !!dt;
   const venues = useVenueOptions();
   const venueId = oneDraft ? s.default_venue_id : dt?.venueId ?? s.default_venue_id;
   const flyer = festival ? s.default_cover_image_url : dt?.coverImageUrl ?? s.default_cover_image_url;
@@ -478,12 +481,18 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
         person={(p, sf) => nightPerson(p, tagFor(sf, p))} />
       {!blocked && <button type="button" className="nb-add" data-testid="nb-add" data-left={noClass ? 'class' : undefined} disabled={!prog.data} onClick={() => setEditing({ row: null })}>{noClass ? `+ ${noClass}` : '+ Add a class or party'}</button>}
       {problem && <p className="nb-why" role="alert" data-testid="nb-problem">{problem}</p>}
+      {!known && detail.isError && (
+        <div data-testid="nb-load-fail">
+          <p className="nb-why" role="alert">{DATE_COPY.loadError}</p>
+          <button type="button" className="nb-link" onClick={() => void detail.refetch()}>Try again</button>
+        </div>
+      )}
       <div className="nb-chips" data-testid="nb-chips">
-        <NightPlace {...slot} venueId={(venueToEvent ? (leftVenue ? null : s.default_venue_id) : venueId) ?? null} dateWords={dateWords} changed={own.where && !venueToEvent} mode={venueToEvent ? eventMode : 'night'} open={sheet === 'where'}
+        <NightPlace {...slot} venueId={(venueToEvent ? (leftVenue ? null : s.default_venue_id) : venueId) ?? null} dateWords={dateWords} changed={own.where && !venueToEvent} mode={venueToEvent ? eventMode : 'night'} open={sheet === 'where' && (venueToEvent || known)}
           onOpen={() => setSheet('where')} onClose={() => setSheet(null)} onSave={saveVenue} onBack={back('where', V2.venue)} />
         <Chip id="tickets" label="Tickets" bad={leftPay ?? leftTickets} place={leftPay ? 'pay' : 'tickets'} onOpen={() => ((leftPay || leftTickets) && left.fix?.(leftPay ? 'pay' : 'tickets') ? undefined : flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
         <Chip id="flyer" label="Flyer" bad={leftFlyer} place="flyer" onOpen={() => setSheet('flyer')} />
-        <NightVideo {...slot} flyer={flyer ?? null} gallery={gallery} dateWords={dateWords} changed={own.flyer} open={sheet === 'video'} ownGallery={dt ? dt.galleryOverride != null : null}
+        <NightVideo {...slot} flyer={flyer ?? null} gallery={gallery} dateWords={dateWords} changed={own.flyer} open={sheet === 'video' && (festival || known)} ownGallery={dt ? dt.galleryOverride != null : null}
           onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}
           onUsualGallery={saveUsualGallery} onVideoSaved={(w) => setVideoNote(w === 'added')} />
         <Chip id="about" label="Description" onOpen={() => { setProblem(null); setSheet('about'); }} />
@@ -511,17 +520,17 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           onDone={(r) => void onDone(r)} onRemove={(r) => void onRemove(r)} onClose={() => { setProblem(null); setEditing(null); }} />
       )}
       {(editing || sheet === 'about') && problem && createPortal(<p className="nb-fail" style={sheet === 'about' ? { top: FAIL_TOP } : undefined} role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
-      {sheet === 'price' && (
+      {sheet === 'price' && known && (
         <NightPriceSheet ws={ws} date={date} detail={dt} weekly={!oneOff} long={fullDate(date.occurrence_date, today).replace(/ \d{4}$/, '')}
           day={fullDate(date.occurrence_date).split(' ')[0]} dateWords={dateWords} oneOff={oneOff} changed={mine && ownedKeys(date, 'price').length > 0} onSave={onSave}
           onBack={back2('price', V2.price)} onGoTickets={() => { setSheet(null); onOpenTickets?.(); }}
           onLink={() => { setSheet(null); onChangeLink?.(); }} onClose={() => setSheet(null)} />
       )}
-      {sheet === 'about' && (
+      {sheet === 'about' && (festival || known) && (
         <AboutSheet current={about ?? ''} usual={festival ? null : s.default_description} mode={festival ? 'oneOff' : 'night'} dateWords={dateWords} changed={own.about} onSave={saveAbout} onBack={back('about', V2.nightAbout)} onClose={() => { setProblem(null); setSheet(null); }}
           facts={{ name: s.name ?? '', day: dateWords, start: dt?.start ?? undefined, end: dt?.end ?? undefined, venue: venues.data?.find((v) => v.id === venueId)?.name, music: ws.musicStyles ?? [], sessions: rows.filter((r) => !r.removed).map((r) => `${r.title || r.type} ${r.start.slice(0, 5)}${r.end ? `-${r.end.slice(0, 5)}` : ''}`) }} />
       )}
-      {sheet === 'flyer' && (
+      {sheet === 'flyer' && (festival || known) && (
         <FlyerSheet seriesId={s.id} flyer={flyer ?? null} gallery={gallery} mode={festival ? 'oneOff' : 'night'} dateWords={dateWords}
           dayName={fullDate(date.occurrence_date).split(' ')[0]} changed={own.flyer} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)} onClose={() => setSheet(null)} />
       )}
