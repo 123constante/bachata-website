@@ -140,6 +140,8 @@
 .rtl-o .rtl-rest>:first-child{margin-top:0}
 
 .rtl-o a.msg,.rtl-o a.tile{text-decoration:none}
+/* A past event's figures are not buttons (B77): no arrow. */
+.rtl-o div.tile::after{content:none}
 .rtl-o .ban .msg{display:inline-flex;justify-content:center}
 .rtl-o .ban>div{min-width:0}
 .rtl-o .nx .story{margin-top:0}

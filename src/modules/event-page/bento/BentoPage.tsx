@@ -44,7 +44,7 @@ import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCal
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
 import { EventShareButton, EventTopBoxes } from '@/modules/event-page/bento/EventTopBoxes';
 import { keepResolvedKind, type PrimaryKind } from '@/modules/event-page/bento/primaryKind';
-import { buildDirectionsUrl } from '@/modules/event-page/bento/utils/eventActions';
+import { buildDirectionsUrl, nightUrl } from '@/modules/event-page/bento/utils/eventActions';
 import { EventCancelledBanner } from '@/modules/event-page/bento/EventCancelledBanner';
 import { EventPausedBanner, shareDateLabel } from '@/modules/event-page/bento/EventPausedBanner';
 import { EventEndedRecord } from '@/modules/event-page/bento/EventEndedRecord';
@@ -225,7 +225,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const shownNight = snapshot ? snapshot.occurrenceId ?? occurrenceId : null;
   // Mount-time 3s-delay view recording, against the night on screen (B29): it waits for the snapshot,
   // so a visit to the plain link is counted for the night shown.
-  useRecordEventView(snapshot ? eventId : null, 'public_event_page', shownNight);
+  // Nothing is counted on the "date is no longer on" screen: no night was shown.
+  useRecordEventView(snapshot && !removed.pending && !removed.removedKey ? eventId : null, 'public_event_page', shownNight);
   const { data: guestList } = useEventGuestList(eventId, shownNight);
   useGuestListRealtime(eventId, shownNight);
   // The typed name outlives a night change: the tile unmounts while the next night loads.
@@ -239,6 +240,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // P260: the kind is stored WITH its night. The callback closes over nightKey (new identity per night),
   // so the bar's effect re-fires once per switch even when the new night's kind equals the old one.
   const barNight = shownNight ?? occurrenceId; // B24: the resolved night wins over a stale URL id
+  // A paused series shows its last night: a shared link must not pin it, or it opens that night after it resumes.
+  const shareNight = pageModel.page.isPaused ? null : shownNight;
   const nightKey = `${eventId}|${barNight ?? ''}`;
   // The date on screen: the snapshot's resolved one, which wins over a stale ?occurrenceId. Not asked before
   // the snapshot is in, so the box is never about another date.
@@ -407,9 +410,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
       description: pageModel.description.body ?? null,
       locationName: pageModel.location.venueName ?? null,
       locationAddress: pageModel.location.address ?? null,
-      pageUrl: typeof window !== 'undefined' ? window.location.href : '',
+      pageUrl: typeof window !== 'undefined' ? nightUrl(shareNight) : '',
     };
-  }, [eventId, pageModel, occurrence, shownNight]);
+  }, [eventId, pageModel, occurrence, shownNight, shareNight]);
 
   // The first playable video URL (YouTube/Vimeo/direct upload) on the series, or
   // null. Drives both the dedicated video tile and its hide-logic.
@@ -805,7 +808,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         })}
       canonicalUrl={pageUrl}
       // The share icon sits on the breadcrumb row, top right (round 2 mockup).
-      headerActions={state === 'ready' ? <EventShareButton eventId={eventId} title={pageModel.identity.title} subtitle={shareSubtitle} night={shownNight} /> : undefined}
+      headerActions={state === 'ready' ? <EventShareButton eventId={eventId} title={pageModel.identity.title} subtitle={shareSubtitle} night={shareNight} /> : undefined}
       // No emoji -- title-only hero (the first GlobalLayout consumer to do
       // this). titleOrange is gated on state === 'ready' so the loading
       // window shows an empty hero rather than the 'Event' fallback that
@@ -1055,6 +1058,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         doorToo={parsePayment(pageModel.eventInfo.paymentMethods).includes('door')}
         shareTitle={pageModel.identity.title}
         shareSubtitle={shareSubtitle}
+        shareNight={shareNight}
         canAddToCalendar={!over && !!occurrence?.startsAt}
         onAddToCalendar={() => setCalendarOpen(true)}
         onPrimaryKind={onPrimaryKind}

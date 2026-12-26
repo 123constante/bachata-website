@@ -34,7 +34,7 @@ describe('past date sheet', () => {
       for (const t of ['pst-sold', 'pst-came', 'pst-winner']) expect(!!screen.queryByTestId(t)).toBe(c.tiles.includes(t));
       expect(screen.getByTestId('pst-why').textContent).toBe('This event is over, so it can’t be changed.');
       expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Friday 4 December');
-      if (c.tiles.length) expect(screen.getByTestId(c.tiles[0]).getAttribute('href')).toMatch(/occ-2026-12-04/);
+      if (c.tiles.length) expect(screen.getByTestId(c.tiles[0]).closest('a')).toBeNull(); // B77: figures, not buttons
     });
   }
   it('cancelled night: its own line, no tiles', async () => {

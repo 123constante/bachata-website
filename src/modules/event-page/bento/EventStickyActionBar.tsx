@@ -33,6 +33,8 @@ type EventStickyActionBarProps = {
   shareTitle: string;
   /** Secondary line for the share sheet (date + venue). */
   shareSubtitle: string | null;
+  /** The night the shared link opens (B31). */
+  shareNight?: string | null;
   /** When false the calendar button is hidden (no usable start date). */
   canAddToCalendar: boolean;
   /** Opens the AddToCalendarChooser drawer (state owned by BentoPage). */
@@ -126,6 +128,7 @@ export const EventStickyActionBar = ({
   onTicketingLive,
   shareTitle,
   shareSubtitle,
+  shareNight,
   canAddToCalendar,
   onAddToCalendar,
   accentColor,
@@ -241,7 +244,7 @@ export const EventStickyActionBar = ({
   };
 
   const handleShare = () => {
-    void shareEvent({ eventId, title: shareTitle, subtitle: shareSubtitle, night: occurrenceId, source: SOURCE });
+    void shareEvent({ eventId, title: shareTitle, subtitle: shareSubtitle, night: shareNight, source: SOURCE });
   };
 
   if (variant === 'block') {
