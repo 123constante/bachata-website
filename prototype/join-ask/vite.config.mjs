@@ -2,6 +2,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'node:path';
+import tailwindcss from 'tailwindcss';
+import autoprefixer from 'autoprefixer';
+import tw from '../../tailwind.config.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 // The switches that are on for the live site (read from Vercel 2026-12-26).
@@ -16,7 +19,8 @@ export default defineConfig({
       { find: '@', replacement: path.join(root, 'src') },
     ],
   },
-  css: { postcss: root },
+  // the app's own Tailwind setup, plus the classes used only in this folder
+  css: { postcss: { plugins: [tailwindcss({ ...tw, content: [...tw.content, './prototype/join-ask/**/*.{ts,tsx}'] }), autoprefixer()] } },
   define: {
     ...Object.fromEntries(on.map((k) => [`import.meta.env.${k}`, '"true"'])),
     'import.meta.env.VITE_SUPABASE_URL': '"https://mockup.invalid"',
