@@ -11,6 +11,7 @@ import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { DEFAULT_SIGNUP_ROLES, withClaimRoles } from '@/lib/auth-otp-routing';
 import { EmailCodeProof, codeProofPlain } from '@/modules/organiser/shared/components/EmailCodeProof';
+import { USED_SIGNED_OUT, linkState } from '@/modules/organiser/shared/singleUseLink';
 import { teacherLinkReturnTo, type RedeemStatus } from './teacherAdminClaimApi';
 import { areaForRoles, peekClaimLink, redeemClaimLink, type ClaimPeek, type ClaimRole } from './claimAnyoneApi';
 
@@ -73,7 +74,8 @@ function ClaimScreen({ token }: { token: string }) {
   }, [token]);
 
   // Own used link: the database answers already_linked + ok for the owner, so send them to their area.
-  const usedByMe = peek?.status === 'used' && !signedOut;
+  const link = peek && linkState(peek.status, !signedOut);
+  const usedByMe = link === 'check_owner';
   useEffect(() => {
     if (!usedByMe) return;
     redeemClaimLink(token)
@@ -139,6 +141,15 @@ function ClaimScreen({ token }: { token: string }) {
   }
   if (usedByMe && mine === 'unproven') return checkEmail(() => { setMine('wait'); setMineTry((n) => n + 1); });
   if (usedByMe) return mine === 'refused' ? dead(DEAD_LINK) : wait;
+  if (link === 'sign_in') {
+    return (
+      <>
+        <h1 className={H1}>{USED_SIGNED_OUT.title}</h1>
+        <p className={MUT} data-testid="claim-used">{USED_SIGNED_OUT.body}</p>
+        <Link to={authHref('signin')} className={BTN}>{USED_SIGNED_OUT.button}</Link>
+      </>
+    );
+  }
   if (peek.status !== 'open') return dead(DEAD_LINK);
   if (outcome === 'email_unproven') return checkEmail(() => { setOutcome(null); void redeem(); });
   if (outcome) return dead(OUTCOME[outcome] ?? DEAD_LINK);

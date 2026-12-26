@@ -84,7 +84,7 @@ describe('failures', () => {
     expect(screen.queryByTestId('claim-dead')).toBeNull();
     expect(screen.queryByText('Create account')).toBeNull();
   });
-  it.each(['used', 'revoked', 'expired', 'invalid'])('%s link: dead copy, no Create account', async (status) => {
+  it.each(['revoked', 'expired', 'invalid'])('%s link: dead copy, no Create account', async (status) => {
     api.peek.mockResolvedValue({ status, displayName: null });
     page();
     expect((await screen.findByTestId('claim-dead')).textContent).toMatch(/doesn’t work any more/);

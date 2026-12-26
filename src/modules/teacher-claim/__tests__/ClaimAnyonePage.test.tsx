@@ -162,7 +162,15 @@ describe('failures', () => {
     expect(screen.getByRole('link', { name: 'Go to Bachata Calendar' }).getAttribute('href')).toBe('/');
     expect(nav).not.toHaveBeenCalled();
   });
-  it.each(['used', 'revoked', 'expired', 'invalid'])('signed out, peek %s: Link not working', async (status) => {
+  it('hunt_w3_b90_fixed: signed out, peek used: sign in with the way back, no name shown', async () => {
+    api.peek.mockResolvedValue({ ...ARIF, status: 'used' });
+    page();
+    expect((await screen.findByRole('link', { name: 'Sign in' })).getAttribute('href')).toMatch(/^\/auth\?mode=signin&returnTo=%2Fclaim%2Fteacher-link%2F/);
+    expect(screen.queryByTestId('claim-dead')).toBeNull();
+    expect(screen.queryByTestId('claim-name')).toBeNull();
+    expect(api.redeem).not.toHaveBeenCalled();
+  });
+  it.each(['revoked', 'expired', 'invalid'])('signed out, peek %s: Link not working', async (status) => {
     api.peek.mockResolvedValue({ ...ARIF, status });
     page();
     expect(await dead()).toMatch(/doesn’t work any more/);
