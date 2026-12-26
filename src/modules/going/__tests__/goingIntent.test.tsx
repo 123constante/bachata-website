@@ -47,6 +47,7 @@ import {
   useGoingIntentAutoSave,
   writeGoingIntent,
 } from '@/modules/going/goingIntent';
+import { GOING_COPY } from '@/modules/going/goingCopy';
 import { AuthPromptModal } from '@/components/AuthPromptModal';
 
 const A = '11111111-1111-1111-1111-111111111111';
@@ -263,5 +264,64 @@ describe('going intent (brief job C)', () => {
     openPage({ occ: A });
     await settle();
     expect(sets()).toHaveLength(0);
+  });
+
+  // hunt_w3_b26_fixed: no answer is never treated as a finished or refused tap.
+  const NO_SIGNAL = { message: 'Failed to fetch', name: 'TypeError' };
+  const refusal = (message: string) => ({ message });
+  const CHECKS = [['answers', () => h.completion.mockResolvedValue(COMPLETE)], ['fails', () => h.completion.mockRejectedValue(new TypeError('Failed to fetch'))]] as const;
+  const SAVES = [
+    ['works', null, 'cleared', 'going', null],
+    ['has no signal', NO_SIGNAL, 'kept', 'error', GOING_COPY.network],
+    ['gets a server error', refusal('boom'), 'kept', 'error', GOING_COPY.error],
+    ['is told to wait', refusal('rate_limited'), 'kept', 'rate_limited', GOING_COPY.rateLimited],
+    ['is refused: profile unfinished', refusal('profile_incomplete'), 'kept', 'profile_unfinished', null],
+    ['is refused: night over', refusal('night_ended'), 'cleared', 'night_ended', GOING_COPY.ended],
+    ['is refused: event closed', refusal('event_not_live'), 'cleared', 'event_not_live', GOING_COPY.notLive],
+    ['is refused: unknown night', refusal('not_found'), 'cleared', 'error', GOING_COPY.notFound],
+  ] as const;
+  const TABLE = CHECKS.flatMap(([check, arrange]) => SAVES.map((s) => [check, s[0], arrange, s] as const));
+
+  it.each(TABLE)('12. the check %s and the save %s: one save, the tap kept only without a final answer, words shown', async (_c, _s, arrange, [, error, intent, state, words]) => {
+    arrange();
+    if (error) setResult = () => ({ data: null, error });
+    writeGoingIntent({ eventId: 'e', occurrenceId: A });
+    const page = openPage({ occ: A, viewer: { kind: 'unknown' } });
+    await waitFor(() => expect(sets()).toHaveLength(1));
+    await waitFor(() => expect(page.result.current.view.state).toBe(state));
+    await settle();
+    expect(sets()).toHaveLength(1);
+    expect(readGoingIntent() === null).toBe(intent === 'cleared');
+    if (words) expect(page.result.current.view.words).toBe(words);
+  });
+
+  it.each(['online', 'focus'])('13. a kept tap is saved once when the phone says "%s"', async (event) => {
+    h.completion.mockRejectedValue(new TypeError('Failed to fetch'));
+    setResult = () => ({ data: null, error: NO_SIGNAL });
+    writeGoingIntent({ eventId: 'e', occurrenceId: A });
+    const page = openPage({ occ: A, viewer: { kind: 'unknown' } });
+    await waitFor(() => expect(page.result.current.view.state).toBe('error'));
+    await settle();
+    setResult = () => ({ data: { occurrence_id: A, going: true, changed: true, going_count: 1 }, error: null });
+    act(() => { window.dispatchEvent(new Event(event)); });
+    await waitFor(() => expect(page.result.current.view.going).toBe(true));
+    await settle();
+    act(() => { window.dispatchEvent(new Event(event)); });
+    await settle();
+    expect(sets()).toHaveLength(2);
+    expect(readGoingIntent()).toBeNull();
+  });
+
+  it('14. the person taps again after a failed save: saved, and the kept tap is spent', async () => {
+    setResult = () => ({ data: null, error: NO_SIGNAL });
+    writeGoingIntent({ eventId: 'e', occurrenceId: A });
+    const page = openPage({ occ: A });
+    await waitFor(() => expect(page.result.current.view.state).toBe('error'));
+    await settle();
+    setResult = () => ({ data: { occurrence_id: A, going: true, changed: true, going_count: 1 }, error: null });
+    act(() => page.result.current.tap());
+    await waitFor(() => expect(page.result.current.view.going).toBe(true));
+    await settle();
+    expect(readGoingIntent()).toBeNull();
   });
 });

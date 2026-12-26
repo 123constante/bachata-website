@@ -6,7 +6,6 @@ import { fetchPublicTicketTypes, postTicketCheckout, previewPromo, publicTicketK
 import { PROMO_MAX_LENGTH, codeFromSearch, isCodeReason, normaliseCode, promoKey, promoNoteText, promoView, type PromoState } from './promo';
 import {
   BOOKING_FEE_LABEL,
-  CANCELLED_PARAM,
   THANKS_PATH,
   WAY_LABEL,
   availability,
@@ -31,7 +30,7 @@ import { SYMBOL_GRADIENT, ticketSymbol } from './ticketSymbol';
 import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref } from '@/lib/authRouting';
 import { TICKET_WHERE } from './myTicketsModel';
-import { forgetOrderRef } from './orderStorage';
+import { CANCELLED_PARAM, useCancelledNote } from '@/hooks/useCheckoutReturn';
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_CHECKBOX_LABEL, TERMS_OF_SALE } from './legalCopy';
 import { flags } from '@/lib/featureFlags';
 import { PRICE_CONFIRM_LABEL, checkoutFee, confirmFrom, expectedTotal, parsePriceChanged, stepLine, stepReasonCopy, toBasketBody, type PriceConfirm } from './priceSteps';
@@ -96,9 +95,8 @@ export function TicketsBlock({ seriesId, occurrenceId, organiserId, nights = [],
   });
   const now = nowProp ?? new Date();
   const origin = originProp ?? (typeof window !== 'undefined' ? window.location.origin : '');
-  // Read ?tickets=cancelled once, then drop it from the URL so a reload or a later
-  // cancel_url never carries a stale cancel forward.
-  const [cancelled] = useState(() => new URLSearchParams(location.search).get(CANCELLED_PARAM) === 'cancelled');
+  // The page read ?tickets=cancelled and dropped it from the address (useCheckoutReturn).
+  const cancelled = useCancelledNote();
 
   const [typeId, setTypeId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -189,15 +187,6 @@ export function TicketsBlock({ seriesId, occurrenceId, organiserId, nights = [],
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
-  useEffect(() => {
-    const q = new URLSearchParams(location.search);
-    if (!q.has(CANCELLED_PARAM)) return;
-    // That checkout was not paid: never show its reference on a later thank-you page.
-    forgetOrderRef();
-    q.delete(CANCELLED_PARAM);
-    const rest = q.toString();
-    navigate(`${location.pathname}${rest ? `?${rest}` : ''}`, { replace: true });
-  }, [location.pathname, location.search, navigate]);
 
   // A new night is a new list: a refusal or a pick from the old night no longer applies.
   const [nightSeen, setNightSeen] = useState(occurrenceId);

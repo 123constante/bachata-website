@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Brief face-photo2-s2: AvatarUpload frames the photo (frameFacePhoto) before the upload
- * when flags.facePhoto2 is on. ok/unchecked upload the file; zoom waits for "Use this
+ * Brief face-photo2-s2: AvatarUpload frames the photo (frameFacePhoto) before the upload. ok/unchecked upload the file; zoom waits for "Use this
  * photo"; refused keeps the value; the couple tick after a "many" refusal with allowCouple.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -9,22 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FrameResult } from '@/lib/faceFrame';
 
 const h = vi.hoisted(() => ({
-  flags: { facePhoto: false, facePhoto2: false },
-  check: vi.fn(),
   frame: vi.fn(),
   upload: vi.fn(),
   toast: vi.fn(),
 }));
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  return {
-    ...real,
-    flags: new Proxy(real.flags, {
-      get: (t, k) => (k === 'facePhoto' || k === 'facePhoto2' ? h.flags[k] : Reflect.get(t, k)),
-    }),
-  };
-});
-vi.mock('@/lib/facePhoto', async (orig) => ({ ...(await orig<typeof import('@/lib/facePhoto')>()), checkFacePhoto: h.check }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: h.toast }) }));
@@ -71,9 +58,6 @@ function mount(p: Partial<React.ComponentProps<typeof AvatarUpload>> = {}) {
 }
 
 beforeEach(() => {
-  h.flags.facePhoto = false;
-  h.flags.facePhoto2 = true;
-  h.check.mockReset();
   h.frame.mockReset();
   h.upload.mockReset().mockResolvedValue(NEW);
   h.toast.mockReset();
@@ -83,14 +67,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('P580: a photo that went up raises no message', () => {
-  it.each([
-    ['no check', false, false],
-    ['the one-face check', true, false],
-    ['the frame check', false, true],
-  ])('%s', async (_n, one, two) => {
-    h.flags.facePhoto = one;
-    h.flags.facePhoto2 = two;
-    h.check.mockResolvedValue('ok');
+  it('the frame check', async () => {
     result({ kind: 'ok' });
     const { onChange } = mount();
     pick();
@@ -100,32 +77,14 @@ describe('P580: a photo that went up raises no message', () => {
   });
 });
 
-describe('switch off', () => {
-  it.each([false, true])('facePhoto2 off (facePhoto %s): never frames, today\'s block', async (one) => {
-    h.flags.facePhoto2 = false;
-    h.flags.facePhoto = one;
-    h.check.mockResolvedValue('ok');
-    const { onChange } = mount({ allowCouple: true });
-    if (one) expect(screen.getByTestId('face-rule').textContent).toBe('Just you. Your whole face, looking at the camera.');
-    else expect(screen.queryByTestId('face-rule')).toBeNull();
-    pick();
-    await flush();
-    expect(h.frame).not.toHaveBeenCalled();
-    expect(h.check).toHaveBeenCalledTimes(one ? 1 : 0);
-    expect(onChange).toHaveBeenCalledWith(NEW);
-  });
-});
-
-describe('facePhoto2 on', () => {
-  it('both switches on: facePhoto2 wins (new rule, four examples, frame not check)', async () => {
-    h.flags.facePhoto = true;
+describe('framing', () => {
+  it('the rule, the four examples, and one face by default', async () => {
     result({ kind: 'ok' });
     mount({ value: '' });
     expect(screen.getByTestId('face-rule').textContent).toBe('Just you. A close photo of your face.');
     expect(screen.getByTestId('face-examples').textContent).toBe('YesToo farNot a groupNot a drawing');
     pick();
     await flush();
-    expect(h.check).not.toHaveBeenCalled();
     expect(h.frame).toHaveBeenCalledWith(expect.any(File), { faces: 1 });
   });
 
@@ -347,15 +306,6 @@ describe('facePhoto2 on', () => {
     expect(btn.style.height).toBe('48px');
     expect(screen.getByText('Recommended: Square JPG or PNG.').style.margin).toBe('6px 0px 0px');
     expect(screen.getByTestId('avatar-upload-empty').style.background).toBe('rgba(136, 136, 136, 0.267)');
-  });
-
-  it('facePhoto only (facePhoto2 off): button 44, hint margin 0, disc unchanged', () => {
-    h.flags.facePhoto2 = false;
-    h.flags.facePhoto = true;
-    mount({ value: '' });
-    expect(screen.getByRole('button', { name: /Upload Photo/ }).style.height).toBe('44px');
-    expect(screen.getByText('Recommended: Square JPG or PNG.').style.margin).toBe('0px');
-    expect(screen.getByTestId('avatar-upload-empty').style.background).toBe('rgb(33, 33, 33)');
   });
 
   it('no tick without allowCouple, even after "many"', async () => {

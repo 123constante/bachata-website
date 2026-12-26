@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({
@@ -93,7 +94,7 @@ afterEach(() => {
   h.kinds = {};
 });
 const qc = new QueryClient();
-const at = (eventId: string, occ: string) => (<QueryClientProvider client={qc}><BentoPage eventId={eventId} occurrenceId={occ} /></QueryClientProvider>);
+const at = (eventId: string, occ: string) => (<MemoryRouter><QueryClientProvider client={qc}><BentoPage eventId={eventId} occurrenceId={occ} /></QueryClientProvider></MemoryRouter>);
 
 describe('BentoPage primary kind is keyed by night', () => {
   it('a previous night kind is never shown on a new night', () => {

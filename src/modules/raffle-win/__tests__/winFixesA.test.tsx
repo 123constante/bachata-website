@@ -74,11 +74,11 @@ describe('RaffleWin page', () => {
     expect(screen.queryByTestId('pick-banner')).toBeNull();
   });
 
-  it('night gone after profile shows the just-filled line with the weekday date', async () => {
+  it('night gone after profile shows a neutral line, claiming no reason (B73, hunt_w3_b73_fixed)', async () => {
     setup({ claims: [claim([N('o1'), N('o2', { title: 'Other', start_local: '2026-12-05T20:00:00' })]), claim([N('o2', { title: 'Other', start_local: '2026-12-05T20:00:00' })])], profile: { profile_id: 'p' } });
     await pickAndLock();
     fireEvent.click(await screen.findByText('profile-done'));
-    expect((await screen.findByTestId('pick-banner-text')).textContent).toContain('Friday Bachata on Tuesday 1 Dec just filled. Pick another night.');
+    expect((await screen.findByTestId('pick-banner-text')).textContent).toBe('That night is no longer open. Pick another.');
   });
 
   it('a night still present goes straight to the sheet', async () => {

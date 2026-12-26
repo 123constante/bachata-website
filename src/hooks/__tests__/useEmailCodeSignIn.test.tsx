@@ -237,23 +237,40 @@ describe('resend', () => {
     act(() => hook.current.setCode('123'));
     await act(async () => { await Promise.all([hook.current.resend(again), hook.current.resend(again)]); });
     expect(again).toHaveBeenCalledTimes(1);
-    expect(hook.current).toMatchObject({ countdown: OTP_RESEND_COOLDOWN_SECONDS, resting: true, tooSoon: false, code: '', isResending: false });
+    expect(hook.current).toMatchObject({ countdown: OTP_RESEND_COOLDOWN_SECONDS, resting: true, code: '', isResending: false });
   });
 
-  it('a locked box may ask at once: "sent" unlocks it, "failed" keeps everything, "wait" starts the wait', async () => {
+  // B44: this used to say "may ask at once"; the mail server refuses that, so a locked box waits like any other.
+  it('hunt_w3_b44_fixed: a locked box waits out the minute; then "failed" keeps everything, "wait" starts a new wait, "sent" unlocks', async () => {
+    const again = vi.fn(async () => 'failed' as const);
     m.verifyOtp.mockResolvedValue({ error: WRONG });
     rememberCodeStep(EMAIL, 'signin');
     const hook = setup();
     for (const code of ['11111111', '22222222', '33333333']) await tryCode(hook, code);
-    wait(5);
-    await act(() => hook.current.resend(async () => 'failed'));
-    expect(hook.current).toMatchObject({ locked: true, code: '33333333', countdown: 55, tooSoon: false });
+    wait(10);
+    await act(() => hook.current.resend(again));
+    expect(again).not.toHaveBeenCalled();
+    expect(hook.current).toMatchObject({ locked: true, resting: true, countdown: 50 });
+    wait(51);
+    expect(hook.current).toMatchObject({ locked: true, resting: false, countdown: 0 });
+    await act(() => hook.current.resend(again));
+    expect(again).toHaveBeenCalledTimes(1);
+    expect(hook.current).toMatchObject({ locked: true, code: '33333333', resting: false });
     await act(() => hook.current.resend(async () => 'wait'));
-    expect(hook.current).toMatchObject({ locked: true, code: '33333333', countdown: 60, tooSoon: true });
+    expect(hook.current).toMatchObject({ locked: true, code: '33333333', countdown: 60, resting: true });
     wait(60);
-    expect(hook.current.tooSoon).toBe(false);
+    expect(hook.current.resting).toBe(false);
     await act(() => hook.current.resend(async () => { rememberCodeStep(EMAIL, 'signin'); return 'sent'; }));
     expect(hook.current).toMatchObject({ locked: false, codeFault: null, code: '', resting: true });
+  });
+
+  it('hunt_w3_b44_fixed: a phone that slept stops the ticks, not the wait; a reload keeps the wait it had', () => {
+    rememberCodeStep(EMAIL, 'signin', Date.now() - 20_000);
+    const hook = setup();
+    expect(hook.current.countdown).toBe(40);
+    vi.setSystemTime(Date.now() + 60_000);
+    wait(1);
+    expect(hook.current).toMatchObject({ countdown: 0, resting: false });
   });
 
   it('an instance with no code box does not tick', () => {

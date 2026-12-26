@@ -27,7 +27,7 @@ describe('organiser link swap D3b', () => {
 
   it.each(FILES)('%s links to the area home, not the redirect-only constant', (f) => {
     const src = readFileSync(f, 'utf8');
-    expect(src).toMatch(/to=\{ORGANISER_AREA_HOME_PATH\}|organiserHref: ORGANISER_AREA_HOME_PATH/);
+    expect(src).toMatch(/to=\{ORGANISER_AREA_HOME_PATH\}|navigate\(ORGANISER_AREA_HOME_PATH\)|organiserHref: ORGANISER_AREA_HOME_PATH/);
     expect(src).not.toMatch(/\bORGANISER_HOME_PATH\b/);
   });
 });

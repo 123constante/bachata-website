@@ -65,6 +65,18 @@ describe('RaffleBlock winners wall', () => {
     expect(screen.queryByTestId('raffle-winners-wall')).toBeNull();
     expect(screen.getByText('Free to enter')).toBeTruthy();
   });
+  it('two Marias stay two people, each with their own photo (B75, hunt_w3_b75_fixed)', () => {
+    const board = parseRaffleBoard(null);
+    board.winners = [
+      { firstName: 'Maria', nightTitle: 'N', wonAt: null, lastInitial: 'A', avatarUrl: 'a.jpg' },
+      { firstName: 'Maria', nightTitle: 'N', wonAt: null, profileSlug: 'maria-b' },
+      { firstName: 'Maria', nightTitle: 'M', wonAt: null, profileSlug: 'maria-b', avatarUrl: 'b.jpg' },
+    ];
+    expect(recentWinnersForWall(board)).toEqual([
+      { firstName: 'Maria', avatarUrl: 'a.jpg' },
+      { firstName: 'Maria', avatarUrl: 'b.jpg' },
+    ]);
+  });
   it('recentWinnersForWall: empty board gives none', () => {
     expect(recentWinnersForWall(parseRaffleBoard(null))).toEqual([]);
   });

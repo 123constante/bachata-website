@@ -4,7 +4,7 @@
  */
 import { BOOKING_FEE_PENCE, MAX_PER_ORDER, THANKS_PATH, cancelReturnPath, formatPence, maxQuantity, type PublicTicketType } from './ticketCheckoutModel';
 import type { BasketCheckoutBody, PriceChanged } from './priceSteps';
-import { OTP_CODE_LENGTH } from '@/lib/auth-otp-routing';
+import { OTP_CODE_LENGTH, OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
 import { classifySendKind, classifyVerifyError, isConnectionError } from '@/lib/codeStep';
 
 export type Basket = Record<string, number>;
@@ -64,8 +64,6 @@ export function heldFrom(pc: PriceChanged, basket: Basket, types: readonly Publi
 interface AuthErrorLike { status?: number; code?: string; message?: string }
 const rateLimited = (e: AuthErrorLike) => e.status === 429 || e.code === 'over_email_send_rate_limit' || e.code === 'over_request_rate_limit';
 
-/** Resend wait: Supabase's default minimum gap between two codes to one address is 60 s. */
-export const RESEND_SECONDS = 60;
 
 /** signInWithOtp error -> copy. A rate limit asks the buyer to wait; anything else asks them to check the address. */
 export function sendCodeError(e: AuthErrorLike): string {
@@ -121,9 +119,9 @@ export function codeVerifyLine(error: AuthErrorLike | null): VerifyLine {
   return { kind: 'retry', line: VERIFY_FAILED_LINE };
 }
 
-/** Resend countdown for a code sent at `at`: 60 s minus the time since, never below 0. */
+/** Resend countdown for a code sent at `at`: the shared wait minus the time since, never below 0. */
 export const resendSecsLeft = (at: number, nowMs: number): number =>
-  Math.max(0, Math.min(RESEND_SECONDS, RESEND_SECONDS - Math.floor((nowMs - at) / 1000)));
+  Math.max(0, Math.min(OTP_RESEND_COOLDOWN_SECONDS, OTP_RESEND_COOLDOWN_SECONDS - Math.floor((nowMs - at) / 1000)));
 
 export interface BasketTotals {
   count: number;

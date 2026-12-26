@@ -1,6 +1,6 @@
 // Winner journey W4a: signed-out gate. Controlled, unrouted. Copy is the frozen prototype's.
 import { Link } from 'react-router-dom';
-import { winAuthHref } from '../model';
+import { winAuthHref, winExpiryOn } from '../model';
 
 export const FROM_AUTH_KEY = 'raffle_win_from_auth';
 const markFromAuth = () => {
@@ -36,7 +36,8 @@ function GatePolished({ token }: { token: string }) {
       </Link>
       <details className="text-[14px] text-[#f7ecd9]/70" data-testid="win-gate-why">
         <summary className="flex min-h-[44px] cursor-pointer items-center underline underline-offset-4">Why sign in?</summary>
-        <p className="pb-2">This link works until an organiser cancels it, so keep it private.</p>
+        {/* hunt_w3_b74_fixed: only say how long the win lasts when the expiry switch says so. */}
+        <p className="pb-2">{winExpiryOn() ? 'This win runs out after 60 days, so claim it soon and keep the link private.' : 'Keep this link private.'}</p>
         <p>The first account to sign in keeps the prize. Do not forward this link.</p>
       </details>
     </main>

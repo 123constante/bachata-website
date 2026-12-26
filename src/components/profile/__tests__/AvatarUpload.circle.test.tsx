@@ -3,14 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  flags: { facePhoto: false, facePhoto2: true },
   frame: vi.fn(),
   upload: vi.fn(),
 }));
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'facePhoto' || k === 'facePhoto2' ? h.flags[k] : Reflect.get(t, k)) }) };
-});
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
 vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -27,8 +22,6 @@ const mount = (p: Partial<React.ComponentProps<typeof AvatarUpload>> = {}) => {
 };
 
 beforeEach(() => {
-  h.flags.facePhoto = false;
-  h.flags.facePhoto2 = true;
   h.frame.mockReset();
   h.upload.mockReset().mockResolvedValue('https://cdn/new.jpg');
   URL.createObjectURL = vi.fn(() => 'blob:x');
@@ -90,11 +83,4 @@ describe('AvatarUpload circle', () => {
     click.mockRestore();
   });
 
-  it('works the same with both flags off (plain handler)', async () => {
-    h.flags.facePhoto2 = false;
-    const onChange = mount();
-    fireEvent.change(input(), { target: { files: [file()] } });
-    await flush();
-    expect(onChange).toHaveBeenCalledWith('https://cdn/new.jpg');
-  });
 });

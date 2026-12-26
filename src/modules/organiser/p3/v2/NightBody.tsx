@@ -437,6 +437,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       await setNightNoDoor(date.id, next);
       invalidatePublicEventCaches(qc);
       await qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id, uid) });
+      // The read is the truth again. One that failed still holds the old answer, so the saved one stays shown.
+      if (qc.getQueryData<{ noDoor?: boolean }>(dateDetailQueryKey(date.id, uid))?.noDoor === next) setNoDoorOpt(null);
     } catch (e) {
       const g = gated(e, () => 'x');
       setNoDoorOpt(!next); if (g !== null) setNoDoorErr(true);

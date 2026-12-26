@@ -24,7 +24,7 @@ import type { SaveNowOpts } from './saveNow';
 /** Saves through the shell's saveNow (which shows the toast and Undo). */
 export type OnSave = (
   steps: WriteStep[], before: (Record<string, unknown> | null)[], label: string, opts?: SaveNowOpts,
-) => Promise<{ ok: boolean; error: string | null; landed?: number; total?: number; raw?: { text: string; network: boolean } | null }>;
+) => Promise<{ ok: boolean; error: string | null; /** Not sent: another save was still running. Not a failure. */ busy?: boolean; landed?: number; total?: number; raw?: { text: string; network: boolean } | null }>;
 
 const hm = (t: string) => t.slice(0, 5);
 
@@ -55,7 +55,7 @@ function SessionRows({ rows, onOpen }: { rows: DraftSession[]; onOpen: (r: Draft
 }
 
 /** SH-WHEN: this night's date (one-off only) and its classes and party. Saves at once through onSave. */
-export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, eventName }: {
+export function WhenSheet({ date, oneOff, today, onSave: sendSave, onClose, laterDates, eventName }: {
   date: WorkspaceDate; laterDates?: WorkspaceDate[]; oneOff: boolean; today: string; onSave: OnSave; onClose: () => void;
   /** The series name the night editor shows; used in the class invite message. */
   eventName?: string;
@@ -76,15 +76,22 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
   /** One-off, flag on: the server refused the date change because people are on it; the confirm step is open. */
   const [confirmMove, setConfirmMove] = useState(false);
 
+  // Save date is off and says Saving while any of this sheet's saves runs.
+  const [sending, setSending] = useState(false);
+  const onSave: OnSave = async (...args) => {
+    setSending(true);
+    try { return await sendSave(...args); } finally { setSending(false); }
+  };
+
   const newLook = flags.organiserMatchEventPage && oneOff;
-  const save = async (next: DraftSession[]): Promise<boolean> => {
-    if (!prog.data) return false;
+  const save = async (next: DraftSession[]): Promise<{ ok: boolean; busy?: boolean }> => {
+    if (!prog.data) return { ok: false };
     const bad = validateProgramme(next).rows[0];
-    if (bad) { setProblem(bad.message); return false; }
+    if (bad) { setProblem(bad.message); return { ok: false }; }
     const step: WriteStep = { part: V2.nightSessions, target: 'programme', id: date.id, version: prog.data.version, command: null, payload: buildPayload(next), order: 2 };
     const r = await onSave([step], [{ payload: buildPayload(original) }], V2.session.savedNight(long));
-    setProblem(r.ok ? null : r.error);
-    return r.ok;
+    if (!r.busy) setProblem(r.ok ? null : r.error);
+    return r;
   };
   const doneBusy = useRef(false);
   // The sheet stays open until the save returns ok, so typed input survives a failed save; an unchanged programme saves nothing.
@@ -99,7 +106,7 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
         const later = laterNights(laterDates, date, today);
         if (later.length > 0) { setEditing(null); setAsk({ next, edited: row, later }); return; }
       }
-      if (await save(next)) setEditing(null);
+      if ((await save(next)).ok) setEditing(null);
     } finally { doneBusy.current = false; }
   };
   const saveForward = async () => {
@@ -111,15 +118,21 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
     const step: WriteStep = { part: V2.nightSessions, target: 'programme', id: date.id, version: prog.data.version, command: null, payload: buildPayload(ask.next), order: 2 };
     const r = await onSave([step, ...fwd.steps], [{ payload: buildPayload(original) }, ...fwd.before], forwardLabel(1 + fwd.changed, fwd.skipped));
     setAskBusy(false);
+    if (r.busy) return; // nothing was sent: the question stays, with the edit
     setProblem(r.ok ? null : r.error);
     setAsk(null);
   };
-  const justThis = () => { const next = ask?.next; setAsk(null); if (next) void save(next); };
+  const justThis = async () => {
+    if (!ask) return;
+    setAskBusy(true);
+    const r = await save(ask.next);
+    setAskBusy(false);
+    if (!r.busy) setAsk(null);
+  };
   const onRemove = (row: DraftSession) => {
-    setEditing(null);
-    if (!row.original) return;
+    if (!row.original) { setEditing(null); return; }
     // row 48: Remove closes the session sheet AND this sheet back to the tab (toast + Undo come from onSave)
-    void save(original.map((r) => (r.key === row.key ? { ...r, removed: true } : r))).then((ok) => { if (ok) onClose(); });
+    void save(original.map((r) => (r.key === row.key ? { ...r, removed: true } : r))).then((r) => { if (r.busy) return; setEditing(null); if (r.ok) onClose(); });
   };
   const saveDate = async () => {
     if (!dateVal) { setDateErr(true); return; }
@@ -127,6 +140,7 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
     if (dateVal === date.occurrence_date) { onClose(); return; }
     const step: WriteStep = { part: W.date, target: 'occurrence', id: date.id, version: date.version, command: moveDateCommand(dateVal), order: 1 };
     const r = await onSave([step], [{ to_date: date.occurrence_date }], W.saved);
+    if (r.busy) return;
     if (r.ok) onClose();
     else if (flags.organiserMatchEventPage && isPeopleRefusal(r.error)) { setProblem(null); setConfirmMove(true); }
     else setProblem(r.error);
@@ -146,14 +160,14 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
         <div className="grp">
           <input id="w-date" type="date" aria-label={W.date} className="fd-input" value={dateVal} onChange={(e) => setDateVal(e.target.value)} />
           {dateErr && <p className="fd-err" role="alert">{W.addDate}</p>}
-          <button type="button" className="fd-main" onClick={() => void saveDate()}>{W.saveDate}</button>
+          <button type="button" className="fd-main" disabled={sending} onClick={() => void saveDate()}>{sending ? V2.saving : W.saveDate}</button>
         </div>
       ) : oneOff ? (
         <div className="grp">
           <label className="flab" htmlFor="w-date">{W.date}</label>
           <input id="w-date" type="date" className="fld" value={dateVal} onChange={(e) => setDateVal(e.target.value)} />
           {dateErr && <p className="err" role="alert">{W.addDate}</p>}
-          <button type="button" className="btn sec" onClick={() => void saveDate()}>{W.saveDate}</button>
+          <button type="button" className="btn sec" disabled={sending} onClick={() => void saveDate()}>{sending ? V2.saving : W.saveDate}</button>
         </div>
       ) : <p className="txt" data-testid="when-long"><b>{long}</b></p>}
       {newLook ? null : blocked ? <p className="hint" data-testid="when-why">{blocked}</p> : (
@@ -179,7 +193,7 @@ export function WhenSheet({ date, oneOff, today, onSave, onClose, laterDates, ev
       {ask && (
         <V2Sheet open title={FWD.title} onClose={() => setAsk(null)}>
           <div className="grp">
-            <button type="button" className="btn sec" style={{ minHeight: 48 }} disabled={askBusy} onClick={justThis}>{FWD.justThis}</button>
+            <button type="button" className="btn sec" style={{ minHeight: 48 }} disabled={askBusy} onClick={() => void justThis()}>{FWD.justThis}</button>
             <button type="button" className="btn pri" style={{ minHeight: 48 }} disabled={askBusy} onClick={() => void saveForward()}>{askBusy ? FWD.saving : FWD.allLater}</button>
             <p className="hint">{FWD.laterCount(ask.later.length)}</p>
           </div>

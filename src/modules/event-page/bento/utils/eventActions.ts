@@ -1,5 +1,6 @@
 import { recordEventLinkClick } from '@/lib/eventLinkClicks';
 import { toast } from '@/hooks/use-toast';
+import { shareLink } from '@/modules/person-page/frame/share';
 import type { EventPageModel } from '@/modules/event-page/types';
 
 type Loc = EventPageModel['location'];
@@ -48,25 +49,17 @@ export async function shareEvent({ eventId, title, subtitle, night, source }: Sh
   const url = nightUrl(night);
   const text = [title, subtitle, url].filter(Boolean).join('\n');
 
-  if (navigator.share) {
-    try {
-      await navigator.share({ title, text: subtitle ?? undefined, url });
-      recordEventLinkClick({ eventId, linkType: 'share', targetUrl: url, source: `${source}:web_share` });
-      return;
-    } catch {
-      // User cancelled or share failed -- fall through to clipboard.
-    }
+  const outcome = await shareLink(title, url, subtitle ?? undefined);
+  // The person closed the share sheet: copy nothing, say nothing, count nothing.
+  if (outcome === 'closed') return;
+  if (outcome === 'shared') {
+    recordEventLinkClick({ eventId, linkType: 'share', targetUrl: url, source: `${source}:web_share` });
+    return;
   }
-
-  if (navigator?.clipboard) {
-    try {
-      await navigator.clipboard.writeText(url);
-      toast({ title: 'Link copied to clipboard' });
-      recordEventLinkClick({ eventId, linkType: 'share', targetUrl: url, source: `${source}:clipboard` });
-      return;
-    } catch {
-      // Fall through to WhatsApp.
-    }
+  if (outcome === 'copied') {
+    toast({ title: 'Link copied to clipboard' });
+    recordEventLinkClick({ eventId, linkType: 'share', targetUrl: url, source: `${source}:clipboard` });
+    return;
   }
 
   const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
