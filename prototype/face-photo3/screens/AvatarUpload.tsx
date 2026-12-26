@@ -20,7 +20,7 @@ interface AvatarUploadProps {
   allowCouple?: boolean;
   /** Optional: the page cannot go on without a photo. */
   required?: boolean;
-  /** The sign-up poster's 190px circle look. Not one of the five drawn screens: accepted so its caller still compiles, and it gets this same uploader. */
+  /** The "Set up my profile" poster question: this same uploader, with the poster's own outline buttons (.spf .f). */
   circle?: boolean;
 }
 
@@ -33,6 +33,9 @@ function toneOf(el: HTMLElement | null): FaceTone {
 }
 
 const WAITING: FaceStage[] = ['move', 'zoom', 'preview'];
+/** The poster question's buttons: the page's own outline box (setupProfile.css .f), words centred, no gap of its own. */
+const POSTER_BUTTON = { justifyContent: 'center', textAlign: 'center', marginBottom: 0, fontWeight: 700 } as const;
+const POSTER_SKIN = { primary: { className: 'f', style: POSTER_BUTTON }, second: { className: 'f ghost', style: { ...POSTER_BUTTON, fontWeight: 500, boxShadow: 'none' } } };
 
 /**
  * face-photo3: the profile photo block is the shared uploader (./FaceUploader). This file
@@ -48,6 +51,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   disabled = false,
   allowCouple = false,
   required = false,
+  circle = false,
 }) => {
   const [tone, setTone] = useState<FaceTone>('light');
   const [stage, setStage] = useState<FaceStage>('idle');
@@ -86,6 +90,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
         onRemove={() => onChange('')}
         onStage={setStage}
         onSignIn={() => window.location.assign(buildSignInHref(window.location.pathname + window.location.search))}
+        skin={circle ? POSTER_SKIN : undefined}
       />
     </div>
   );

@@ -4,9 +4,12 @@ import { pictureBlob, pictureUrl, type PictureKind } from './pictures';
 
 /* ---------- the five screens and every state the drawing can show ---------- */
 
-export type ScreenId = 'app' | 'teacher' | 'organiser' | 'raffle' | 'old';
+export type ScreenId = 'app' | 'signup' | 'step' | 'finish' | 'teacher' | 'organiser' | 'raffle' | 'old';
 export const SCREENS: { id: ScreenId; label: string; where: string }[] = [
   { id: 'app', label: 'Dancer app', where: 'Dancer app, photo screen' },
+  { id: 'signup', label: 'Sign-up: photo', where: 'New dancer sign-up, 8 of 9, the photo screen' },
+  { id: 'step', label: 'Sign-up: step 8', where: 'New dancer sign-up, 8 of 9, before and after the photo' },
+  { id: 'finish', label: 'Set up my profile', where: 'Set up my profile, the photo question' },
   { id: 'teacher', label: 'Teacher', where: 'Teacher page, Finish your page' },
   { id: 'organiser', label: 'Organiser', where: 'Organiser sign-up, Your photo' },
   { id: 'raffle', label: 'Raffle', where: 'Raffle winner, Add a photo' },
@@ -40,9 +43,13 @@ export type Scene = {
 };
 
 const COUPLE: ScreenId[] = ['teacher'];
+/** Screens a person can reach with a photo already up. */
+const HAS_PHOTO: ScreenId[] = ['app', 'signup', 'step', 'teacher', 'organiser', 'raffle'];
+/** The dancer app's photo screen, in the app and on the sign-up walk: it uploads, then saves. */
+const APP_PHOTO: ScreenId[] = ['app', 'signup'];
 export const SCENES: Scene[] = [
   { id: 'start', group: 'Start', label: 'Before picking: the rule and examples', rule: 'The rule and five examples show before any photo is picked.', picture: 'front', reply: 'ok', stop: 'pick' },
-  { id: 'replace', group: 'Start', label: 'Already has a photo', rule: 'A photo already live is not checked again. A new one is.', picture: 'front', reply: 'ok', stop: 'pick', hasPhoto: true, only: ['app', 'teacher', 'organiser', 'raffle'] },
+  { id: 'replace', group: 'Start', label: 'Already has a photo', rule: 'A photo already live is not checked again. A new one is.', picture: 'front', reply: 'ok', stop: 'pick', hasPhoto: true, only: HAS_PHOTO },
 
   { id: 'checking', group: 'Checking', label: 'Checking the photo', rule: 'While we check, the screen says what we look at. Nothing is saved yet.', picture: 'front', reply: 'hang' },
   { id: 'slow', group: 'Checking', label: 'Check slow or failed: photo goes through', rule: 'A check that fails or takes over 8 seconds never blocks (shortened here).', picture: 'front', reply: 'unchecked' },
@@ -59,7 +66,7 @@ export const SCENES: Scene[] = [
   { id: 'drawn', group: 'Refused', label: 'Drawing or AI picture', rule: 'Claude checks during the upload, after the other rules pass. A drawing or AI picture is refused on the spot.', picture: 'toon', reply: 'drawn' },
   { id: 'twice', group: 'Refused', label: 'Refused twice: Message us', rule: 'From the second refusal a "Message us" link shows.', picture: 'side', reply: 'turned', twice: true },
   { id: 'tomorrow', group: 'Refused', label: 'Try again tomorrow', rule: 'After 10 drawing or AI refusals in one day the next photo is not checked and not saved. No photo yet: where a photo is needed, the page waits until tomorrow.', picture: 'front', reply: 'tomorrow' },
-  { id: 'tomorrow-has', group: '%s', label: 'Try again tomorrow, old photo kept', rule: 'After 10 drawing or AI refusals in one day the next photo is not checked and not saved. The photo already up stays.', picture: 'front', reply: 'tomorrow', hasPhoto: true, only: ['app', 'teacher', 'organiser', 'raffle'] },
+  { id: 'tomorrow-has', group: 'Refused', label: 'Try again tomorrow, old photo kept', rule: 'After 10 drawing or AI refusals in one day the next photo is not checked and not saved. The photo already up stays.', picture: 'front', reply: 'tomorrow', hasPhoto: true, only: HAS_PHOTO },
 
   { id: 'couple-ok', group: 'Couple act', label: 'Couple: accepted', rule: 'A couple act ticks the box: two people allowed, and the turn and far rules do not apply.', picture: 'couple', reply: 'many', couple: 'ok', only: COUPLE },
   { id: 'couple-small', group: 'Couple act', label: 'Couple: one face too small', rule: 'A couple photo still needs both faces big enough to see.', picture: 'couple-far', reply: 'many', couple: 'one-small', only: COUPLE },
@@ -72,16 +79,20 @@ export const SCENES: Scene[] = [
 
   { id: 'wrong', group: 'Problems', label: 'Not a picture file', rule: 'A file that is not a picture is turned away before any check.', picture: 'front', reply: 'ok', wrongFile: true },
   { id: 'upfail', group: 'Problems', label: 'Upload failed', rule: 'Upload failed: the photo and anything typed stay, and you can try again.', picture: 'front', reply: 'ok', upload: 'fail', use: true },
-  { id: 'savefail', group: 'Problems', label: 'Uploaded but not saved', rule: 'Uploaded but not saved: "try again" saves the same photo, no second upload.', picture: 'front', reply: 'ok', save: 'fail', use: true, only: ['app', 'old'] },
+  { id: 'savefail', group: 'Problems', label: 'Uploaded but not saved', rule: 'Uploaded but not saved: "try again" saves the same photo, no second upload.', picture: 'front', reply: 'ok', save: 'fail', use: true, only: [...APP_PHOTO, 'old'] },
   { id: 'signedout', group: 'Problems', label: 'Signed out part-way', rule: 'Signed out part-way: we say so and offer sign in. Nothing is saved to the wrong person.', picture: 'front', reply: 'ok', upload: 'signed-out', use: true },
   { id: 'offline', group: 'Problems', label: 'No signal', rule: 'No signal: the screen says so before you try to save.', picture: 'front', reply: 'ok', offline: true },
-  { id: 'noprofile', group: 'Problems', label: 'Profile did not load', rule: 'Profile did not load: no photo can be saved until it does.', picture: 'front', reply: 'ok', stop: 'pick', profileError: true, only: ['app'] },
+  { id: 'noprofile', group: 'Problems', label: 'Profile did not load', rule: 'Profile did not load: no photo can be saved until it does.', picture: 'front', reply: 'ok', stop: 'pick', profileError: true, only: APP_PHOTO },
 ];
 
-export const scenesFor = (screen: ScreenId): Scene[] => SCENES.filter((s) => !s.only || s.only.includes(screen));
+/** Step 8 itself only shows the photo or asks for one; the uploading happens on the photo screen. */
+const STEP_ONLY = ['start', 'replace'];
+export const scenesFor = (screen: ScreenId): Scene[] => SCENES.filter((s) => (screen === 'step' ? STEP_ONLY.includes(s.id) : !s.only || s.only.includes(screen)));
 
 /** The address bar picks the state: #screen/state. */
-const [hashScreen, hashScene] = (typeof location === 'undefined' ? '' : location.hash.slice(1)).split('/');
+const [hashScreen, hashScene, hashBar] = (typeof location === 'undefined' ? '' : location.hash.slice(1)).split('/');
+/** #screen/state/bare: the screen alone, as a phone shows it (no bar on top taking room). */
+export const bare = hashBar === 'bare';
 export const screen: ScreenId = SCREENS.find((s) => s.id === hashScreen)?.id ?? 'app';
 export const scene: Scene = scenesFor(screen).find((s) => s.id === hashScene) ?? SCENES[0];
 
@@ -162,12 +173,16 @@ export const uploadToR2 = async (file: Blob): Promise<string> => {
   return URL.createObjectURL(file);
 };
 
+/** The photo a made-up save put in place (sign-up goes back to step 8 and shows it). */
+export const saved: { url: string | null } = { url: null };
+
 /** The dancer app photo screen's upload-then-save, made up (stands in for realPhotoDeps). */
 export const fakePhotoFlow = {
   upload: (blob: Blob) => uploadToR2(blob),
   save: async <T extends object>(url: string, current: T) => {
     await wait(SEND_MS);
     if (scene.save === 'fail') throw new Error('made-up save failure');
+    saved.url = url;
     return { ...current, avatar_url: url };
   },
   deleteOld: async () => undefined,

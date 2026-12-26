@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { showShellToast } from '../../shell/shellToast';
 
 import { APP_WELCOME_PATH } from '@/lib/accountRouting';
+import { flags } from '@/lib/featureFlags';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { buildSignInHref } from '@/lib/authRouting';
 import { useAuth } from '@/hooks/useAuth';
@@ -34,6 +35,13 @@ const sessionEnded = (cause: unknown): boolean =>
   (cause instanceof DancerApiError && cause.code === 'not_signed_in') || (cause instanceof Error && cause.message === signUploadMessage(401));
 /** The app's own pill buttons (var(--btn) / var(--card2), 52px); the poster look restyles them in posterPhoto.css. */
 const SKIN = { primary: { className: `${LINK_PRIMARY} border-0` }, second: { className: `${LINK_GHOST} border-0` } };
+/** Sign-up (step 8 of 9): the poster's own red pill and outline button (posterPhoto.css), full width. */
+const WIDE = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', padding: '0 16px', fontFamily: 'inherit', cursor: 'pointer' } as const;
+const SIGNUP_SKIN = { primary: { className: 'photo-signup-go', style: WIDE }, second: { className: 'photo-signup-o', style: WIDE } };
+/** The page fills the screen, so the pinned buttons sit at the bottom edge on every step. */
+const SIGNUP_PAGE = { display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - 28px)', paddingBottom: 0 } as const;
+const SIGNUP_LEAD = 'A photo is required. Partners and organisers need to know who you are.';
+const SIGNUP_WHY = 'Add a photo to continue.';
 
 const PhotoScreen = () => {
   const navigate = useNavigate();
@@ -50,6 +58,8 @@ const PhotoScreen = () => {
   const backLabel = backTo.split('?')[0] === APP_WELCOME_PATH ? 'Back to setup' : 'Back';
   // The sign-up walk (return starts with /app/welcome) cannot go on without a photo.
   const signup = returnTo.startsWith(APP_WELCOME_PATH);
+  // flags.dancerSignupPoster: the sign-up walk also gets the poster look (step counter, big title, pinned red button).
+  const poster = signup && flags.dancerSignupPoster;
 
   useEffect(() => countPhoto('photo_reached', 'ok'), []);
   const [stage, setStage] = useState<FaceStage>('idle');
@@ -120,10 +130,34 @@ const PhotoScreen = () => {
     </div>
   );
 
+  // Sign-up look: no card, the step's buttons pinned to the bottom edge (no tabs on the sign-up walk), and under
+  // them the reason the walk cannot go on yet. One main button per step, always on screen.
+  const atStart = stage === 'idle' || stage === 'refused' || stage === 'tomorrow';
+  const signupFrame = (content: ReactNode, actions: ReactNode) => (
+    <div data-testid="photo-signup-body" style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: '1 1 auto', minWidth: 0 }}>
+      {content}
+      {actions && (
+        <div className="photo-signup-foot" data-testid="photo-actions" style={{ gap: 10, marginTop: 'auto' }}>
+          {actions}
+          {(stage === 'idle' || stage === 'refused') && !current?.avatar_url && <p className="photo-signup-why m-0" data-testid="photo-signup-why">{SIGNUP_WHY}</p>}
+        </div>
+      )}
+    </div>
+  );
+
   const hasStatus = profileQuery.isError || profileQuery.isLoading || signOutFailed;
   return (
-    <section data-testid="dancer-screen-photo" aria-labelledby="photo-title" className="photo-poster grid gap-[12px]">
-      <ScreenTitle id="photo-title">Add your photo</ScreenTitle>
+    <section data-testid="dancer-screen-photo" aria-labelledby="photo-title" className={poster ? 'photo-poster grid gap-[12px] photo-signup' : 'photo-poster grid gap-[12px]'} style={poster ? SIGNUP_PAGE : undefined}>
+      {poster && atStart && (
+        <div className="photo-signup-top">
+          <Link to={backTo} replace className="photo-signup-back" aria-label="Back" data-testid="photo-back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+          </Link>
+          <span className="photo-signup-n" aria-label="Step 8 of 9">8 of 9</span>
+        </div>
+      )}
+      <ScreenTitle id="photo-title">{poster ? (stage === 'idle' ? 'Show us your face' : 'Your photo') : 'Add your photo'}</ScreenTitle>
+      {poster && stage === 'idle' && <p className="photo-signup-lead">{SIGNUP_LEAD}</p>}
 
       {hasStatus && (
         <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
@@ -148,8 +182,8 @@ const PhotoScreen = () => {
         onStage={setStage}
         onSignIn={() => void signInAgain()}
         useOff={current ? null : PROFILE_OFF}
-        skin={SKIN}
-        frame={frame}
+        skin={poster ? SIGNUP_SKIN : SKIN}
+        frame={poster ? signupFrame : frame}
       />
     </section>
   );

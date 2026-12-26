@@ -17,6 +17,9 @@ const COPIES: Record<string, string> = {
   PhotoScreen: 'modules/dancer-app/screens/photo',
   PersonFlow: 'modules/organiser/p3/onboarding',
   PhotoStep: 'modules/raffle-win/profile',
+  // New dancer sign-up: step 8 of 9 (its photo step only) and the "Set up my profile" photo question.
+  PosterSteps: 'modules/dancer-app/screens/onboarding',
+  PosterQuestions: 'modules/setup-profile',
 };
 /** Modules answered by fake.ts: sign-in, the dancer's profile, the face check, the upload, the old-photo data. */
 const FAKED = /(^|\/)(useAuth|useMyDancerEdit|useDancerArea|faceFrame|uploadToR2|oldPhotoSheetModel)$/;
@@ -34,6 +37,8 @@ export default defineConfig({
         if (/(^|\/)FacePhotoParts$/.test(source)) return here('FacePhotoParts.tsx');
         // The one uploader all five screens render (at build time it moves to components/profile/FaceUploader.tsx).
         if (/(^|\/)FaceUploader$/.test(source)) return here('FaceUploader.tsx');
+        // /app/welcome in this drawing is step 8 of 9 only (the real page starts at step 1 and needs the saved answers).
+        if (/(^|\/)OnboardingScreen$/.test(source)) return here('Step8.tsx');
         const from = slash(importer ?? '');
         // A copy keeps the real file's import lines: its "./x" means the real file's neighbour.
         const copy = /\/face-photo3\/screens\/(\w+)\.tsx$/.exec(from);

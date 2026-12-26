@@ -1,4 +1,4 @@
-// Prototype only. The five real photo screens with a made-up person; the bar at the top taps to every state.
+// Prototype only. The real photo screens (sign-up included) with a made-up person; the bar at the top taps to every state.
 import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ import { EmberWorld } from '@/modules/organiser/ui';
 import '@/modules/organiser/theme.css';
 import { PersonScreens } from './screens/PersonFlow';
 import { PhotoStep } from './screens/PhotoStep';
+import { PosterQuestions } from './screens/PosterQuestions';
 import OldPhotoSheet from './screens/OldPhotoSheet';
-import { SCREENS, dancer, fakePhotoFlow, livePhoto, raffleNight, scene, scenesFor, screen, wizardDancer, type ScreenId } from './fake';
+import { SCREENS, bare, dancer, fakePhotoFlow, livePhoto, raffleNight, scene, scenesFor, screen, wizardDancer, type ScreenId } from './fake';
 import { picture, pictureFile } from './pictures';
 
 /** Where the old-photo sheet opens in this drawing: the dancer's own "Me" page, which needs only the made-up profile. */
@@ -51,6 +52,7 @@ async function pick() {
 /** Opens the screen on the chosen state: picks the made-up photo and taps on as far as that state needs. */
 async function drive() {
   if (screen === 'teacher') { await tap('finish-open'); await tap('finish-about-next'); }
+  if (screen === 'step') return; // step 8 only shows the photo or asks for one
   if (scene.stop === 'pick') return;
   await pick();
   if (scene.twice) { await ready(test('face-refusal')); await pause(600); await pick(); }
@@ -60,7 +62,7 @@ async function drive() {
 
 /* ---------- the bar that taps to each screen and state ---------- */
 
-const go = (s: ScreenId, id: string) => { location.hash = `${s}/${id}`; location.reload(); };
+const go = (s: ScreenId, id: string, hide = false) => { location.hash = `${s}/${id}${hide ? '/bare' : ''}`; location.reload(); };
 
 function Picker() {
   const list = scenesFor(screen);
@@ -68,16 +70,19 @@ function Picker() {
   const step = (by: number) => go(screen, list[(at + by + list.length) % list.length].id);
   const groups = [...new Set(list.map((s) => s.group))];
   const arrow = { width: 44, height: 44, flexShrink: 0, borderRadius: 8, background: '#333', color: '#fff', fontSize: 20, fontWeight: 700 } as const;
+  const pick = { flex: '1 1 0', minWidth: 0, height: 44, borderRadius: 8, padding: '0 6px', fontSize: 13, fontWeight: 700, background: '#fff', color: '#111' } as const;
+  // Hidden: the screen has the whole phone, as on the live site. One small button brings the bar back.
+  if (bare) {
+    return <button type="button" data-testid="state-picker-show" aria-label="Show the bar" onClick={() => go(screen, scene.id)} style={{ position: 'fixed', top: 4, right: 4, zIndex: 9999, width: 44, height: 44, borderRadius: 22, background: 'rgba(17, 17, 17, 0.55)', color: '#fff', fontSize: 18, fontWeight: 700 }}>&equiv;</button>;
+  }
   return (
     <nav data-testid="state-picker" style={{ background: '#111', color: '#fff', padding: 8, fontFamily: 'system-ui, sans-serif' }}>
       <div style={{ display: 'flex', gap: 4 }}>
-        {SCREENS.map((s) => (
-          <button key={s.id} type="button" aria-pressed={s.id === screen} onClick={() => go(s.id, scene.id)} style={{ flex: '1 1 0', minWidth: 0, height: 44, padding: '0 2px', borderRadius: 8, fontSize: 12, lineHeight: '14px', fontWeight: 700, background: s.id === screen ? '#fff' : '#333', color: s.id === screen ? '#111' : '#fff' }}>{s.label}</button>
-        ))}
-      </div>
-      <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
         <button type="button" aria-label="Previous state" onClick={() => step(-1)} style={arrow}>&lsaquo;</button>
-        <select aria-label="State" value={scene.id} onChange={(e) => go(screen, e.target.value)} style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 8, padding: '0 8px', fontSize: 14, fontWeight: 700, background: '#fff', color: '#111' }}>
+        <select aria-label="Screen" value={screen} onChange={(e) => go(e.target.value as ScreenId, scene.id)} style={pick}>
+          {SCREENS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+        </select>
+        <select aria-label="State" value={scene.id} onChange={(e) => go(screen, e.target.value)} style={pick}>
           {groups.map((g) => (
             <optgroup key={g} label={g}>
               {list.filter((s) => s.group === g).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
@@ -86,14 +91,17 @@ function Picker() {
         </select>
         <button type="button" aria-label="Next state" onClick={() => step(1)} style={arrow}>&rsaquo;</button>
       </div>
-      <p style={{ margin: '6px 2px 0', fontSize: 12, lineHeight: '16px' }}>
-        <b>{at + 1} of {list.length}.</b> {scene.rule} <span style={{ opacity: 0.7 }}>({SCREENS.find((s) => s.id === screen)?.where})</span>
-      </p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+        <p style={{ flex: '1 1 0', minWidth: 0, margin: '0 2px', fontSize: 12, lineHeight: '16px' }}>
+          <b>{at + 1} of {list.length}.</b> {scene.rule} <span style={{ opacity: 0.7 }}>({SCREENS.find((s) => s.id === screen)?.where})</span>
+        </p>
+        <button type="button" onClick={() => go(screen, scene.id, true)} style={{ ...arrow, width: 'auto', padding: '0 10px', fontSize: 12 }}>Hide bar</button>
+      </div>
     </nav>
   );
 }
 
-/* ---------- the five screens ---------- */
+/* ---------- the screens ---------- */
 
 function Raffle() {
   const [url, setUrl] = useState(livePhoto ?? '');
@@ -113,6 +121,18 @@ function Screen(): ReactNode {
   switch (screen) {
     case 'app':
       return <MemoryRouter initialEntries={['/app/me/photo']}><Routes><Route path="/app/*" element={<DancerAppRoutes />} /></Routes></MemoryRouter>;
+    case 'signup':
+      // The sign-up walk: step 8 hands over to the photo screen, which goes back to step 8 once the photo is saved.
+      return <MemoryRouter initialEntries={['/app/me/photo?return=/app/welcome']}><Routes><Route path="/app/*" element={<DancerAppRoutes />} /></Routes></MemoryRouter>;
+    case 'step':
+      return <MemoryRouter initialEntries={['/app/welcome']}><Routes><Route path="/app/*" element={<DancerAppRoutes />} /></Routes></MemoryRouter>;
+    case 'finish':
+      // "Set up my profile" at its photo question, as /finish-profile mounts it (name, city and role already answered).
+      return (
+        <MemoryRouter>
+          <PosterQuestions missing={['avatar_url']} profileId={dancer.profile_id} refetch={(async () => ({})) as never} onDone={() => undefined} onBackFromFirst={() => undefined} />
+        </MemoryRouter>
+      );
     case 'old':
       return (
         <MemoryRouter initialEntries={[OLD_SHEET_PAGE]}>

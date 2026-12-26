@@ -79,7 +79,7 @@ export interface FaceUploaderProps {
 type Reason = FrameRefusal | 'turned' | 'drawn';
 type Phase = 'idle' | 'move' | 'refused' | 'zoom' | 'preview';
 
-const BOX = 300; // CSS px of the square move-the-photo box (never wider than the page)
+const BOX = 300; // CSS px of the square move-the-photo box (never wider than the page, never over 36% of the screen's height)
 const NUDGE = 12; // box px per arrow key press
 
 /* ---------- the words (one wording on all five screens) ---------- */
@@ -141,6 +141,8 @@ export function FaceUploader({
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const zoomWrap = useRef<HTMLDivElement>(null);
+  /** The step's main button, wherever the page puts it. */
+  const main = useRef<HTMLButtonElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; zoom: number } | null>(null);
   const run = useRef(0);
@@ -168,6 +170,13 @@ export function FaceUploader({
   stageCb.current = onStage;
   useEffect(() => { stageCb.current?.(stage); }, [stage]);
   useEffect(() => () => { stageCb.current?.('idle'); }, []);
+  // Fit: when the step changes, the step's main button is brought on screen (a long page, a sheet, a short phone).
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!opened.current) { opened.current = true; return; } // not on first paint: the page opens where it opens
+    const el = phase === 'zoom' ? zoomWrap.current?.querySelector<HTMLButtonElement>('[data-testid="zoom-confirm"] > button') : main.current;
+    el?.scrollIntoView?.({ block: 'nearest' });
+  }, [stage, phase]);
 
   // The move-the-photo box: the same renderCrop the final 1024px photo uses, at box size.
   useEffect(() => {
@@ -367,7 +376,7 @@ export function FaceUploader({
         ? { ...BUTTON, fontWeight: 700, border: 'none', background: ink, color: tone === 'dark' ? '#111111' : '#ffffff', ...offStyle }
         : { ...BUTTON, fontWeight: 400, border: '1px solid #777777', background: 'transparent', color: ink, ...offStyle };
     return (
-      <button key={testId} type="button" data-testid={testId} disabled={off} onClick={onClick} className={own?.className} style={style}>
+      <button key={testId} ref={kind === 'primary' ? main : undefined} type="button" data-testid={testId} disabled={off} onClick={onClick} className={own?.className} style={style}>
         {label}
       </button>
     );
@@ -447,12 +456,13 @@ export function FaceUploader({
           onPointerCancel={onPointerUp}
           onWheel={(e) => zoomTo(view.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1))}
           onKeyDown={onKey}
-          style={{ position: 'relative', width: BOX, maxWidth: '100%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', touchAction: 'none', background: '#0b0b0b' }}
+          style={{ position: 'relative', width: `min(${BOX}px, 36dvh)`, maxWidth: '100%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', touchAction: 'none', background: '#0b0b0b' }}
         >
           <canvas ref={canvas} width={600} height={600} style={{ width: '100%', height: '100%', display: 'block' }} />
           <Guide />
         </div>
-        <label style={{ display: 'block', fontSize: 14, lineHeight: '20px' }}>
+        {/* One row: the word beside the slider, so the button under it stays on screen. */}
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, lineHeight: '20px' }}>
           Zoom
           <input
             type="range"
@@ -462,7 +472,7 @@ export function FaceUploader({
             value={view.zoom}
             disabled={locked}
             onChange={(e) => zoomTo(Number(e.target.value))}
-            style={{ display: 'block', width: '100%', minHeight: 44 }}
+            style={{ display: 'block', flex: '1 1 0', minWidth: 0, minHeight: 44 }}
             data-testid="face-zoom"
           />
         </label>
