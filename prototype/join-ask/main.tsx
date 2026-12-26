@@ -1,15 +1,24 @@
 // MOCKUP ONLY (never in the live build): the real app as a signed-out visitor, made-up data.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@/index.css';
-import { AppProviders, AppShell } from '@/App';
+import { AppProviders } from '@/App';
+import { AnimatedRoutes } from '@/components/AnimatedRoutes';
+import { AppChrome } from '@/components/AppChrome';
+import { SearchProvider } from '@/components/search/SearchProvider';
+import { CityProvider } from '@/contexts/CityContext';
+import Index from '@/pages/Index';
+import Classes from '@/pages/Classes';
+import Parties from '@/pages/Parties';
+import BachataWeekday from '@/pages/seo/BachataWeekday';
 import { JOIN_ASK_STORAGE_KEY } from '@/lib/joinAsk';
 import { setLook } from './mockJoinAsk';
 
 // nothing leaves the page: every read gets an empty answer
 window.fetch = async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
 
+const TODAY = new Date().toISOString().slice(0, 10);
 const PAGES = [['home', 'Home', '/'], ['classes', 'Classes', '/classes'], ['parties', 'Parties', '/parties'], ['monday', 'Monday', '/bachata-london-monday']] as const;
 
 const Choice = ({ on, k, onClick, children }: { on: boolean; k: string; onClick: () => void; children: React.ReactNode }) => (
@@ -29,7 +38,19 @@ function App() {
   return (
     <>
       <MemoryRouter key={run} initialEntries={[path]}>
-        <AppShell />
+        <CityProvider>
+          <SearchProvider>
+            <AppChrome>
+              <Routes>
+                <Route path="/" element={<Index todayKey={TODAY} />} />
+                <Route path="/classes" element={<Classes serverTodayKey={TODAY} />} />
+                <Route path="/parties" element={<Parties serverTodayKey={TODAY} />} />
+                <Route path="/bachata-london-monday" element={<BachataWeekday serverTodayKey={TODAY} />} />
+                <Route path="*" element={<AnimatedRoutes />} />
+              </Routes>
+            </AppChrome>
+          </SearchProvider>
+        </CityProvider>
       </MemoryRouter>
       <div id="pick" style={{ position: 'fixed', left: 8, bottom: 92, zIndex: 2000, maxWidth: 'calc(100vw - 16px)' }}>
         {open && (
