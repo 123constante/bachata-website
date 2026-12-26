@@ -77,6 +77,14 @@ describe('saving where a new account came from', () => {
     expect(h.rpc).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the emailed link source after the callback has moved on to the list', async () => {
+    window.history.replaceState(null, '', '/auth/callback?mode=signup&from=parties&fp=%2Fparties');
+    await mount();
+    window.history.replaceState(null, '', '/parties');
+    await emit(session('a', 0));
+    expect(h.rpc.mock.calls[0][1]).toMatchObject({ p_entry_type: 'parties', p_entry_path: '/parties' });
+  });
+
   it('never gives a second person on the same phone the first one’s source', async () => {
     await mount();
     await emit(session('first', 400));
