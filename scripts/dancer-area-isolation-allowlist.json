@@ -12,6 +12,8 @@
   ],
   "seams": [
     "src/modules/organiser/home/onboarding/dancer4/dancer4Model.ts",
+    "src/modules/tickets/ticketCheckoutApi.ts",
+    "src/modules/tickets/__tests__/orderStatus.test.tsx",
     "src/modules/raffle-win/__tests__/expiry.test.tsx",
     "src/modules/raffle-win/__tests__/winFixesA.test.tsx",
     "src/modules/raffle-win/profile/ExtraSteps.tsx",
@@ -374,6 +376,9 @@
     "src/modules/organiser/p3/__tests__/flagOff.test.ts"
   ],
   "seamNotes": {
+    "src/modules/tickets/ticketCheckoutApi.ts": "order status retry (B32): the dancer ticket card and the guest thanks page share one poll loop",
+    "src/modules/tickets/__tests__/orderStatus.test.tsx": "order status retry (B32): the dancer ticket card and the guest thanks page share one poll loop",
+    "src/modules/tickets/TicketThanksPage.tsx": "order status retry (B32): the dancer ticket card and the guest thanks page share one poll loop",
     "src/modules/organiser/home/onboarding/dancer4/dancer4Model.ts": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
     "src/modules/raffle-win/__tests__/expiry.test.tsx": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
     "src/modules/raffle-win/__tests__/winFixesA.test.tsx": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",

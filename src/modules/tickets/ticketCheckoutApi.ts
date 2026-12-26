@@ -31,17 +31,23 @@ export const publicTicketKeys = {
 };
 
 /**
+ * A failed request, not the server's answer. `retryLater` keeps the poll loop going
+ * (same backoff, same give-up), so one dropped request cannot end the check.
+ */
+const FAULT_READING: OrderStatusReading = { ...UNKNOWN_READING, retryLater: true };
+
+/**
  * Public read of one order (thank-you page). A normal POST rpc: the function is VOLATILE,
- * never a GET/head call. Any error (including the RPC not being applied yet) or odd reply
- * reads as `unknown`, so the page keeps its neutral copy. The id goes nowhere else.
+ * never a GET/head call. An odd reply reads as `unknown`; any error (including the RPC not
+ * being applied yet) reads as a fault. Both keep the neutral copy. The id goes nowhere else.
  */
 export async function readOrderStatus(orderId: string): Promise<OrderStatusReading> {
   try {
     const { data, error } = await (supabase as unknown as Untyped).rpc('ticket_order_public_status_v1', { p_ref: orderId });
-    if (error) return UNKNOWN_READING;
+    if (error) return FAULT_READING;
     return parseOrderStatus(data);
   } catch {
-    return UNKNOWN_READING;
+    return FAULT_READING;
   }
 }
 
