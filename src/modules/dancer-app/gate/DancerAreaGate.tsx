@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
 import { useAuth } from '@/hooks/useAuth';
@@ -22,8 +23,9 @@ export const DancerLoadingFrame = ({ middle }: { middle: ReactNode }) => (
 
 /**
  * Stands in front of every /app route, INSIDE AuthGuard (so the person is
- * signed in by the time this renders). Allowed -> the app; not allowed, or the
- * gate read failed -> today's /account (fails CLOSED); loading -> on Home,
+ * signed in by the time this renders). Allowed -> the app; not allowed -> today's
+ * /account; the gate read failed -> still CLOSED, but the address is kept and the
+ * standard "could not load" screen offers Try again; loading -> on Home,
  * for an account this phone knows as a dancer, the same loading screen /account draws;
  * else a quiet placeholder in the app's own colours (the shell reads the person's own
  * dancer row, so it is not drawn for someone the gate may refuse).
@@ -35,6 +37,7 @@ export const DancerAreaGate = ({ children }: { children: ReactNode }) => {
   const area = useDancerArea();
   const { user } = useAuth();
   const { pathname, search } = useLocation();
+  const queryClient = useQueryClient();
   if (area.status === 'loading') {
     if (pathname.replace(/\/+$/, '') === DANCER_HOME && readHomeShape(user?.id) === 'dancer') {
       return <DancerLoadingFrame middle={<TimedProfileLoading shape="dancer" />} />;
@@ -55,6 +58,12 @@ export const DancerAreaGate = ({ children }: { children: ReactNode }) => {
     if (eventSignupQuestionsActive() && pathname.replace(/\/+$/, '') === APP_WELCOME_PATH) {
       const bridge = new URLSearchParams(search).get(RETURN_TO_PARAM);
       if (eventReturnFromBridge(bridge)) return <Navigate to={bridge as string} replace />;
+    }
+    if (area.status === 'error') {
+      // Cancel first: a request that hangs would only be joined again.
+      const gateRead = { queryKey: ['dancer-area-gate'] };
+      const retry = () => void queryClient.cancelQueries(gateRead).then(() => queryClient.refetchQueries(gateRead));
+      return <TimedProfileLoading shape="unknown" failed onRetry={retry} />;
     }
     return <Navigate to={ACCOUNT_HOME_PATH} replace />;
   }
