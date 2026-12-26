@@ -143,8 +143,8 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
     const { error: verifyError } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
     if (verifyError) {
       setBusy(false);
-      // The cream box checks by itself on the last digit: a wrong code empties it, an unchecked one stays to be tried again.
-      const why = cream ? classifyVerifyError(verifyError) : 'wrong_code';
+      // Only a wrong code empties the cream boxes (they check by themselves); an unchecked one stays to be tried again.
+      const why = classifyVerifyError(verifyError);
       if (why === 'wrong_code') setDigits(emptyDigits(OTP_CODE_LENGTH));
       setError(why === 'rate_limited' ? OTP_RATE_LIMITED_MESSAGE : why === 'network' ? 'We could not check that code. Please try again.' : cream ? signinDoorsWrongCode(sentAt.current) : 'That code did not work. Check it against the latest email, or send a new code.');
       return false;
