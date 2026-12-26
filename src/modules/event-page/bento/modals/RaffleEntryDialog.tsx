@@ -63,6 +63,7 @@ interface RaffleEntryDialogProps {
 
 const UNREACHABLE = 'We could not send a WhatsApp to that number, so it is not in the draw.';
 const OFFLINE = 'No internet. Check your connection and try again.';
+const SERVER_FAULT = 'Something went wrong on our side. Try again.';
 const HEADSUP = 'Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye out!';
 const NO_PHONE = 'Add your mobile number to enter.';
 const BAD_PHONE = 'That does not look like a UK phone number. Try it like 07123 456789.';
@@ -285,7 +286,8 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       if (generation !== generationRef.current) return;
       if (res.error) {
         setPhase('form');
-        fail(OFFLINE);
+        // 'load' (the client never downloaded) is almost always the connection.
+        fail(res.error.kind === 'server' ? SERVER_FAULT : OFFLINE);
         return;
       }
       const joined = res.data as PoolJoinResponse;
@@ -347,7 +349,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
       return;
     }
 
-    const { data, error } = await supabase.rpc('submit_raffle_entry', {
+    const { data, error, status } = await supabase.rpc('submit_raffle_entry', {
       p_event_id: eventId ?? '',
       p_first_name: '—',
       p_phone_e164: phoneE164,
@@ -360,7 +362,8 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
 
     if (error) {
       setPhase('form');
-      fail('Network error. Please check your connection and try again.');
+      // status 0 = the request never reached the server.
+      fail(status ? SERVER_FAULT : 'Network error. Please check your connection and try again.');
       return;
     }
 
