@@ -18,6 +18,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { eventHref } from '@/lib/seo/eventHref';
+import { RetryNotice, loadFailure } from '@/modules/home-map/cards/RetryNotice';
 import { useListImpressions } from '@/lib/listImpressions';
 import type { CalendarEventRow } from '@/integrations/supabase/eventRpcs';
 import {
@@ -114,7 +115,9 @@ const LiveEventsSection = ({
   // City is pinned to London inside the shared seam, NOT read from CityContext:
   // these are explicitly London pages, and a localStorage-seeded slug would
   // change the query key between server and client. See seoLandingEvents.ts.
-  const { data: events = [] } = useSeoLandingEvents(todayKey, windowDays);
+  const eventsQuery = useSeoLandingEvents(todayKey, windowDays);
+  const { data: events = [] } = eventsQuery;
+  const failure = loadFailure(eventsQuery);
 
   const matched = useMemo(() => {
     const filtered = (events as CalendarEventRow[])
@@ -168,14 +171,16 @@ const LiveEventsSection = ({
 
   return (
     <section className="space-y-3" id={id}>
-      {updatedLine ? (
+      {updatedLine && !failure ? (
         <p className="text-xs text-muted-foreground" data-testid="updated-line">
           {updatedDay ? <>Updated {updatedDay} &middot; </> : null}
           {updatedLine(matched.length)}
         </p>
       ) : null}
       <h2 className="text-2xl font-bold">{heading}</h2>
-      {matched.length === 0 ? (
+      {failure ? (
+        <RetryNotice failure={failure} onRetry={() => void eventsQuery.refetch()} />
+      ) : matched.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           {emptyText ?? (
             <>

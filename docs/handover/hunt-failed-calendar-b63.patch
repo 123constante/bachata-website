@@ -1,0 +1,151 @@
+diff --git a/src/modules/dancer-app/gate/DancerAreaGate.tsx b/src/modules/dancer-app/gate/DancerAreaGate.tsx
+index 33548c9..bfb5a45 100644
+--- a/src/modules/dancer-app/gate/DancerAreaGate.tsx
++++ b/src/modules/dancer-app/gate/DancerAreaGate.tsx
+@@ -1,4 +1,5 @@
+ import type { ReactNode } from 'react';
++import { useQueryClient } from '@tanstack/react-query';
+ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+ import { TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
+ import { useAuth } from '@/hooks/useAuth';
+@@ -22,8 +23,9 @@ export const DancerLoadingFrame = ({ middle }: { middle: ReactNode }) => (
+ 
+ /**
+  * Stands in front of every /app route, INSIDE AuthGuard (so the person is
+- * signed in by the time this renders). Allowed -> the app; not allowed, or the
+- * gate read failed -> today's /account (fails CLOSED); loading -> on Home,
++ * signed in by the time this renders). Allowed -> the app; not allowed -> today's
++ * /account; the gate read failed -> still CLOSED, but the address is kept and the
++ * standard "could not load" screen offers Try again; loading -> on Home,
+  * for an account this phone knows as a dancer, the same loading screen /account draws;
+  * else a quiet placeholder in the app's own colours (the shell reads the person's own
+  * dancer row, so it is not drawn for someone the gate may refuse).
+@@ -35,6 +37,7 @@ export const DancerAreaGate = ({ children }: { children: ReactNode }) => {
+   const area = useDancerArea();
+   const { user } = useAuth();
+   const { pathname, search } = useLocation();
++  const queryClient = useQueryClient();
+   if (area.status === 'loading') {
+     if (pathname.replace(/\/+$/, '') === DANCER_HOME && readHomeShape(user?.id) === 'dancer') {
+       return <DancerLoadingFrame middle={<TimedProfileLoading shape="dancer" />} />;
+@@ -56,6 +59,12 @@ export const DancerAreaGate = ({ children }: { children: ReactNode }) => {
+       const bridge = new URLSearchParams(search).get(RETURN_TO_PARAM);
+       if (eventReturnFromBridge(bridge)) return <Navigate to={bridge as string} replace />;
+     }
++    if (area.status === 'error') {
++      // Cancel first: a request that hangs would only be joined again.
++      const gateRead = { queryKey: ['dancer-area-gate'] };
++      const retry = () => void queryClient.cancelQueries(gateRead).then(() => queryClient.refetchQueries(gateRead));
++      return <TimedProfileLoading shape="unknown" failed onRetry={retry} />;
++    }
+     return <Navigate to={ACCOUNT_HOME_PATH} replace />;
+   }
+   return <>{children}</>;
+diff --git a/tests/client/dancerAppShell.test.tsx b/tests/client/dancerAppShell.test.tsx
+index d73ceaf..bcd09ad 100644
+--- a/tests/client/dancerAppShell.test.tsx
++++ b/tests/client/dancerAppShell.test.tsx
+@@ -126,15 +126,16 @@ describe('gate matrix on /app/home', () => {
+     expect(gateCalls(backend)).toBe(1);
+   });
+ 
+-  it('gate error (every attempt fails): fails CLOSED to /account', async () => {
++  it('gate error (every attempt fails): stays CLOSED, keeps the address, offers Try again', async () => {
+     const backend = createFakeBackend({ gate: { open: true, allowed: true } });
+     backend.fetchGate = () => Promise.reject(new Error('network down'));
+     const { location } = renderInShell({ path: '/app/home', backend });
+-    await waitFor(() => expect(location()).toBe('/account'));
++    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
++    expect(location()).toBe('/app/home');
+     expect(screen.queryByTestId('dancer-app-shell')).toBeNull();
+   });
+ 
+-  it('gate error: /account shows Try again and never loops back; Try again asks once more and goes Home', async () => {
++  it('gate error: Try again shows and never loops; Try again asks once more and goes Home', async () => {
+     const backend = createFakeBackend({ gate: { open: true, allowed: true } });
+     const real = backend.fetchGate;
+     let reads = 0;
+@@ -144,7 +145,7 @@ describe('gate matrix on /app/home', () => {
+     const settled = reads;
+     await new Promise((r) => setTimeout(r, 80));
+     expect(reads).toBe(settled);
+-    expect(location()).toBe('/account');
++    expect(location()).toBe('/app/home');
+     expect(screen.queryByTestId('today-account')).toBeNull();
+     backend.fetchGate = real;
+     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+diff --git a/tests/client/dancerGateFailedRead.test.tsx b/tests/client/dancerGateFailedRead.test.tsx
+new file mode 100644
+index 0000000..a8f1b67
+--- /dev/null
++++ b/tests/client/dancerGateFailedRead.test.tsx
+@@ -0,0 +1,48 @@
++// @vitest-environment jsdom
++/** B63: "could not check" is not "not allowed". The real gate query runs; only the network read is mocked. */
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
++import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
++import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
++
++const h = vi.hoisted(() => ({ gate: vi.fn() }));
++vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
++vi.mock('@/modules/dancer-app/api/gateRpc', async (orig) => ({ ...(await orig<object>()), fetchGateRaw: h.gate }));
++
++import { DancerAreaGate } from '@/modules/dancer-app/gate/DancerAreaGate';
++
++const Where = () => <output data-testid="where">{useLocation().pathname + useLocation().search}</output>;
++const retry = () => screen.findAllByRole('button', { name: 'Try again' });
++beforeEach(() => { h.gate.mockReset().mockRejectedValue(new Error('Failed to fetch')); });
++afterEach(() => { cleanup(); onlineManager.setOnline(true); });
++
++describe('B63: a failed gate read keeps the deep link', () => {
++  const LINK = '/app/party-chat/abc?from=email';
++  const app = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[LINK]}>
++    <Routes>
++      <Route path="/app/*" element={<DancerAreaGate><p>member content</p></DancerAreaGate>} />
++      <Route path="/account" element={<p>account</p>} />
++    </Routes><Where />
++  </MemoryRouter></QueryClientProvider>);
++  const where = () => screen.getByTestId('where').textContent;
++
++  it.each([['rejected', false], ['no signal', true]])('%s: closed, same URL, Try again opens it', async (_n, offline) => {
++    if (offline) onlineManager.setOnline(false);
++    app();
++    const [button] = await waitFor(retry, { timeout: 4000 });
++    expect(where()).toBe(LINK);
++    expect(screen.queryByText('member content')).toBeNull();
++    h.gate.mockResolvedValue({ open: true, allowed: true });
++    if (offline) act(() => onlineManager.setOnline(true));
++    else fireEvent.click(button);
++    expect(await screen.findByText('member content')).toBeTruthy();
++    expect(where()).toBe(LINK);
++  });
++
++  it('a real not-allowed answer still goes to /account', async () => {
++    h.gate.mockResolvedValue({ open: true, allowed: false });
++    app();
++    expect(await screen.findByText('account')).toBeTruthy();
++    expect(where()).toBe('/account');
++  });
++});
+diff --git a/tests/e2e/dancer-app/reachability.spec.ts b/tests/e2e/dancer-app/reachability.spec.ts
+index eb253b8..0b060ca 100644
+--- a/tests/e2e/dancer-app/reachability.spec.ts
++++ b/tests/e2e/dancer-app/reachability.spec.ts
+@@ -95,10 +95,13 @@ test.describe('dancer app 390x844', () => {
+     expect(gateHits.length).toBeGreaterThan(0);
+   });
+ 
+-  test('gate error: fails closed to /account', async ({ page }) => {
+-    await open(page, '/app/home', { gate: 'error' });
+-    await expect(page).toHaveURL(/\/account$/);
++  test('gate error: stays closed, keeps the address and offers Try again', async ({ page }) => {
++    await open(page, '/app/nights?from=email', { gate: 'error' });
++    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
++    await expect(page).toHaveURL(/\/app\/nights\?from=email$/);
+     await expect(page.getByTestId('dancer-app-shell')).toHaveCount(0);
++    await page.setViewportSize({ width: 320, height: 640 });
++    await expectNoHorizontalScroll(page);
+   });
+ 
+   test('signed out: /app/home goes to /auth and the gate is NEVER requested', async ({ page }) => {

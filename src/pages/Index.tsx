@@ -5,6 +5,7 @@ import { useCity } from '@/contexts/CityContext';
 import { useCalendarEvents } from '@/hooks/useCalendarEventsRpc';
 import { useMapEvents } from '@/hooks/useMapEvents';
 import { useMapList } from '@/modules/home-map/useMapList';
+import { loadFailure } from '@/modules/home-map/cards/RetryNotice';
 import { remoteFestivalRange } from '@/modules/home-map/mapListDerivations';
 import { flags } from '@/lib/featureFlags';
 import { HomeClockProvider } from '@/modules/home-map/homeClock';
@@ -104,12 +105,13 @@ const Index = ({
   // real. Keep the key derivation in lockstep with app/routes/home.tsx.
   const rangeStart = todayKey;
   const rangeEnd = useMemo(() => addDaysToKey(todayKey, 90), [todayKey]);
-  const { data: mapEvents, isLoading, isError, refetch } = useMapEvents({
+  const mapQuery = useMapEvents({
     citySlug,
     rangeStart,
     rangeEnd,
     enabled: Boolean(citySlug),
   });
+  const { data: mapEvents, isLoading, refetch } = mapQuery;
   const { data: globalFestivals = [] } = useUpcomingFestivalsGlobal();
 
   const allMapEvents = useMemo(() => {
@@ -241,7 +243,8 @@ const Index = ({
           // BACKGROUND refetch, where React Query still holds the last good rows --
           // and tearing the server-rendered feed down for a retry notice in that case
           // would be a self-inflicted outage on a transient blip.
-          error={isError && !mapEvents}
+          // A read paused with no signal counts too: it never errors, and would read as an empty city.
+          error={loadFailure(mapQuery) !== null}
           onRetry={onRetry}
         />
       </HomeClockProvider>
