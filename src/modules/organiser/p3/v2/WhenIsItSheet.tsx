@@ -56,7 +56,11 @@ const dropKept = (seriesId: string) => { try { sessionStorage.removeItem(keptKey
 /** The editor opens the sheet again after a trip that kept choices. */
 export const wantsWhenReopen = (seriesId: string): boolean => readKept(seriesId) !== null;
 
-const lineOf = (f: WhenFail): string => (f.kind === 'failed' && f.why ? `${LINES.failed} ${f.why}` : LINES[f.kind]);
+const PARTLY = 'Partly saved. Your choices are still here. Tap Try again to finish.';
+const lineOf = (f: WhenFail): string => {
+  const base = f.part && f.kind === 'failed' ? PARTLY : f.part && f.kind === 'offline' ? `No signal. ${PARTLY}` : LINES[f.kind];
+  return f.kind === 'failed' && f.why ? `${base} ${f.why}` : base;
+};
 
 function Chip({ on, onClick, children, label, disabled, className }: { on?: boolean; onClick?: () => void; children: ReactNode; label?: string; disabled?: boolean; className?: string }) {
   return (

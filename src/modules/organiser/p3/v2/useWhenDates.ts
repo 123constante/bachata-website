@@ -45,8 +45,8 @@ export function useAllComing(ws: EventWorkspace, today: string): { ws: EventWork
 
 /** Why a save or a preview did not work, as the sheet words it. */
 export type WhenFail =
-  | { kind: 'offline' | 'conflict' | 'signedOut' }
-  | { kind: 'failed'; /** The app's own sentence for this refusal; null when it has none. */ why: string | null };
+  | { kind: 'offline' | 'conflict' | 'signedOut'; /** An earlier batch of this save already landed. */ part?: true }
+  | { kind: 'failed'; /** The app's own sentence for this refusal; null when it has none. */ why: string | null; part?: true };
 
 const GENERIC_LINE = /^Something went wrong|^We could not save/;
 
@@ -133,6 +133,7 @@ export function useWhenDates(ws: EventWorkspace, choices: WhenChoices, today: st
   // ---- the save ----
   const [refused, setRefused] = useState<string[]>([]);
   const running = useRef(false);
+  const landed = useRef(false);
   const save = async (reason: string | null): Promise<SaveResult | null> => {
     if (running.current) return null;
     running.current = true;
@@ -153,11 +154,13 @@ export function useWhenDates(ws: EventWorkspace, choices: WhenChoices, today: st
           send[at] = { ...send[at], shown: { ...preview.shown, ...(preview.shown.cancel.length && reason ? { reason } : {}) } };
         }
         await runBatchItems(send);
+        landed.current = true;
         if (!plan.again) break;
         f = factsOf(await withAllComing(await fetchEventWorkspace(seriesId), today), today);
       }
       keys.current.clear();
       await reload();
+      landed.current = false;
       return { ok: true };
     } catch (e) {
       const index = (e as { batchIndex?: unknown } | null)?.batchIndex;
@@ -172,7 +175,8 @@ export function useWhenDates(ws: EventWorkspace, choices: WhenChoices, today: st
         return { ok: false, ask: planOf(f, choices, today, { shown: preview.shown, refused: no })?.asks ?? [date] };
       }
       if (datesChanged(e)) setNonce((n) => n + 1);
-      return { ok: false, fail: failOf(e, (x) => gated(x, repeatFailure)) };
+      const why = failOf(e, (x) => gated(x, repeatFailure));
+      return { ok: false, fail: landed.current ? { ...why, part: true } : why };
     } finally {
       running.current = false;
     }
