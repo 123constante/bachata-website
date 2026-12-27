@@ -172,6 +172,64 @@ describe('PosterQuestions', () => {
     await waitFor(() => expect(onBackFromFirst).toHaveBeenCalledTimes(1));
   });
 
+  describe('finishing leaves no history entries behind', () => {
+    const start = { page: 'finish' };
+    const toLast = async () => {
+      window.history.replaceState(start, '');
+      const m = mount();
+      fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Marta' } });
+      fireEvent.click(go());
+      fireEvent.click(await screen.findByRole('button', { name: 'London' }));
+      fireEvent.click(go());
+      fireEvent.click(await screen.findByRole('radio', { name: 'Both' }));
+      fireEvent.click(go());
+      fireEvent.click(await screen.findByRole('button', { name: 'Choose a picture' }));
+      return m;
+    };
+    const finishFromLast = async (onDone: ReturnType<typeof vi.fn>) => {
+      fireEvent.click(go());
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+      expect(window.history.state).toEqual(start);
+    };
+
+    it('after four questions', async () => {
+      const { onDone, onBackFromFirst } = await toLast();
+      const goSpy = vi.spyOn(window.history, 'go');
+      fireEvent.click(go());
+      await finishFromLast(onDone);
+      expect(goSpy.mock.calls).toEqual([[-4]]);
+      expect(onBackFromFirst).not.toHaveBeenCalled();
+      expect(heading()).toBe('Add your photo');
+      goSpy.mockRestore();
+    });
+
+    it('after some Back steps, only what is left is unwound', async () => {
+      const { onDone } = await toLast();
+      act(() => { window.history.back(); });
+      await waitFor(() => expect(heading()).toBe('Lead, follow, or both?'));
+      act(() => { window.history.back(); });
+      await waitFor(() => expect(heading()).toBe('Where do you dance?'));
+      fireEvent.click(go());
+      await waitFor(() => expect(heading()).toBe('Lead, follow, or both?'));
+      fireEvent.click(go());
+      await waitFor(() => expect(heading()).toBe('Add your photo'));
+      await finishFromLast(onDone);
+    });
+
+    it('after Back from the first question', async () => {
+      window.history.replaceState(start, '');
+      const { onDone, onBackFromFirst } = mount(['first_name']);
+      act(() => { window.history.back(); });
+      await waitFor(() => expect(onBackFromFirst).toHaveBeenCalledTimes(1));
+      expect(window.history.state).toEqual(start);
+      const goSpy = vi.spyOn(window.history, 'go');
+      fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Marta' } });
+      await finishFromLast(onDone);
+      expect(goSpy).not.toHaveBeenCalled();
+      goSpy.mockRestore();
+    });
+  });
+
   it('while the photo is busy both Back paths are blocked and Continue steps aside', async () => {
     const { onBackFromFirst } = mount(['avatar_url']);
     fireEvent.click(screen.getByRole('button', { name: 'Choose a picture' }));

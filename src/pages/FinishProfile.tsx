@@ -93,6 +93,8 @@ export const FinishProfileScreen = () => {
   // P491 W3b: the person tapped "Set up my profile" (per user). Back on question 1 shows the Welcome again.
   const marker = readSetupMarker(user?.id);
   const [welcomeAgain, setWelcomeAgain] = useState(false);
+  // The poster questions are unwinding their history entries: the profile already reads complete, keep them up.
+  const [leavingPoster, setLeavingPoster] = useState(false);
 
   const mode = finishScreenMode(completion);
   const noProfile = mode.kind === "no_profile";
@@ -303,6 +305,24 @@ export const FinishProfileScreen = () => {
     );
   }
 
+  const posterQuestions = completion.profileId ? (
+    <Suspense fallback={POSTER_BLANK}>
+      <PosterQuestions
+        key={prefill ? "prefill" : "none"}
+        missing={fields}
+        profileId={completion.profileId}
+        prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }}
+        refetch={completion.refetch}
+        more={moreMissing.length}
+        onLeaving={() => setLeavingPoster(true)}
+        onDone={() => { setLeavingPoster(false); setFourDone(true); }}
+        onBackFromFirst={() => setWelcomeAgain(true)}
+        onPhotoBusyChange={setPhotoBusy}
+      />
+    </Suspense>
+  ) : null;
+  if (leavingPoster) return posterQuestions;
+
   if (allSaved && !moreOver && (more.loading || leaveNow || leavingMore)) return POSTER_BLANK;
   if (allSaved && !moreOver && moreMissing.length + more.extras.length > 0) {
     return (
@@ -341,21 +361,7 @@ export const FinishProfileScreen = () => {
         </Suspense>
       );
     }
-    return (
-      <Suspense fallback={POSTER_BLANK}>
-        <PosterQuestions
-          key={prefill ? "prefill" : "none"}
-          missing={fields}
-          profileId={completion.profileId}
-          prefill={{ first_name: prefill?.firstName ?? null, city_id: prefill?.cityId ?? null }}
-          refetch={completion.refetch}
-          more={moreMissing.length}
-          onDone={() => setFourDone(true)}
-          onBackFromFirst={() => setWelcomeAgain(true)}
-          onPhotoBusyChange={setPhotoBusy}
-        />
-      </Suspense>
-    );
+    return posterQuestions;
   }
 
   // P491 W2: no profile -> the full-height poster screens, no site chrome and no card (AppChrome skips the header too).

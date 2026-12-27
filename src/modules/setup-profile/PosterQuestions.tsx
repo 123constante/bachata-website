@@ -19,7 +19,26 @@ import './setupProfile.css';
 export interface PosterQuestionsProps extends Dancer4FlowProps {
   /** Back on question 1 (arrow or browser Back). */
   onBackFromFirst: () => void;
+  /** The profile is complete and our history entries are being taken away: keep this on screen until onDone. */
+  onLeaving?: () => void;
 }
+
+/** `spq` numbers the entries these questions pushed, a reload's included (as `smq` does for the next questions). */
+const entryNo = (): number | null => {
+  const n = (window.history.state as { spq?: unknown } | null)?.spq;
+  return typeof n === 'number' ? n : null;
+};
+const pushEntry = () => window.history.pushState({ spq: (entryNo() ?? -1) + 1 }, '');
+
+/** Takes away the entries still behind us (Back already consumed the others). Resolves once the browser has moved. */
+const unwindEntries = () => new Promise<void>((resolve) => {
+  const n = entryNo();
+  if (n === null) { resolve(); return; }
+  const done = () => { clearTimeout(timer); window.removeEventListener('popstate', done); resolve(); };
+  const timer = setTimeout(done, 500);
+  window.addEventListener('popstate', done);
+  window.history.go(-(n + 1));
+});
 
 const ARROW = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -37,12 +56,23 @@ const POSTER_COPY: Record<ProfileField, { title: string; lead: string; reason: s
 
 /** The poster look of the Dancer 4 questions: the same logic (useDancer4Questions), new markup. */
 export function PosterQuestions(props: PosterQuestionsProps) {
-  const { onBackFromFirst, ...flow } = props;
-  return <Dancer4Gate {...flow}>{(p) => <Questions {...p} onBackFromFirst={onBackFromFirst} />}</Dancer4Gate>;
+  const { onBackFromFirst, onLeaving, ...flow } = props;
+  return <Dancer4Gate {...flow}>{(p) => <Questions {...p} onBackFromFirst={onBackFromFirst} onLeaving={onLeaving} />}</Dancer4Gate>;
 }
 
-function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
-  const q = useDancer4Questions(flowProps);
+function Questions({ onBackFromFirst, onLeaving, ...flowProps }: PosterQuestionsProps) {
+  const unwinding = useRef<Promise<void> | null>(null);
+  const mounted = useRef(true);
+  // The last re-check said complete: unwind BEFORE the flow hears it, so nothing navigates while history is moving.
+  const refetch = async () => {
+    const at = live.current.idx;
+    const fresh = await flowProps.refetch();
+    if (fresh.status !== 'complete' || !mounted.current || live.current.idx !== at) return fresh;
+    if (!unwinding.current) { onLeaving?.(); unwinding.current = unwindEntries(); }
+    await unwinding.current;
+    return fresh;
+  };
+  const q = useDancer4Questions({ ...flowProps, refetch });
   const { idx, setIdx, total, answers, set, field, error, setError, saving, photoBusy, setPhotoBusy, reason, firstName } = q;
   const city = useCityStep(q.setCityRequested);
   const tapped = useRef(false);
@@ -50,23 +80,23 @@ function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
   // Browser Back = the arrow: one history entry per question, so Back steps question by question.
   const live = useRef({ idx, photoBusy, onBackFromFirst });
   live.current = { idx, photoBusy, onBackFromFirst };
-  const depth = useRef(0);
   useEffect(() => {
-    window.history.pushState({ spq: 0 }, '');
-    depth.current = 0;
+    mounted.current = true;
+    pushEntry();
     const onPop = () => {
+      if (unwinding.current) return; // our own unwind, not a Back
       const cur = live.current;
-      if (cur.photoBusy) { window.history.pushState({ spq: depth.current }, ''); return; }
-      if (cur.idx > 0) { depth.current = Math.max(0, depth.current - 1); setError(null); setIdx(cur.idx - 1); }
+      if (cur.photoBusy) { pushEntry(); return; }
+      if (cur.idx > 0) { setError(null); setIdx(cur.idx - 1); }
       else cur.onBackFromFirst();
     };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return () => { mounted.current = false; window.removeEventListener('popstate', onPop); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const lastIdx = useRef(idx);
   useEffect(() => {
-    if (idx > lastIdx.current) { depth.current += 1; window.history.pushState({ spq: depth.current }, ''); }
+    if (idx > lastIdx.current) pushEntry();
     lastIdx.current = idx;
   }, [idx]);
 
@@ -89,7 +119,7 @@ function Questions({ onBackFromFirst, ...flowProps }: PosterQuestionsProps) {
     tapped.current = true;
     try { await q.next(); } finally { tapped.current = false; }
   };
-  const back = () => { if (!photoBusy) window.history.back(); };
+  const back = () => { if (!photoBusy && !unwinding.current) window.history.back(); };
 
   const pickCity = (c: { id: string; name: string }) => { q.setCity(c); set('based_city_id', c.id); };
   const cityRow = (c: Parameters<typeof toCityPick>[0]) => {
