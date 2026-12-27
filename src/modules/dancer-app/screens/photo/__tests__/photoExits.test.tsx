@@ -45,16 +45,21 @@ const pick = async () => {
 
 describe('L11: pick and crop have a way back to the return= target', () => {
   it.each([
-    ['/app/me/photo?return=/app/welcome', 'Back to setup', '/app/welcome'],
-    [`/app/me/photo?return=${encodeURIComponent('/app/welcome?returnTo=/account/o')}`, 'Back to setup', '/app/welcome?returnTo=/account/o'],
-    ['/app/me/photo?return=/app/me/edit', 'Back', '/app/me/edit'],
-  ])('%s', async (path, label, href) => {
+    ['/app/me/photo?return=/app/welcome', '/app/welcome'],
+    [`/app/me/photo?return=${encodeURIComponent('/app/welcome?returnTo=/account/o')}`, '/app/welcome?returnTo=/account/o'],
+  ])('sign-up %s', async (path, href) => {
     renderInShell({ path, backend: { profile: HALF } });
+    await screen.findByTestId('face-pick');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe(href);
+  });
+
+  it('from Edit: Back stays on the pick and crop steps', async () => {
+    renderInShell({ path: '/app/me/photo?return=/app/me/edit', backend: { profile: HALF } });
     await screen.findByTestId('photo-pick');
-    expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(href);
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/app/me/edit');
     await pick();
     await screen.findByTestId('face-move-box');
-    expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(href);
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/app/me/edit');
   });
 
   it('no return= (reached from the Me tab): no extra link, the tabs are the way back', async () => {
