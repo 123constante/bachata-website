@@ -358,7 +358,7 @@ export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, plain, onConti
     <Head title="Show us your face" line="A photo is required. Partners and organisers need to know who you are." />
     <div className={photoUrl ? 'poster-signup-face on' : 'poster-signup-face'} data-testid="poster-photo-face">
       {photoUrl ? (
-        <img src={photoUrl} alt="Your photo" />
+        <img src={photoUrl} alt="Your photo" loading="eager" />
       ) : (
         <>
           Your face,

@@ -98,7 +98,7 @@ describe('realPhotoDeps.save sends the one replace-only key', () => {
 
 describe('every step ends: a server that never answers', () => {
   const never = () => new Promise<never>(() => {});
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => { vi.useRealTimers(); });
   const fail = async (over: Partial<PhotoFlowDeps>, ms: number, onLate?: (l: object) => void) => {
     vi.useFakeTimers();
     const { deps, order } = rig(over);

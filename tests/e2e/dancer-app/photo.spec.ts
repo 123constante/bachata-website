@@ -209,9 +209,12 @@ for (const size of [{ width: 320, height: 568 }, { width: 320, height: 640 }, PH
     await onScreen('face-use');
     await shot('4-failed');
     // The words are above the buttons, not behind them.
-    const words = await page.getByTestId('face-failure').boundingBox();
-    const buttons = await page.getByTestId('photo-actions').boundingBox();
-    expect(words!.y + words!.height).toBeLessThanOrEqual(buttons!.y + 1);
+    const hidden = async () => {
+      const words = await page.getByTestId('face-failure').boundingBox();
+      const buttons = await page.getByTestId('photo-actions').boundingBox();
+      return Math.max(0, words!.y + words!.height - buttons!.y);
+    };
+    await expect.poll(hidden).toBeLessThanOrEqual(1);
   });
 }
 

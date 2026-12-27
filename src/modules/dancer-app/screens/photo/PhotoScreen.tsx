@@ -43,6 +43,8 @@ const WIDE = { display: 'flex', alignItems: 'center', justifyContent: 'center', 
 const SIGNUP_SKIN = { primary: { className: 'photo-signup-go', style: WIDE }, second: { className: 'photo-signup-o', style: WIDE } };
 /** The page fills the screen, so the pinned buttons sit at the bottom edge on every step. */
 const SIGNUP_PAGE = { display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - 28px)', paddingBottom: 0 } as const;
+/** While sign-up is unfinished the tabs are hidden but the buttons still pin above their place: room to scroll the card clear of them. */
+const NO_TABS_PAGE = { paddingBottom: 80 } as const;
 const SIGNUP_LEAD = 'A photo is required. Partners and organisers need to know who you are.';
 const SIGNUP_WHY = 'Add a photo to continue.';
 
@@ -70,10 +72,17 @@ const PhotoScreen = () => {
   useEffect(() => countPhoto('photo_reached', 'ok'), []);
   const [stage, setStage] = useState<FaceStage>('idle');
   const lastStage = useRef<FaceStage>('idle');
+  const section = useRef<HTMLElement>(null);
   useEffect(() => {
     if (stage === 'refused' || stage === 'tomorrow') countPhoto('photo_refused', 'refused');
     // Opening a picked photo went straight back to the start: it would not open.
     if (stage === 'idle' && lastStage.current === 'checking') countPhoto('photo_refused', 'wrong');
+    // The save failed: on a small phone the pinned buttons can cover the reason, so it is brought up under the header.
+    const reason = stage === 'preview' && lastStage.current === 'saving' ? section.current?.querySelector<HTMLElement>('[data-testid="face-failure"]') : null;
+    if (reason) {
+      reason.style.scrollMarginTop = '72px';
+      reason.scrollIntoView?.({ block: 'start' });
+    }
     lastStage.current = stage;
   }, [stage]);
   const { user, signOut } = useAuth();
@@ -176,7 +185,7 @@ const PhotoScreen = () => {
 
   const hasStatus = profileQuery.isError || profileQuery.isLoading || signOutFailed;
   return (
-    <section data-testid="dancer-screen-photo" onChangeCapture={onPicked} aria-labelledby="photo-title" className={poster ? 'photo-poster grid gap-[12px] photo-signup' : 'photo-poster grid gap-[12px]'} style={poster ? SIGNUP_PAGE : undefined}>
+    <section ref={section} data-testid="dancer-screen-photo" onChangeCapture={onPicked} aria-labelledby="photo-title" className={poster ? 'photo-poster grid gap-[12px] photo-signup' : 'photo-poster grid gap-[12px]'} style={poster ? SIGNUP_PAGE : requiredDone(current) ? undefined : NO_TABS_PAGE}>
       {poster && atStart && (
         <div className="photo-signup-top">
           <Link to={backTo} replace className="photo-signup-back" aria-label="Back" data-testid="photo-back">
