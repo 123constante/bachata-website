@@ -21,7 +21,8 @@ async function card(nearby?: (lat: number, lng: number) => Promise<(typeof NEAR)
   render(<QueryClientProvider client={new QueryClient()}><VenueAddSheet {...cb} look="match" {...(nearby ? { hold: { nearby } } : {})} /></QueryClientProvider>);
   fireEvent.change(screen.getByTestId('venue-add-box'), { target: { value: 'new hall' } });
   fireEvent.click(await screen.findByText('New Hall', {}, { timeout: 2000 }));
-  await screen.findByTestId('venue-add-save');
+  // Save opens once the lookup has answered.
+  await waitFor(() => expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
   return cb;
 }
 const save = () => fireEvent.click(screen.getByTestId('venue-add-save'));
@@ -54,7 +55,8 @@ it.each([[true], [false]])('a venue nearby: asks first (it is that one: %s), no 
 it('the check fails: a line shows and the typed place is kept', async () => {
   const cb = await card(async () => { throw new Error('down'); }); save();
   await screen.findByTestId('venue-add-error');
-  expect(screen.getByTestId('venue-add-card').textContent).toContain('New Hall1 High St, LS1 1AA');
+  expect(screen.getByTestId('venue-add-card').textContent).toMatch(/^New Hall/);
+  for (const [k, v] of [['street', '1 High St'], ['city', 'Leeds'], ['postcode', 'LS1 1AA']]) expect(screen.getByTestId(`venue-add-row-${k}`).textContent).toContain(v);
   expect(cb.onPickNew).not.toHaveBeenCalled();
 });
 it('without the prop the sheet still creates the venue itself', async () => {

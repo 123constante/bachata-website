@@ -341,12 +341,16 @@ describe('signed out (HTTP 401 with 42501): the email step, everything kept, the
     fireEvent.change(await screen.findByTestId('venue-add-box'), { target: { value: 'new hall' } });
     fireEvent.click(await screen.findByText('New Hall', {}, { timeout: 2000 }));
     venueReply = () => signedOut('organiser_setup_venue_check_v1');
-    fireEvent.click(await screen.findByTestId('venue-add-save'));
+    const saveOpen = () => waitFor(() => expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
+    await screen.findByTestId('venue-add-save'); await saveOpen();
+    fireEvent.click(screen.getByTestId('venue-add-save'));
     await title(/your email/);
     venueReply = fine;
     await proveAndReturn('venue', { ...FULL, venue: null, venueText: '' });
     tap('+ Add a venue');
-    expect((await screen.findByTestId('venue-add-card')).textContent).toContain('New Hall1 High St, LS1 1AA');
+    expect((await screen.findByTestId('venue-add-card')).textContent).toMatch(/^New Hall/);
+    for (const [k, v] of [['street', '1 High St'], ['city', 'Leeds'], ['postcode', 'LS1 1AA']]) expect(screen.getByTestId(`venue-add-row-${k}`).textContent).toContain(v);
+    await saveOpen();
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await waitFor(() => expect(stored()?.a.venue).toEqual({ id: null, name: 'New Hall', lat: 53.8, lng: -1.5, address: '1 High St', postcode: 'LS1 1AA', city_name: 'Leeds' }));
     expect(h.rpc.mock.calls.map(([fn]) => fn)).not.toContain('organiser_create_venue_v1');

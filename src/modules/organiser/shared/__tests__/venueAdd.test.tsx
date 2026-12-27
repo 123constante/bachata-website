@@ -67,6 +67,9 @@ function setup() {
   const ui = <QueryClientProvider client={new QueryClient()}><VenueAddSheet {...h} /></QueryClientProvider>;
   return { h, ...render(ui), ui };
 }
+// Save waits while the lookup runs ("Checking"), then opens whether or not anything was found.
+const saveReady = () => waitFor(() => expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
+const tapSave = async () => { await saveReady(); fireEvent.click(screen.getByTestId('venue-add-save')); };
 const typeBox = (v: string) => fireEvent.change(screen.getByTestId('venue-add-box'), { target: { value: v } });
 
 beforeEach(() => { sessionStorage.clear(); rpc.mockReset(); invoke.mockReset(); photoApi.up.mockReset(); photoApi.set.mockReset(); });
@@ -99,7 +102,7 @@ describe('VenueAddSheet', () => {
     rpc.mockResolvedValue({ data: { ok: true, id: 'new1', name: 'Bar X', city_name: 'London' }, error: null });
     const { h } = setup(); typeBox('bar x');
     fireEvent.click(await screen.findByText('Bar X', {}, { timeout: 2000 }));
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(h.onPickNew).toHaveBeenCalledWith({ id: 'new1', name: 'Bar X', city_name: 'London' }));
     expect(rpc).toHaveBeenCalledWith('organiser_create_venue_v1', { p: expect.objectContaining({ name: 'Bar X', lat: 51, lng: 0, address: '1 High St' }) });
     expect(Object.keys(rpc.mock.calls[0][1].p)).not.toContain('country');
@@ -112,7 +115,7 @@ describe('VenueAddSheet', () => {
     rpc.mockResolvedValueOnce(nearby);
     const { h } = setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'New Bar' } });
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     expect((await screen.findByTestId('venue-add-nearby')).textContent).toContain('Is it Old Bar?');
     expect(screen.getByTestId('venue-add-nearby').textContent).toContain('30 m away: Old Bar, 2 Rd, E8 2BB');
     expect(rpc).toHaveBeenCalledTimes(1);
@@ -127,7 +130,7 @@ describe('VenueAddSheet', () => {
     rpc.mockResolvedValue({ data: { ok: false, reason: 'nearby', venues: [{ id: 'n1', name: 'Old Bar', address: null, postcode: null, distance_m: 12 }] }, error: null });
     const { h } = setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'New Bar' } });
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     fireEvent.click(await screen.findByTestId('venue-add-use-nearby'));
     expect(h.onPickNearby).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }));
   });
@@ -137,7 +140,7 @@ describe('VenueAddSheet', () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'permission_denied: no' }, status: 403 });
     const first = setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'Kept Name' } });
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     expect((await screen.findByTestId('venue-add-error')).textContent).toBe('Only organisers can add a venue.');
     first.unmount();
     setup();
@@ -166,7 +169,7 @@ describe('review fixes', () => {
     rpc.mockRejectedValue(new Error('offline'));
     setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     expect((await screen.findByTestId('venue-add-error')).textContent).toBe(SAVE_FAILED_COPY);
     expect((screen.getByTestId('venue-add-name') as HTMLInputElement).value).toBe('N');
   });
@@ -176,6 +179,7 @@ describe('review fixes', () => {
     const d = deferred(); rpc.mockReturnValue(d.p);
     const { h } = setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
+    await saveReady();
     const save = screen.getByTestId('venue-add-save');
     fireEvent.click(save); fireEvent.click(save);
     expect(rpc).toHaveBeenCalledTimes(1);
@@ -229,7 +233,7 @@ describe('review fixes', () => {
     ] }, error: null });
     const { h } = setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     const btns = await screen.findAllByTestId('venue-add-use-nearby');
     expect(btns).toHaveLength(2);
     fireEvent.click(btns[0]);
@@ -264,7 +268,7 @@ describe('quick taps and review nits', () => {
     rpc.mockResolvedValue(OK); await toCard();
     fireEvent.click(screen.getByTestId(`venue-add-fact-${k}-${t}`));
     expect(screen.getByTestId(`venue-add-fact-${k}-${t}`).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(rpc).toHaveBeenCalled());
     expect(sent()[key as string]).toBe(val);
   });
@@ -275,14 +279,14 @@ describe('quick taps and review nits', () => {
     expect(screen.getByText(/Drag the pin/)).toBeTruthy();
     act(() => mapProps.cur!.onMove(51.512345678, -0.0612345678));
     expect(JSON.parse(sessionStorage.getItem('venue-add-draft')!).place).toMatchObject({ lat: 51.512346, lng: -0.061235 });
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(rpc).toHaveBeenCalled());
     expect(sent()).toMatchObject({ lat: 51.512346, lng: -0.061235 });
   });
 
   it('pin not moved sends the looked-up lat/lng', async () => {
     rpc.mockResolvedValue(OK); await toCard();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(rpc).toHaveBeenCalled());
     expect(sent()).toMatchObject({ lat: 51.5, lng: -0.06 });
   });
@@ -296,7 +300,7 @@ describe('quick taps and review nits', () => {
 
   it('fact chips are disabled while saving', async () => {
     const d = deferred(); rpc.mockReturnValue(d.p); await toCard();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect((screen.getByTestId('venue-add-fact-bar-Yes') as HTMLButtonElement).disabled).toBe(true));
     d.res(OK);
   });
@@ -310,7 +314,7 @@ describe('quick taps and review nits', () => {
 
   it('no tap sends no fact keys', async () => {
     rpc.mockResolvedValue(OK); await toCard();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(rpc).toHaveBeenCalled());
     expect(Object.keys(sent()).sort()).toEqual(['address', 'city_name', 'lat', 'lng', 'name', 'postcode']);
   });
@@ -320,7 +324,7 @@ describe('quick taps and review nits', () => {
     const c = screen.getByTestId('venue-add-fact-bar-Yes');
     fireEvent.click(c); fireEvent.click(c);
     expect(c.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(rpc).toHaveBeenCalled());
     expect(Object.keys(sent())).not.toContain('bar_available');
   });
@@ -329,7 +333,7 @@ describe('quick taps and review nits', () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
     const first = await toCard();
     fireEvent.click(screen.getByTestId('venue-add-fact-floor-Tiles')); fireEvent.click(screen.getByTestId('venue-add-fact-cloakroom-No'));
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await screen.findByTestId('venue-add-error');
     expect(screen.getByTestId('venue-add-fact-floor-Tiles').getAttribute('aria-pressed')).toBe('true');
     first.unmount(); setup();
@@ -348,14 +352,14 @@ describe('quick taps and review nits', () => {
 
   it('invalid_payload data answer says the details look wrong', async () => {
     rpc.mockResolvedValue({ data: { ok: false, reason: 'invalid_payload' }, error: null }); await toCard();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     expect((await screen.findByTestId('venue-add-error')).textContent).toBe(INVALID_PAYLOAD_COPY);
     expect(INVALID_PAYLOAD_COPY).toBe("Those details don't look right. Check the pin and try again.");
   });
 
   it('nearby Yes is disabled while a save is in flight', async () => {
     rpc.mockResolvedValueOnce({ data: { ok: false, reason: 'nearby', venues: [{ id: 'n1', name: 'Old', address: null, postcode: null, distance_m: 5 }] }, error: null });
-    await toCard(); fireEvent.click(screen.getByTestId('venue-add-save'));
+    await toCard(); await tapSave();
     const yes = await screen.findByTestId('venue-add-use-nearby');
     expect((yes as HTMLButtonElement).disabled).toBe(false);
     const d = deferred(); rpc.mockReturnValueOnce(d.p);
@@ -390,7 +394,7 @@ describe('sheets.tsx mapping into the draft', () => {
     fireEvent.click(await screen.findByTestId('vf-none'));
     typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(onPick).toHaveBeenCalledWith({ id: 'new1', name: 'N', place: 'London', cityName: 'London' }));
     vi.unstubAllEnvs();
   });
@@ -419,7 +423,7 @@ describe('W7b facts list', () => {
     setup(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
   }
-  const save = async () => { fireEvent.click(screen.getByTestId('venue-add-save')); await waitFor(() => expect(rpc).toHaveBeenCalled()); };
+  const save = async () => { await tapSave(); await waitFor(() => expect(rpc).toHaveBeenCalled()); };
 
   it('details found: rows, prefill, tick and payload', async () => {
     route(DET()); rpc.mockResolvedValue(OK); await toCard();
@@ -522,7 +526,7 @@ describe('W7b facts list', () => {
     route(DET({ postcodeMismatch: true, postcodeDistanceM: 842.4 })); rpc.mockReturnValue(new Promise(() => {})); await toCard();
     expect((await screen.findByTestId('venue-add-mismatch')).textContent).toBe('The pin is 842 m from the postcode. Drag it if it’s wrong.');
     expect((mapProps.cur as unknown as { busy?: boolean }).busy).toBe(false);
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect((mapProps.cur as unknown as { busy?: boolean }).busy).toBe(true));
   });
 });
@@ -538,7 +542,7 @@ describe('W7b fix r1', () => {
   it('website, phone and tick are disabled while saving', async () => {
     mk(DET2({ website: null, phone: null, wheelchair: null })); rpc.mockReturnValue(new Promise(() => {})); await toCard();
     for (const id of ['website', 'phone', 'step']) expect((screen.getByTestId('venue-add-' + id) as HTMLInputElement).disabled).toBe(false);
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect((screen.getByTestId('venue-add-website') as HTMLInputElement).disabled).toBe(true));
     expect((screen.getByTestId('venue-add-phone') as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByTestId('venue-add-step') as HTMLInputElement).disabled).toBe(true);
@@ -589,7 +593,7 @@ describe('closing the sheet while the first save is in flight (W7h)', () => {
   it('save lands after close: venue not handed back, list refreshed, draft cleared', async () => {
     const { h, spy } = await toCard();
     const d = deferred(); rpc.mockReturnValue(d.p);
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     expect(loadDraft()).not.toBeNull();
     fireEvent.click(screen.getByText('Close'));
     expect(h.onClose).toHaveBeenCalledTimes(1);
@@ -604,7 +608,7 @@ describe('closing the sheet while the first save is in flight (W7h)', () => {
   it('nearby answer after close: no nearby card, no error, nothing handed back', async () => {
     const { h } = await toCard();
     const d = deferred(); rpc.mockReturnValue(d.p);
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     fireEvent.click(screen.getByText('Close'));
     d.res({ data: { ok: false, reason: 'nearby', venues: [{ id: 'n1', name: 'Old Bar', address: null, postcode: null, distance_m: 12 }] }, error: null });
     await flush();
@@ -617,7 +621,7 @@ describe('closing the sheet while the first save is in flight (W7h)', () => {
   it('failed save after close: no error shown', async () => {
     await toCard();
     const d = deferred(); rpc.mockReturnValue(d.p);
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     fireEvent.click(screen.getByText('Close'));
     d.res({ data: { ok: false, reason: 'rate_limited' }, error: null });
     await flush();
@@ -658,7 +662,7 @@ describe('W7i walk nits', () => {
     const { h } = await toCardWithPhoto();
     const d = deferred(); rpc.mockReturnValue(d.p);
     photoApi.up.mockResolvedValue('https://img/x.jpg'); photoApi.set.mockResolvedValue(true);
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     fireEvent.click(screen.getByText('Close'));
     d.res(OKV); await flush(); await flush();
     expect(photoApi.up).toHaveBeenCalledTimes(1);
@@ -669,7 +673,7 @@ describe('W7i walk nits', () => {
     await toCardWithPhoto();
     const d = deferred(); rpc.mockReturnValue(d.p);
     photoApi.up.mockRejectedValue(new Error('boom'));
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     fireEvent.click(screen.getByText('Close'));
     d.res(OKV); await flush(); await flush();
     expect(photoApi.up).toHaveBeenCalledTimes(1);
@@ -681,7 +685,7 @@ describe('W7i walk nits', () => {
     mk(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
     const d = deferred(); rpc.mockReturnValue(d.p);
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     expect(venueSaveInFlight()).toBe(true);
     d.res(Promise.reject(new Error('net'))); await flush();
     expect(venueSaveInFlight()).toBe(false);
@@ -693,7 +697,7 @@ describe('W7i walk nits', () => {
     const { h, unmount } = mk(); typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'N' } });
     const d = deferred(); rpc.mockReturnValue(d.p);
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     unmount();
     d.res(OKV); await flush();
     expect(h.onPickNew).not.toHaveBeenCalled();
@@ -726,7 +730,7 @@ describe('W7j save and photo time limits (P239)', () => {
   it('a: RPC never answers -> after 20 s the too-long message, typed name kept, flag off', async () => {
     const { venueSaveInFlight } = await import('../venueAdd');
     await toCard();
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await saveReady(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     rpc.mockReturnValue(never());
     fireEvent.click(screen.getByTestId('venue-add-save'));
     expect(venueSaveInFlight()).toBe(true);
@@ -740,7 +744,7 @@ describe('W7j save and photo time limits (P239)', () => {
   it('b: create ok, upload never answers -> after 45 s the photo retry card, flag off', async () => {
     const { venueSaveInFlight } = await import('../venueAdd');
     await toCard(true);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await saveReady(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     rpc.mockResolvedValue(OKV); photoApi.up.mockReturnValue(never());
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await tick(44000); expect(screen.queryByTestId('venue-add-photo-failed')).toBeNull();
@@ -753,7 +757,7 @@ describe('W7j save and photo time limits (P239)', () => {
     const { venueSaveInFlight } = await import('../venueAdd');
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { h } = await toCard();
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await saveReady(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     rpc.mockReturnValue(never());
     fireEvent.click(screen.getByTestId('venue-add-save'));
     fireEvent.click(screen.getByText('Close'));
@@ -777,7 +781,7 @@ describe('W7j-fix no double create after an uncertain "different place" save', (
     render(<QueryClientProvider client={new QueryClient()}><VenueAddSheet {...h} /></QueryClientProvider>);
     typeBox('E8 3PN'); fireEvent.click(screen.getByTestId('venue-add-go'));
     fireEvent.change(await screen.findByTestId('venue-add-name'), { target: { value: 'New Bar' } });
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await screen.findByTestId('venue-add-nearby');
     return h;
   }
@@ -872,18 +876,18 @@ describe('W7j-fix3 photo note and photo retry', () => {
 
   it('c: nearby card shows the photo note only when a photo is picked', async () => {
     await toCard(true);
-    rpc.mockResolvedValueOnce(NEARBY); fireEvent.click(screen.getByTestId('venue-add-save'));
+    rpc.mockResolvedValueOnce(NEARBY); await tapSave();
     expect((await screen.findByTestId('venue-add-nearby-photo-note')).textContent).toBe('Your photo is only added to a new venue.');
     cleanup(); rpc.mockReset(); sessionStorage.clear();
     await toCard(false);
-    rpc.mockResolvedValueOnce(NEARBY); fireEvent.click(screen.getByTestId('venue-add-save'));
+    rpc.mockResolvedValueOnce(NEARBY); await tapSave();
     await screen.findByTestId('venue-add-nearby');
     expect(screen.queryByTestId('venue-add-nearby-photo-note')).toBeNull();
   });
 
   it('d: a photo upload that finishes after the timeout is reused by Try again (one upload only)', async () => {
     await toCard(true);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await saveReady(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     let late!: (u: string) => void;
     rpc.mockResolvedValue(OKV); photoApi.up.mockReturnValue(new Promise<string>((r) => { late = r; })); photoApi.set.mockResolvedValue(true);
     fireEvent.click(screen.getByTestId('venue-add-save'));
@@ -898,7 +902,7 @@ describe('W7j-fix3 photo note and photo retry', () => {
 
   it('d2: Try again while upload still running', async () => {
     await toCard(true);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await saveReady(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     let late!: (u: string) => void;
     rpc.mockResolvedValue(OKV); photoApi.up.mockReturnValue(new Promise<string>((r) => { late = r; })); photoApi.set.mockResolvedValue(true);
     fireEvent.click(screen.getByTestId('venue-add-save'));
@@ -914,7 +918,7 @@ describe('W7j-fix3 photo note and photo retry', () => {
 
   it('e: rejected upload clears the in-flight entry', async () => {
     await toCard(true);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await saveReady(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     rpc.mockResolvedValue(OKV); photoApi.set.mockResolvedValue(true);
     photoApi.up.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce('https://img/new.jpg');
     fireEvent.click(screen.getByTestId('venue-add-save'));
@@ -928,7 +932,7 @@ describe('W7j-fix3 photo note and photo retry', () => {
 
   it('f: sheet closed while the photo uploads still gets the late photo', async () => {
     const h = await toCard(true);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await saveReady(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     let late!: (u: string) => void;
     rpc.mockResolvedValue(OKV); photoApi.up.mockReturnValue(new Promise<string>((r) => { late = r; })); photoApi.set.mockResolvedValue(true);

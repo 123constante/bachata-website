@@ -24,7 +24,7 @@ export const WATER_NONE = 'No free water';
 export interface Facts { floor?: Floor; cloakroom?: boolean; bar?: boolean; water?: typeof WATER_FREE | typeof WATER_NONE }
 /** Typed facts (website, phone, wheelchair tick). `touched` = the organiser edited it, so a map prefill must not overwrite it. */
 export interface Extras { website?: string; phone?: string; step?: boolean; touched?: ('website' | 'phone' | 'step')[] }
-export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras; osmFilled?: AddressKey[] }
+export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras; osmFilled?: AddressKey[]; /** Which place this was before the pin moved (see placeKey). */ start?: string }
 /** Address fields OpenStreetMap may fill when the link gave nothing. A typed or linked value is never overwritten. */
 export type AddressKey = 'street' | 'postcode' | 'city';
 const ADDRESS_KEYS: readonly AddressKey[] = ['street', 'postcode', 'city'];
@@ -35,14 +35,23 @@ export function fillFromDetails(p: Place, d: Details | null): Place {
   keys.forEach((k) => { next[k] = d[k]; });
   return next;
 }
-/** Move the pin; rounded to 6 decimals. */
-export const setPin = (p: Place, lat: number, lng: number): Place => {
-  // Values OpenStreetMap filled belong to the old pin, and so does its place id.
-  const next: Place = { ...p, lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+/** Which place the organiser picked: its OpenStreetMap id, else its pin. Stays the same after a pin drag, so the draft is found again. */
+export const placeKey = (p: Place): string => p.start ?? p.osm ?? `${p.lat},${p.lng}`;
+/** Values the lookup filled belong to the old pin or name. Typed, linked and picked values stay. */
+const dropFilled = (p: Place): Place => {
+  const next: Place = { ...p };
   p.osmFilled?.forEach((k) => { next[k] = ''; });
-  delete next.osmFilled; delete next.osm;
+  delete next.osmFilled;
   return next;
 };
+/** Move the pin; rounded to 6 decimals. The old place id goes too. */
+export const setPin = (p: Place, lat: number, lng: number): Place => {
+  const next: Place = { ...dropFilled(p), start: placeKey(p), lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+  delete next.osm;
+  return next;
+};
+/** Rename. A different name is a different match, so what the old match filled goes. */
+export const setName = (p: Place, name: string): Place => ({ ...(name.trim() === p.name.trim() ? p : dropFilled(p)), name });
 const EMPTY_PLACE: Place = { name: '', street: '', city: '', postcode: '', lat: null, lng: null };
 
 /** Keep only values inside the allowed sets; anything else is dropped. */
@@ -142,7 +151,7 @@ async function lookupPlace(body: Record<string, unknown>): Promise<LookupResult<
   if (d.ok !== true || !p) return { ok: false, value: EMPTY_PLACE, reason: str(d.reason) || 'lookup_unavailable' };
   const lat = num(p.lat); const lng = num(p.lng);
   if (lat === null || lng === null) return { ok: false, value: EMPTY_PLACE, reason: 'no_pin_in_link' };
-  return { ok: true, value: { name: str(p.name), street: '', city: str(p.city), postcode: str(p.postcode), lat, lng }, reason: '' };
+  return { ok: true, value: { name: str(p.name), street: str(p.street), city: str(p.city), postcode: str(p.postcode), lat, lng }, reason: '' };
 }
 export const lookupLink = (url: string) => lookupPlace({ mode: 'link', url });
 export const lookupPostcode = (postcode: string) => lookupPlace({ mode: 'postcode', postcode });
@@ -169,7 +178,7 @@ export async function lookupDetails(p: Place): Promise<Details | null> {
   if (pk && dist !== null) parking = `${pk.fee === 'yes' ? 'Paid ' : ''}${str(pk.name).trim() || (pk.fee === 'yes' ? 'car park' : 'Car park')} ${Math.max(1, Math.round(dist * 1.3 / 80))} min walk`;
   return {
     station: stName && walk !== null ? { name: stName, walkMinutes: walk, lines: Array.isArray(st?.lines) ? (st.lines as unknown[]).filter((l): l is string => typeof l === 'string' && !!l) : [] } : null,
-    parking, website: v ? str(v.website) : '', phone: v ? str(v.phone) : '', wheelchair: v?.wheelchair === 'yes',
+    parking, website: v ? str(v.website) : '', phone: v ? str(v.phone).split(';')[0].trim() : '', wheelchair: v?.wheelchair === 'yes',
     postcodeDistanceM: num(x.postcodeDistanceM), postcodeMismatch: x.postcodeMismatch === true, degraded: x.degraded === true,
     street: v ? str(v.street) : '', postcode: v ? str(v.postcode) : '', city: v ? str(v.city) : '',
     postcodes: Array.isArray(x.postcodes) ? (x.postcodes as unknown[]).filter((c): c is string => typeof c === 'string' && !!c).slice(0, 10) : [],
@@ -180,6 +189,8 @@ export async function lookupDetails(p: Place): Promise<Details | null> {
 export function cleanWebsite(raw: string): string | null {
   const t = raw.trim();
   if (!t) return '';
+  // "mailto:x" or "javascript:x" is not a website ("x.com:8080" is).
+  if (/^[a-z][a-z0-9+.-]*:(?!\/\/|\d)/i.test(t)) return null;
   const u = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`;
   return /^https?:\/\/\S+$/.test(u) && u.length <= 300 ? u : null;
 }
@@ -281,7 +292,7 @@ export function loadDraft(): AddDraft | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<AddDraft>;
     const pl = d.place;
-    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts), ...(str(pl.osm) ? { osm: str(pl.osm) } : {}), ...cleanExtras((pl as Partial<Place>).extras), ...cleanFilled((pl as Partial<Place>).osmFilled) } : null };
+    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts), ...(str(pl.osm) ? { osm: str(pl.osm) } : {}), ...(str(pl.start) ? { start: str(pl.start) } : {}), ...cleanExtras((pl as Partial<Place>).extras), ...cleanFilled((pl as Partial<Place>).osmFilled) } : null };
   } catch { return null; }
 }
 

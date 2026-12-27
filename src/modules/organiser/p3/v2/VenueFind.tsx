@@ -128,7 +128,9 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
   // "Paste link": one tap reads the copied link and looks it up. If the browser says no, the cursor goes in the box.
   const pasteLink = async () => {
     let text = '';
+    const mine = ++req.current;
     try { text = (await navigator.clipboard.readText()).trim(); } catch { /* not allowed: type or paste by hand */ }
+    if (req.current !== mine) return; // went back or typed while the browser was asking
     if (!text) { box.current?.focus(); setTypeFirst(true); return; }
     setTexts((t) => ({ ...t, link: text }));
     void find(text);

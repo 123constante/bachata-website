@@ -62,6 +62,7 @@
 .vam .vam-row-v b { font-weight: 700; }
 .vam .vam-row-v small { font: 400 13px/17px 'Inter Variable', sans-serif; color: #6b5f57; }
 .vam .vam-row-v.vam-blank { font-weight: 500; color: #6b5f57; }
+.vam .vam-rows .vam-red { padding: 0 12px 8px; }
 .vam .vam-cap { margin: 0; padding: 10px 12px 0; border-top: 1px solid #e8e2dc; font: 700 11px/14px 'Inter Variable', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #6b5f57; }
 .vam .vam-chev { flex: none; font: 400 20px/20px 'Inter Variable', sans-serif; color: #b9ada2; }
 .vam .vam-add { flex: none; font: 700 14px/20px 'Inter Variable', sans-serif; color: #b9481a; }

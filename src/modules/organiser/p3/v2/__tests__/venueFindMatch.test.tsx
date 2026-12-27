@@ -32,7 +32,7 @@ describe('VenueFind add flow, match look', () => {
     await run();
     fireEvent.click(screen.getByTestId('vf-row'));
     expect(screen.getByText('Is this it?')).toBeTruthy();
-    expect(screen.getByText('14 Example Road, E1 1AA')).toBeTruthy();
+    for (const v of ['14 Example Road', 'London', 'E1 1AA']) expect(screen.getByText(v)).toBeTruthy();
     expect(screen.queryByText('Where is it?')).toBeNull();
     expect(screen.queryByText('Map results')).toBeNull();
   });
