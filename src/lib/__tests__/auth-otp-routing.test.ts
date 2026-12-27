@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isDoorReturnTo } from "@/lib/doorLink";
+import { isTaskReturnTo } from "@/lib/auth-otp-routing";
 import { resumeSkips } from "@/lib/resumeOnSignIn";
 import {
   callbackErrorCopy,
@@ -228,5 +229,12 @@ describe("continueAsLanding: account type, no page", () => {
   it.each(["complete", "incomplete", "no_profile"] as const)("organiser, dancer %s: the door when on, not when off", (dancer) => {
     expect(at(true, "organiser", dancer, true)).toEqual({ kind: "go", to: "/add-events" });
     expect(JSON.stringify(at(false, "organiser", dancer, true))).not.toContain("add-events");
+  });
+});
+
+describe("isTaskReturnTo: a ticket link", () => {
+  it("a new organiser sign-up still returns to the ticket", () => {
+    expect(isTaskReturnTo(`/t/${"a".repeat(64)}`)).toBe(true);
+    expect(isTaskReturnTo("/t/abc")).toBe(false);
   });
 });
