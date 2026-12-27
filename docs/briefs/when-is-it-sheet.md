@@ -1,6 +1,6 @@
 # "When is it?" website: sheet and event page (part 2)
 
-Brief-version: 1
+Brief-version: 2
 
 Repo `123constante/bachata-website`. Read first: `docs/handover/2026-12-27-when-is-it-website.md` and the main brief `docs/briefs/when-dates-website.md` (branch `brief/when-dates-website`). All its rules apply: the drawing is frozen and is the spec, move the drawn files, do not rewrite. Server contract `docs/briefs/when-dates-contract.md` is on admin `main` and live.
 
