@@ -266,9 +266,9 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const bringBackDate = async (id: string) => {
     const d = ws.dates.find((x) => x.id === id);
     if (!d) return { ok: false, error: 'That date is not in the list yet. Close this form, then open it again.' };
-    const r = await saveNow([nightStep(d, uncancelCommand(), false)], [], V2.broughtBackToast(fullDate(d.occurrence_date).replace(/ \d{4}$/, '')), { noUndo: true });
-    if (r.ok) openAddedNight(id);
-    if (r.note) say(`${V2.broughtBackToast(fullDate(d.occurrence_date).replace(/ \d{4}$/, ''))}. ${r.note}`, true);
+    const done = V2.broughtBackToast(fullDate(d.occurrence_date).replace(/ \d{4}$/, ''));
+    const r = await saveNow([nightStep(d, uncancelCommand(), false)], [], done, { noUndo: true, quiet: true });
+    if (r.ok) { openAddedNight(id); say(r.note ? `${done}. ${r.note}` : done, !!r.note); }
     return r;
   };
   const bringBack = async () => {
