@@ -110,9 +110,9 @@ describe('raffle role tap', () => {
   describe('B68 replies', () => {
     it.each([
       ['saved', { ok: true, saved: true, role: 'Follower' }, 'Saved: Follower', null],
-      ['not saved, Leader stored', { ok: true, saved: false, role: 'Leader' }, null, 'Not changed. You are still down as Leader. Try again in a few minutes.'],
-      ['not saved, Both stored', { ok: true, saved: false, role: 'Lead and Follow' }, null, 'Not changed. You are still down as Both. Try again in a few minutes.'],
-      ['not saved, nothing stored', { ok: true, saved: false, role: null }, null, 'Not saved yet. Try again in a few minutes.'],
+      ['not saved, Leader stored', { ok: true, saved: false, role: 'Leader' }, null, 'Not changed. You are still down as Leader. Try again later.'],
+      ['not saved, Both stored', { ok: true, saved: false, role: 'Lead and Follow' }, null, 'Not changed. You are still down as Both. Try again later.'],
+      ['not saved, nothing stored', { ok: true, saved: false, role: null }, null, 'Not saved yet. Try again later.'],
       ['no saved key', { ok: true }, null, 'We can\u2019t check your choice from here.'],
     ])('%s', async (_case, data, title, line) => {
       await toDone();

@@ -54,8 +54,8 @@ function roleNotSavedLine(reply: { saved?: boolean; role?: string | null } | nul
   if (typeof reply?.saved !== 'boolean') return 'We can\u2019t check your choice from here.';
   const stored = ROLE_CHOICES.find((c) => ROLE_VALUES[c] === reply.role);
   return stored
-    ? `Not changed. You are still down as ${stored}. Try again in a few minutes.`
-    : 'Not saved yet. Try again in a few minutes.';
+    ? `Not changed. You are still down as ${stored}. Try again later.`
+    : 'Not saved yet. Try again later.';
 }
 
 interface RaffleEntryDialogProps {
