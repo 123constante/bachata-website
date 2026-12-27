@@ -72,7 +72,7 @@ export function CoursePricePage({ value, saved, classDates, nextClass, link, dro
         <label className="flab" htmlFor={id}>{label}</label>
         <div className={wrong ? 'cb-money cb-wrong' : 'cb-money'}>
           <span aria-hidden="true">&pound;</span>
-          <input id={id} className="fld" inputMode="decimal" autoComplete="off" aria-invalid={wrong} aria-describedby={`${id}-hint`} value={v[key]} onChange={(e) => set({ [key]: e.target.value })} />
+          <input id={id} className="fld" inputMode="decimal" autoComplete="off" aria-invalid={wrong} aria-describedby={`${id}-hint`} disabled={busy} value={v[key]} onChange={(e) => set({ [key]: e.target.value })} />
         </div>
         <p id={`${id}-hint`} className={wrong ? 'err' : 'hint'} role={wrong ? 'alert' : undefined}>{wrong ? BAD_PRICE : hint}</p>
       </div>
@@ -80,7 +80,7 @@ export function CoursePricePage({ value, saved, classDates, nextClass, link, dro
   };
   const choice = (k: LateRule, words: string) => (
     <label className="radio" key={k}>
-      <input type="radio" name="cb-late" checked={v.late === k} onChange={() => set({ late: k, upTo: k === 'upto' ? Math.min(Math.max(v.upTo, 2), Math.max(count - 1, 2)) : v.upTo })} />
+      <input type="radio" name="cb-late" disabled={busy} checked={v.late === k} onChange={() => set({ late: k, upTo: k === 'upto' ? Math.min(Math.max(v.upTo, 2), Math.max(count - 1, 2)) : v.upTo })} />
       <span>{words}</span>
     </label>
   );
@@ -114,7 +114,7 @@ export function CoursePricePage({ value, saved, classDates, nextClass, link, dro
               {v.late === 'upto' && middle.length > 0 && (
                 <div className="cb-upto">
                   <label className="flab" htmlFor="cb-upto">Last class they can join at</label>
-                  <select id="cb-upto" className="fld" value={v.upTo} onChange={(e) => set({ upTo: Number(e.target.value) })}>
+                  <select id="cb-upto" className="fld" disabled={busy} value={v.upTo} onChange={(e) => set({ upTo: Number(e.target.value) })}>
                     {middle.map((n) => <option key={n} value={n}>Class {n}{classDates[n - 1] ? ` \u00b7 ${classDates[n - 1]}` : ''}</option>)}
                   </select>
                 </div>
@@ -131,7 +131,7 @@ export function CoursePricePage({ value, saved, classDates, nextClass, link, dro
         {link
           ? <p className="cb-link" data-testid="cb-link">{link.replace(/^https?:\/\//, '')}</p>
           : <p className="hint">No booking link yet. Your page says &ldquo;{BOOK_FIRST}&rdquo;</p>}
-        <button type="button" className="btn sec" onClick={onLink}>{link ? 'Change the link' : 'Add a booking link'}</button>
+        <button type="button" className="btn sec" disabled={busy} onClick={onLink}>{link ? 'Change the link' : 'Add a booking link'}</button>
       </section>
 
       <section className="cb-sec">

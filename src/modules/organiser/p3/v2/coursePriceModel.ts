@@ -130,6 +130,12 @@ export function writeCoursePriceDraft(seriesId: string, v: CoursePriceValues | n
   try { if (v) window.localStorage.setItem(key, JSON.stringify(v)); else window.localStorage.removeItem(key); } catch { /* storage blocked or full */ }
 }
 
+/** After a save: forget what was sent, but not something typed since (the page was closed and opened again meanwhile). */
+export function clearSentDraft(seriesId: string, sent: CoursePriceValues): void {
+  const now = inTab.get(coursePriceDraftKey(seriesId));
+  if (!now || JSON.stringify(now) === JSON.stringify(sent)) writeCoursePriceDraft(seriesId, null);
+}
+
 /** What the page starts from: the draft when there is one, else what is saved. Team-set prices and a hidden question are never drafted. */
 export function coursePriceStart(seriesId: string, view: CoursePriceView): CoursePriceValues {
   const key = coursePriceDraftKey(seriesId);

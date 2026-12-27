@@ -26,7 +26,7 @@ const ws = (series: object = {}) => ({
   dates: ['2099-01-06', '2099-01-13', '2099-01-20', '2099-01-27'].map((d, i) => date(`o${i}`, d)), organiserIds: ['org'], musicStyles: [], gallery: [], program: [],
 }) as unknown as EventWorkspace;
 const at = (w: EventWorkspace) => {
-  const router = createMemoryRouter([{ path: '/e', element: <EditorV2 ws={w} /> }, { path: '*', element: <p>other page</p> }], { initialEntries: ['/e?tab=every'] });
+  const router = createMemoryRouter([{ path: '/e', element: <EditorV2 ws={w} /> }, { path: '*', element: <p>other page</p> }], { initialEntries: ['/home', '/e?tab=every'], initialIndex: 1 });
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>);
   return router;
 };
@@ -83,7 +83,7 @@ describe('Price and joining on the edit screen', () => {
     await openPage();
     type('Whole course', '64');
     fireEvent.click(screen.getByTestId('cb-save'));
-    expect((await screen.findByTestId('cb-problem')).textContent).toMatch(/What you typed is still here/);
+    expect((await screen.findByTestId('cb-problem')).textContent).toBe('Not saved. Check your connection and try again. What you typed is still here.');
     expect((screen.getByLabelText('Whole course') as HTMLInputElement).value).toBe('64');
     fireEvent.click(screen.getByTestId('cb-save'));
     await waitFor(() => expect(h.send).toHaveBeenCalledTimes(2));
@@ -102,6 +102,24 @@ describe('Price and joining on the edit screen', () => {
     fireEvent.click(screen.getByTestId('cb-save'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(h.send).not.toHaveBeenCalled();
+  });
+  it('Back while a save runs: the answer never leaves the editor, and a failure is still said', async () => {
+    for (const fails of [false, true]) {
+      let answer = () => undefined as void;
+      h.send.mockImplementationOnce(() => new Promise((ok, no) => { answer = () => (fails ? no(new TypeError('Failed to fetch')) : ok({ version: 4 })); }));
+      const router = at(ws());
+      await openPage();
+      type('Whole course', '64');
+      fireEvent.click(screen.getByTestId('cb-save'));
+      expect((screen.getByLabelText('Whole course') as HTMLInputElement).disabled).toBe(true);
+      await act(async () => { await router.navigate(-1); });
+      await act(async () => { answer(); await new Promise((r) => { setTimeout(r, 20); }); });
+      expect(router.state.location.pathname).toBe('/e');
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByTestId('v2-toast').textContent).toContain(fails ? 'The price was not saved' : 'Saved. Your page shows it now.');
+      cleanup();
+    }
+    expect(localStorage.length).toBe(1);
   });
   it('the link sheet opens above; Escape closes only it and the typed price stays', async () => {
     at(ws());

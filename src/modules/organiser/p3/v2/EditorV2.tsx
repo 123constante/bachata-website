@@ -24,7 +24,7 @@ import { HowToPaySheet } from '@/modules/organiser/p3/v2/HowToPaySheet';
 import { dateDetailQueryKey, occurrenceProgrammeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import type { OnSave } from '@/modules/organiser/p3/v2/WhenSheet';
 import { CoursePricePage, priceBoxWords } from '@/modules/organiser/p3/v2/CoursePricePage';
-import { coursePriceSave, coursePriceStart, coursePriceView, writeCoursePriceDraft, type NewPassIds } from '@/modules/organiser/p3/v2/coursePriceModel';
+import { coursePriceSave, coursePriceStart, coursePriceView, clearSentDraft, writeCoursePriceDraft, type NewPassIds } from '@/modules/organiser/p3/v2/coursePriceModel';
 import { DatesSheet } from '@/modules/organiser/p3/v2/DatesSheet';
 import { LinkSheet } from '@/modules/organiser/p3/v2/PaySheets';
 import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, newIdempotencyKey, restartFromCommand, uncancelCommand, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
@@ -113,11 +113,14 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const coursePricing = course && typesQ.data?.length === 0 ? course : null;
   const pricePageOpen = !!coursePricing && (location.state as { coursePrice?: boolean } | null)?.coursePrice === true;
   const priceNav = useRef(false);
+  // Read when a save answers: the person may have gone Back while it ran, and closing again would leave the editor.
+  const priceOpenNow = useRef(false);
+  useEffect(() => { priceOpenNow.current = pricePageOpen; });
   useEffect(() => { priceNav.current = false; }, [location.key]);
   // Its own history entry, so the phone's Back and a reload both do the right thing.
   const openCoursePrice = () => { if (priceNav.current) return; priceNav.current = true; navigate({ pathname: location.pathname, search: location.search }, { state: { coursePrice: true }, preventScrollReset: true }); };
   const closeCoursePrice = () => {
-    if (priceNav.current) return;
+    if (priceNav.current || !priceOpenNow.current) return;
     priceNav.current = true;
     if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1);
     else navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true });
@@ -356,9 +359,13 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
             if (save) {
               const step: WriteStep = { part: V2.price, target: 'series', id: ws.series.id, version: ws.series.version, command: save.command, order: 1 };
               const r = await saveNow([step], [save.before], ws.series.lifecycle_status === 'live' ? 'Saved. Your page shows it now.' : 'Saved', { ranNothing: (raw) => !raw.network });
-              if (!r.ok) return r;
+              // No answer from the server: the page's own "try again" words (a retry replays the same command, so it can never double).
+              if (!r.ok) {
+                if (!priceOpenNow.current && !r.busy) say('The price was not saved. Open Price to try again.', true);
+                return r.raw?.network ? { ok: false, error: null } : r;
+              }
             }
-            writeCoursePriceDraft(ws.series.id, null);
+            clearSentDraft(ws.series.id, v);
             return { ok: true, error: null };
           }}
           onLink={() => { setLinkError(null); setLinkOpen(true); }}
