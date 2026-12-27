@@ -4,7 +4,7 @@ import { L } from '../labels';
 import {
   REPEAT_COPY, REPEAT_FAIL, REPEAT_PROBLEM, REPEAT_WHY, addMonthsKey, blankDraft, courseFacts, courseLine, draftOfRule, parsePreview,
   previewCommand, previewFailure, previewLines, repeatAccess, repeatFailure, repeatPlan, repeatProblem, repeatSentence, repeatStart, rulePayload,
-  storedRuleWords, type RepeatDraft, type RepeatFacts,
+  storedRuleWords, repeatShape, repeatWords, type RepeatDraft, type RepeatFacts,
 } from '../repeat';
 
 /**
@@ -237,6 +237,14 @@ describe('words', () => {
     [{ freq: 'monthly', monthBy: 'nth', nths: [3, 1], weekday: 6, interval: 3 }, 'Every 3 months on the first and third Saturday, keeps going.'],
   ] as const)('%j', (patch, want) => {
     expect(repeatSentence({ ...d, ...(patch as Partial<RepeatDraft>) }, TODAY)).toBe(want);
+  });
+  it('a course on a weekly picked list reads by its weekday', () => {
+    const words = (format: string, dates: string[]) =>
+      repeatWords(repeatShape({ format, rule: { mode: 'custom', dates }, dates }), TODAY);
+    // 30 Oct 2026 is a Friday.
+    expect(words('course', ['2026-10-30', '2026-11-06', '2026-11-13'])).toBe('Every Friday.');
+    expect(words('course', ['2026-10-30', '2026-11-03', '2026-11-13'])).toBe('Dates you pick');
+    expect(words('recurring', ['2026-10-30', '2026-11-06', '2026-11-13'])).toBe('Dates you pick');
   });
   it('read-only patterns still read as words', () => {
     expect(storedRuleWords(SHAPES.custom.rule, TODAY)).toBe('Dates you pick');
