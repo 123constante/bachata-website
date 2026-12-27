@@ -213,3 +213,10 @@ describe('V2Toast box at 390x844', () => {
     expect([btn.style.minHeight, btn.style.fontWeight, btn.style.borderWidth, btn.style.borderStyle]).toEqual(['36px', '600', '1px', 'solid']);
   });
 });
+
+describe('inverseOf: a course cancel with no extra class', () => {
+  it('the Undo of a bring back cancels again with extra: false', () => {
+    const step = { part: 'x', target: 'occurrence', id: 'o1', version: 1, command: { kind: 'occurrence.cancel', payload: { cancelled: false } }, order: 1 } as const;
+    expect(inverseOf(step, { cancelled: true, reason: 'ill', extra: false })?.command?.payload).toEqual({ cancelled: true, reason: 'ill', extra: false });
+  });
+});

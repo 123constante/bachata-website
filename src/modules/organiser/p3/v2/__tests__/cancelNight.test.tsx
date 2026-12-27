@@ -159,3 +159,18 @@ describe('noReasonLabel', () => {
     expect(noReasonLabel([])).toBeNull();
   });
 });
+
+describe('put a course class back: the server\'s words about the extra class', () => {
+  it('shows extra_class.message with the back-on words', async () => {
+    net.occ.mockResolvedValue({ ok: true, new_version: 4, data: { extra_class: { removed: true, message: 'The extra class on 3 Dec was taken off.' } } });
+    at(ws(date({ lifecycle_status: 'cancelled' }), { format: 'course' }));
+    fireEvent.click(screen.getByTestId('bring-open'));
+    await waitFor(() => expect(screen.getByTestId('v2-toast').textContent).toMatch(/^Brought back .+\. The extra class on 3 Dec was taken off\.$/));
+  });
+  it('no message from the server: no toast', async () => {
+    at(ws(date({ lifecycle_status: 'cancelled' })));
+    fireEvent.click(screen.getByTestId('bring-open'));
+    await waitFor(() => expect(net.occ).toHaveBeenCalled());
+    expect(screen.queryByTestId('v2-toast')).toBeNull();
+  });
+});

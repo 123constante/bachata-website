@@ -3,6 +3,7 @@ import { createServerQueryClient } from "@/App";
 import { buildSeoForRoute } from "@/lib/seo";
 import { SEO_LANDING_WINDOWS, loadSeoLandingDay } from "@/lib/seoLandingEvents";
 import Classes from "@/pages/Classes";
+import { fetchCoursesStartingSoon } from "@/lib/coursesStartingSoon";
 import { stampSeoLanding } from "../cacheTags";
 import { cacheHeaders, taggedData } from "../detailLoader";
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
@@ -27,7 +28,8 @@ export const loader = withSsrLoaderTimeout("classes-loader", async function load
     qc,
     SEO_LANDING_WINDOWS.guide,
   );
-  return taggedData({ dehydratedState: dehydrate(qc), todayKey }, stampSeoLanding(), {
+  const startingSoon = await fetchCoursesStartingSoon("london-gb");
+  return taggedData({ dehydratedState: dehydrate(qc), todayKey, startingSoon }, stampSeoLanding(), {
     edgeTtlBoundSeconds,
   });
 });
@@ -44,7 +46,7 @@ export default function ClassesRoute({ loaderData }: Route.ComponentProps) {
   return (
     <HydrationBoundary state={loaderData.dehydratedState}>
       <InitialVisiblePageTransition>
-        <Classes serverTodayKey={loaderData.todayKey} />
+        <Classes serverTodayKey={loaderData.todayKey} startingSoon={loaderData.startingSoon} />
       </InitialVisiblePageTransition>
     </HydrationBoundary>
   );

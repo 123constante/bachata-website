@@ -1,6 +1,9 @@
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
+import { emitProfileView } from '@/lib/profileViewEmit';
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
+import { wallClockDateKey } from '@/lib/time/wallClock';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { courseLadderModel, type CourseLadderRow } from '@/modules/event-page/bento/blocks/courseLadderModel';
 import {
@@ -31,18 +34,83 @@ import {
 // (k)" button that opens dimmed rows. A course with one block (every blockNo
 // missing/null/1) renders exactly as before: "Week n", no fold.
 
+export type CourseTeacher = {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  /** null = no public page to open. */
+  href: string | null;
+  profileType: string | null;
+};
+
+export type CourseSessionRow = {
+  id: string;
+  /** null = a default title ("Class", "Class 2"): only the teacher line shows. */
+  title: string | null;
+  teachers: CourseTeacher[];
+};
+
+const openProfile = (t: CourseTeacher, eventId: string | null) => {
+  if (t.profileType === 'teacher' || t.profileType === 'dj' || t.profileType === 'dancer') {
+    emitProfileView({ personId: t.id, profileType: t.profileType, context: 'course-card', eventId });
+  }
+};
+
+/** "A", "A and B", "A, B and C". */
+const joinWord = (i: number, n: number) => (i === 0 ? '' : i === n - 1 ? ' and ' : ', ');
+
 type WeeksLadderBlockProps = {
   occurrences: EventPageSnapshotOccurrence[];
   currentOccurrenceId: string | null;
   level?: string | null;
+  /** The next class's sessions (CourseCard builds them). None = no row. */
+  sessions?: CourseSessionRow[];
+  /** The server says the course is over. */
+  courseFinished?: boolean;
+  /** For profile-view tracking. */
+  eventId?: string | null;
+  /** Local dates (YYYY-MM-DD) of classes added to replace a cancelled one. */
+  extraDates?: Set<string>;
 };
+
+const NO_DATES: Set<string> = new Set();
 
 export const WeeksLadderBlock = ({
   occurrences,
   currentOccurrenceId,
   level,
+  sessions = [],
+  extraDates = NO_DATES,
+  courseFinished = false,
+  eventId = null,
 }: WeeksLadderBlockProps) => {
-  const { rows, weekCount, finished, multiBlock } = courseLadderModel(occurrences);
+  const model = courseLadderModel(occurrences);
+  const { rows, multiBlock } = model;
+  const finished = model.finished || courseFinished;
+  const going = rows.filter((r) => !r.isCancelled);
+  const next = going.find((r) => r.isNext);
+  // Per run: an earlier run's classes do not mean this one has started.
+  const started = !!next && going.some((r) => r.isPast && r.blockNo === next.blockNo);
+  const shortDate = (r: CourseLadderRow) =>
+    new Date(`${wallClockDateKey(r.occurrence.localDate)}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  // One day-and-time line only when every class shares both; else each row shows its own.
+  const weekdayOf = (r: CourseLadderRow) =>
+    new Date(`${wallClockDateKey(r.occurrence.localDate)}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+  // "8 to 9:30 PM": drop ":00", and the first AM/PM when both match.
+  const short = (t: string) => t.replace(':00', '');
+  const hoursOf = (r: CourseLadderRow) => {
+    if (r.occurrence.hasTimedSession === false) return '';
+    const from = short(formatTime(r.occurrence.startsAt) ?? '');
+    const to = r.occurrence.endsAt ? short(formatTime(r.occurrence.endsAt) ?? '') : '';
+    return to ? `${from.slice(-2) === to.slice(-2) ? from.slice(0, -3) : from} to ${to}` : from;
+  };
+  const dayLine = going[0] ? `${weekdayOf(going[0])}s ${hoursOf(going[0])}`.trim() : '';
+  const sameEveryClass = !!going[0] && going.every((r) => weekdayOf(r) === weekdayOf(going[0]) && hoursOf(r) === hoursOf(going[0]));
+  const headline = finished || !next
+    ? 'This course has finished'
+    : started
+      ? `Class ${next.weekNumber} of ${next.blockSize} is ${shortDate(next)}`
+      : `Starts ${shortDate(next)}`;
   const pastRows = multiBlock ? rows.filter((r) => r.isPast) : [];
   const shownRows = multiBlock ? rows.filter((r) => !r.isPast) : rows;
   const pastId = useId();
@@ -63,6 +131,7 @@ export const WeeksLadderBlock = ({
       <Link
         key={occ.occurrenceId}
         to={`?occurrenceId=${occ.occurrenceId}`}
+        replace // Back leaves the course for the list it came from, not the row tapped before.
         className="relative flex items-center gap-3 py-[9px]"
       >
         {/* Node -- numbered when the session is going ahead, a dot when not. */}
@@ -116,11 +185,16 @@ export const WeeksLadderBlock = ({
                   : 'hsl(var(--bento-fg-muted))',
             }}
           >
-            {isCancelled ? 'Cancelled' : multiBlock ? `Class ${weekNumber} of ${blockSize}` : `Week ${weekNumber}`}
+            {isCancelled ? 'Cancelled' : `Class ${weekNumber} of ${blockSize}`}
           </span>
-          <span className="text-[9.5px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
+          <span className="text-[9.5px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))', textDecoration: isCancelled ? 'line-through' : 'none' }}>
             {dateLabel}
           </span>
+          {extraDates.has(wallClockDateKey(occ.localDate) ?? '') && (
+            <span className="mt-[3px] self-start rounded-[3px] border px-[4px] py-px text-[9px] font-extrabold uppercase tracking-[0.06em]" style={{ borderColor: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-accent))' }}>
+              Extra class
+            </span>
+          )}
           {!isCancelled && (isNext || today) && (
             <span className="mt-[3px] flex gap-1">
               <span
@@ -158,22 +232,50 @@ export const WeeksLadderBlock = ({
   };
 
   return (
-    <BentoTile title="Course" color="hsl(var(--bento-surface-raised))" mode="multi-target">
+    <BentoTile title="Classes" color="hsl(var(--bento-surface-raised))" mode="multi-target">
       <div className="px-1 pb-1">
-        <div
-          className="mb-2 flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.04em]"
-          style={{ color: 'hsl(var(--bento-accent))' }}
-        >
-          {finished ? (
-            <span style={{ color: 'hsl(var(--bento-fg-muted))' }}>Course finished</span>
-          ) : (
-            <>
-              <span>{weekCount}-week course</span>
-              {level && (
-                <span style={{ color: 'hsl(var(--bento-fg-muted))' }}>&middot; {level}</span>
-              )}
-            </>
-          )}
+        {/* Facts only: the one action button is the bar at the bottom of the page. */}
+        <div className="mb-3 flex flex-col gap-2 text-center">
+          <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
+          {sameEveryClass && <p className="text-[14px] font-extrabold" style={{ color: 'hsl(var(--bento-accent))' }}>{dayLine}</p>}
+        <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
+          {[level && (level.charAt(0).toUpperCase() + level.slice(1)).replace('_', ' ')].filter(Boolean).join(' \u00b7 ')}
+        </p>
+          {sessions.map((s) => (
+            <div key={s.id} className="flex items-center justify-center gap-[10px] text-left">
+              {s.teachers.map((t) => {
+                const face = t.avatarUrl ? (
+                  <img src={optimizedImageUrl(t.avatarUrl, srcWidthFor(34))} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                ) : (
+                  t.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
+                );
+                const ring = 'flex h-[34px] w-[34px] flex-none items-center justify-center overflow-hidden rounded-full border-2 text-[11px] font-black';
+                const style = { borderColor: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-fg))' };
+                return t.href ? (
+                  <Link key={t.id} to={t.href} onClick={() => openProfile(t, eventId)} aria-label={t.name} className="-m-[5px] flex-none p-[5px]">
+                    <span className={ring} style={style}>{face}</span>
+                  </Link>
+                ) : (
+                  <span key={t.id} aria-hidden="true" className={ring} style={style}>{face}</span>
+                );
+              })}
+              <div className="min-w-0">
+                {s.title && <p className="break-words text-[12px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{s.title}</p>}
+                {s.teachers.length > 0 && (
+                  <p className="break-words text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
+                    with{' '}
+                    {s.teachers.map((t, i) => (
+                      <Fragment key={t.id}>
+                        {joinWord(i, s.teachers.length)}
+                        {t.href ? <Link to={t.href} onClick={() => openProfile(t, eventId)} className="underline">{t.name}</Link> : t.name}
+                      </Fragment>
+                    ))}
+                  </p>
+                )}
+              </div>
+            </div>
+          ))}
+          {started && !finished && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>This course has started. Ask the organiser if you can still join.</p>}
         </div>
 
         {shownRows.length > 0 && (
@@ -211,6 +313,13 @@ export const WeeksLadderBlock = ({
               {pastOpen && pastRows.map(renderRow)}
             </div>
           </div>
+        )}
+        {!finished && (
+          <ul className="mt-3 flex text-center flex-col gap-1 text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>
+            <li>No partner needed, you&rsquo;ll swap partners</li>
+            <li>Most people come alone</li>
+            <li>First class: come 10 minutes early</li>
+          </ul>
         )}
       </div>
     </BentoTile>

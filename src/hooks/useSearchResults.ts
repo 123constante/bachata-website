@@ -11,6 +11,8 @@ export interface SearchResultEvent {
   start_time: string | null;
   /** v6: the series has ended (start_time is then null). */
   is_ended?: boolean | null;
+  /** Courses only; absent until the server sends it. */
+  course?: { state: 'coming' | 'running' | 'finished'; n?: number; of?: number; date?: string };
   // search_public_v6 and up. derived_level is null until the
   // series has enough dancer ratings; absent on v4/v5 envelopes.
   derived_level?: string | null;

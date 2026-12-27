@@ -47,6 +47,18 @@ export type EventPageSnapshotOccurrence = {
   };
 };
 
+/** event_view_p5 `course` (courses only): the server's run and class facts. */
+export type EventPageCourse = {
+  finished: boolean;
+  classes: {
+    occurrenceId: string;
+    /** 'YYYY-MM-DD' London date, as sent. */
+    date: string;
+    runNo: number;
+    isExtra: boolean;
+  }[];
+};
+
 export type EventPageTicket = {
   id: string;
   name: string;
@@ -91,6 +103,8 @@ export type EventPageSnapshot = {
   version: number | null;
   /** event_view_p5 top-level `no_door`: the night on screen hides "Pay at the door". Absent = false. */
   noDoor?: boolean;
+  /** Absent/null on non-courses and older payloads. */
+  course?: EventPageCourse | null;
   event: {
     name: string | null;
     description: string | null;

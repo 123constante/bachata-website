@@ -368,7 +368,7 @@ export function inverseOf(step: WriteStep, before: StepBefore | null | undefined
       if (typeof before.cancelled !== 'boolean') return null;
       if (before.cancelled) {
         const reason = typeof before.reason === 'string' ? before.reason : '';
-        return sameStep(step, { kind: c.kind, payload: { cancelled: true, reason } });
+        return sameStep(step, { kind: c.kind, payload: { cancelled: true, reason, ...(before.extra === false ? { extra: false } : {}) } });
       }
       return sameStep(step, { kind: c.kind, payload: { cancelled: false } });
     }

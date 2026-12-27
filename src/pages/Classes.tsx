@@ -1,5 +1,7 @@
 import { Star, Sparkles } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { fetchCoursesStartingSoon, type SoonCourse } from '@/lib/coursesStartingSoon';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import JoinAsk from '@/components/JoinAsk';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
@@ -23,12 +25,22 @@ import { flags } from '@/lib/featureFlags';
  * day with an "Updated" line, then the full calendar. City pages change the
  * heading only.
  */
-const Classes = ({ serverTodayKey }: { serverTodayKey?: string }) => {
+const Classes = ({ serverTodayKey, startingSoon: fromServer }: { serverTodayKey?: string; startingSoon?: SoonCourse[] }) => {
   // Only a /city/:slug URL names the city: bare /classes stays London (its
   // server HTML never meets a stored city at hydration).
   const { slug } = useParams<{ slug?: string }>();
   const city = resolvePageCity(slug);
   useSeo(buildSeoForRoute('classes', { cityDisplay: city.name }));
+  // The route loader sends London's list; a /city/:slug page asks for its own.
+  const sent = city.isLondon ? fromServer : undefined;
+  const [asked, setAsked] = useState<{ city: string; list?: SoonCourse[] }>();
+  useEffect(() => {
+    if (sent) return;
+    let on = true;
+    void fetchCoursesStartingSoon(city.querySlug).then((list) => { if (on) setAsked({ city: city.querySlug, list }); });
+    return () => { on = false; };
+  }, [city.querySlug, sent]);
+  const startingSoon = sent ?? ((asked?.city === city.querySlug ? asked.list : undefined) ?? []);
   return (
     <GlobalLayout
       breadcrumbs={buildBreadcrumbs('classes')}
@@ -75,6 +87,24 @@ const Classes = ({ serverTodayKey }: { serverTodayKey?: string }) => {
       )}
 
       <JoinAsk />
+
+      {startingSoon.length > 0 && (
+        <section className="px-4 mb-6">
+          <h2 className="text-2xl font-bold mb-3">Courses starting soon</h2>
+          <ul className="flex flex-col gap-2">
+            {startingSoon.slice(0, 3).map((c) => (
+              <li key={c.id}>
+                <Link to={`/event/${c.id}`} className="block min-h-[44px] rounded-lg border border-white/10 bg-white/[0.04] p-3">
+                  <span className="block font-semibold text-foreground">{c.name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Starts {new Date(`${c.start.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} &middot; {c.classes} classes{c.where ? ` \u00b7 ${c.where}` : ''}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {serverTodayKey !== undefined && city.isLondon && flags.classesTwoDoors ? (
         // Two doors (owner pick C 2026-11-27): owns the list, FAQ, by-day links,

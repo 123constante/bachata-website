@@ -1,4 +1,7 @@
 import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { flags } from '@/lib/featureFlags';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 import { V2 } from './copy';
@@ -23,6 +26,32 @@ export function noReasonLabel(rows: readonly { key: string; label: string }[]): 
 export function SoldWarning({ soldCount }: { soldCount: number }) {
   if (!soldCount || soldCount < 1) return null;
   return <p className="warn" data-testid="cancel-sold">{V2.soldWarn(soldCount)}</p>;
+}
+
+/**
+ * A course gets an extra class at the end when one is cancelled: the server's dry run names the date.
+ * Not a course, or no date: nothing. While it loads, Cancel waits. A failed check (no signal too) says so and blocks nothing.
+ */
+function useExtraClassLine(id: string | undefined): { line: string | null; checking: boolean } {
+  const { data, isError, isPending, fetchStatus } = useQuery({
+    queryKey: ['course-cancel-preview', id],
+    enabled: !!id,
+    staleTime: 0,
+    gcTime: 0, // each opening of the sheet checks again
+    retry: false,
+    networkMode: 'always', // no signal fails at once instead of waiting in silence
+    queryFn: async () => {
+      const { data: preview, error } = await supabase.rpc('course_cancel_preview_v1', { p_occurrence_id: id as string });
+      if (error) throw error;
+      return preview as { is_course?: boolean; extra_date?: string | null } | null;
+    },
+  });
+  const failed = 'We could not check whether an extra class will be added.';
+  if (!id) return { line: null, checking: false };
+  if (isError || fetchStatus === 'paused') return { line: failed, checking: false };
+  if (isPending) return { line: 'Checking the extra class\u2026', checking: true };
+  if (!data?.is_course || !data.extra_date) return { line: null, checking: false };
+  return { line: `An extra class will be added on ${fullDate(data.extra_date).replace(/ \d{4}$/, '')}.`, checking: false };
 }
 
 /** Words for the new cancel sheets (flag organiserMatchEventPage). Kept here, not in v2/copy.ts. */
@@ -88,11 +117,12 @@ function useSend(onCancel: (reason: string) => Promise<CancelResult>) {
 }
 
 /** One weekly date, new look: no reason choice, saves "No reason". Disabled with a line when that row is not loaded. */
-function CancelDateSheetNew({ dateShort, soldCount, busy, onKeep, onCancel, onSeeBuyers }: {
-  dateShort: string; soldCount: number; busy?: boolean; onKeep: () => void; onSeeBuyers?: () => void;
+function CancelDateSheetNew({ courseDateId, dateShort, soldCount, busy, onKeep, onCancel, onSeeBuyers }: {
+  courseDateId?: string; dateShort: string; soldCount: number; busy?: boolean; onKeep: () => void; onSeeBuyers?: () => void;
   onCancel: (reason: string) => Promise<CancelResult>;
 }) {
   const reasons = useCancelReasons();
+  const extraClass = useExtraClassLine(courseDateId);
   const { error, sending, send } = useSend(onCancel);
   const reason = noReasonLabel(reasons.data ?? []);
   const off = !!busy || sending;
@@ -100,10 +130,11 @@ function CancelDateSheetNew({ dateShort, soldCount, busy, onKeep, onCancel, onSe
   return (
     <NewSheet title={CN.askTitle(dateShort)} onClose={() => { if (!off) onKeep(); }}>
       <p className="cn1-p">{CN.askBody}</p>
+      {extraClass.line && <p className="cn1-why" role="status" data-testid="cancel-extra">{extraClass.line}</p>}
       <SoldBlock soldCount={soldCount} busy={off} onSeeBuyers={onSeeBuyers} />
       {why && <p className="cn1-why" role="status" data-testid="cancel-why-disabled">{why}</p>}
       {error && <p className="cn1-err" role="alert" data-testid="cancel-error">{error}</p>}
-      <button type="button" className="cn1-main" data-testid="cancel-go" disabled={off || reason === null} onClick={() => reason !== null && void send(reason)}>{CN.yes}</button>
+      <button type="button" className="cn1-main" data-testid="cancel-go" disabled={off || reason === null || extraClass.checking} onClick={() => reason !== null && void send(reason)}>{CN.yes}</button>
     </NewSheet>
   );
 }
@@ -158,13 +189,14 @@ function OneOffCancelSheet({ dateLong, soldCount, busy, onKeep, onCancel, onSeeB
   );
 }
 
-function CancelNightSheet({ open, dateLong, soldCount, busy, onKeep, onCancel }: {
-  open: boolean; dateLong: string; soldCount: number; busy?: boolean; onKeep: () => void;
+function CancelNightSheet({ courseDateId, open, dateLong, soldCount, busy, onKeep, onCancel }: {
+  courseDateId?: string; open: boolean; dateLong: string; soldCount: number; busy?: boolean; onKeep: () => void;
   onCancel: (reason: string) => Promise<CancelResult>;
 }) {
   const reasons = useCancelReasons();
   const [pick, setPick] = useState<'venue' | 'none'>('venue');
   const [error, setError] = useState<string | null>(null);
+  const extraClass = useExtraClassLine(courseDateId);
   const venue = venueReasonLabel((reasons.data ?? []).map((r) => r.label));
   const reason = pick === 'none' ? noReasonLabel(reasons.data ?? []) : venue.label;
   const go = async () => {
@@ -177,13 +209,14 @@ function CancelNightSheet({ open, dateLong, soldCount, busy, onKeep, onCancel }:
     <V2Sheet open={open} title={V2.cancelTitle(dateLong)} onClose={() => { if (!busy) onKeep(); }}>
       <p className="txt">{V2.cancelSheetText}</p>
       <SoldWarning soldCount={soldCount} />
+      {extraClass.line && <p className="hint" role="status" data-testid="cancel-extra">{extraClass.line}</p>}
       <div role="radiogroup" aria-label="Reason">
         <label className="radio"><input type="radio" name="reason" value="venue" checked={pick === 'venue'} disabled={busy} onChange={() => setPick('venue')} /> {V2.reasonVenue}</label>
         <label className="radio"><input type="radio" name="reason" value="" checked={pick === 'none'} disabled={busy} onChange={() => setPick('none')} /> {V2.reasonNone}</label>
       </div>
       <p className="hint">{V2.cancelNow}</p>
       {error && <p className="hint" role="alert" data-testid="cancel-error" style={{ color: '#B42318' }}>{error}</p>}
-      <button type="button" className="btn dan solid" data-testid="cancel-go" disabled={busy || reason === null} onClick={() => void go()}>{V2.cancelNight}</button>
+      <button type="button" className="btn dan solid" data-testid="cancel-go" disabled={busy || reason === null || extraClass.checking} onClick={() => void go()}>{V2.cancelNight}</button>
       <button type="button" className="btn sec" data-testid="cancel-keep" disabled={busy} onClick={onKeep}>{V2.keepNight}</button>
     </V2Sheet>
   );
@@ -217,7 +250,9 @@ function CancelledReason({ reason }: { reason?: string | null }) {
 }
 
 /** The button and line at the bottom of the facts (N-27..N-30). The whole event cancelled: a line only, never a button. */
-export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, eventCancelled, eventReason, nightCancelled, nightReason, dateLong, soldCount = 0, busy, noButtons, onCancelNight, onBringBack }: {
+export function NightCancelArea({ courseDateId, onPutBack, onSeeBuyers, oneOff, cancelLabel, eventCancelled, eventReason, nightCancelled, nightReason, dateLong, soldCount = 0, busy, noButtons, onCancelNight, onBringBack }: {
+  /** A course's date: the cancel sheet then names the extra class the server will add. */
+  courseDateId?: string;
   /** Night page (flag organiserMatchEventPage): a full-width text button with this word instead of the red button. */
   cancelLabel?: string;
   /** New look only: called once a put back has saved (the page then shows "Back on."). */
@@ -281,9 +316,9 @@ export function NightCancelArea({ onPutBack, onSeeBuyers, oneOff, cancelLabel, e
       {wide && sheet === 'cancel' && (oneOff
         ? <OneOffCancelSheet dateLong={dateLong} soldCount={soldCount} busy={busy} onKeep={close} onSeeBuyers={onSeeBuyers}
             onCancel={async (r) => { const x = await onCancelNight(r); if (x.ok) close(); return x; }} />
-        : <CancelDateSheetNew dateShort={short} soldCount={soldCount} busy={busy} onKeep={close} onSeeBuyers={onSeeBuyers}
+        : <CancelDateSheetNew courseDateId={courseDateId} dateShort={short} soldCount={soldCount} busy={busy} onKeep={close} onSeeBuyers={onSeeBuyers}
             onCancel={async (r) => { const x = await onCancelNight(r); if (x.ok) close(); return x; }} />)}
-      {!wide && sheet === 'cancel' && <CancelNightSheet open dateLong={dateLong} soldCount={soldCount} busy={busy} onKeep={close}
+      {!wide && sheet === 'cancel' && <CancelNightSheet courseDateId={courseDateId} open dateLong={dateLong} soldCount={soldCount} busy={busy} onKeep={close}
         onCancel={async (r) => { const x = await onCancelNight(r); if (x.ok) close(); return x; }} />}
       {!wide && <BringBackSheet open={sheet === 'bring'} dateLong={dateLong} busy={busy} onKeep={close}
         onBack={async () => { const x = await onBringBack(); if (x.ok) close(); return x; }} />}

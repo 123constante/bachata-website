@@ -203,3 +203,39 @@ describe('cancel the whole event', () => {
     expect(label).toBe('Event is live again');
   });
 });
+
+describe('cancel a whole course: no extra classes', () => {
+  const course = (life = 'live', dates?: unknown[]) => {
+    const w = ws(life, {}, dates);
+    (w.series as { format: string }).format = 'course';
+    return w;
+  };
+  const cancelled = (id: string, d: string) => ({ ...date(id, d), lifecycle_status: 'cancelled' });
+  const cancelAll = (w: EventWorkspace) => {
+    const save = mount(w);
+    tap('cancel');
+    fireEvent.click(screen.getByTestId('cancele-go'));
+    return (save.mock.calls[0] as unknown as Call)[0].map((s) => s.command.payload);
+  };
+
+  it('every per-class cancel sends extra: false', () => {
+    expect(cancelAll(course())).toEqual(Array(2).fill({ cancelled: true, reason: 'Venue not available', extra: false }));
+  });
+  it('another event sends no extra key', () => {
+    cancelAll(ws('live')).forEach((p) => expect('extra' in p).toBe(false));
+  });
+  it('make it live again with one cancelled class: its Undo cancels with extra: false', async () => {
+    const save = mount(course('paused', [cancelled('a', '2026-11-26')]));
+    await waitFor(() => { tap('live'); expect((save.mock.calls.at(-1) as unknown as Call)[1]).toEqual([{ cancelled: true, reason: 'Venue closed', extra: false }]); });
+  });
+  it('"Which events?" bring back: its Undo cancels with extra: false', async () => {
+    const save = mount(course('paused', [cancelled('a', '2026-11-26'), cancelled('b', '2026-12-03')]));
+    tap('live');
+    const go = await screen.findByRole('button', { name: /^Bring .*back/i });
+    await waitFor(() => expect((go as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(go);
+    const [, before] = save.mock.calls[0] as unknown as Call;
+    expect(before.length).toBeGreaterThan(0);
+    before.forEach((b) => expect(b).toEqual({ cancelled: true, reason: 'Venue closed', extra: false }));
+  });
+});

@@ -69,6 +69,10 @@ export function datesPattern(dates: WorkspaceDate[]): string | null {
   return keys.every((k) => weekdayOfKey(k) === weekday) ? `Every ${WEEKDAY[weekday]}` : null;
 }
 
+const everySevenDays = (dates: WorkspaceDate[]) =>
+  [...new Set(dates.map((d) => d.occurrence_date))].sort()
+    .every((k, i, all) => i === 0 || Date.parse(k) - Date.parse(all[i - 1]) === 7 * 86400000);
+
 /**
  * The owner's own one-date shape (G5): recurring, NO rule, at most one date. It is
  * what 'One date' leaves (series.stop_repeating keeps format 'recurring') and how a
@@ -80,8 +84,11 @@ export const ownerOneDate = (series: Pick<WorkspaceSeries, 'format' | 'recurrenc
 
 export function scheduleView(series: Pick<WorkspaceSeries, 'format' | 'lifecycle_status' | 'recurrence_rule'>, dates: WorkspaceDate[]): ScheduleView {
   const lock = eventLock(series.lifecycle_status);
-  const fromRule = rulePattern(series.recurrence_rule);
   const fromDates = datesPattern(dates);
+  // A course on picked dates that run week after week reads by its weekday, not "On chosen dates".
+  const weeklyPicks = series.format === 'course' && !!fromDates && everySevenDays(dates);
+  const ruled = rulePattern(series.recurrence_rule);
+  const fromRule = weeklyPicks && ruled === 'On chosen dates' ? null : ruled;
   const pattern =
     series.format === 'one_off' ? 'One date'
       : series.format === 'festival' ? (dates.length > 1 ? `Festival, ${dates.length} days` : 'Festival')

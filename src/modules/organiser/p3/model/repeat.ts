@@ -462,14 +462,19 @@ export interface CourseFacts {
 }
 
 export function courseFacts(
-  ws: { classCount: number | null; lastClassDate: string | null; dates: ReadonlyArray<{ occurrence_date: string; lifecycle_status: string }>; series: { removed_dates: string[] } },
+  ws: { classCount: number | null; lastClassDate: string | null; dates: ReadonlyArray<{ occurrence_date: string; lifecycle_status: string; block_no?: number | null }>; series: { removed_dates: string[] } },
   today: IsoDate,
 ): CourseFacts {
   const breaks = new Set(ws.series.removed_dates);
-  const running = ws.dates.filter((x) => x.lifecycle_status !== 'cancelled' && !breaks.has(x.occurrence_date)).map((x) => x.occurrence_date).sort();
+  const going = ws.dates.filter((x) => x.lifecycle_status !== 'cancelled' && !breaks.has(x.occurrence_date))
+    .sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date));
+  // "Class n of N" counts per run (block_no; missing = 1): the next class's run, else the last.
+  const current = going.find((x) => x.occurrence_date >= today) ?? going[going.length - 1];
+  const manyRuns = new Set(going.map((x) => x.block_no ?? 1)).size > 1;
+  const running = going.filter((x) => (x.block_no ?? 1) === (current?.block_no ?? 1)).map((x) => x.occurrence_date);
   const i = running.findIndex((x) => x >= today);
   return {
-    classCount: ws.classCount ?? running.length,
+    classCount: manyRuns ? running.length : ws.classCount ?? running.length,
     lastClassDate: ws.lastClassDate ?? running[running.length - 1] ?? null,
     next: i < 0 ? null : { n: i + 1, date: running[i] },
   };
