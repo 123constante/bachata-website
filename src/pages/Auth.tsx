@@ -71,11 +71,9 @@ import "@/modules/dancer-app/screens/onboarding/neon/neon.css";
 import "@/modules/dancer-app/screens/onboarding/neon/neonAuth.css";
 import { SIGNUP_STEPS, getNextStep, getPreviousStep, getStepIndex, type SignupStep } from "@/lib/auth-signup-resolver";
 import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
-import { TEACHER_CLAIM_SIGNUP_ENABLED } from "@/modules/teacher-claim/claimSignupFlag";
 import { CLAIM_ANYONE_ENABLED } from "@/modules/teacher-claim/claimAnyoneFlag";
 import { peekClaimLink } from "@/modules/teacher-claim/claimAnyoneApi";
 import { firstNameProblem } from "@/modules/dancer-app/firstNameRule";
-import { isTeacherRoleSignupOn } from "@/modules/areas/teacherProfileCheck/flag";
 
 // Sign-in doors (flag): the one cream box. Lazy, so today's /auth never fetches it while the switch is off.
 const SignInDoor = lazyWithRetry(() => import("@/components/auth/SignInDoor"));
@@ -277,7 +275,6 @@ const AuthContent = () => {
   const [rolesDraft, setRolesDraft] = useState<SignupRole[]>(() => {
     const start = storedRoles ?? initialClaimSignupRoles(initialSignupRoles(selectedRoleValue ?? validRole), explicitReturnTo, {
       claimAnyone: CLAIM_ANYONE_ENABLED,
-      teacherClaimSignup: TEACHER_CLAIM_SIGNUP_ENABLED,
     });
     return claimToken ? applyClaimRoleChoice(start, null, claimChoice) : start;
   });
@@ -1108,7 +1105,7 @@ const AuthContent = () => {
                       <div>
                         <CityPicker
                           id="signup-city"
-                          anyCity={isTeacherRoleSignupOn() && rolesDraft.includes("teacher")}
+                          anyCity={rolesDraft.includes("teacher")}
                           value={cityId}
                           onChange={(id, obj) => {
                             setCityId(id);

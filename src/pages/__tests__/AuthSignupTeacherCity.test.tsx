@@ -5,11 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
-const sw = vi.hoisted(() => ({ on: true }));
-vi.mock('@/modules/areas/teacherProfileCheck/flag', () => ({
-  isTeacherRoleSignupOn: () => sw.on,
-  isTeacherProfileCheckOn: () => false,
-}));
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, auth: { signInWithOtp: vi.fn() } } }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -42,16 +37,10 @@ const reachCity = (teacher: boolean) => {
 };
 
 describe('sign-up City picker anyCity', () => {
-  it('switch on + Teacher ticked: anyCity', async () => {
-    sw.on = true;
+  it('Teacher ticked: anyCity', async () => {
     expect((await reachCity(true)).dataset.any).toBe('true');
   });
-  it('switch on, no Teacher: no anyCity', async () => {
-    sw.on = true;
+  it('no Teacher: no anyCity', async () => {
     expect((await reachCity(false)).dataset.any).toBe('false');
-  });
-  it('switch off + Teacher ticked: no anyCity', async () => {
-    sw.on = false;
-    expect((await reachCity(true)).dataset.any).toBe('false');
   });
 });
