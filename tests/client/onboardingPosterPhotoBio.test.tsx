@@ -221,7 +221,6 @@ describe('the uploader inside step 8 (P772)', () => {
     expect(reason.textContent).toContain('Your photo uploaded but we could not save it');
     expect(scrolled.some((s) => s.el === reason && s.block === 'center')).toBe(true);
     expect(screen.getByTestId('onboarding-photo')).toBeTruthy();
-    expect(sessionStorage.getItem(PHOTO_FLAG)).toBeNull();
     expect(screen.queryByTestId('onboarding-continue')).toBeNull();
     expect(screen.getByTestId('face-use').textContent).toBe('Try again');
     fireEvent.click(screen.getByTestId('face-use'));
@@ -308,6 +307,20 @@ describe('the uploader inside step 8 (P772)', () => {
     await useIt();
     await screen.findByTestId('onboarding-bio');
     expect(saves(r)).toEqual([{ avatar_url: NEW }]);
+  });
+
+  it('a reload after the save landed but before its answer: step 8 with the saved photo, then the bio, not the finished screen', async () => {
+    upload.mockReturnValue(new Promise(() => undefined));
+    const r = await at();
+    await pick();
+    await next();
+    await useIt();
+    await waitFor(() => expect(stage()).toBe('saving'));
+    r.unmount();
+    renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: profileAt({ avatar_url: NEW }) } });
+    await screen.findByTestId('onboarding-photo');
+    fireEvent.click(go());
+    await screen.findByTestId('onboarding-bio');
   });
 
   it('left during Saving: the late save moves nobody', async () => {

@@ -809,7 +809,11 @@ const OnboardingV3 = () => {
                 <PosterPhoto
                   {...card}
                   photoUrl={profile.avatar_url}
-                  send={face.send}
+                  send={(photo) => {
+                    // Marked before it starts: the save can land with its answer lost (reload, over the time limit).
+                    flag('set');
+                    return face.send(photo);
+                  }}
                   onSignIn={() => void face.signInAgain()}
                   onStage={face.setStage}
                   onContinue={() => {

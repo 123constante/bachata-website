@@ -226,8 +226,8 @@ test('sign-up step 8 on /app/welcome at 320x568: one "Upload photo", the main bu
   const upToPhoto = { ...profile(null), dance_started_year: 2020, favorite_styles: ['Sensual'], looking_for_partner: false, buyer_roles: ['dancer'] };
   await page.route('**/rest/v1/rpc/my_dancer_edit_v1', (r) => json(r, upToPhoto));
   await page.goto('/app/welcome');
-  await expect(page.getByTestId('onboarding-photo-tile')).toHaveText('Upload photo');
-  await expect(page.getByTestId('onboarding-continue')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('face-pick')).toHaveText('Upload photo');
+  await expect(page.getByTestId('face-pick')).toBeInViewport({ ratio: 1 });
   await expectNoHorizontalScroll(page);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.screenshot({ path: `${SHOTS}/welcome-320x568.png` });
