@@ -186,7 +186,8 @@ test.describe('photo screen 390x844', () => {
 for (const size of [{ width: 320, height: 568 }, { width: 320, height: 640 }, PHONE]) {
   test(`sign-up photo at ${size.width}x${size.height}: the main button of every step is on screen without scrolling`, async ({ page }) => {
     await page.setViewportSize(size);
-    await setup(page, { avatar: null, uploadFails: 1 });
+    await setup(page, { avatar: null });
+    await page.route('**/rest/v1/rpc/save_my_dancer_profile_v2', (r) => r.fulfill({ status: 500, body: 'x' })); // the longest failure words
     const shot = (n: string) => page.screenshot({ path: `${SHOTS}/signup-${size.width}x${size.height}-${n}.png` });
     const onScreen = async (id: string) => {
       await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
@@ -207,5 +208,24 @@ for (const size of [{ width: 320, height: 568 }, { width: 320, height: 640 }, PH
     await expect(page.getByTestId('face-failure')).toBeVisible();
     await onScreen('face-use');
     await shot('4-failed');
+    // The words are above the buttons, not behind them.
+    const words = await page.getByTestId('face-failure').boundingBox();
+    const buttons = await page.getByTestId('photo-actions').boundingBox();
+    expect(words!.y + words!.height).toBeLessThanOrEqual(buttons!.y + 1);
   });
 }
+
+test('sign-up step 8 on /app/welcome at 320x568: one "Upload photo", the main button on screen without scrolling', async ({ page }) => {
+  test.skip(process.env.VITE_ENABLE_DANCER_SIGNUP_POSTER !== 'true', 'the poster questions are off on this server');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await setup(page, { avatar: null });
+  // Steps 1 to 7 answered: only the photo is missing.
+  const upToPhoto = { ...profile(null), dance_started_year: 2020, favorite_styles: ['Sensual'], looking_for_partner: false, buyer_roles: ['dancer'] };
+  await page.route('**/rest/v1/rpc/my_dancer_edit_v1', (r) => json(r, upToPhoto));
+  await page.goto('/app/welcome');
+  await expect(page.getByTestId('onboarding-photo-tile')).toHaveText('Upload photo');
+  await expect(page.getByTestId('onboarding-continue')).toBeInViewport({ ratio: 1 });
+  await expectNoHorizontalScroll(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.screenshot({ path: `${SHOTS}/welcome-320x568.png` });
+});

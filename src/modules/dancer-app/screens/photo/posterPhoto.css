@@ -104,3 +104,10 @@
   .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] { gap: 4px !important; }
   .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] > * { flex: 1 1 0; min-width: 0; white-space: normal !important; }
 }
+/* Short phones (320x568): four buttons and the reason a save failed all fit, so the words are never behind the buttons. */
+@media (max-height: 600px) {
+  .dancer-app[data-look="poster"] .photo-signup h1 { margin-top: 6px; }
+  .dancer-app[data-look="poster"] .photo-signup-foot { gap: 8px !important; }
+  .dancer-app[data-look="poster"] .photo-signup-o { height: 44px; min-height: 44px; }
+  .dancer-app[data-look="poster"] .photo-signup-go { height: 48px; min-height: 48px; }
+}
