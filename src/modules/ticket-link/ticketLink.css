@@ -86,3 +86,7 @@
   .tl-name { font-size: 30px; }
   .tl-who { padding: 14px; }
 }
+
+/* The live page: the slim logo bar is the only chrome. The site header, section row, banner and footer sit beside <main>. */
+.tl-page { min-height: 100dvh; background: #fff; }
+:has(> #main-content .tl-page) > :is(header, nav, footer, [aria-hidden='true']) { display: none; }

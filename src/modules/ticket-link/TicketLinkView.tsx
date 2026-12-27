@@ -11,10 +11,10 @@ export interface OpenDoor { id: string; eventName: string; night: string }
 export type TicketLinkState =
   | { kind: 'loading' }
   | { kind: 'load_error' }
-  | { kind: 'staff'; ticket: TicketFacts; already?: { at: string }; otherNight?: boolean; notYet?: boolean; checking?: boolean }
+  | { kind: 'staff'; ticket: TicketFacts; doorPath: string; already?: { at: string }; otherNight?: boolean; notYet?: boolean; checking?: boolean }
   | { kind: 'helper'; doors: OpenDoor[]; checking?: boolean }
   | { kind: 'public'; signedIn: boolean; signInWords: { title: string; why: string } }
-  | { kind: 'result'; result: DoorResult; checkIn: CheckIn | null; doorPath: string; canUndo?: boolean };
+  | { kind: 'result'; result: DoorResult; checkIn: CheckIn | null; doorPath: string; canUndo?: boolean; undoing?: boolean; undoNote?: string | null };
 
 /** go = let in, ask = stop and ask, stop = do not let in, wait = the page could not answer. */
 type Tone = 'go' | 'ask' | 'stop' | 'wait';
@@ -52,7 +52,7 @@ function Who({ name, meta, kicker, where }: { name: string | null; meta?: string
 
 const Busy = () => <><Loader2 className="tl-spin" size={22} aria-hidden="true" />Checking&hellip;</>;
 
-export function TicketLinkView({ state, signIn, onCheckIn, onRetry }: { state: TicketLinkState; signIn: ReactNode; onCheckIn: (doorId?: string) => void; onRetry: () => void }) {
+export function TicketLinkView({ state, signIn, onCheckIn, onRetry, onUndo }: { state: TicketLinkState; signIn: ReactNode; onCheckIn: (doorId?: string) => void; onRetry: () => void; onUndo: () => void }) {
   return (
     <div className="tl" data-testid="ticket-link" data-state={state.kind}>
       <div className="tl-col">
@@ -66,7 +66,7 @@ export function TicketLinkView({ state, signIn, onCheckIn, onRetry }: { state: T
         {state.kind === 'staff' && <Staff s={state} onCheckIn={onCheckIn} />}
         {state.kind === 'helper' && <Helper s={state} onCheckIn={onCheckIn} />}
         {state.kind === 'public' && <Public s={state} signIn={signIn} />}
-        {state.kind === 'result' && <Result s={state} onRetry={onRetry} />}
+        {state.kind === 'result' && <Result s={state} onRetry={onRetry} onUndo={onUndo} />}
       </div>
     </div>
   );
@@ -92,7 +92,7 @@ function Loading() {
 function Staff({ s, onCheckIn }: { s: Extract<TicketLinkState, { kind: 'staff' }>; onCheckIn: () => void }) {
   const { ticket, already } = s;
   const who = <Who name={ticket.buyer} meta={ticket.ticketType} where={ticket} />;
-  const door = <Link className="tl-btn" to="/door/made-up">Open door screen</Link>;
+  const door = <Link className="tl-btn" to={s.doorPath}>Open door screen</Link>;
   if (already) return <><Answer tone="ask" title={RESULT_TABLE.already_in.headline} sub={<>Checked in at {already.at}</>}>{who}</Answer>{door}</>;
   if (s.notYet) return <><Answer tone="wait" icon={<Clock {...ICON} strokeWidth={2.5} />} title="NOT OPEN YET" sub={<>Check in opens on {ticket.night}.</>}>{who}</Answer>{door}</>;
   if (s.otherNight) return <><Answer tone="stop" title={RESULT_TABLE.wrong_night.headline} sub={<>This ticket is for {ticket.night}, not tonight.</>}>{who}</Answer>{door}</>;
@@ -102,7 +102,7 @@ function Staff({ s, onCheckIn }: { s: Extract<TicketLinkState, { kind: 'staff' }
       <button type="button" className="tl-btn tl-btn-main" disabled={s.checking} aria-busy={s.checking || undefined} onClick={() => onCheckIn()}>
         {s.checking ? <Busy /> : 'Check in'}
       </button>
-      <Link className="tl-quiet" to="/door/made-up">Open door screen</Link>
+      <Link className="tl-quiet" to={s.doorPath}>Open door screen</Link>
     </>
   );
 }
@@ -156,7 +156,7 @@ function Public({ s, signIn }: { s: Extract<TicketLinkState, { kind: 'public' }>
   );
 }
 
-function Result({ s, onRetry }: { s: Extract<TicketLinkState, { kind: 'result' }>; onRetry: () => void }) {
+function Result({ s, onRetry, onUndo }: { s: Extract<TicketLinkState, { kind: 'result' }>; onRetry: () => void; onUndo: () => void }) {
   const row = RESULT_TABLE[s.result];
   const who = personOf(s.checkIn);
   const again = s.result === 'no_signal' ? 'Try again' : s.result === 'not_allowed' ? 'Check again' : null;
@@ -168,7 +168,8 @@ function Result({ s, onRetry }: { s: Extract<TicketLinkState, { kind: 'result' }
       <p className="tl-do">{row.detail(s.checkIn)}</p>
       {again && <button type="button" className="tl-btn tl-btn-main" onClick={onRetry}>{again}</button>}
       <Link className="tl-btn" to={s.doorPath}>Open door screen</Link>
-      {s.result === 'ok' && s.canUndo && <button type="button" className="tl-quiet">Undo check-in</button>}
+      {s.result === 'ok' && s.canUndo && <button type="button" className="tl-quiet" disabled={s.undoing} aria-busy={s.undoing || undefined} onClick={onUndo}>{s.undoing ? <>Undoing&hellip;</> : 'Undo check-in'}</button>}
+      {s.undoNote && <p role="alert" className="tl-note tl-center">{s.undoNote}</p>}
     </>
   );
 }

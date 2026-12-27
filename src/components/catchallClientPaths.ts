@@ -70,6 +70,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/door/join',
   '/door/join/:token',
   '/door/:seriesId',
+  '/t/:code', // the link inside a ticket's QR
   '/join/a/:code',
   '/auth',
   '/auth/callback',

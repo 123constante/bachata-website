@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isDoorReturnTo } from "@/lib/doorLink";
+import { resumeSkips } from "@/lib/resumeOnSignIn";
 import {
   callbackErrorCopy,
   continueAsLanding,
@@ -185,6 +186,18 @@ describe("shouldHonorReturnTo: a door invite link (organiser R4 slice a)", () =>
     for (const bad of ["/raffle/door/x", `/raffle/door/${tok}/more`, `/raffle/door/${tok}?a=1`]) {
       expect(isDoorReturnTo(bad)).toBe(false);
       expect(ok(bad)).toBe(false);
+    }
+  });
+  it("a ticket link comes back to the same ticket for a sign-in, a sign-up and an organiser sign-up, and only that exact shape", () => {
+    for (const hex of ["ab".repeat(32), "AB".repeat(32)]) {
+      expect(isDoorReturnTo(`/t/${hex}`)).toBe(true);
+      expect(resumeSkips(`/t/${hex}`)).toBe(true);
+      for (const organiserSignup of [false, true]) for (const isSignupFlow of [false, true]) {
+        expect(shouldHonorReturnTo({ returnTo: `/t/${hex}`, isSignupFlow, organiserSelfServe: true, organiserSignup })).toBe(true);
+      }
+    }
+    for (const bad of ["/t/", "/t/abc", `/t/${"g".repeat(64)}`, `/t/${"a".repeat(65)}`, `/t/${"a".repeat(64)}/x`, `/t/${"a".repeat(64)}?a=1`, `//t/${"a".repeat(64)}`]) {
+      expect(isDoorReturnTo(bad), bad).toBe(false);
     }
   });
   it("the seat-only door screen comes back too (its AuthGuard sends people to sign in)", () => {

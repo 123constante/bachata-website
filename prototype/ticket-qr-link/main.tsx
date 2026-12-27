@@ -13,8 +13,8 @@ import { SearchProvider } from '@/components/search/SearchProvider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { flags } from '@/lib/featureFlags';
 import { buildSignInHref } from '@/lib/authRouting';
-import { TicketLinkView } from './views/TicketLinkView';
-import { TicketLinkBar } from './views/TicketLinkBar';
+import { TicketLinkView } from '@/modules/ticket-link/TicketLinkView';
+import { TicketLinkBar } from '@/modules/ticket-link/TicketLinkBar';
 import { CASES } from './data';
 
 const query = new URLSearchParams(location.search);
@@ -32,7 +32,7 @@ function Drawing() {
   const signIn = flags.signinDoors && name !== 'public-out-doorsoff'
     ? <CardSignInDoor returnTo={here} surface="door_invite" mode="signin" signUpRole={null} onChecking={() => {}} />
     : <Link className="tl-btn tl-btn-main" to={buildSignInHref(here)}>Sign in</Link>;
-  const view = <TicketLinkView state={state} signIn={signIn} onCheckIn={() => {}} onRetry={() => {}} />;
+  const view = <TicketLinkView state={state} signIn={signIn} onCheckIn={() => {}} onRetry={() => {}} onUndo={() => {}} />;
   return (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <AuthProvider>
