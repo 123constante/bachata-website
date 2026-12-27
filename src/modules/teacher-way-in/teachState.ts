@@ -9,7 +9,7 @@ export type Intent = 'claim' | 'report' | 'new';
 export type TeachState = { query: string; me: Found | null; intent: Intent; email: string; sentTo: string; words: string; toldFor: string | null };
 
 /** Cleared at sign-out: lib/personScopedStorage holds the same words. */
-export const TEACH_STATE_KEY = 'teach.state';
+const TEACH_STATE_KEY = 'teach.state';
 const EMPTY: TeachState = { query: '', me: null, intent: 'claim', email: '', sentTo: '', words: '', toldFor: null };
 
 export const stepOf = (value: string | null): TeachStep => STEPS.find((s) => s === value) ?? 'find';

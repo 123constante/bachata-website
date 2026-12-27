@@ -145,7 +145,7 @@ const SIGN_IN_FLOW_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** Unsaved typing. An expired session must not lose it (the same person usually signs straight back in). */
-const DRAFT_PREFIXES: readonly string[] = ['bc:organiser-edit-draft:', 'vendor_dashboard_draft_', 'da-poster-draft:', 'p3-create-draft'];
+const DRAFT_PREFIXES: readonly string[] = ['bc:organiser-edit-draft:', 'vendor_dashboard_draft_', 'da-poster-draft:', 'p3-create-draft', 'teach.'];
 
 /**
  * The previous person's leftovers (e-mail, name, city, "skip finish profile") once the auth listener

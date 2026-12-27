@@ -49,7 +49,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
   const queryClient = useQueryClient();
   const { user, authStatus } = useAuth();
   const uid = user && !user.is_anonymous ? user.id : null;
-  const authReady = authStatus === 'ready';
+  const authReady = authStatus !== 'resolving';
 
   const params = new URLSearchParams(search);
   const id = params.get('id');
