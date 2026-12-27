@@ -130,7 +130,7 @@ const Avatar = ({ person, size }: { person: Person; size: number }) => {
         width: size,
         height: size,
         fontSize: Math.round(size * 0.34),
-        background: showAvatar ? undefined : 'hsl(var(--bento-surface))',
+        background: 'hsl(var(--bento-surface))',
         border: showAvatar ? undefined : '1.5px solid var(--bento-hairline)',
         color: 'hsl(var(--bento-accent))',
       }}
