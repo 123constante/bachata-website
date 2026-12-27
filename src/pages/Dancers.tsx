@@ -1,4 +1,5 @@
 import { withPublicNames } from '@/lib/publicDancerNames';
+import { fetchDancerDirectoryHiddenIds, withoutHiddenDancers } from '@/lib/dancerDirectoryHiddenIds';
 import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Music, Star, Sparkles, Users, UserCheck, UserPlus, Camera } from 'lucide-react';
@@ -64,17 +65,20 @@ const DancersLegacy = () => {
   useEffect(() => {
     const fetchDancers = async () => {
       try {
-        const { data, error } = await supabase
-          .from('dancer_profiles')
-          .select('id, first_name, avatar_url, nationality, dance_role, cities!based_city_id(name), dancing_role_details(favorite_styles, dance_started_year, looking_for_partner)')
-          .or('is_active.is.null,is_active.eq.true')
-          // No photo, not listed: the photo is the minimum, and unclaimed auto stubs have none.
-          .not('avatar_url', 'is', null)
-          .neq('avatar_url', '')
-          .order('created_at', { ascending: false });
+        const [{ data, error }, hiddenIds] = await Promise.all([
+          supabase
+            .from('dancer_profiles')
+            .select('id, first_name, avatar_url, nationality, dance_role, cities!based_city_id(name), dancing_role_details(favorite_styles, dance_started_year, looking_for_partner)')
+            .or('is_active.is.null,is_active.eq.true')
+            // No photo, not listed: the photo is the minimum, and unclaimed auto stubs have none.
+            .not('avatar_url', 'is', null)
+            .neq('avatar_url', '')
+            .order('created_at', { ascending: false }),
+          fetchDancerDirectoryHiddenIds(supabase),
+        ]);
 
         if (error) throw error;
-        const masked = await withPublicNames(data || []);
+        const masked = await withPublicNames(withoutHiddenDancers(data || [], hiddenIds));
         setDancers(masked.map((row) => ({
           ...row,
           favorite_styles: row.dancing_role_details?.favorite_styles ?? null,

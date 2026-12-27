@@ -6,6 +6,7 @@ import { personCardPhoto } from "@/lib/seo/personCard";
 import { DANCER_PUBLIC_COLS, attachPublicDancerName, mapDancerPublicProfile } from "@/modules/profile/dancerPublicProfile";
 import { NOT_DEACTIVATED } from "@/lib/notDeactivatedFilter";
 import { flags } from "@/lib/featureFlags";
+import { fetchDancerDirectoryHiddenIds } from "@/lib/dancerDirectoryHiddenIds";
 import { seedPersonSnapshot } from "@/modules/person-page/seedPersonSnapshot";
 import DancerProfile from "@/pages/DancerProfile";
 import { DEGRADED_EDGE_TTL_SECONDS, PUBLIC_PAGE_DEADLINE_MS, loadPublicPageV2 } from "@/modules/dancer-app/public-page/loadPublicPage";
@@ -25,6 +26,12 @@ import { seoInputToMeta } from "../seoMeta";
 import type { Route } from "./+types/dancers";
 import { isThinDancerProfile } from "@/lib/seo/thinDancerProfile";
 
+const readHiddenIds = withSsrLoaderTimeout(
+  "dancer-hidden-ids",
+  () => fetchDancerDirectoryHiddenIds(supabase),
+  PUBLIC_PAGE_DEADLINE_MS,
+);
+
 // See app/lib/ssrLoaderTimeout.ts -- #425.
 export const loader = withSsrLoaderTimeout("dancer-loader", async function loaderImpl({
   params,
@@ -42,6 +49,13 @@ export const loader = withSsrLoaderTimeout("dancer-loader", async function loade
   // page. It changes the BODY only: entityName / entitySlug / ogImage, and so
   // meta(), are computed exactly as before in both modes.
   const publicPageLoad = loadPublicPageV2(ref.id as string);
+
+  // Hidden test dancers are noindex (B100). null = the read failed: the page still renders,
+  // and is edge-cached briefly like the other degraded reads.
+  const hiddenLoad = readHiddenIds().catch((error: unknown) => {
+    console.error("[dancers] hidden-ids read failed", error);
+    return null;
+  });
 
   // Return null on a genuine miss (→ 404 below) but let a TRANSIENT supabase
   // error propagate — a swallowing catch would 404+noindex a valid dancer on a
@@ -78,6 +92,7 @@ export const loader = withSsrLoaderTimeout("dancer-loader", async function loade
   // false = the seed failed or missed its deadline: the page is served without tabs (S7b); or it
   // answered partial: seeded, but a tab may be missing (S7c).
   const snapshotComplete = rolesSeed ? await rolesSeed : true;
+  const hiddenIds = await hiddenLoad;
   return taggedData(
     {
       dehydratedState: dehydrate(qc),
@@ -89,7 +104,7 @@ export const loader = withSsrLoaderTimeout("dancer-loader", async function loade
       // into the routing decision Ricky chose -- 200 + noindex, not a 404, so an
       // existing link into a thin profile still resolves.
       entityName: view.displayName ?? undefined,
-      noindex: isThinDancerProfile(dancer as { avatar_url?: string | null }),
+      noindex: isThinDancerProfile(dancer as { avatar_url?: string | null }) || !!hiddenIds?.includes(ref.id as string),
       entitySlug: ref.slug ?? params.id,
       // S5: the person's own city on the card (was always London).
       entityCity: view.city ?? null,
@@ -102,7 +117,7 @@ export const loader = withSsrLoaderTimeout("dancer-loader", async function loade
     stampDancer(ref.id, flags.personWorlds),
     // A failed flag / extras read, or a roles seed that did not answer completely, is cached briefly,
     // never for the full edge TTL.
-    personPageTtlBound(degraded, snapshotComplete, DEGRADED_EDGE_TTL_SECONDS),
+    personPageTtlBound(degraded || hiddenIds === null, snapshotComplete, DEGRADED_EDGE_TTL_SECONDS),
   );
 });
 

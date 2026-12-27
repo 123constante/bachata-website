@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { withPublicNames } from "@/lib/publicDancerNames";
+import { fetchDancerDirectoryHiddenIds, withoutHiddenDancers } from "@/lib/dancerDirectoryHiddenIds";
 import { renderPublicName } from "@/lib/publicName";
 import { flags } from "@/lib/featureFlags";
 import { hrefFor } from "@/lib/searchEntities";
@@ -16,13 +17,16 @@ const BADGE_CHUNK = 300;
 // filter (with the page's "empty badges = show unfiltered" fallback). Never throws.
 export async function loadDancerRows(): Promise<PeopleRow[]> {
   try {
-    const { data, error } = await supabase
-      .from("dancer_profiles")
-      .select("id, first_name, avatar_url, nationality, dance_role, cities!based_city_id(name), dancing_role_details(favorite_styles, dance_started_year, looking_for_partner)")
-      .or("is_active.is.null,is_active.eq.true")
-      .order("created_at", { ascending: false });
+    const [{ data, error }, hiddenIds] = await Promise.all([
+      supabase
+        .from("dancer_profiles")
+        .select("id, first_name, avatar_url, nationality, dance_role, cities!based_city_id(name), dancing_role_details(favorite_styles, dance_started_year, looking_for_partner)")
+        .or("is_active.is.null,is_active.eq.true")
+        .order("created_at", { ascending: false }),
+      fetchDancerDirectoryHiddenIds(supabase),
+    ]);
     if (error) throw error;
-    const dancers = await withPublicNames(data || []);
+    const dancers = await withPublicNames(withoutHiddenDancers(data || [], hiddenIds));
     let badges = new Map<string, PersonBadge>();
     try {
       const rpc = supabase.rpc.bind(supabase) as unknown as (

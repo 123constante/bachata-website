@@ -28,6 +28,8 @@ vi.mock('@/integrations/supabase/client', () => {
     supabase: {
       from: () => chain,
       rpc: async (fn: string) => {
+        // The dancer route's hidden-ids read (B100): answered on its own, never by the teacher branch.
+        if (fn === 'dancer_directory_hidden_ids_v1') return { data: [], error: null };
         if (fn === 'get_public_person_roles_v1') {
           return h.rolesDeployed ? { data: ['teacher', 'dj', 'dancer'], error: null } : { data: null, error: { code: '42883' } };
         }
