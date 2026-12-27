@@ -35,9 +35,18 @@ vi.mock('@/integrations/supabase/client', () => {
   return {
     supabase: {
       from: query,
-      rpc: async (name: string) => {
-        if (name === RPC) { state.calls += 1; return state.hidden; }
-        return { data: [], error: null };
+      // get_all_profiles_v1 is chained (in/order/order/range); every other call is awaited.
+      rpc: (name: string) => {
+        if (name === 'get_all_profiles_v1') {
+          const chain = {
+            in: () => chain,
+            order: () => chain,
+            range: async () => ({ data: [{ profile_id: HIDDEN }, { profile_id: SHOWN }], error: null }),
+          };
+          return chain;
+        }
+        if (name === RPC) { state.calls += 1; return Promise.resolve(state.hidden); }
+        return Promise.resolve({ data: [], error: null });
       },
     },
   };
@@ -160,5 +169,18 @@ describe('a failed hidden-ids read', () => {
     expect(ttl(page)).toBeLessThanOrEqual(60);
     state.hidden = { data: [], error: null };
     expect(ttl(await loadProfile(SHOWN))).toBeGreaterThan(60);
+  });
+});
+
+// The live /dancers page renders CommunityPage, which has its own read.
+describe('community page read', () => {
+  it('drops hidden profiles', async () => {
+    state.hidden = { data: [HIDDEN], error: null };
+    await expect(fetchCommunityProfiles()).resolves.toEqual([{ profile_id: SHOWN }]);
+  });
+
+  it('fails when the hidden-ids read fails', async () => {
+    state.hidden = { data: null, error: new Error('down') };
+    await expect(fetchCommunityProfiles()).rejects.toThrow('down');
   });
 });

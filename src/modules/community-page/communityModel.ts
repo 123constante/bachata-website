@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { hrefForRole } from '@/modules/person-page/badges';
 import { peopleChipRows } from '@/modules/people-directory/PeopleChips';
 import type { OrgRow } from '@/lib/organiserDirectoryList';
+import { fetchDancerDirectoryHiddenIds } from '@/lib/dancerDirectoryHiddenIds';
 
 export type CommunityRole = 'dancer' | 'dj' | 'teacher' | 'organiser';
 const COMMUNITY_ROLE_ORDER: readonly CommunityRole[] = ['dancer', 'dj', 'teacher', 'organiser'];
@@ -178,6 +179,8 @@ export async function fetchCommunityProfiles(): Promise<unknown[]> {
   const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string) => {
     in: (col: string, v: string[]) => { order: (c: string) => { order: (c: string) => { range: (a: number, b: number) => Promise<{ data: unknown; error: { message: string } | null }> } } };
   };
+  // B100: throws on a failed read, so the page shows its error box, never the unfiltered list.
+  const hidden = new Set(await fetchDancerDirectoryHiddenIds(supabase));
   const all: unknown[] = [];
   for (let from = 0; from < 20 * PAGE; from += PAGE) {
     const { data, error } = await rpc('get_all_profiles_v1').in('role', KEEP_ROLES).order('role').order('profile_id').range(from, from + PAGE - 1);
@@ -186,5 +189,5 @@ export async function fetchCommunityProfiles(): Promise<unknown[]> {
     all.push(...page);
     if (page.length < PAGE) break;
   }
-  return all;
+  return all.filter((row) => !hidden.has((row as { profile_id: string }).profile_id));
 }
