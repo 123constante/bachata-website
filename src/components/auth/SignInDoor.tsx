@@ -217,7 +217,7 @@ const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, n
       wait={auth.resting ? auth.countdown : 0}
       onResend={onResend}
       locked={locked}
-      retry={codeFault?.kind === 'unchecked' && digits.every(Boolean)}
+      retry={(codeFault?.kind === 'unchecked' || codeFault?.kind === 'wait') && digits.every(Boolean)}
       resending={auth.isResending}
       questionsNext={finishing === 'new'}
       onOtherEmail={() => {

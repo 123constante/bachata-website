@@ -42,7 +42,7 @@ interface SendArgs {
 }
 
 /** Why the last code was not accepted. `unchecked`: no verdict (no signal, rate limit), so no try is used up. */
-type CodeFault = { kind: 'wrong'; triesLeft: number } | { kind: 'locked' | 'expired' | 'unchecked' };
+type CodeFault = { kind: 'wrong'; triesLeft: number } | { kind: 'locked' | 'expired' | 'unchecked' | 'wait' | 'used' };
 
 interface Options {
   /** Where the sign-in happens, for analytics. /auth is "auth_page". */
@@ -134,6 +134,8 @@ export function useEmailCodeSignIn({
     return () => { gone.current = true; };
   }, []);
   const verifying = useRef(false);
+  /** The email and digits of a check that got no answer. */
+  const unanswered = useRef('');
   const resending = useRef(false);
   const sending = useRef<{ email: string; result: Promise<SendResult> } | null>(null);
   // The last code sent for checking: a kept wrong code is never sent again unchanged.
@@ -295,8 +297,15 @@ export function useEmailCodeSignIn({
       const isInvalid = message.includes('invalid') || message.includes('expired') || errorCode === 'otp_expired';
       // Neither the message nor error.code tells wrong from run out (see isCodeRunOut): the send time does.
       const isExpired = isInvalid && isCodeRunOut(sentAt.current);
-      trackAuthStep({ step: 'code_fail', outcome: !isInvalid ? 'error' : isExpired ? 'expired' : 'wrong' });
-      if (isExpired) {
+      // A check whose reply was lost may have spent the code: a refusal of the same digits then proves nothing.
+      const used = isInvalid && !isExpired && unanswered.current === `${codeEmail} ${token}`;
+      const tooSoon = !isInvalid && (isOtpRateLimitedError(error) || (error as { status?: unknown } | null)?.status === 429);
+      // Offline means the check never left, so it cannot have spent anything.
+      if (!isInvalid && !tooSoon && navigator.onLine !== false) unanswered.current = `${codeEmail} ${token}`;
+      trackAuthStep({ step: 'code_fail', outcome: !isInvalid || used ? 'error' : isExpired ? 'expired' : 'wrong' });
+      if (used) {
+        setCodeFault({ kind: 'used' });
+      } else if (isExpired) {
         setExpired(true);
         setCountdown(restLeft(restFrom.current));
         setCodeFault({ kind: 'expired' });
@@ -309,10 +318,10 @@ export function useEmailCodeSignIn({
       } else {
         // Never judged wrong (network, 429): the same code may be sent again by paste or autofill.
         lastTried.current = '';
-        setCodeFault({ kind: 'unchecked' });
+        setCodeFault({ kind: tooSoon ? 'wait' : 'unchecked' });
       }
       // A wrong code keeps the typed digits, so one slip is one fix.
-      if (isExpired || clearCodeOnFault) setCode('');
+      if (isExpired || (clearCodeOnFault && !used && !tooSoon)) setCode('');
     } finally {
       verifying.current = false;
       setIsVerifying(false);

@@ -78,6 +78,12 @@ describe.each([['typing rows', typing], ['enter results', entered]])('section to
     h.fests = [fest('f1', 'S\u00e3o Paulo')];
     expect(await view('Events')).toContain('(57)');
   });
+  it.each([['wroclaw-pl', 'Wroc\u0142aw'], ['lodz-pl', '\u0141\u00f3d\u017a']])('a city slug that drops a letter (%s) is not counted twice', async (slug, city) => {
+    h.city = slug;
+    h.payload = { events: events(3), section_counts: { events: 57 } };
+    h.fests = [fest('f1', city)];
+    expect(await view('Events')).toContain('(57)');
+  });
 });
 
 it('enter-results chips carry the same totals as the headers', async () => {
@@ -87,4 +93,16 @@ it('enter-results chips carry the same totals as the headers', async () => {
   expect(r.getByRole('tab', { name: /All\s*59/ })).toBeTruthy();
   expect(r.getByRole('tab', { name: /Events\s*57/ })).toBeTruthy();
   expect(r.getByRole('tab', { name: /Organisers\s*2/ })).toBeTruthy();
+});
+
+// The overlay fetches up to 30 rows a section and has no way to page past them.
+it('enter results says the rest are not shown when a total is above the rows', async () => {
+  h.payload = { events: events(30), section_counts: { events: 57 } };
+  await entered('Events');
+  expect(within(screen.getByTestId('search-enter-results')).getByText('Showing 30 of 57. Type more to narrow it down.')).toBeTruthy();
+});
+it('enter results adds no such line when every match is on screen', async () => {
+  h.payload = { events: events(3), section_counts: { events: 3 } };
+  await entered('Events');
+  expect(within(screen.getByTestId('search-enter-results')).queryByText(/^Showing /)).toBeNull();
 });

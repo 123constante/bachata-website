@@ -179,12 +179,12 @@ describe('verify', () => {
     expect(readRaw()?.wrong).toBe(0);
   });
 
-  it.each([['offline', OFFLINE], ['rate limit', RATE]])('%s: code kept, no try used, the same code may go again', async (_name, error) => {
+  it.each([['offline', OFFLINE, 'unchecked'], ['rate limit', RATE, 'wait']] as const)('%s: code kept, no try used, the same code may go again', async (_name, error, kind) => {
     m.verifyOtp.mockResolvedValue({ error });
     const hook = setup({ skipRefusedCode: true });
     for (let i = 0; i < 4; i += 1) await tryCode(hook, '12345678');
     expect(m.verifyOtp).toHaveBeenCalledTimes(4);
-    expect(hook.current).toMatchObject({ codeFault: { kind: 'unchecked' }, code: '12345678', locked: false });
+    expect(hook.current).toMatchObject({ codeFault: { kind }, code: '12345678', locked: false });
     expect(hook.current.lastTried.current).toBe('');
     expect(m.step).toHaveBeenLastCalledWith({ step: 'code_fail', outcome: 'error' });
   });
@@ -277,5 +277,34 @@ describe('resend', () => {
     const hook = setup({ codeEmail: undefined });
     wait(5);
     expect(hook.current.countdown).toBe(OTP_RESEND_COOLDOWN_SECONDS);
+  });
+});
+
+describe('verify: refused for a reason that is not a wrong code', () => {
+  it('a 429 says wait, keeps the digits and costs no try', async () => {
+    const hook = setup({ clearCodeOnFault: true });
+    m.verifyOtp.mockResolvedValue({ error: RATE });
+    await tryCode(hook, '123456');
+    expect(hook.current.codeFault).toEqual({ kind: 'wait' });
+    expect(hook.current.code).toBe('123456');
+  });
+  it('a lost reply, then the spent code refused: not called wrong, digits kept, no try lost', async () => {
+    const hook = setup({ clearCodeOnFault: true });
+    m.verifyOtp.mockResolvedValueOnce({ error: OFFLINE }).mockResolvedValue({ error: WRONG });
+    await tryCode(hook, '123456');
+    await tryCode(hook, '123456');
+    expect(hook.current.codeFault).toEqual({ kind: 'used' });
+    expect(hook.current.code).toBe('123456');
+    await tryCode(hook, '654321');
+    expect(hook.current.codeFault).toEqual({ kind: 'wrong', triesLeft: 2 });
+  });
+  it('a check made while offline never left, so a later refusal is a wrong code', async () => {
+    const hook = setup();
+    vi.stubGlobal('navigator', { onLine: false });
+    m.verifyOtp.mockResolvedValueOnce({ error: OFFLINE }).mockResolvedValue({ error: WRONG });
+    await tryCode(hook, '123456');
+    vi.unstubAllGlobals();
+    await tryCode(hook, '123456');
+    expect(hook.current.codeFault?.kind).toBe('wrong');
   });
 });
