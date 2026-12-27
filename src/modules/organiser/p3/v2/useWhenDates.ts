@@ -31,14 +31,16 @@ async function withAllComing(ws: EventWorkspace, today: string): Promise<EventWo
   return out;
 }
 
-export function useAllComing(ws: EventWorkspace, today: string): EventWorkspace | null {
+/** `ws` is null until every coming date is here. While a newer version loads, the last full one stays, so choices on screen are not lost. */
+export function useAllComing(ws: EventWorkspace, today: string): { ws: EventWorkspace | null; failed: boolean; retry: () => void } {
   const more = comingMissing(ws, today);
   const q = useQuery({
     queryKey: [...eventWorkspaceQueryKey(ws.series.id), 'all-coming', ws.series.version, ws.dates.length],
     queryFn: () => withAllComing(ws, today),
     enabled: more,
+    placeholderData: (before: EventWorkspace | undefined) => before,
   });
-  return more ? q.data ?? null : ws;
+  return { ws: more ? q.data ?? null : ws, failed: more && (q.isError || q.fetchStatus === 'paused'), retry: () => void q.refetch() };
 }
 
 /** Why a save or a preview did not work, as the sheet words it. */
@@ -177,7 +179,7 @@ export function useWhenDates(ws: EventWorkspace, choices: WhenChoices, today: st
   };
 
   /** One night, at once: cancel it with a reason, or put it back on. */
-  const oneNight = async (dates: readonly string[], reason: string | null): Promise<{ ok: boolean; error: string | null }> => {
+  const oneNight = async (dates: readonly string[], reason: string | null): Promise<{ ok: boolean; error: string | null; fail?: WhenFail }> => {
     try {
       for (const d of dates) {
         const row = facts.coming.find((x) => x.date === d);
@@ -191,7 +193,8 @@ export function useWhenDates(ws: EventWorkspace, choices: WhenChoices, today: st
       return { ok: true, error: null };
     } catch (e) {
       if (!isNetworkFailure(e)) await reload();
-      return { ok: false, error: isNetworkFailure(e) ? null : gated(e, repeatFailure) };
+      const why = failOf(e, (x) => gated(x, repeatFailure));
+      return { ok: false, fail: why, error: why.kind === 'offline' ? 'No signal. Not saved. Your choices are still here.' : why.kind === 'failed' ? why.why : null };
     }
   };
 
