@@ -1,6 +1,6 @@
 // MOCKUP ONLY. Organiser Home and My events (grid row 6): the real R4Shell with the real R4Home / R4Events inside,
 // fed made-up organiser_home_v1 data (data.ts). The "When is your next one?" prompt itself is in views/ (copies of the
-// real R4HomeV2 / R4EventsV2 with one NEW block each); the harness must swap those in (see the report).
+// live R4HomeMatch / R4EventsMatch with the NEW blocks added); vite.config.mjs swaps those in.
 import type { ReactNode } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { R4Shell } from '@/modules/organiser/p3/r4/R4Shell';
@@ -12,10 +12,10 @@ import { setHomeCase, type HomeCase } from './data';
 export const cases: { id: string; label: string }[] = [
   { id: 'home-empty', label: 'Home prompt: event made with no dates yet' },
   { id: 'home-one', label: 'Home prompt: one event, no dates coming' },
-  { id: 'home-many', label: 'Home prompt: two events with no dates, one with dates' },
+  { id: 'home-many', label: 'Home prompt: two events, one with no dates' },
   { id: 'home-past', label: 'Home prompt: last picked night has passed' },
   { id: 'home-cancelled', label: 'Home prompt: only coming night is cancelled' },
-  // My events list: the same prompt, from views/R4EventsV2.tsx.
+  // My events list: the same prompt, from views/R4EventsMatch.tsx.
   { id: 'events-none', label: 'My events prompt: one event, no dates coming' },
   { id: 'events-many', label: 'My events prompt: two events, one with dates' },
 ];

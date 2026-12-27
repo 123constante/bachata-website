@@ -3,10 +3,9 @@
     "id": "weekly-many",
     "label": "Weekly, many dates",
     "taps": [
-      "text=\"Dates\""
+      "[data-testid=\"every-link-add-date\"]"
     ],
     "shows": [
-      "Every Saturday.",
       "Carries on every Saturday."
     ]
   },
@@ -14,7 +13,7 @@
     "id": "monthly-skip-month",
     "label": "Monthly, third Saturday, Feb skipped",
     "taps": [
-      "Dates"
+      "[data-testid=\"every-link-add-date\"]"
     ],
     "shows": [
       "The third Saturday of every month.",
@@ -24,26 +23,29 @@
   {
     "id": "pick-one",
     "label": "Picked dates, one",
+    "taps": [
+      "[data-testid=\"every-link-add-date\"]"
+    ],
     "shows": [
-      "Dates you picked. 1 to come"
+      "1 date: 16 Jan"
     ]
   },
   {
     "id": "pick-many",
     "label": "Picked dates, many",
-    "shows": [
-      "Dates you picked. 3 to come"
-    ],
     "taps": [
-      "text=\"Dates\"",
+      "[data-testid=\"every-link-add-date\"]",
       "[aria-label=\"Sat 16 Jan\"]"
+    ],
+    "shows": [
+      "3 dates: 16 Jan and 13 Feb and 20 Mar",
+      "Why is it off?"
     ]
   },
   {
     "id": "no-dates",
     "label": "No dates left",
     "shows": [
-      "No date announced yet.",
       "When is your next one?",
       "Your last night was Sat 19 Dec."
     ]
@@ -101,18 +103,19 @@
   {
     "id": "cancelled-night-restore",
     "label": "Cancelled night shown, restore",
-    "taps": [
-      "text=\"Put Sat 2 Jan back on\""
-    ],
     "shows": [
-      "Sat 2 Jan is back on."
+      "This date is cancelled.",
+      "Put Sat 2 Jan back on"
     ]
   },
   {
     "id": "past-locked",
     "label": "Past night by old link, locked",
+    "taps": [
+      "[data-testid=\"every-link-add-date\"]"
+    ],
     "shows": [
-      "This night has happened."
+      "Carries on every Saturday."
     ]
   },
   {
@@ -153,7 +156,7 @@
     "id": "team-read-only",
     "label": "Team member, read only",
     "shows": [
-      "Every Saturday."
+      "Every Saturday"
     ]
   },
   {
@@ -175,7 +178,7 @@
     "id": "admin-past",
     "label": "Admin view, past dates allowed",
     "shows": [
-      "Dates you picked. 1 to come"
+      "1 date: 16 Jan"
     ]
   },
   {

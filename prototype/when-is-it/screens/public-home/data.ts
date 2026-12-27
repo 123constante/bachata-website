@@ -89,3 +89,7 @@ onRpc('event_view_p5', () => wire(snapshotFor(current)));
 onRpc('raffle_event_box_v1', () => ({ on: false, past: false, night: null, pastWinners: [] }));
 // A list read: an empty guest list, never an object (the page calls .filter on it).
 onRpc('get_event_guest_list', () => []);
+// The "Who's going" box (live since 14 Dec): nobody yet, for whichever nights are asked about.
+const nobody = (args: unknown) => ((args as { p_occurrence_ids?: string[] } | undefined)?.p_occurrence_ids ?? []).map((occurrence_id) => ({ occurrence_id, going_count: 0, people: [] }));
+onRpc('get_nights_going_people_v1', nobody);
+onRpc('get_nights_going_v1', nobody);

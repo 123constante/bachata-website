@@ -1,12 +1,14 @@
 [
-  { "id": "pub-many", "label": "Public page: many coming dates", "shows": ["Example Saturday Social", "A friendly bachata night"] },
-  { "id": "pub-one", "label": "Public page: one coming date", "shows": ["Example Saturday Social"] },
-  { "id": "pub-none", "label": "Public page: no coming date (No date announced yet)", "shows": ["No date announced yet", "Your last night was"] },
-  { "id": "pub-cancelled", "label": "Public page: cancelled night in the list", "shows": ["Cancelled", "Venue closed"] },
-  { "id": "pub-past", "label": "Public page: old link to a night that happened", "shows": ["This night has happened."] },
-  { "id": "home-empty", "label": "Home prompt: event made with no dates yet", "shows": ["When is your next one?", "no dates coming up"] },
-  { "id": "home-one", "label": "Home prompt: one event, no dates coming", "shows": ["When is your next one?", "Your last night was"] },
-  { "id": "home-many", "label": "Home prompt: two events with no dates, one with dates", "shows": ["When is your next one?", "Example Sunday Practice"] },
-  { "id": "home-past", "label": "Home prompt: last picked night has passed", "shows": ["When is your next one?", "Your last night was"] },
-  { "id": "home-cancelled", "label": "Home prompt: only coming night is cancelled", "shows": ["When is your next one?", "is cancelled"] }
+  {"id":"pub-many","label":"Public page: many coming dates","shows":["Example Saturday Social","A friendly bachata night"]},
+  {"id":"pub-one","label":"Public page: one coming date","shows":["Example Saturday Social"]},
+  {"id":"pub-none","label":"Public page: no coming date (date shows TBA)","shows":["Example Saturday Social","TBA"]},
+  {"id":"pub-cancelled","label":"Public page: cancelled night in the list","shows":["Cancelled","Venue closed"]},
+  {"id":"pub-past","label":"Public page: old link to a night that happened","shows":["This night is over."]},
+  {"id":"home-empty","label":"Home prompt: event made with no dates yet","taps":["When is your next one?"],"shows":["When is your next one?","Every week","Example Friday Class has no dates coming up."]},
+  {"id":"home-one","label":"Home prompt: one event, no dates coming","taps":["When is your next one?"],"shows":["When is your next one?","Every week"]},
+  {"id":"home-many","label":"Home prompt: two events, one with no dates","taps":["When is your next one?"],"shows":["When is your next one?","Every week","Example Saturday Social has no dates coming up."]},
+  {"id":"home-past","label":"Home prompt: last picked night has passed","taps":["When is your next one?"],"shows":["When is your next one?","Every week"]},
+  {"id":"home-cancelled","label":"Home prompt: only coming night is cancelled","taps":["When is your next one?"],"shows":["When is your next one?","Every week"]},
+  {"id":"events-none","label":"My events prompt: one event, no dates coming","taps":["When is your next one?"],"shows":["When is your next one?","Every week"]},
+  {"id":"events-many","label":"My events prompt: two events, one with dates","taps":["When is your next one?"],"shows":["When is your next one?","Every week"]}
 ]

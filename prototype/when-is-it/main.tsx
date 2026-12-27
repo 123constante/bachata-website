@@ -1,6 +1,7 @@
 // MOCKUP ONLY (never in the live build): the real pages with made-up data. Nothing is sent to a server.
 // Case = the URL hash (page.html#case-id). Each screen folder screens/<group>/index.tsx exports
 // { cases: [{ id, label }], render(caseId) }. Builders own their own folder and never edit this file.
+import './shared/session';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
@@ -40,6 +41,8 @@ const caseFromHash = (): string => {
   return byId.has(id) ? id : all[0]?.id ?? '';
 };
 
+const loadedCase = caseFromHash();
+
 // The screen for the chosen case. key remounts it, so each case starts from its own state.
 function Stage({ caseId }: { caseId: string }) {
   const mod = groups.find((g) => g.cases.some((c) => c.id === caseId));
@@ -67,7 +70,12 @@ function Picker({ value }: { value: string }) {
 function App() {
   const [caseId, setCaseId] = useState(caseFromHash);
   useEffect(() => {
-    const on = () => { setCaseId(caseFromHash()); };
+    const organiser = (id: string) => /^(home|events)-/.test(id);
+    const on = () => {
+      const next = caseFromHash();
+      if (organiser(next) !== organiser(loadedCase)) { location.reload(); return; }
+      setCaseId(next);
+    };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
   }, []);

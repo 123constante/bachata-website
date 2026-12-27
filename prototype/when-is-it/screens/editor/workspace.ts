@@ -27,8 +27,8 @@ const dateRow = (iso: string, status: string, booked: boolean): WorkspaceDate =>
 export function workspaceFor(scene: Scene): EventWorkspace {
   const cancelledDates = new Set(scene.cancelled.map((c) => c.date));
   const rows = [
-    ...scene.last.map((d) => dateRow(d, 'live', false)),
-    ...scene.coming.map((d) => dateRow(d, cancelledDates.has(d) ? 'cancelled' : 'live', scene.booked.includes(d))),
+    ...scene.last.map((d) => dateRow(d, 'scheduled', false)),
+    ...scene.coming.map((d) => dateRow(d, cancelledDates.has(d) ? 'cancelled' : 'scheduled', scene.booked.includes(d))),
   ];
   // Weekly and monthly: the rule the sheet shows. Picked dates: no rule (the one-date-at-a-time path).
   const rule = scene.answer === 'week'
@@ -41,7 +41,7 @@ export function workspaceFor(scene: Scene): EventWorkspace {
     series: {
       id: 'demo-series',
       version: 1,
-      format: 'weekly',
+      format: 'recurring',
       name: 'Example Saturday Social',
       lifecycle_status: scene.paused ? 'paused' : 'live',
       recurrence_rule: rule,
@@ -68,6 +68,7 @@ export function workspaceFor(scene: Scene): EventWorkspace {
     endedOn: null,
     pausedOn: scene.paused ? TODAY : null,
     backOn: null,
+    removed_dates: [],
     hasMore: false,
     total: rows.length,
     level: null,
