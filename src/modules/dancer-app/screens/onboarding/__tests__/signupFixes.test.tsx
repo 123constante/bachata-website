@@ -180,7 +180,7 @@ describe('P777: small breakages', () => {
   });
 
   it('an empty city list offers Try again', async () => {
-    render(<PosterCity profile={makeProfile({ based_city_id: null })} onSubmit={() => {}} />);
+    render(<PosterCity profile={makeProfile({ based_city_id: null })} error={null} busy={false} onSubmit={() => {}} />);
     expect(await screen.findByTestId('poster-city-retry')).toBeTruthy();
   });
 });
