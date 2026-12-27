@@ -9,6 +9,9 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 const MARK = 'daSignupBack';
 const UNWIND_CAP_MS = 500;
 
+// True while dropPhoneBack takes the entry off: that pop is ours, not the person's Back.
+let unwinding = false;
+
 const marked = () => Boolean((window.history.state as Record<string, unknown> | null)?.[MARK]);
 const push = () => {
   if (!marked()) window.history.pushState({ ...(window.history.state as object | null), [MARK]: true }, '');
@@ -24,7 +27,7 @@ export const usePhoneBack = (active: boolean, onBack: () => void) => {
     push();
     const onPop = () => {
       // Still on the marked entry: the pop was someone else's (a later screen's own entries).
-      if (marked()) return;
+      if (unwinding || marked()) return;
       push();
       back.current();
     };
@@ -40,9 +43,11 @@ export const dropPhoneBack = (then: () => void) => {
   const done = () => {
     window.clearTimeout(timer);
     window.removeEventListener('popstate', done);
+    unwinding = false;
     then();
   };
   timer = window.setTimeout(done, UNWIND_CAP_MS);
   window.addEventListener('popstate', done);
+  unwinding = true;
   window.history.back();
 };
