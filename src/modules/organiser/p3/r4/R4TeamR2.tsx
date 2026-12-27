@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchIncomingAccessRequests, incomingAccessRequestsQueryKey } from '@/modules/organiser/shared/selfServeApi';
@@ -232,18 +232,27 @@ export function R4TeamR2() {
   const refreshTeam = () => invalidateTeam(qc, org);
   const [closing, setClosing] = useState<Set<string>>(new Set());
   const [closeErrs, setCloseErrs] = useState<Record<string, string>>({});
+  // The result of a close is said at the top, which can be off screen from the link tapped.
+  const saidRef = useRef<HTMLParagraphElement>(null);
+  const [saidScroll, setSaidScroll] = useState(0);
+  useEffect(() => { if (saidScroll) saidRef.current?.scrollIntoView?.({ block: 'center' }); }, [saidScroll]);
+  const sayClose = (line: string) => { setSaid(line); setSaidScroll((n) => n + 1); };
   const closeLink = (id: string) => {
     setSaid(null);
     setCloseErrs((e) => { const { [id]: _drop, ...rest } = e; return rest; });
     setClosing((s) => new Set(s).add(id));
     closeInviteLink(org!, id).then(
-      () => { setSaid(R4_TEAM_R2_COPY.closed); },
+      () => { sayClose(R4_TEAM_R2_COPY.closed); },
       (err) => {
         // A used link leaves the list on refresh, so its line is said at the top.
-        if (String((err as Error).message).includes('invite_used')) setSaid(R4_TEAM_R2_COPY.closeUsed);
+        if (String((err as Error).message).includes('invite_used')) sayClose(R4_TEAM_R2_COPY.closeUsed);
         else setCloseErrs((e) => ({ ...e, [id]: R4_TEAM_R2_COPY.closeFailed }));
       },
-    ).then(() => refreshTeam()).finally(() => setClosing((s) => { const n = new Set(s); n.delete(id); return n; }));
+    ).finally(() => {
+      // The button frees at once: a slow list reload must not hold it.
+      setClosing((s) => { const n = new Set(s); n.delete(id); return n; });
+      void refreshTeam();
+    });
   };
   const undo = (id: string) => {
     setUndoErrs((e) => { const { [id]: _drop, ...rest } = e; return rest; });
@@ -299,7 +308,7 @@ export function R4TeamR2() {
         </div>
       </div>
       <div className="nb-root">
-      {said && <p className="nb-why wk-say" role="status" data-testid="r4-team-said">{said}</p>}
+      {said && <p ref={saidRef} className="nb-why wk-say" role="status" data-testid="r4-team-said">{said}</p>}
       {editor && requests.isError && (
         <p className="nb-why wk-say wk-problem" role="alert" data-testid="r4-team-requests-error">We could not load join requests. <button type="button" className="wk-door-word" onClick={() => void requests.refetch()}>Try again</button></p>
       )}

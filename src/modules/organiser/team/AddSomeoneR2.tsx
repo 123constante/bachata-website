@@ -93,6 +93,7 @@ export default function AddSomeoneR2() {
     networkMode: 'always',
     mutationFn: async () => {
       const { token } = await withTimeout(inviteLink(organiser!.id, 'manager'), SAVE_TIMEOUT_MS);
+      void invalidateTeam(queryClient, organiser!.id); // the Team list is cached: it must show the new link
       return `${window.location.origin}/invite/${token}`;
     },
     onError: (e) => { const line = linkErrorLine(e); if (line === null) setRefused(true); else setLinkError(line); },

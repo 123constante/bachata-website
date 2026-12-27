@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { withTimeout } from '@/modules/organiser/shared/venueAdd';
 
 // organiser_team_*_v1 (admin organiser_team_r2_people_v1) are live but not in the generated Database type:
 // same string-named boundary as claim-link/onboardingStateApi.
@@ -82,9 +83,11 @@ export async function undoTeamChange(org: string, changeId: string): Promise<voi
   if (o.ok === false) throw new Error(str(o.reason) ?? 'not_undoable');
 }
 
+export const CLOSE_TIMEOUT_MS = 8000;
+
 /** Owner only: stops one unused manager or contributor link working. Refusals arrive as the error message. */
 export async function closeInviteLink(org: string, inviteId: string): Promise<void> {
-  const { error } = await rpc().rpc('organiser_team_invite_revoke_v1', { p_org: org, p_invite_id: inviteId });
+  const { error } = await withTimeout(rpc().rpc('organiser_team_invite_revoke_v1', { p_org: org, p_invite_id: inviteId }), CLOSE_TIMEOUT_MS);
   if (error) throw new Error(error.message);
 }
 
