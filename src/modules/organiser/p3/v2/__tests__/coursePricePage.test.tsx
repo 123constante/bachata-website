@@ -113,10 +113,11 @@ describe('Price and joining on the edit screen', () => {
       fireEvent.click(screen.getByTestId('cb-save'));
       expect((screen.getByLabelText('Whole course') as HTMLInputElement).disabled).toBe(true);
       await act(async () => { await router.navigate(-1); });
-      await act(async () => { answer(); await new Promise((r) => { setTimeout(r, 20); }); });
+      await act(async () => { answer(); });
+      expect((await screen.findByTestId('v2-toast')).textContent).toContain(fails ? 'The price was not saved' : 'Saved. Your page shows it now.');
+      await act(async () => { await new Promise((r) => { setTimeout(r, 50); }); });
       expect(router.state.location.pathname).toBe('/e');
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(screen.getByTestId('v2-toast').textContent).toContain(fails ? 'The price was not saved' : 'Saved. Your page shows it now.');
       cleanup();
     }
     expect(localStorage.length).toBe(1);
