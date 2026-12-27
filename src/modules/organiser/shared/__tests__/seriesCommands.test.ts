@@ -65,7 +65,8 @@ const SERVER_UPSERT_KEYS = [
 const SERVER_CREATE_KEYS_WITHOUT_ORGANISER = [...SERVER_UPSERT_KEYS, 'format'];
 // W3b-2: title, gallery, passes (ER P4 A3); music_styles is an owner key on prod too, not sent yet (waits for admin A2 R4).
 const SERVER_OVERRIDE_KEYS = ['venue_id', 'city_id', 'cancellation_reason_label', 'cover_image_url', 'ticket_url', 'description', 'title', 'gallery', 'passes'];
-const SERVER_CANCEL_KEYS = ['cancelled', 'reason'];
+// 'extra' (course, admin 20270328100340): on prod's v_owner_cancel_keys, read 2026-12-27.
+const SERVER_CANCEL_KEYS = ['cancelled', 'reason', 'extra'];
 
 const base: BasicsDraft = {
   name: 'Tuesday Bachata Class',

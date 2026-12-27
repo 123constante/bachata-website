@@ -76,7 +76,7 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
   };
   const saveNow = async (
     steps: WriteStep[], before: readonly (StepBefore | null | undefined)[] = [], label: string = SAVED_TEXT, opts: SaveNowOpts = {},
-  ): Promise<{ ok: boolean; error: string | null; busy?: boolean; landed?: number; total?: number; raw?: { text: string; network: boolean } | null }> => {
+  ): Promise<{ ok: boolean; error: string | null; busy?: boolean; landed?: number; total?: number; raw?: { text: string; network: boolean } | null; note?: string }> => {
     if (!steps.length) return { ok: false, error: null };
     if (going.current) return { ok: false, error: '', busy: true };
     setFail(null);
@@ -106,7 +106,8 @@ export function useSaveNow(seriesId: string, seriesVersion: number) {
       : undefined;
     // quiet: no new toast, and one already showing goes too
     if (opts.quiet) setToast(null); else show(label, onUndo);
-    return { ok: true, error: null };
+    const note = save.extraNote.current;
+    return { ok: true, error: null, ...(note ? { note } : {}) };
   };
   return { saveNow, fail, clearFail, toast, onToastDone: done, busy: save.busy, error: save.error, failed: save.failed, forget: save.forget };
 }

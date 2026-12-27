@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { V2 } from './copy';
 
 /** One toast: `seq` changes with every new toast, so a new one replaces the old and restarts the timer. */
-export interface V2ToastState { seq: number; text: string; onUndo?: () => void }
+/** `long`: a sentence from the server stays as long as an Undo toast, so it can be read. */
+export interface V2ToastState { seq: number; text: string; onUndo?: () => void; long?: boolean }
 
 const TOAST_UNDO_MS = 8000;
 export const TOAST_PLAIN_MS = 2200;
@@ -15,14 +16,15 @@ export const TOAST_PLAIN_MS = 2200;
 export function V2Toast({ toast, onDone }: { toast: V2ToastState | null; onDone: (seq: number) => void }) {
   const seq = toast?.seq;
   const hasUndo = !!toast?.onUndo;
+  const stays = hasUndo || !!toast?.long;
   /** read through a ref so a parent's inline onDone (a new function every render) never restarts the timer */
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
   useEffect(() => {
     if (seq === undefined) return undefined;
-    const t = window.setTimeout(() => onDoneRef.current(seq), hasUndo ? TOAST_UNDO_MS : TOAST_PLAIN_MS);
+    const t = window.setTimeout(() => onDoneRef.current(seq), stays ? TOAST_UNDO_MS : TOAST_PLAIN_MS);
     return () => window.clearTimeout(t);
-  }, [seq, hasUndo]);
+  }, [seq, stays]);
   if (!toast || typeof document === 'undefined') return null;
   return createPortal(
     <div

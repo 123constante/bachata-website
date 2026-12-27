@@ -237,7 +237,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     : { part: V2.cancelNight, target: 'occurrence', id: d.id, version: d.version, command, order: 1 });
   const cancelNight = (reason: string) => saveNow([nightStep(picked!, ws.series.format === 'one_off' ? cancelOneOffCommand(reason) : cancelCommand(reason), ws.series.format === 'one_off')], [], V2.cancelledToast(title), { noUndo: true, quiet: true });
   const [plain, setPlain] = useState<V2ToastState | null>(null);
-  const say = (text: string) => setPlain((p) => ({ seq: (p?.seq ?? 0) + 1, text }));
+  const say = (text: string, long = false) => setPlain((p) => ({ seq: (p?.seq ?? 0) + 1, text, long }));
   const ref = publicEventRefOf(ws.series);
   const shareLink = picked && ref && typeof window !== 'undefined'
     ? `${window.location.origin}/event/${encodeURIComponent(ref)}${weekly ? `?occurrenceId=${picked.id}` : ''}` : null;
@@ -268,9 +268,14 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     if (!d) return { ok: false, error: 'That date is not in the list yet. Close this form, then open it again.' };
     const r = await saveNow([nightStep(d, uncancelCommand(), false)], [], V2.broughtBackToast(fullDate(d.occurrence_date).replace(/ \d{4}$/, '')), { noUndo: true });
     if (r.ok) openAddedNight(id);
+    if (r.note) say(`${V2.broughtBackToast(fullDate(d.occurrence_date).replace(/ \d{4}$/, ''))}. ${r.note}`, true);
     return r;
   };
-  const bringBack = () => saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true, quiet: true });
+  const bringBack = async () => {
+    const r = await saveNow([nightStep(picked!, uncancelCommand(), false)], [], V2.broughtBackToast(title), { noUndo: true, quiet: true });
+    if (r.note) say(`${V2.broughtBackToast(title)}. ${r.note}`, true);
+    return r;
+  };
 
   // Remove an added date (flag organiserExtraDate): only for a weekly event's date made by hand, today or later.
   const removeCtx = flags.organiserExtraDate && weekly ? removeExtraFor(ws.series.id, ws.series.lifecycle_status, picked, today, saveNow) : null;

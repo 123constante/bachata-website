@@ -122,7 +122,7 @@ export const OWNER_OVERRIDE_KEYS = [
   'title', 'gallery', 'passes',
 ] as const;
 
-export const OWNER_CANCEL_KEYS = ['cancelled', 'reason'] as const;
+export const OWNER_CANCEL_KEYS = ['cancelled', 'reason', 'extra'] as const;
 
 type OwnerCommandKind = (typeof OWNER_COMMAND_KINDS)[number] | (typeof AW1_COMMAND_KINDS)[number];
 type OwnerUpsertKey = (typeof OWNER_UPSERT_KEYS)[number];
@@ -228,7 +228,8 @@ export const setBackOnCommand = (backOn: string | null, opts?: { afterCurrent?: 
 // ---- one date (W5) -------------------------------------------------------------
 
 /** Cancel with a reason that is a cancellation_reasons label (required for owners). */
-export const cancelCommand = (reason: string): OwnerCommand => ({ kind: 'occurrence.cancel', payload: { cancelled: true, reason } });
+export const cancelCommand = (reason: string, extra?: false): OwnerCommand =>
+  ({ kind: 'occurrence.cancel', payload: extra === false ? { cancelled: true, reason, extra } : { cancelled: true, reason } });
 /** series.cancel_one_off (ER AD4) accepts exactly this key; any other key is refused. */
 export const OWNER_CANCEL_ONE_OFF_KEYS = ['reason'] as const;
 /**

@@ -33,14 +33,14 @@ const Classes = ({ serverTodayKey, startingSoon: fromServer }: { serverTodayKey?
   useSeo(buildSeoForRoute('classes', { cityDisplay: city.name }));
   // The route loader sends London's list; a /city/:slug page asks for its own.
   const sent = city.isLondon ? fromServer : undefined;
-  const [asked, setAsked] = useState<{ city: string; list: SoonCourse[] }>();
+  const [asked, setAsked] = useState<{ city: string; list?: SoonCourse[] }>();
   useEffect(() => {
     if (sent) return;
     let on = true;
     void fetchCoursesStartingSoon(city.querySlug).then((list) => { if (on) setAsked({ city: city.querySlug, list }); });
     return () => { on = false; };
   }, [city.querySlug, sent]);
-  const startingSoon = sent ?? (asked?.city === city.querySlug ? asked.list : []);
+  const startingSoon = sent ?? ((asked?.city === city.querySlug ? asked.list : undefined) ?? []);
   return (
     <GlobalLayout
       breadcrumbs={buildBreadcrumbs('classes')}

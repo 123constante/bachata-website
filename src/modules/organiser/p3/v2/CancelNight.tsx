@@ -30,23 +30,28 @@ export function SoldWarning({ soldCount }: { soldCount: number }) {
 
 /**
  * A course gets an extra class at the end when one is cancelled: the server's dry run names the date.
- * Not a course, or no date: nothing. A failed check says so and blocks nothing.
+ * Not a course, or no date: nothing. While it loads, Cancel waits. A failed check (no signal too) says so and blocks nothing.
  */
-function useExtraClassLine(id: string | undefined): string | null {
-  const { data, isError } = useQuery({
+function useExtraClassLine(id: string | undefined): { line: string | null; checking: boolean } {
+  const { data, isError, isPending, fetchStatus } = useQuery({
     queryKey: ['course-cancel-preview', id],
     enabled: !!id,
     staleTime: 0,
+    gcTime: 0, // each opening of the sheet checks again
     retry: false,
+    networkMode: 'always', // no signal fails at once instead of waiting in silence
     queryFn: async () => {
       const { data: preview, error } = await supabase.rpc('course_cancel_preview_v1', { p_occurrence_id: id as string });
       if (error) throw error;
       return preview as { is_course?: boolean; extra_date?: string | null } | null;
     },
   });
-  if (isError) return 'We could not check whether an extra class will be added.';
-  if (!data?.is_course || !data.extra_date) return null;
-  return `An extra class will be added on ${fullDate(data.extra_date).replace(/ \d{4}$/, '')}.`;
+  const failed = 'We could not check whether an extra class will be added.';
+  if (!id) return { line: null, checking: false };
+  if (isError || fetchStatus === 'paused') return { line: failed, checking: false };
+  if (isPending) return { line: 'Checking the extra class\u2026', checking: true };
+  if (!data?.is_course || !data.extra_date) return { line: null, checking: false };
+  return { line: `An extra class will be added on ${fullDate(data.extra_date).replace(/ \d{4}$/, '')}.`, checking: false };
 }
 
 /** Words for the new cancel sheets (flag organiserMatchEventPage). Kept here, not in v2/copy.ts. */
@@ -125,11 +130,11 @@ function CancelDateSheetNew({ courseDateId, dateShort, soldCount, busy, onKeep, 
   return (
     <NewSheet title={CN.askTitle(dateShort)} onClose={() => { if (!off) onKeep(); }}>
       <p className="cn1-p">{CN.askBody}</p>
-      {extraClass && <p className="cn1-why" role="status" data-testid="cancel-extra">{extraClass}</p>}
+      {extraClass.line && <p className="cn1-why" role="status" data-testid="cancel-extra">{extraClass.line}</p>}
       <SoldBlock soldCount={soldCount} busy={off} onSeeBuyers={onSeeBuyers} />
       {why && <p className="cn1-why" role="status" data-testid="cancel-why-disabled">{why}</p>}
       {error && <p className="cn1-err" role="alert" data-testid="cancel-error">{error}</p>}
-      <button type="button" className="cn1-main" data-testid="cancel-go" disabled={off || reason === null} onClick={() => reason !== null && void send(reason)}>{CN.yes}</button>
+      <button type="button" className="cn1-main" data-testid="cancel-go" disabled={off || reason === null || extraClass.checking} onClick={() => reason !== null && void send(reason)}>{CN.yes}</button>
     </NewSheet>
   );
 }
@@ -204,14 +209,14 @@ function CancelNightSheet({ courseDateId, open, dateLong, soldCount, busy, onKee
     <V2Sheet open={open} title={V2.cancelTitle(dateLong)} onClose={() => { if (!busy) onKeep(); }}>
       <p className="txt">{V2.cancelSheetText}</p>
       <SoldWarning soldCount={soldCount} />
-      {extraClass && <p className="hint" role="status" data-testid="cancel-extra">{extraClass}</p>}
+      {extraClass.line && <p className="hint" role="status" data-testid="cancel-extra">{extraClass.line}</p>}
       <div role="radiogroup" aria-label="Reason">
         <label className="radio"><input type="radio" name="reason" value="venue" checked={pick === 'venue'} disabled={busy} onChange={() => setPick('venue')} /> {V2.reasonVenue}</label>
         <label className="radio"><input type="radio" name="reason" value="" checked={pick === 'none'} disabled={busy} onChange={() => setPick('none')} /> {V2.reasonNone}</label>
       </div>
       <p className="hint">{V2.cancelNow}</p>
       {error && <p className="hint" role="alert" data-testid="cancel-error" style={{ color: '#B42318' }}>{error}</p>}
-      <button type="button" className="btn dan solid" data-testid="cancel-go" disabled={busy || reason === null} onClick={() => void go()}>{V2.cancelNight}</button>
+      <button type="button" className="btn dan solid" data-testid="cancel-go" disabled={busy || reason === null || extraClass.checking} onClick={() => void go()}>{V2.cancelNight}</button>
       <button type="button" className="btn sec" data-testid="cancel-keep" disabled={busy} onClick={onKeep}>{V2.keepNight}</button>
     </V2Sheet>
   );

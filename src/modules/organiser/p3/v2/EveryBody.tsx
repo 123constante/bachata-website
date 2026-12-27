@@ -274,10 +274,13 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   };
   const life: LifeState = s.lifecycle_status === 'archived' ? 'Archived' : s.lifecycle_status === 'rejected' ? 'Rejected' : cancelled ? 'Cancelled' : status === 'paused' ? 'Paused' : status === 'ended' ? 'Ended' : 'Live';
   const nightStep = (d: { id: string; version: number }, command: OwnerCommand): WriteStep => ({ part: E.toastCancelled, target: 'occurrence', id: d.id, version: d.version, command, order: 1 });
+  // Cancelling the whole course: the server must not add an extra class at the end for each one (also on Undo).
+  const noExtra = s.format === 'course' ? (false as const) : undefined;
+  const cancelBefore = (reason: string) => ({ cancelled: true, reason, ...(noExtra === false ? { extra: noExtra } : {}) });
   /** Cancel the event: one occurrence.cancel per coming night that is not already cancelled; one save, no Undo. */
   const cancelEventDo = async (reason: string): Promise<StatusResult> => {
     setStatusError(null);
-    const steps = cancellableNights.map((x) => nightStep(x, cancelCommand(reason)));
+    const steps = cancellableNights.map((x) => nightStep(x, cancelCommand(reason, noExtra)));
     const r = await saveNow(steps, [], E.toastCancelled, { noUndo: true });
     if (r.ok) { setSheet(null); return r; }
     // The daily change cap can stop it part-way: say how many nights went through (the page refetches, so it shows the real state).
@@ -332,7 +335,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     setLiveError(null);
     try {
       // no Undo without the date's own reason: the server refuses a cancel with no current label
-      const r = await saveNow(nights.map((x) => nightStep(x, uncancelCommand())), nights.map(() => ({ cancelled: true, reason })), E.toastLive, { noUndo: !reason, undoFailedText: E.undoLiveFailed });
+      const r = await saveNow(nights.map((x) => nightStep(x, uncancelCommand())), nights.map(() => cancelBefore(reason)), E.toastLive, { noUndo: !reason, undoFailedText: E.undoLiveFailed });
       if (!r.ok) setLiveError(partialNightsWords(r, 'brought back') ?? r.error ?? 'Not saved. Try again.');
     } finally { reviving.current = false; }
   };
@@ -347,7 +350,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     setPick((p) => p && { ...p, busy: true, error: null });
     try {
       const noUndo = pick.partial || picked.some((x) => x.reason.state !== 'ok' || !x.reason.text);
-      const r = await saveNow(steps, picked.map((x) => ({ cancelled: true, reason: x.reason.text ?? '' })), E.toastLive, { noUndo, undoFailedText: E.undoLiveFailed });
+      const r = await saveNow(steps, picked.map((x) => cancelBefore(x.reason.text ?? '')), E.toastLive, { noUndo, undoFailedText: E.undoLiveFailed });
       if (r.ok) { setPick(null); return; }
       const part = partialNightsWords(r, 'brought back');
       // a lost reply may still have written: no Undo from here on, it could not restore that date

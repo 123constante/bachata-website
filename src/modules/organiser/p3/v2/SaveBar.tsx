@@ -33,6 +33,8 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
   const thrown = useRef<unknown>(null);
   /** The event version the last good run left: its Undo may be tapped before the page has read the event again. */
   const leftVersion = useRef<number | null>(null);
+  /** The server's own words about a course's extra class after the last run (bring back), if it sent any. */
+  const extraNote = useRef<string | null>(null);
   /** `atLeast`: a version known to be newer than the one a lost answer went against (a write that did land replays by its key, whatever the version). */
   const run = async (steps: WriteStep[], atLeast: number | null = null): Promise<boolean> => {
     if (!steps.length || running.current) return false;
@@ -43,12 +45,16 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
     setError(null);
     rawError.current = null;
     thrown.current = null;
+    extraNote.current = null;
     try {
       const r = await runHeld(steps, held.current, Math.max(seriesVersion, atLeast ?? 0), async (step, v, occV, key) => {
         if (step.target === 'programme') return saveOccurrenceProgramme(step.id, occV ?? step.version ?? 0, step.payload ?? []);
         if (!step.command) return null;
         if (step.target === 'series') return once(step.command, v, key);
-        return runOccurrenceCommand(envelope(step.id, occV, step.command, key));
+        const res = await runOccurrenceCommand(envelope(step.id, occV, step.command, key));
+        const said = (res?.data?.extra_class as { message?: unknown } | undefined)?.message;
+        if (typeof said === 'string') extraNote.current = said;
+        return res;
       }, newIdempotencyKey, async (group, versions, keys, v) => (group[0].together
         // only the first event command carries the version; the server hands the next one the version it left
         ? runCommandBatch(group.map((s, i) => envelope(s.id, s.target !== 'series' ? versions[i] : group.findIndex((x) => x.target === 'series') === i ? v : null, s.command!, keys[i])))
@@ -84,7 +90,7 @@ export function useV2Save(seriesId: string, seriesVersion: number) {
     }
   };
   const forget = () => { held.current = null; setFailed([]); setError(null); };
-  return { run, busy, failed, error, forget, lastRun, rawError, thrown, leftVersion };
+  return { run, busy, failed, error, forget, lastRun, rawError, thrown, leftVersion, extraNote };
 }
 
 /** Finding 12: a toast above the save bar, at most 2 lines, shown at least 4 s. */
