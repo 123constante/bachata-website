@@ -366,6 +366,10 @@ export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, pl
   const [stage, setStage] = useState<FaceStage>('idle');
   const idle = stage === 'idle';
   const kept = idle && Boolean(photoUrl);
+  // On a short phone the pinned buttons would cover a failed-save message: bring it above them.
+  useEffect(() => {
+    document.querySelector('[data-testid="face-failure"]')?.scrollIntoView({ block: 'center' });
+  }, [stage]);
   return (
     <>
       <h1>{idle ? 'Show us your face' : 'Your photo'}</h1>
