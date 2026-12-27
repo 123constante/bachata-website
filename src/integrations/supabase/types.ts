@@ -17512,6 +17512,10 @@ export type Database = {
         Args: { p_occurrence_id: string }
         Returns: Json
       }
+      public_courses_starting_soon_v1: {
+        Args: { p_city_slug: string; p_limit?: number }
+        Returns: Json
+      }
       resolve_public_event_ref_v1: { Args: { p_param: string }; Returns: Json }
       resolve_venue_city: {
         Args: { p_fallback_city_id: string; p_venue_id: string }
