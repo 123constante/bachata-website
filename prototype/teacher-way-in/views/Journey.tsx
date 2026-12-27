@@ -1,7 +1,7 @@
 // The teacher way in, new screens only, in the sign-up look. Props only: these move into the app.
 // The dancer questions are not here: they are the live PosterSteps, unchanged.
 import type { ReactNode } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 
 export type Found = { id: string; name: string; city: string; photo?: string };
@@ -34,32 +34,20 @@ const Thumb = ({ f, size }: { f: Found; size: number }) => f.photo
   ? <img src={f.photo} alt="" style={{ width: size, height: size, borderRadius: 12, objectFit: 'cover', flex: 'none' }} />
   : <span aria-hidden="true" style={{ width: size, height: size, borderRadius: 12, background: '#e2dacb', display: 'grid', placeItems: 'center', fontWeight: 800, flex: 'none' }}>{f.name[0]}</span>;
 
-/** S1a: signed in, or the card was closed: one slim row. */
-export const HomeDoor = ({ onOpen }: { onOpen: () => void }) => (
-  <button type="button" onClick={onOpen} style={{ display: 'flex', alignItems: 'center', gap: 10, width: 'calc(100% - 32px)', margin: '12px 16px', minHeight: 48, padding: '8px 14px', borderRadius: 12, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', textAlign: 'left' }}>
-    <b style={{ flex: 1, fontSize: 15 }}>Do you teach?</b>
-    <span style={{ fontSize: 13, opacity: 0.75 }}>Get your page &rarr;</span>
-  </button>
-);
-
-/** S1b: the live JoinAsk card (signed out) with the teacher line added. */
-export const HomeCard = ({ onJoin, onTeach, onClose }: { onJoin: () => void; onTeach: () => void; onClose: () => void }) => (
-  <div role="region" aria-label="Join" data-testid="join-ask" className="relative mx-4 my-3 overflow-hidden rounded-[12px] bg-primary px-[14px] pb-[4px] pt-[14px] text-black">
-    <span aria-hidden="true" className="absolute right-[44px] top-[10px] rotate-[8deg] text-[54px] leading-none">&#128131;</span>
-    <button type="button" aria-label="Close" data-testid="close-card" onClick={onClose} className="absolute right-0 top-0 z-10 inline-flex h-[44px] w-[44px] items-center justify-center text-black/70">
-      <X className="h-[18px] w-[18px]" aria-hidden="true" />
-    </button>
-    <p className="relative text-[30px] font-black uppercase leading-[29px] tracking-[-0.02em]">
-      Dance
-      <br />
-      bachata?
-    </p>
-    <p className="mt-[8px] text-[14px] font-semibold leading-[18px]">Get your free dancer profile. Sign up with your email.</p>
-    <button type="button" onClick={onJoin} className="mt-[10px] flex h-[46px] w-full items-center justify-between rounded-[10px] bg-black px-[16px] text-[16px] font-extrabold text-primary">
-      Join free
-      <ArrowRight className="h-[20px] w-[20px]" aria-hidden="true" />
-    </button>
-    <button type="button" data-testid="teach-line" onClick={onTeach} className="flex h-[44px] w-full items-center justify-center text-[14px] font-bold text-black underline underline-offset-4">I teach: get my page</button>
+/** S1: a popup over the live home page, in the sign-up look. Closed = home as today. */
+export const HomePopup = ({ onJoin, onTeach, onClose }: { onJoin: () => void; onTeach: () => void; onClose: () => void }) => (
+  <div style={{ position: 'absolute', inset: 0, zIndex: 20, display: 'flex', alignItems: 'flex-end', background: 'rgba(8,4,10,0.66)' }}>
+    <div role="dialog" aria-modal="true" aria-label="Join" data-testid="join-popup" className="dancer-app" data-look="poster" style={{ position: 'relative', width: '100%', minHeight: 0, borderRadius: '22px 22px 0 0', borderTop: '3px solid #151311', padding: '26px 22px 22px' }}>
+      <button type="button" aria-label="Close" data-testid="close-popup" onClick={onClose} style={{ position: 'absolute', right: 10, top: 10, width: 44, height: 44, display: 'grid', placeItems: 'center', background: 'transparent', border: 0, color: '#151311' }}>
+        <X size={22} aria-hidden="true" />
+      </button>
+      <div className="poster-signup" style={{ minHeight: 0, padding: 0, background: 'transparent' }}>
+        <h2 style={{ margin: 0, fontSize: 40, lineHeight: '40px', fontWeight: 800, letterSpacing: '-0.02em', color: '#151311' }}>Dance<br />bachata?</h2>
+        <p style={{ margin: '12px 0 18px', fontSize: 16, lineHeight: '22px', color: '#6b6257' }}>Get your free dancer profile. Sign up with your email.</p>
+        <button type="button" className="poster-signup-go" onClick={onJoin}>Join free</button>
+        <button type="button" data-testid="teach-line" onClick={onTeach} style={{ width: '100%', minHeight: 52, marginTop: 14, borderRadius: 999, border: '2px solid #151311', background: '#fffaf0', color: '#151311', fontSize: 16, fontWeight: 800 }}>I teach: get my page</button>
+      </div>
+    </div>
   </div>
 );
 

@@ -16,9 +16,10 @@ import { SearchProvider } from '@/components/search/SearchProvider';
 import { AuthProvider } from '@/hooks/useAuth';
 import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 import { PosterCity, PosterLead, PosterPartner, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
-import { EmailCode, FindYourself, Finished, HomeCard, HomeDoor, IsThisYou, TeachList, TeachName, TeachYears, ToldUs, UndoClaim, type Found } from './views/Journey';
+import { EmailCode, FindYourself, Finished, HomePopup, IsThisYou, TeachList, TeachName, TeachYears, ToldUs, UndoClaim, type Found } from './views/Journey';
 import { TeacherPage } from './views/TeacherPage';
 import photo from './face.jpg';
+import homeShot from './home.jpg';
 
 const PEOPLE: Found[] = [
   { id: '1', name: 'Carlos Mendes', city: 'London', photo },
@@ -37,7 +38,7 @@ const STEPS = [
 ] as const;
 type Step = (typeof STEPS)[number][0];
 const CASES: Partial<Record<Step, [string, string][]>> = {
-  home: [['out', 'Signed out'], ['in', 'Signed in or card closed']],
+  home: [['out', 'Popup'], ['in', 'Popup closed']],
   page: [['free', 'No owner'], ['mine', 'Your page'], ['taken', 'Someone else']],
   find: [['ok', 'Names found'], ['none', 'No name'], ['loading', 'Loading'], ['failed', 'No signal']],
   you: [['free', 'Free'], ['taken', 'Taken']],
@@ -54,13 +55,10 @@ const ERRORS: Record<string, string> = {
 /** Every screen and state in order, for the Next button. */
 const ALL: [Step, string][] = STEPS.flatMap(([s]) => (CASES[s] ?? [['ok', '']]).map(([c]): [Step, string] => [s, c]));
 
-const Home = ({ slim, onOpen, onClose }: { slim: boolean; onOpen: () => void; onClose: () => void }) => (
-  <div style={{ transform: 'translateZ(0)', paddingTop: 60 }}>
-    <AuthProvider><CityProvider><SearchProvider>
-      <GlobalHeader />
-      {slim ? <HomeDoor onOpen={onOpen} /> : <HomeCard onJoin={() => {}} onTeach={onOpen} onClose={onClose} />}
-      <div style={{ margin: '0 12px', height: 420, borderRadius: 14, border: '1px dashed hsl(var(--border))', display: 'grid', placeItems: 'center', fontSize: 13, opacity: 0.6 }}>Map and events sit here, as today</div>
-    </SearchProvider></CityProvider></AuthProvider>
+const Home = ({ closed, onOpen, onClose }: { closed: boolean; onOpen: () => void; onClose: () => void }) => (
+  <div style={{ position: 'relative', height: 800, overflow: 'hidden' }}>
+    <img src={homeShot} alt="Home page as today" style={{ display: 'block', width: '100%' }} />
+    {closed ? null : <HomePopup onJoin={() => {}} onTeach={onOpen} onClose={onClose} />}
   </div>
 );
 
@@ -105,7 +103,7 @@ const App = () => {
         <button type="button" aria-label="Next screen" data-testid="next" onClick={next}>&rsaquo;</button>
       </div>
       <div id="stage" key={step}>
-        {step === 'home' && <Home slim={kase === 'in'} onOpen={() => go('find')} onClose={() => setCase('in')} />}
+        {step === 'home' && <Home closed={kase === 'in'} onOpen={() => go('find')} onClose={() => setCase('in')} />}
         {step === 'page' && (
           <div style={{ transform: 'translateZ(0)' }}><AuthProvider><CityProvider><SearchProvider>
             <div style={{ paddingTop: 60 }}>
