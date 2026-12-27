@@ -32,8 +32,22 @@ Flag off = nothing visible. Popup: signed in never, once only. Search not called
 ## Gates
 Every CI job green, unit tests, `tsc`, no sideways spill at 320 wide, screens match the specs at 390x844. PR body from the template with Verified / Not verified. Leave the PR unmerged.
 
-Brief-version: 1
+Brief-version: 2
 Size: 12 files, 1200 lines
+
+## Files
+- src/modules/teacher-way-in/views/Journey.tsx
+- src/modules/teacher-way-in/TeachPage.tsx
+- src/modules/teacher-way-in/draft.ts
+- src/modules/teacher-way-in/api.ts
+- src/modules/teacher-way-in/HomeJoinPopup.tsx
+- src/modules/teacher-way-in/PageClaimBox.tsx
+- src/lib/featureFlags.ts
+- src/components/AnimatedRoutes.tsx
+- src/pages/Index.tsx
+- src/pages/TeacherProfile.tsx
+- src/pages/Teachers.tsx
+- src/modules/teachers-directory/TeachersScreen.tsx
 
 ## Six situations
 - Signed out: search, page state and popup work; claim and report only after the email code.
