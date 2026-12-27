@@ -693,6 +693,10 @@ const CINEMATIC_CSS = `
 
 /* Mobile breakpoints */
 
+.cinematic-festival div.v-card{cursor:default;animation:none}
+.cinematic-festival div.v-card:hover,.cinematic-festival div.v-card:active{background:#0a0a0a;transform:none;box-shadow:0 8px 32px rgba(251,146,60,0.1),0 2px 0 #c2410c}
+.cinematic-festival div.v-card:hover .v-img{transform:none}
+@media (min-width:901px){.cinematic-festival div.v-card{grid-template-columns:auto 1fr}}
 @media (max-width:900px){
 
   /* THE TRAPPED BOX. Mobile only: a fixed height plus overscroll-behavior so
@@ -1847,6 +1851,12 @@ type FestivalSnapshotPayload = {
   } | null;
   [key: string]: unknown;
 };
+
+// B99: no venue page = the same card as plain text. Absent = linkable.
+const VenueCard = ({ id, linkable, children }: { id: string; linkable?: boolean; children: React.ReactNode }) =>
+  linkable === false
+    ? <div className="v-card">{children}</div>
+    : <a href={`/venue-entity/${id}`} className="v-card">{children}</a>;
 
 const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomainLabel = null }: FestivalDetailInnerProps) => {
 
@@ -3536,7 +3546,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
                 <div className="section-h"><div className="lab">&mdash; THE VENUE &mdash;</div></div>
 
-                <a href={`/venue-entity/${venue.id}`} className="v-card">
+                <VenueCard id={venue.id} linkable={venue.linkable}>
 
                   <div className="v-photo">
 
@@ -3618,17 +3628,19 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
                   </div>
 
-                  <div className="v-cta">
+                  {venue.linkable !== false && (
+                    <div className="v-cta">
 
-                    <span className="lbl">VISIT</span>
+                      <span className="lbl">VISIT</span>
 
-                    <span className="word">VENUE</span>
+                      <span className="word">VENUE</span>
 
-                    <span className="arr">&rarr;</span>
+                      <span className="arr">&rarr;</span>
 
-                  </div>
+                    </div>
+                  )}
 
-                </a>
+                </VenueCard>
 
               </div>
 
