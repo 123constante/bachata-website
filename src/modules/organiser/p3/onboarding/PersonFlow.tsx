@@ -391,7 +391,7 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
   }
   const send = async (photo: Blob) => {
     try {
-      const file = new File([photo], 'photo.jpg', { type: 'image/jpeg' });
+      const file = new File([photo], 'photo.jpg', { type: photo.type || 'image/jpeg' }) // a cut-out is WebP or PNG;
       const u = upload ? await upload(file) : await uploadToR2(file, 'avatars', `${userId}-${Math.random()}.jpg`);
       if (live.current) onUrl(u);
     } catch (x) {
