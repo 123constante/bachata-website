@@ -4,12 +4,13 @@ Branch `claude/when-is-it-draw`. Brief: `docs/briefs/when-dates-website.md` on `
 Contract: `docs/briefs/when-dates-contract.md` on `main` of `123constante/bachata-admin` (merged). Its migration
 `20270328100443_when_dates_server_v1` is live on production (checked in `supabase_migrations`, 2026-12-27).
 
-**No screen has changed yet.** The logic under the sheet is built; every drawn screen is still to be moved in.
+**Steps 1 and 2 are built** (part 2 brief `docs/briefs/when-is-it-sheet.md`): the sheet, its reason step, and the organiser event page.
+Steps 3 to 6 are being built on `claude/when-is-it-rest`.
 
 ## Done
 - `origin/main` (4aa45cc) merged into the branch.
 - `src/modules/organiser/p3/v2/whenModel.ts`: pure. Event -> facts, choices -> next batch of commands, dates coming off, old-pattern suggestion, words. 24 tests in `__tests__/whenModel.test.ts`.
-- `src/modules/organiser/p3/v2/useWhenDates.ts`: loads every coming date (contract section 7), previews, saves, one-night cancel / put back. **No tests, never run against a server.**
+- `src/modules/organiser/p3/v2/useWhenDates.ts`: loads every coming date (contract section 7), previews, saves, one-night cancel / put back. Tests in `__tests__/useWhenDates.test.tsx`. **Never run against the real server.**
 - `selfServeApi.ts`: `runBatchItems` (`preview`, `shown`). `runCommandBatch` now goes through it, same payload.
 
 ## Decisions already made (keep, or say why not)
@@ -20,34 +21,41 @@ Contract: `docs/briefs/when-dates-contract.md` on `main` of `123constante/bachat
 - Rules with no buttons (`unusual`): every other week, day of month, "except the last", more than one weekday, any end.
 - Removing a saved picked date, or skipping a booked night, cancels at once with a reason (as drawn); it does not wait for Save.
 
+## Built in part 2
+- `WhenIsItSheet.tsx`, `CancelReason.tsx`, `whenIsIt.css`; `CancelNight.tsx` has the drawing's additions behind `night` (one-offs unchanged).
+- `EditorV2.tsx`: format `recurring` and status live, draft or paused opens the sheet. Every other event keeps `DatesSheet`.
+- `__tests__/whenIsIt.cases.test.tsx`: every state in the drawing's `cases.json`, with its words, and the six situations.
+- Team member: banner plus hidden date controls (`.when-team`); Share and the door stay. **It cannot show today:** `organiser_home_v1` lists only pages the person owns or manages, and the event read (`admin_event_workspace_p5`) refuses everyone else, so they are stopped before this page. It is there for the day the server lets them read.
+- Added words (not in the drawing): "Loading your dates", "We could not load your dates.", and the app's own refusal sentence after "Not saved. Your choices are still here."
+- A date skipped somewhere else while the sheet is open stays skipped.
+- `goLiveFixWire.test.tsx`: the red dates mark on a repeating draft now opens the new sheet, so that test expects it (was the dates list).
+- The "+ Add a date" button on the night tab still opens its own form, as before.
+
+## To check on the real server
+- Weekly event with about 50 coming dates to "I pick the dates": the limit is 30, and nobody has seen what `series.stop_repeating` answers there. A refusal is shown on the sheet; nothing is lost.
+- One real save of each kind, on a test event.
+
 ## Left, in this order
-1. **Sheet.** Move `screens/editor/WhenSheet.tsx` + `editor.css` to `p3/v2/WhenIsItSheet.tsx` / `.css` (`v2/WhenSheet.tsx` already exists: the night's time sheet). Wire to `useWhenDates`. Also `CancelReason.tsx`, and the `cancelAdditions.mjs` lines in `CancelNight.tsx`, only when `night` is passed so one-offs do not change.
-   - While the preview runs: Save off and `REPEAT_COPY.checking`. `held` = the setup gate (call `openHeld()` on Save).
-   - "People have booked this night." in the reason sheet when a night is booked but no tickets are sold.
-   - Reload / Back: `beforeunload` plus a pushed history entry, as `AddDateForm.tsx`. Sign in: `stashPendingReturnTo` + `buildSignInHref`, choices in sessionStorage, reopen on return.
-2. **Event page.** In `EditorV2.tsx`, format `recurring` and status live, draft or paused opens the new sheet wherever `setDatesOpen(true)` is called. Everything else keeps today's `DatesSheet`. Paused = read only.
-   - Team member: only owner and manager can write (`_assert_can_edit_series_p5`). Role is in `useP3Home().data.organisers[].role`. The drawing makes the whole page untappable; that would also take Share and the door from them. Suggest: the banner plus hidden date controls, and say so in the PR.
-   - Admin (past dates allowed): `useIsAdmin`.
 3. **Create.** `p3/new/sheetsNameDate.tsx` from the drawing (drop `whenSaveTest`; error state needs a real failure).
 4. **Home / My events.** Prompt in `R4HomeMatch.tsx` and `R4EventsMatch.tsx`. The drawing's test is `next === null && not draft`; real rows also hold ended events, one-offs and courses, so limit it to live recurring ones, and hide it from people who cannot edit. Load the event before drawing the sheet.
 5. **Public page.** Parse `has_coming_date`; after `lifecycle_status`. `DateBlock`, `EventStickyActionBar`, share card and Google data.
 6. **Words.** `has_raffle_entries` in `selfServeErrors.ts`; remove "ask the team" for picked dates in `organiser/events/schedule.ts` (the brief says `p3/events/`, which does not exist) and look at `REPEAT_WHY.custom`.
-7. Tests for every `cases.json` state and the six situations; walk at 390x844 and 320; all PR checks.
+7. For steps 3 to 6: tests for every `cases.json` state and the six situations; walk at 390x844 and 320; all PR checks.
 
 ## Production shapes (counts only, 2026-12-27, recurring events)
 - Live: 21 weekly (49 to 53 coming dates each, so over the 30 limit), 6 monthly one-week, 1 monthly two-week, 1 "except the last", 1 stored date list, 13 with no rule (0 or 1 coming).
 - Paused: 1 weekly. Draft: 2 weekly, 1 with no rule. 9 live events have a skipped date still to come. No event has a start date in the future.
 
-## Checks
-- tsc run on the code in this commit (`-p tsconfig.app.json`): 0 errors in branch files. `npx tsc --noEmit -p .` also passes but checks nothing: the root config has no files.
-- `whenModel` and `organiser/shared` tests: 1552 passed. Mojibake and dancer-area isolation: pass.
-- **`check-knip` is RED: 11 findings**, all in the two new files, because no screen imports them yet. Do not add them to the baseline.
-- `p3/v2`, `p3/new` and `organiser/events` tests: 3360 passed.
-- Full unit suite: did not finish (stopped at 560 s in this sandbox). Before that, 5 files had failures: `tests/eventViewCompat.contract`, `integrityCouldNotRun`, `latestEvents.contract`, `occurrenceProgram.contract`, `publicEventPageLineup.contract`. This branch does not touch them; not compared with `main`.
-- Not run: lint, build, browser walk, the pre-push hook. Git skipped both hooks in this sandbox because `.githooks/*` is not executable here; `pre-commit` was run by hand after the first commit and passed.
+## Checks (part 2)
+- tsc run on the last code commit (`-p tsconfig.app.json`): 0 errors in branch files.
+- Full unit suite, in parts: 17 tests fail in 6 files, the same 17 on `main` (96d11447e). They are 5 database contract files in `tests/` and `allEventsList.city`.
+- `check-knip`, `check:mojibake`, `check:dancer-area-isolation`: pass.
+- `npm run lint`: 8 links fail, the same 8 on `main`.
+- Browser walk with made-up data in production shapes (52 weekly dates, bookings, a cancelled night) and a pretend server: 17 states at 390x844 and 320x640, nothing spills sideways.
+- Not run: the real server, a real phone, sign-in round trip in a browser (covered by a unit test), CI (no PR).
 
 ## Pull request
-**None is open.** `gh pr create` is refused in this environment (it needs GraphQL) and the ticket forbids `gh api`. Say in the PR body that no screen has changed until step 1 lands.
+**None is open.** The part 2 brief says the orchestrator opens it.
 
 ## Flags
 The drawing turns on EVENT_SHEET_BAR, ORGANISER_LOOK_NIGHT, WAYS_IN_V2, ORGANISER_HOME_V2, ORGANISER_MATCH_HOME, ORGANISER_LOOK_EVENTS, ORGANISER_MATCH_MY_EVENTS, ORGANISER_MATCH_EVENT_PAGE, ORGANISER_EXTRA_DATE and GOING. The editor also needs ORGANISER_EDITOR_V2, and create needs ORGANISER_MATCH_CREATE. Production values are not checked: `api.vercel.com` is blocked in this environment.

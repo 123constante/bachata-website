@@ -22,7 +22,7 @@ import './cancelSheets.css';
 import './whenIsIt.css';
 
 const ORD = ['1st', '2nd', '3rd', '4th', 'Last'];
-const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WD = WEEKDAY_NAMES.map((n) => n.slice(0, 3));
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const PICKED_SHOWN = 8;
 const DATES_SHOWN = 8;
