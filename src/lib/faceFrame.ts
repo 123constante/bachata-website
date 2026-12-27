@@ -4,8 +4,7 @@
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { cached, detector, draw, LANDMARKER_MODEL, OVAL, vision, type Box } from '@/lib/facePhoto';
 
-/** turned: not looking at the camera. drawn: a drawing or AI picture (no check answers this yet).
- */
+/** turned: not looking at the camera. drawn: a drawing or AI picture (photoAiCheck answers it). */
 export type FrameRefusal = 'none' | 'many' | 'cut' | 'far' | 'one-small' | 'too-many' | 'turned' | 'drawn';
 /** Pixels of the upright original. */
 export type Square = { x: number; y: number; side: number };
