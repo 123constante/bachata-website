@@ -46,7 +46,9 @@ const roleCalls = () => h.rpcLoose.mock.calls.filter((c) => c[0] === 'raffle_set
 beforeEach(() => {
   cleanup();
   h.rpcLoose.mockReset();
-  h.rpcLoose.mockResolvedValue({ data: { ok: true, pool_id: 'p1' }, error: null });
+  h.rpcLoose.mockImplementation(async (fn: string, a: { p_role?: string }) => (fn === 'raffle_set_entry_role_v1'
+    ? { data: { ok: true, saved: true, role: a.p_role }, error: null }
+    : { data: { ok: true, pool_id: 'p1' }, error: null }));
   h.flag.raffleV2 = true;
   h.flag.raffleRoleTap = true;
   window.sessionStorage.clear();
@@ -104,11 +106,65 @@ describe('raffle role tap', () => {
     expect(screen.getByTestId('raffle-role-title').textContent).not.toContain('Saved');
   });
 
+  // B68: each reply raffle_set_entry_role_v1 can give says its own line.
+  describe('B68 replies', () => {
+    it.each([
+      ['saved', { ok: true, saved: true, role: 'Follower' }, 'Saved: Follower', null],
+      ['not saved, Leader stored', { ok: true, saved: false, role: 'Leader' }, null, 'Not changed. You are still down as Leader. Try again in a few minutes.'],
+      ['not saved, Both stored', { ok: true, saved: false, role: 'Lead and Follow' }, null, 'Not changed. You are still down as Both. Try again in a few minutes.'],
+      ['not saved, nothing stored', { ok: true, saved: false, role: null }, null, 'Not saved yet. Try again in a few minutes.'],
+      ['no saved key', { ok: true }, null, 'We can\u2019t check your choice from here.'],
+    ])('%s', async (_case, data, title, line) => {
+      await toDone();
+      h.rpcLoose.mockResolvedValueOnce({ data, error: null });
+      fireEvent.click(screen.getByRole('button', { name: 'Follower' }));
+      if (title) {
+        await waitFor(() => expect(screen.getByTestId('raffle-role-title').textContent).toContain(title));
+        expect(screen.queryByTestId('raffle-role-note')).toBeNull();
+      } else {
+        await waitFor(() => expect(screen.getByTestId('raffle-role-note').textContent).toBe(line));
+        expect(screen.getByTestId('raffle-role-title').textContent).toBe('Leader, Follower or Both?');
+      }
+      expect(screen.queryByTestId('raffle-role-help')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Follower' }).getAttribute('aria-pressed')).toBe('true');
+    });
+    it('a second tap that saves clears the note', async () => {
+      await toDone();
+      h.rpcLoose.mockResolvedValueOnce({ data: { ok: true, saved: false, role: 'Leader' }, error: null });
+      fireEvent.click(screen.getByRole('button', { name: 'Follower' }));
+      await screen.findByTestId('raffle-role-note');
+      fireEvent.click(screen.getByRole('button', { name: 'Both' }));
+      await waitFor(() => expect(screen.getByTestId('raffle-role-title').textContent).toContain('Saved: Both'));
+      expect(screen.queryByTestId('raffle-role-note')).toBeNull();
+    });
+  });
+
+  it('a reply that lands after closing says nothing on the next entry', async () => {
+    const props = { onOpenChange: vi.fn(), eventId: 'evt-1', consentVersion: 'v2', onSubmitted: () => {}, redesign: true };
+    const enter = async () => {
+      fireEvent.change(await screen.findByTestId('phone'), { target: { value: '1' } });
+      fireEvent.click(screen.getByRole('button', { name: /Enter the raffle/i }));
+      await screen.findByTestId('raffle-role-tap');
+    };
+    const view = render(<RaffleEntryDialog open {...props} />);
+    await enter();
+    let release: (v: unknown) => void = () => {};
+    h.rpcLoose.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    fireEvent.click(screen.getByRole('button', { name: 'Follower' }));
+    view.rerender(<RaffleEntryDialog open={false} {...props} />);
+    await new Promise((r) => setTimeout(r, 250)); // the form resets 200ms after closing
+    release({ data: { ok: true, saved: false, role: 'Leader' }, error: null });
+    await new Promise((r) => setTimeout(r, 20));
+    view.rerender(<RaffleEntryDialog open {...props} />);
+    await enter();
+    expect(screen.queryByTestId('raffle-role-note')).toBeNull();
+  });
+
   it('a late reply from an older tap changes nothing', async () => {
     await toDone();
     let releaseSlow: (v: unknown) => void = () => {};
     h.rpcLoose.mockImplementationOnce(() => new Promise((r) => { releaseSlow = r; }));
-    h.rpcLoose.mockResolvedValueOnce({ data: { ok: true }, error: null });
+    h.rpcLoose.mockResolvedValueOnce({ data: { ok: true, saved: true, role: 'Follower' }, error: null });
     fireEvent.click(screen.getByRole('button', { name: 'Leader' }));
     fireEvent.click(screen.getByRole('button', { name: 'Follower' }));
     await waitFor(() => expect(screen.getByTestId('raffle-role-title').textContent).toContain('Saved: Follower'));

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
 import '@/modules/organiser/p3/r4/team-look.css';
 import { Link, useNavigate } from 'react-router-dom';
@@ -29,7 +29,7 @@ import '@/modules/organiser/p3/v2/nightBody.css';
 const ADD_R2_COPY = {
   manager: 'Can edit your events and team.',
   door: 'Scans tickets on one night. Access ends at noon the next day.',
-  tooMany: 'You have 10 links waiting. Use one you already sent, or wait for them to expire.',
+  tooMany: 'You have 10 links waiting. Wait until someone uses one or one expires.',
   linkFail: 'Could not make a link. Try again.',
 } as const;
 
@@ -85,6 +85,8 @@ export default function AddSomeoneR2() {
     },
   });
   // A link works for one person, so every share or copy makes its own. Offline it fails at once, never parked.
+  // The ref, not isPending, stops a double tap: isPending turns true a tick after the tap.
+  const minting = useRef(false);
   const mint = useMutation({
     networkMode: 'always',
     mutationFn: async () => {
@@ -92,9 +94,13 @@ export default function AddSomeoneR2() {
       return `${window.location.origin}/invite/${token}`;
     },
     onError: (e) => { const line = linkErrorLine(e); if (line === null) setRefused(true); else setLinkError(line); },
+    onSettled: () => { minting.current = false; },
   });
   const whatsapp = () => {
+    if (minting.current) return;
+    minting.current = true;
     setLinkError(null);
+    announce('');
     const wa = (u: string) => `https://wa.me/?text=${encodeURIComponent(`Join me on ${pageName} on Bachata Calendar: ${u}`)}`;
     // Open the tab inside the tap: phone browsers block a window opened after an await.
     const tab = window.open('', '_blank');
@@ -105,8 +111,10 @@ export default function AddSomeoneR2() {
     });
   };
   const copy = () => {
-    if (mint.isPending) return; // a double tap must not use up two links
+    if (minting.current) return; // a double tap must not use up two links
+    minting.current = true;
     setLinkError(null);
+    announce('');
     mint.mutate(undefined, {
       onSuccess: async (u) => {
         try { await navigator.clipboard.writeText(u); announce('Link copied'); setTimeout(() => announce(''), 3000); } catch { announce(`Copy this link: ${u}`); }
