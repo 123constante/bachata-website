@@ -137,6 +137,8 @@ describe('a claimed page', () => {
     expect(calls('set_my_role_declined_v1')).toEqual([['set_my_role_declined_v1', { p_role: 'teacher', p_declined: false }]]);
     expect(calls('ensure_my_teaching_role_v2')).toHaveLength(0);
     expect(screen.getByText('Teaching 9 years')).toBeTruthy();
+    // One Back leaves the finished page: no dead presses on the old question entries.
+    await goBack(); await screen.findByText('teach page');
   });
   it('saves each teacher answer once: two taps, then the same answer again', async () => {
     person(DONE); draft(true); open();

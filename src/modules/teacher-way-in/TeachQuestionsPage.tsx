@@ -164,6 +164,8 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   /** The profile as last saved: a photo saved a moment ago is not in this render yet. */
   const fresh = (): MyDancerEdit => qc.getQueryData<MyDancerEdit>(myDancerEditKey(uid)) ?? profile!;
 
+  const historyIdx = () => (window.history.state as { idx?: number } | null)?.idx ?? 0;
+
   // ---- saving -----------------------------------------------------------------------------
   const detailsNow = () => qc.getQueryData<RoleDetails>(roleDetailsQueryKey('teacher', uid))?.details ?? {};
   const saveTeacher = async () => {
@@ -202,7 +204,10 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     if (left()) return;
     keep({ done: { off } });
     void qc.invalidateQueries({ queryKey: ['teacher-page-state'] });
-    navigate(hrefOf('done'), { replace: true });
+    // Phone Back from the finished page leaves in one press: drop the question entries behind it.
+    const pushed = historyIdx() - (live.current.q?.from ?? historyIdx());
+    if (pushed > 0) navigate(-pushed);
+    else navigate(hrefOf('done'), { replace: true });
   };
   const offerListedPage = async (mine: MyDancerEdit) => {
     const name = [mine.first_name, mine.surname].map((v) => v?.trim()).filter(Boolean).join(' ');
@@ -217,7 +222,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     if (!steps) return;
     if (left()) return;
     if (at + 1 >= steps.length) return finish();
-    keep({ at: Math.max(live.current.q?.at ?? 0, at + 1) });
+    keep({ at: Math.max(live.current.q?.at ?? 0, at + 1), from: live.current.q?.from ?? historyIdx() });
     navigate(hrefOf(steps[at + 1]), { replace, state: { teachPushed: true } });
   };
   const saveDancer = (delta: DancerDelta) => own.save(delta, fresh());

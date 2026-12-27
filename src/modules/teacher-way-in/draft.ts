@@ -32,6 +32,8 @@ export type TeachAnswers = {
   notMe: boolean;
   /** Everything is saved: the finished page. off = the teacher role is switched off. */
   done: { off: boolean } | null;
+  /** History position of the first question, so the end can fold the question entries into one. */
+  from?: number;
 };
 export const NO_ANSWERS: TeachAnswers = { steps: null, at: 0, name: null, years: null, styles: null, priv: null, dyear: null, partner: null, dup: null, notMe: false, done: null };
 
