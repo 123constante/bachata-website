@@ -53,6 +53,8 @@ type EventStickyActionBarProps = {
   /** How-to-pay words for the orange bar (block variant). Opt-in: default null, so FestivalDetail is unchanged.
    *  Shown only when there is no ticket link and the probe gave a real `none` (or in-site ticketing is off). */
   payWords?: string | null;
+  /** Words on her-link button. */
+  ticketLabel?: string;
 };
 
 const SOURCE = 'bento_action_bar';
@@ -137,6 +139,7 @@ export const EventStickyActionBar = ({
   onPrimaryKind,
   variant = 'default',
   payWords = null,
+  ticketLabel = 'TICKETS',
 }: EventStickyActionBarProps) => {
   // This bar renders via a body portal (client-only) and, unlike the modals, is
   // shown unconditionally — so under SSR it must render nothing until mounted, or
@@ -313,7 +316,7 @@ export const EventStickyActionBar = ({
               )}
               {kind === 'ticket-link' && ticketUrl && (
                 <a href={ticketUrl} target="_blank" rel="noopener noreferrer" onClick={handleTicket} data-primary="true" style={GO}>
-                  TICKETS
+                  {ticketLabel}
                 </a>
               )}
               {kind === 'directions' && directionsUrl && (

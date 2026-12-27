@@ -5,7 +5,7 @@ import { resolveEventImage } from '@/lib/utils';
 import { pickEventCoverSource } from '@/lib/eventCoverImage';
 import { safeExternalHref } from '@/lib/url';
 import { asEventTimeZone, asWallClock, type WallClock } from '@/lib/time/wallClock';
-import type { EventPageCourse, EventPageDerivedLevel, EventPageEventLevel, EventPageKeyTimes, EventPagePerson, EventPagePromoCode, EventPageSnapshot, EventPageSnapshotOccurrence, EventPageTicket } from '@/modules/event-page/types';
+import type { EventPageCourse, EventPageDerivedLevel, EventPageEventLevel, EventPageKeyTimes, EventPageLateJoin, EventPagePerson, EventPagePromoCode, EventPageSnapshot, EventPageSnapshotOccurrence, EventPageTicket } from '@/modules/event-page/types';
 
 // ---------------------------------------------------------------------------
 // JSON helpers — safe extraction from untyped RPC payloads
@@ -136,6 +136,14 @@ const parseOccurrence = (value: unknown, label: string): EventPageSnapshotOccurr
   };
 };
 
+/** Anything but the three agreed shapes reads null: never a guessed late rule. */
+const parseLateJoin = (value: unknown): EventPageLateJoin | null => {
+  const raw = asObject(value);
+  if (raw?.rule === 'no' || raw?.rule === 'any') return { rule: raw.rule };
+  const upTo = asNumber(raw?.up_to);
+  return raw?.rule === 'upto' && upTo !== null && Number.isInteger(upTo) && upTo >= 1 ? { rule: 'upto', upTo } : null;
+};
+
 /** A missing or unreadable `course` reads null: the page then renders from the occurrences alone. */
 const parseCourse = (value: unknown): EventPageCourse | null => {
   const raw = asObject(value);
@@ -201,6 +209,7 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
       // Not in prod until admin #2037 is applied: an absent key parses to null (unset).
       signupRule:
         event.signup_rule === 'drop_in' || event.signup_rule === 'sign_up_first' ? event.signup_rule : null,
+      lateJoin: parseLateJoin(event.late_join),
       isPublished: event.is_published !== false,
       createdBy: asString(event.created_by),
       // No cover but a gallery: the first gallery picture is the cover
@@ -254,7 +263,9 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
         const raw = asObject(event.meta_data_public);
         return asArray(raw?.tickets).reduce<EventPageTicket[]>((acc, item) => {
           const t = asObject(item);
-          const id = asString(t?.id);
+          const kind = t?.kind === 'course' || t?.kind === 'one_class' ? t.kind : null;
+          // A typed course price is known by its kind, so it needs no id of its own.
+          const id = asString(t?.id) ?? kind;
           if (!id) return acc;
           // price/quantity arrive as strings from the unified pass editor,
           // but older admin rows persisted JSON numbers -- asString silently
@@ -273,6 +284,7 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
             currency: asString(t?.currency),
             quantity: typeof t?.quantity === 'number' ? String(t.quantity) : asString(t?.quantity) ?? '',
             description: asString(t?.description) ?? '',
+            ...(kind ? { kind } : {}),
           });
           return acc;
         }, []);
