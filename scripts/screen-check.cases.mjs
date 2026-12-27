@@ -36,7 +36,6 @@ const base = (me) => ({
 const dropped = () => ({ abort: true });
 
 const ON_PHOTO = profile({ first_name: 'Ana', based_city_id: CITY, city_name: 'London', dance_role: 'Follower', dance_started_year: 2020, favorite_styles: ['Sensual'], looking_for_partner: false });
-const PHOTO_URL = '/app/me/photo?return=%2Fapp%2Fwelcome';
 
 // Onboarding steps 1-9 (fake data): each profile stops the resume on the named step.
 const AT_LEAD = profile({ first_name: 'Ana', based_city_id: CITY, city_name: 'London' });
@@ -44,22 +43,28 @@ const AT_STYLES = profile({ ...AT_LEAD, dance_role: 'Follower' });
 const AT_YEARS = profile({ ...AT_STYLES, favorite_styles: ['Bachata Sensual'] });
 const AT_PARTNER = profile({ ...AT_YEARS, dance_started_year: 2020 });
 const WITH_PHOTO = profile({ ...ON_PHOTO, avatar_url: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' });
-// Back from the photo screen with a photo: the onboarding photo step (session mark), then bio, then Done.
+// A photo already saved: the onboarding photo step (session mark), then bio, then Done.
 const PHOTO_BACK = { 'da-onboarding-v3-photo': '1' };
 const saved = (me) => ({ save_my_dancer_profile_v2: () => ({ body: me }) });
 const rateLimited = () => ({ status: 400, body: { code: 'P0001', message: 'rate_limited', details: null, hint: null } });
-// A file the browser cannot decode, handed to the library input (the `file` step only sends a good JPEG).
-const BAD_FILE = `(() => { const i = document.querySelector('[data-testid="photo-input-library"]'); const d = new DataTransfer();
+// The shared uploader's one file input: step 8 picks, moves and saves the photo without leaving /app/welcome (P772).
+const PICK_INPUT = '[data-testid="face-input"]';
+// A file the browser cannot decode, handed to that input (the `file` step only sends a good JPEG).
+const BAD_FILE = `(() => { const i = document.querySelector('[data-testid="face-input"]'); const d = new DataTransfer();
   d.items.add(new File([new Uint8Array([1, 2, 3, 4])], 'me.jpg', { type: 'image/jpeg' })); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); })()`;
-// Camera permission denied, then an in-app move to the photo screen so it mounts with that answer.
+// Camera permission denied while on step 8: the uploader has one button and asks for no camera, so nothing changes.
 const CAMERA_OFF = `(() => { const q = navigator.permissions.query.bind(navigator.permissions);
-  navigator.permissions.query = (d) => (d && d.name === 'camera' ? Promise.resolve({ state: 'denied', onchange: null, addEventListener() {}, removeEventListener() {} }) : q(d));
-  history.pushState({}, '', '${PHOTO_URL}'); dispatchEvent(new PopStateEvent('popstate')); })()`;
+  navigator.permissions.query = (d) => (d && d.name === 'camera' ? Promise.resolve({ state: 'denied', onchange: null, addEventListener() {}, removeEventListener() {} }) : q(d)); })()`;
+// The fake JPEG is no real face, so the face finder refuses it: opened from another page with the finder's files
+// blocked, the uploader lets the photo through unchecked (its own fail-open), then moves on in-app to step 8.
+const NO_FINDER = `(() => { const f = window.fetch.bind(window); window.fetch = (u, o) => (String(u && u.url || u).includes('/mediapipe/') ? Promise.reject(new TypeError('blocked')) : f(u, o));
+  history.pushState({}, '', '/app/welcome'); dispatchEvent(new PopStateEvent('popstate')); })()`;
+const TO_PREVIEW = [{ goto: '/app/home' }, { wait: 1500 }, { eval: NO_FINDER }, { waitText: 'Show us your face' }, { file: PICK_INPUT }, { waitText: 'Choose another photo' }, { clickRole: ['button', 'Next'] }, { waitText: 'This is how people will see you.' }];
 // Main button and photo circle: matched by these selectors, not by their text (a selector that finds
 // nothing falls back to the text). One of each exists per state, so the first hit is the one.
 const ANCHORS = {
-  go: '[data-testid="onboarding-continue"], .photo-signup-go',
-  face: '[data-testid="poster-photo-face"], .photo-signup-face, [data-testid="photo-crop-box"], [data-testid="photo-preview"] img',
+  go: '[data-testid="onboarding-continue"], .poster-signup-pin > .poster-signup-go, .photo-signup-go',
+  face: '[data-testid="face-live"], [data-testid="face-empty"], [data-testid="face-move-box"], [data-testid="face-preview"]',
 };
 
 export default {
@@ -68,16 +73,16 @@ export default {
   cases: [
     { key: 'Name', steps: [{ goto: '/app/welcome' }], reach: 'What do we call you?', rpc: base(profile()), anchors: ANCHORS },
     { key: 'City', steps: [{ goto: '/app/welcome' }, { waitText: 'London' }, { click: 'London' }], reach: 'Where do you dance?', rpc: base(profile({ first_name: 'Ana' })), anchors: ANCHORS },
-    { key: 'Photo-compulsory', steps: [{ goto: '/app/welcome' }], reach: 'Show us your face', rpc: base(ON_PHOTO), anchors: ANCHORS },
-    { key: 'Crop-photo', steps: [{ goto: PHOTO_URL }, { waitText: 'Show us your face' }, { file: '[data-testid="photo-input-library"]' }], reach: 'Choose a different photo', rpc: base(ON_PHOTO), anchors: ANCHORS },
+    { key: 'Photo-compulsory', steps: [{ goto: '/app/welcome' }], reach: 'Add a photo to continue.', rpc: base(ON_PHOTO), anchors: ANCHORS },
+    { key: 'Crop-photo', steps: [{ goto: '/app/welcome' }, { waitText: 'Show us your face' }, { file: PICK_INPUT }], reach: 'Choose another photo', rpc: base(ON_PHOTO), anchors: ANCHORS },
     {
       key: 'Offline',
-      steps: [{ goto: PHOTO_URL }, { waitText: 'Show us your face' }, { file: '[data-testid="photo-input-library"]' }, { waitText: 'Choose a different photo' }, { clickRole: ['button', 'Next'] }, { waitText: 'Use this photo' }, { offline: true }, { wait: 300 }],
+      steps: [...TO_PREVIEW, { offline: true }, { wait: 300 }],
       reach: 'You are offline. You can still pick and crop a photo; saving needs a connection.', rpc: base(ON_PHOTO), anchors: ANCHORS,
     },
     {
       key: 'Photo-not-saved',
-      steps: [{ goto: PHOTO_URL }, { waitText: 'Show us your face' }, { file: '[data-testid="photo-input-library"]' }, { waitText: 'Choose a different photo' }, { clickRole: ['button', 'Next'] }, { clickRole: ['button', 'Use this photo'] }],
+      steps: [...TO_PREVIEW, { clickRole: ['button', 'Use this photo'] }],
       reach: 'Try again', rpc: { ...base(ON_PHOTO), save_my_dancer_profile_v2: dropped }, anchors: ANCHORS,
     },
     { key: 'Roles-once', steps: [{ goto: '/app/welcome' }], reach: 'Who’s hitting the floor?', rpc: base(profile({ buyer_roles: [] })), anchors: ANCHORS },
@@ -86,11 +91,11 @@ export default {
     { key: 'Years', steps: [{ goto: '/app/welcome' }], reach: 'How long have you danced?', rpc: base(AT_YEARS), anchors: ANCHORS },
     { key: 'Partner-question', steps: [{ goto: '/app/welcome' }], reach: 'Looking for a dance partner?', rpc: base(AT_PARTNER), anchors: ANCHORS },
     { key: 'Partner-sheet', steps: [{ goto: '/app/welcome' }, { clickRole: ['radio', 'Yes, I am'] }, { clickRole: ['button', 'Continue'] }, { waitText: 'Your ideal partner' }], reach: 'Your ideal partner', rpc: base(AT_PARTNER), anchors: { face: ANCHORS.face } /* two main buttons (Continue under the sheet, Save): matched by text */ },
-    { key: 'Photo-added', steps: [{ goto: '/app/welcome' }], reach: 'Take another', sessionStorage: PHOTO_BACK, rpc: base(WITH_PHOTO), anchors: ANCHORS },
-    { key: 'Bio', steps: [{ goto: '/app/welcome' }, { waitText: 'Take another' }, { clickRole: ['button', 'Use this photo'] }], reach: 'Tell us about you', sessionStorage: PHOTO_BACK, rpc: { ...base(WITH_PHOTO), ...saved(WITH_PHOTO) }, anchors: ANCHORS },
+    { key: 'Photo-added', steps: [{ goto: '/app/welcome' }], reach: 'Choose another photo', sessionStorage: PHOTO_BACK, rpc: base(WITH_PHOTO), anchors: ANCHORS },
+    { key: 'Bio', steps: [{ goto: '/app/welcome' }, { waitText: 'Choose another photo' }, { clickRole: ['button', 'Use this photo'] }], reach: 'Tell us about you', sessionStorage: PHOTO_BACK, rpc: { ...base(WITH_PHOTO), ...saved(WITH_PHOTO) }, anchors: ANCHORS },
     {
       key: 'Done',
-      steps: [{ goto: '/app/welcome' }, { waitText: 'Take another' }, { clickRole: ['button', 'Use this photo'] }, { waitText: 'Tell us about you' }, { clickRole: ['button', 'Skip for now'] }],
+      steps: [{ goto: '/app/welcome' }, { waitText: 'Choose another photo' }, { clickRole: ['button', 'Use this photo'] }, { waitText: 'Tell us about you' }, { clickRole: ['button', 'Skip for now'] }],
       reach: 'Go to my Home', sessionStorage: PHOTO_BACK, rpc: { ...base(WITH_PHOTO), ...saved(WITH_PHOTO) }, anchors: ANCHORS,
     },
     { key: 'Loading', steps: [{ goto: '/app/welcome' }], reach: 'One moment', rpc: { ...base(null), my_dancer_edit_v1: () => new Promise(() => {}) }, anchors: ANCHORS },
@@ -105,8 +110,8 @@ export default {
       steps: [{ goto: '/app/welcome' }, { waitText: 'What do we call you?' }, { fill: ['First name', 'Ana'] }, { clickRole: ['button', 'Continue'] }],
       reach: 'Try again', rpc: { ...base(profile()), save_my_dancer_profile_v2: rateLimited }, anchors: ANCHORS,
     },
-    { key: 'Photo-refused', steps: [{ goto: PHOTO_URL }, { waitText: 'Show us your face' }, { eval: BAD_FILE }], reach: 'We could not open that photo. Choose a JPG, PNG or WebP photo instead.', rpc: base(ON_PHOTO), anchors: ANCHORS },
-    { key: 'Camera-off', steps: [{ goto: '/app/welcome' }, { waitText: 'Show us your face' }, { eval: CAMERA_OFF }], reach: 'Your camera is blocked. Choose a photo from your phone instead.', rpc: base(ON_PHOTO), anchors: ANCHORS },
+    { key: 'Photo-refused', steps: [{ goto: '/app/welcome' }, { waitText: 'Show us your face' }, { eval: BAD_FILE }], reach: 'We could not open that photo. Choose a JPG, PNG or WebP photo instead. Pick another photo to carry on.', rpc: base(ON_PHOTO), anchors: ANCHORS },
+    { key: 'Camera-off', steps: [{ goto: '/app/welcome' }, { waitText: 'Show us your face' }, { eval: CAMERA_OFF }], reach: 'Upload photo', rpc: base(ON_PHOTO), anchors: ANCHORS },
   ],
   // Known-good differences: { case ('*' = all), element (part of the label), property ('*' = all), reason }. Printed on every run.
   exceptions: [

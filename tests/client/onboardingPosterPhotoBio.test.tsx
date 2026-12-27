@@ -1,14 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
 vi.hoisted(() => vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true'));
-const posterFlag = vi.hoisted(() => ({ on: true }));
+const posterFlag = vi.hoisted(() => ({ on: true, resume: false }));
 const rpc = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'dancerSignupPoster' ? posterFlag.on : Reflect.get(t, k)) }) };
+  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'dancerSignupPoster' ? posterFlag.on : k === 'resumeOnSignIn' ? posterFlag.resume : Reflect.get(t, k)) }) };
 });
+const counts = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: counts.track }));
+vi.mock('@/lib/signedInHint', async (orig) => ({ ...(await orig<typeof import('@/lib/signedInHint')>()), currentHost: () => 'www.bachatacalendar.co.uk' }));
+// The check, the cut-out and the face finder belong to the shared uploader (its own tests cover them).
+const uploader = vi.hoisted(() => ({ check: vi.fn(), cut: vi.fn() }));
+vi.mock('@/lib/photoAiCheck', () => ({ checkFacePhoto: uploader.check }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: uploader.cut }));
+vi.mock('@/lib/faceFrame', () => ({ findFace: async () => null, warmFaceFinder: () => undefined }));
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 vi.mock('@/lib/analytics', async (importOriginal) => ({ ...(await importOriginal<object>()), trackAnalyticsEvent: vi.fn() }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => rpc.fn(...a) }));
@@ -19,7 +27,12 @@ vi.mock('@/modules/dancer-app/screens/onboarding/useLazy', () => ({ useLazy: () 
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { makeProfile } from '@/modules/dancer-app/api/fixtures';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
-import { copyFor } from '@/modules/dancer-app/api/errors';
+import { DancerApiError, copyFor } from '@/modules/dancer-app/api/errors';
+import { testAuth } from '@/modules/dancer-app/shell/testAuth';
+import { resetPhotoCounts } from '@/modules/dancer-app/screens/photo/photoCount';
+import { photoScreenDeps } from '@/modules/dancer-app/screens/photo/photoScreenDeps';
+import { realPhotoDeps } from '@/modules/dancer-app/screens/photo/photoFlow';
+import { decodePhoto } from '@/modules/dancer-app/screens/photo/decodeImage';
 import { INSTAGRAM_PROBLEM_COPY } from '@/lib/instagramHandle';
 
 const BAD_LINK = 'That link does not look right. Paste the full address, starting with https://';
@@ -39,6 +52,7 @@ afterEach(() => {
   cleanup();
   resetShell();
   posterFlag.on = true;
+  posterFlag.resume = false;
 });
 
 /** A profile whose only gap is the photo (null) or, with a photo, parked on the photo step by the hand-off flag. */
@@ -65,37 +79,252 @@ const toBio = async (over: Partial<MyDancerEdit> = {}) => {
 };
 
 describe('photo (step 8)', () => {
-  it('no photo: dashed face box, one "Upload photo" button hands off as today, "Use this photo" disabled with the reason', async () => {
+  it('no photo: the uploader inside the step, one "Upload photo" button that opens the picker here, and the reason under it', async () => {
     const r = open(profileAt({ avatar_url: null }));
     await screen.findByTestId('onboarding-photo');
     expect(screen.getByRole('heading').textContent).toBe('Show us your face');
     expect(screen.getByTestId('poster-step').textContent).toBe('8 of 9');
-    const face = screen.getByTestId('poster-photo-face');
-    expect(face.className).toBe('poster-signup-face');
-    expect(face.textContent).toBe('Your face,looking at the camera');
-    expect(screen.getByTestId('onboarding-photo-tile').textContent).toBe('Upload photo');
-    expect(screen.queryByTestId('poster-photo-choose')).toBeNull();
-    expect(go().textContent).toBe('Use this photo');
-    expect(go().disabled).toBe(true);
-    expect(screen.getByTestId('onboarding-why').textContent).toBe('Add a photo to continue.');
-    fireEvent.click(screen.getByTestId('onboarding-photo-tile'));
-    await waitFor(() => expect(r.location()).toContain('/app/me/photo'));
-    expect(sessionStorage.getItem(PHOTO_FLAG)).toBe('1');
+    expect(screen.getByTestId('face-empty')).toBeTruthy();
+    const opened = vi.spyOn(screen.getByTestId('face-input') as HTMLInputElement, 'click');
+    expect(screen.getByTestId('face-pick').textContent).toBe('Upload photo');
+    expect(screen.queryByTestId('onboarding-continue')).toBeNull();
+    expect(screen.getByText('Add a photo to continue.')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('face-pick'));
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(r.location()).toBe('/app/welcome');
+    expect(screen.getByTestId('onboarding-photo')).toBeTruthy();
     expect(saves(r)).toEqual([]);
   });
 
-  it('with a photo: the real photo in the face box, "Choose another photo", "Use this photo" moves on and saves nothing', async () => {
+  it('with a photo: the real photo, "Choose another photo", "Use this photo" moves on and saves nothing', async () => {
     const r = open(profileAt());
     await screen.findByTestId('onboarding-photo');
-    expect(screen.getByTestId('poster-photo-face').className).toBe('poster-signup-face on');
     expect((screen.getByAltText('Your photo') as HTMLImageElement).src).toBe('https://x.test/a.jpg');
-    expect(screen.getByTestId('onboarding-photo-tile').textContent).toBe('Choose another photo');
-    expect(screen.queryByTestId('poster-photo-choose')).toBeNull();
+    expect(screen.getByTestId('face-pick').textContent).toBe('Choose another photo');
+    expect(go().textContent).toBe('Use this photo');
     expect(go().disabled).toBe(false);
-    expect(screen.getByTestId('onboarding-why').textContent).toBe('');
+    expect(screen.queryByText('Add a photo to continue.')).toBeNull();
     fireEvent.click(go());
     await screen.findByTestId('onboarding-bio');
     expect(saves(r)).toEqual([]);
+  });
+});
+
+describe('the uploader inside step 8 (P772)', () => {
+  const NEW = 'https://img.example/new.jpg';
+  const upload = vi.fn();
+  const scrolled: { el: Element; block?: ScrollLogicalPosition }[] = [];
+  const realScroll = Element.prototype.scrollIntoView;
+  beforeEach(() => {
+    resetPhotoCounts();
+    counts.track.mockReset();
+    uploader.check.mockReset().mockResolvedValue({ kind: 'ok' });
+    uploader.cut.mockReset().mockResolvedValue(null);
+    upload.mockReset().mockResolvedValue(NEW);
+    scrolled.length = 0;
+    Element.prototype.scrollIntoView = function (this: Element, o?: boolean | ScrollIntoViewOptions) {
+      scrolled.push({ el: this, block: typeof o === 'object' ? o.block : undefined });
+    };
+    photoScreenDeps.decode = vi.fn(async () => ({ source: {} as ImageBitmap, rawW: 800, rawH: 600, orientation: 1 as const, w: 800, h: 600 }));
+    photoScreenDeps.flow = { ...realPhotoDeps, isSignedIn: async () => true, upload, deleteOld: async () => undefined, log: () => undefined };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ setTransform: vi.fn(), fillRect: vi.fn(), drawImage: vi.fn() } as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb: BlobCallback) => cb(new Blob(['jpeg'], { type: 'image/jpeg' })));
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    Element.prototype.scrollIntoView = realScroll;
+    photoScreenDeps.flow = realPhotoDeps;
+    photoScreenDeps.decode = decodePhoto;
+  });
+
+  const at = async (over: Partial<MyDancerEdit> = { avatar_url: null }, path = '/app/welcome') => {
+    const r = open(profileAt(over), path);
+    await screen.findByTestId('onboarding-photo');
+    // The backend's save goes through the real fake backend, so the profile comes back with the new photo.
+    photoScreenDeps.flow = { ...photoScreenDeps.flow, save: (url, current) => r.backend.saveMyDancerProfile({ avatar_url: url }, current) };
+    return r;
+  };
+  const pick = (name = 'me.jpg') =>
+    act(async () => { fireEvent.change(screen.getByTestId('face-input'), { target: { files: [new File(['x'], name, { type: 'image/jpeg' })] } }); });
+  const next = async () => fireEvent.click(await screen.findByTestId('face-next'));
+  const useIt = async () => {
+    await waitFor(() => expect((screen.getByTestId('face-use') as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByTestId('face-use'));
+  };
+  const stage = () => screen.getByTestId('face-uploader').getAttribute('data-stage');
+  const tracked = (step: string) => counts.track.mock.calls.map((c) => c[0] as { step: string; outcome: string }).filter((c) => c.step === step).map((c) => c.outcome);
+
+  it('one "Use this photo" saves once and reaches step 9; a reload stays there; Back shows the new photo', async () => {
+    const r = await at();
+    await pick();
+    expect(stage()).toBe('move');
+    await next();
+    await useIt();
+    await screen.findByTestId('onboarding-bio');
+    expect(r.location()).toBe('/app/welcome');
+    expect(saves(r)).toEqual([{ avatar_url: NEW }]);
+    expect(sessionStorage.getItem(PHOTO_FLAG)).not.toBeNull();
+    await waitFor(() => expect(tracked('v3_photo')).toEqual(['shown', 'ok']));
+    expect(tracked('photo_reached')).toEqual(['ok']);
+    expect(tracked('photo_picked')).toEqual(['ok']);
+    expect(tracked('photo_saved')).toEqual(['ok']);
+
+    fireEvent.click(screen.getByTestId('onboarding-back'));
+    await screen.findByTestId('onboarding-photo');
+    expect((screen.getByAltText('Your photo') as HTMLImageElement).src).toBe(NEW);
+    fireEvent.click(go());
+    await screen.findByTestId('onboarding-bio');
+    expect(saves(r)).toHaveLength(1);
+
+    cleanup();
+    const again = profileAt({ avatar_url: NEW });
+    renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: again } });
+    await screen.findByTestId('onboarding-bio');
+  });
+
+  it('Back and Not now are hidden while checking and saving, and nothing can be pressed twice', async () => {
+    let checked: (v: unknown) => void = () => undefined;
+    let landed: (v: string) => void = () => undefined;
+    uploader.check.mockReturnValue(new Promise((res) => { checked = res; }));
+    upload.mockReturnValue(new Promise((res) => { landed = res; }));
+    posterFlag.resume = true;
+    const r = await at({ avatar_url: null }, '/app/welcome?resume=1');
+    const wayOut = () => [screen.queryByTestId('onboarding-back'), screen.queryByRole('button', { name: 'Not now' })].filter(Boolean).length;
+    expect(wayOut()).toBe(2);
+    await pick();
+    await next();
+    await waitFor(() => expect(stage()).toBe('checking'));
+    expect(wayOut()).toBe(0);
+    await act(async () => checked({ kind: 'ok' }));
+    expect(wayOut()).toBe(2);
+    await useIt();
+    await waitFor(() => expect(stage()).toBe('saving'));
+    expect(wayOut()).toBe(0);
+    expect((screen.getByTestId('face-use') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('face-use'));
+    await act(async () => landed(NEW));
+    await screen.findByTestId('onboarding-bio');
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(saves(r)).toHaveLength(1);
+  });
+
+  it('a failed save keeps the photo, brings the reason above the buttons, and Try again does not upload twice', async () => {
+    const r = await at();
+    r.backend.failNextWith('unknown');
+    await pick();
+    await next();
+    await useIt();
+    const reason = await screen.findByTestId('face-failure');
+    expect(reason.textContent).toContain('Your photo uploaded but we could not save it');
+    expect(scrolled.some((s) => s.el === reason && s.block === 'center')).toBe(true);
+    expect(screen.getByTestId('onboarding-photo')).toBeTruthy();
+    expect(sessionStorage.getItem(PHOTO_FLAG)).toBeNull();
+    expect(screen.queryByTestId('onboarding-continue')).toBeNull();
+    expect(screen.getByTestId('face-use').textContent).toBe('Try again');
+    fireEvent.click(screen.getByTestId('face-use'));
+    await screen.findByTestId('onboarding-bio');
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a session that ended: a failed sign-out is told here, then Sign in keeps the whole /app/welcome address', async () => {
+    const path = '/app/welcome?returnTo=%2Ftickets%3Fa%3D1&x=2';
+    const r = await at({ avatar_url: null }, path);
+    photoScreenDeps.flow = { ...photoScreenDeps.flow, save: async () => { throw new DancerApiError('not_signed_in'); } };
+    await pick();
+    await next();
+    await useIt();
+    testAuth.signOut = 'failed';
+    fireEvent.click(await screen.findByTestId('face-sign-in'));
+    expect((await screen.findByTestId('photo-sign-out-failed')).textContent).toBe('That did not work. Check your connection and press Sign in again.');
+    expect(r.location()).toBe(path);
+    testAuth.signOut = 'signed-out';
+    fireEvent.click(screen.getByTestId('face-sign-in'));
+    await waitFor(() => expect(r.location()).toMatch(/^\/auth\?/));
+    expect(new URLSearchParams(r.location().split('?')[1]).get('returnTo')).toBe(path);
+  });
+
+  it('refused: the reason, no "Use this photo", counted once; the saved photo stays', async () => {
+    uploader.check.mockResolvedValue({ kind: 'refused', reason: 'none' });
+    const r = await at({});
+    await pick();
+    await next();
+    await waitFor(() => expect(stage()).toBe('refused'));
+    expect(screen.queryByTestId('onboarding-continue')).toBeNull();
+    expect(screen.getByTestId('face-another').textContent).toBe('Choose another photo');
+    fireEvent.click(screen.getByTestId('face-move'));
+    await next();
+    await waitFor(() => expect(stage()).toBe('refused'));
+    expect(tracked('photo_refused')).toEqual(['refused']);
+    expect(saves(r)).toEqual([]);
+  });
+
+  it('the daily limit: Upload photo is off and says why', async () => {
+    uploader.check.mockResolvedValue({ kind: 'tomorrow' });
+    await at();
+    await pick();
+    await next();
+    await screen.findByTestId('face-tomorrow');
+    expect((screen.getByTestId('face-pick') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('face-pick-off').textContent).toBe('Upload photo is off until tomorrow.');
+    expect(screen.queryByTestId('onboarding-continue')).toBeNull();
+  });
+
+  it('far but sharp: the extra zoom confirmation, then background removal with Skip, then step 9', async () => {
+    uploader.check.mockResolvedValue({ kind: 'zoom', blob: new Blob(['sq'], { type: 'image/jpeg' }) });
+    uploader.cut.mockReturnValue(new Promise(() => undefined));
+    const r = await at();
+    await pick();
+    await next();
+    const confirm = await screen.findByTestId('zoom-confirm');
+    expect(screen.queryByTestId('onboarding-continue')).toBeNull();
+    fireEvent.click(confirm.querySelector(':scope > button') as HTMLButtonElement);
+    await screen.findByTestId('face-cutting');
+    expect((screen.getByTestId('face-use') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('face-skip'));
+    await useIt();
+    await screen.findByTestId('onboarding-bio');
+    expect(saves(r)).toHaveLength(1);
+  });
+
+  it('cancelling the picker keeps the saved photo; offline says so and keeps the picked one', async () => {
+    const online = (v: boolean) => { Object.defineProperty(window.navigator, 'onLine', { value: v, configurable: true }); fireEvent(window, new Event(v ? 'online' : 'offline')); };
+    const r = await at({});
+    await act(async () => { fireEvent.change(screen.getByTestId('face-input'), { target: { files: [] } }); });
+    expect((screen.getByAltText('Your photo') as HTMLImageElement).src).toBe('https://x.test/a.jpg');
+    expect(go().disabled).toBe(false);
+    await pick();
+    await next();
+    await screen.findByAltText('Your new photo');
+    try {
+      online(false);
+      expect(screen.getByTestId('face-offline')).toBeTruthy();
+      expect((screen.getByTestId('face-use') as HTMLButtonElement).disabled).toBe(true);
+    } finally {
+      online(true);
+    }
+    await useIt();
+    await screen.findByTestId('onboarding-bio');
+    expect(saves(r)).toEqual([{ avatar_url: NEW }]);
+  });
+
+  it('left during Saving: the late save moves nobody', async () => {
+    let landed: (v: string) => void = () => undefined;
+    upload.mockReturnValue(new Promise((res) => { landed = res; }));
+    const r = await at();
+    await pick();
+    await next();
+    await useIt();
+    await waitFor(() => expect(stage()).toBe('saving'));
+    r.unmount();
+    await act(async () => landed(NEW));
+    await waitFor(() => expect(saves(r)).toHaveLength(1));
+    // Saved, but not counted as an answer here; coming back opens the bio, not the finished screen.
+    expect(tracked('v3_photo')).toEqual(['shown']);
+    renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: profileAt({ avatar_url: NEW }) } });
+    await screen.findByTestId('onboarding-bio');
   });
 });
 

@@ -41,12 +41,12 @@ describe('walk fixes G', () => {
     expect(screen.queryByText('Message us on WhatsApp')).toBeNull();
     expect(screen.getByTestId('onboarding-finish').textContent).toBe('Finish');
   });
-  it('the photo step no longer carries the offline line', () => {
+  it('the photo step offline: the uploader\'s own line, once, and a saved photo still continues', () => {
     const set = (v: boolean) => Object.defineProperty(window.navigator, 'onLine', { value: v, configurable: true });
     set(false);
     try {
-      render(<PosterPhoto photoUrl="https://x/y.jpg" onPickPhoto={() => {}} onContinue={() => {}} />);
-      expect(screen.queryByText(/You are offline/)).toBeNull();
+      render(<PosterPhoto photoUrl="https://x/y.jpg" send={async () => {}} onSignIn={() => {}} onStage={() => {}} onContinue={() => {}} />);
+      expect(screen.getAllByText(/You are offline/)).toHaveLength(1);
       expect((screen.getByTestId('onboarding-continue') as HTMLButtonElement).disabled).toBe(false);
     } finally {
       set(true);

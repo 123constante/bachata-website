@@ -1,0 +1,11 @@
+/* Step 8 with the uploader inside (P772): the buttons stay on screen on a short phone. */
+.dancer-app[data-look="poster"] .poster-signup-foot.poster-signup-pin {
+  display: grid; gap: 8px; position: sticky; bottom: 0; z-index: 30;
+  background: var(--b-bg); padding: 8px 4px calc(6px + env(safe-area-inset-bottom)) 0;
+}
+.dancer-app[data-look="poster"] .poster-signup-pin > .poster-signup-o { margin: 0; }
+.dancer-app[data-look="poster"] .poster-signup-pin > .poster-signup-why { margin: 0; }
+@media (max-height: 640px) {
+  .dancer-app[data-look="poster"] .poster-signup-pin > .poster-signup-go { height: 48px; min-height: 48px; }
+  .dancer-app[data-look="poster"] .poster-signup-pin > .poster-signup-o { height: 44px; min-height: 44px; }
+}
