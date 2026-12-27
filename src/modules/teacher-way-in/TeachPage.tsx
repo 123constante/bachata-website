@@ -302,7 +302,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
       Message us<span className="sr-only"> (opens WhatsApp in a new tab)</span>
     </a>
   ) : null;
-  const again = (run: () => void) => (shown === 'offline' ? <Quiet onClick={run} disabled={busy}>Try again</Quiet> : null);
+  const offline = shown === 'offline';
   const line = shown ? <p className="poster-signup-err" role="alert">{refusalLine(shown)}</p> : null;
 
   const find = (failed = found.isError, retry: () => void = () => void found.refetch()) => (
@@ -336,7 +336,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
           error={(shown ? refusalLine(shown) : sendError ?? (onCode ? (badLength ? WRONG_CODE : proven ? null : codeLine(auth)) : null)) ?? undefined}
           busy={busy || auth.isVerifying || (onCode && !proven && auth.locked)}
           extra={<>
-            {again(() => void act(st.intent, 'code'))}
+            {offline ? <Quiet onClick={() => void act(st.intent, 'code')} disabled={busy}>Try again</Quiet> : null}
             {help}
             {newCode ? <Quiet onClick={resend} disabled={auth.isResending || auth.resting}>{auth.resting ? `Send a new code in ${auth.countdown}s` : 'Send a new code'}</Quiet> : null}
           </>}
@@ -357,7 +357,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
         words={st.words}
         onWords={(words) => patch({ words })}
         busy={busy}
-        extra={<>{line}{again(() => proceed('report'))}{help}</>}
+        extra={<>{line}{offline ? <Quiet onClick={() => proceed('report')} disabled={busy}>Try again</Quiet> : null}{help}</>}
         onSend={() => proceed('report')}
         onBack={() => { if (st.toldFor === id) navigate('/'); else back(hrefOf('you')); }}
       />
@@ -367,7 +367,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
         teacher={me}
         taken={taken}
         busy={busy || owner.isLoading}
-        extra={<>{line}{again(() => void onYes())}{help}</>}
+        extra={<>{line}{offline ? <Quiet onClick={() => void onYes()} disabled={busy}>Try again</Quiet> : null}{help}</>}
         onYes={() => void onYes()}
         onNo={() => { setProblem(null); back(TEACH_PATH); }}
         onTell={() => { setProblem(null); patch({ intent: 'report' }); go('told'); }}
