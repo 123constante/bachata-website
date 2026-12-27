@@ -323,6 +323,7 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
         const v = requireObject(locationDefault.venue, 'snapshot.location_default.venue');
         const tj = asObject(v.transport_json);
         return {
+          linkable: v.linkable !== false,
           id: asString(v.id),
           name: asString(v.name),
           address: asString(v.address_line),

@@ -14,12 +14,11 @@ import EmptyCityNote from '@/components/listing/EmptyCityNote';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Drawer, DrawerContent, DrawerClose, DrawerTitle } from '@/components/ui/drawer';
-import { FAVORITE_STYLE_OPTIONS } from '@/components/profile/dancerConstants';
 import { highlight } from '@/components/search/highlight';
 import { LevelBadge, LevelFilterChips, UnratedLine, parseLevelParam } from '@/components/search/LevelFilter';
 import { flags } from '@/lib/featureFlags';
 import { recordSearchResultClick } from '@/lib/searchClickTelemetry';
-import { hrefFor, personAriaLabel, telemetryKindFor, type SearchKind } from '@/lib/searchEntities';
+import { EVENT_STYLE_OPTIONS, countText, hrefFor, personAriaLabel, telemetryKindFor, type SearchKind } from '@/lib/searchEntities';
 import { usePeopleBadges, type PersonBadge } from '@/modules/person-page/badges';
 import { searchPersonView } from '@/modules/person-page/searchPerson';
 import { genreFilterTokens } from '@/lib/genreSynonyms';
@@ -71,7 +70,8 @@ const FACETS = [
 ] as const;
 
 type ResultCardProps = {
-  to: string;
+  /** null = no page to open: the same card, no link. */
+  to: string | null;
   image: string | null;
   title: string;
   subtitle?: string;
@@ -92,8 +92,8 @@ type ResultCardProps = {
   trackRef?: (el: Element | null) => void;
 };
 
-const ResultCard = ({ to, image, title, subtitle, fallbackIcon, kind, id, query, badge, nationalityCode, ariaLabel, telemetryKind, wrapTitle, trackRef }: ResultCardProps) => (
-  <Link ref={trackRef} to={to} aria-label={ariaLabel} onClick={() => recordSearchResultClick({ query, kind: telemetryKind ?? kind, id })} className="group block">
+const ResultCard = ({ to, image, title, subtitle, fallbackIcon, kind, id, query, badge, nationalityCode, ariaLabel, telemetryKind, wrapTitle, trackRef }: ResultCardProps) => {
+  const card = (
     <Card className="h-full overflow-hidden border-primary/15 transition-colors hover:border-primary/40">
       <div className="relative aspect-[4/3] bg-muted/50">
         {image ? (
@@ -111,12 +111,18 @@ const ResultCard = ({ to, image, title, subtitle, fallbackIcon, kind, id, query,
         {badge}
       </div>
     </Card>
-  </Link>
-);
+  );
+  return to ? (
+    <Link ref={trackRef} to={to} aria-label={ariaLabel} onClick={() => recordSearchResultClick({ query, kind: telemetryKind ?? kind, id })} className="group block">{card}</Link>
+  ) : (
+    <div className="block">{card}</div>
+  );
+};
 
 type PersonRowData = {
   id: string; name: string; image: string | null; roles: string[] | undefined;
   primaryRole: string | undefined; nationalityCode: string | null | undefined;
+  linkable?: boolean; linkable_roles?: string[];
 };
 
 // ONE full-width row per person. Tags, stage name and link come from the people-badges
@@ -128,7 +134,7 @@ export const PersonRow = ({ p, query, badge }: { p: PersonRowData; query: string
   const [imgFailed, setImgFailed] = useState(false);
   // The search read carries the roles; the stage name arrives with the badges read. The ONE
   // function the header overlay uses too (searchPerson.ts).
-  const { tags, href: to } = searchPersonView(p.id, p.roles, badge, opts);
+  const { tags, href: to } = searchPersonView(p.id, p.roles, badge, opts, p);
   const inner = (
     <>
       <span className="relative shrink-0">
@@ -155,7 +161,7 @@ export const PersonRow = ({ p, query, badge }: { p: PersonRowData; query: string
   );
 };
 
-const SectionHeader = ({ icon, title, count }: { icon: React.ReactNode; title: string; count: number }) => (
+const SectionHeader = ({ icon, title, count }: { icon: React.ReactNode; title: string; count: string }) => (
   <div className="mb-3 flex items-center gap-2">
     {icon}
     <h2 className="text-base font-bold text-foreground">{title}</h2>
@@ -227,8 +233,7 @@ const SearchResults = () => {
     update((p) => { FILTER_PARAMS.forEach((k) => p.delete(k)); });
 
   const dym = data?.did_you_mean ?? null;
-  const total = data?.total_count ?? 0;
-  const counts: Record<string, number> = {
+  const rows: Record<string, number> = {
     events: data?.events.length ?? 0,
     venues: data?.venues.length ?? 0,
     organisers: data?.organisers.length ?? 0,
@@ -239,6 +244,14 @@ const SearchResults = () => {
     vendors: data?.vendors.length ?? 0,
     cities: data?.cities.length ?? 0,
   };
+  // True totals (before the row cap) where the read carries them; else today's numbers.
+  const sc: Partial<Record<string, number>> | undefined = data?.section_counts;
+  const counts: Record<string, number> = Object.fromEntries(Object.entries(rows).map(([k, n]) => [k, sc?.[k] ?? n]));
+  const received = Object.values(rows).reduce((a, n) => a + n, 0);
+  const total = sc ? Object.values(counts).reduce((a, n) => a + n, 0) : (data?.total_count ?? 0);
+  // "50 of 119" only when rows are short of a true count.
+  const allText = sc ? countText(received, total) : `${total}`;
+  const sectionText = (key: string) => countText(rows[key], counts[key]);
   // A date range counts once, under `from`.
   const isActive: Record<(typeof FILTER_PARAMS)[number], boolean> = {
     time: time === 'all', eformat: eformat.length > 0, ecat: ecat.length > 0, styles: styles.length > 0,
@@ -370,7 +383,7 @@ const SearchResults = () => {
               No {FACETS.find((f) => f.key === facet)?.label.toLowerCase() ?? 'results of this type'} for &ldquo;{query}&rdquo;
             </p>
             <button type="button" onClick={() => setParam('type', null)} className="mt-3 inline-flex min-h-[44px] items-center px-3 text-sm font-semibold text-primary underline">
-              Show all {total} {total === 1 ? 'result' : 'results'}
+              Show all {allText} {total === 1 ? 'result' : 'results'}
             </button>
           </div>
         )}
@@ -379,7 +392,7 @@ const SearchResults = () => {
           <div className="space-y-8">
             {showSection('events') && data.events.length > 0 && (
               <section>
-                <SectionHeader icon={<Calendar className="h-4 w-4 text-primary" />} title="Events" count={data.events.length} />
+                <SectionHeader icon={<Calendar className="h-4 w-4 text-primary" />} title="Events" count={sectionText('events')} />
                 <SectionGrid>
                   {data.events.map((e) => (
                     <ResultCard key={e.id} to={hrefFor('event', e.id)} image={resolveEventImage(e.poster_url, null)} title={e.name} subtitle={eventResultSubtitle(e) ?? undefined} fallbackIcon={<Calendar className="h-8 w-8" />} kind="event" id={e.id} trackRef={trackImpression(e.id)} query={query} badge={<LevelBadge level={e.derived_level} />} />
@@ -389,7 +402,7 @@ const SearchResults = () => {
             )}
             {showSection('venues') && data.venues.length > 0 && (
               <section>
-                <SectionHeader icon={<MapPin className="h-4 w-4 text-primary" />} title="Venues" count={data.venues.length} />
+                <SectionHeader icon={<MapPin className="h-4 w-4 text-primary" />} title="Venues" count={sectionText('venues')} />
                 <SectionGrid>
                   {data.venues.map((v) => (
                     <ResultCard key={v.id} to={hrefFor('venue', v.id)} image={firstVenuePhoto(v.photo_url)} title={v.name ?? 'Venue'} subtitle={v.address ?? undefined} fallbackIcon={<MapPin className="h-8 w-8" />} kind="venue" id={v.id} query={query} />
@@ -399,7 +412,7 @@ const SearchResults = () => {
             )}
             {showSection('organisers') && data.organisers.length > 0 && (
               <section>
-                <SectionHeader icon={<Building2 className="h-4 w-4 text-primary" />} title="Organisers" count={data.organisers.length} />
+                <SectionHeader icon={<Building2 className="h-4 w-4 text-primary" />} title="Organisers" count={sectionText('organisers')} />
                 <SectionGrid>
                   {data.organisers.map((o) => (
                     <ResultCard key={o.id} to={hrefFor('organiser', o.id)} image={resolveEventImage(o.avatar_url, null)} title={o.name ?? 'Organiser'} fallbackIcon={<Building2 className="h-8 w-8" />} kind="organiser" id={o.id} query={query} />
@@ -409,47 +422,47 @@ const SearchResults = () => {
             )}
             {showSection('people') && (data.people?.length ?? 0) > 0 && (
               <section>
-                <SectionHeader icon={<User className="h-4 w-4 text-primary" />} title="People" count={data.people?.length ?? 0} />
+                <SectionHeader icon={<User className="h-4 w-4 text-primary" />} title="People" count={sectionText('people')} />
                 <div className="flex flex-col gap-2">
                   {(data.people ?? []).map((p) => (
-                    <PersonRow key={p.id} query={query} badge={peopleBadges.get(p.id)} p={{ id: p.id, name: personName(p), image: resolveEventImage(p.photo_url ?? p.avatar_url, null), roles: p.roles, primaryRole: p.primary_role, nationalityCode: p.nationality_code }} />
+                    <PersonRow key={p.id} query={query} badge={peopleBadges.get(p.id)} p={{ id: p.id, name: personName(p), image: resolveEventImage(p.photo_url ?? p.avatar_url, null), roles: p.roles, linkable: p.linkable, linkable_roles: p.linkable_roles, primaryRole: p.primary_role, nationalityCode: p.nationality_code }} />
                   ))}
                 </div>
               </section>
             )}
             {showSection('teachers') && data.teachers.length > 0 && (
               <section>
-                <SectionHeader icon={<GraduationCap className="h-4 w-4 text-primary" />} title="Teachers" count={data.teachers.length} />
+                <SectionHeader icon={<GraduationCap className="h-4 w-4 text-primary" />} title="Teachers" count={sectionText('teachers')} />
                 <SectionGrid>
                   {data.teachers.map((t) => (
-                    <ResultCard key={t.id} to={hrefFor('teacher', t.id)} image={resolveEventImage(t.photo_url ?? t.avatar_url, null)} title={personName(t)} fallbackIcon={<GraduationCap className="h-8 w-8" />} kind="teacher" id={t.id} query={query} nationalityCode={t.nationality_code} />
+                    <ResultCard key={t.id} to={t.linkable === false ? null : hrefFor('teacher', t.id)} image={resolveEventImage(t.photo_url ?? t.avatar_url, null)} title={personName(t)} fallbackIcon={<GraduationCap className="h-8 w-8" />} kind="teacher" id={t.id} query={query} nationalityCode={t.nationality_code} />
                   ))}
                 </SectionGrid>
               </section>
             )}
             {showSection('djs') && data.djs.length > 0 && (
               <section>
-                <SectionHeader icon={<Music className="h-4 w-4 text-primary" />} title="DJs" count={data.djs.length} />
+                <SectionHeader icon={<Music className="h-4 w-4 text-primary" />} title="DJs" count={sectionText('djs')} />
                 <SectionGrid>
                   {data.djs.map((d) => (
-                    <ResultCard key={d.id} to={hrefFor('dj', d.id)} image={resolveEventImage(d.photo_url ?? d.avatar_url, null)} title={personName(d)} fallbackIcon={<Music className="h-8 w-8" />} kind="dj" id={d.id} query={query} nationalityCode={d.nationality_code} />
+                    <ResultCard key={d.id} to={d.linkable === false ? null : hrefFor('dj', d.id)} image={resolveEventImage(d.photo_url ?? d.avatar_url, null)} title={personName(d)} fallbackIcon={<Music className="h-8 w-8" />} kind="dj" id={d.id} query={query} nationalityCode={d.nationality_code} />
                   ))}
                 </SectionGrid>
               </section>
             )}
             {showSection('dancers') && data.dancers.length > 0 && (
               <section>
-                <SectionHeader icon={<User className="h-4 w-4 text-primary" />} title="Dancers" count={data.dancers.length} />
+                <SectionHeader icon={<User className="h-4 w-4 text-primary" />} title="Dancers" count={sectionText('dancers')} />
                 <SectionGrid>
                   {data.dancers.map((d) => (
-                    <ResultCard key={d.id} to={hrefFor('dancer', d.id)} image={resolveEventImage(d.avatar_url ?? d.photo_url, null)} title={personName(d)} fallbackIcon={<User className="h-8 w-8" />} kind="dancer" id={d.id} query={query} nationalityCode={d.nationality_code} />
+                    <ResultCard key={d.id} to={d.linkable === false ? null : hrefFor('dancer', d.id)} image={resolveEventImage(d.avatar_url ?? d.photo_url, null)} title={personName(d)} fallbackIcon={<User className="h-8 w-8" />} kind="dancer" id={d.id} query={query} nationalityCode={d.nationality_code} />
                   ))}
                 </SectionGrid>
               </section>
             )}
             {showSection('vendors') && data.vendors.length > 0 && (
               <section>
-                <SectionHeader icon={<ShoppingBag className="h-4 w-4 text-primary" />} title="Vendors" count={data.vendors.length} />
+                <SectionHeader icon={<ShoppingBag className="h-4 w-4 text-primary" />} title="Vendors" count={sectionText('vendors')} />
                 <SectionGrid>
                   {data.vendors.map((v) => (
                     <ResultCard key={v.id} to={hrefFor('vendor', v.id)} image={resolveEventImage(v.photo_url, null)} title={v.name ?? 'Vendor'} subtitle={v.short_description ?? undefined} fallbackIcon={<ShoppingBag className="h-8 w-8" />} kind="vendor" id={v.id} query={query} />
@@ -459,7 +472,7 @@ const SearchResults = () => {
             )}
             {showSection('cities') && data.cities.length > 0 && (
               <section>
-                <SectionHeader icon={<Globe className="h-4 w-4 text-primary" />} title="Cities" count={data.cities.length} />
+                <SectionHeader icon={<Globe className="h-4 w-4 text-primary" />} title="Cities" count={sectionText('cities')} />
                 <SectionGrid>
                   {data.cities.map((c) => (
                     <ResultCard key={c.id} to={hrefFor('city', c.id, c.slug)} image={resolveEventImage(c.image_url, null)} title={c.name ?? 'City'} subtitle={c.country_name ?? undefined} fallbackIcon={<Globe className="h-8 w-8" />} kind="city" id={c.id} query={query} />
@@ -496,7 +509,8 @@ const SearchResults = () => {
             <div className="border-b border-border/60 py-3">
               <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Style</div>
               <div className="flex flex-wrap gap-2">
-                {FAVORITE_STYLE_OPTIONS.map((s) => (
+                {/* A style already in the URL but off the list stays shown, so it can be unticked. */}
+                {[...EVENT_STYLE_OPTIONS, ...styles.filter((s) => !EVENT_STYLE_OPTIONS.includes(s))].map((s) => (
                   <button key={s} type="button" onClick={() => toggleCsv('styles', s)} className={cn(chipBase, styles.includes(s) ? chipOn : chipOff)}>{s}</button>
                 ))}
               </div>
@@ -529,7 +543,7 @@ const SearchResults = () => {
           <div className="flex gap-3 border-t border-border p-4">
             <button type="button" onClick={clearAllFilters} className="flex-[0_0_38%] rounded-lg border border-border py-3 text-sm font-bold text-foreground">Clear all</button>
             <DrawerClose asChild>
-              <button type="button" className="flex-1 rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground">Show {total} results</button>
+              <button type="button" className="flex-1 rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground">Show {allText} results</button>
             </DrawerClose>
           </div>
         </DrawerContent>

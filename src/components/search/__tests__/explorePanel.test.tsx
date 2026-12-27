@@ -198,7 +198,7 @@ describe('SearchOverlay + Explore', () => {
     expect(go().textContent).toBe('Show events');
     await waitFor(() => expect(go().textContent).toBe('Show 5 events'));
     expect(screen.queryByText('Level')).toBeNull();
-    for (const t of ['Party', 'Class', 'Workshop', 'Masterclass', 'Festival', 'Course', 'Bachata Sensual', 'Upcoming', 'This weekend', 'Next 7 days', 'This month', 'London']) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ['Party', 'Class', 'Workshop', 'Masterclass', 'Festival', 'Course', 'Sensual Bachata', 'Upcoming', 'This weekend', 'Next 7 days', 'This month', 'London']) expect(screen.getByText(t)).toBeTruthy();
     expect(screen.getByText('Teachers').closest('a')?.getAttribute('href')).toBe('/teachers');
     expect(screen.getByText('DJs').closest('a')?.getAttribute('href')).toBe('/djs');
     expect(screen.getByText('Organisers').closest('a')?.getAttribute('href')).toBe('/organisers');

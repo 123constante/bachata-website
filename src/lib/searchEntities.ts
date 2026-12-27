@@ -25,6 +25,15 @@ export const KIND_LABEL_PLURAL: Record<SearchKind, string> = {
   dj: 'DJs', dancer: 'Dancers', person: 'People', vendor: 'Vendors', city: 'Cities',
 };
 
+// The EVENT style filter (/search drawer and Explore). v7/v8 compare p_styles by key.
+// Dancer profile styles are a different list (dancerConstants FAVORITE_STYLE_OPTIONS).
+export const EVENT_STYLE_OPTIONS = [
+  'Bachata', 'Sensual Bachata', 'Dominican Bachata', 'Salsa', 'Kizomba', 'Urban Kiz', 'Zouk', 'Brazilian Zouk',
+];
+
+/** The count text: "119", or "50 of 119" when fewer rows arrived than truly match. */
+export const countText = (shown: number, total: number) => (shown < total ? `${shown} of ${total}` : `${total}`);
+
 // People kinds render with round avatars; everything else a square thumb/glyph.
 export const CIRCLE_KINDS: SearchKind[] = ['organiser', 'teacher', 'dj', 'dancer', 'person'];
 

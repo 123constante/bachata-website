@@ -33,6 +33,10 @@ interface SearchResultPerson {
   slug: string | null;
   /** ISO alpha-2 from search_public_v6/v7, or null (no flag). */
   nationality_code?: string | null;
+  /** false = no page to open. Absent = linkable. */
+  linkable?: boolean;
+  /** search_public_v7: the roles whose page exists. */
+  linkable_roles?: string[];
 }
 
 /** search_public_v7: ONE row per human; roles in the fixed order teacher, dj, dancer. */
@@ -82,6 +86,8 @@ export interface SearchResultsPayload {
   unrated_event_count?: number | null;
   /** search_public_v8 (explore) only: the true number of matching events. */
   event_count?: number;
+  /** True matches per section, before the row cap (v7, v8). Absent on older reads. */
+  section_counts?: Partial<Record<'events' | 'venues' | 'organisers' | 'people' | 'teachers' | 'djs' | 'dancers' | 'vendors' | 'cities', number>>;
 }
 
 export interface SearchFilterOpts {
@@ -136,8 +142,8 @@ export function useSearchResults(
       const args: Record<string, unknown> = {
         p_query: term,
         p_city_slug: city,
-        // Phase 5 (IO optimization arc, resumed): 12 -> 8 per section.
-        p_section_limit: 8,
+        // B18: the server cap. section_counts carries the true totals past it.
+        p_section_limit: 50,
         p_include_past: includePast,
         p_event_type: etype,
         p_styles: styles,
@@ -165,6 +171,7 @@ export function useSearchResults(
         cities: d.cities ?? [],
         total_count: d.total_count ?? 0,
         did_you_mean: d.did_you_mean ?? null,
+        section_counts: d.section_counts,
       };
       // `people` exists on the envelope only on the v7 path.
       return {
@@ -228,6 +235,7 @@ function exploreQueryOptions(term: string, city: string | null, a: ExploreArgs, 
         did_you_mean: d.did_you_mean ?? null,
         unrated_event_count: d.unrated_event_count ?? null,
         event_count: d.event_count ?? 0,
+        section_counts: d.section_counts,
       };
     },
   };

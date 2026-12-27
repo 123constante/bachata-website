@@ -201,6 +201,7 @@ const buildReadyPageModel = (snapshot: EventPageSnapshot, canEdit: boolean): Eve
       isVisible: Boolean(scheduleDate || scheduleTime || scheduleTimezone || snapshot.event.keyTimes),
     },
     location: {
+      venueLinkable: snapshot.locationDefault.venue?.linkable,
       venueId: snapshot.locationDefault.venue?.id ?? null,
       venueName: snapshot.locationDefault.venue?.name ?? null,
       address: snapshot.locationDefault.venue?.address ?? null,

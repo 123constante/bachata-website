@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSearchResults, type SearchResultEvent } from '@/hooks/useSearchResults';
-import { FAVORITE_STYLE_OPTIONS } from '@/components/profile/dancerConstants';
+import { EVENT_STYLE_OPTIONS, countText } from '@/lib/searchEntities';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { cityFromSlug, eventResultSubtitle } from '@/lib/searchEventSubtitle';
 import {
@@ -62,14 +62,14 @@ export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, classN
   const showLevel = hasAnyLevel(probe.data?.events);
   const pending = debounced !== picks;
   const status = pending || count.isLoading ? 'loading' : count.isError ? 'error' : 'ready';
-  const btn = showButton(status, count.data?.event_count ?? 0);
+  const btn = showButton(status, count.data?.section_counts?.events ?? count.data?.event_count ?? 0);
   const pills = useMemo(() => pillsFor(picks), [picks]);
 
   const reset = () => setPicks(EMPTY_EXPLORE);
   const change = (next: ExploreState) => setPicks(next);
 
   if (view === 'results') {
-    const total = results.data?.event_count ?? 0;
+    const total = results.data?.section_counts?.events ?? results.data?.event_count ?? 0;
     const events = results.data?.events ?? [];
     const groups = groupByDay(events);
     const query = pills.map((p) => p.label).join(', ') || 'explore';
@@ -129,7 +129,7 @@ export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, classN
             </div>
           )}
           {!results.isError && total > RESULTS_LIMIT ? (
-            <p className="px-[12px] py-[8px] text-center text-[13px] text-[#b4bbc6]">Showing the first {RESULTS_LIMIT} of {total}. Add a filter to narrow it down.</p>
+            <p className="px-[12px] py-[8px] text-center text-[13px] text-[#b4bbc6]">Showing the first {countText(events.length, total)}. Add a filter to narrow it down.</p>
           ) : null}
         </div>
       </div>
@@ -172,7 +172,7 @@ export function ExplorePanel({ citySlug, view, onShowResults, onNavigate, classN
 
         <div className={SEC}>Style</div>
         <div className="flex flex-wrap gap-[8px]">
-          {FAVORITE_STYLE_OPTIONS.map((s) => {
+          {EVENT_STYLE_OPTIONS.map((s) => {
             const on = picks.styles.includes(s);
             return <button key={s} type="button" aria-pressed={on} onClick={() => change(toggleStyle(picks, s))} className={cn(PL, on ? PL_ON : PL_OFF)}>{s}</button>;
           })}
