@@ -9,6 +9,7 @@ import { resolvePublicName, type PublicNameSource } from "@/lib/publicName";
 import { NOT_DEACTIVATED } from "@/lib/notDeactivatedFilter";
 import { NOT_PUBLIC_LIFECYCLE } from "@/modules/profile/organiserPublicProfile";
 import { fetchOrganiserDirectoryHiddenIds, withoutHiddenOrganisers } from "@/lib/organiserDirectoryHiddenIds";
+import { fetchDancerDirectoryHiddenIds, withoutHiddenDancers } from "@/lib/dancerDirectoryHiddenIds";
 import { withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
 import { eventSubdomainOrigin, isSubdomainLabel } from "../lib/eventSubdomain";
 import { organiserSubdomainLinksEnabled, organiserSubdomainOrigin } from "../lib/organiserSubdomain";
@@ -303,7 +304,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
     if (flags.rafflesPage) staticRoutes.push({ path: "/raffles", changefreq: "weekly", priority: "0.5" });
 
     const citiesRead = fetchActiveCities();
-    const [events, venueUrls, dancerRows, organiserUrls, teacherRows, activeCities, djRows] = await Promise.all([
+    const [events, venueUrls, dancerRows, organiserUrls, teacherRows, activeCities, djRows, hiddenDancerIds] = await Promise.all([
       fetchEvents(),
       fetchVenues(),
       fetchDancerProfiles(),
@@ -311,6 +312,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
       flags.teacherDetail ? citiesRead.then(fetchTeacherRows) : Promise.resolve([] as TeacherListRow[]),
       citiesRead,
       fetchDjRows(),
+      fetchDancerDirectoryHiddenIds(db),
     ]);
     for (const path of teachersSitemapPaths(activeCities)) {
       staticRoutes.push({ path, changefreq: "weekly", priority: "0.7" });
@@ -323,7 +325,8 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
 
     // Thin profiles (no photo) render noindex, so they stay out of the sitemap.
     // dancerRows is NOT filtered: teacher URLs take slug and lastmod from it.
-    const dancerUrls: UrlRow[] = dancerRows.filter((d) => !isThinDancerProfile(d) && resolvePublicName(d) !== null).map((d) => ({
+    // Hidden test dancers are dropped from the /dancers/:id URLs only (B100).
+    const dancerUrls: UrlRow[] = withoutHiddenDancers(dancerRows, hiddenDancerIds).filter((d) => !isThinDancerProfile(d) && resolvePublicName(d) !== null).map((d) => ({
       loc: `${BASE_URL}/dancers/${d.slug || d.id}`,
       lastmod: toDate(d.updated_at),
       changefreq: "weekly",
