@@ -10,10 +10,10 @@ export interface OpenDoor { id: string; eventName: string; night: string }
 export type TicketLinkState =
   | { kind: 'loading' }
   | { kind: 'load_error' }
-  | { kind: 'staff'; ticket: TicketFacts; already?: { at: string; by: string | null; you: boolean }; otherNight?: boolean; checking?: boolean }
+  | { kind: 'staff'; ticket: TicketFacts; already?: { at: string }; otherNight?: boolean; notYet?: boolean; checking?: boolean }
   | { kind: 'helper'; doors: OpenDoor[]; checking?: boolean }
   | { kind: 'public'; signedIn: boolean; signInWords: { title: string; why: string } }
-  | { kind: 'result'; result: DoorResult; checkIn: CheckIn | null; doorPath: string };
+  | { kind: 'result'; result: DoorResult; checkIn: CheckIn | null; doorPath: string; canUndo?: boolean };
 
 const BAND: Record<string, string> = { ok: '#17713a', warn: '#b9481a', bad: '#b3261e', grey: '#6b5f57' };
 const H = { fontSize: 22, fontWeight: 600, margin: '0 0 8px' } as const;
@@ -73,7 +73,11 @@ function Staff({ s, onCheckIn }: { s: Extract<TicketLinkState, { kind: 'staff' }
       {ticket.buyer && <p className="wk-door-who">{ticket.buyer}</p>}
       {already ? (
         <section className="wk-door-res" style={{ borderLeftColor: BAND.warn }}>
-          <p>{already.you ? 'You checked this ticket in' : `Checked in at ${already.at}${already.by ? ` by ${already.by}` : ''}`}</p>
+          <p>Checked in at {already.at}</p>
+        </section>
+      ) : s.notYet ? (
+        <section className="wk-door-res" style={{ borderLeftColor: BAND.warn }}>
+          <p>Check in opens on {ticket.night}.</p>
         </section>
       ) : s.otherNight ? (
         <section className="wk-door-res" style={{ borderLeftColor: BAND.warn }}>
@@ -98,6 +102,7 @@ function Result({ s, onRetry }: { s: Extract<TicketLinkState, { kind: 'result' }
       <p className="nb-why">{row.sub(s.checkIn)}</p>
       {who && <><p className="wk-door-who">{who.name}</p>{who.meta && <p className="nb-why">{who.meta}</p>}</>}
       <p>{row.detail(s.checkIn)}</p>
+      {s.result === 'ok' && s.canUndo && <button type="button" className="wk-wide">Undo check-in</button>}
       {s.result === 'no_signal' && <button type="button" className="wk-wide wk-door-dark" onClick={onRetry}>Try again</button>}
       {s.result === 'not_allowed' && <button type="button" className="wk-wide wk-door-dark" onClick={onRetry}>Check again</button>}
       <Link className="wk-wide" to={s.doorPath}>Open door screen</Link>

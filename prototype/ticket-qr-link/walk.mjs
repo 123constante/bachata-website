@@ -9,7 +9,7 @@ const html = path.join(out, 'walk.html');
 fs.writeFileSync(html, '<!doctype html><meta charset="utf-8">' + fs.readFileSync(path.join(out, 'page.html'), 'utf8'));
 const shots = path.join(import.meta.dirname, 'shots');
 fs.mkdirSync(shots, { recursive: true });
-const CASES = ['ready', 'ready-noname', 'already', 'already-you', 'other-night', 'checking', 'helper-one', 'helper-two', 'helper-none', 'public-out', 'public-out-doorsoff', 'public-in', 'let-in', 'used', 'not-valid', 'wrong-night', 'no-signal', 'cannot-check', 'loading', 'load-error'];
+const CASES = ['ready', 'ready-noname', 'already', 'not-yet', 'other-night', 'checking', 'helper-one', 'helper-two', 'helper-none', 'public-out', 'public-out-doorsoff', 'public-in', 'let-in', 'used', 'not-valid', 'wrong-night', 'no-signal', 'cannot-check', 'loading', 'load-error'];
 const browser = await chromium.launch();
 let bad = 0;
 for (const [w, h] of [[390, 844], [320, 640]]) {
