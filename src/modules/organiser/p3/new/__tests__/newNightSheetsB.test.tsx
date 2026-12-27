@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { NewNightSheets } from '../newNightSheets';
-import { blankCreate, isUntouched, type CreateDraft } from '../model';
+import { blankCreate, changeKind, isUntouched, type CreateDraft } from '../model';
 import type { SheetId } from '../NewNightPage';
 import { createPayload } from '../model';
 import { upsertCommand } from '../../../shared/seriesCommands';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); window.sessionStorage.clear(); });
 
 let last: CreateDraft;
 let writes = 0;
@@ -18,6 +18,7 @@ function Host({ id, init }: { id: SheetId; init?: Partial<CreateDraft> }) {
   last = d;
   return <NewNightSheets sheet={open} draft={d} commit={(f) => { writes += 1; setD(f); }} close={() => setOpen(null)} today="2026-11-02" />;
 }
+const pickFirst = (value: string) => fireEvent.change(screen.getByTestId('nns-date'), { target: { value } });
 const go = (id: SheetId, init?: Partial<CreateDraft>) => { writes = 0; render(<Host id={id} init={init} />); };
 
 describe('Name sheet', () => {
@@ -128,16 +129,18 @@ describe('sheet dialog names and type switch', () => {
   it('switching type resets the old type\'s untouched sessions; a blank draft stays untouched', () => {
     go('date');
     fireEvent.click(screen.getByText('Every week'));
+    pickFirst('2026-11-06');
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.kind).toBe('weekly');
     expect(JSON.stringify(last.sessions)).toBe(JSON.stringify(blankCreate('weekly', last.seriesId).sessions));
-    expect(isUntouched(last)).toBe(true);
+    expect(isUntouched(changeKind(blankCreate('one_date', 'sid'), 'weekly'))).toBe(true);
   });
   it('sessions the person changed are kept on a type switch', () => {
     const base = blankCreate('one_date', 'sid');
     const changed = base.sessions.map((s) => ({ ...s, title: 'My own party' }));
     go('date', { sessions: changed });
     fireEvent.click(screen.getByText('Every week'));
+    pickFirst('2026-11-06');
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.sessions[0].title).toBe('My own party');
   });
@@ -155,28 +158,25 @@ describe('One event switch after the server row exists', () => {
     expect(last.kind).toBe('weekly');
     expect(synced().format).toBe('recurring');
   });
-  it.each(['weekly', 'monthly', 'other_dates'] as const)('%s: the One event chip is off with a visible reason and no collapse is ever sent', (kind) => {
+  // The three answers have no "One event" chip to lock: one picked date on a row the server holds as repeating stays repeating.
+  it.each(['weekly', 'monthly', 'other_dates'] as const)('%s, saved: one picked date never sends one_off', (kind) => {
     go('date', { ...blankCreate(kind, 'sid'), created: true, firstDate: '2026-11-06' });
-    const chip = screen.getByText('One event') as HTMLButtonElement;
-    expect(chip.disabled).toBe(true);
-    expect(screen.getByTestId('nns-locked').textContent).toMatch(/cannot go back to one date/);
-    fireEvent.click(chip);
+    expect(screen.queryByText('One event')).toBeNull();
+    fireEvent.click(screen.getByText('I pick the dates'));
+    pickFirst('2026-11-07');
     fireEvent.click(screen.getByTestId('nns-done'));
-    expect(writes).toBe(0);
+    expect(last).toMatchObject({ kind: 'other_dates', firstDate: '2026-11-07', extraDates: [] });
     expect(synced().format).toBe('recurring');
   });
-  it('before the server row exists, a repeating draft can still go back to One event', () => {
+  it('before the server row exists, a repeating draft can still become a single night', () => {
     go('date', { ...blankCreate('weekly', 'sid'), firstDate: '2026-11-06' });
-    const chip = screen.getByText('One event') as HTMLButtonElement;
-    expect(chip.disabled).toBe(false);
-    expect(screen.queryByTestId('nns-locked')).toBeNull();
-    fireEvent.click(chip);
+    fireEvent.click(screen.getByText('I pick the dates'));
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.kind).toBe('one_date');
     expect(synced().format).toBe('one_off');
   });
-  it('a saved one-date event keeps all four chips on', () => {
+  it('a saved one-date event keeps all three chips on', () => {
     go('date', { created: true, firstDate: '2026-11-06' });
-    for (const l of ['One event', 'Every week', 'Every month', 'Pick dates']) expect((screen.getByText(l) as HTMLButtonElement).disabled).toBe(false);
+    for (const l of ['Every week', 'Every month', 'I pick the dates']) expect((screen.getByText(l) as HTMLButtonElement).disabled).toBe(false);
   });
 });

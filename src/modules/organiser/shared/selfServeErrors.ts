@@ -245,6 +245,7 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   { match: /to_date required/, message: 'Choose a date.' },
   { match: /on a past date is admin-only|^past_date/, message: 'This date has already happened, so it can no longer be changed.' },
   { match: /^has_bookings: .*cannot be made a break/, message: 'People have already booked this date, so it cannot be skipped. Cancel it instead, so they see why.' },
+  { match: /^has_raffle_entries/, message: 'People have entered the raffle for this date, so it cannot be skipped. Cancel it instead, so they see why.' },
   { match: /^has_bookings/, message: 'People have already booked this date, so it cannot be removed. Cancel it instead, so they see why.' },
   { match: /^no_sessions_for_time_override/, message: 'This date has no session times to move yet. Ask the Bachata Calendar team to set up the class times.' },
   { match: /cancellation_reasons label/, message: 'Choose a reason. Dancers see it.' },

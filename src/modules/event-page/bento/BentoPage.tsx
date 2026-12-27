@@ -328,7 +328,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // not, and the comment on the ticket line asserted the coincidence held.
   const over = past || isEnded;
   // Back from Stripe without paying: the sheet opens again, on the same terms as the bar's button.
-  const canSellHere = flags.publicTicketing && !over && !occurrence?.isCancelled && !pageModel.page.isPaused;
+  // Nothing coming on a repeating event (noComingDate.ts): no night to sell, sign up for or put in a calendar.
+  const noDate = snapshot?.noDate === true;
+  const canSellHere = flags.publicTicketing && !noDate && !over && !occurrence?.isCancelled && !pageModel.page.isPaused;
   const reopenTickets = useCallback(() => { if (canSellHere) setTicketsOpen(true); }, [canSellHere]);
   useCheckoutReturn(reopenTickets, state === 'ready');
   // One copy for the bar and the quick row.
@@ -463,7 +465,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     if (!body || !body.trim()) hidden.add('description');
 
     // Guest list hides when disabled, past event, or data hasn't resolved yet.
-    if (over || !guestList || !guestList.enabled) hidden.add('guest');
+    if (over || noDate || !guestList || !guestList.enabled) hidden.add('guest');
 
     // Organiser card hides when no organiser is linked. Per the Phase 1
     // decision: every event should have one, so this is a defensive guard.
@@ -511,7 +513,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     if (!eventVideo) hidden.add('video');
 
     return hidden;
-  }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, raffleBox, snapshot, eventVideo, isMultiDateType]);
+  }, [isLoading, past, isEnded, over, noDate, pageModel, guestList, raffleConfig, raffleBox, snapshot, eventVideo, isMultiDateType]);
 
   if (state === 'ready' && removed.removedKey) {
     return (
@@ -589,7 +591,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const barPayWords = state === 'ready' && nightLive && !removed.removedKey
     ? courseBar?.kind === 'words' ? courseBar.words : payBarWords({ stored: pageModel.eventInfo.paymentMethods, noDoor: snapshot?.noDoor ?? false, signupRule: bookFirst ? 'sign_up_first' : snapshot?.event.signupRule })
     : null;
-  const showBar = !removed.pending && Boolean(barTicketUrl || barInSite || barPayWords);
+  const showBar = !removed.pending && !noDate && Boolean(barTicketUrl || barInSite || barPayWords);
   const showPromoInTop = pageModel.promoCodes.items.length > 0 && !over;
 
   const renderBlock = (id: GridBlockId) => {
@@ -624,11 +626,12 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         return (
           <DateBlock
             occurrence={occurrence}
+            noDate={noDate}
             isEnded={isEnded}
             // pause-until W7: a paused series' tile shows the back-on date the banner names.
             backOn={tileBackOn(flags.pauseUntil, pageModel.page.isPaused, pageModel.page.backOn)}
             // DateBlock still renders the date when past -- just not clickable.
-            onClick={over ? undefined : () => setCalendarOpen(true)}
+            onClick={over || noDate ? undefined : () => setCalendarOpen(true)}
           />
         );
       case 'dates':
@@ -748,7 +751,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // A finished course, or a course class already over, is no longer an event to sell or schedule.
   const courseOver = isMultiDateType && (past || snapshot?.course?.finished === true);
   const eventJsonLd =
-    state === 'ready' && snapshot && !courseOver
+    // Google takes no Event without a start date, so an event with no coming date has no node (as a paused one).
+    state === 'ready' && snapshot && !courseOver && !noDate
       ? buildEventJsonLd({
         name: pageModel.identity.title,
         // Stable canonical slug URL, identical on server and client (the

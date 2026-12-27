@@ -108,6 +108,10 @@ export type EventPageSnapshot = {
   version: number | null;
   /** event_view_p5 top-level `no_door`: the night on screen hides "Pay at the door". Absent = false. */
   noDoor?: boolean;
+  /** event_view_p5 top-level `has_coming_date`: sent for repeating events only. Absent or malformed = null. */
+  hasComingDate?: boolean | null;
+  /** Set by forAskedNight: nothing is coming and no night was asked for, so no night is shown. */
+  noDate?: true;
   /** Absent/null on non-courses and older payloads. */
   course?: EventPageCourse | null;
   event: {

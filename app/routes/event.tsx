@@ -5,6 +5,7 @@ import { cacheHeaders, resolveOgCardImageSized, taggedData } from "../detailLoad
 import { createServerQueryClient } from "@/App";
 import { supabase } from "@/integrations/supabase/client";
 import { eventPageQueryKey, parseEventPageSnapshot } from "@/modules/event-page/useEventPageQuery";
+import { forAskedNight } from "@/modules/event-page/noComingDate";
 import { festivalDetailQueryKey, fetchFestivalDetail } from "@/modules/event-page/useFestivalDetailQuery";
 import type { EventPageSnapshot, FestivalDetail } from "@/modules/event-page/types";
 import { festivalEventQueryKey, fetchFestivalEventRow, sniffIsFestival } from "@/modules/event-page/festivalEventQuery";
@@ -105,7 +106,7 @@ async function fetchEventSnapshot(eventId: string, occurrenceId: string | null) 
     p_viewer: { role: "anon", shape: "snapshot_compat" },
   } as never);
   if (error) throw new Error((error as { message?: string }).message ?? JSON.stringify(error));
-  return parseEventPageSnapshot(data);
+  return forAskedNight(parseEventPageSnapshot(data), occurrenceId);
 }
 
 // A night outside the snapshot's occurrence window: the public calendar RPC

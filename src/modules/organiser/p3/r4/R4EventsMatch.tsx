@@ -14,6 +14,7 @@ import { HomeNotices, RemovedToast } from '@/modules/organiser/p3/r4/r4Notices';
 import { FinishedBlock, LastNightNote, LiveAgainLine, PausedBlock, RemovedBlock, useCarriedWords, useEndingSeries, useRestartStore } from '@/modules/organiser/p3/r4/MatchStates';
 import type { EventChoice } from '@/modules/organiser/p3/r4/EventChoice';
 import { r4EventsOf, shortDay, type R4EventRow } from '@/modules/organiser/p3/r4/r4EventsModel';
+import { WhenPrompt } from '@/modules/organiser/p3/r4/WhenPrompt';
 import { DeleteDraftSheet } from '@/modules/organiser/p3/r4/DeleteDraftSheet';
 import { KitLoading, KitScreen, StateBlock } from '@/modules/organiser/ui/StateKit';
 import { PastDateSheet, PastEventsSheet, type PastDate } from '@/modules/organiser/p3/r4/PastSheets';
@@ -278,6 +279,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
       </div>
       <div className="nb-root">
         {notices}
+        <WhenPrompt key={pageId} rows={rows} role={c.page?.role} today={c.today} look="events" />
         {onlyDrafts && (
           <div className="wk-sec" data-testid="r4-drafts-filter">
             <p className="nb-why wk-say" data-testid={coming.length + pastRows.length ? 'r4-drafts-only' : 'r4-drafts-none'}>{coming.length + pastRows.length ? 'Showing drafts only' : 'No drafts left.'}</p>

@@ -49,7 +49,7 @@ const FULL: SheetId[] = ['words'];
 const TITLE: Partial<Record<SheetId, string>> = { name: 'Name', date: 'When', words: 'Description', session: 'Add a class or party', place: 'Find it by', price: 'Tickets', flyer: 'Flyer and photos', video: 'Video' };
 
 /** The sheet host. Parts C, D and E each add their own sheet below: one entry per id, one line each. */
-export function NewNightSheets({ sheet, draft, commit, close, today, hasCover = false, saved = false, openSheet, editIndex = null }: { sheet: SheetId | null; draft: CreateDraft; commit: SheetProps['commit']; close: () => void; today: string; hasCover?: boolean; saved?: boolean; openSheet?: (id: SheetId) => void; editIndex?: number | null }) {
+export function NewNightSheets({ sheet, draft, commit, close, today, hasCover = false, saved = false, openSheet, editIndex = null, saveNow }: { saveNow?: () => Promise<boolean>; sheet: SheetId | null; draft: CreateDraft; commit: SheetProps['commit']; close: () => void; today: string; hasCover?: boolean; saved?: boolean; openSheet?: (id: SheetId) => void; editIndex?: number | null }) {
   // True while the Video sheet uploads: background tap and Escape then do nothing.
   const [uploading, setUploading] = useState(false);
   // The Video sheet hands its own Close here, so background tap and Escape also add typed text.
@@ -70,7 +70,7 @@ export function NewNightSheets({ sheet, draft, commit, close, today, hasCover = 
       // part B: Name
       case 'name': return <NameSheet {...p} />;
       // part B: When
-      case 'date': return <DateSheet {...p} />;
+      case 'date': return <DateSheet {...p} saveNow={saveNow} />;
       // part B: Description
       case 'words': return <WordsSheet {...p} />;
       // parts C, D, E add their sheets here

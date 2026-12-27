@@ -23,6 +23,7 @@
 //
 // The memoized promise means concurrent cold-start requests share one write
 // instead of racing; a failed write is evicted so the next request retries.
+import { hasNoComingDate } from "@/modules/event-page/noComingDate";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { rename, writeFile } from "node:fs/promises";
@@ -876,7 +877,12 @@ export async function fetchEventCardData(id: string, occ: string | null): Promis
   // Mini boundary codec: occurrence starts_at / event.date are stored wall
   // clocks on the snapshot RPC -- brand at this read so formatOgDate renders
   // the stored day (never new Date + tz-shift).
-  const rawStart = firstString(snap.occurrence_effective?.starts_at) ?? firstString(snap.event.date);
+  // Nothing coming and no night asked for: the server's night is a past one, so the card carries no date (as the page).
+  const noDate = hasNoComingDate({
+    hasComingDate: snap.has_coming_date, lifecycleStatus: snap.event.lifecycle_status, askedNight: occ,
+    pickedIsPast: snap.occurrence_effective ? snap.occurrence_effective.is_past === true : null,
+  });
+  const rawStart = noDate ? null : firstString(snap.occurrence_effective?.starts_at) ?? firstString(snap.event.date);
   return {
     title: cardText(snap.event.name ?? "") || "Bachata Event",
     dateLine: ogCardDateLine(

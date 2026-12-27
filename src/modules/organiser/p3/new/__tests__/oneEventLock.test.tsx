@@ -6,8 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
 /*
- * "One event" lock (PR 3065 review r1): the server refuses a repeating row turned into one_off (format_needs_collapse),
- * so the When sheet locks on the format the SERVER holds. Also: the plain Drafts list is white (organiserMatchDrafts).
+ * One picked date (PR 3065 review r1): the server refuses a repeating row turned into one_off (format_needs_collapse),
+ * so the When sheet writes one night by the format the SERVER holds: one_date, or "other dates" with one date. Also: the plain Drafts list is white (organiserMatchDrafts).
  */
 const st = vi.hoisted(() => ({ rpc: vi.fn(), choice: null as unknown }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => st.rpc(...a), from: vi.fn(), storage: { from: vi.fn() } } }));
@@ -32,6 +32,7 @@ import { R4Events } from '../../r4/R4Events';
 const formatsSent = () => st.rpc.mock.calls.filter((c) => c[0] === 'series_command_p5').map((c) => (c[1] as { p_envelope: { command: { payload?: { format?: string } } } }).p_envelope.command.payload?.format);
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   st.rpc.mockReset();
   st.rpc.mockImplementation(async (fn: string) => (fn === 'series_command_p5' ? { data: { ok: true, new_version: 1 }, error: null } : { data: null, error: { message: 'no' } }));
 });
@@ -48,33 +49,31 @@ function Host({ init }: { init?: Partial<CreateDraft> }) {
     </>
   );
 }
+const pickOne = () => { fireEvent.click(chip('I pick the dates')); fireEvent.change(screen.getByTestId('nns-date'), { target: { value: '2026-11-07' } }); fireEvent.click(screen.getByTestId('nns-done')); };
 const chip = (label: string) => screen.getByText(label) as HTMLButtonElement;
 
 describe('When sheet lock follows the format the server holds', () => {
-  it('One event tapped before the row existed cannot be committed after it exists', () => {
+  it('one date picked before the row existed is written by the format held after it exists', () => {
     render(<Host init={{ kind: 'weekly' }} />);
-    fireEvent.click(chip('One event'));
-    expect(chip('One event').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(chip('I pick the dates'));
+    expect(chip('I pick the dates').getAttribute('aria-pressed')).toBe('true');
     noteServerFormat('sid', 'recurring');
     fireEvent.click(screen.getByTestId('land'));
     fireEvent.click(screen.getByTestId('nns-done'));
-    expect(last.kind).toBe('weekly');
-    expect(screen.getByTestId('nns-locked')).toBeTruthy();
-    expect(chip('One event').disabled).toBe(true);
+    expect(last.kind).toBe('other_dates');
   });
   it('a server row that is still one_off is not locked', () => {
     noteServerFormat('sid', 'one_off');
     render(<Host init={{ kind: 'weekly', created: true }} />);
-    expect(chip('One event').disabled).toBe(false);
-    expect(screen.queryByTestId('nns-locked')).toBeNull();
-    fireEvent.click(chip('One event'));
+    fireEvent.click(chip('I pick the dates'));
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.kind).toBe('one_date');
   });
-  it('a row the server holds as repeating locks One event', () => {
+  it('a row the server holds as repeating keeps a repeating kind for one date', () => {
     noteServerFormat('sid', 'recurring');
     render(<Host init={{ kind: 'weekly', created: true }} />);
-    expect(chip('One event').disabled).toBe(true);
+    pickOne();
+    expect(last.kind).toBe('other_dates');
   });
 });
 
@@ -96,7 +95,7 @@ describe('the early create sends the current format', () => {
 });
 
 describe('Done while the early create is on the wire', () => {
-  it('weekly draft, create held pending: One event then Done keeps weekly and never sends one_off', async () => {
+  it('weekly draft, create held pending: one date then Done never sends one_off', async () => {
     vi.useFakeTimers();
     let release: (v: unknown) => void = () => undefined;
     st.rpc.mockImplementation((fn: string) => (fn === 'series_command_p5' ? new Promise((r) => { release = r; }) : Promise.resolve({ data: null, error: { message: 'no' } })));
@@ -112,17 +111,16 @@ describe('Done while the early create is on the wire', () => {
     render(<Both />, { wrapper });
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(formatsSent()).toEqual(['recurring']);
-    fireEvent.click(chip('One event'));
+    fireEvent.click(chip('I pick the dates'));
     fireEvent.click(screen.getByTestId('nns-done'));
-    expect(last.kind).toBe('weekly');
-    expect(screen.getByTestId('nns-locked')).toBeTruthy();
+    expect(last.kind).toBe('other_dates');
     await act(async () => { release({ data: { ok: true, new_version: 1 }, error: null }); await vi.advanceTimersByTimeAsync(2000); });
-    expect(last.kind).toBe('weekly');
+    expect(last.kind).toBe('other_dates');
     expect(formatsSent()).not.toContain('one_off');
   });
 });
 
-describe('a refused create leaves One event open (fix 5)', () => {
+describe('a refused create still lets one date be a single night (fix 5)', () => {
   const refuse = () => st.rpc.mockImplementation(async (fn: string) => (fn === 'series_command_p5' ? { data: null, error: { code: 'P0001', message: 'quota' } } : { data: null, error: { message: 'no' } }));
   const organiser = { id: 'org1', lifecycle_status: 'live', role: 'owner' } as never;
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
@@ -133,30 +131,28 @@ describe('a refused create leaves One event open (fix 5)', () => {
     api = useCreateSave({ draft: d, cover: null, organiser, today: '2026-11-02', earlyOn });
     return <NewNightSheets sheet={'date' as SheetId} draft={d} commit={(f) => setD(f)} close={() => undefined} today="2026-11-02" />;
   }
-  it('early create refused with P0001: One event stays enabled and commits one_date', async () => {
+  it('early create refused with P0001: one picked date commits one_date', async () => {
     vi.useFakeTimers();
     refuse();
     render(<Both earlyOn />, { wrapper });
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(formatsSent()).toContain('recurring');
-    expect(chip('One event').disabled).toBe(false);
-    fireEvent.click(chip('One event'));
+    fireEvent.click(chip('I pick the dates'));
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.kind).toBe('one_date');
   });
-  it("Save's create step refused with P0001 (early switch off): One event stays enabled", async () => {
+  it("Save's create step refused with P0001 (early switch off): one picked date commits one_date", async () => {
     refuse();
     render(<Both earlyOn={false} />, { wrapper });
     await act(async () => { await api.run(false); });
     expect(formatsSent()).toContain('recurring');
-    expect(chip('One event').disabled).toBe(false);
-    fireEvent.click(chip('One event'));
+    fireEvent.click(chip('I pick the dates'));
     fireEvent.click(screen.getByTestId('nns-done'));
     expect(last.kind).toBe('one_date');
   });
 });
 
-describe('a refused or unsent fields sync leaves One event open (fix 6)', () => {
+describe('a refused or unsent fields sync still lets one date be a single night (fix 6)', () => {
   const organiser = { id: 'org1', lifecycle_status: 'live', role: 'owner' } as never;
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>;
   function Both() {
@@ -182,15 +178,16 @@ describe('a refused or unsent fields sync leaves One event open (fix 6)', () => 
     let n = 0;
     st.rpc.mockImplementation(async (fn: string) => (fn === 'series_command_p5' ? (n++ === 0 ? { data: { ok: true, new_version: 1 }, error: null } : sync()) : { data: null, error: { message: 'no' } }));
   };
-  it('after a one-event create, a refused sync (P0001) leaves One event enabled', async () => {
+  it('after a one-event create, a refused sync (P0001) lets one date be a single night', async () => {
     reply(() => ({ data: null, error: { code: 'P0001', message: 'quota' } }));
     await land();
     fireEvent.click(screen.getByTestId('weekly'));
     await hide();
     expect(formatsSent()).toContain('recurring');
-    expect(chip('One event').disabled).toBe(false);
+    pickOne();
+    expect(last.kind).toBe('one_date');
   });
-  it('a read-back that throws before the send leaves One event enabled', async () => {
+  it('a read-back that throws before the send lets one date be a single night', async () => {
     reply(() => { throw new TypeError('Failed to fetch'); });
     await land();
     fireEvent.click(screen.getByTestId('name'));
@@ -198,15 +195,17 @@ describe('a refused or unsent fields sync leaves One event open (fix 6)', () => 
     fireEvent.click(screen.getByTestId('weekly'));
     await hide();
     expect(formatsSent()).not.toContain('recurring');
-    expect(chip('One event').disabled).toBe(false);
+    pickOne();
+    expect(last.kind).toBe('one_date');
   });
-  it('a lost reply keeps One event locked', async () => {
+  it('a lost reply keeps one date a repeating kind', async () => {
     reply(() => { throw new TypeError('Failed to fetch'); });
     await land();
     fireEvent.click(screen.getByTestId('weekly'));
     await hide();
     expect(formatsSent()).toContain('recurring');
-    expect(chip('One event').disabled).toBe(true);
+    pickOne();
+    expect(last.kind).toBe('other_dates');
   });
 });
 
