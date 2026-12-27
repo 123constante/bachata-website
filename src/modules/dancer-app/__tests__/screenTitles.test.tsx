@@ -56,11 +56,11 @@ describe('S6: every dancer screen titles itself through ScreenTitle (28px/800)',
   });
 });
 
-describe('S6: the photo screen (poster off) titles itself inside its card (face-photo2 spec 1)', () => {
-  it('one h3 "Add your photo", no shell h1', async () => {
+describe('S6: the photo screen titles itself once (face-photo3 drawing)', () => {
+  it('one h1 "Add your photo"', async () => {
     renderInShell({ path: '/app/me/photo', backend: { shape: 'fourFieldComplete' } });
-    expect((await screen.findByRole('heading', { level: 3 })).textContent).toBe('Add your photo');
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    await screen.findByTestId('face-pick');
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Add your photo']);
   });
 });
 

@@ -359,7 +359,7 @@ export async function nextStage(page: Page, prev: string | null): Promise<string
 export async function photoStep(page: Page, shot: Shot, fromCard = true) {
   if (fromCard) await page.getByTestId('onboarding-add-photo').click();
   await expect(page).toHaveURL(/\/app\/me\/photo\?return=/);
-  await expect(page.getByTestId('photo-pick')).toBeVisible();
+  await expect(page.getByTestId('face-pick')).toBeVisible();
   await shot('photo', `photo screen (pick), return=${new URL(page.url()).searchParams.get('return')}`);
   const dataUrl = await page.evaluate(() => {
     const c = document.createElement('canvas');
@@ -374,13 +374,14 @@ export async function photoStep(page: Page, shot: Shot, fromCard = true) {
     ctx.fill();
     return c.toDataURL('image/png');
   });
-  await page.getByTestId('photo-input-library').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from(dataUrl.split(',')[1], 'base64') });
-  await expect(page.getByTestId('photo-crop')).toBeVisible();
+  await page.getByTestId('face-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from(dataUrl.split(',')[1], 'base64') });
+  await expect(page.getByTestId('face-move-box')).toBeVisible();
   await shot('photo-crop', 'photo screen: crop box with the head-and-shoulders guide');
-  await page.getByTestId('photo-crop-done').click();
-  await expect(page.getByTestId('photo-preview')).toBeVisible();
+  await page.getByTestId('face-next').click();
+  await expect(page.getByTestId('face-preview')).toBeVisible();
   await shot('photo-preview', 'photo screen: preview, "Use this photo"');
-  await page.getByTestId('photo-use').click();
+  await expect(page.getByTestId('face-use')).toBeEnabled({ timeout: 30_000 }); // the background cut-out has its own time limit
+  await page.getByTestId('face-use').click();
   if (fromCard) await expect(page).toHaveURL(/\/app\/welcome/);
 }
 

@@ -153,6 +153,8 @@ export const avatars = (root: ParentNode, photoUrls: readonly string[]): string[
     if (/transparent|rgba?\(0,\s*0,\s*0|#000\b|black/i.test(bg)) problems.push(`no-photo avatar disc is black / transparent: "${bg}"`);
   }
   for (const img of [...root.querySelectorAll('img')]) {
+    // face-photo3: the shared uploader shows the photo being changed (drawn 96px disc, its own no-photo and broken-photo looks).
+    if (img.matches('[data-testid="face-uploader"] [data-testid="face-live"]')) continue;
     const src = img.getAttribute('src') ?? '';
     if (photoUrls.some((u) => u && src.includes(u)) && !img.hasAttribute('data-face')) problems.push(`the dancer photo ${src} is drawn outside PersonAvatar`);
   }
