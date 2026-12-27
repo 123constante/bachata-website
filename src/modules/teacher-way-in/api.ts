@@ -47,7 +47,49 @@ export async function claimListedPage(profileId: string, role: ListedRole): Prom
   return refused(answer);
 }
 
-export async function reportPageTaken(profileId: string): Promise<ReportAnswer> {
-  const answer = await rpcLoose('report_teacher_page_taken_v1', { p_profile_id: profileId });
+/** v2 carries the typed words. It ships in the admin repo before the flag goes on; until then this is a refusal. */
+export async function reportPageTaken(profileId: string, words: string): Promise<ReportAnswer> {
+  const answer = await rpcLoose('report_teacher_page_taken_v2', { p_profile_id: profileId, p_words: words.trim() });
   return !answer.error && isObj(answer.data) && answer.data.ok === true ? { ok: true } : refused(answer);
+}
+
+/** "Not me". `unchanged` (already undone) is a success too. */
+export async function unclaimMyClaim(claimId: string): Promise<ReportAnswer> {
+  const answer = await rpcLoose('unclaim_my_claim_v1', { p_claim_id: claimId });
+  return !answer.error && isObj(answer.data) && answer.data.ok === true ? { ok: true } : refused(answer);
+}
+
+export type RoleStatus = 'created' | 'exists' | 'possible_duplicate' | 'incomplete';
+const ROLE_STATUSES: readonly RoleStatus[] = ['created', 'exists', 'possible_duplicate', 'incomplete'];
+/** A new teacher's own page. notMe: they said the listed page with their name is somebody else. */
+export async function ensureTeachingRole(notMe: boolean): Promise<RoleStatus> {
+  const { data, error } = await rpcLoose('ensure_my_teaching_role_v2', { p_not_me: notMe });
+  if (error) throw new Error(error.message);
+  const status = ROLE_STATUSES.find((s) => isObj(data) && data.status === s);
+  if (!status) throw new Error('unknown_answer');
+  return status;
+}
+
+export type AdminClaim = { state: 'claimed' | 'undone'; email: string; teacherName: string } | { state: 'denied' | 'missing' };
+const isDenied = (message: string) => /admin_only|permission denied/.test(message);
+
+/** What the owner's email link shows. Reads only; throws when there was no answer. */
+export async function readAdminClaim(claimId: string): Promise<AdminClaim> {
+  const { data, error } = await rpcLoose('admin_teacher_claim_v1', { p_claim_id: claimId });
+  // A cut-off link is not a claim id: the server refuses it as text.
+  if (error && /invalid input syntax/.test(error.message)) return { state: 'missing' };
+  if (error && isDenied(error.message)) return { state: 'denied' };
+  if (error) throw new Error(error.message);
+  if (isObj(data) && data.code === 'not_found') return { state: 'missing' };
+  if (!isObj(data) || data.ok !== true) throw new Error('unknown_answer');
+  return { state: data.state === 'claimed' ? 'claimed' : 'undone', email: str(data.email), teacherName: str(data.teacher_name) };
+}
+
+export async function adminUndoClaim(claimId: string): Promise<'done' | 'already' | 'denied' | 'missing'> {
+  const { data, error } = await rpcLoose('admin_undo_teacher_claim_v1', { p_claim_id: claimId });
+  if (error && isDenied(error.message)) return 'denied';
+  if (error) throw new Error(error.message);
+  if (isObj(data) && data.code === 'not_found') return 'missing';
+  if (!isObj(data) || data.ok !== true) throw new Error('unknown_answer');
+  return data.status === 'unchanged' ? 'already' : 'done';
 }

@@ -12,6 +12,8 @@
   ],
   "seams": [
     "src/modules/teacher-way-in/TeachPage.tsx",
+    "src/modules/teacher-way-in/TeachQuestionsPage.tsx",
+    "src/modules/teacher-way-in/UndoClaimPage.tsx",
     "src/modules/teacher-way-in/HomeJoinPopup.tsx",
     "src/modules/teacher-way-in/views/Journey.tsx",
     "src/components/profile/FaceUploader.tsx",
@@ -387,6 +389,8 @@
   ],
   "seamNotes": {
     "src/modules/teacher-way-in/TeachPage.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-entry): the approved screens are drawn in the sign-up poster frame and its stylesheets",
+    "src/modules/teacher-way-in/TeachQuestionsPage.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-finish): the dancer questions are the live sign-up steps and their saves",
+    "src/modules/teacher-way-in/UndoClaimPage.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-finish): the approved screen is drawn in the sign-up poster frame and its stylesheets",
     "src/modules/teacher-way-in/HomeJoinPopup.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-entry): the approved screens are drawn in the sign-up poster frame and its stylesheets",
     "src/modules/teacher-way-in/views/Journey.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-entry): the approved screens are drawn in the sign-up poster frame and its stylesheets",
     "src/components/profile/FaceUploader.tsx": "face-photo3: the one shared photo uploader reuses the dancer photo screen's crop maths, decoder and test seams (cropModel, decodeImage, photoScreenDeps)",

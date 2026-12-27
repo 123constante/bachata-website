@@ -75,6 +75,8 @@ function DoorRedirect({ to }: { to: "/add-events" | "/start-organiser" }) {
 }
 // The teacher way in (flags.teacherWayIn): its own lazy chunk; off = no route.
 const TeachPage = lazyWithRetry(() => import("@/modules/teacher-way-in/TeachPage"));
+const TeachQuestionsPage = lazyWithRetry(() => import("@/modules/teacher-way-in/TeachQuestionsPage"));
+const UndoClaimPage = lazyWithRetry(() => import("@/modules/teacher-way-in/UndoClaimPage"));
 // The door invite link and a door-seat holder's door screen (organiser R4 slice a): live whatever the organiser flags.
 const RaffleDoor = lazyWithRetry(() => import("../pages/RaffleDoor"));
 const DoorJoin = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/DoorJoinPage"));
@@ -321,6 +323,9 @@ export const AnimatedRoutes = () => {
                 No PageTransition: its transform + filter would clip the door's position:fixed frame. */}
             <Route path="/add-events" element={flags.organiserDoor ? <OrganiserDoor /> : <DoorRedirect to="/start-organiser" />} />
             {flags.teacherWayIn && <Route path="/teach" element={<TeachPage />} />}
+            {flags.teacherWayIn && <Route path="/teach/questions" element={<TeachQuestionsPage />} />}
+            {/* Not behind the flag: the email the owner gets about a claim links here. */}
+            <Route path="/teacher-claim/undo/:id" element={<UndoClaimPage />} />
             {/* Raffle v3 winner door scan (flags.raffleV2): anon, no login. Not the ticket /door/... routes. */}
             <Route path="/raffle/door/:token" element={
               flags.raffleV2 ? <RaffleDoor /> : <Navigate to="/" replace />
