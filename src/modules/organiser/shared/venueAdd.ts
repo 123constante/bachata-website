@@ -24,9 +24,25 @@ export const WATER_NONE = 'No free water';
 export interface Facts { floor?: Floor; cloakroom?: boolean; bar?: boolean; water?: typeof WATER_FREE | typeof WATER_NONE }
 /** Typed facts (website, phone, wheelchair tick). `touched` = the organiser edited it, so a map prefill must not overwrite it. */
 export interface Extras { website?: string; phone?: string; step?: boolean; touched?: ('website' | 'phone' | 'step')[] }
-export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras }
+export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras; osmFilled?: AddressKey[] }
+/** Address fields OpenStreetMap may fill when the link gave nothing. A typed or linked value is never overwritten. */
+export type AddressKey = 'street' | 'postcode' | 'city';
+const ADDRESS_KEYS: readonly AddressKey[] = ['street', 'postcode', 'city'];
+export function fillFromDetails(p: Place, d: Details | null): Place {
+  const keys = ADDRESS_KEYS.filter((k) => !p[k].trim() && d?.[k]);
+  if (!d || !keys.length) return p;
+  const next: Place = { ...p, osmFilled: [...new Set([...(p.osmFilled ?? []), ...keys])] };
+  keys.forEach((k) => { next[k] = d[k]; });
+  return next;
+}
 /** Move the pin; rounded to 6 decimals. */
-export const setPin = (p: Place, lat: number, lng: number): Place => ({ ...p, lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 });
+export const setPin = (p: Place, lat: number, lng: number): Place => {
+  // Values OpenStreetMap filled belong to the old pin, and so does its place id.
+  const next: Place = { ...p, lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+  p.osmFilled?.forEach((k) => { next[k] = ''; });
+  delete next.osmFilled; delete next.osm;
+  return next;
+};
 const EMPTY_PLACE: Place = { name: '', street: '', city: '', postcode: '', lat: null, lng: null };
 
 /** Keep only values inside the allowed sets; anything else is dropped. */
@@ -133,13 +149,14 @@ export const lookupPostcode = (postcode: string) => lookupPlace({ mode: 'postcod
 
 // ---- details: station, parking, website, phone, wheelchair for the pin (never blocks anything) ----
 interface Station { name: string; walkMinutes: number; lines: string[] }
-export interface Details { station: Station | null; parking: string | null; website: string; phone: string; wheelchair: boolean; postcodeDistanceM: number | null; postcodeMismatch: boolean; degraded: boolean }
+export interface Details { station: Station | null; parking: string | null; website: string; phone: string; wheelchair: boolean; postcodeDistanceM: number | null; postcodeMismatch: boolean; degraded: boolean; street: string; postcode: string; city: string; postcodes: string[] }
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
 
 /** The answer never throws; null = no usable answer (counts as degraded: rows say "We\u2019ll add this after you save"). */
 export async function lookupDetails(p: Place): Promise<Details | null> {
   if (p.lat === null || p.lng === null) return null;
   const body: Record<string, unknown> = { mode: 'details', lat: p.lat, lng: p.lng };
+  if (p.name.trim()) body.name = p.name.trim();
   if (p.postcode.trim()) body.postcode = p.postcode.trim();
   if (p.osm) body.osm = p.osm;
   const slow = new Promise<null>((r) => setTimeout(() => r(null), 8000));
@@ -154,6 +171,8 @@ export async function lookupDetails(p: Place): Promise<Details | null> {
     station: stName && walk !== null ? { name: stName, walkMinutes: walk, lines: Array.isArray(st?.lines) ? (st.lines as unknown[]).filter((l): l is string => typeof l === 'string' && !!l) : [] } : null,
     parking, website: v ? str(v.website) : '', phone: v ? str(v.phone) : '', wheelchair: v?.wheelchair === 'yes',
     postcodeDistanceM: num(x.postcodeDistanceM), postcodeMismatch: x.postcodeMismatch === true, degraded: x.degraded === true,
+    street: v ? str(v.street) : '', postcode: v ? str(v.postcode) : '', city: v ? str(v.city) : '',
+    postcodes: Array.isArray(x.postcodes) ? (x.postcodes as unknown[]).filter((c): c is string => typeof c === 'string' && !!c).slice(0, 10) : [],
   };
 }
 
@@ -262,9 +281,14 @@ export function loadDraft(): AddDraft | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<AddDraft>;
     const pl = d.place;
-    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts), ...(str(pl.osm) ? { osm: str(pl.osm) } : {}), ...cleanExtras((pl as Partial<Place>).extras) } : null };
+    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts), ...(str(pl.osm) ? { osm: str(pl.osm) } : {}), ...cleanExtras((pl as Partial<Place>).extras), ...cleanFilled((pl as Partial<Place>).osmFilled) } : null };
   } catch { return null; }
 }
+
+const cleanFilled = (raw: unknown): { osmFilled?: AddressKey[] } => {
+  const keys = Array.isArray(raw) ? ADDRESS_KEYS.filter((k) => raw.includes(k)) : [];
+  return keys.length ? { osmFilled: keys } : {};
+};
 
 function cleanExtras(raw: unknown): { extras?: Extras } {
   if (!isObj(raw)) return {};

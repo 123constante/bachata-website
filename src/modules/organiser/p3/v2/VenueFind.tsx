@@ -9,9 +9,13 @@ import { VENUE_LIST_COPY } from '@/modules/organiser/p3/screens/VenueList';
 import '@/modules/organiser/p3/v2/venueFind.css';
 
 type How = 'name' | 'postcode' | 'link';
-const HOW: { id: How; label: string }[] = [
-  { id: 'name', label: 'Venue name' }, { id: 'postcode', label: 'Postcode' }, { id: 'link', label: 'Google Maps link' },
+const HOW: { id: How; label: string; hint: string }[] = [
+  { id: 'name', label: 'Venue name', hint: 'Search by what it\u2019s called' },
+  { id: 'postcode', label: 'Postcode', hint: 'Then type its name and street' },
+  { id: 'link', label: 'Google Maps link', hint: 'Best for a new venue: fills in the address' },
 ];
+/** Reading the clipboard needs a secure page and a browser that allows it; without it the box is typed or pasted into as before. */
+const canPaste = () => typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function';
 const FIND = {
   title: 'Find it by', close: 'Close', back: 'Back', go: 'Find it', typeFirst: 'Type it first.', which: 'Which one is it?',
   nothing: 'Nothing found. Try the postcode or a Google Maps link.', none: 'None of these', listed: 'already on Bachata Calendar', backToUsual: 'Back to usual venue',
@@ -54,6 +58,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
   const closeAdd = () => { setAdding(null); setAddPlace(null); };
   const [saving, setSaving] = useState(false);
   const req = useRef(0);
+  const box = useRef<HTMLInputElement>(null);
   const cur = (venues.data ?? []).find((v) => v.id === current);
   const now = currentName ? [currentName, cur ? area(cur) : ''].filter(Boolean).join(', ') : cur ? [cur.name, area(cur)].filter(Boolean).join(', ') : null;
 
@@ -85,9 +90,9 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
     );
   }
 
-  const find = async () => {
+  const find = async (given?: string) => {
     if (!how) return;
-    const text = texts[how].trim();
+    const text = (given ?? texts[how]).trim();
     if (!text) { setTypeFirst(true); return; }
     setTypeFirst(false); setError(null); setBusy(true);
     const mine = ++req.current;
@@ -116,8 +121,19 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
       found = [];
     }
     if (!listed.length && !found.length) { if (!addOn) { setError(FIND.notListed); return; } if (look) { setError(FIND.nothing); return; } openAdd(text); return; }
+    // A link gives one place, so there is nothing to choose between: straight to "Is this it?".
+    if (look && how === 'link' && !listed.length && found.length === 1 && found[0].map) { openAdd(text, found[0].map); return; }
     setRows([...listed, ...found]);
   };
+  // "Paste link": one tap reads the copied link and looks it up. If the browser says no, the cursor goes in the box.
+  const pasteLink = async () => {
+    let text = '';
+    try { text = (await navigator.clipboard.readText()).trim(); } catch { /* not allowed: type or paste by hand */ }
+    if (!text) { box.current?.focus(); setTypeFirst(true); return; }
+    setTexts((t) => ({ ...t, link: text }));
+    void find(text);
+  };
+  const pasteFirst = how === 'link' && !texts.link.trim() && canPaste();
 
   const goUsual = async () => {
     if (!onBack) return;
@@ -138,8 +154,12 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
           <>
             {now && <p className="vf-why" data-testid="vf-now">Now: {now}</p>}
             {mode === 'night' && <p className="vf-why">This changes {look ? dateWords.replace(/([A-Za-z]{3})[A-Za-z]*/g, '$1') : dateWords} only.</p>}
-            <div className="vf-sq vf-pills">
-              {HOW.filter((h) => addOn || h.id !== 'link').map((h) => <button key={h.id} type="button" data-testid={`vf-how-${h.id}`} onClick={() => setHow(h.id)}>{h.label}</button>)}
+            <div className="vf-ways">
+              {HOW.filter((h) => addOn || h.id !== 'link').map((h) => (
+                <button key={h.id} type="button" data-testid={`vf-how-${h.id}`} onClick={() => setHow(h.id)}>
+                  <span>{h.label}<small>{h.hint}</small></span><i aria-hidden="true">&rsaquo;</i>
+                </button>
+              ))}
             </div>
             {venues.isError && (
               <p className="vf-red" role="alert">{VENUE_LIST_COPY.fail} <button type="button" className="vf-link" data-testid="p3-venues-retry" onClick={() => void venues.refetch()}>{VENUE_LIST_COPY.retry}</button></p>
@@ -151,12 +171,13 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
         )}
         {how && !rows && (
           <>
-            <input className="vf-in" data-testid="vf-input" aria-label={title} placeholder={look && how !== 'postcode' ? title : undefined} autoComplete="off" value={texts[how]}
+            {how === 'link' && <p className="vf-why" data-testid="vf-link-help">In Google Maps, open the venue, tap Share, then Copy link.</p>}
+            <input ref={box} className={how === 'link' ? 'vf-in vf-in-link' : 'vf-in'} data-testid="vf-input" aria-label={title} placeholder={how === 'link' ? 'Paste the link here' : look && how !== 'postcode' ? title : undefined} autoComplete="off" value={texts[how]}
               onChange={(e) => { const v = e.target.value; setTexts((t) => ({ ...t, [how]: v })); setTypeFirst(false); req.current++; setBusy(false); }} />
-            {typeFirst && <p className="vf-red" role="alert" data-testid="vf-type-first">{FIND.typeFirst}</p>}
+            {typeFirst && <p className="vf-red" role="alert" data-testid="vf-type-first">{how === 'link' ? 'Paste the link in the box first.' : FIND.typeFirst}</p>}
             {venues.isLoading && <p className="vf-why" data-testid="vf-loading">Loading venues&hellip;</p>}
             {error && <p className="vf-red" role="alert" data-testid="vf-error">{error}</p>}
-            <button type="button" className="vf-main" data-testid="vf-go" disabled={busy || venues.isLoading} onClick={() => { void find(); }}>{FIND.go}</button>
+            <button type="button" className="vf-main" data-testid="vf-go" disabled={busy || venues.isLoading} onClick={() => { void (pasteFirst ? pasteLink() : find()); }}>{pasteFirst ? 'Paste link' : FIND.go}</button>
           </>
         )}
         {how && rows && (
