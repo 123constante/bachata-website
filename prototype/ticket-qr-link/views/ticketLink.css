@@ -3,35 +3,35 @@
  * Same light look as the door screen (colours, radius and font are week.css's door values),
  * sized for a busy door: one answer you can read at arm's length, one big button.
  * Colour is the door answer: green = let in, amber = stop and ask, red = do not let in,
- * cream = the page could not answer. Every size is px (the public site shrinks rem on phones).
+ * grey = the page could not answer (the door screen's own four band colours). Every size is px (the public site shrinks rem on phones).
  */
 .tl {
   --tl-ink: #1d0a03; --tl-mut: #6b5f57; --tl-line: #e8e2dc; --tl-tint: #fbeadf;
-  --tl-go: #17713a; --tl-ask: #b9481a; --tl-stop: #b3261e;
+  --tl-go: #17713a; --tl-ask: #b9481a; --tl-stop: #b3261e; --tl-wait: #6b5f57;
   box-sizing: border-box; min-height: 72vh; padding: 16px 16px 40px;
   background: #fff; color: var(--tl-ink); color-scheme: light;
   font-family: 'Inter Variable', system-ui, sans-serif; font-size: 16px; line-height: 1.4; text-align: left;
 }
 .tl *, .tl *::before, .tl *::after { box-sizing: border-box; }
 .tl :focus-visible { outline: 3px solid var(--tl-ask); outline-offset: 2px; }
-.tl-col { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.tl-col { width: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 
 /* The answer card: a coloured band with the answer, then who the ticket is for. */
 .tl-card { border: 2px solid var(--tl-line); border-radius: 20px; overflow: hidden; background: #fff; }
 .tl-card[data-tone='go'] { border-color: var(--tl-go); }
 .tl-card[data-tone='ask'] { border-color: var(--tl-ask); }
 .tl-card[data-tone='stop'] { border-color: var(--tl-stop); }
-.tl-card[data-tone='wait'] { border-color: var(--tl-tint); }
+.tl-card[data-tone='wait'] { border-color: var(--tl-wait); }
 .tl-band { display: flex; align-items: center; gap: 14px; padding: 18px; color: #fff; }
 .tl-card[data-tone='go'] .tl-band { background: var(--tl-go); }
 .tl-card[data-tone='ask'] .tl-band { background: var(--tl-ask); }
 .tl-card[data-tone='stop'] .tl-band { background: var(--tl-stop); }
-.tl-card[data-tone='wait'] .tl-band { background: var(--tl-tint); color: var(--tl-ink); }
+.tl-card[data-tone='wait'] .tl-band { background: var(--tl-wait); }
 .tl-badge { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #fff; }
 .tl-card[data-tone='go'] .tl-badge { color: var(--tl-go); }
 .tl-card[data-tone='ask'] .tl-badge { color: var(--tl-ask); }
 .tl-card[data-tone='stop'] .tl-badge { color: var(--tl-stop); }
-.tl-card[data-tone='wait'] .tl-badge { background: var(--tl-ink); color: #fff; }
+.tl-card[data-tone='wait'] .tl-badge { color: var(--tl-wait); }
 .tl-band-words { min-width: 0; }
 .tl-h { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; color: inherit; overflow-wrap: anywhere; }
 .tl-sub { margin: 5px 0 0; font-size: 15px; font-weight: 500; line-height: 1.3; color: inherit; }

@@ -109,7 +109,12 @@ function Staff({ s, onCheckIn }: { s: Extract<TicketLinkState, { kind: 'staff' }
 
 function Helper({ s, onCheckIn }: { s: Extract<TicketLinkState, { kind: 'helper' }>; onCheckIn: (doorId?: string) => void }) {
   if (s.doors.length === 0) {
-    return <Answer tone="wait" icon={<Clock {...ICON} strokeWidth={2.5} />} title="NO DOOR OPEN" sub="No door is open for you right now. Your door opens at midnight on the night. Ask the organiser if this is wrong." />;
+    return (
+      <>
+        <Answer tone="wait" icon={<Clock {...ICON} strokeWidth={2.5} />} title="NO DOOR OPEN" sub="No door is open for you right now." />
+        <p className="tl-do">Your door opens at midnight on the night. Ask the organiser if this is wrong.</p>
+      </>
+    );
   }
   return (
     <>

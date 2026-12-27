@@ -27,6 +27,22 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
     await page.close();
   }
 }
+// The sign-in box only shows after a tap: open it in both sign-in states.
+for (const c of ['public-out', 'public-out-doorsoff']) {
+  for (const w of [390, 320]) {
+    const page = await browser.newPage({ viewport: { width: w, height: 844 }, isMobile: true, hasTouch: true });
+    await page.route(/^https?:/, (r) => r.abort());
+    await page.goto(`${pathToFileURL(html)}?case=${c}`);
+    await page.waitForTimeout(2000);
+    await page.getByRole('button', { name: 'I am door staff' }).click();
+    await page.waitForTimeout(1500);
+    const spill = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (spill > 0) bad++;
+    console.log(`CASE ${w} ${c}-asked spill=${spill}`);
+    await page.screenshot({ path: path.join(shots, `${w}-${c}-asked.jpg`), type: 'jpeg', quality: 60 });
+    await page.close();
+  }
+}
 // The second look for the owner to compare: the same page with no site header or footer.
 for (const c of ['ready', 'let-in', 'not-valid', 'public-out']) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
