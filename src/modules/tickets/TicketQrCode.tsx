@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { qrModules, qrPath } from './qr';
+import { qrModules, qrPath, ticketQrValue } from './qr';
 
 /**
  * The door QR as one SVG path. Shared by My tickets and the thank-you page; imported only by
@@ -9,7 +9,7 @@ import { qrModules, qrPath } from './qr';
  */
 export default function TicketQrCode({ token, fill = false }: { token: string; fill?: boolean }) {
   const { size, d } = useMemo(() => {
-    const grid = qrModules(token);
+    const grid = qrModules(ticketQrValue(token, window.location.origin));
     return { size: grid.length + 8, d: qrPath(grid) };
   }, [token]);
   return (
