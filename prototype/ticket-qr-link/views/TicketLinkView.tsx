@@ -99,6 +99,7 @@ function Result({ s, onRetry }: { s: Extract<TicketLinkState, { kind: 'result' }
       {who && <><p className="wk-door-who">{who.name}</p>{who.meta && <p className="nb-why">{who.meta}</p>}</>}
       <p>{row.detail(s.checkIn)}</p>
       {s.result === 'no_signal' && <button type="button" className="wk-wide wk-door-dark" onClick={onRetry}>Try again</button>}
+      {s.result === 'not_allowed' && <button type="button" className="wk-wide wk-door-dark" onClick={onRetry}>Check again</button>}
       <Link className="wk-wide" to={s.doorPath}>Open door screen</Link>
     </section>
   );
