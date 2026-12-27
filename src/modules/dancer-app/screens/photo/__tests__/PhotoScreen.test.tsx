@@ -3,11 +3,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
-const signupFlag = vi.hoisted(() => ({ on: false }));
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'dancerSignupPoster' ? signupFlag.on : Reflect.get(t, k)) }) };
-});
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 const check = vi.hoisted(() => vi.fn());
@@ -31,7 +26,6 @@ const flowOf = () => photoScreenDeps.flow;
 
 beforeEach(() => {
   order = [];
-  signupFlag.on = false;
   check.mockReset().mockResolvedValue({ kind: 'ok' });
   photoScreenDeps.decode = vi.fn(async () => fakeDecoded);
   photoScreenDeps.flow = {
@@ -257,18 +251,12 @@ describe('return path', () => {
 });
 
 describe('sign-up (return starts with /app/welcome)', () => {
-  it('flag off, or another entry: no poster look, no step count', async () => {
-    const off = await open(SIGNUP, 'nameCityOnly');
-    expect(off.container.querySelector('.photo-signup')).toBeNull();
-    expect(screen.getByText('Add your photo')).toBeTruthy();
-    cleanup();
-    signupFlag.on = true;
+  it('another entry: no poster look, no step count', async () => {
     const edit = await open(EDIT, 'nameCityOnly');
     expect(edit.container.querySelector('.photo-signup')).toBeNull();
     expect(screen.queryByText('8 of 9')).toBeNull();
   });
-  it('flag on: step 8 of 9, one "Upload photo" button, why it cannot go on, and no way past it', async () => {
-    signupFlag.on = true;
+  it('step 8 of 9, one "Upload photo" button, why it cannot go on, and no way past it', async () => {
     await open(SIGNUP, 'nameCityOnly');
     expect(screen.getByText('8 of 9')).toBeTruthy();
     expect(screen.getByText('Show us your face')).toBeTruthy();
@@ -278,8 +266,7 @@ describe('sign-up (return starts with /app/welcome)', () => {
     expect(screen.queryByText(/skip|later|not now/i)).toBeNull();
     expect(screen.getByTestId('photo-back').getAttribute('href')).toBe('/app/welcome');
   });
-  it('flag on: a file that will not open says why and keeps the button; then the photo saves and sign-up goes on', async () => {
-    signupFlag.on = true;
+  it('a file that will not open says why and keeps the button; then the photo saves and sign-up goes on', async () => {
     const r = await open(SIGNUP, 'nameCityOnly');
     photoScreenDeps.decode = async () => { throw new DecodeError(TOO_SMALL_COPY); };
     await pick();
@@ -292,7 +279,6 @@ describe('sign-up (return starts with /app/welcome)', () => {
     expect(r.backend.writes).toBe(1);
   });
   it('no signal: says so, can still pick and move the photo, and nothing is lost when it is back', async () => {
-    signupFlag.on = true;
     await open(SIGNUP, 'nameCityOnly');
     await act(async () => { window.dispatchEvent(new Event('offline')); });
     expect(screen.getByTestId('face-offline').textContent).toMatch(/^You are offline\./);

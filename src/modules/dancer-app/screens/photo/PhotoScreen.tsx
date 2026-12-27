@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { showShellToast } from '../../shell/shellToast';
 
 import { APP_WELCOME_PATH } from '@/lib/accountRouting';
-import { flags } from '@/lib/featureFlags';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { buildSignInHref } from '@/lib/authRouting';
 import { useAuth } from '@/hooks/useAuth';
@@ -61,8 +60,7 @@ const PhotoScreen = () => {
   const backLabel = backTo.split('?')[0] === APP_WELCOME_PATH ? 'Back to setup' : 'Back';
   // The sign-up walk (return starts with /app/welcome) cannot go on without a photo.
   const signup = returnTo.startsWith(APP_WELCOME_PATH);
-  // flags.dancerSignupPoster: the sign-up walk also gets the poster look (step counter, big title, pinned red button).
-  const poster = signup && flags.dancerSignupPoster;
+  // The sign-up walk gets the poster look (step counter, big title, pinned red button).
 
   useEffect(() => countPhoto('photo_reached', 'ok'), []);
   const [stage, setStage] = useState<FaceStage>('idle');
@@ -152,8 +150,8 @@ const PhotoScreen = () => {
 
   const hasStatus = profileQuery.isError || profileQuery.isLoading || signOutFailed;
   return (
-    <section {...page.section} data-testid="dancer-screen-photo" aria-labelledby="photo-title" className={poster ? 'photo-poster grid gap-[12px] photo-signup' : 'photo-poster grid gap-[12px]'} style={poster ? SIGNUP_PAGE : requiredDone(current) ? undefined : NO_TABS_PAGE}>
-      {poster && atStart && (
+    <section {...page.section} data-testid="dancer-screen-photo" aria-labelledby="photo-title" className={signup ? 'photo-poster grid gap-[12px] photo-signup' : 'photo-poster grid gap-[12px]'} style={signup ? SIGNUP_PAGE : requiredDone(current) ? undefined : NO_TABS_PAGE}>
+      {signup && atStart && (
         <div className="photo-signup-top">
           <Link to={backTo} replace className="photo-signup-back" aria-label="Back" data-testid="photo-back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
@@ -161,8 +159,8 @@ const PhotoScreen = () => {
           <span className="photo-signup-n" aria-label="Step 8 of 9">8 of 9</span>
         </div>
       )}
-      <ScreenTitle id="photo-title">{poster ? (stage === 'idle' ? 'Show us your face' : 'Your photo') : 'Add your photo'}</ScreenTitle>
-      {poster && stage === 'idle' && <p className="photo-signup-lead">{SIGNUP_LEAD}</p>}
+      <ScreenTitle id="photo-title">{signup ? (stage === 'idle' ? 'Show us your face' : 'Your photo') : 'Add your photo'}</ScreenTitle>
+      {signup && stage === 'idle' && <p className="photo-signup-lead">{SIGNUP_LEAD}</p>}
 
       {hasStatus && (
         <Card variant="padded" className="photo-poster-card p-[14px] [&>*:first-child]:mt-0">
@@ -187,8 +185,8 @@ const PhotoScreen = () => {
         onStage={setStage}
         onSignIn={() => void signInAgain()}
         useOff={current ? null : PROFILE_OFF}
-        skin={poster ? SIGNUP_SKIN : SKIN}
-        frame={poster ? signupFrame : frame}
+        skin={signup ? SIGNUP_SKIN : SKIN}
+        frame={signup ? signupFrame : frame}
       />
     </section>
   );
