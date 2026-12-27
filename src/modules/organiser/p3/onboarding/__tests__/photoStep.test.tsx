@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const h = vi.hoisted(() => ({ frame: vi.fn(), ai: vi.fn() }));
+const h = vi.hoisted(() => ({ frame: vi.fn(), ai: vi.fn(), cut: vi.fn() }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: h.cut }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame, findFace: async () => null, warmFaceFinder: () => undefined }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: vi.fn(), from: vi.fn() } }));
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }) }, functions: { invoke: h.ai } }) }));
@@ -37,6 +38,7 @@ beforeEach(() => {
   stubFaceBrowser();
   h.frame.mockReset().mockResolvedValue({ kind: 'ok' });
   h.ai.mockReset().mockResolvedValue({ data: { result: 'real' }, error: null });
+  h.cut.mockReset().mockResolvedValue(null);
 });
 afterEach(() => { cleanup(); document.body.innerHTML = ''; });
 
@@ -61,6 +63,14 @@ describe('organiser photo step', () => {
     expect(f.sent).toEqual([]);
     await next();
     expect(f.sent).toEqual([{ kind: 'dancer', patch: { avatar_url: NEW } }]);
+  });
+
+  it('a WebP cut-out is uploaded as image/webp, so it stays see-through', async () => {
+    h.cut.mockResolvedValue(new Blob(['cut'], { type: 'image/webp' }));
+    const f = mount();
+    await toPreview();
+    await tap('face-use');
+    expect(f.upload.mock.calls[0][0].type).toBe('image/webp');
   });
 
   it('b: a double tap on "Use this photo" uploads once', async () => {

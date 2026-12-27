@@ -194,7 +194,7 @@ describe('Meet the Community page situations', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Meet the Community');
   });
 
-  it('grid: one cell per person, duplicate person does not crash, no-photo initial, long name present', async () => {
+  it('grid: one cell per person, duplicate person does not crash, initial only when the photo fails, long name present', async () => {
     const long = 'Maria Fernanda de los Angeles Rodriguez';
     h.rows = [...PROD_SHAPES, row('dancer', 'L1', long)];
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -207,7 +207,11 @@ describe('Meet the Community page situations', () => {
     expect(screen.queryByText('Photoless DJ')).toBeNull();
     expect(screen.queryByText('Denisa Cremenea')).toBeNull();
     expect(screen.queryByText('Gone DJ')).toBeNull();
-    expect(cells.find((c) => c.textContent?.includes('Idaira'))!.querySelector('.cm-ph')?.textContent).toContain('I');
+    // A see-through cut-out would show a letter drawn under it, so a working photo has none.
+    const face = cells.find((c) => c.textContent?.includes('Idaira'))!.querySelector('.cm-ph')!;
+    expect(face.textContent).toBe('');
+    fireEvent.error(face.querySelector('img')!);
+    expect(face.textContent).toBe('I');
     expect(screen.getByText(long).classList.contains('cm-nm')).toBe(true);
   });
 

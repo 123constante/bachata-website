@@ -8,10 +8,9 @@
 var BUNDLE = '/mediapipe/0.10.14/vision_bundle.mjs';
 var WASM = '/mediapipe/0.10.14/wasm';
 var MODEL = '/mediapipe/models/selfie_multiclass_256x256.tflite';
-var ORANGE = '#ffa600';
 var SEGMENT_MAX = 512; // longest side the model looks at
 var OUT_MAX = 1024; // longest side of the finished photo
-var QUALITY = 0.86; // the uploader's own JPEG quality (cropModel OUTPUT_QUALITY)
+var QUALITY = 0.86; // same number as the uploader's JPEG quality (cropModel OUTPUT_QUALITY)
 var RAMP_LOW = 0.25; // person confidence at or under this is fully see-through...
 var RAMP_HIGH = 0.75; // ...and at or over this fully solid; soft in between
 var SOLID = 128; // alpha from which a pixel counts as person
@@ -151,10 +150,8 @@ async function cut(segmenter, photo) {
   out.ctx.drawImage(bmp, 0, 0, size.w, size.h);
   out.ctx.globalCompositeOperation = 'destination-in';
   out.ctx.drawImage(stencil.el, 0, 0, size.w, size.h);
-  out.ctx.globalCompositeOperation = 'destination-over';
-  out.ctx.fillStyle = ORANGE;
-  out.ctx.fillRect(0, 0, size.w, size.h);
-  return out.el.convertToBlob({ type: 'image/jpeg', quality: QUALITY });
+  // See-through background (owner 2026-12-27). A browser that cannot write WebP (Safari) gives PNG instead.
+  return out.el.convertToBlob({ type: 'image/webp', quality: QUALITY });
 }
 
 self.onmessage = async function (e) {
