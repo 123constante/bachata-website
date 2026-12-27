@@ -55,16 +55,15 @@ describe('night no-door switch', () => {
     for (const id of waiting) expect(btn(id).disabled).toBe(false);
     expect(btn('night-no-door').getAttribute('aria-checked')).toBe('true');
   });
-  it('Tickets on sale: the Tickets chip and the price link wait for the date too', async () => {
+  it('Tickets on sale: the Tickets chip waits for the date too', async () => {
     let land: (v: unknown) => void = () => undefined;
     net.detail.mockReturnValue(new Promise((r) => { land = r; }));
     net.flag.organiserMatchSelling = true;
     net.types = [{ id: 't1', status: 'on_sale', occurrenceId: null }];
     show();
-    for (const id of ['nb-chip-tickets', 'nb-price']) expect(btn(id).disabled).toBe(true);
+    expect(btn('nb-chip-tickets').disabled).toBe(true);
     land(detail());
     await waitFor(() => expect(btn('nb-chip-tickets').disabled).toBe(false));
-    expect(btn('nb-price').disabled).toBe(false);
   });
   it('stays off limits when the date cannot be read', async () => {
     net.detail.mockRejectedValue(new Error('offline'));

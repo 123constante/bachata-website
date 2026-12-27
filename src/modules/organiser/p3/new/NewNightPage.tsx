@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
@@ -186,6 +187,13 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [guardNow, guard]);
+  // Escape answers the question only: the sheet under it has its own Escape, which would drop what is typed there.
+  useEffect(() => {
+    if (!leaving) return undefined;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); setLeaving(false); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [leaving]);
   if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
 
   const dates = chosenDates(live);
@@ -280,13 +288,15 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
       </div>
       <div className="nn-foot"><button type="button" className="nn-main" onClick={goLive} disabled={busy} data-testid="nn-golive">Go live</button></div>
       <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => { setSheet(null); setEditIndex(null); }} today={today} hasCover={hasCover} saved={saved} openSheet={(id) => { setEditIndex(null); setSheet(id); }} editIndex={editIndex} />
-      {leaving && (
+      {leaving && createPortal(
+        // over everything, the people picker (1000, on the body) included
+        <div className="p3-theme" style={{ position: 'relative', zIndex: 1001, fontFamily: 'var(--font-ui)', fontSize: 'var(--fs-body)', lineHeight: 1.4 }}>
         <Sheet title={leaveWords(live, draftWhy, true).title} onClose={() => setLeaving(false)}>
           <p className="p3-note">{leaveWords(live, draftWhy, true).body}</p>
           <button type="button" className="p3-btn" onClick={() => setLeaving(false)} data-testid="p3-new-keep-editing">Keep editing</button>
           <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>
-      )}
+        </div>, document.body)}
     </div>
   );
 }

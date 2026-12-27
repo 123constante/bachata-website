@@ -507,7 +507,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       </div>
       {children}
       <div className="nb-quiet" data-testid="nb-quiet">
-        <button type="button" className="nb-link disabled:opacity-50" disabled={loading && !priceViaTickets} data-testid="nb-price" onClick={() => (priceViaTickets ? onOpenTickets?.() : setSheet('price'))}>This night&rsquo;s price</button>
+        <button type="button" className="nb-link" data-testid="nb-price" onClick={() => (priceViaTickets ? onOpenTickets?.() : setSheet('price'))}>This night&rsquo;s price</button>
         {showNoDoor && (
           <>
             <button type="button" className="nb-link disabled:opacity-50" role="switch" aria-checked={noDoor} disabled={!known || busy || noDoorPending} data-testid="night-no-door" onClick={() => { void flipNoDoor(); }}>{V2.noDoor.label}</button>

@@ -160,6 +160,9 @@ describe('New night page (organiserMatchCreate)', () => {
     const box = screen.getByTestId('nns-sheet-name').querySelector('input')!;
     fireEvent.change(box, { target: { value: 'Half typed' } });
     await back();
+    fireEvent.keyDown(await screen.findByTestId('p3-new-keep-editing'), { key: 'Escape' }); // closes the question only
+    expect(screen.queryByTestId('p3-new-keep-editing')).toBeNull();
+    await back();
     fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
     expect(screen.getByTestId('nns-sheet-name').querySelector('input')!.value).toBe('Half typed');
     expect(screen.getByTestId('where').textContent).toContain('/create');

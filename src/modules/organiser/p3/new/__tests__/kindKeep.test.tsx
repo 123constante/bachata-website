@@ -507,7 +507,9 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
     fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
     fireEvent.change((await screen.findAllByTestId('p3-new-sess-title'))[0], { target: { value: 'Typed class' } });
     await phoneBack();
-    fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
+    await screen.findByTestId('p3-new-keep-editing');
+    expect(screen.queryByTestId('v2-sheet')).toBeNull(); // it is portalled over the page, so it would cover the question
+    fireEvent.click(screen.getByTestId('p3-new-keep-editing'));
     expect((screen.getAllByTestId('p3-new-sess-title')[0] as HTMLInputElement).value).toBe('Typed class');
     expect(where()).toContain('step=2');
     await phoneBack(); // the guard is on again: a second Back asks too

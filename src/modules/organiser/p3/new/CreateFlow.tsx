@@ -574,7 +574,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
 
       {sheet === 'venue' && <VenueSheet onPick={(v) => { set({ venue: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'repeat' && <RepeatSheetNew d={d} today={today} onChange={(r) => set({ repeat: r })} onClose={() => setSheet(null)} />}
-      {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook hidden={leaving} forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'sessions' && !CREATE_LOOK && <SessionsSheet d={d} today={today} teachers={CREATE_LOOK && flags.organiserPeoplePicker && flags.organiserP3} onChange={(s) => set({ sessions: s })} onClose={() => setSheet(null)} />}
       {sheet === 'description' && CREATE_LOOK && <DescriptionSheet value={d.description} onSave={(v) => { set({ description: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'price' && <PriceSheet d={d} today={today} onChange={set} onClose={() => setSheet(null)}

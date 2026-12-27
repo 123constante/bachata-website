@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { supabase } from '@/integrations/supabase/client';
 import { addDaysToKey } from '@/lib/londonDate';
-import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, createSeriesCommand, runSeriesCommandKeepalive, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
+import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, createSeriesCommand, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
 import * as api from '../../shared/selfServeApi';
 import { PHOTO_TIMEOUT_MS, SAVE_TIMEOUT_MS, withTimeout } from '../../shared/venueAdd';
 import { addDateCommand, envelope, moveDateCommand, newIdempotencyKey, uncancelCommand, upsertCommand, type OwnerCommand } from '../../shared/seriesCommands';
@@ -33,6 +33,7 @@ const limited = <A extends unknown[], R>(fn: (...a: A) => Promise<R>, ms = SAVE_
   }
 };
 const runSeriesCommand = limited((...a: Parameters<typeof api.runSeriesCommand>) => api.runSeriesCommand(...a));
+const runSeriesCommandKeepalive = limited((...a: Parameters<typeof api.runSeriesCommandKeepalive>) => api.runSeriesCommandKeepalive(...a));
 const runOccurrenceCommand = limited((...a: Parameters<typeof api.runOccurrenceCommand>) => api.runOccurrenceCommand(...a));
 const runDateCommands = limited((...a: Parameters<typeof api.runDateCommands>) => api.runDateCommands(...a), PHOTO_TIMEOUT_MS);
 const collapseToOneDate = limited((...a: Parameters<typeof api.collapseToOneDate>) => api.collapseToOneDate(...a));

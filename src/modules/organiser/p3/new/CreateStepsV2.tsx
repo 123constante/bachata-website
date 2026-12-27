@@ -206,8 +206,9 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       <Sheet title={leaveWords(d, draftWhy, false).title} onClose={keepEditing}>
         <p className="p3-note">{leaveWords(d, draftWhy, false).body}</p>
         <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-going">Keep going</button>
-        <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
-          onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
+        {/* not over an open sheet: its typed words are not in the draft yet, so this would drop them */}
+        {!sheet && <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
+          onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>}
         {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
         <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
       </Sheet>
@@ -436,7 +437,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
 
       {sheet === 'venue' && <VenueSheet current={d.venue} onPick={(v) => { set({ venue: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'repeat' && <RepeatSheetNew d={d} today={today} onChange={(r) => set({ repeat: r })} onClose={() => setSheet(null)} />}
-      {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook hidden={leaving} forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'sessions' && !CREATE_LOOK && <SessionsSheet d={d} today={today} teachers={false} onChange={(s) => set({ sessions: s })} onClose={() => setSheet(null)} />}
       {sheet === 'description' && <DescriptionSheet value={d.description} onSave={(v) => { set({ description: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'price' && <PriceSheet d={d} today={today} onChange={set} onClose={() => setSheet(null)}
