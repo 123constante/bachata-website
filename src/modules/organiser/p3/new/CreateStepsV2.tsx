@@ -24,6 +24,7 @@ import {
 import { LANDED_PARAM, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from '@/modules/organiser/p3/new/useCreateSave';
 import { DescriptionSheet, PriceSheet, RepeatSheetNew, SessionsSheet, VenueSheet } from '@/modules/organiser/p3/new/sheets';
 import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
+import { OnBody } from '@/modules/organiser/p3/screens/OnBody';
 import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from '@/modules/organiser/p3/new/flyerToDraft';
 import { useKeptFlyer } from '@/modules/organiser/p3/new/flyerStore';
@@ -196,22 +197,26 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
   const leaveSheet = (<>
     {leaving && CREATE_LOOK && (
-      <Sheet title={leaveWords(d, draftWhy, true).title} onClose={keepEditing}>
-        <p className="p3-note">{leaveWords(d, draftWhy, true).body}</p>
-        <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-editing">Keep editing</button>
-        <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={leaveNow} data-testid="p3-new-leave-discard">Leave without saving</button>
-      </Sheet>
+      <OnBody>
+        <Sheet title={leaveWords(d, draftWhy, true).title} onClose={keepEditing}>
+          <p className="p3-note">{leaveWords(d, draftWhy, true).body}</p>
+          <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-editing">Keep editing</button>
+          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={leaveNow} data-testid="p3-new-leave-discard">Leave without saving</button>
+        </Sheet>
+      </OnBody>
     )}
     {leaving && !CREATE_LOOK && (
-      <Sheet title={leaveWords(d, draftWhy, false).title} onClose={keepEditing}>
-        <p className="p3-note">{leaveWords(d, draftWhy, false).body}</p>
-        <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-going">Keep going</button>
-        {/* not over an open sheet: its typed words are not in the draft yet, so this would drop them */}
-        {!sheet && <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
-          onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>}
-        {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
-        <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
-      </Sheet>
+      <OnBody>
+        <Sheet title={leaveWords(d, draftWhy, false).title} onClose={keepEditing}>
+          <p className="p3-note">{leaveWords(d, draftWhy, false).body}</p>
+          <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-going">Keep going</button>
+          {/* not over an open sheet: its typed words are not in the draft yet, so this would drop them */}
+          {!sheet && <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
+            onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>}
+          {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
+          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+        </Sheet>
+      </OnBody>
     )}
   </>);
 
