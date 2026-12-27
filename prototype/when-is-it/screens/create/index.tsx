@@ -1,8 +1,14 @@
-// MOCKUP ONLY. Create flow "When" step (grid row 4, journey J1), drawn with the real DateSheet copy in views/ and the
-// real shell around it. Made-up drafts come from data.ts. Nothing is sent or saved.
+// MOCKUP ONLY. The create page with the When sheet open, drawn with the REAL create page (NewNightPage, the component the
+// create route renders when organiserMatchCreate is on: CreateFlow.tsx:681) with made-up drafts. Only the When sheet
+// comes from views/sheetsNameDate.tsx (the three-answer copy, swapped in by the harness). Nothing is sent or saved:
+// the drafts are seeded into the page's own session store, and Go live has no server to answer it.
 import type { ReactNode } from 'react';
+import '@/modules/organiser/p3/new/create.css';
+import { NewNightPage } from '@/modules/organiser/p3/new/NewNightPage';
+import { DRAFT_STORE_KEY, kindInfo, type CreateDraft } from '@/modules/organiser/p3/new/model';
+import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
 import { SiteFrame } from '../../shared/Frame';
-import { WhenHost } from './WhenHost';
+import { whenSaveTest } from './views/sheetsNameDate';
 import { WHEN } from './data';
 
 export const cases: { id: string; label: string }[] = [
@@ -18,7 +24,7 @@ export const cases: { id: string; label: string }[] = [
   { id: 'when-flyer-start', label: 'Create When: started from a flyer' },
 ];
 
-const START: Record<string, () => ReturnType<typeof WHEN.empty>> = {
+const START: Record<string, () => CreateDraft> = {
   'when-empty': WHEN.empty,
   'when-one-night': WHEN.oneNight,
   'when-many-dates': WHEN.manyDates,
@@ -31,10 +37,33 @@ const START: Record<string, () => ReturnType<typeof WHEN.empty>> = {
   'when-flyer-start': WHEN.flyer,
 };
 
+// Made-up organiser page. Only the fields the create page reads.
+const ORGANISER: HomeOrganiser = {
+  id: '00000000-0000-4000-8000-0000000000a1',
+  name: 'Example Dance Page',
+  slug: 'example-dance-page',
+  avatar_url: null,
+  city_id: null,
+  lifecycle_status: 'live',
+  role: 'owner',
+  latest_decision: null,
+  series: [],
+};
+
 export function render(caseId: string): ReactNode {
-  const start = START[caseId] ?? WHEN.empty;
-  // The save fails once for this case: Done shows "Not saved", Try again then saves.
-  return <SiteFrame><WhenHost key={caseId} start={start()} saveFailsOnce={caseId === 'when-save-error'} /></SiteFrame>;
+  const draft = (START[caseId] ?? WHEN.empty)();
+  // The page starts from this draft, as it does after a reload (bootDraft reads the session store).
+  window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(draft));
+  // The When sheet's Done fails once for this case: "Not saved", Try again then saves.
+  whenSaveTest.failNext = caseId === 'when-save-error';
+  const kind = kindInfo(draft.kind)!;
+  return (
+    <SiteFrame>
+      <div className="p3-theme p3-frame" data-testid="p3-shell">
+        <NewNightPage key={caseId} kind={kind} organiser={ORGANISER} pageCount={1} />
+      </div>
+    </SiteFrame>
+  );
 }
 
 export default { cases, render };

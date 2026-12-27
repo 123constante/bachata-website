@@ -83,3 +83,9 @@ export const wire = (v: unknown): unknown =>
 
 // Registered at import time. The event page asks for its snapshot once per case.
 onRpc('event_view_p5', () => wire(snapshotFor(current)));
+
+// Answers the other reads the real page makes, so the console stays clean. Shapes follow the real hooks:
+// raffle_event_box_v1 = {on, past, night, pastWinners} (src/hooks/useRaffleEventBox.ts); off = no raffle box.
+onRpc('raffle_event_box_v1', () => ({ on: false, past: false, night: null, pastWinners: [] }));
+// A list read: an empty guest list, never an object (the page calls .filter on it).
+onRpc('get_event_guest_list', () => []);

@@ -124,7 +124,7 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
   };
 
   return (
-    <V2Sheet open title={title} onClose={onClose} closeWord="Close">
+    <V2Sheet open title={title} onClose={onClose} closeWord="Close" className="evs-sheet vf-sheet vf-look">
       {scene.sheet === 'signed-out' && status !== 'signed-out' && (
         <p className="vf-why">Sign in to save. Your choices stay here while you sign in.</p>
       )}
@@ -263,7 +263,7 @@ export function ReasonSheet({ date, booked, failed, onClose, onCancel }: { date:
   const [why, setWhy] = useState('');
   const [retry, setRetry] = useState(!failed);
   return (
-    <V2Sheet open page title="Cancel this night?" onClose={onClose}>
+    <V2Sheet open page title="Cancel this night?" onClose={onClose} className="evs-sheet vf-sheet vf-look">
       <p className="vf-why">A saved date is never removed. The page will show it as cancelled, with your reason.</p>
       {booked && <p className="vf-why">Booked: dancers will see this night is off.</p> /* NEW COPY: owner pick needed */}
       <p className="evs-label">Why is it off?</p>

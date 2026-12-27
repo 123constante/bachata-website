@@ -1,0 +1,9 @@
+[
+  { "id": "home-empty", "label": "Home prompt: event made with no dates yet", "taps": ["When is your next one?"], "shows": ["When is your next one?", "Every week", "Example Friday Class has no dates coming up."] },
+  { "id": "home-one", "label": "Home prompt: one event, no dates coming", "taps": ["When is your next one?"], "shows": ["When is your next one?", "Every week"] },
+  { "id": "home-many", "label": "Home prompt: two events with no dates, one with dates", "taps": ["When is your next one?"], "shows": ["When is your next one?", "Every week", "Example Saturday Social has no dates coming up."] },
+  { "id": "home-past", "label": "Home prompt: last picked night has passed", "taps": ["When is your next one?"], "shows": ["When is your next one?", "Every week"] },
+  { "id": "home-cancelled", "label": "Home prompt: only coming night is cancelled", "taps": ["When is your next one?"], "shows": ["When is your next one?", "Every week"] },
+  { "id": "events-none", "label": "My events prompt: one event, no dates coming", "taps": ["When is your next one?"], "shows": ["When is your next one?", "Every week"] },
+  { "id": "events-many", "label": "My events prompt: two events, one with dates", "taps": ["When is your next one?"], "shows": ["When is your next one?", "Every week"] }
+]
