@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const h = vi.hoisted(() => ({ search: vi.fn(), on: true, sheet: vi.fn() }));
+const h = vi.hoisted(() => ({ search: vi.fn(), link: vi.fn(), on: true, sheet: vi.fn() }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { get organiserMatchEventPage() { return h.on; }, organiserLookNight: false } }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ isLoading: false, data: [] }), venueOptionsQueryKey: ['v'] }));
 vi.mock('../../../shared/VenueMiniMap', () => ({ default: () => <div data-testid="map" /> }));
-vi.mock('../../../shared/venueAdd', async (orig) => ({ ...((await orig()) as object), lookupSearch: h.search, lookupDetails: async () => null }));
+vi.mock('../../../shared/venueAdd', async (orig) => ({ ...((await orig()) as object), lookupSearch: h.search, lookupLink: h.link, lookupDetails: async () => null }));
 vi.mock('../../../shared/VenueAddSheet', async (orig) => {
   const real = (await orig()) as { VenueAddSheet: React.ComponentType<Record<string, unknown>> };
   return { VenueAddSheet: (p: Record<string, unknown>) => { h.sheet(p.look); return <real.VenueAddSheet {...p} />; } };
@@ -35,6 +35,33 @@ describe('VenueFind add flow, match look', () => {
     for (const v of ['14 Example Road', 'London', 'E1 1AA']) expect(screen.getByText(v)).toBeTruthy();
     expect(screen.queryByText('Where is it?')).toBeNull();
     expect(screen.queryByText('Map results')).toBeNull();
+  });
+  describe('Paste link', () => {
+    const openLink = (readText: () => Promise<string>) => {
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { readText } });
+      h.link.mockReset(); h.link.mockResolvedValue({ ok: true, value: map, reason: '' });
+      render(<QueryClientProvider client={new QueryClient()}><VenueFind current={null} mode="night" dateWords="Fri" onSave={vi.fn()} onClose={() => {}} /></QueryClientProvider>);
+      fireEvent.click(screen.getByTestId('vf-how-link')); fireEvent.click(screen.getByTestId('vf-go'));
+    };
+    afterEach(() => { vi.unstubAllGlobals(); });
+    it('one tap reads the link and opens Is this it? with the address filled', async () => {
+      openLink(async () => ' https://maps.app.goo.gl/a ');
+      expect(await screen.findByText('Is this it?')).toBeTruthy();
+      expect(h.link).toHaveBeenCalledWith('https://maps.app.goo.gl/a');
+      for (const v of ['14 Example Road', 'London', 'E1 1AA']) expect(screen.getByText(v)).toBeTruthy();
+    });
+    it('the browser says no: asks for the link in the box, looks nothing up', async () => {
+      openLink(async () => { throw new Error('denied'); });
+      expect((await screen.findByTestId('vf-type-first')).textContent).toBe('Paste the link in the box first.');
+      expect(h.link).not.toHaveBeenCalled();
+    });
+    it('gone back while the browser was asking: nothing is looked up', async () => {
+      let give!: (v: string) => void;
+      openLink(() => new Promise((res) => { give = res; }));
+      fireEvent.click(screen.getByText('Back')); give('https://maps.app.goo.gl/a');
+      await new Promise((res) => setTimeout(res, 20));
+      expect(h.link).not.toHaveBeenCalled(); expect(screen.getByText('Find it by')).toBeTruthy();
+    });
   });
   it('None of these returns to Find it by', async () => {
     await run();
