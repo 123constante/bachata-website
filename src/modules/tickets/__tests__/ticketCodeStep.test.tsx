@@ -2,20 +2,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 
 // Flag ticketCodeStep (docs/briefs/ticket-code-step-w2.md): saved code step over a reload, plain fault
 // lines, kept digits + Try again, 20 s timeouts, late replies ignored, phone Back to the tickets.
 const auth = vi.hoisted(() => ({ user: null as null | { email: string }, status: 'ready', signOut: vi.fn() }));
 const sb = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn(), getSession: vi.fn() }));
 vi.mock('@/lib/buyerOnboardingFlag', () => ({ BUYER_ONBOARDING_ENABLED: true }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: sb, rpc: vi.fn() } }));
+const terms = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: sb, rpc: terms.rpc } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth.user, signOut: auth.signOut, authStatus: auth.status }) }));
 const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn() }));
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
 
 import { TicketPickerB1 } from '../TicketPickerB1';
 import { CODE_STEP_KEY } from '@/lib/codeStep';
+import { useCheckoutReturn } from '@/hooks/useCheckoutReturn';
 import { flags } from '@/lib/featureFlags';
 import { CODE_LENGTH, codeSendLine, codeVerifyLine, resendSecsLeft } from '../pickerModel';
 import type { PublicTicketType } from '../ticketCheckoutModel';
@@ -67,6 +69,7 @@ beforeEach(() => {
   sb.signInWithOtp.mockResolvedValue(ok);
   sb.verifyOtp.mockResolvedValue(ok);
   sb.getSession.mockResolvedValue({ data: { session: null } });
+  terms.rpc.mockReset().mockResolvedValue({ data: {}, error: null });
   api.postTicketCheckout.mockResolvedValue({ kind: 'redirect', url: 'https://checkout.stripe.com/x', orderId: 'o1' });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); sb.signInWithOtp.mockReset(); sb.verifyOtp.mockReset(); sb.getSession.mockReset(); api.postTicketCheckout.mockReset(); });
@@ -93,6 +96,17 @@ describe('pure lines (pickerModel)', () => {
     expect(resendSecsLeft(0, 37_400)).toBe(23);
     expect(resendSecsLeft(0, 120_000)).toBe(0);
     expect(resendSecsLeft(0, 0)).toBe(60);
+  });
+});
+
+describe('back from the email link (?tickets=signed-in)', () => {
+  it.each([['?ref=x&occurrenceId=n1&tickets=signed-in', 1, '?ref=x&occurrenceId=n1'], ['?ref=x', 0, '?ref=x'], ['?tickets=1', 0, '?tickets=1']])('%s', async (search, opens, left) => {
+    const open = vi.fn(); let at = ''; sessionStorage.setItem('bc.ticketOrderId', 'o1');
+    const Page = () => { useCheckoutReturn(open, true); at = useLocation().search; return null; };
+    render(<MemoryRouter initialEntries={[`/event/e1${search}`]}><Page /></MemoryRouter>);
+    await waitFor(() => expect(at).toBe(left));
+    expect(open).toHaveBeenCalledTimes(opens as number);
+    expect(sessionStorage.getItem('bc.ticketOrderId')).toBe('o1');
   });
 });
 
@@ -130,6 +144,40 @@ describe('picker with the code step on', () => {
     mount();
     await screen.findByLabelText('Add one Party');
     expect(sessionStorage.getItem(CODE_STEP_KEY)).toBeNull();
+  });
+
+  it('B46: the terms line is on the email card and on the code card', async () => {
+    const LINE = 'By continuing you agree to our Terms and Privacy Policy.';
+    mount(); await toEmail();
+    await screen.findByLabelText('Email address');
+    expect(screen.getByTestId('auth-consent').textContent).toBe(LINE);
+    expect(screen.getByTestId('picker-terms-link').textContent).toBe('Terms of sale');
+    await send();
+    await screen.findByText(`We sent it to ${EMAIL}.`);
+    expect(screen.getByTestId('auth-consent').textContent).toBe(LINE);
+  });
+
+  const accepted = () => terms.rpc.mock.calls.filter(([fn]) => fn === 'accept_terms_v1');
+  it.each([
+    [true, 'saved', () => Promise.resolve({ data: {}, error: null })], [true, 'refused', () => Promise.resolve({ data: null, error: { message: 'dancer_area_closed' } })], [true, 'hangs', never],
+    [false, 'saved', () => Promise.resolve({ data: {}, error: null })], [false, 'refused', () => Promise.resolve({ data: null, error: { message: 'dancer_area_closed' } })], [false, 'hangs', never],
+  ])('B46: a typed code records the terms once and payment starts (code step %s, record %s)', async (codeStep, _n, answer) => {
+    terms.rpc.mockImplementation(answer);
+    mount(codeStep); await toEmail(); await send();
+    await screen.findByText(`We sent it to ${EMAIL}.`);
+    expect(accepted()).toHaveLength(0);
+    typeCode();
+    await waitFor(() => expect(api.postTicketCheckout).toHaveBeenCalledTimes(1));
+    expect(accepted()).toHaveLength(1);
+  });
+  it.each([true, false])('B46: a wrong code records nothing; the email link comes back to these tickets (code step %s)', async (codeStep) => {
+    sb.verifyOtp.mockResolvedValue({ data: {}, error: { status: 403, code: 'otp_expired', message: 'Token has expired or is invalid' } });
+    mount(codeStep); await toEmail(); await send();
+    await screen.findByText(`We sent it to ${EMAIL}.`);
+    const to = new URL(sb.signInWithOtp.mock.calls[0][0].options.emailRedirectTo);
+    expect([to.origin + to.pathname, to.searchParams.get('mode'), to.searchParams.get('returnTo')]).toEqual(['https://bachatacalendar.co.uk/auth/callback', 'tickets', '/event/e1?tickets=signed-in']);
+    typeCode(); await screen.findByText('That code is wrong or expired.');
+    expect(accepted()).toHaveLength(0);
   });
 
   it('offline send: connection line, email kept', async () => {

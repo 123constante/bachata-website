@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
   completion: 'incomplete' as 'incomplete' | 'complete' | 'throw' | 'hang',
   restore: null as string | null,
   arm: false,
+  hint: false,
+  terms: vi.fn(),
 }));
 const getSession = vi.hoisted(() => vi.fn());
 const maybeSingle = vi.hoisted(() => vi.fn());
@@ -42,7 +44,7 @@ vi.mock('@/lib/claimMyOrganisers', async (importOriginal) => ({
 vi.mock('@/lib/myPersona', () => ({ fetchMyPersonaId: async () => 'p1' }));
 vi.mock('@/lib/accountDeletion', () => ({ signInDeletionTarget: async () => h.restore }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }));
-vi.mock('@/lib/termsConsent', () => ({ acceptTerms: async () => true }));
+vi.mock('@/lib/termsConsent', () => ({ acceptTerms: h.terms }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   fetchProfileCompletion: async () => {
     if (h.completion === 'throw') throw new Error('boom');
@@ -50,13 +52,15 @@ vi.mock('@/hooks/useProfileCompletion', () => ({
     return { status: h.completion, missing: [], profileId: 'p1' };
   },
 }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true, get dancerSignupPoster() { return h.poster; } } }));
+vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true, get dancerSignupPoster() { return h.poster; }, signinDoors: false, get signinHint() { return h.hint; } } }));
 vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ TEACHER_CLAIM_SIGNUP_ENABLED: false }));
 vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ CLAIM_ANYONE_ENABLED: false }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 
 import AuthCallback from '../AuthCallback';
 import { isPostLoginPromptArmed } from '@/lib/auth-otp-routing';
+import { eventExit } from '@/lib/authRouting';
+import { ticketEmailRedirect } from '@/modules/tickets/pickerModel';
 
 const COMPLETE_ROW = { id: 'p1', first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower' };
 
@@ -78,7 +82,7 @@ const mount = (entry: string) =>
 const landed = async () => (await waitFor(() => screen.getByTestId('landed'))).textContent;
 
 beforeEach(() => {
-  h.poster = true; h.completion = 'incomplete'; h.restore = null; h.arm = false;
+  h.poster = true; h.completion = 'incomplete'; h.restore = null; h.arm = false; h.hint = false; h.terms.mockReset().mockResolvedValue(true);
   Object.assign(user, NEW_ACCOUNT, { user_metadata: {} });
   localStorage.clear(); sessionStorage.clear();
   getSession.mockResolvedValue({ data: { session: { user } } });
@@ -210,5 +214,40 @@ describe('/finish-profile, sign-up poster S3', () => {
   });
   it('signed out (profile signed_out): stays, the sign-in bounce is today\'s', () => {
     expect(oldDancerHomeRedirect({ ...base, profile: 'signed_out', poster: true })).toBeNull();
+  });
+});
+
+describe('AuthCallback, the link in a ticket buyer\u2019s email (B46)', () => {
+  const link = (origin: string, night: string | null = 'n1') => { const u = new URL(ticketEmailRedirect(origin, '/event/e1', '?ref=x', night)); return { origin: u.origin, entry: u.pathname + u.search }; };
+  const TICKETS = '/event/e1?ref=x&occurrenceId=n1&tickets=signed-in';
+  // A brand-new account with an empty profile is the one the questions and the finish-profile hop go after.
+  it.each([[true, 'complete row', COMPLETE_ROW], [true, 'empty row', { id: 'p1', first_name: null, based_city_id: null, dance_role: null }], [false, 'complete row', COMPLETE_ROW], [false, 'empty row', { id: 'p1', first_name: null, based_city_id: null, dance_role: null }]])(
+    'poster %s, %s: the tickets, no questions, the terms recorded once', async (poster, _n, row) => {
+      h.poster = poster; h.arm = true; maybeSingle.mockResolvedValue({ data: row, error: null });
+      const { origin, entry } = link('https://www.bachatacalendar.co.uk');
+      expect(origin).toBe('https://www.bachatacalendar.co.uk');
+      mount(entry);
+      expect(await landed()).toBe(TICKETS);
+      expect(h.terms).toHaveBeenCalledTimes(1); expect(isPostLoginPromptArmed()).toBe(false);
+    });
+  it('a mark or role left by another sign-up in this browser changes neither', async () => {
+    sessionStorage.setItem('terms_recorded_this_signup', '1'); localStorage.setItem('pending_profile_role', 'organiser');
+    mount(link('https://www.bachatacalendar.co.uk').entry);
+    expect(await landed()).toBe(TICKETS); expect(h.terms).toHaveBeenCalledTimes(1);
+  });
+  it('a refused record still lands on the tickets', async () => { h.terms.mockResolvedValue(false); mount(link('https://www.bachatacalendar.co.uk').entry); expect(await landed()).toBe(TICKETS); });
+  it.each([true, false])('an event\u2019s own address: signs in on www, saves the terms, then leaves for that address (signinHint %s)', async (hint) => {
+    h.hint = hint; let saved: (v: boolean) => void = () => undefined;
+    h.terms.mockImplementation(() => new Promise((r) => { saved = r; }));
+    const assign = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
+    try {
+      const { origin, entry } = link('https://salsanight.bachatacalendar.co.uk');
+      expect(origin).toBe('https://www.bachatacalendar.co.uk');
+      mount(entry);
+      await waitFor(() => expect(h.terms).toHaveBeenCalledTimes(1));
+      await new Promise((r) => setTimeout(r, 50)); expect(assign).not.toHaveBeenCalled();
+      saved(true);
+      await waitFor(() => expect(assign.mock.calls).toEqual([[`https://salsanight.bachatacalendar.co.uk${TICKETS}`]]));
+    } finally { assign.mockRestore(); }
   });
 });

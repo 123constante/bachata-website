@@ -23,9 +23,11 @@ const EARLY = '#c2410c';
 import { PRICE_CONFIRM_LABEL, parsePriceChanged, priceChangedText, stepReasonCopy } from './priceSteps';
 import { PRIVACY_PARAGRAPH, PRIVACY_POLICY_LINE, TERMS_OF_SALE } from './legalCopy';
 import { CodeBoxes, useCorrectedCode } from './CodeBoxes';
+import { ConsentLine } from '@/components/auth/ConsentLine';
+import { acceptTerms } from '@/lib/termsConsent';
 import {
   CANCELLED_NOTE, CODE_LENGTH, ORDER_CAP_NOTE, TRUST_LINE_BOLD, basketKey, basketTotals, buildPickerBody,
-  basketSummaryLines, cleanBasket, CODE_STEP_MODE, CODE_STEP_TIMEOUT_MS, codeSendLine, codeVerifyLine, isSendRateLimited, resendSecsLeft, countLabel, isFreeOnly, dateOnly, heldFrom, isEmail, loadBasket, perLine, roomFor, saveBasket, sendCodeError, verifyCodeError,
+  basketSummaryLines, cleanBasket, CODE_STEP_MODE, CODE_STEP_TIMEOUT_MS, codeSendLine, codeVerifyLine, isSendRateLimited, resendSecsLeft, countLabel, isFreeOnly, dateOnly, heldFrom, isEmail, loadBasket, perLine, roomFor, saveBasket, sendCodeError, ticketEmailRedirect, verifyCodeError,
   type Basket, type PickerHeld,
 } from './pickerModel';
 
@@ -359,8 +361,10 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const v = email.trim();
     if (!isEmail(v)) { setEmailBad(true); return; }
     setEmailBad(false); setBusy(true); setSendErr('');
+    // The email carries a link as well as the code: tapping it comes back to these tickets.
+    const options = { shouldCreateUser: true, emailRedirectTo: ticketEmailRedirect(window.location.origin, location.pathname, location.search, occurrenceId) };
     if (!codeStep) {
-      const { error } = await supabase.auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } });
+      const { error } = await supabase.auth.signInWithOtp({ email: v, options });
       setBusy(false);
       if (error) { setSendErr(sendCodeError(error)); return; }
       setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setSecs(OTP_RESEND_COOLDOWN_SECONDS); setStage('code');
@@ -372,7 +376,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     const start = ++sendStarts.current;
     const drop = dropSends.current;
     const at = Date.now();
-    const r = await withTimeout(() => supabase.auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } }), null, CODE_STEP_TIMEOUT_MS);
+    const r = await withTimeout(() => supabase.auth.signInWithOtp({ email: v, options }), null, CODE_STEP_TIMEOUT_MS);
     if (seq !== sendSeq.current) {
       // Left by Back: the code is in the inbox, so Continue reopens the code card. Not after Change email / Not you, or a newer send.
       if (r && !r.error && drop === dropSends.current && start === sendStarts.current) rememberCodeStep(v, CODE_STEP_MODE, at);
@@ -392,13 +396,15 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     setDigits(Array(CODE_LENGTH).fill('')); setCodeErr(''); setCodeKind(''); setSecs(resendSecsLeft(at, Date.now())); setStage('code');
   }
 
-  // B45: this sign-in ends here, not on /auth/callback, so its claims run from here. Never awaited: payment never waits on it.
-  function linkAdminPages() {
+  // B45, B46: this sign-in ends here, not on /auth/callback, so its claims run and its terms are recorded from here (after
+  // any account swap). Never awaited: payment never waits on it.
+  function afterSignIn() {
+    void acceptTerms();
     void import('@/lib/finishSignIn').then((m) => m.finishInPageSignIn(queryClient)).catch(() => { /* the next sign-in tries again */ });
   }
 
   function codePassed(v: string) {
-    linkAdminPages();
+    afterSignIn();
     if (codeStep) forgetCodeStep();
     setCodeErr(''); setCodeKind(''); setVerifiedEmail(v); void startPayment(v);
   }
@@ -424,12 +430,12 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
       const buyer = await buyerAfterSwap(email.trim());
       setBusy(false);
       if (!buyer) return;
-      linkAdminPages();
+      afterSignIn();
       setCodeErr(''); setVerifiedEmail(buyer); void startPayment(buyer);
       return;
     }
     setBusy(false);
-    if (!error) { linkAdminPages(); setCodeErr(''); setVerifiedEmail(email.trim()); void startPayment(email.trim()); return; }
+    if (!error) { afterSignIn(); setCodeErr(''); setVerifiedEmail(email.trim()); void startPayment(email.trim()); return; }
     setCodeErr(verifyCodeError(error));
     setShake(true); setTimeout(() => setShake(false), 300); buzz([40, 60, 40]);
     setDigits(Array(CODE_LENGTH).fill(''));
@@ -507,6 +513,8 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     </div>
   ) : null;
   const termsBlock = <div className="text-center">{termsLink}{termsText}</div>;
+  // B46: the email and code cards can create an account. The margins keep the links' 44px tap area off the buttons around it.
+  const consent = <div className="mb-[6px] mt-[12px] text-center [&>p]:text-[#5f6e66]"><ConsentLine /></div>;
   const cardSummary = (
     <div data-testid="picker-card-summary" className="mb-3 flex justify-between gap-3 rounded-[10px] px-3 py-[10px] text-[13px]" style={{ background: '#f4f6f5', color: INK }}>
       <span className="min-w-0 break-all">{countLabel(sum.count)}{appliedCode && <> &middot; {appliedCode}</>}</span>
@@ -689,6 +697,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
                 {sendErr && <div role="alert" className="mt-[6px] text-[12px]" style={{ color: BAD }}>{sendErr}</div>}
                 {termsBlock}
                 <button type="submit" disabled={busy} className={`${btn} mt-3`} style={primary(false)}>{busy ? <>Sending&hellip;</> : 'Continue'}</button>
+                {consent}
                 {!freeOnly && <Trust />}
                 {backToTickets}
               </form>
@@ -705,6 +714,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
                   {secs > 0 ? <span>Send a new code in {secs}s</span> : <button type="button" onClick={() => void sendCode()} disabled={codeStep && busy} className="min-h-[40px] underline" style={{ color: BRAND }}>Send a new code</button>}
                   <button type="button" onClick={() => { setSecs(0); if (codeStep) { forgetCodeStep(); dropSends.current += 1; abandon(); setCodeErr(''); setCodeKind(''); setSendErr(''); } setStage('email'); }} className="min-h-[40px] underline" style={{ color: BRAND }}>Change email</button>
                 </div>
+                {consent}
                 {codeStep && <button type="button" data-testid="code-back-to-tickets" onClick={leaveCard} className="mx-auto mt-[6.75px] block min-h-[40px] text-[13px]" style={{ color: SUB }}>Back to tickets</button>}
               </div>
             )}

@@ -2,6 +2,8 @@
  * Ticket picker B1 (docs/briefs/ticket-buyer-picker.md): the pure parts. A basket is a
  * count per ticket type; the wire is the basket body (lines[] with expected prices).
  */
+import { sanitizeEventReturnUrl } from '@/lib/authRouting';
+import { CANCELLED_PARAM, SIGNED_IN_VALUE, TICKETS_CALLBACK_MODE } from '@/hooks/useCheckoutReturn';
 import { BOOKING_FEE_PENCE, MAX_PER_ORDER, THANKS_PATH, cancelReturnPath, formatPence, maxQuantity, type PublicTicketType } from './ticketCheckoutModel';
 import type { BasketCheckoutBody, PriceChanged } from './priceSteps';
 import { OTP_CODE_LENGTH, OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
@@ -215,6 +217,21 @@ function withNight(search: string, occurrenceId: string): string {
   const q = new URLSearchParams(search);
   q.set('occurrenceId', occurrenceId);
   return `?${q.toString()}`;
+}
+
+/** An event's own address sends its sign-in emails to www, as the header's Sign in does. */
+const WWW = 'https://www.bachatacalendar.co.uk';
+
+/** Where the link in a buyer's sign-in email goes (B46): /auth/callback records the terms, then opens these tickets again. */
+export function ticketEmailRedirect(origin: string, pathname: string, search: string, occurrenceId: string | null): string {
+  const q = new URLSearchParams(occurrenceId ? withNight(search, occurrenceId) : search);
+  q.set(CANCELLED_PARAM, SIGNED_IN_VALUE);
+  const page = `${pathname}?${q.toString()}`;
+  const eventPage = sanitizeEventReturnUrl(`${origin}${page}`);
+  const callback = new URL('/auth/callback', eventPage ? WWW : origin);
+  callback.searchParams.set('mode', TICKETS_CALLBACK_MODE);
+  callback.searchParams.set('returnTo', eventPage ?? page);
+  return callback.toString();
 }
 
 const key = (seriesId: string, occ: string | null) => `bc.pickerBasket.${seriesId}.${occ ?? ''}`;

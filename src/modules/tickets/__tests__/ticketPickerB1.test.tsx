@@ -392,7 +392,7 @@ describe('TicketPickerB1', () => {
     // Supabase emails an 8-digit code (OTP_CODE_LENGTH); a 6-box page could never take it (2026-11-30 buyer report).
     await screen.findByText('Enter the 8-digit code');
     expect(screen.getAllByLabelText(/^Digit \d+$/)).toHaveLength(8);
-    expect(sb.signInWithOtp).toHaveBeenCalledWith({ email: 'me@x.co', options: { shouldCreateUser: true } });
+    expect(sb.signInWithOtp).toHaveBeenCalledWith({ email: 'me@x.co', options: { shouldCreateUser: true, emailRedirectTo: expect.stringContaining('/auth/callback?mode=tickets&returnTo=') } });
     expect(screen.getByText('Send a new code in 60s')).toBeTruthy();
     sb.verifyOtp.mockResolvedValueOnce({ error: { status: 403, code: 'otp_expired', message: 'Token has expired or is invalid' } });
     typeCode('00000000');

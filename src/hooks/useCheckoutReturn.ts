@@ -9,6 +9,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
  * This file loads with the event page: keep the checkout code out of its imports.
  */
 export const CANCELLED_PARAM = 'tickets';
+/** ?tickets=signed-in: back from the link in a buyer's sign-in email (B46). Opens the sheet, nothing was cancelled. */
+export const SIGNED_IN_VALUE = 'signed-in';
+/** /auth/callback?mode=: that same link. Records the terms and goes back to the tickets, never to the profile questions. */
+export const TICKETS_CALLBACK_MODE = 'tickets';
 const isCancelled = (search: string) => new URLSearchParams(search).get(CANCELLED_PARAM) === 'cancelled';
 
 // The marker is gone from the address before the lazy sheet mounts, so the page keeps the fact for it.
@@ -22,11 +26,12 @@ export function useCheckoutReturn(open: () => void, ready: boolean): void {
   const waiting = useRef(false);
 
   useEffect(() => {
-    if (!isCancelled(search)) return;
-    cancelledHere = true;
-    // That checkout was not paid: never show its reference on a later thank-you page.
-    import('@/modules/tickets/orderStorage').then((m) => m.forgetOrderRef()).catch(() => undefined);
     const q = new URLSearchParams(search);
+    if (isCancelled(search)) {
+      cancelledHere = true;
+      // That checkout was not paid: never show its reference on a later thank-you page.
+      import('@/modules/tickets/orderStorage').then((m) => m.forgetOrderRef()).catch(() => undefined);
+    } else if (q.get(CANCELLED_PARAM) !== SIGNED_IN_VALUE) return;
     q.delete(CANCELLED_PARAM);
     const rest = q.toString();
     navigate(`${pathname}${rest ? `?${rest}` : ''}${hash}`, { replace: true, preventScrollReset: true });

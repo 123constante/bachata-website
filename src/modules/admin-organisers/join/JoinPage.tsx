@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { profileCompletionQueryKey, useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { flags } from '@/lib/featureFlags';
+import { acceptTerms } from '@/lib/termsConsent';
 import { useSetupScreen } from '@/lib/focusMode';
 import { claimAtSignIn, type ClaimOutcome } from '@/lib/claimMyDancerProfile';
 import { OTP_CODE_LENGTH, OTP_RESEND_COOLDOWN_SECONDS } from '@/lib/auth-otp-routing';
@@ -381,6 +382,8 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
         }
         who = after.user;
       }
+      // B46: recorded for the account they end up on, and only where the terms line was drawn (the cream box). Never awaited.
+      if (flags.signinDoors) void acceptTerms();
       const claim = await claimAtSignIn(queryClient);
       claimRef.current = claim;
       if (claim.status === 'linked') setLinkedHere(true);
@@ -521,7 +524,7 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
           {info && isPersonBound(info) && <PersonCard preview={info} />}
           {info?.emailHint && <Lead testId="join-email-hint">{JOIN_COPY.inviteSentTo(info.emailHint)}</Lead>}
           {flags.signinDoors
-            ? <DoorPanel step="email" title={JOIN_COPY.email.heading} hint={JOIN_COPY.email.hint} button={JOIN_COPY.email.button} email={typed} onEmail={setTyped} onSend={() => once(() => { setCodeError(null); return send(typed); })} busy={busy} error={emailError} />
+            ? <DoorPanel consent step="email" title={JOIN_COPY.email.heading} hint={JOIN_COPY.email.hint} button={JOIN_COPY.email.button} email={typed} onEmail={setTyped} onSend={() => once(() => { setCodeError(null); return send(typed); })} busy={busy} error={emailError} />
             : <EmailStep initial="" busy={busy} error={emailError} onSend={(address) => void send(address)} />}
         </>
       );
@@ -532,7 +535,7 @@ export default function JoinPage({ token, preview, refetchPreview }: { token: st
         <>
           {progress && <Progress {...progress} />}
           <DoorPanel
-            step="code" title={JOIN_COPY.email.heading} email={email} onSend={() => undefined} error={codeError} note={codeNotice}
+            consent step="code" title={JOIN_COPY.email.heading} email={email} onSend={() => undefined} error={codeError} note={codeNotice}
             digits={digits} onDigits={setDigits} onCode={(c) => once(() => verify(c))} retry={digits.every(Boolean)}
             busy={busy && !resending} wait={cooldown} resending={resending} onResend={() => once(() => resendCode(email))}
             onOtherEmail={busy ? undefined : () => { setCodeError(null); setDigits(emptyDigits(OTP_CODE_LENGTH)); setTyped(email); clearStep(); }}
