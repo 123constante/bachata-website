@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import {
   parseCheckoutReply,
@@ -59,9 +60,9 @@ export async function readOrderStatus(orderId: string): Promise<OrderStatusReadi
  */
 // Defaults to the build flag so every reader of the shared types cache (probe, block, tickets page) reads the same RPC.
 export async function fetchPublicTicketTypes(seriesId: string, occurrenceId: string | null, priceSteps: boolean = flags.ticketPriceSteps, earlyBird: boolean = flags.ticketEarlyBird): Promise<PublicTicketType[]> {
-  // Back from Stripe unpaid: give the buyer's own hold back BEFORE reading stock, so no reader
-  // (sticky bar, buy screens) calls the tickets they were holding "Sold out". Never throws.
-  await releaseOnReturn();
+  // Back from Stripe unpaid: give the buyer's own hold back. Not awaited, so a stalled release
+  // never delays the list; when it succeeds, HOLD_RELEASED makes every reader re-read. Never throws.
+  void releaseOnReturn();
   // T4 (flag ticketPriceSteps): v3 = v2 + next_price_pence / next_price_at, ordered by the effective price.
   // Early bird (flag ticketEarlyBird, needs priceSteps): v5 = v4 + regular_price_pence / early_state / early_left.
   const fn = priceSteps ? (earlyBird ? 'ticket_types_public_v5' : 'ticket_types_public_v3') : 'ticket_types_public_v2';
@@ -154,9 +155,40 @@ export async function postTicketCheckout(body: AnyCheckoutBody, requestId?: stri
   return 'fault' in r ? { kind: 'error', reason: r.fault, message: null } : parseCheckoutReply(r.json, r.status);
 }
 
-/** Stock reads and Buy wait for a release, so it gives up sooner than a checkout. */
+/** Buy waits for a release, so it gives up sooner than a checkout. */
 const RELEASE_TIMEOUT_MS = 5_000;
 let releasing: Promise<boolean> | null = null;
+/** Checkouts in flight: no release may start alongside one, it would close the session that tap gets back. */
+let buying = 0;
+/** Window event: a hold was (or may have been) given back. app/root.tsx re-reads the ticket lists. */
+const HOLD_RELEASED = 'bc:hold-released';
+/** A release that keeps failing stops being asked (the hold then ends by itself). */
+const RELEASE_TRIES_KEY = 'bc.ticketReleaseTries';
+const RELEASE_MAX_TRIES = 3;
+
+/** Counts one failure per page load. True = this load's first. */
+function releaseFailed(attempt: string): boolean {
+  try {
+    const [id, n, page] = (window.sessionStorage.getItem(RELEASE_TRIES_KEY) ?? '').split(':');
+    if (id === attempt && page === String(performance.timeOrigin)) return false;
+    const tries = id === attempt ? Number(n) + 1 : 1;
+    window.sessionStorage.setItem(RELEASE_TRIES_KEY, `${attempt}:${tries}:${performance.timeOrigin}`);
+    // The attempt's id is kept: the same basket still gets the same order back.
+    if (tries >= RELEASE_MAX_TRIES) settleAttempt();
+    return true;
+  } catch {
+    return false; // blocked: nothing lasts to a later page load anyway
+  }
+}
+
+/** A new trip to Stripe gets its own tries. */
+function forgetReleaseTries(): void {
+  try {
+    window.sessionStorage.removeItem(RELEASE_TRIES_KEY);
+  } catch {
+    /* blocked */
+  }
+}
 
 /**
  * P698: the buyer is back from Stripe without paying, so close their own unpaid order and free
@@ -166,20 +198,27 @@ let releasing: Promise<boolean> | null = null;
  */
 function releaseOnReturn(restored = false): Promise<boolean> {
   if (releasing) return releasing;
+  if (buying) return Promise.resolve(false);
   const a = returnedAttempt(restored);
   if (!a) return Promise.resolve(false);
   releasing = callCheckout({ action: 'release_own_hold', order_id: a.orderId, checkout_request_id: a.id }, RELEASE_TIMEOUT_MS)
     .then((r) => {
-      if ('fault' in r) return false;
+      if ('fault' in r) {
+        // A timeout or lost reply may still have freed the tickets: re-read, once per page load.
+        if (releaseFailed(a.id)) window.dispatchEvent(new Event(HOLD_RELEASED));
+        return false;
+      }
       const b = (r.json && typeof r.json === 'object' ? r.json : {}) as Record<string, unknown>;
       if (b.ok === true && b.released === true) {
         forgetAttempt();
         forgetOrderRef();
+        window.dispatchEvent(new Event(HOLD_RELEASED));
         return true;
       }
       // A final no (paid, or no such order): never asked again. The id is kept, so the next tap
       // on a paid order answers checkout_completed instead of buying twice.
       if (b.reason === 'not_releasable' || b.reason === 'not_found' || b.reason === 'invalid_request') settleAttempt();
+      else releaseFailed(a.id);
       return false;
     })
     .catch(() => false)
@@ -189,15 +228,23 @@ function releaseOnReturn(restored = false): Promise<boolean> {
 
 /** Both buy screens: release on a return from Stripe, then `onReleased` (re-read the ticket list). */
 export function useReleaseOnReturn(onReleased: () => void): void {
+  const queryClient = useQueryClient();
   const cb = useRef(onReleased);
   useEffect(() => { cb.current = onReleased; });
   useEffect(() => {
-    const run = async (restored: boolean) => { if (await releaseOnReturn(restored)) cb.current(); };
+    const run = async (restored: boolean) => {
+      if (!(await releaseOnReturn(restored))) return;
+      // A first read still in flight predates the release, and invalidate alone would join it.
+      // Every list, not just this screen's: the cancel stops the others' re-reads too.
+      await queryClient.cancelQueries({ queryKey: ['public-ticket-types'] });
+      void queryClient.invalidateQueries({ queryKey: ['public-ticket-types'] });
+      cb.current();
+    };
     void run(false);
     const onShow = (e: PageTransitionEvent) => { if (e.persisted) void run(true); };
     window.addEventListener('pageshow', onShow);
     return () => window.removeEventListener('pageshow', onShow);
-  }, []);
+  }, [queryClient]);
 }
 
 /** checkout_in_progress: the first try is still opening, so ask again with the same id. */
@@ -211,14 +258,26 @@ const IN_PROGRESS_TRIES = 2;
  * by the screen (postTicketCheckout).
  */
 export async function runCheckout(body: AnyCheckoutBody, post: typeof postTicketCheckout): Promise<CheckoutResult> {
-  // A release still on its way would close the very session this tap gets back.
-  if (releasing) await releasing;
+  buying += 1;
+  try {
+    // A release still on its way would close the very session this tap gets back.
+    if (releasing) await releasing;
+    return await sendCheckout(body, post);
+  } finally {
+    buying -= 1;
+  }
+}
+
+async function sendCheckout(body: AnyCheckoutBody, post: typeof postTicketCheckout): Promise<CheckoutResult> {
   let renewed = false;
   let waits = 0;
   for (;;) {
     const id = attemptId(body);
     const r = await post(body, id);
-    if (r.kind === 'redirect') attemptAtStripe(id, r.orderId);
+    if (r.kind === 'redirect') {
+      forgetReleaseTries();
+      attemptAtStripe(id, r.orderId);
+    }
     if (r.kind === 'redirect' || r.kind === 'free') saveOrderId(r.orderId);
     // Answered in full: a later tap is a new order.
     if (r.kind === 'free' || r.kind === 'completed') forgetAttempt();

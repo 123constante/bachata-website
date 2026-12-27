@@ -50,9 +50,12 @@ export const links: LinksFunction = () => [
   },
 ];
 
+// The root ErrorBoundary's 404 (the only meta() that runs with `error`).
+const NOT_FOUND_META = [{ title: "Page not found | Bachata Calendar" }, { name: "robots", content: "noindex" }];
+
 // Site-wide SEO defaults. A leaf route's meta() REPLACES this (RR7 leaf-wins),
 // so detail routes emit their own full set; everything else inherits these.
-export const meta: MetaFunction = () => [
+export const meta: MetaFunction = ({ error }) => isRouteErrorResponse(error) && error.status === 404 ? NOT_FOUND_META : [
   { title: "Bachata London — Events, Classes & Parties Calendar" },
   {
     name: "description",
@@ -261,6 +264,14 @@ export default function Root() {
     return installEventHostLinkForward(window.location.host);
   }, []);
   useStaleTabRefresh();
+  // A Stripe hold was given back (ticketCheckoutApi): re-read every ticket list. Cancel first,
+  // or a first read already in flight (old stock) is what invalidate would hand back.
+  useEffect(() => {
+    const lists = { queryKey: ["public-ticket-types"] };
+    const reread = () => void queryClient.cancelQueries(lists).then(() => queryClient.invalidateQueries(lists));
+    window.addEventListener("bc:hold-released", reread);
+    return () => window.removeEventListener("bc:hold-released", reread);
+  }, [queryClient]);
   const { pathname, search } = useLocation();
   useEffect(() => {
     const to = eventHostForwardUrl(window.location.host, pathname, search);
