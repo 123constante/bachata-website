@@ -19,17 +19,8 @@
 }
 .dancer-app[data-look="poster"] .photo-poster p,
 .dancer-app[data-look="poster"] .photo-poster label { color: var(--b-ink); }
-.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-refusal"],
-.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-failure"],
-.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-offline"],
 .dancer-app[data-look="poster"] .photo-poster [role="alert"] p,
 .dancer-app[data-look="poster"] .photo-poster p[role="alert"] { color: var(--b-red-text); font-weight: 600; }
-.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-crop-box"] {
-  border: 3px solid var(--b-ink);
-  border-radius: 4px !important;
-}
-.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-zoom"] { accent-color: var(--b-red); }
-.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-preview"] img { border-radius: 0; }
 
 /* buttons: primary ink pill, outline ink pill */
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] {
@@ -58,10 +49,9 @@
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > :disabled { color: var(--b-mute); border-color: var(--b-mute); }
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > a[data-testid="photo-back"],
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > button:not(:first-child) { background: transparent; color: var(--b-ink); }
-/* Face check running: the ghost pill matches the "Checking your photo" pill (spec 07). Marker only, so saving stays as main. */
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > button[data-checking] { background: var(--b-mute); border-color: var(--b-mute); color: var(--b-stub); }
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *:focus-within,
 .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *:focus-visible { outline: 3px solid var(--b-red); outline-offset: 2px; }
+
 /* Face rule line: spec 14px/19.6px. The shared FaceRule sets 15px/21px inline, so !important is needed. */
 .dancer-app[data-look="poster"] .photo-poster [data-testid="face-rule"] { font-size: 14px !important; line-height: 19.6px !important; }
 
@@ -79,44 +69,17 @@
 }
 .dancer-app[data-look="poster"] .photo-signup-back svg { width: 22px; height: 22px; }
 .dancer-app[data-look="poster"] .photo-signup-back:focus-visible { box-shadow: 3px 3px 0 #151311, 0 0 0 3px #fde3dd; }
-/* Pick state buttons left-aligned at the spec's weight, like the crop's outline button. */
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-o { justify-content: flex-start; text-align: left; padding: 8px 16px; }
 .dancer-app[data-look="poster"] .photo-signup-n { font-size: 13px; color: var(--b-mute); }
 .dancer-app[data-look="poster"] .photo-signup h1 { margin: 18px 0 8px; font-size: 30px; line-height: 33px; font-weight: 800; letter-spacing: normal; }
 .dancer-app[data-look="poster"] .photo-signup .photo-signup-lead { margin: 0; font-size: 16px; color: var(--b-mute); }
 .dancer-app[data-look="poster"] .photo-signup [role="alert"] p { color: var(--b-red-text); }
-.dancer-app[data-look="poster"] .photo-signup .photo-signup-err,
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-failure"],
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-offline"] { font-size: 14px; font-weight: 600; color: var(--b-red-text); }
-.dancer-app[data-look="poster"] .photo-signup .photo-signup-tc { font-size: 13px; }
-/* the circle: empty = dashed, with a photo = red ring */
-.dancer-app[data-look="poster"] .photo-signup-face,
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-of-type {
-  display: flex; align-items: center; justify-content: center; text-align: center;
-  width: 194px !important; height: 194px; aspect-ratio: auto !important; margin: 6px auto 16px !important; padding: 12px;
-  border: 2px dashed var(--b-ink); border-radius: 50% !important; background: #fffaf0;
-  color: var(--b-ink); font-size: 16px; font-weight: 600; overflow: hidden; box-sizing: border-box;
-}
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-of-type {
-  border: 2px solid #e23a24; background: #fde3dd; padding: 0;
-}
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card {
-  border: 0; box-shadow: none; background: transparent; padding: 0;
-}
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > p:not([role="alert"]) { border: 0; padding: 0; text-align: start; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] .photo-poster-card { border: 0; box-shadow: none; background: transparent; padding: 0; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-testid="photo-crop-box"] {
-  width: 194px; margin: 6px auto 16px !important; border: 2px solid #e23a24; border-radius: 50% !important; background: #fde3dd;
-}
-/* Crop-photo: Next pinned to the bottom edge like the spec (no tab strip on the sign-up walk). */
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-sticky-actions] { bottom: 0; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+
 /* No dotted paper on the sign-up photo screens (the spec page is plain). Only while .photo-signup is on the page. */
 .dancer-app[data-look="poster"]:has(.photo-signup),
 .dancer-app[data-look="poster"]:has(.photo-signup) .da-header { background-image: none; }
+
 /* buttons: outline "o" 56px / filled "go" 54px pill */
-.dancer-app[data-look="poster"] .photo-signup-o,
-.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > button:not(:first-child),
-.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > a:not(:first-child) {
+.dancer-app[data-look="poster"] .photo-signup-o {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   height: 56px; min-height: 56px; border: 2px solid var(--b-ink); border-radius: 14px;
   background: #fffaf0; color: var(--b-ink); font-size: 17px; font-weight: 600; box-shadow: 3px 3px 0 var(--b-ink);
@@ -125,83 +88,26 @@
   display: grid; gap: 6px; position: sticky; bottom: 0; z-index: 30;
   background: var(--b-bg); padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
 }
-.dancer-app[data-look="poster"] .photo-signup-go,
-.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > :first-child {
+.dancer-app[data-look="poster"] .photo-signup-go {
   height: 54px; min-height: 54px; border: 2px solid var(--b-ink); border-radius: 999px;
   background: #e23a24; color: #ffffff; font-size: 17px; font-weight: 800; box-shadow: 3px 3px 0 var(--b-ink);
 }
-.dancer-app[data-look="poster"] .photo-signup-go:disabled,
-.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > :first-child:disabled {
+.dancer-app[data-look="poster"] .photo-signup-go:disabled {
   background: #d8d0c1; border-color: #b9b0a0; color: var(--b-mute); box-shadow: none;
 }
 .dancer-app[data-look="poster"] .photo-signup-why { font-size: 13px; color: var(--b-mute); min-height: 18px; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-testid="photo-back"],
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] [data-sticky-actions] > a { display: none; }
 
-/* Walk fixes F (Crop-photo): paragraph line-height normal + 18px under it, 10px between slider and the outline button,
-   the outline button left-aligned like the spec, Next pinned at the bottom edge (the grid fills the screen so the sticky bar sits at the bottom). */
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] p { line-height: normal; margin-bottom: 18px; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] label { margin-bottom: 10px; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] .photo-signup-o { justify-content: flex-start; text-align: left; padding: 8px 16px; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] {
-  align-content: space-between;
-  min-height: calc(100dvh - var(--da-header-h, 52px) - 65px);
-  margin-bottom: calc(-1 * (var(--da-tabs-h) + env(safe-area-inset-bottom)));
-}
-
-/* Walk fixes G2/G4 (Offline): on the preview the offline line is the spec's 16px muted paragraph, under the title and above the circle, 18px under, same slot as the preview line. */
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-offline { margin: 0 0 18px; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(107, 100, 91); }
-
-/* Walk fixes G3 (Crop-photo, Photo-not-saved): the crop hint and the preview line are 16px muted, 18px under. Not the failure, refusal or offline lines. */
-.dancer-app[data-look="poster"] .photo-signup .photo-signup-hint { margin: 0 0 18px; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(107, 100, 91); }
-
-/* Screen-check fixes A2 (Crop-photo, Offline, Photo-not-saved): the spec content column is 4px narrower than the pinned button (the mid pads 4px right); the bar takes it back. */
-.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-crop"]),
-.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-preview"]) { padding-right: 4px; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] [data-sticky-actions], .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] [data-sticky-actions] { margin-right: -4px; bottom: 0; align-self: end; padding: 0 0 calc(10px + env(safe-area-inset-bottom)); gap: 0; }
-.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > :first-child { margin: 8px 0 0; line-height: normal; }
-.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] .photo-signup-why { margin: 6px 0 0; height: 18px; min-height: 0; border: 0; border-radius: 0; background: transparent; color: #6b645b; font-weight: 400; line-height: normal; }
-.dancer-app[data-look="poster"] .photo-signup [data-sticky-actions] > :first-child:disabled { color: #6b645b; }
-/* The circle label ("Your photo") is the circle's name for screen readers; the photo covers it, as in the mockup. */
-.dancer-app[data-look="poster"] .photo-signup .photo-signup-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop-box"] { background: #fde3dd !important; font-size: 16px; font-weight: 600; line-height: normal; }
-/* Slider: the spec is the plain 16px range with its 2px margin, directly under the circle. */
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] label { display: flex; margin: 0 !important; font-size: 16px; line-height: normal; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-zoom"] { width: 350px; min-height: 0 !important; height: 16px; margin: 2px; font-size: 13.3333px; line-height: normal; color: rgb(16, 16, 16); }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] .photo-signup-o { margin: 0 0 10px; }
-/* Preview (Offline, Photo-not-saved): same pinned layout as the crop; Take another sits under the error line, as drawn. */
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-o { margin: 0 0 10px; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] {
-  align-content: space-between;
-  min-height: calc(100dvh - var(--da-header-h, 52px) - 65px);
-  margin-bottom: calc(-1 * (var(--da-tabs-h) + env(safe-area-inset-bottom)));
-}
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] [data-testid="photo-failure"] { margin: 6px 0 12px; line-height: normal; color: #b3200f; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="poster-photo-face"] { background: #fde3dd !important; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-poster-card > div:first-of-type { line-height: normal; }
-.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-crop"]),
-.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-preview"]) { row-gap: 0; padding-top: 2px; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-crop"] .photo-signup-o, .dancer-app[data-look="poster"] .photo-signup [data-testid="photo-preview"] .photo-signup-o { line-height: normal; }
-
-/* Pick state (Photo-refused, Camera-off): the same column as the crop, lines at line-height normal, Use this photo pinned at the bottom. */
-.dancer-app[data-look="poster"] .photo-signup:has([data-testid="photo-pick"]) { row-gap: 0; padding-top: 2px; padding-right: 4px; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] {
-  display: block; position: relative; /* block, so the lines' margins collapse as drawn; the foot is pinned to its bottom */
-  min-height: calc(100dvh - var(--da-header-h, 52px) - 65px);
-  margin-bottom: calc(-1 * (var(--da-tabs-h) + env(safe-area-inset-bottom)));
-}
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-lead { margin: 0 0 18px; line-height: normal; color: #6b645b; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-err { margin: 6px 0 12px; line-height: normal; color: #b3200f; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-o { margin: 0 0 10px; line-height: normal; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-tc { margin: 6px 0; line-height: normal; color: #6b645b; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-foot { position: absolute; left: 0; right: -4px; bottom: 0; margin: 0; padding: 0 0 calc(10px + env(safe-area-inset-bottom)); gap: 0; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-go { margin: 8px 0 0; line-height: normal; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-go:disabled { color: #6b645b; }
-.dancer-app[data-look="poster"] .photo-signup [data-testid="photo-pick"] .photo-signup-why { margin: 6px 0 0; height: 18px; min-height: 0; line-height: normal; text-align: center; color: #6b645b; }
 /* The outline buttons are drawn at weight 600; the live poster font link has no 600, so they use the variable face. */
 .dancer-app[data-look="poster"] .photo-signup .photo-signup-o { font-family: "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif; }
 /* 320 wide: the four example pictures share the card's width and their captions wrap, so "Not a drawing" is not cut off. */
 @media (max-width: 359px) {
   .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] { gap: 4px !important; }
   .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] > * { flex: 1 1 0; min-width: 0; white-space: normal !important; }
+}
+/* Short phones (320x568): four buttons and the reason a save failed all fit, so the words are never behind the buttons. */
+@media (max-height: 600px) {
+  .dancer-app[data-look="poster"] .photo-signup h1 { margin-top: 6px; }
+  .dancer-app[data-look="poster"] .photo-signup-foot { gap: 8px !important; }
+  .dancer-app[data-look="poster"] .photo-signup-o { height: 44px; min-height: 44px; }
+  .dancer-app[data-look="poster"] .photo-signup-go { height: 48px; min-height: 48px; }
 }

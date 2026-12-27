@@ -10,6 +10,10 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 
 const h = vi.hoisted(() => ({ on: false }));
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
+// The check and the cut-out belong to the shared uploader (its own tests cover them): here they answer at once.
+vi.mock('@/lib/photoAiCheck', () => ({ checkFacePhoto: async () => ({ kind: 'ok' }) }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => null }));
+vi.mock('@/lib/faceFrame', () => ({ findFace: async () => null, warmFaceFinder: () => undefined }));
 vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => <button type="button">City</button> }));
 vi.mock('../../../shell/gigPosterFlag', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -26,22 +30,18 @@ import { decodePhoto } from '../../photo/decodeImage';
 const EDIT_CSS = readFileSync('src/modules/dancer-app/screens/edit/posterEdit.css', 'utf8');
 const PHOTO_CSS = readFileSync('src/modules/dancer-app/screens/photo/posterPhoto.css', 'utf8');
 
-const ctxStub = { setTransform: vi.fn(), clearRect: vi.fn(), drawImage: vi.fn() };
+const ctxStub = { setTransform: vi.fn(), fillRect: vi.fn(), drawImage: vi.fn() };
 const fakeDecoded = { source: {} as ImageBitmap, rawW: 800, rawH: 600, orientation: 1 as const, w: 800, h: 600 };
-
-const savedFrame = photoScreenDeps.frame;
 
 beforeEach(() => {
   photoScreenDeps.decode = vi.fn(async () => fakeDecoded);
-  // The photo check answers ok: these tests are about the screen around it (photoFace2.test covers the check).
-  photoScreenDeps.frame = (async () => ({ kind: 'ok' })) as typeof savedFrame;
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctxStub as never);
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (cb: BlobCallback) {
     cb(new Blob(['jpeg'], { type: 'image/jpeg' }));
   });
   URL.createObjectURL = vi.fn(() => 'blob:preview');
   URL.revokeObjectURL = vi.fn();
-  photoScreenDeps.flow = { ...realPhotoDeps, upload: async () => 'https://img.example/new.jpg', deleteOld: async () => {}, log: () => {} };
+  photoScreenDeps.flow = { ...realPhotoDeps, isSignedIn: async () => true, upload: async () => 'https://img.example/new.jpg', deleteOld: async () => {}, log: () => {} };
 });
 afterEach(() => {
   cleanup();
@@ -50,7 +50,6 @@ afterEach(() => {
   h.on = false;
   photoScreenDeps.flow = realPhotoDeps;
   photoScreenDeps.decode = decodePhoto;
-  photoScreenDeps.frame = savedFrame;
 });
 
 const norm = (html: string) => html.replace(/:r[0-9a-z]+:/g, ':rN:');
@@ -130,36 +129,35 @@ type PhotoPhase = 'pick' | 'refusal' | 'crop' | 'preview' | 'failure';
 const PHOTO_PHASES: PhotoPhase[] = ['pick', 'refusal', 'crop', 'preview', 'failure'];
 const HALF = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Leader', avatar_url: null });
 const pickFile = async (file: File) => {
-  await act(async () => { fireEvent.change(screen.getByTestId('photo-input-library'), { target: { files: [file] } }); });
+  await act(async () => { fireEvent.change(screen.getByTestId('face-input'), { target: { files: [file] } }); });
 };
 const jpg = () => new File(['x'], 'me.jpg', { type: 'image/jpeg' });
 
 const drivePhoto = async (phase: PhotoPhase) => {
-  if (phase === 'failure') photoScreenDeps.flow = { ...realPhotoDeps, upload: async () => { throw new Error('boom'); }, deleteOld: async () => {}, log: () => {} };
+  if (phase === 'failure') photoScreenDeps.flow = { ...realPhotoDeps, isSignedIn: async () => true, upload: async () => { throw new Error('boom'); }, deleteOld: async () => {}, log: () => {} };
   const r = renderInShell({ path: '/app/me/photo?return=/app/me/edit', backend: { profile: HALF } });
   await screen.findByTestId('photo-pick');
   if (phase === 'refusal') {
     await pickFile(new File(['x'], 'a.txt', { type: 'text/plain' }));
-    await screen.findByTestId('photo-refusal');
+    await screen.findByTestId('face-wrong');
   }
   if (phase === 'crop' || phase === 'preview' || phase === 'failure') {
     await pickFile(jpg());
-    await screen.findByTestId('photo-crop');
+    await screen.findByTestId('face-move-box');
   }
   if (phase === 'preview' || phase === 'failure') {
-    fireEvent.click(screen.getByTestId('photo-crop-done'));
-    await screen.findByTestId('photo-preview');
-    await waitFor(() => expect((screen.getByTestId('photo-use') as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByTestId('face-next'));
+    await screen.findByTestId('face-preview');
+    await waitFor(() => expect((screen.getByTestId('face-use') as HTMLButtonElement).disabled).toBe(false));
   }
   if (phase === 'failure') {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    fireEvent.click(screen.getByTestId('photo-use'));
-    await screen.findByTestId('photo-failure');
+    fireEvent.click(screen.getByTestId('face-use'));
+    await screen.findByTestId('face-failure');
   }
   return r;
 };
 describe.each(PHOTO_PHASES)('Photo poster look: %s', (phase) => {
-  // Poster off now draws the photo screen as its own spec card (title and buttons inside), so no same-DOM check.
   it('flag on: keeps the hooks', async () => {
     h.on = true;
     await drivePhoto(phase);
@@ -175,9 +173,9 @@ describe('Photo poster look: handler', () => {
     const run = async (on: boolean) => {
       h.on = on;
       const upload = vi.fn(async () => 'https://img.example/new.jpg');
-      photoScreenDeps.flow = { ...realPhotoDeps, upload, deleteOld: async () => {}, log: () => {} };
+      photoScreenDeps.flow = { ...realPhotoDeps, isSignedIn: async () => true, upload, deleteOld: async () => {}, log: () => {} };
       const r = await drivePhoto('preview');
-      fireEvent.click(screen.getByTestId('photo-use'));
+      fireEvent.click(screen.getByTestId('face-use'));
       await waitFor(() => expect(upload).toHaveBeenCalled());
       const n = upload.mock.calls.length;
       r.unmount(); cleanup(); resetShell();
@@ -189,8 +187,8 @@ describe('Photo poster look: handler', () => {
 });
 
 // ---- CSS ----
-// An @media (width) wrapper is opened up, so the selectors INSIDE it are held to the same rule.
-const rules = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media \((?:max|min)-width: \d+px\) \{/g, '').split('}').map((r) => r.split('{')[0]!.trim()).filter(Boolean);
+// An @media (width or height) wrapper is opened up, so the selectors INSIDE it are held to the same rule.
+const rules = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media \((?:max|min)-(?:width|height): \d+px\) \{/g, '').split('}').map((r) => r.split('{')[0]!.trim()).filter(Boolean);
 
 describe('poster css', () => {
   it.each([['posterEdit.css', EDIT_CSS], ['posterPhoto.css', PHOTO_CSS]])('%s: every selector starts with the poster scope, no dark overrides', (_n, css) => {

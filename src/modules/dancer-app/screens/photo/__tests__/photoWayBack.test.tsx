@@ -3,11 +3,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
+// The check and the cut-out belong to the shared uploader (its own tests cover them): here they answer at once.
+const check = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/photoAiCheck', () => ({ checkFacePhoto: check }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => null }));
+vi.mock('@/lib/faceFrame', () => ({ findFace: async () => null, warmFaceFinder: () => undefined }));
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 
 import { DancerApiError } from '@/modules/dancer-app/api/errors';
-import type { FrameResult } from '@/lib/faceFrame';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { sanitizeReturnTo } from '@/lib/authRouting';
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
@@ -17,18 +21,19 @@ import { backPathFor, photoScreenDeps } from '../photoScreenDeps';
 const saved = { ...photoScreenDeps };
 const URL_TICKETS = '/app/me/photo?return=%2Fapp%2Fnights&back=%2Fapp%2Ftickets';
 const SAVE_FAILED = 'Your photo uploaded but we could not save it to your profile. Check your connection and try again.';
-const SIGNED_OUT = 'You are signed out. Sign in again to carry on.';
+const SIGNED_OUT = 'You were signed out, so your new photo was not saved.';
 let upload: ReturnType<typeof vi.fn>;
 let save: ReturnType<typeof vi.fn>;
+let signedIn: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  // The photo check answers ok: these tests are about the screen around it (photoFace2.test covers the check).
-  photoScreenDeps.frame = (async (): Promise<FrameResult> => ({ kind: 'ok' })) as never;
+  check.mockReset().mockResolvedValue({ kind: 'ok' });
+  signedIn = vi.fn(async () => true);
   upload = vi.fn(async () => 'https://img.example/new.jpg');
   save = vi.fn(saved.flow.save);
   photoScreenDeps.decode = async () => ({ source: {} as ImageBitmap, rawW: 800, rawH: 600, orientation: 1, w: 800, h: 600 });
-  photoScreenDeps.flow = { upload: upload as never, save: save as never, deleteOld: async () => {}, log: () => {} };
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ setTransform() {}, clearRect() {}, drawImage() {} } as never);
+  photoScreenDeps.flow = { upload: upload as never, save: save as never, isSignedIn: signedIn as never, deleteOld: async () => {}, log: () => {} };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ setTransform() {}, fillRect() {}, drawImage() {} } as never);
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb: BlobCallback) => cb(new Blob(['x'], { type: 'image/jpeg' })));
   URL.createObjectURL = vi.fn(() => 'blob:x');
   URL.revokeObjectURL = vi.fn();
@@ -40,15 +45,15 @@ const open = async (path: string, shape = 'noPhoto') => {
   await screen.findByTestId('photo-pick');
   return r;
 };
-const toPreview = async (shown = 'photo-preview') => {
+const toPreview = async () => {
   await act(async () => {
-    fireEvent.change(screen.getByTestId('photo-input-library'), { target: { files: [new File(['x'], 'me.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.change(screen.getByTestId('face-input'), { target: { files: [new File(['x'], 'me.jpg', { type: 'image/jpeg' })] } });
   });
-  await screen.findByTestId('photo-crop');
-  fireEvent.click(screen.getByTestId('photo-crop-done'));
-  await screen.findByTestId(shown);
+  await screen.findByTestId('face-move-box');
+  fireEvent.click(screen.getByTestId('face-next'));
+  await screen.findByTestId('face-preview');
 };
-const use = () => screen.getByTestId('photo-use') as HTMLButtonElement;
+const use = () => screen.getByTestId('face-use') as HTMLButtonElement;
 const usable = () => waitFor(() => expect(use().disabled).toBe(false));
 
 describe('Back', () => {
@@ -97,7 +102,7 @@ describe('saving', () => {
     await usable();
     save.mockRejectedValueOnce(new DancerApiError('unknown'));
     fireEvent.click(use());
-    expect((await screen.findByTestId('photo-failure')).textContent).toBe(SAVE_FAILED);
+    expect((await screen.findByTestId('face-failure')).textContent).toBe(SAVE_FAILED);
     expect(screen.getByAltText('Your new photo')).toBeTruthy();
     expect(use().textContent).toBe('Try again');
     fireEvent.click(use());
@@ -110,7 +115,7 @@ describe('saving', () => {
     await usable();
     save.mockRejectedValueOnce(new DancerApiError('rate_limited'));
     fireEvent.click(use());
-    expect((await screen.findByTestId('photo-failure')).textContent).toMatch(/Wait a few minutes/);
+    expect((await screen.findByTestId('face-failure')).textContent).toMatch(/Wait a few minutes/);
   });
   it('a double tap saves once', async () => {
     const r = await open(URL_TICKETS);
@@ -126,9 +131,9 @@ describe('saving', () => {
 
 describe('session ended', () => {
   const checkSignIn = async (r: { location: () => string }) => {
-    expect((await screen.findByTestId('photo-failure')).textContent).toBe(SIGNED_OUT);
-    const b = screen.getByTestId('photo-sign-in');
-    expect(b.textContent).toBe('Sign in again');
+    expect((await screen.findByTestId('face-failure')).textContent).toBe(SIGNED_OUT);
+    const b = screen.getByTestId('face-sign-in');
+    expect(b.textContent).toBe('Sign in');
     fireEvent.click(b);
     await waitFor(() => expect(r.location()).toMatch(/^\/auth\?/));
     // Back on the photo screen afterwards, `return` and `back` intact.
@@ -141,11 +146,11 @@ describe('session ended', () => {
     save.mockRejectedValueOnce(new DancerApiError('not_signed_in'));
     fireEvent.click(use());
     testAuth.signOut = 'failed';
-    fireEvent.click(await screen.findByTestId('photo-sign-in'));
-    await waitFor(() => expect(screen.getByTestId('photo-failure').textContent).toBe('That did not work. Check your connection and press Sign in again.'));
+    fireEvent.click(await screen.findByTestId('face-sign-in'));
+    await waitFor(() => expect(screen.getByTestId('photo-sign-out-failed').textContent).toBe('That did not work. Check your connection and press Sign in again.'));
     expect(r.location()).toBe(URL_TICKETS);
     testAuth.signOut = 'signed-out';
-    fireEvent.click(screen.getByTestId('photo-sign-in'));
+    fireEvent.click(screen.getByTestId('face-sign-in'));
     await waitFor(() => expect(r.location()).toMatch(/^\/auth\?/));
   });
   it.each([
@@ -157,21 +162,19 @@ describe('session ended', () => {
     await usable();
     breakIt();
     fireEvent.click(use());
-    await screen.findByTestId('photo-sign-in');
-    expect(screen.queryByTestId('photo-use')).toBeNull();
+    await screen.findByTestId('face-sign-in');
+    expect(screen.queryByTestId('face-use')).toBeNull();
     await checkSignIn(r);
   });
-  it('on the zoom step too', async () => {
-    const square = new Blob(['z'], { type: 'image/jpeg' });
-    photoScreenDeps.frame = (async (): Promise<FrameResult> => ({ kind: 'zoom', square: { x: 0, y: 0, side: 400 }, width: 1024, height: 1024, blob: square })) as never;
+  it('somebody else is signed in by the time of the save: nothing is saved, the one who picked is asked for', async () => {
     const r = await open(URL_TICKETS);
-    await toPreview('zoom-confirm');
-    save.mockRejectedValueOnce(new DancerApiError('not_signed_in'));
-    const go = screen.getByRole('button', { name: /Use this photo/ }) as HTMLButtonElement;
-    await waitFor(() => expect(go.disabled).toBe(false));
-    await act(async () => { fireEvent.click(go); });
-    await screen.findByTestId('photo-sign-in');
-    expect(go.disabled).toBe(true);
+    await toPreview();
+    await usable();
+    signedIn.mockResolvedValue(false);
+    fireEvent.click(use());
+    await screen.findByTestId('face-sign-in');
+    expect(signedIn).toHaveBeenCalledWith(testAuth.user?.id);
+    expect([save.mock.calls.length, r.backend.writes]).toEqual([0, 0]);
     await checkSignIn(r);
   });
   it('another photo clears it', async () => {
@@ -180,8 +183,7 @@ describe('session ended', () => {
     await usable();
     save.mockRejectedValueOnce(new DancerApiError('not_signed_in'));
     fireEvent.click(use());
-    await screen.findByTestId('photo-sign-in');
-    fireEvent.click(screen.getByTestId('photo-another'));
+    await screen.findByTestId('face-sign-in');
     await toPreview();
     expect(use().textContent).toBe('Use this photo');
   });
@@ -190,7 +192,6 @@ describe('session ended', () => {
 it('finished in another tab: today\u2019s change-photo screen, Back as before', async () => {
   await open('/app/me/photo?return=%2Fapp%2Fhome', 'completeAllExtras');
   expect(screen.getByTestId('photo-back').getAttribute('href')).toBe('/app/home');
-  // A saved photo: the rule without the examples.
-  await waitFor(() => expect(screen.queryByTestId('face-examples')).toBeNull());
+  await screen.findByTestId('face-live');
   expect(screen.getByTestId('face-rule')).toBeTruthy();
 });

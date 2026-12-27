@@ -358,7 +358,7 @@ export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, plain, onConti
     <Head title="Show us your face" line="A photo is required. Partners and organisers need to know who you are." />
     <div className={photoUrl ? 'poster-signup-face on' : 'poster-signup-face'} data-testid="poster-photo-face">
       {photoUrl ? (
-        <img src={photoUrl} alt="Your photo" />
+        <img src={photoUrl} alt="Your photo" loading="eager" />
       ) : (
         <>
           Your face,
@@ -369,17 +369,13 @@ export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, plain, onConti
     </div>
     {photoUrl ? (
       <button type="button" className="poster-signup-o" data-testid="onboarding-photo-tile" onClick={onPickPhoto}>
-        Take another
+        Choose another photo
       </button>
     ) : (
-      <>
-        <button type="button" className="poster-signup-o" data-testid="onboarding-photo-tile" onClick={onPickPhoto}>
-          Take photo
-        </button>
-        <button type="button" className="poster-signup-o" data-testid="poster-photo-choose" onClick={onPickPhoto}>
-          Choose from my photos
-        </button>
-      </>
+      // face-photo3: one button, the shared uploader's own words; it opens the photo screen, where the rule and the examples are.
+      <button type="button" className="poster-signup-o" data-testid="onboarding-photo-tile" onClick={onPickPhoto}>
+        Upload photo
+      </button>
     )}
     <Foot error={error} plain={plain} busy={busy} disabled={!photoUrl} why="Add a photo to continue." label="Use this photo" onGo={onContinue} />
   </>

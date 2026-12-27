@@ -56,11 +56,11 @@ describe('S6: every dancer screen titles itself through ScreenTitle (28px/800)',
   });
 });
 
-describe('S6: the photo screen (poster off) titles itself inside its card (face-photo2 spec 1)', () => {
-  it('one h3 "Add your photo", no shell h1', async () => {
+describe('S6: the photo screen titles itself once (face-photo3 drawing)', () => {
+  it('one h1 "Add your photo"', async () => {
     renderInShell({ path: '/app/me/photo', backend: { shape: 'fourFieldComplete' } });
-    expect((await screen.findByRole('heading', { level: 3 })).textContent).toBe('Add your photo');
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    await screen.findByTestId('face-pick');
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Add your photo']);
   });
 });
 
@@ -89,10 +89,10 @@ describe('N8: Page and Photo pin their primary actions at the bottom', () => {
     expect(bar).not.toBeNull();
     expect(within(bar).getByTestId('page-share')).toBeTruthy();
   });
-  it('Photo (poster off): the pick button sits in the actions block inside the card', async () => {
+  it('Photo (poster off): the pick button sits in the sticky bar', async () => {
     renderInShell({ path: '/app/me/photo' });
-    const input = await screen.findByTestId('photo-input-library');
-    expect(input.closest('[data-testid="photo-actions"]')).not.toBeNull();
+    const pick = await screen.findByTestId('face-pick');
+    expect(pick.closest('[data-sticky-actions]')).not.toBeNull();
   });
   it('Page checklist: a tick disc per line, filled when done and an empty ring when not', async () => {
     // fourFieldComplete: name, photo, role + city are on the page; no bio.
