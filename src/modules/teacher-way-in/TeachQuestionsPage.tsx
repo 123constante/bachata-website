@@ -8,8 +8,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { PROFILE_HELP_MESSAGE, TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import { personPublicName } from '@/lib/personPublicName';
+import { SITE_ORIGIN } from '@/lib/seo';
 import { TEACHER_NOT_FOUND, fetchTeacherProfile } from '@/lib/teacherProfileData';
 import { validStartYear } from '@/lib/yearsDancing';
+import { shareLink } from '@/modules/person-page/frame/share';
 import { answerDoYou } from '@/modules/areas/home/rolesApi';
 import { MALFORMED, fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from '@/modules/areas/shared/areaApi';
 import { diffDelta } from '@/modules/dancer-app/api/delta';
@@ -267,11 +269,10 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   if (q.done) {
     const href = teacherPageHref(profile.profile_id);
     const share = async () => {
-      const url = `${window.location.origin}${href}`;
-      if (typeof navigator.share === 'function') {
-        try { return await navigator.share({ title: name, url }); } catch (e) { if ((e as { name?: string })?.name === 'AbortError') return; }
-      }
-      try { await navigator.clipboard.writeText(url); setFault(null); setCopied(true); } catch { setFault({ text: `Your link: ${url}`, plain: true }); }
+      const url = `${SITE_ORIGIN}${href}`;
+      const outcome = await shareLink(name, url);
+      if (outcome === 'copied') { setFault(null); setCopied(true); }
+      if (outcome === 'failed') setFault({ text: `Your link: ${url}`, plain: true });
     };
     const undo = () => run(async () => {
       const done = await unclaimMyClaim(draft.claimId!);

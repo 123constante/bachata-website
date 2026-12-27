@@ -28,6 +28,7 @@ vi.mock('@/modules/dancer-app/screens/photo/useFaceSend', () => ({
 }));
 vi.mock('@/components/profile/FaceUploader', () => ({ FaceUploader: ({ send, onSignIn, frame }: { send: (b: Blob) => Promise<void>; onSignIn: () => void; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(null, <><button type="button" onClick={() => void send(new Blob())}>Send photo</button><button type="button" onClick={onSignIn}>Sign in again</button></>) }));
 
+import { SITE_ORIGIN } from '@/lib/seo';
 import TeachQuestionsPage from '../TeachQuestionsPage';
 import { TEACH_DRAFT_KEY, writeTeachDraft } from '../draft';
 import { createFakeBackend, type FakeDancerBackend } from '@/modules/dancer-app/api/fakeBackend';
@@ -311,7 +312,7 @@ describe('the finished page', () => {
     await finish();
     tap('Share my page');
     await screen.findByRole('button', { name: 'Link copied' });
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/teachers/${PID}`);
+    expect(writeText).toHaveBeenCalledWith(`${SITE_ORIGIN}/teachers/${PID}`);
   });
   it('a reload stays on it and saves nothing again; See my page ends the journey', async () => {
     await finish();
