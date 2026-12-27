@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Public page with no coming date: every "Public page" state of the approved drawing (prototype/when-is-it/screens/public-home/cases.json). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ vi.mock('@/components/layout/GlobalLayout', () => ({
 }));
 vi.mock('@/modules/event-page/sections/MoreEventsSection', () => ({ MoreEventsSection: h.Null }));
 vi.mock('@/modules/event-page/bento/modals/AddToCalendarChooser', () => ({ AddToCalendarChooser: h.Null }));
+vi.mock('@/lib/goingCheckin', async (orig) => ({ ...(await orig<object>()), GOING_CHECKIN_ENABLED: true }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: null, setCity: () => {}, cities: [] }) }));
 vi.mock('@/modules/event-page/useRecordEventView', () => ({ useRecordEventView: () => {} }));
 vi.mock('@/modules/event-page/hooks/useEventGuestList', () => ({ useEventGuestList: () => ({ data: null }) }));
@@ -80,9 +81,10 @@ const CASE: Record<string, () => void> = {
 };
 
 describe('every drawn public state', () => {
-  it.each((cases as { id: string; shows: string[]; gone?: string[] }[]).filter((c) => c.id.startsWith('pub-')))('$id', (c) => {
+  it.each((cases as { id: string; shows: string[]; gone?: string[] }[]).filter((c) => c.id.startsWith('pub-')))('$id', async (c) => {
     CASE[c.id]();
-    for (const w of c.shows) expect(text()).toContain(w);
+    // "Who's going" loads on its own
+    for (const w of c.shows) await waitFor(() => expect(text()).toContain(w), { timeout: 4000 });
     for (const w of c.gone ?? []) expect(text()).not.toContain(w);
   });
 });
