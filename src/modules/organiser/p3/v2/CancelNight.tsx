@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { flags } from '@/lib/featureFlags';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 import { V2 } from './copy';
@@ -45,8 +46,7 @@ function useExtraClassLine(id: string | undefined): string | null {
   });
   if (isError) return 'We could not check whether an extra class will be added.';
   if (!data?.is_course || !data.extra_date) return null;
-  const day = new Date(`${data.extra_date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-  return `An extra class will be added on ${day.replace(',', '')}.`;
+  return `An extra class will be added on ${fullDate(data.extra_date).replace(/ \d{4}$/, '')}.`;
 }
 
 /** Words for the new cancel sheets (flag organiserMatchEventPage). Kept here, not in v2/copy.ts. */

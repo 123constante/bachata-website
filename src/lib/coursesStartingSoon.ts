@@ -2,8 +2,6 @@ import { supabase } from '@/integrations/supabase/client';
 
 export type SoonCourse = { id: string; name: string; start: string; classes: number; where: string | null };
 
-export const coursesStartingSoonKey = (citySlug: string) => ['courses-starting-soon', citySlug] as const;
-
 /** `public_courses_starting_soon_v1`, at most 3. Any failure (the function may not exist yet) is an empty list: the block hides. */
 export async function fetchCoursesStartingSoon(citySlug: string): Promise<SoonCourse[]> {
   try {

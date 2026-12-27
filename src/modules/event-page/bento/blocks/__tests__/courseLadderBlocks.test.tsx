@@ -143,17 +143,16 @@ const show = (occs: EventPageSnapshotOccurrence[], current: string | null = null
   );
 
 describe('WeeksLadderBlock: blocks and the past fold', () => {
-  it('one block: unchanged ("Week n", no fold)', () => {
+  it('one block: "Class n of N", no fold', () => {
     const { container } = show([past(), occ(), occ()]);
-    expect(container.textContent).toContain('Week 1');
-    expect(container.textContent).toContain('3-week course');
+    expect(container.textContent).toContain('Class 1 of 3');
+    expect(container.textContent).not.toMatch(/week course|Week /);
     expect(container.querySelector('button')).toBeNull();
   });
 
   it('new block: "Class n of N", past folded closed, every coming row listed', () => {
     const { container } = show([...times(4, () => past()), ...times(4, () => occ({ blockNo: 2 }))]);
     const text = container.textContent ?? '';
-    expect(text).toContain('4-week course');
     expect(text).toContain('Class 1 of 4');
     expect(text).toContain('Class 4 of 4');
     expect(text).not.toContain('Week ');
@@ -196,9 +195,9 @@ describe('WeeksLadderBlock: blocks and the past fold', () => {
     expect(container.querySelector('button')!.textContent).toContain('Past classes (2)');
   });
 
-  it('every block finished: "Course finished" and only the fold', () => {
+  it('every block finished: "This course has finished" and only the fold', () => {
     const { container } = show([past(), past({ blockNo: 2 })]);
-    expect(container.textContent).toContain('Course finished');
+    expect(container.textContent).toContain('This course has finished');
     expect(container.querySelectorAll('a')).toHaveLength(0);
   });
 

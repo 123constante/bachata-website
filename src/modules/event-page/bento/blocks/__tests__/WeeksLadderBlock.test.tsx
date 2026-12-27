@@ -45,74 +45,47 @@ const SHAPES: [string, EventPageSnapshotOccurrence[]][] = [
 ];
 const [CLEAN, CANCELLED, FINISHED] = SHAPES.map(([, occs]) => occs);
 
-// The headline div -- the block's ONLY claim about the shape of the course.
-// Matched by its own class so the gate reads the claim itself rather than the
-// whole page; it contains spans and nothing nested, so a non-greedy match to
-// its close is exact. A MISS THROWS: "the headline moved" must be loud, never a
-// green gate asserting over an empty string.
+// The headline -- the card's claim about the course. Matched by its own classes; a MISS THROWS.
 const headline = (html: string) => {
-  const m = html.match(/tracking-\[0\.04em\]"[^>]*>([\s\S]*?)<\/div>/);
-  if (!m) throw new Error('headline div not found -- the block changed shape; re-anchor this gate');
+  const m = html.match(/text-\[18px\] font-extrabold"[^>]*>([\s\S]*?)<\/p>/);
+  if (!m) throw new Error('headline not found -- the block changed shape; re-anchor this gate');
   return strip(m[1]);
 };
 
 describe('WeeksLadderBlock renders option A', () => {
-  it('a clean course numbers every week and counts them all', () => {
+  it('a clean course numbers every class and never says week', () => {
     const t = strip(render(CLEAN));
-    expect(t).toContain('4-week course');
-    expect(t).toContain('Week 1');
-    expect(t).toContain('Week 4');
+    expect(t).toContain('Class 1 of 4');
+    expect(t).toContain('Class 4 of 4');
+    expect(t).not.toMatch(/week/i);
     expect(t).not.toContain('Cancelled');
   });
 
-  it('a cancelled week is unnumbered, says Cancelled, and drops the count', () => {
+  it('a cancelled class is unnumbered, says Cancelled, and drops the count', () => {
     const html = render(CANCELLED);
     const t = strip(html);
-    // The headline drops to three.
-    expect(t).toContain('3-week course');
-    expect(t).not.toContain('4-week course');
-    // The row reads "Cancelled" where a week number would be...
+    // The row reads "Cancelled" where a class number would be, and the rest renumber.
     expect(t).toContain('Cancelled');
-    // ...and the weeks after it renumber rather than skipping.
-    expect(t).toContain('Week 1');
-    expect(t).toContain('Week 2');
-    expect(t).toContain('Week 3');
-    expect(t).not.toContain('Week 4');
-    // No red Cancelled BADGE any more -- the word appears exactly once.
+    expect(t).toContain('Class 1 of 3');
+    expect(t).toContain('Class 3 of 3');
+    expect(t).not.toContain('of 4');
+    // No red Cancelled BADGE -- the word appears exactly once.
     expect(t.match(/Cancelled/g)).toHaveLength(1);
     // The dot node: a 7px circle, and no numbered pip for that row.
     expect(html).toContain('h-[7px] w-[7px] rounded-full');
-    // Strike-through is gone from the label (option A styles the word, not a line).
-    expect(html).not.toContain('line-through');
+    // The drawn card strikes the cancelled row's date through.
+    expect(html).toContain('line-through');
   });
 
-  it('shows Course finished when nothing is left to attend', () => {
-    const t = strip(render(FINISHED));
-    expect(t).toContain('Course finished');
-    // The headline is replaced, not merely reworded, when nothing is left.
-    expect(t).not.toContain('week course');
+  it('says the course has finished when nothing is left to attend', () => {
+    expect(strip(render(FINISHED))).toContain('This course has finished');
   });
 
-  // THE GATE. The block used to headline every format='course' event as a
-  // "{n}-week progressive course" -- a claim with no column behind it, on a
-  // renderer that cannot know. /event/styling-and-technique-1 is a 3-hour
-  // drop-in workshop series and read "4-week progressive course".
-  //
-  // Stated as INCLUSION, not as a banned word. The headline may say the week
-  // count (arithmetic courseLadderModel evidences) or that the course is over,
-  // and nothing else. An exclusion rule only ever forbids what its author
-  // thought of: "{n}-week intensive course" would have sailed through a
-  // /progressive/i check while making exactly the same kind of unbacked claim.
-  //
-  // What this does NOT enforce, said plainly because the previous wording
-  // overclaimed it: it cannot tell a literal in this file from a value arriving
-  // on a prop. When join_policy lands, P10 must add its data-sourced case to
-  // ALLOWED_HEADLINE deliberately -- the gate makes that a decision someone
-  // takes, which is the whole of what a test can do here. It is not proof the
-  // value came from the column.
-  const ALLOWED_HEADLINE = /^(?:\d+-week course(?: \u00b7 .+)?|Course finished)$/;
+  // THE GATE, stated as INCLUSION: the headline may only say when the course or the next class is,
+  // or that it is over. Never "progressive" or any claim with no column behind it.
+  const ALLOWED_HEADLINE = /^(?:Starts .+|Class \d+ of \d+ is .+|This course has finished)$/;
 
-  it.each(SHAPES)('claims only the week count (%s course)', (_label, occs) => {
+  it.each(SHAPES)('claims only the date or that it is over (%s course)', (_label, occs) => {
     const h = headline(render(occs));
     expect(h).toMatch(ALLOWED_HEADLINE);
     // Named separately so a regression reads as itself in the failure output,

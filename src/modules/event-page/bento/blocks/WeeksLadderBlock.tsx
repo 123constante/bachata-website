@@ -91,10 +91,10 @@ export const WeeksLadderBlock = ({
   // Per run: an earlier run's classes do not mean this one has started.
   const started = !!next && going.some((r) => r.isPast && r.blockNo === next.blockNo);
   const shortDate = (r: CourseLadderRow) =>
-    new Date(`${r.occurrence.localDate}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    new Date(`${String(r.occurrence.localDate).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   // One day-and-time line only when every class shares both; else each row shows its own.
   const weekdayOf = (r: CourseLadderRow) =>
-    new Date(`${r.occurrence.localDate}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+    new Date(`${String(r.occurrence.localDate).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
   // "8 to 9:30 PM": drop ":00", and the first AM/PM when both match.
   const short = (t: string) => t.replace(':00', '');
   const hoursOf = (r: CourseLadderRow) => {

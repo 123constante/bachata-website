@@ -1,7 +1,7 @@
 import { Star, Sparkles } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { coursesStartingSoonKey, fetchCoursesStartingSoon, type SoonCourse } from '@/lib/coursesStartingSoon';
+import { useEffect, useState } from 'react';
+import { fetchCoursesStartingSoon, type SoonCourse } from '@/lib/coursesStartingSoon';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import JoinAsk from '@/components/JoinAsk';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
@@ -32,11 +32,15 @@ const Classes = ({ serverTodayKey, startingSoon: fromServer }: { serverTodayKey?
   const city = resolvePageCity(slug);
   useSeo(buildSeoForRoute('classes', { cityDisplay: city.name }));
   // The route loader sends London's list; a /city/:slug page asks for its own.
-  const { data: startingSoon = [] } = useQuery({
-    queryKey: coursesStartingSoonKey(city.querySlug),
-    queryFn: () => fetchCoursesStartingSoon(city.querySlug),
-    initialData: city.isLondon ? fromServer : undefined,
-  });
+  const sent = city.isLondon ? fromServer : undefined;
+  const [asked, setAsked] = useState<{ city: string; list: SoonCourse[] }>();
+  useEffect(() => {
+    if (sent) return;
+    let on = true;
+    void fetchCoursesStartingSoon(city.querySlug).then((list) => { if (on) setAsked({ city: city.querySlug, list }); });
+    return () => { on = false; };
+  }, [city.querySlug, sent]);
+  const startingSoon = sent ?? (asked?.city === city.querySlug ? asked.list : []);
   return (
     <GlobalLayout
       breadcrumbs={buildBreadcrumbs('classes')}
