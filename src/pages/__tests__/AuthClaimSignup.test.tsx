@@ -16,7 +16,6 @@ const h = vi.hoisted(() => ({ on: true }));
 const peekClaimLink = vi.hoisted(() => vi.fn());
 const signInWithOtp = vi.hoisted(() => vi.fn());
 vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ get CLAIM_ANYONE_ENABLED() { return h.on; } }));
-vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ TEACHER_CLAIM_SIGNUP_ENABLED: false }));
 vi.mock('@/modules/teacher-claim/claimAnyoneApi', () => ({ peekClaimLink }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: { rpc: vi.fn().mockResolvedValue({ data: null, error: null }), auth: { signInWithOtp } },
@@ -240,10 +239,10 @@ describe('claim anyone off: as before', () => {
     expect(peekClaimLink).not.toHaveBeenCalled();
   });
 
-  it('no stored role: Dancer only, Continue not held', () => {
+  it('no stored role: Dancer and Teacher, Continue not held', () => {
     h.on = false;
     mount();
-    expect(ticks()).toEqual(['Dancer']);
+    expect(ticks()).toEqual(['Dancer', 'Teacher']);
     expect(continueButton().disabled).toBe(false);
     expect(peekClaimLink).not.toHaveBeenCalled();
   });

@@ -125,6 +125,7 @@ export function isTaskReturnTo(returnTo: string): boolean {
   if (query.split("&").includes("claim=1")) return true;
   const p = path.toLowerCase();
   if (isOrganiserDoorReturnTo(p)) return true;
+  if (p.startsWith("/t/") && isDoorReturnTo(p)) return true; // a ticket link: a new sign-up that times out still lands on it
   return TASK_PATHS.some((t) => p === t || p.startsWith(`${t}/`)) || TASK_PREFIXES.some((t) => p.startsWith(t) && p.length > t.length);
 }
 
@@ -399,15 +400,15 @@ export const applyClaimRoleChoice = (
 
 /**
  * The roles a claim-link sign-up starts with before any peek. Claim-anyone on: the plain default
- * (the profile's own roles are added once the peek answers). Off: exactly the older behaviour.
+ * (the profile's own roles are added once the peek answers). Off: Teacher is ticked too.
  */
 export const initialClaimSignupRoles = (
   base: readonly SignupRole[],
   returnTo: string | null | undefined,
-  switches: { claimAnyone: boolean; teacherClaimSignup: boolean },
+  switches: { claimAnyone: boolean },
 ): SignupRole[] => {
   if (!isTeacherClaimReturnTo(returnTo) || switches.claimAnyone) return [...base];
-  return switches.teacherClaimSignup ? withTeacherRole(base) : [...base];
+  return withTeacherRole(base);
 };
 
 /**

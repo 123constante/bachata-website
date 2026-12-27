@@ -76,6 +76,8 @@ function DoorRedirect({ to }: { to: "/add-events" | "/start-organiser" }) {
 // The door invite link and a door-seat holder's door screen (organiser R4 slice a): live whatever the organiser flags.
 const RaffleDoor = lazyWithRetry(() => import("../pages/RaffleDoor"));
 const DoorJoin = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/DoorJoinPage"));
+// The page a phone camera opens from a ticket QR: live whatever the organiser flags.
+const TicketLink = lazyWithRetry(() => import("@/modules/ticket-link/TicketLinkPage"));
 const SeatDoor = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/SeatDoorPage"));
 const AmbassadorLink = lazyWithRetry(() => import("@/modules/ambassador/link/AmbassadorLinkPage"));
 const AuthCallback = lazyWithRetry(() => import("../pages/AuthCallback"));
@@ -323,6 +325,7 @@ export const AnimatedRoutes = () => {
             <Route path="/door/join" element={<DoorJoin />} />
             <Route path="/door/join/:token" element={<DoorJoin />} />
             <Route path="/door/:seriesId" element={<SeatDoor />} />
+            <Route path="/t/:code" element={<TicketLink />} />
             {/* Ambassador shared link (one permanent link per ambassador): works for an inactive city. */}
             <Route path="/join/a/:code" element={<PageTransition><AmbassadorLink /></PageTransition>} />
 

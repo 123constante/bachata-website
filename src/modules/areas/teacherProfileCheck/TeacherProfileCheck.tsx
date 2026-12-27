@@ -1,5 +1,5 @@
-// Teacher onboarding S2b: the profile check INSIDE the teacher area. Switch:
-// VITE_ENABLE_TEACHER_PROFILE_CHECK (flag.ts). No redirect, no Skip. Saved with the
+// Teacher onboarding S2b: the profile check INSIDE the teacher area.
+// No redirect, no Skip. Saved with the
 // one self-serve write path (lib/saveMyDancerProfile), only the fields that were missing.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -18,7 +18,6 @@ import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMy
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { useSetupScreen } from '@/lib/focusMode';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
-import { isTeacherRoleSignupOn } from './flag';
 import { ensureMyTeachingRole, type TeachingRoleStatus } from './ensureMyTeachingRole';
 // Same reset the dancer gate uses; inlined so this area never imports the dancer-app module (isolation rule c).
 const resetDancerGate = (client: QueryClient): void => {
@@ -52,7 +51,7 @@ function Teaser() {
   );
 }
 
-function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boolean; onSaved: (cityName: string | null, status: TeachingRoleStatus | null) => void }) {
+function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boolean; onSaved: (cityName: string | null, status: TeachingRoleStatus) => void }) {
   const qc = useQueryClient();
   const completion = useProfileCompletion();
   const [a, setA] = useState<Answers>(EMPTY);
@@ -92,8 +91,8 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
       if (need('dance_role')) body.dance_role = a.dance_role;
       if (need('avatar_url')) body.avatar_url = a.avatar_url;
       await saveMyDancerProfile(body);
-      // Switch on only: ask for the teaching role BEFORE the re-check, so the area never opens ahead of the answer (never throws).
-      const status = isTeacherRoleSignupOn() ? await ensureMyTeachingRole() : null;
+      // Ask for the teaching role BEFORE the re-check, so the area never opens ahead of the answer (never throws).
+      const status = await ensureMyTeachingRole();
       const fresh = await completion.refetch();
       resetDancerGate(qc);
       // Open the area only on a re-check that says complete; otherwise keep the typed answers.
@@ -157,10 +156,10 @@ const DUPLICATE_NOTICE = 'Your profile is saved. We think you may already be lis
 const NOT_LISTED_NOTICE = 'Your profile is saved, but we could not put you on the Teachers page yet. Message us and we will sort it.';
 const NOTICE = 'mx-3 mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900';
 
-/** After the check saves. status null = switch off: the banner as on main. */
-function SavedNotice({ city, status }: { city: string | null; status: TeachingRoleStatus | null }) {
+/** After the check saves. */
+function SavedNotice({ city, status }: { city: string | null; status: TeachingRoleStatus }) {
   if (status === 'not_teacher') return null;
-  if (status === null || status === 'created' || status === 'exists') {
+  if (status === 'created' || status === 'exists') {
     return (
       <p role="status" className="mx-3 mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-800" data-testid="teacher-check-saved">
         {city ? `You are on the Teachers page. ${city}, with your photo.` : 'You are on the Teachers page, with your photo.'}
@@ -178,8 +177,8 @@ function SavedNotice({ city, status }: { city: string | null; status: TeachingRo
 /** Wraps the teacher area's routes: the check while the profile is incomplete, the area (untouched) otherwise. */
 export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const completion = useProfileCompletion();
-  const [savedCity, setSavedCity] = useState<{ name: string | null; status: TeachingRoleStatus | null } | null>(null);
-  // F1, switch on only: a profile finished elsewhere opens the area complete and the check never runs, so ask for the
+  const [savedCity, setSavedCity] = useState<{ name: string | null; status: TeachingRoleStatus } | null>(null);
+  // F1: a profile finished elsewhere opens the area complete and the check never runs, so ask for the
   // teaching role once per mount. Never when the check was shown (its save() already asked). Result ignored; never throws.
   const checkShown = useRef(false);
   const roleAsked = useRef(false);
@@ -187,7 +186,7 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   // No site nav while the form (or the no-profile card) is showing; back after the save and on leaving the route.
   useSetupScreen((completion.status === 'incomplete' || completion.status === 'no_profile') && !savedCity);
   useEffect(() => {
-    if (completion.status !== 'complete' || checkShown.current || roleAsked.current || !isTeacherRoleSignupOn()) return;
+    if (completion.status !== 'complete' || checkShown.current || roleAsked.current) return;
     roleAsked.current = true;
     void ensureMyTeachingRole();
   }, [completion.status]);
