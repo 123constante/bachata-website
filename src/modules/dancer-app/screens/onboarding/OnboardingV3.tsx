@@ -224,6 +224,9 @@ const Progress = ({ total, position }: { total: number; position: number }) =>
     </div>
   );
 
+/** Photo hand-off leaves this screen mid-visit: the counted set rides over to the next mount (a reload drops it). */
+let carriedCounts: Set<string> | null = null;
+
 /** /app/welcome with VITE_ENABLE_DANCER_ONBOARDING_V3: one question per screen (slice 2a: roles, styles, years). */
 const OnboardingV3 = () => {
   const navigate = useNavigate();
@@ -289,6 +292,21 @@ const OnboardingV3 = () => {
   const [backAgain, setBackAgain] = useState(false);
   // Poster finished screen: the Teacher/DJ landing once the organiser-seat read answers (null = still reading).
   const [seatLanding, setSeatLanding] = useState<string | null>(null);
+  // Question counter (poster only, never the Home bio top-up): each step is shown once and answered once per visit.
+  const [counted] = useState(() => carriedCounts ?? new Set<string>());
+  useEffect(() => {
+    carriedCounts = null;
+  }, []);
+  const countQuestion = useCallback(
+    (question: PosterStep, outcome: 'shown' | 'ok' | 'skipped') => {
+      const key = `${question}:${outcome === 'shown' ? 'shown' : 'answered'}`;
+      if (!poster || bioOnly || counted.has(key)) return;
+      counted.add(key);
+      // Loaded on demand like finishSetup's call; never awaited, so it cannot hold up a save.
+      void import('@/lib/trackAuthStep').then((m) => m.trackAuthStep({ step: `v3_${question}`, outcome })).catch(() => undefined);
+    },
+    [poster, bioOnly, counted],
+  );
   const endFlow = () => {
     if (poster && !bioOnly) {
       // A reload on the finished screen must not reopen the photo step.
@@ -395,6 +413,12 @@ const OnboardingV3 = () => {
     if (askingPhoto) countPhoto('photo_reached', 'ok');
   }, [askingPhoto]);
 
+  // The poster question actually on screen: not loading, "Welcome back" or an ending.
+  const onScreen = profile && !done && !leaving && !backAgain && !(step === 'roles' && intent === 'loading') ? step : null;
+  useEffect(() => {
+    if (onScreen) countQuestion(onScreen, 'shown');
+  }, [onScreen, countQuestion]);
+
   // Every ending: before the poster finished screen, or before leaving where there is none.
   if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} loading={poster ? <PosterLoading /> : undefined} />;
   if (leaving) return null;
@@ -480,6 +504,7 @@ const OnboardingV3 = () => {
     setBadLink(false);
     try {
       await work();
+      if (kept) countQuestion(kept, 'ok');
       if (kept && kept !== 'photo') clearPosterDraft(draftUser, kept);
       // flags.dancerSignupPoster: no confetti on any step.
       if (from && !poster && celebratesOnLeave(from, filled)) {
@@ -569,6 +594,7 @@ const OnboardingV3 = () => {
   };
   const pickPhoto = () => {
     flag('set');
+    carriedCounts = counted;
     navigate(photoHandoff(params.get(RETURN_TO_PARAM)));
   };
   const saveDelta = (delta: DancerDelta) => save(diffDelta(profile, delta), profile);
@@ -586,6 +612,7 @@ const OnboardingV3 = () => {
     onSkip: () => {
       // Skipped here is skipped: the questions after this do not ask for the bio again.
       rememberSkipped(user?.id, 'bio');
+      countQuestion('bio', 'skipped');
       endFlow();
     },
     onContinue: () => {
@@ -596,6 +623,8 @@ const OnboardingV3 = () => {
         setPlainError(true);
         return setError(r.error);
       }
+      // Finish on an empty screen saves nothing: that is a skip, not an answer.
+      if (!bio.trim() && !link.trim() && Object.keys(r.delta).length === 0) countQuestion('bio', 'skipped');
       void run(() => (Object.keys(r.delta).length === 0 ? Promise.resolve(profile) : saveDelta(r.delta)), 'bio', 'end', r.filled);
     },
   };

@@ -53,6 +53,16 @@ export const AUTH_FUNNEL_STEPS = [
   'join_parties',
   'join_weekday',
   'join_tonight',
+  // One per sign-up poster question (OnboardingV3): shown, then ok or skipped.
+  'v3_name',
+  'v3_city',
+  'v3_lead',
+  'v3_roles',
+  'v3_styles',
+  'v3_years',
+  'v3_partner',
+  'v3_photo',
+  'v3_bio',
 ] as const;
 export const AUTH_FUNNEL_OUTCOMES = ['ok', 'wrong', 'expired', 'timeout', 'fallback', 'refused', 'error', 'shown', 'skipped'] as const;
 /** A landing state id, only valid with step 'landing'. */
