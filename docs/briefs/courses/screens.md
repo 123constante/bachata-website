@@ -12,8 +12,8 @@ The owner approved the drawing on branch `draw/courses-a`. Make the live site lo
 Start: merge `origin/draw/courses-a` into your branch. The files in `prototype/courses/views/` move into their real paths; then delete `prototype/courses/`. Move them, do not rewrite them (small additions only). CARE: the drawing is older than main. `views/Classes.tsx` lacks newer lines of `src/pages/Classes.tsx` (the calendar's `citySlug`, the beat counter link). Apply only the drawn additions; keep every newer line of main. Do the same check for the other two views.
 
 ## What main lacks
-- changes: the course page card does not show level, class title, teacher or extra classes -- grep: extraDates
-- changes: the classes page has no "Courses starting soon" block -- grep: startingSoon
+- changes: the course page card does not show level, class title, teacher or extra classes -- grep: extraDates.has
+- changes: the classes page has no "Courses starting soon" block -- grep: SoonCourse
 
 ## Server contract
 Live now:
