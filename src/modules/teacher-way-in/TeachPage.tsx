@@ -117,6 +117,9 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
     retry: 1, networkMode: 'always',
   });
   const me = picked ?? person.data ?? null;
+  // Nothing to read (a hidden page, a stale link): only the first step searches, so ask for the name there.
+  const gone = !picked && person.data === null && (step === 'you' || step === 'told');
+  useEffect(() => { if (gone) navigate(TEACH_PATH, { replace: true }); }, [gone, navigate]);
 
   const owner = useQuery({
     queryKey: teachPageStateKey(id ?? '', uid ?? undefined),

@@ -283,6 +283,13 @@ describe('Back and reload', () => {
     await screen.findByText('Ana');
     expect(screen.getByText('Teacher')).toBeTruthy();
   });
+  it('a person who cannot be read goes back to a search that works', async () => {
+    h.profile.mockRejectedValue(new Error('Teacher not found'));
+    open(YOU);
+    await heading('Find yourself');
+    type('Your name', 'Car');
+    await screen.findByText('Carlos Mendes');
+  });
   it('a failed read of the person offers Try again', async () => {
     h.profile.mockRejectedValue(new Error('Failed to fetch'));
     open(YOU);
