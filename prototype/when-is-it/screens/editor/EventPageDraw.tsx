@@ -25,6 +25,15 @@ export function EventPageDraw({ scene }: { scene: Scene }) {
   // The "When is it?" sheet stays mounted under the reason sheet, so its unsaved choices survive "Keep it" / Back.
   const askReason = (d: string) => { setReasonDate(d); setSheet('reason'); };
 
+  const [cancelledNow, setCancelledNow] = useState<{ date: string; reason: string }[]>([]);
+  const [savedNote, setSavedNote] = useState(false);
+  // Cancel with a reason goes back to the date sheet, which stayed mounted: other unsaved choices are intact.
+  const cancelNight = (reason: string) => {
+    setCancelledNow((c) => [...c, { date: reasonDate, reason }]);
+    if (scene.sheet === 'reason-failed') setSavedNote(true);
+    setSheet('when');
+  };
+
   // Scenes that start closed sit on the real "Every <day>" tab, where the "Add a date" chip is the way to the sheet.
   // The restore scene stays on the night tab: the real page has its own "Put ... back on" button there.
   const [, setParams] = useSearchParams();
@@ -42,11 +51,15 @@ export function EventPageDraw({ scene }: { scene: Scene }) {
 
   return (
     <>
-      <OpenWhen.Provider value={openWhen}>
-        <EditorV2 ws={workspaceFor(scene)} />
-      </OpenWhen.Provider>
+      {/* A team member reads the page but cannot change dates: the real page is shown, not tappable. */}
+      {scene.viewer === 'team' && <p className="mk-team-why">Only the organiser can change dates</p> /* NEW COPY: owner pick needed */}
+      <div className={scene.viewer === 'team' ? 'mk-team' : undefined} {...(scene.viewer === 'team' ? { inert: '' } : {})}>
+        <OpenWhen.Provider value={openWhen}>
+          <EditorV2 ws={workspaceFor(scene)} />
+        </OpenWhen.Provider>
+      </div>
       {sheet !== 'closed' && (
-        <WhenSheet scene={scene} onClose={closeAll} onAskReason={askReason} />
+        <WhenSheet scene={scene} onClose={closeAll} onAskReason={askReason} cancelledNow={cancelledNow} savedNote={savedNote} />
       )}
       {sheet === 'reason' && (
         <ReasonSheet
@@ -54,7 +67,7 @@ export function EventPageDraw({ scene }: { scene: Scene }) {
           booked={scene.booked.includes(reasonDate)}
           failed={scene.sheet === 'reason-failed'}
           onClose={() => setSheet('when')}
-          onCancel={closeAll}
+          onCancel={cancelNight}
         />
       )}
     </>

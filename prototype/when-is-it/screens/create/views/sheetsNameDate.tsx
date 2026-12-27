@@ -60,9 +60,10 @@ export function DateSheet({ draft, commit, close, today }: SheetProps) {
   const shape = (k: CreateKind) => kindInfo(k)?.when;
   const cur = chipOf(kind);
   const active = (c: { kind: CreateKind }) => cur === c.kind;
-  const picks = [date, ...extra].filter((x) => ISO.test(x));
+  // A date typed into "Add a date" counts on Done even if Add was not tapped.
+  const picks = [...new Set((cur === 'other_dates' ? [date, ...extra, addDate] : [date]).filter((x) => ISO.test(x)))].sort();
   const past = picks.some((x) => x < today);
-  const dirty = kind !== draft.kind || date !== draft.firstDate || extra.join() !== draft.extraDates.join();
+  const dirty = kind !== draft.kind || date !== draft.firstDate || extra.join() !== draft.extraDates.join() || (cur === 'other_dates' && ISO.test(addDate));
   // Kept from the live sheet: a row the server already holds as repeating cannot be turned into one date.
   const locked = (c: { kind: CreateKind }) => (draft.created === true || hasNotedFormat(draft.seriesId)) && heldFormat(draft) === 'recurring' && shape(c.kind) === 'date';
   const pick = (c: { kind: CreateKind }) => { if (!locked(c) && !active(c)) setKind(c.kind); };
@@ -87,7 +88,7 @@ export function DateSheet({ draft, commit, close, today }: SheetProps) {
   };
   const done = () => {
     if (!dirty) { close(); return; }
-    if (past) return;
+    if (past || picks.length === 0) return;
     if (kind !== draft.kind && locked({ kind })) { setKind(draft.kind); return; }
     if (failThis && !failedOnce) { setFailedOnce(true); setSaveError(true); return; }
     write();
@@ -125,8 +126,9 @@ export function DateSheet({ draft, commit, close, today }: SheetProps) {
           <button type="button" className="nns-main" onClick={retry} data-testid="nns-retry">Try again</button>
         </>
       ) : (
-        <button type="button" className="nns-main" onClick={done} disabled={past} data-testid="nns-done">Done</button>
+        <button type="button" className="nns-main" onClick={done} disabled={past || picks.length === 0} data-testid="nns-done">Done</button>
       )}
+      {picks.length === 0 && <p className="nns-why">Pick a date</p> /* NEW COPY: owner pick needed */}
       {ISO.test(date) && kind === 'weekly' && <p className="nns-why">Carries on every {weekdayName(date)}.</p>}
       {/* NEW COPY: say which week of the month repeats, e.g. "Repeats on the third Saturday of every month." */}
       {ISO.test(date) && kind === 'monthly' && <p className="nns-why">Repeats on the {ORDINALS[Math.ceil(Number(date.slice(8, 10)) / 7) - 1]} {weekdayName(date)} of every month.</p>}

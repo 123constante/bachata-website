@@ -51,11 +51,13 @@ function nextMonthDates(y: number, m: number, wd: number, nths: number[]): strin
   return out.filter((d) => d >= TODAY).sort();
 }
 
-export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
+export function WhenSheet({ scene, onClose, onSaved, onAskReason, cancelledNow, savedNote }: {
   scene: Scene;
   onClose: () => void;
   onSaved?: (s: SheetSave) => void;
   onAskReason?: (date: string) => void;
+  cancelledNow?: { date: string; reason: string }[]; // nights cancelled with a reason in this visit
+  savedNote?: boolean;                                // a retried cancel went through
 }) {
   const readonly = scene.sheet === 'readonly' || scene.viewer === 'team' || !!scene.paused;
   const startAns: Answer | null = scene.answer ?? (scene.coming.length ? null : 'pick');
@@ -67,13 +69,14 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
   const [off, setOff] = useState<string[]>(scene.skipped);
   const [picked, setPicked] = useState<string[]>(scene.switchTo === 'pick' || startAns === 'pick' ? scene.coming : []);
   const [first, setFirst] = useState(scene.coming[0] ?? TODAY);
-  const [status, setStatus] = useState<'idle' | 'failed' | 'offline' | 'conflict' | 'saved' | 'signed-out'>(
+  const [status, setStatus] = useState<'idle' | 'failed' | 'offline' | 'conflict' | 'saved'>(
     scene.sheet === 'failed' ? 'failed' : scene.sheet === 'offline' ? 'offline' : scene.sheet === 'conflict' ? 'conflict' : 'idle',
   );
   const [ym, setYm] = useState<[number, number]>(scene.showMonth ?? [2027, 0]);
   const [showSuggest, setShowSuggest] = useState(scene.sheet === 'suggest');
   const [limitHit, setLimitHit] = useState(scene.sheet === 'limit');
-  const [mode] = useState<'when' | 'switch'>(scene.switchTo ? 'switch' : 'when');
+  const [signedIn, setSignedIn] = useState(false);
+  const needsSignIn = scene.sheet === 'signed-out' && !signedIn;
   const fresh = scene.coming.length === 0;
   const title = fresh ? 'When is your next one?' : 'When is it?';
   const suggestKind: Answer = scene.suggest ?? 'week';
@@ -82,16 +85,33 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
   const [y, m] = ym;
   const monthDates = ans === 'month' ? nextMonthDates(y, m, wd, nths) : [];
   const pickMonthDays = Array.from({ length: new Date(Date.UTC(y, m + 1, 0)).getUTCDate() }, (_, i) => new Date(Date.UTC(y, m, i + 1)).toISOString().slice(0, 10));
-  const lead = new Date(Date.UTC(y, m, 1)).getUTCDay();
-  const cancelledDates = scene.cancelled.map((c) => c.date);
+  const lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7; // the calendar starts on Monday
+  const cancelledDates = [...scene.cancelled, ...(cancelledNow ?? [])].map((c) => c.date);
+  const livePicked = picked.filter((d) => !cancelledDates.includes(d)).sort();
   const offList = off.map(dayLabel);
   const dirty = JSON.stringify({ ans, wd, nths, off, picked: ans === 'pick' ? picked : [] }) !== start;
   const saveWhy = ans === null ? '' : ans === 'month' && nths.length === 0 ? 'Pick at least one week of the month.' : '';
-  const saveOff = !!saveWhy || readonly || ans === null || (ans === 'pick' && picked.length === 0);
-  const nextNight = ans === 'pick' ? [...picked].sort()[0] ?? null
-    : ans === 'week' ? weekDates.find((d) => !off.includes(d)) ?? null
-    : ans === 'month' ? monthDates.find((d) => !off.includes(d)) ?? null
+  const saveOff = !!saveWhy || readonly || ans === null || (ans === 'pick' && livePicked.length === 0);
+  const nextNight = ans === 'pick' ? livePicked[0] ?? null
+    : ans === 'week' ? weekDates.find((d) => !off.includes(d) && !cancelledDates.includes(d)) ?? null
+    : ans === 'month' ? monthDates.find((d) => !off.includes(d) && !cancelledDates.includes(d)) ?? null
     : null;
+
+  // What Save would take off: saved coming dates that the choices on screen no longer contain.
+  // Picked dates moved to weekly or monthly all stay (checklist silent decision 2).
+  const saved = scene.coming.filter((d) => d >= TODAY && !cancelledDates.includes(d) && !scene.skipped.includes(d));
+  const keeps = (d: string) => (ans === 'pick' ? picked.includes(d)
+    : off.includes(d) ? false
+    : ans === 'week' ? weekdayOf(d) === wd && d >= first
+    : monthRuleDates(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, wd, nths).includes(d));
+  const dropping = readonly || ans === null || (ans === 'month' && nths.length === 0) || (startAns === 'pick' && ans !== 'pick')
+    ? [] : saved.filter((d) => !keeps(d));
+  const chooseAnswer = (k: Answer) => {
+    // Weekly or monthly moved to picked dates keeps every listed date (checklist silent decision 14).
+    if (k === 'pick' && startAns !== 'pick' && picked.length === 0) setPicked(saved);
+    setAns(k);
+    setShowSuggest(false);
+  };
 
   // A booked night asks why before it comes off (silent decision 4); a quiet skip just toggles.
   const toggleOff = (d: string) => {
@@ -113,22 +133,27 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
     setFirst(nextWeekday(TODAY, i));
   };
 
+  // A booked night in the coming-off list asks why before anything is saved.
+  const commit = () => {
+    const booked = dropping.find((d) => scene.booked.includes(d));
+    if (booked && onAskReason) { onAskReason(booked); return; }
+    if (onSaved) { onSaved({ ans: ans as Answer, wd, nths, off, picked: livePicked, next: nextNight }); return; }
+    setStatus('saved');
+  };
   const save = () => {
     if (saveOff) return;
     if (scene.sheet === 'offline') { setStatus('offline'); return; }
-    if (scene.sheet === 'failed' && status === 'failed') return;
+    if (needsSignIn) { setSignedIn(true); return; }
     if (!dirty) { onClose(); return; }
-    if (scene.sheet === 'signed-out') { setStatus('signed-out'); return; }
-    if (onSaved) { onSaved({ ans: ans as Answer, wd, nths, off, picked, next: nextNight }); return; }
-    setStatus('saved');
+    commit();
   };
 
   return (
     <V2Sheet open title={title} onClose={onClose} closeWord="Close" className="evs-sheet vf-sheet vf-look">
-      {scene.sheet === 'signed-out' && status !== 'signed-out' && (
-        <p className="vf-why">Sign in to save. Your choices stay here while you sign in.</p>
-      )}
-      {status === 'signed-out' && <p className="vf-why">Sign in to save. Your choices stay here while you sign in.</p>}
+      {readonly && <p className="vf-why">{scene.viewer === 'team' ? 'Only the organiser can change dates' : 'Your event is paused. Dates can be changed once it is live again.'}</p> /* NEW COPY: owner pick needed */}
+      {needsSignIn && <p className="vf-why">Sign in to save. Your choices stay here while you sign in.</p>}
+      {signedIn && <p className="vf-why">You are signed in. Your choices are still here.</p> /* NEW COPY: owner pick needed */}
+      {scene.pastLink && <p className="vf-why">{shortLabel(scene.pastLink)} happened. That night cannot be changed.</p> /* NEW COPY: owner pick needed */}
       {showSuggest && (
         <div>
           {suggestKind === 'month'
@@ -143,17 +168,17 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
           </button>
         </div>
       )}
-      {mode === 'switch' && scene.dropping && scene.dropping.length > 0 && (
+      {dropping.length > 0 && (
         <div>
           {/* NEW COPY: owner pick needed */}
-          <p className="vf-why">Dates that come off before Save:</p>
-          <ul>{scene.dropping.map((d) => <li key={d}>{dayLabel(d)}{scene.booked.includes(d) ? ': booked, we will ask why' : ''}</li>)}</ul>
+          <p className="vf-why">If you save, these dates come off:</p>
+          <ul>{dropping.map((d) => <li key={d}>{dayLabel(d)}{scene.booked.includes(d) ? ': booked, we will ask why' : ''}</li>)}</ul>
         </div>
       )}
       <div className="nb-root">
         <div className="nb-chips">
           {([['week', 'Every week'], ['month', 'Every month'], ['pick', 'I pick the dates']] as const).map(([k, t]) => (
-            <Chip key={k} on={ans === k} disabled={readonly} onClick={() => { setAns(k); setShowSuggest(false); }}>{t}</Chip>
+            <Chip key={k} on={ans === k} disabled={readonly} onClick={() => chooseAnswer(k)}>{t}</Chip>
           ))}
         </div>
         {fresh && scene.last.length > 0 && <p className="vf-why">Your last night was {shortLabel(scene.last[scene.last.length - 1])}.</p>}
@@ -164,16 +189,17 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
               {WEEK_ORDER.map((i) => <Chip key={i} on={wd === i} disabled={readonly} onClick={() => pickWeekday(i)}>{WD[i]}</Chip>)}
             </div>
             <p className="evs-label">Next night</p>
-            <div className="nb-chips">
+            <div className="nb-chips mk-step">
               <Chip on={false} label="A week earlier" disabled={readonly || addDays(first, -7) < TODAY} onClick={() => setFirst(addDays(first, -7))}>‹</Chip>
               <span>{shortLabel(first)}</span>
               <Chip on={false} label="A week later" disabled={readonly} onClick={() => setFirst(addDays(first, 7))}>›</Chip>
             </div>
             <p className="evs-label">Carries on every {DAY_NAME[wd]}.</p>
-            <p className="vf-why">
+            {!readonly && <p className="vf-why">
               {off.length ? `No night ${offList.join(', ')}. Tap a crossed-out date to bring it back.` : 'Not on one of these? Tap the date to skip it.'}
-            </p>
+            </p>}
             <div className="nb-chips">
+              {scene.pastLink && <Chip on={false} disabled label={`${shortLabel(scene.pastLink)}, happened`}>{dayLabel(scene.pastLink)}, happened</Chip>}
               {weekDates.map((d) => {
                 const gone = cancelledDates.includes(d);
                 return (
@@ -198,9 +224,9 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
               ))}
             </div>
             {nths.length > 0 && <p className="evs-label">The {wordsOf(nths)} {DAY_NAME[wd]} of every month.</p>}
-            <p className="vf-why">
+            {!readonly && <p className="vf-why">
               {off.length ? `No night ${offList.join(', ')}. Tap a crossed-out date to bring it back.` : 'Not on one of these? Tap the date to skip it.'}
-            </p>
+            </p>}
             <div className="nb-chips">
               {monthDates.map((d) => {
                 const gone = cancelledDates.includes(d);
@@ -215,13 +241,13 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
         )}
         {ans === 'pick' && (
           <>
-            <div className="nb-chips">
+            <div className="nb-chips mk-step">
               <Chip on={false} label="Month before" onClick={() => setYm(m === 0 ? [y - 1, 11] : [y, m - 1])}>‹</Chip>
               <span>{new Date(Date.UTC(y, m, 1)).toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</span>
               <Chip on={false} label="Month after" onClick={() => setYm(m === 11 ? [y + 1, 0] : [y, m + 1])}>›</Chip>
             </div>
             <div className="mk-grid">
-              {WD.map((w) => <span key={w} className="mk-wd">{w}</span>)}
+              {WEEK_ORDER.map((i) => <span key={i} className="mk-wd">{WD[i]}</span>)}
               {Array.from({ length: lead }, (_, i) => <span key={`lead${i}`} />)}
               {pickMonthDays.map((d) => {
                 const past = d < TODAY && scene.viewer !== 'admin';
@@ -234,25 +260,26 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
               })}
             </div>
             <p className="evs-label">
-              {picked.length === 0 ? 'Tap the dates of your nights.' : `${picked.length === 1 ? '1 date: ' : `${picked.length} dates: `}${[...picked].sort().map(dayLabel).join(' and ')}`}
+              {livePicked.length === 0 ? 'Tap the dates of your nights.'
+                : livePicked.length > 6 ? `${livePicked.length} dates`
+                : `${livePicked.length === 1 ? '1 date: ' : `${livePicked.length} dates: `}${livePicked.map(dayLabel).join(' and ')}`}
             </p>
-            {picked.length > 0 && <p className="vf-why">Add more any time.</p>}
+            {!readonly && livePicked.length > 0 && livePicked.length < 30 && <p className="vf-why">Add more any time.</p>}
           </>
         )}
         {limitHit && <p className="vf-why">You can have 30 dates to come at most.</p>}
         {status === 'failed' && (
-          <p className="vf-why">Not saved. What you chose is still here. <button type="button" className="vf-link" onClick={() => setStatus('idle')}>Try again</button></p>
+          <p className="vf-why">Not saved. What you chose is still here. <button type="button" className="vf-link" onClick={commit}>Try again</button></p>
         )}
         {status === 'conflict' && (
-          <p className="vf-why">These dates changed while you were choosing. Your choices are still here. <button type="button" className="vf-link" onClick={() => setStatus('idle')}>Try again</button></p>
+          <p className="vf-why">These dates changed while you were choosing. Your choices are still here. <button type="button" className="vf-link" onClick={commit}>Try again</button></p>
         )}
         {status === 'offline' && <p className="vf-why">No signal. Not saved. Your choices are still here.</p> /* NEW COPY: owner pick needed */}
-        {status === 'saved' && <p className="vf-why">Saved.</p>}
-        {readonly && <p className="vf-why">Your event is paused. Dates can be changed once it is live again.</p> /* NEW COPY: owner pick needed */}
+        {(status === 'saved' || savedNote) && <p className="vf-why">Saved.</p>}
       </div>
       <div className="mk-save">
         {saveWhy && <p className="vf-why">{saveWhy}</p>}
-        <button type="button" className="evs-main" disabled={saveOff} onClick={save}>Save dates</button>
+        <button type="button" className="evs-main" disabled={saveOff} onClick={save}>{needsSignIn ? 'Sign in to save' : 'Save dates'}</button>
       </div>
     </V2Sheet>
   );
@@ -260,17 +287,17 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
 
 // Typing screen: full size (page), never a bottom sheet when the keyboard opens.
 export function ReasonSheet({ date, booked, failed, onClose, onCancel }: { date: string; booked: boolean; failed?: boolean; onClose: () => void; onCancel: (why: string) => void }) {
-  const [why, setWhy] = useState('');
-  const [retry, setRetry] = useState(!failed);
+  const [why, setWhy] = useState(failed ? 'Venue closed' : ''); // the reason typed before the save failed
+  const submit = () => onCancel(why.trim());
   return (
     <V2Sheet open page title="Cancel this night?" onClose={onClose} className="evs-sheet vf-sheet vf-look">
       <p className="vf-why">A saved date is never removed. The page will show it as cancelled, with your reason.</p>
       {booked && <p className="vf-why">Booked: dancers will see this night is off.</p> /* NEW COPY: owner pick needed */}
       <p className="evs-label">Why is it off?</p>
       <input className="mk-input" maxLength={120} aria-label="Why is it off?" placeholder="For example: venue closed" value={why} onChange={(e) => setWhy(e.target.value)} />
-      {!retry && <p className="vf-why">Not saved. What you chose is still here. <button type="button" className="vf-link" onClick={() => setRetry(true)}>Try again</button></p>}
+      {failed && <p className="vf-why">Not saved. What you chose is still here. <button type="button" className="vf-link" disabled={!why.trim()} onClick={submit}>Try again</button></p>}
       <div className="mk-save">
-        <button type="button" className="evs-main" disabled={!why.trim()} onClick={() => onCancel(why.trim())}>Cancel {shortLabel(date)}</button>
+        <button type="button" className="evs-main" disabled={!why.trim()} onClick={submit}>Cancel {shortLabel(date)}</button>
         <button type="button" className="vf-link" onClick={onClose}>Keep it</button>
       </div>
     </V2Sheet>

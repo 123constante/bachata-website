@@ -12,6 +12,9 @@ const swaps = {
   // Home and My events (the live "Match" screens): copies with the "When is your next one?" prompt added.
   'src/modules/organiser/p3/r4/R4HomeMatch.tsx': 'screens/public-home/home/views/R4HomeMatch.tsx',
   'src/modules/organiser/p3/r4/R4EventsMatch.tsx': 'screens/public-home/home/views/R4EventsMatch.tsx',
+  // Public page with no coming date: "No date announced yet" and no ticket bar (done sentence 4).
+  'src/modules/event-page/bento/blocks/DateBlock.tsx': 'screens/public-home/DateBlock.tsx',
+  'src/modules/event-page/bento/EventStickyActionBar.tsx': 'screens/public-home/EventStickyActionBar.tsx',
   // Event page: the real "Add a date" chip opens "When is it?" instead of the dates list.
   'src/modules/organiser/p3/v2/DatesSheet.tsx': 'screens/editor/DatesSheet.tsx',
 };

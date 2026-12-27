@@ -56,6 +56,7 @@
     "shows": [
       "Looks like the third Saturday of every month.",
       "Yes, carry on every month",
+      "Your last night was Sat 19 Dec.",
       "Save dates"
     ]
   },
@@ -63,14 +64,34 @@
     "id": "switch-preview",
     "label": "Switching answer, dates coming off",
     "shows": [
-      "Dates that come off before Save"
+      "If you save, these dates come off:",
+      "The third Saturday of every month.",
+      "23 Jan"
+    ],
+    "taps": [
+      "text=\"Save dates\"",
+      {
+        "type": [
+          "[aria-label=\"Why is it off?\"]",
+          "Venue closed"
+        ]
+      },
+      "text=\"Cancel Sat 9 Jan\""
+    ],
+    "gone": [
+      "9 Jan: booked",
+      "Why is it off?"
     ]
   },
   {
     "id": "skip-week-quiet",
     "label": "Weekly, one week skipped (quiet)",
     "shows": [
-      "Tap a crossed-out date to bring it back."
+      "Tap a crossed-out date to bring it back.",
+      "If you save, these dates come off:"
+    ],
+    "taps": [
+      "[aria-label=\"Skip Sat 9 Jan\"]"
     ]
   },
   {
@@ -111,35 +132,51 @@
   {
     "id": "past-locked",
     "label": "Past night by old link, locked",
-    "taps": [
-      "[data-testid=\"every-link-add-date\"]"
-    ],
     "shows": [
-      "Carries on every Saturday."
+      "Sat 26 Dec happened. That night cannot be changed.",
+      "26 Dec, happened"
     ]
   },
   {
     "id": "save-failed",
     "label": "Save failed, Try again",
     "shows": [
-      "Not saved. What you chose is still here.",
-      "Try again"
+      "Saved."
+    ],
+    "taps": [
+      "text=\"Try again\""
+    ],
+    "gone": [
+      "Not saved."
     ]
   },
   {
     "id": "version-conflict",
     "label": "Version conflict, choices stay",
     "shows": [
-      "These dates changed while you were choosing.",
-      "Try again"
+      "Saved."
+    ],
+    "taps": [
+      "text=\"Try again\""
+    ],
+    "gone": [
+      "These dates changed"
     ]
   },
   {
     "id": "signed-out-roundtrip",
     "label": "Signed out, choices kept",
     "shows": [
-      "Sign in to save.",
-      "1 date: 16 Jan"
+      "You are signed in. Your choices are still here.",
+      "2 dates: 16 Jan and 23 Jan",
+      "Save dates"
+    ],
+    "taps": [
+      "[aria-label=\"Sat 23 Jan\"]",
+      "text=\"Sign in to save\""
+    ],
+    "gone": [
+      "Sign in to save"
     ]
   },
   {
@@ -156,7 +193,11 @@
     "id": "team-read-only",
     "label": "Team member, read only",
     "shows": [
-      "Every Saturday"
+      "Every Saturday",
+      "Only the organiser can change dates"
+    ],
+    "gone": [
+      "Add a date"
     ]
   },
   {
@@ -165,13 +206,20 @@
     "shows": [
       "Paused",
       "Your event is paused."
+    ],
+    "gone": [
+      "Tap the date to skip it"
     ]
   },
   {
     "id": "limit-30",
     "label": "Limit hit, 30 coming",
     "shows": [
-      "You can have 30 dates to come at most."
+      "You can have 30 dates to come at most.",
+      "30 dates"
+    ],
+    "gone": [
+      "Add more any time"
     ]
   },
   {
@@ -192,8 +240,14 @@
     "id": "cancel-night-failed",
     "label": "Cancel a night, not saved, reason kept",
     "shows": [
-      "Not saved. What you chose is still here.",
-      "Try again"
+      "Saved."
+    ],
+    "taps": [
+      "text=\"Try again\""
+    ],
+    "gone": [
+      "Not saved.",
+      "Why is it off?"
     ]
   }
 ]

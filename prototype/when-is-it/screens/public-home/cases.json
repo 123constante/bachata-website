@@ -1,7 +1,7 @@
 [
   {"id":"pub-many","label":"Public page: many coming dates","shows":["Example Saturday Social","A friendly bachata night"]},
   {"id":"pub-one","label":"Public page: one coming date","shows":["Example Saturday Social"]},
-  {"id":"pub-none","label":"Public page: no coming date (date shows TBA)","shows":["Example Saturday Social","TBA"]},
+  {"id":"pub-none","label":"Public page: no coming date","shows":["Example Saturday Social","No date announced yet"],"gone":["Tickets available at the door"]},
   {"id":"pub-cancelled","label":"Public page: cancelled night in the list","shows":["Cancelled","Venue closed"]},
   {"id":"pub-past","label":"Public page: old link to a night that happened","shows":["This night is over."]},
   {"id":"home-empty","label":"Home prompt: event made with no dates yet","taps":["When is your next one?"],"shows":["When is your next one?","Every week","Example Friday Class has no dates coming up."]},

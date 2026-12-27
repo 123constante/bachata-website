@@ -1,7 +1,15 @@
 /* MOCKUP ONLY. Small styles for the drawing's own sheet parts (the app has no rule for these names).
    Only this folder's screens use them; nothing here reaches the live site. */
 .mk-skip { text-decoration: line-through; opacity: 0.45; }
-.mk-save { position: sticky; bottom: 0; display: grid; gap: 8px; padding: 12px 0 4px; background: inherit; }
+/* Solid white strip to the sheet's edges (the panel pads 16px), so nothing shows through behind Save. */
+.mk-save { position: sticky; bottom: -16px; z-index: 3; display: grid; gap: 8px; margin: 0 -16px -16px; padding: 12px 16px 16px; background: #fff; }
+/* Arrows with a month or a night between them: one line, label centred on the arrows. */
+.nb-root .nb-chips.mk-step { flex-wrap: nowrap; align-items: center; }
+.nb-root .nb-chips.mk-step .nb-chip { flex: 0 0 56px; }
+.mk-step > span { flex: 1 1 auto; text-align: center; }
+/* Team member: no date controls, and the line that says why. */
+.mk-team [data-testid="every-link-add-date"], .mk-team [data-testid="every-all-dates"] { display: none; }
+.mk-team-why { margin: 0; padding: 12px 16px; background: #fff; color: #1d0a03; font-weight: 700; text-align: center; }
 .mk-input { width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; border: 1px solid currentColor; border-radius: 8px; box-sizing: border-box; }
 .mk-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .mk-wd { text-align: center; font-size: 12px; opacity: 0.7; }

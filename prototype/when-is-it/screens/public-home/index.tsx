@@ -10,7 +10,7 @@ import home from './home/index';
 export const cases: { id: string; label: string }[] = [
   { id: 'pub-many', label: 'Public page: many coming dates' },
   { id: 'pub-one', label: 'Public page: one coming date' },
-  { id: 'pub-none', label: 'Public page: no coming date (date shows TBA)' },
+  { id: 'pub-none', label: 'Public page: no coming date' },
   { id: 'pub-cancelled', label: 'Public page: cancelled night in the list' },
   { id: 'pub-past', label: 'Public page: old link to a night that happened' },
   ...home.cases,

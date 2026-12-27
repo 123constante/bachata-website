@@ -23,7 +23,7 @@ export type Scene = {
   paused?: boolean;
   reasonDate?: string;       // the night the reason sheet is about
   switchTo?: Answer;         // an answer change being previewed before Save
-  dropping?: string[];       // dates that would come off before Save (switch preview)
+  pastLink?: string;         // an old link to this past night: shown as happened, locked
   wd?: number;               // weekday for week/month, 0 Sun .. 6 Sat
   nths?: number[];           // month: 0 = 1st, 1 = 2nd, 2 = 3rd, 3 = 4th, 4 = Last
   showMonth?: [number, number]; // [year, 0-based month] the sheet calendar opens on
@@ -59,14 +59,14 @@ export const SCENES: Scene[] = [
   { ...base, id: 'pick-one', label: 'Picked dates, one', answer: 'pick', coming: ['2027-01-16'], last: [SAT_LAST] },
   { ...base, id: 'pick-many', label: 'Picked dates, many', answer: 'pick', coming: ['2027-01-16', '2027-02-13', '2027-03-20'], last: [SAT_LAST], showMonth: [2027, 0] },
   { ...base, id: 'no-dates', label: 'No dates left', answer: null, coming: [], last: ['2026-12-19'], sheet: 'fresh' },
-  { ...base, id: 'suggest-old-picked', label: 'Old picked dates, suggestion', answer: 'pick', coming: [], last: ['2026-11-07', '2026-11-14', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-12', SAT_LAST], sheet: 'suggest', suggest: 'month', wd: 6, nths: [2] },
-  { ...base, id: 'switch-preview', label: 'Switching answer, dates coming off', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'switch', switchTo: 'month', nths: [2], dropping: WEEKS.filter((d) => !thirdSats.includes(d)), booked: [WEEKS[1]] },
+  { ...base, id: 'suggest-old-picked', label: 'Old picked dates, suggestion', answer: 'pick', coming: [], last: [8, 9, 10, 11].map((m) => nthWeekday(2026, m, 6, 3)), sheet: 'suggest', suggest: 'month', wd: 6, nths: [2] },
+  { ...base, id: 'switch-preview', label: 'Switching answer, dates coming off', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'switch', switchTo: 'month', nths: [2], booked: [WEEKS[1]] },
   { ...base, id: 'skip-week-quiet', label: 'Weekly, one week skipped (quiet)', answer: 'week', wd: 6, coming: WEEKS, skipped: [WEEKS[2]], last: [SAT_LAST], sheet: 'when' },
   { ...base, id: 'skip-month-quiet', label: 'Monthly, skip a month (quiet)', answer: 'month', wd: 6, nths: [2], coming: thirdSats, skipped: [nthWeekday(2027, 1, 6, 3)], last: [], sheet: 'when', showMonth: [2027, 1] },
   { ...base, id: 'cancel-night-reason', label: 'Cancel a night, reason asked', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'reason', reasonDate: WEEKS[1], booked: [WEEKS[1]] },
   { ...base, id: 'remove-picked-reason', label: 'Remove a picked date, reason asked', answer: 'pick', coming: ['2027-01-16', '2027-02-13'], last: [SAT_LAST], sheet: 'reason', reasonDate: '2027-02-13', showMonth: [2027, 1] },
   { ...base, id: 'cancelled-night-restore', label: 'Cancelled night shown, restore', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], cancelled: [{ date: WEEKS[0], reason: 'Venue closed' }] },
-  { ...base, id: 'past-locked', label: 'Past night by old link, locked', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'closed' },
+  { ...base, id: 'past-locked', label: 'Past night by old link, locked', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'when', pastLink: SAT_LAST },
   { ...base, id: 'save-failed', label: 'Save failed, Try again', answer: 'month', wd: 6, nths: [2], coming: thirdSats, sheet: 'failed', showMonth: [2027, 0] },
   { ...base, id: 'version-conflict', label: 'Version conflict, choices stay', answer: 'week', wd: 6, coming: WEEKS, sheet: 'conflict' },
   { ...base, id: 'signed-out-roundtrip', label: 'Signed out, choices kept', answer: 'pick', coming: ['2027-01-16'], sheet: 'signed-out', showMonth: [2027, 0] },
