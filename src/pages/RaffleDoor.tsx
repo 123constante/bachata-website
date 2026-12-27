@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
@@ -256,9 +256,14 @@ export default function RaffleDoor() {
     }
   }, [token]);
 
+  // Each check and admit takes a number; only the latest may set the view.
+  const latest = useRef(0);
+
   const check = useCallback(async () => {
+    const mine = ++latest.current;
     setView({ kind: 'loading' });
     const result = await call('raffle_door_check_v1');
+    if (mine !== latest.current) return;
     setView(result ? { kind: 'result', result, admittedByUs: false } : { kind: 'error' });
   }, [call]);
 
@@ -266,9 +271,11 @@ export default function RaffleDoor() {
   useEffect(() => { void check(); }, [check, userId]);
 
   const admit = useCallback(async () => {
+    const mine = ++latest.current;
     setBusy(true);
     const result = await call('raffle_door_admit_v1');
     setBusy(false);
+    if (mine !== latest.current) return;
     if (!result) { setView({ kind: 'error' }); return; }
     setView({ kind: 'result', result, admittedByUs: result.status === 'valid' || result.status === 'admitted' });
   }, [call]);

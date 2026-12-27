@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { setTestUser } from '@/modules/dancer-app/shell/testAuth';
 
@@ -247,6 +247,55 @@ describe('RaffleDoor status -> screen', () => {
       expect(await screen.findByTestId('door-show-organiser')).toBeTruthy();
       expect(screen.queryByText('Admitted')).toBeNull();
     });
+  });
+
+  // One deferred reply per call, so a test can answer them out of order.
+  const holdReplies = () => {
+    const answer: Array<(v: unknown) => void> = [];
+    h.rpc.mockImplementation(() => new Promise((r) => { answer.push(r); }));
+    return async (i: number, v: unknown) => { await act(async () => { answer[i](v); }); };
+  };
+  const tree = () => (
+    <MemoryRouter initialEntries={['/raffle/door/tok']}>
+      <Routes><Route path="/raffle/door/:token" element={<RaffleDoor />} /></Routes>
+    </MemoryRouter>
+  );
+
+  it('sign-in change: the older account\u2019s reply landing last does not replace the newer one', async () => {
+    const answer = holdReplies();
+    const { rerender } = render(tree());
+    setTestUser({ id: 'other' });
+    rerender(tree());
+    expect(h.rpc).toHaveBeenCalledTimes(2);
+    await answer(1, reply('already_admitted'));
+    await answer(0, reply('valid'));
+    expect(screen.getByText('Already admitted')).toBeTruthy();
+    expect(screen.queryByText('Admit')).toBeNull();
+  });
+
+  it('a slow older check does not replace a newer Admitted', async () => {
+    const answer = holdReplies();
+    const { rerender } = render(tree());
+    setTestUser({ id: 'other' });
+    rerender(tree());
+    await answer(1, reply('valid'));
+    fireEvent.click(screen.getByText('Admit'));
+    await answer(2, admittedReply());
+    await answer(0, reply('valid'));
+    expect(screen.getByText('Admitted')).toBeTruthy();
+  });
+
+  it('sign-in change during Admit: the old account\u2019s admit reply does not replace the new check', async () => {
+    const answer = holdReplies();
+    const { rerender } = render(tree());
+    await answer(0, reply('valid'));
+    fireEvent.click(screen.getByText('Admit'));
+    setTestUser({ id: 'other' });
+    rerender(tree());
+    await answer(2, reply('valid', { viewer_can_admit: false }));
+    await answer(1, admittedReply());
+    expect(screen.getByTestId('door-show-organiser')).toBeTruthy();
+    expect(screen.queryByText('Admitted')).toBeNull();
   });
 
   it('network error offers Retry', async () => {
