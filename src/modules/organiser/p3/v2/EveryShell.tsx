@@ -29,7 +29,7 @@ export function EveryShell({ note, sessions, person, mark, onOpenSession, onAdd,
       <div className="nb-chips" data-testid="nb-chips">
         {chips.map((c) => <button key={c.id} type="button" className="nb-chip" data-testid={`nb-chip-${c.id}`} onClick={c.onOpen}>{c.label}</button>)}
       </div>
-      {box}
+      {box && <div style={{ marginTop: 12 }}>{box}</div>}
       <div className="nb-facts" data-testid="nb-facts">
         {rows.map((r) => <FactRow key={r.id} id={r.id} label={r.label} value={r.value} onOpen={r.onOpen} />)}
       </div>
