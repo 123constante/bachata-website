@@ -107,7 +107,7 @@ export default function VenueDirectionsCard({
         ) : null}
         {addressLine ? (
           <p className="m-0 mt-1.5 text-[12px]" style={{ color: 'var(--va-text3)' }}>
-            Some details &copy; OpenStreetMap contributors
+            Some details &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>
           </p>
         ) : null}
 

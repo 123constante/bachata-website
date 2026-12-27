@@ -95,15 +95,15 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const pinPost = place?.postcode;
   // A postcode the lookup itself filled must not check again; one from the organiser, the link or the search does.
   const keyPost = place && !place.osmFilled?.includes('postcode') ? place.postcode.trim() : '';
-  // "Loading" is derived: the last answer is for another pin/name/postcode than the current one.
+  // "Loading" is derived: the last answer is for another pin/postcode than the current one. The name is not in the key: the server ignores it.
   const pinName = place?.name.trim() ?? '';
-  const detailsKey = pinLat === null || pinLng === null ? null : `${pinLat},${pinLng},${pinName},${keyPost},${attempt}`;
+  const detailsKey = pinLat === null || pinLng === null ? null : `${pinLat},${pinLng},${keyPost},${attempt}`;
   const details = answer && answer.key === detailsKey ? answer.value : null;
   const loadingDetails = detailsKey !== null && answer?.key !== detailsKey;
   useEffect(() => {
     if (pinLat === null || pinLng === null || nearby) return;
     const mine = ++dSeq.current;
-    const key = `${pinLat},${pinLng},${pinName},${keyPost},${attempt}`;
+    const key = `${pinLat},${pinLng},${keyPost},${attempt}`;
     const t = setTimeout(async () => {
       const r = await lookupDetails({ name: pinName, street: '', city: '', postcode: pinPost ?? '', lat: pinLat, lng: pinLng, osm: pinOsm });
       if (mine !== dSeq.current) return;
@@ -112,7 +112,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
     }, 600);
     return () => { clearTimeout(t); dSeq.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a filled postcode and the place id ride along; filling them must not check again
-  }, [pinLat, pinLng, pinName, keyPost, attempt, nearby]);
+  }, [pinLat, pinLng, keyPost, attempt, nearby]);
 
   const kind = classifyVenueInput(q);
   useEffect(() => {
@@ -248,7 +248,8 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const webBad = !!ex.touched?.includes('website') && cleanWebsite(ex.website ?? '') === null;
   // What OpenStreetMap could and could not give. "Not checked" (no answer) is not the same as "Not found" (a real, empty answer).
   const checking = loadingDetails;
-  const failed = detailsKey !== null && !checking && (!details || details.degraded);
+  // A degraded answer is still an answer: OpenStreetMap being down says nothing about these fields.
+  const failed = detailsKey !== null && !checking && !details;
   const blankOf = (value: string): 'ok' | 'wait' | 'fail' | 'none' => (value ? 'ok' : checking ? 'wait' : failed ? 'fail' : 'none');
   const BLANK = { wait: 'Checking\u2026', fail: 'Not checked', none: 'Not found' } as const;
   const osmAddr = (k: AddressKey) => !!place?.osmFilled?.includes(k);
@@ -263,14 +264,14 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   };
   const addrMark = (k: AddressKey) => mark(place?.[k].trim() ?? '', osmAddr(k), `venue-add-mark-${k}`);
   const webMark = (k: 'website' | 'phone', value: string) => mark(value, osmWeb(k, value), `venue-add-mark-${k}`);
-  const credit = anyOsm && <p className="vam-credit">&copy; OpenStreetMap contributors</p>;
+  const credit = anyOsm && <p className="vam-credit">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>;
   // Match look: one small word beside the label or on the row, and one line that says what "Check" means.
   const stat = (value: string, osm: boolean, testid: string) => {
     const s = blankOf(value);
     if (s === 'ok') return osm ? <span className="vam-chk" data-testid={testid}>Check</span> : null;
     return <span className={`vam-blank${s === 'none' ? ' vam-missing' : ''}`} data-testid={testid}>{BLANK[s]}</span>;
   };
-  const legend = anyOsm && <p className="vam-legend" data-testid="venue-add-legend"><span className="vam-chk">Check</span> Found on OpenStreetMap, not confirmed by the venue. &copy; OpenStreetMap contributors</p>;
+  const legend = anyOsm && <p className="vam-legend" data-testid="venue-add-legend"><span className="vam-chk">Check</span> Found on OpenStreetMap, not confirmed by the venue. &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>;
   const checkFailed = failed && (
     <div className="vam-failed" role="status" data-testid="venue-add-check-failed">
       <span>Couldn&rsquo;t look up this place&rsquo;s details. Add them yourself, or try again.</span>
