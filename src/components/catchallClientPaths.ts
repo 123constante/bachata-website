@@ -26,6 +26,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/claim/:token',
   '/start-organiser',
   '/add-events', // flags.organiserDoor: the organiser front door; while off the client redirects to /start-organiser
+  '/teach', // flags.teacherWayIn; while off the client renders its NotFound
   '/videographers',
   '/dancers',
   '/teachers',

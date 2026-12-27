@@ -73,6 +73,8 @@ function DoorRedirect({ to }: { to: "/add-events" | "/start-organiser" }) {
   const { search, hash } = useLocation();
   return <Navigate to={`${to}${search}${hash}`} replace />;
 }
+// The teacher way in (flags.teacherWayIn): its own lazy chunk; off = no route.
+const TeachPage = lazyWithRetry(() => import("@/modules/teacher-way-in/TeachPage"));
 // The door invite link and a door-seat holder's door screen (organiser R4 slice a): live whatever the organiser flags.
 const RaffleDoor = lazyWithRetry(() => import("../pages/RaffleDoor"));
 const DoorJoin = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/DoorJoinPage"));
@@ -318,6 +320,7 @@ export const AnimatedRoutes = () => {
             {/* The organiser front door. Off: the address opens the old sign-up page and nothing else changes.
                 No PageTransition: its transform + filter would clip the door's position:fixed frame. */}
             <Route path="/add-events" element={flags.organiserDoor ? <OrganiserDoor /> : <DoorRedirect to="/start-organiser" />} />
+            {flags.teacherWayIn && <Route path="/teach" element={<TeachPage />} />}
             {/* Raffle v3 winner door scan (flags.raffleV2): anon, no login. Not the ticket /door/... routes. */}
             <Route path="/raffle/door/:token" element={
               flags.raffleV2 ? <RaffleDoor /> : <Navigate to="/" replace />

@@ -22,7 +22,7 @@ const SITE_SEGMENTS = [
   "account", "add-events", "all-profiles", "ambassador", "auth", "bachata-london", "choreography", "cities", "dashboard",
   "dancers", "discounts", "djs", "event-return", "finish-profile", "home", "invite", "organisers",
   "practice-partners", "privacy", "profile", "raffles", "search", "start-organiser", "stop-photo-emails",
-  "teachers", "terms", "tonight", "vendors", "venues", "videographers",
+  "teach", "teachers", "terms", "tonight", "vendors", "venues", "videographers",
 ];
 
 export const APP_PATHS: ReadonlySet<string> = new Set([

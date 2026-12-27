@@ -54,6 +54,8 @@ const PERSON_SCOPED_LOCAL_PATTERNS: readonly RegExp[] = [
 
 const PERSON_SCOPED_SESSION_KEYS: readonly string[] = [
   'dancer_app_entered', // dancer app Home: the once-per-session entered event
+  'teach.state', // teacher-way-in/teachState: the typed name, email and words on /teach
+  'teach.draft', // teacher-way-in/draft: the hand-off to /teach/questions
   'auth_code_step_v1', // lib/codeStep CODE_STEP_KEY (literal: no auth imports in this module)
   'invite_prefill_v1', // lib/invitePrefill: the sender's first name + city for the dancer questions
 ];

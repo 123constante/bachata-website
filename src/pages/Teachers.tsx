@@ -1,4 +1,4 @@
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -15,6 +15,7 @@ import { TeachersScreen, type CityChoice, type DirectoryCard, type TeachersScree
 import { loadOtherTeachers, loadTeachers, styleOrderFor } from '@/modules/teachers-directory/teachersList';
 import { offCityNote } from '@/modules/teachers-directory/otherCities';
 import { teachersListSeo } from '@/modules/teachers-directory/teachersSeo';
+import { TEACH_PATH } from '@/modules/teacher-way-in/paths';
 import {
   DEFAULT_TEACHERS_CITY, resolveTeachersCity, teachersCityCopy, teachersPath, type CityRow,
 } from '@/modules/teachers-directory/teachersCity';
@@ -105,9 +106,10 @@ const Teachers = () => {
       cards={cards}
       styleOrder={styleOrderFor(teachers)}
       showJoin={!user && !authLoading}
-      joinHref={buildSignInHref(DETAILS_PATH, 'signup')}
-      addStylesHref={user ? DETAILS_PATH : buildSignInHref(DETAILS_PATH)}
+      joinHref={flags.teacherWayIn ? TEACH_PATH : buildSignInHref(DETAILS_PATH, 'signup')}
+      addStylesHref={flags.teacherWayIn ? TEACH_PATH : user ? DETAILS_PATH : buildSignInHref(DETAILS_PATH)}
       classesHref={buildCityPath(listSlug, 'classes')}
+      notListedLink={flags.teacherWayIn ? <Link to={TEACH_PATH} className="cm-btn cm-btn-or" style={{ width: '100%' }}>I&rsquo;m not listed</Link> : undefined}
       listingForm={<ListingRequestForm section="teachers_directory" copy={listingFormCopy('teacher', formCity)} linkRule={teacherListingLink} />}
       memoryKey={`${entryKey}|${wantedSlug}`}
       resetKey={wantedSlug}
