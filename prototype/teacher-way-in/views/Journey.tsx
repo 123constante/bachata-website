@@ -1,6 +1,7 @@
 // The teacher way in, new screens only, in the sign-up look. Props only: these move into the app.
 // The dancer questions are not here: they are the live PosterSteps, unchanged.
 import type { ReactNode } from 'react';
+import { ArrowRight, X } from 'lucide-react';
 import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 
 export type Found = { id: string; name: string; city: string; photo?: string };
@@ -33,12 +34,33 @@ const Thumb = ({ f, size }: { f: Found; size: number }) => f.photo
   ? <img src={f.photo} alt="" style={{ width: size, height: size, borderRadius: 12, objectFit: 'cover', flex: 'none' }} />
   : <span aria-hidden="true" style={{ width: size, height: size, borderRadius: 12, background: '#e2dacb', display: 'grid', placeItems: 'center', fontWeight: 800, flex: 'none' }}>{f.name[0]}</span>;
 
-/** S1: the row on the home page, in the home page's look. */
+/** S1a: signed in, or the card was closed: one slim row. */
 export const HomeDoor = ({ onOpen }: { onOpen: () => void }) => (
-  <button type="button" onClick={onOpen} style={{ display: 'flex', alignItems: 'center', gap: 10, width: 'calc(100% - 24px)', margin: '10px 12px', minHeight: 52, padding: '8px 14px', borderRadius: 14, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', textAlign: 'left' }}>
-    <span style={{ flex: 1 }}><b style={{ display: 'block', fontSize: 15 }}>Do you teach?</b><span style={{ fontSize: 13, opacity: 0.75 }}>Get your free page</span></span>
-    <span aria-hidden="true" style={{ fontSize: 20 }}>&rarr;</span>
+  <button type="button" onClick={onOpen} style={{ display: 'flex', alignItems: 'center', gap: 10, width: 'calc(100% - 32px)', margin: '12px 16px', minHeight: 48, padding: '8px 14px', borderRadius: 12, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', textAlign: 'left' }}>
+    <b style={{ flex: 1, fontSize: 15 }}>Do you teach?</b>
+    <span style={{ fontSize: 13, opacity: 0.75 }}>Get your page &rarr;</span>
   </button>
+);
+
+/** S1b: the live JoinAsk card (signed out) with the teacher line added. */
+export const HomeCard = ({ onJoin, onTeach, onClose }: { onJoin: () => void; onTeach: () => void; onClose: () => void }) => (
+  <div role="region" aria-label="Join" data-testid="join-ask" className="relative mx-4 my-3 overflow-hidden rounded-[12px] bg-primary px-[14px] pb-[4px] pt-[14px] text-black">
+    <span aria-hidden="true" className="absolute right-[44px] top-[10px] rotate-[8deg] text-[54px] leading-none">&#128131;</span>
+    <button type="button" aria-label="Close" data-testid="close-card" onClick={onClose} className="absolute right-0 top-0 z-10 inline-flex h-[44px] w-[44px] items-center justify-center text-black/70">
+      <X className="h-[18px] w-[18px]" aria-hidden="true" />
+    </button>
+    <p className="relative text-[30px] font-black uppercase leading-[29px] tracking-[-0.02em]">
+      Dance
+      <br />
+      bachata?
+    </p>
+    <p className="mt-[8px] text-[14px] font-semibold leading-[18px]">Get your free dancer profile. Sign up with your email.</p>
+    <button type="button" onClick={onJoin} className="mt-[10px] flex h-[46px] w-full items-center justify-between rounded-[10px] bg-black px-[16px] text-[16px] font-extrabold text-primary">
+      Join free
+      <ArrowRight className="h-[20px] w-[20px]" aria-hidden="true" />
+    </button>
+    <button type="button" data-testid="teach-line" onClick={onTeach} className="flex h-[44px] w-full items-center justify-center text-[14px] font-bold text-black underline underline-offset-4">I teach: get my page</button>
+  </div>
 );
 
 /** S2 */

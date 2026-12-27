@@ -11,13 +11,13 @@ import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import '@/modules/dancer-app/screens/onboarding/posterFonts.css';
 import { GlobalHeader } from '@/components/GlobalHeader';
-import JoinAsk from '@/components/JoinAsk';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
 import { AuthProvider } from '@/hooks/useAuth';
 import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 import { PosterCity, PosterLead, PosterPartner, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
-import { EmailCode, FindYourself, Finished, HomeDoor, IsThisYou, TeachList, TeachName, TeachYears, ToldUs, UndoClaim, type Found } from './views/Journey';
+import { EmailCode, FindYourself, Finished, HomeCard, HomeDoor, IsThisYou, TeachList, TeachName, TeachYears, ToldUs, UndoClaim, type Found } from './views/Journey';
+import { TeacherPage } from './views/TeacherPage';
 import photo from './face.jpg';
 
 const PEOPLE: Found[] = [
@@ -29,7 +29,7 @@ const STYLES = ['Sensual', 'Dominican', 'Moderna', 'Fusion', 'Traditional'];
 const PRIVATE = ['Yes, one person', 'Yes, couples', 'Yes, small groups'];
 
 const STEPS = [
-  ['home', 'Home door'], ['find', 'Find yourself'], ['you', 'Is this you?'], ['told', 'Page taken'], ['code', 'Email code'],
+  ['home', 'Home door'], ['page', 'Teacher page'], ['find', 'Find yourself'], ['you', 'Is this you?'], ['told', 'Page taken'], ['code', 'Email code'],
   ['name', 'Not listed: name'], ['city', 'No city yet: city'],
   ['years', 'Years teaching'], ['styles', 'Styles'], ['private', 'Private lessons'],
   ['lead', 'Dancer: lead or follow'], ['dyears', 'Dancer: years'], ['partner', 'Dancer: partner'], ['face', 'Dancer: photo'],
@@ -37,6 +37,8 @@ const STEPS = [
 ] as const;
 type Step = (typeof STEPS)[number][0];
 const CASES: Partial<Record<Step, [string, string][]>> = {
+  home: [['out', 'Signed out'], ['in', 'Signed in or card closed']],
+  page: [['free', 'No owner'], ['mine', 'Your page'], ['taken', 'Someone else']],
   find: [['ok', 'Names found'], ['none', 'No name'], ['loading', 'Loading'], ['failed', 'No signal']],
   you: [['free', 'Free'], ['taken', 'Taken']],
   code: [['ok', 'Normal'], ['wrong', 'Wrong code'], ['many', 'Too many tries'], ['held', 'Already has a page']],
@@ -52,12 +54,11 @@ const ERRORS: Record<string, string> = {
 /** Every screen and state in order, for the Next button. */
 const ALL: [Step, string][] = STEPS.flatMap(([s]) => (CASES[s] ?? [['ok', '']]).map(([c]): [Step, string] => [s, c]));
 
-const Home = ({ onOpen }: { onOpen: () => void }) => (
+const Home = ({ slim, onOpen, onClose }: { slim: boolean; onOpen: () => void; onClose: () => void }) => (
   <div style={{ transform: 'translateZ(0)', paddingTop: 60 }}>
     <AuthProvider><CityProvider><SearchProvider>
       <GlobalHeader />
-      <JoinAsk />
-      <HomeDoor onOpen={onOpen} />
+      {slim ? <HomeDoor onOpen={onOpen} /> : <HomeCard onJoin={() => {}} onTeach={onOpen} onClose={onClose} />}
       <div style={{ margin: '0 12px', height: 420, borderRadius: 14, border: '1px dashed hsl(var(--border))', display: 'grid', placeItems: 'center', fontSize: 13, opacity: 0.6 }}>Map and events sit here, as today</div>
     </SearchProvider></CityProvider></AuthProvider>
   </div>
@@ -65,7 +66,7 @@ const Home = ({ onOpen }: { onOpen: () => void }) => (
 
 const App = () => {
   const [step, setStep] = useState<Step>('home');
-  const [kase, setCase] = useState('ok');
+  const [kase, setCase] = useState('out');
   const [query, setQuery] = useState('Car');
   const [me, setMe] = useState<Found>(PEOPLE[0]);
   const [listed, setListed] = useState(true);
@@ -104,7 +105,15 @@ const App = () => {
         <button type="button" aria-label="Next screen" data-testid="next" onClick={next}>&rsaquo;</button>
       </div>
       <div id="stage" key={step}>
-        {step === 'home' && <Home onOpen={() => go('find')} />}
+        {step === 'home' && <Home slim={kase === 'in'} onOpen={() => go('find')} onClose={() => setCase('in')} />}
+        {step === 'page' && (
+          <div style={{ transform: 'translateZ(0)' }}><AuthProvider><CityProvider><SearchProvider>
+            <div style={{ paddingTop: 60 }}>
+            <GlobalHeader />
+              <TeacherPage name={PEOPLE[0].name} city={PEOPLE[0].city} photo={photo} owner={kase as 'free' | 'mine' | 'taken'} onClaim={() => { setMe(PEOPLE[0]); setListed(true); go('you'); }} onEdit={() => {}} />
+            </div>
+          </SearchProvider></CityProvider></AuthProvider></div>
+        )}
         {step === 'find' && (
           <FindYourself query={kase === 'none' ? 'Zed' : query} onQuery={setQuery} rows={rows} state={kase === 'loading' ? 'loading' : kase === 'failed' ? 'failed' : 'ok'}
             onPick={(f) => { setMe(f); setListed(true); go('you'); }} onNotListed={() => { setListed(false); setMe({ id: 'new', name: query, city: '' }); go('code'); }}
