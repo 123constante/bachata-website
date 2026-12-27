@@ -60,7 +60,7 @@ export const SCENES: Scene[] = [
   { ...base, id: 'pick-many', label: 'Picked dates, many', answer: 'pick', coming: ['2027-01-16', '2027-02-13', '2027-03-20'], last: [SAT_LAST], showMonth: [2027, 0] },
   { ...base, id: 'no-dates', label: 'No dates left', answer: null, coming: [], last: ['2026-12-19'], sheet: 'fresh' },
   { ...base, id: 'suggest-old-picked', label: 'Old picked dates, suggestion', answer: 'pick', coming: [], last: ['2026-11-07', '2026-11-14', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-12', SAT_LAST], sheet: 'suggest', suggest: 'month', wd: 6, nths: [2] },
-  { ...base, id: 'switch-preview', label: 'Switching answer, dates coming off', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'switch', switchTo: 'pick', dropping: [], booked: [WEEKS[2]] },
+  { ...base, id: 'switch-preview', label: 'Switching answer, dates coming off', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'switch', switchTo: 'month', nths: [2], dropping: WEEKS.filter((d) => !thirdSats.includes(d)), booked: [WEEKS[1]] },
   { ...base, id: 'skip-week-quiet', label: 'Weekly, one week skipped (quiet)', answer: 'week', wd: 6, coming: WEEKS, skipped: [WEEKS[2]], last: [SAT_LAST], sheet: 'when' },
   { ...base, id: 'skip-month-quiet', label: 'Monthly, skip a month (quiet)', answer: 'month', wd: 6, nths: [2], coming: thirdSats, skipped: [nthWeekday(2027, 1, 6, 3)], last: [], sheet: 'when', showMonth: [2027, 1] },
   { ...base, id: 'cancel-night-reason', label: 'Cancel a night, reason asked', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'reason', reasonDate: WEEKS[1], booked: [WEEKS[1]] },

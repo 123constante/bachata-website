@@ -147,7 +147,7 @@ export function WhenSheet({ scene, onClose, onSaved, onAskReason }: {
         <div>
           {/* NEW COPY: owner pick needed */}
           <p className="vf-why">Dates that come off before Save:</p>
-          <ul>{scene.dropping.map((d) => <li key={d}>{dayLabel(d)}</li>)}</ul>
+          <ul>{scene.dropping.map((d) => <li key={d}>{dayLabel(d)}{scene.booked.includes(d) ? ': booked, we will ask why' : ''}</li>)}</ul>
         </div>
       )}
       <div className="nb-root">

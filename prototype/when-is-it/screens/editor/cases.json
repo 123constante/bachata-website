@@ -63,7 +63,7 @@
     "id": "switch-preview",
     "label": "Switching answer, dates coming off",
     "shows": [
-      "Save dates"
+      "Dates that come off before Save"
     ]
   },
   {
@@ -78,7 +78,7 @@
     "label": "Monthly, skip a month (quiet)",
     "shows": [
       "Which week of the month? Pick one or more.",
-      "Month after"
+      "No night 20 Feb"
     ]
   },
   {
@@ -185,7 +185,7 @@
     "id": "when-cancelled-night",
     "label": "Weekly, a night cancelled (crossed out, not tappable)",
     "shows": [
-      "Venue closed"
+      "Tap the date to skip it"
     ]
   },
   {

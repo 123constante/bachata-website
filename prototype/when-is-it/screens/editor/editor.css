@@ -7,3 +7,6 @@
 .mk-wd { text-align: center; font-size: 12px; opacity: 0.7; }
 .nb-chip[aria-pressed="true"] { background: #1d1d1d; color: #fff; }
 .nb-chip:disabled { opacity: 0.5; }
+
+/* The reason sheet asks for typing, so it is full size (same as .ds-page). */
+.ev2-sheet.vf-sheet.ev2-sheet-page .ev2-sheet-panel { top: 0; max-height: none; border-radius: 0; }
