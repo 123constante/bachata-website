@@ -7,8 +7,8 @@ export type ListedRole = 'teaching';
 export type PageState = 'free' | 'mine' | 'taken' | 'unavailable';
 /** `offline`: no answer, so trying again is safe. `signed_out`: the session is gone. */
 type Refusal = { ok: false; code: string };
-export type ClaimAnswer = { ok: true; claimId: string | null } | Refusal;
-export type ReportAnswer = { ok: true } | Refusal;
+export type ClaimAnswer = { ok: true; claimId: string | null; code?: undefined } | Refusal;
+export type ReportAnswer = { ok: true; code?: undefined } | Refusal;
 
 const STATES: readonly PageState[] = ['free', 'mine', 'taken', 'unavailable'];
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
