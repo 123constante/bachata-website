@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({ user: null as null | { email: string }, rpc: vi.fn() }));
@@ -94,8 +94,8 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); assign.mockReset(); });
 
 type Screen = 'classic' | 'picker';
-const mount = (s: Screen, search = '') => render(
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+const mount = (s: Screen, search = '', client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => render(
+  <QueryClientProvider client={client}>
     <MemoryRouter initialEntries={[`/event/e1${search}`]}>
       <Routes>
         <Route path="/event/:id" element={s === 'classic'
@@ -273,10 +273,86 @@ describe('what counts as the same order', () => {
   });
 });
 
-it('the event page bar reads stock after the hold is back, and the thanks page never releases', async () => {
+const reload = () => { cleanup(); pageLoad += 1; };
+
+it('a release that never answers does not delay the list; checkout still waits for it', async () => {
+  server.stock = 5;
+  await toStripe('classic');
+  reload();
+  let answer = () => {};
+  const inner = globalThis.fetch;
+  vi.stubGlobal('fetch', vi.fn(async (u: string, init: { body: string }) => {
+    if (init.body.includes('release_own_hold')) await new Promise<void>((r) => { answer = r; });
+    return inner(u, init);
+  }));
+  expect((await fetchPublicTicketTypes('e1', null))[0].status).toBe('on_sale');
+  mount('classic');
+  await ready('classic');
+  await waitFor(() => expect(buyButton('classic').disabled).toBe(false));
+  fireEvent.click(buyButton('classic'));
+  await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+  expect(server.sent).toHaveLength(1);
+  await act(async () => { answer(); });
+  await waitFor(() => expect(server.sent).toHaveLength(2));
+  expect(server.released).toHaveLength(1);
+});
+
+it('a release that keeps failing stops after three page loads; a new trip to Stripe asks again', async () => {
+  server.stock = 5;
+  server.releaseReply = no('stripe_error', 502);
+  await toStripe('classic');
+  for (let load = 0; load < 6; load += 1) {
+    reload();
+    await fetchPublicTicketTypes('e1', null);
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  }
+  expect(server.released).toHaveLength(3);
+  mount('classic');
+  await ready('classic');
+  await buy('classic', 2);
+  await waitFor(() => expect(assign).toHaveBeenCalledTimes(2));
+  expect(ids()[1]).toBe(ids()[0]);
+  reload();
+  await fetchPublicTicketTypes('e1', null);
+  await waitFor(() => expect(server.released).toHaveLength(4));
+});
+
+it('repeat failures in one page load count once, so a later load can still release', async () => {
+  server.releaseReply = 'offline';
+  await toStripe('classic');
+  reload();
+  for (let call = 0; call < 5; call += 1) {
+    await fetchPublicTicketTypes('e1', null);
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  }
+  server.releaseReply = null;
+  reload();
+  await fetchPublicTicketTypes('e1', null);
+  await waitFor(() => expect(server.orders.size && liveOrders()).toHaveLength(0));
+});
+
+it('a release on a restored page re-reads every ticket list, not only the screen\u2019s', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const read = vi.fn(async () => 'x');
+  const off = new QueryObserver(client, { queryKey: ['public-ticket-types', 'other', null], queryFn: read }).subscribe(() => {});
+  server.stock = 5;
   await toStripe('classic');
   cleanup();
-  pageLoad += 1;
+  mount('classic', '', client);
+  await ready('classic');
+  await restored();
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  off();
+});
+
+it('a released hold is announced, the next read has the stock, and the thanks page never releases', async () => {
+  await toStripe('classic');
+  reload();
+  const told = vi.fn();
+  window.addEventListener('bc:hold-released', told);
+  await fetchPublicTicketTypes('e1', null);
+  await waitFor(() => expect(told).toHaveBeenCalledTimes(1));
+  window.removeEventListener('bc:hold-released', told);
   expect((await fetchPublicTicketTypes('e1', null))[0].status).toBe('on_sale');
   expect(server.released).toHaveLength(1);
 
