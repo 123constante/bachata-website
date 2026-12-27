@@ -978,7 +978,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         <BentoGrid hiddenBlocks={hiddenBlocks} renderBlock={renderBlock} />
 
         {/* Tickets page: opened by the sticky bar's Buy tickets; same suppression as the bar. */}
-        {ticketsOpen && flags.publicTicketing && state === 'ready' && eventId && canSellHere && !occurrence?.isCancelled && !pageModel.page.isPaused && (
+        {ticketsOpen && flags.publicTicketing && state === 'ready' && eventId && !over && !occurrence?.isCancelled && !pageModel.page.isPaused && (
           <Suspense fallback={null}>
             <EventTicketsPage
               seriesId={eventId}
