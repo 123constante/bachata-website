@@ -244,7 +244,7 @@ export const WeeksLadderBlock = ({
             <div key={s.id} className="flex items-center justify-center gap-[10px] text-left">
               {s.teachers.map((t) => {
                 const face = t.avatarUrl ? (
-                  <img src={optimizedImageUrl(t.avatarUrl, { width: 68 }) ?? t.avatarUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={optimizedImageUrl(t.avatarUrl, { width: 68 }) ?? t.avatarUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 ) : (
                   t.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
                 );
