@@ -112,10 +112,11 @@ describe('EditorV2 This night tab', () => {
     expect(loc).not.toContain('fix=');
     expect(nav).not.toHaveBeenCalled();
   });
-  it('dates blocker -> Dates sheet in place', () => {
+  it('dates blocker -> "When is it?" in place (a repeating event has no dates list any more)', () => {
     first('upcoming_date', 'dates');
     wrap(<EditorV2 ws={ws()} />); tapPlace('dates');
-    expect(screen.getAllByTestId('dates-row').length).toBeGreaterThan(0);
+    expect(screen.getByRole('dialog', { name: 'When is it?' })).toBeTruthy();
+    expect(screen.queryByTestId('dates-row')).toBeNull();
   });
 });
 

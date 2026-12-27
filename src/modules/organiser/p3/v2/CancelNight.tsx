@@ -143,7 +143,9 @@ function CancelDateSheetNew({ courseDateId, dateShort, soldCount, busy, onKeep, 
  * One-off event, new look: "Why is it off?" (the cancellation_reasons list), then a confirm step with Back.
  * The one-off body mounts it through NightCancelArea's `oneOff` prop.
  */
-function OneOffCancelSheet({ dateLong, soldCount, busy, onKeep, onCancel, onSeeBuyers }: {
+export function OneOffCancelSheet({ night, dateLong, soldCount, busy, onKeep, onCancel, onSeeBuyers }: {
+  /** Nights of a repeating event ("When is it?"): its own words, the booked line and Keep it. Absent: a one-off, as before. */
+  night?: { title: string; body: string; yes: string; booked: boolean };
   dateLong: string; soldCount: number; busy?: boolean; onKeep: () => void; onSeeBuyers?: () => void;
   onCancel: (reason: string) => Promise<CancelResult>;
 }) {
@@ -154,7 +156,15 @@ function OneOffCancelSheet({ dateLong, soldCount, busy, onKeep, onCancel, onSeeB
   if (pick === null) {
     const rows = reasons.data ?? [];
     return (
-      <NewSheet title={CN.why} onClose={onKeep}>
+      <NewSheet title={night?.title ?? CN.why} onClose={onKeep}>
+        {night && (
+          <>
+            <p className="cn1-p">{night.body}</p>
+            <SoldBlock soldCount={soldCount} onSeeBuyers={onSeeBuyers} />
+            {night.booked && soldCount < 1 && <p className="cn1-sold" data-testid="cancel-booked">People have booked this night.</p>}
+            <p className="cn1-p"><b>{CN.why}</b></p>
+          </>
+        )}
         <p className="cn1-why">{CN.whySub}</p>
         {reasons.isPending && <p className="cn1-why" role="status">{CN.waiting}</p>}
         {reasons.isError && (
@@ -174,16 +184,17 @@ function OneOffCancelSheet({ dateLong, soldCount, busy, onKeep, onCancel, onSeeB
             <b>{r.label}</b><i aria-hidden="true">&rsaquo;</i>
           </button>
         ))}
+        {night && <button type="button" className="cn1-ghost" data-testid="cancel-keep" onClick={onKeep}>Keep it</button>}
       </NewSheet>
     );
   }
   return (
-    <NewSheet title={CN.oneTitle(dateLong)} onClose={() => { if (!off) onKeep(); }}>
+    <NewSheet title={night?.title ?? CN.oneTitle(dateLong)} onClose={() => { if (!off) onKeep(); }}>
       <p className="cn1-p">{CN.oneSees}</p>
       <div className="cn1-note"><b>{CN.oneCancelled}</b>{pick.key !== 'no_reason' && pick.label.trim() ? <span data-testid="cancel-picked">{pick.label}</span> : null}</div>
       <SoldBlock soldCount={soldCount} busy={off} onSeeBuyers={onSeeBuyers} />
       {error && <p className="cn1-err" role="alert" data-testid="cancel-error">{error}</p>}
-      <button type="button" className="cn1-main gap" data-testid="cancel-go" disabled={off} onClick={() => void send(pick.label)}>{CN.oneYes}</button>
+      <button type="button" className="cn1-main gap" data-testid="cancel-go" disabled={off} onClick={() => void send(pick.label)}>{night ? (error ? CN.tryAgain : night.yes) : CN.oneYes}</button>
       <button type="button" className="cn1-ghost" data-testid="cancel-back" disabled={off} onClick={() => { clear(); setPick(null); }}>{CN.back}</button>
     </NewSheet>
   );

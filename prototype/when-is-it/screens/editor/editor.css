@@ -1,0 +1,56 @@
+/* MOCKUP ONLY. Styles for the drawn "When is it?" sheet, on top of the app's own cancel-sheet look (.cn1)
+   and date chips (.nb-chip). px only: phones use a 13.5px root. Nothing here reaches the live site. */
+.ev2-sheet.cn1.vf .ev2-sheet-body { gap: 0; }
+.vf .vf-body { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+.vf .vf-body p { margin: 0; }
+.vf .vf-sum { margin: 0; font: 700 15px/20px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.vf .vf-result { margin-top: 6px; }
+.vf .vf-label { margin: 0 0 -6px; font: 600 13px/18px "Inter Variable", system-ui, sans-serif; color: #6b5f57; }
+.vf .vf-label span { float: right; font-weight: 400; }
+.vf .vf-help { margin: 0; font: 400 13px/18px "Inter Variable", system-ui, sans-serif; color: #6b5f57; }
+.vf .vf-err { margin: 0; font: 600 14px/19px "Inter Variable", system-ui, sans-serif; color: #b3261e; }
+.vf .vf-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: #fbeadf; }
+.vf .vf-box-line { margin: 0; font: 400 15px/20px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+
+/* One row each: the three answers, the seven days, the five weeks. */
+.vf .vf-row { display: grid; gap: 4px; }
+.vf .vf-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vf .vf-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.vf .vf-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.vf .nb-chip.vf-answer { min-width: 0; height: 48px; padding: 0 6px; font-size: 14px; line-height: 16px; white-space: normal; text-align: center; }
+.vf .nb-chip.vf-answer[aria-pressed="true"] { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.vf .nb-chip.vf-pick { min-width: 0; height: 44px; padding: 0; }
+.vf .nb-chip.vf-pick[aria-pressed="true"] { border: 2px solid #1d0a03; background: #fbeadf; }
+
+/* Dates are the result: light, four to a row, all one width. */
+.vf .vf-dates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; }
+.vf .nb-chip.vf-date { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 40px; padding: 0; box-sizing: border-box; cursor: pointer; }
+.vf span.nb-chip.vf-date { cursor: default; }
+.vf button.nb-chip.vf-date::before { content: ""; position: absolute; inset: -4px 0; }
+.vf .nb-chip.vf-date.is-off { background: #f6f3f0; border: 1.5px dashed #cfc6be; color: #6b5f57; text-decoration: line-through; }
+.vf .nb-chip.vf-date.is-gone { color: #b3261e; text-decoration: line-through; }
+.vf .vf-dot { width: 6px; height: 6px; border-radius: 99px; background: #b9481a; flex: none; }
+.vf .vf-more { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; font: 600 14px/19px "Inter Variable", system-ui, sans-serif; color: #b9481a; cursor: pointer; }
+
+/* Arrow, label, arrow: the label stays centred when an arrow is hidden. */
+.vf .vf-step { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; text-align: center; font: 600 15px/20px "Inter Variable", system-ui, sans-serif; }
+.vf .vf-arrow { width: 48px; height: 44px; padding: 0; border: 1.5px solid #e8e2dc; border-radius: 99px; background: #fff; color: #1d0a03; font-size: 20px; cursor: pointer; }
+
+/* Phone calendar: plain numbers, a filled circle for a picked day. */
+.vf .vf-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.vf .vf-wd { text-align: center; font: 400 12px/16px "Inter Variable", system-ui, sans-serif; color: #6b5f57; }
+.vf .vf-day { display: flex; align-items: center; justify-content: center; min-width: 0; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.vf .vf-day span { display: flex; align-items: center; justify-content: center; width: min(40px, 100%); aspect-ratio: 1; box-sizing: border-box; border-radius: 50%; font: 600 15px/20px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.vf .vf-day.is-today span { border: 1.5px solid #e8e2dc; }
+.vf .vf-day[aria-pressed="true"] span { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.vf .vf-day.is-gone span { color: #b3261e; text-decoration: line-through; }
+.vf .vf-day:disabled { cursor: default; }
+.vf .vf-day:disabled span { color: #b8aea6; }
+
+/* Save bar: always in view, and it carries the status. The panel pads 16px. */
+.vf .vf-save { position: sticky; bottom: -16px; z-index: 3; display: flex; flex-direction: column; gap: 8px; margin: 0 -16px -16px; padding: 12px 16px 16px; background: #fff; border-top: 1px solid #e8e2dc; }
+.vf .vf-save p { margin: 0; }
+
+/* Team member: no date controls, and the line that says why. */
+.mk-team [data-testid="every-link-add-date"], .mk-team [data-testid="every-all-dates"] { display: none; }
+.mk-team-why { margin: 0; padding: 12px 16px; background: #fff; color: #1d0a03; font-weight: 700; text-align: center; }

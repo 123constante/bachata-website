@@ -26,6 +26,7 @@ import { draftsOf, type V2Draft } from '@/modules/organiser/p3/r4/r4HomeV2Model'
 import { KitLoading, KitScreen, StateBlock } from '@/modules/organiser/ui/StateKit';
 import { R4_BELL_OPEN } from '@/modules/organiser/p3/r4/R4HomeBell';
 import { jobHeroOf, type R4Jobs } from '@/modules/organiser/p3/r4/useR4Jobs';
+import { WhenPrompt } from '@/modules/organiser/p3/r4/WhenPrompt';
 import { DetailsRow } from '@/modules/organiser/p3/r4/DetailsRow';
 import '@/modules/organiser/p3/r4/r4HomeMatch.css';
 import '@/modules/organiser/p3/v2/eventShell.css';
@@ -243,6 +244,7 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
         </div>
       </div>
       <div className="nb-root" data-testid="r4-home-card" data-hero={hero.kind}>
+        <WhenPrompt key={orgId} rows={rows} role={page?.role} today={today} look="home" />
         {c.error && <p role="alert" className="nb-why wk-problem" data-testid="r4-home-error">We could not load your events. <button type="button" onClick={c.retry} className="wk-door-word">Try again</button></p>}
         {!viewer && jobs.failed && !c.error && <p role="alert" className="nb-why wk-problem" data-testid="r4-home-jobs-error">Could not load some jobs. <button type="button" onClick={jobs.retry} className="wk-door-word" data-testid="r4-home-jobs-retry">Try again</button></p>}
         {hero.sub && <p className="nb-why wk-say" data-testid="r4-home-sub">{hero.sub}</p>}

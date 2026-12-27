@@ -61,6 +61,8 @@ describe.each(SHAPES.map((s) => [s.key, s] as const))('shape %s', (key, s) => {
     expect(view.pattern).toBe(PATTERN[key]);
     expect(view.mode).toBe(MODE[key] ?? 'fixed');
     if (CAN_REPEAT.has(key)) expect(view.repeatsReason).toBeNull();
+    // dates the organiser picks are the organiser's to add ("When is it?", 2026-12-27): no word sends them to the team
+    else if (ws.series.format === 'recurring' && !ws.series.recurrence_rule && view.reason?.includes('one by one')) expect(view.reason).not.toMatch(/Bachata Calendar team/);
     else if (view.mode !== 'weekly') expect(view.repeatsReason ?? view.reason).toMatch(/Bachata Calendar team/);
   });
 

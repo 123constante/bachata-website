@@ -18,6 +18,7 @@ import { NewNightSheets } from './newNightSheets';
 import { gaps } from './SheetGaps';
 import { NightTimeline } from './SheetSession';
 import { heldCover, setHeldCover } from './sheetsD';
+import { forgetWhen, keptWhen } from './whenKept';
 import { useKeptFlyer } from './flyerStore';
 import { flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import './newNight.css';
@@ -119,7 +120,8 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const [params, setParams] = useSearchParams();
   const [boot] = useState(() => bootNight(kind.kind, params.get(LANDED_PARAM), flags.organiserMatchCreate));
   const [live, setLive] = useState<CreateDraft>(boot.draft);
-  const [sheet, setSheet] = useState<SheetId | null>(null);
+  // When choices not saved yet (a reload, or signing in again) come back on their sheet.
+  const [sheet, setSheet] = useState<SheetId | null>(() => (!boot.open && keptWhen(boot.draft.seriesId) ? 'date' : null));
   // Which session the session sheet is on: null = adding a new one.
   const [editIndex, setEditIndex] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
@@ -288,14 +290,14 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         )}
       </div>
       <div className="nn-foot"><button type="button" className="nn-main" onClick={goLive} disabled={busy} data-testid="nn-golive">Go live</button></div>
-      <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => { setSheet(null); setEditIndex(null); }} today={today} hasCover={hasCover} saved={saved} openSheet={(id) => { setEditIndex(null); setSheet(id); }} editIndex={editIndex} />
+      <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => { forgetWhen(); setSheet(null); setEditIndex(null); }} saveNow={save.saveNow} today={today} hasCover={hasCover} saved={saved} openSheet={(id) => { setEditIndex(null); setSheet(id); }} editIndex={editIndex} />
       {leaving && createPortal(
         // over everything, the people picker (1000, on the body) included
         <div className="p3-theme" style={{ position: 'relative', zIndex: 1001, fontFamily: 'var(--font-ui)', fontSize: 'var(--fs-body)', lineHeight: 1.4 }}>
         <Sheet title={leaveWords(live, draftWhy, true).title} onClose={() => setLeaving(false)}>
           <p className="p3-note">{leaveWords(live, draftWhy, true).body}</p>
           <button type="button" className="p3-btn" onClick={() => setLeaving(false)} data-testid="p3-new-keep-editing">Keep editing</button>
-          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { guardOn.current = false; forgetFlyerHandoff(); forgetWhen(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>
         </div>, document.body)}
     </div>

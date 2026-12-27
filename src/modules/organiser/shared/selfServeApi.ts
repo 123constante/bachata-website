@@ -403,14 +403,19 @@ export async function runDateCommands(envs: CommandEnvelope[]): Promise<CommandR
  * Series and date commands of ONE save, all or nothing (event_command_batch_p5). A refusal undoes every one and is the
  * refused command's own error; the server names its place as `batch_item:<n>` in DETAIL, read here into `batchIndex`.
  */
-export async function runCommandBatch(envs: CommandEnvelope[]): Promise<CommandResponse[]> {
-  const { data, error } = await (supabase as unknown as UntypedRpc).rpc('event_command_batch_p5', { p_items: envs.map((envelope) => ({ envelope })) });
+export const runCommandBatch = (envs: CommandEnvelope[]): Promise<CommandResponse[]> => runBatchItems(envs.map((envelope) => ({ envelope })));
+
+/** `preview`: the server runs the whole batch and undoes it. `shown`: the dates the person was shown before a change of rule, and the reason for the booked ones. */
+export interface BatchItem { envelope: CommandEnvelope; preview?: true; shown?: { remove: string[]; cancel: string[]; reason?: string } }
+
+export async function runBatchItems(items: BatchItem[]): Promise<CommandResponse[]> {
+  const { data, error } = await (supabase as unknown as UntypedRpc).rpc('event_command_batch_p5', { p_items: items });
   if (error) {
     const at = /^batch_item:(\d+)$/.exec(String((error as { details?: unknown }).details ?? ''));
     throw at ? Object.assign(error, { batchIndex: Number(at[1]) }) : error;
   }
   const results = (data as { results?: unknown } | null)?.results;
-  if (!Array.isArray(results) || results.length !== envs.length) throw new Error('save_unreadable');
+  if (!Array.isArray(results) || results.length !== items.length) throw new Error('save_unreadable');
   return results as CommandResponse[];
 }
 

@@ -5,6 +5,7 @@ import { resolveEventImage } from '@/lib/utils';
 import { pickEventCoverSource } from '@/lib/eventCoverImage';
 import { safeExternalHref } from '@/lib/url';
 import { asEventTimeZone, asWallClock, type WallClock } from '@/lib/time/wallClock';
+import { forAskedNight } from '@/modules/event-page/noComingDate';
 import type { EventPageCourse, EventPageDerivedLevel, EventPageEventLevel, EventPageKeyTimes, EventPageLateJoin, EventPagePerson, EventPagePromoCode, EventPageSnapshot, EventPageSnapshotOccurrence, EventPageTicket } from '@/modules/event-page/types';
 
 // ---------------------------------------------------------------------------
@@ -185,6 +186,7 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
     occurrenceId: asString(payload.occurrence_id),
     version: parseSnapshotVersion(payload.version),
     noDoor: payload.no_door === true,
+    ...(typeof payload.has_coming_date === 'boolean' ? { hasComingDate: payload.has_coming_date } : {}),
     course: parseCourse(payload.course),
     event: {
       name: asString(event.name),
@@ -438,7 +440,7 @@ export const useEventPageQuery = (eventId?: string | null, occurrenceId?: string
         throw new Error(error.message ?? JSON.stringify(error));
       }
 
-      return parseEventPageSnapshot(data);
+      return forAskedNight(parseEventPageSnapshot(data), occurrenceId);
     },
     enabled: Boolean(eventId),
     // Matches the ISR edge window (s-maxage=3600, detailLoader cacheHeaders):

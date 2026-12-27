@@ -41,10 +41,21 @@ type DateBlockProps = {
   /** pause-until W7: the paused series' back-on date (YYYY-MM-DD). The caller passes it only when
    *  flags.pauseUntil is on AND the page is paused; absent, past or invalid = today's tile. */
   backOn?: string | null;
+  /** A repeating event with nothing coming: the tile says so instead of "TBA". */
+  noDate?: boolean;
   onClick?: () => void;
 };
 
-export const DateBlock = ({ occurrence, isEnded = false, backOn = null, onClick }: DateBlockProps) => {
+export const DateBlock = ({ occurrence, isEnded = false, backOn = null, noDate = false, onClick }: DateBlockProps) => {
+  if (noDate) {
+    return (
+      <BentoTile title={BLOCK_TITLES.date} color={BLOCK_COLORS.date}>
+        <div className="flex flex-1 items-center justify-center text-center text-[11px]" style={{ color: MUTED }} data-testid="date-none">
+          No date announced yet
+        </div>
+      </BentoTile>
+    );
+  }
   const isCancelled = !!occurrence?.isCancelled;
   // The ended and cancelled paths keep their own night: the back-on date only
   // replaces the plain "last past night" tile.

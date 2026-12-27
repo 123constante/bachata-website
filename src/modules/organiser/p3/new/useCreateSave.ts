@@ -286,6 +286,8 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   }, []);
   const setState = (next: SaveState) => { if (mounted.current) setStateNow(next); };
   const setEarly = (next: EarlyState) => { if (mounted.current) setEarlyNow(next); };
+  /** The last fields sync did not land (the When sheet's Done asks). */
+  const syncFailed = useRef(false);
   /** Saves and syncs going now, the waits before them included: the kinds cannot be picked meanwhile. */
   const [sending, setSending] = useState(0);
   const hold = async <T,>(p: Promise<T>): Promise<T> => {
@@ -580,8 +582,10 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       try {
         if (leavingSends.has(seriesId)) await afterLeavingForm();
         await syncFields(unload);
+        syncFailed.current = false;
         setEarly({ s: 'idle' });
       } catch (e) {
+        syncFailed.current = true;
         stale.current = true;
         // an onboarding refusal opens the gate sheet once; no auto sync until Try again
         if (gated(e, () => '') === null) { earlyBlocked.current = true; setEarly({ s: 'idle' }); return; }
@@ -858,6 +862,24 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   /** Try again on a refused early create: the same key while the name is unchanged. */
   const retryEarly = () => { earlyBlocked.current = false; return created() ? syncNow() : earlyCreate(); };
 
+  /**
+   * The When sheet's Done: sends the draft as it is now and says whether it reached the server. True with nothing to send
+   * (no name yet, or another row still has a problem the page shows): the draft then stays in this tab, as before.
+   */
+  const saveNow = async (): Promise<boolean> => {
+    // the change just committed is in the next render, and so is the sync that carries it
+    await new Promise((r) => { setTimeout(r, 0); });
+    if (earlyPending.current) await earlyPending.current;
+    if (!created() && !shouldCreateNow(draftRef.current, organiser, earlyOn)) return true;
+    earlyBlocked.current = false;
+    if (!created()) await earlyCreate();
+    if (!created()) return false;
+    syncFailed.current = false;
+    await syncLatest.current?.();
+    while (syncing.current) await syncing.current;
+    return !syncFailed.current;
+  };
+
   const wantEarly = shouldCreateNow(draft, organiser, earlyOn);
   useEffect(() => {
     if (!wantEarly || earlyBlocked.current || created()) return;
@@ -968,5 +990,5 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     }
   };
 
-  return { state, sending: sending > 0 || early.s === 'sending', run, retry, discard, coverUploaded, early, retryEarly };
+  return { state, sending: sending > 0 || early.s === 'sending', run, retry, discard, coverUploaded, early, retryEarly, saveNow };
 }
