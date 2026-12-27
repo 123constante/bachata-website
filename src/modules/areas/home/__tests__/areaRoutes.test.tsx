@@ -14,6 +14,11 @@ vi.mock('../../index', () => ({
   DjProfilePage: (p: { areaPath: string }) => <p>{`dj-details ${p.areaPath}`}</p>,
 }));
 
+// The check itself has its own tests; here only that the teacher area, and no other, sits inside it.
+vi.mock('../../teacherProfileCheck/TeacherProfileCheck', () => ({
+  TeacherAreaWithCheck: ({ children }: { children: React.ReactNode }) => <div data-testid="teacher-check-wrap">{children}</div>,
+}));
+
 import AreaRoutes from '../AreaRoutes';
 
 afterEach(cleanup);
@@ -41,5 +46,6 @@ describe('AreaRoutes', () => {
     at(url);
     const guard = screen.getByTestId('auth-guard');
     expect((await screen.findByText(text)).closest('[data-testid="auth-guard"]')).toBe(guard);
+    expect(screen.queryByTestId('teacher-check-wrap') !== null).toBe(url.startsWith('/account/t'));
   });
 });

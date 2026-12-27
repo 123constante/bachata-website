@@ -10,13 +10,10 @@ const h = vi.hoisted(() => ({
   refetch: vi.fn(),
   save: vi.fn(),
   reset: vi.fn(),
-  flag: true,
-  roleFlag: false,
   ensure: vi.fn(),
 }));
 vi.mock('@/hooks/useProfileCompletion', () => ({ useProfileCompletion: () => ({ ...h.completion, refetch: h.refetch }) }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: (...a: unknown[]) => h.save(...a) }));
-vi.mock('./flag', () => ({ isTeacherProfileCheckOn: () => h.flag, isTeacherRoleSignupOn: () => h.roleFlag }));
 vi.mock('./ensureMyTeachingRole', () => ({ ensureMyTeachingRole: (...a: unknown[]) => h.ensure(...a) }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
@@ -80,8 +77,6 @@ const fillAll = (skip?: string) => {
 };
 
 beforeEach(() => {
-  h.flag = true;
-  h.roleFlag = false;
   h.ensure.mockReset().mockResolvedValue('created');
   h.completion = { status: 'incomplete', missing: [...ALL], profileId: 'p1' };
   h.refetch.mockReset().mockResolvedValue({ status: 'complete', missing: [], profileId: 'p1' });
@@ -100,13 +95,6 @@ describe('TeacherProfileCheck', () => {
     fireEvent.click(screen.getByTestId('zoom-upload'));
     expect(btn().textContent).toBe('Uploading...');
     expect(btn().disabled).toBe(true);
-  });
-
-  it('switch off: the area renders exactly as before, no check', () => {
-    h.flag = false;
-    mount();
-    expect(screen.getByTestId('area')).toBeTruthy();
-    expect(screen.queryByTestId('teacher-check')).toBeNull();
   });
 
   it('incomplete: the check shows, the area is not usable, and the new-teacher note is exact', () => {
@@ -284,8 +272,8 @@ describe('TeacherProfileCheck', () => {
 
   describe('teacher role asked on a complete profile (F1)', () => {
     const done = () => { h.completion = { status: 'complete', missing: [], profileId: 'p1' }; };
-    it('switch on + complete: called once, even after a re-render; nothing shown for it', () => {
-      h.roleFlag = true; done();
+    it('complete: called once, even after a re-render; nothing shown for it', () => {
+      done();
       const { rerender } = mount();
       rerender(
         <QueryClientProvider client={qcWithSpy()}>
@@ -296,27 +284,16 @@ describe('TeacherProfileCheck', () => {
       expect(screen.queryByTestId('teacher-check-saved')).toBeNull();
       expect(screen.getByTestId('area')).toBeTruthy();
     });
-    it('switch off + complete: never called', () => {
-      done(); mount();
-      expect(h.ensure).not.toHaveBeenCalled();
-    });
-    it('switch on + incomplete: not called by the mount path', () => {
-      h.roleFlag = true; mount();
+    it('incomplete: not called by the mount path', () => {
+      mount();
       expect(h.ensure).not.toHaveBeenCalled();
     });
   });
 
-  describe('teacher role at sign-up (switch on)', () => {
+  describe('teacher role at sign-up', () => {
     const saveAll = async () => { mount(); fillAll(); await act(async () => { fireEvent.click(btn()); }); };
 
-    it('switch off: the RPC is never called', async () => {
-      await saveAll();
-      expect(h.ensure).not.toHaveBeenCalled();
-      expect(screen.getByTestId('teacher-check-saved')).toBeTruthy();
-    });
-
-    it('on + complete + created: called once, green banner', async () => {
-      h.roleFlag = true;
+    it('complete + created: called once, green banner', async () => {
       await saveAll();
       expect(h.ensure).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId('teacher-check-saved').textContent).toBe('You are on the Teachers page. Lisbon, with your photo.');
@@ -324,7 +301,6 @@ describe('TeacherProfileCheck', () => {
     });
 
     it('not_teacher: no green banner, no notice, area shows', async () => {
-      h.roleFlag = true;
       h.ensure.mockResolvedValue('not_teacher');
       await saveAll();
       expect(screen.queryByTestId('teacher-check-saved')).toBeNull();
@@ -333,7 +309,6 @@ describe('TeacherProfileCheck', () => {
     });
 
     it('possible_duplicate: notice with Message us, no green banner', async () => {
-      h.roleFlag = true;
       h.ensure.mockResolvedValue('possible_duplicate');
       await saveAll();
       const n = screen.getByTestId('teacher-check-listing-notice');
@@ -346,7 +321,6 @@ describe('TeacherProfileCheck', () => {
     });
 
     it.each(['incomplete', 'error'])('%s: could-not-list notice, area still opens', async (st) => {
-      h.roleFlag = true;
       h.ensure.mockResolvedValue(st);
       await saveAll();
       expect(screen.getByTestId('teacher-check-listing-notice').textContent).toMatch(/could not put you on the Teachers page yet/);
@@ -354,7 +328,6 @@ describe('TeacherProfileCheck', () => {
     });
 
     it('order: the RPC is called before the re-check', async () => {
-      h.roleFlag = true;
       const order: string[] = [];
       h.ensure.mockImplementation(async () => { order.push('rpc'); return 'created'; });
       h.refetch.mockImplementation(async () => { order.push('refetch'); return { status: 'complete', missing: [], profileId: 'p1' }; });
@@ -363,7 +336,6 @@ describe('TeacherProfileCheck', () => {
     });
 
     it('re-check incomplete after created: no banner, area closed, form keeps typed answers', async () => {
-      h.roleFlag = true;
       h.ensure.mockResolvedValue('created');
       h.refetch.mockResolvedValueOnce({ status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' });
       await saveAll();
@@ -374,7 +346,6 @@ describe('TeacherProfileCheck', () => {
     });
 
     it('double tap calls it once', async () => {
-      h.roleFlag = true;
       mount();
       fillAll();
       await act(async () => { fireEvent.click(btn()); fireEvent.click(btn()); });

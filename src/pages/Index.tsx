@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { PageErrorBoundary } from '@/components/ErrorBoundary';
+import { ErrorBoundary, PageErrorBoundary } from '@/components/ErrorBoundary';
 import { useCity } from '@/contexts/CityContext';
 import { useCalendarEvents } from '@/hooks/useCalendarEventsRpc';
 import { useMapEvents } from '@/hooks/useMapEvents';
@@ -32,11 +32,48 @@ import { useSeo, buildSeoForRoute, SITE_ORIGIN } from '@/lib/seo';
 import HomeMapShell from '@/modules/home-map/HomeMapShell';
 import HomeAnnounceBanner from '@/components/HomeAnnounceBanner';
 import JoinAsk from '@/components/JoinAsk';
+import { useAuth } from '@/hooks/useAuth';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { homeOnRootOnClient } from '@/lib/homeOnRoot';
 
 // Stable empty fallback so useMapList's memoised derivations don't churn while
 // the map query is loading.
 const NO_EVENTS: MapEvent[] = [];
+
+// The teacher way in (flags.teacherWayIn): one popup per browser, signed out only, after 5 seconds here.
+const HomeJoinPopup = lazyWithRetry(() => import('@/modules/teacher-way-in/HomeJoinPopup'));
+const HOME_POPUP_KEY = 'home-join-popup-shown';
+const HOME_POPUP_WAIT_MS = 5000;
+/** For a browser that blocks storage: once per page load. */
+let popupShown = false;
+
+const HomePopupDoor = () => {
+  const { user, authStatus } = useAuth();
+  const [open, setOpen] = useState(false);
+  const signedOut = authStatus === 'ready' && !user;
+  useEffect(() => {
+    if (!signedOut) return;
+    const timer = setTimeout(() => {
+      try {
+        popupShown = popupShown || window.localStorage.getItem(HOME_POPUP_KEY) !== null;
+        window.localStorage.setItem(HOME_POPUP_KEY, String(Date.now()));
+      } catch {
+        /* storage blocked: popupShown still holds */
+      }
+      if (popupShown) return;
+      popupShown = true;
+      setOpen(true);
+    }, HOME_POPUP_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [signedOut]);
+  if (!open || !signedOut) return null;
+  // An optional popup never takes the home page down with it.
+  return (
+    <ErrorBoundary fallback={<span hidden />}>
+      <Suspense fallback={null}><HomeJoinPopup onClose={() => setOpen(false)} /></Suspense>
+    </ErrorBoundary>
+  );
+};
 
 /**
  * Festival Map homepage (`/city/:slug` and `/city/:slug/calendar`). Builds the
@@ -233,6 +270,7 @@ const Index = ({
           client-only mobile surface. */}
       <HomeAnnounceBanner />
       <JoinAsk />
+      {flags.teacherWayIn && <HomePopupDoor />}
       <HomeClockProvider serverNowMs={serverNowMs ?? Date.now()}>
         <HomeMapShell
           state={state}

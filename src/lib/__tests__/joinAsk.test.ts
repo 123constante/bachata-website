@@ -43,6 +43,8 @@ describe('entry type and path', () => {
     ['/%63laim/teacher-link/SECRET', 'unclaimed'],
     ['/raffle/win/SECRET', 'token'],
     ['/door/join/SECRET', 'token'],
+    [`/t/${'a1'.repeat(32)}`, 'token'],
+    ['/T/SECRET', 'token'],
     ['/erase/SECRET', 'token'],
     ['/export/SECRET', 'token'],
     ['/bad%E0%A4%A', 'token'],

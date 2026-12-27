@@ -8,8 +8,6 @@ vi.mock('../teacherAdminClaimApi', async (orig) => ({
   ...(await orig<typeof import('../teacherAdminClaimApi')>()),
   peekTeacherAdminClaim: api.peek, redeemTeacherAdminClaim: api.redeem,
 }));
-const sw = vi.hoisted(() => ({ on: true }));
-vi.mock('../claimSignupFlag', () => ({ get TEACHER_CLAIM_SIGNUP_ENABLED() { return sw.on; } }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 const nav = vi.hoisted(() => vi.fn());
 vi.mock('react-router-dom', async (orig) => ({ ...(await orig<typeof import('react-router-dom')>()), useNavigate: () => nav, useParams: () => ({ token: TOKEN }) }));
@@ -30,9 +28,9 @@ const page = () => render(<MemoryRouter><ClaimPage /></MemoryRouter>);
 const open = (city: string | null = 'Madrid') => api.peek.mockResolvedValue({ status: 'open', displayName: 'Carlos & Paz', city });
 
 afterEach(cleanup);
-beforeEach(() => { vi.clearAllMocks(); sw.on = true; auth.user = null; open(); });
+beforeEach(() => { vi.clearAllMocks(); auth.user = null; open(); });
 
-describe('switch ON, signed out, open link', () => {
+describe('signed out, open link', () => {
   it('shows heading, name, mockup copy, Create account and sign-in link with returnTo', async () => {
     page();
     expect(await screen.findByText('Is this you?')).toBeTruthy();
@@ -58,21 +56,6 @@ describe('switch ON, signed out, open link', () => {
     open(city as string | null);
     page();
     expect((await screen.findByTestId('claim-role')).textContent).toBe('Teacher');
-  });
-});
-
-describe('switch OFF', () => {
-  it('renders today: sign-in button only, no Create account', async () => {
-    sw.on = false;
-    page();
-    expect(await screen.findByText('Sign in with email code')).toBeTruthy();
-    expect(screen.getByText('Sign in with your email. We send you a code. This link works once.')).toBeTruthy();
-    expect(screen.queryByText('Create account')).toBeNull();
-    expect(screen.queryByTestId('claim-card')).toBeNull();
-    expect(screen.queryByTestId('claim-role')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Is this you?' }).className).toBe('text-[22px] font-bold');
-    expect(screen.getByTestId('claim-name').className).toBe('text-[18px] font-semibold');
-    expect(screen.getByRole('link', { name: 'Sign in with email code' }).getAttribute('href')).toBe(`/auth?mode=signin&returnTo=${RETURN}`);
   });
 });
 
@@ -139,20 +122,13 @@ describe('failures', () => {
 describe('create-account line follows the signed-in state', () => {
   const CREATE = 'Create an account to take over this page. You can add your photo next.';
   const SIGNED_IN = 'Sign in with your email. We send you a code. This link works once.';
-  it('switch on, signed out: create line', async () => {
+  it('signed out: create line', async () => {
     page();
     await screen.findByText('Is this you?');
     expect(screen.queryByText(CREATE)).toBeTruthy();
   });
-  it('switch on, signed in: no create line, signed-in wording', async () => {
+  it('signed in: no create line, signed-in wording', async () => {
     auth.user = { id: 'u1', email: 'a@b.co' };
-    page();
-    await screen.findByText('Is this you?');
-    expect(screen.queryByText(CREATE)).toBeNull();
-    expect(screen.queryByText(SIGNED_IN)).toBeTruthy();
-  });
-  it('switch off: unchanged wording', async () => {
-    sw.on = false;
     page();
     await screen.findByText('Is this you?');
     expect(screen.queryByText(CREATE)).toBeNull();

@@ -374,6 +374,8 @@ export const flags = {
   signinDoors:         import.meta.env.VITE_ENABLE_SIGNIN_DOORS === 'true',
   // Bring-back (docs/briefs/BRIEF-bring-back-site): a dancer with an unfinished profile who signs in goes to the next question, with "Not now"; the reminder email's button (/app/welcome?r=) opens "Welcome back". Active only with dancerSignupPoster on. OFF = today exactly. Turn on with VITE_ENABLE_RESUME_ON_SIGNIN=true (Vercel env). Remove by 2027-01-11.
   resumeOnSignIn:      import.meta.env.VITE_ENABLE_RESUME_ON_SIGNIN === 'true',
+  // Teacher way in (docs/briefs/BRIEF-teacher-way-in-entry): /teach (find yourself, prove the email, own the page), the home popup, the claim box on teacher pages and the /teachers links to it. OFF = today exactly, no route. Turn on with VITE_ENABLE_TEACHER_WAY_IN=true (Vercel env). Remove by 2027-01-24.
+  teacherWayIn:        import.meta.env.VITE_ENABLE_TEACHER_WAY_IN === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

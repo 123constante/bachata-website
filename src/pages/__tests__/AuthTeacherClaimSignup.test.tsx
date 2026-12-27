@@ -2,8 +2,7 @@
 /**
  * Teacher onboarding fix 1: a sign-up opened from a teacher claim link
  * (/auth?mode=signup&returnTo=/claim/teacher-link/<token>) starts with Dancer AND
- * Teacher ticked, only while VITE_ENABLE_TEACHER_CLAIM_SIGNUP is on. Switch off,
- * or any other returnTo: Dancer only, exactly as before.
+ * Teacher ticked. Any other returnTo: Dancer only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -11,10 +10,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
-const h = vi.hoisted(() => ({ on: true }));
-vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({
-  get TEACHER_CLAIM_SIGNUP_ENABLED() { return h.on; },
-}));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: { rpc: vi.fn().mockResolvedValue({ data: null, error: null }), auth: { signInWithOtp: vi.fn() } },
 }));
@@ -31,7 +26,6 @@ beforeEach(() => {
   document.elementFromPoint = () => null;
   localStorage.clear();
   sessionStorage.clear();
-  h.on = true;
 });
 afterEach(cleanup);
 
@@ -63,7 +57,7 @@ describe('isTeacherClaimReturnTo / withTeacherRole', () => {
 });
 
 describe('/auth sign-up from a teacher claim link', () => {
-  it('switch on: step 1 shows with Dancer and Teacher ticked, and Teacher can be unticked', () => {
+  it('step 1 shows with Dancer and Teacher ticked, and Teacher can be unticked', () => {
     mount(CLAIM);
     expect(screen.getByText('What do you do?')).toBeTruthy();
     expect(ticks()).toEqual([true, false, true, false]);
@@ -71,13 +65,7 @@ describe('/auth sign-up from a teacher claim link', () => {
     expect(ticks()).toEqual([true, false, false, false]);
   });
 
-  it('switch off: Dancer only, as before', () => {
-    h.on = false;
-    mount(CLAIM);
-    expect(ticks()).toEqual([true, false, false, false]);
-  });
-
-  it('switch on, any other returnTo: Dancer only', () => {
+  it('any other returnTo: Dancer only', () => {
     mount(`/auth?mode=signup&returnTo=${encodeURIComponent('/events')}`);
     expect(ticks()).toEqual([true, false, false, false]);
     cleanup();

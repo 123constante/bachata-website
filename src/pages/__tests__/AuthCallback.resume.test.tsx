@@ -57,7 +57,6 @@ vi.mock('@/hooks/useProfileCompletion', () => ({
   },
 }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true, get dancerSignupPoster() { return h.poster; }, signinDoors: false, get resumeOnSignIn() { return h.resume; }, get eventSignupQuestions() { return h.bridge; }, get organiserDoor() { return h.door; }, get signinHint() { return h.hint; } } }));
-vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ TEACHER_CLAIM_SIGNUP_ENABLED: false }));
 vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ CLAIM_ANYONE_ENABLED: false }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 

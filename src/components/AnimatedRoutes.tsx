@@ -73,9 +73,13 @@ function DoorRedirect({ to }: { to: "/add-events" | "/start-organiser" }) {
   const { search, hash } = useLocation();
   return <Navigate to={`${to}${search}${hash}`} replace />;
 }
+// The teacher way in (flags.teacherWayIn): its own lazy chunk; off = no route.
+const TeachPage = lazyWithRetry(() => import("@/modules/teacher-way-in/TeachPage"));
 // The door invite link and a door-seat holder's door screen (organiser R4 slice a): live whatever the organiser flags.
 const RaffleDoor = lazyWithRetry(() => import("../pages/RaffleDoor"));
 const DoorJoin = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/DoorJoinPage"));
+// The page a phone camera opens from a ticket QR: live whatever the organiser flags.
+const TicketLink = lazyWithRetry(() => import("@/modules/ticket-link/TicketLinkPage"));
 const SeatDoor = lazyWithRetry(() => import("@/modules/organiser/p3/door/join/SeatDoorPage"));
 const AmbassadorLink = lazyWithRetry(() => import("@/modules/ambassador/link/AmbassadorLinkPage"));
 const AuthCallback = lazyWithRetry(() => import("../pages/AuthCallback"));
@@ -316,6 +320,7 @@ export const AnimatedRoutes = () => {
             {/* The organiser front door. Off: the address opens the old sign-up page and nothing else changes.
                 No PageTransition: its transform + filter would clip the door's position:fixed frame. */}
             <Route path="/add-events" element={flags.organiserDoor ? <OrganiserDoor /> : <DoorRedirect to="/start-organiser" />} />
+            {flags.teacherWayIn && <Route path="/teach" element={<TeachPage />} />}
             {/* Raffle v3 winner door scan (flags.raffleV2): anon, no login. Not the ticket /door/... routes. */}
             <Route path="/raffle/door/:token" element={
               flags.raffleV2 ? <RaffleDoor /> : <Navigate to="/" replace />
@@ -323,6 +328,7 @@ export const AnimatedRoutes = () => {
             <Route path="/door/join" element={<DoorJoin />} />
             <Route path="/door/join/:token" element={<DoorJoin />} />
             <Route path="/door/:seriesId" element={<SeatDoor />} />
+            <Route path="/t/:code" element={<TicketLink />} />
             {/* Ambassador shared link (one permanent link per ambassador): works for an inactive city. */}
             <Route path="/join/a/:code" element={<PageTransition><AmbassadorLink /></PageTransition>} />
 

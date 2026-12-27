@@ -32,6 +32,8 @@ export type TeachersScreenProps = {
   addStylesHref: string;
   classesHref: string;
   listingForm: ReactNode;
+  /** The way in to /teach: replaces the "Tell us" button and its form. */
+  notListedLink?: ReactNode;
   onPickCity: (slug: string) => void;
   onRetry: () => void;
   onRetryOther: () => void;
@@ -311,7 +313,7 @@ export function TeachersScreen(p: TeachersScreenProps) {
   const nobody = (
     <div className="cm-empty">
       <p>{p.offNote ?? <>No teachers listed in {asked} yet. Know one?</>}</p>
-      {form ? p.listingForm : <button type="button" className="cm-btn cm-btn-or" style={{ width: '100%' }} onClick={() => setForm(true)}>Tell us</button>}
+      {p.notListedLink ? p.notListedLink : form ? p.listingForm : <button type="button" className="cm-btn cm-btn-or" style={{ width: '100%' }} onClick={() => setForm(true)}>Tell us</button>}
     </div>
   );
 

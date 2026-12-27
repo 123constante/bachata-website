@@ -21,9 +21,13 @@ export const doorInviteUrl = (origin: string, token: string) => `${origin}${DOOR
 /** The raffle door screen a QR opens: /raffle/door/<token>, no query, no extra path. */
 const RAFFLE_DOOR_RE = /^\/raffle\/door\/[A-Za-z0-9_-]{20,100}$/;
 
-/** A door link or a seat-only door screen: a sign-in or sign-up comes back to it whatever the organiser flags. */
+/** The link inside a ticket's QR (/t/<64 hex>): door staff sign in and come back to the same ticket. */
+export const TICKET_CODE_RE = /^[0-9a-f]{64}$/i;
+const TICKET_LINK_RE = /^\/t\/[0-9a-f]{64}$/i;
+
+/** A door link, a ticket link or a seat-only door screen: a sign-in or sign-up comes back to it whatever the organiser flags. */
 export function isDoorReturnTo(returnTo: string): boolean {
-  if (RAFFLE_DOOR_RE.test(returnTo)) return true;
+  if (RAFFLE_DOOR_RE.test(returnTo) || TICKET_LINK_RE.test(returnTo)) return true;
   const m = /^\/door\/(?:join\/([^/?#]+)|([^/?#]+))$/.exec(returnTo);
   if (!m) return false;
   return m[1] !== undefined ? DOOR_TOKEN_RE.test(m[1]) : UUID_RE.test(m[2]) ;

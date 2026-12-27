@@ -126,6 +126,7 @@
     "organiserDoor": "2027-01-06",
     "signinPopup": "2027-01-07",
     "signinDoors": "2027-01-07",
-    "resumeOnSignIn": "2027-01-11"
+    "resumeOnSignIn": "2027-01-11",
+    "teacherWayIn": "2027-01-24"
   }
 }

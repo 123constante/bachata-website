@@ -54,7 +54,6 @@ import {
   signupIntentLanding,
   type SignupRole,
 } from "@/lib/auth-otp-routing";
-import { TEACHER_CLAIM_SIGNUP_ENABLED } from "@/modules/teacher-claim/claimSignupFlag";
 import { CLAIM_ANYONE_ENABLED } from "@/modules/teacher-claim/claimAnyoneFlag";
 
 const VALID_ROLES: Record<string, string> = {
@@ -411,7 +410,7 @@ const AuthCallback = () => {
         // The questions' step 1 offers "Already listed?" (C13) once Teacher or DJ is ticked there: mark a
         // claim that found no person, never on a claim-link return; any other sign-in removes a stale mark.
         // Blocked storage: no offer, nothing breaks.
-        const claimLinkReturn = claimReturn || ((TEACHER_CLAIM_SIGNUP_ENABLED || CLAIM_ANYONE_ENABLED) && isTeacherClaimReturnTo(safeReturnTo));
+        const claimLinkReturn = claimReturn || isTeacherClaimReturnTo(safeReturnTo);
         const listed = posterWelcome.current && claim.status === "no_match" && !claimLinkReturn;
         try {
           if (listed) sessionStorage.setItem(alreadyListedMarkKey(user.id), "1");
@@ -442,9 +441,9 @@ const AuthCallback = () => {
           if (holdsOrganiserSeat === null && choseTeacherOrDj(signupRoles)) holdsOrganiserSeat = await readHoldsOrganiserSeat();
           signupRolesRef.current = signupRoles;
           holdsSeatRef.current = holdsOrganiserSeat;
-          // A sign-up from a claim link (either switch on) already holds the link that claims the page: no "Already listed?" step.
+          // A sign-up from a claim link already holds the link that claims the page: no "Already listed?" step.
           alreadyListedPending.current = !posterWelcome.current && showsAlreadyListedStep({ roles: signupRoles, claimStatus: claim.status })
-            && !((TEACHER_CLAIM_SIGNUP_ENABLED || CLAIM_ANYONE_ENABLED) && isTeacherClaimReturnTo(safeReturnTo));
+            && !isTeacherClaimReturnTo(safeReturnTo);
         }
         recordTerms();
         const meta = user.user_metadata || {};

@@ -27,10 +27,8 @@ const h = vi.hoisted(() => ({
   claimed: [] as { organiserId: string; name: string }[],
   seat: { data: { organisers: [] as unknown[] }, error: null } as { data: unknown; error: unknown },
   intentAnswer: { data: { roles: [], declined: [], changed: true }, error: null } as { data: unknown; error: unknown },
-  claimSignup: false,
   claimAnyone: false,
 }));
-vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ get TEACHER_CLAIM_SIGNUP_ENABLED() { return h.claimSignup; } }));
 vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ get CLAIM_ANYONE_ENABLED() { return h.claimAnyone; } }));
 const maybeSingle = vi.hoisted(() => vi.fn());
 const getSession = vi.hoisted(() => vi.fn());
@@ -96,7 +94,6 @@ beforeEach(() => {
   sessionStorage.clear();
   h.claimStatus = 'no_match';
   h.claimed = [];
-  h.claimSignup = false;
   h.claimAnyone = false;
   h.seat = { data: { organisers: [] }, error: null };
   h.intentAnswer = { data: { roles: [], declined: [], changed: true }, error: null };
@@ -295,8 +292,7 @@ describe('failures never hold or strand the sign-up', () => {
 describe('sign-up from a teacher claim link (Teacher pre-ticked on /auth)', () => {
   const entry = `/auth/callback?mode=signup&returnTo=${encodeURIComponent('/claim/teacher-link/tok')}`;
   for (const carrier of ['link', 'code'] as const) {
-    it(`switch on (${carrier}): no "Already listed?" step, back to the claim link`, async () => {
-      h.claimSignup = true;
+    it(`claim anyone off (${carrier}): no "Already listed?" step, back to the claim link`, async () => {
       carry(['dancer', 'teacher'], carrier);
       mount(entry);
       expect(await finish(false)).toBe('/claim/teacher-link/tok');
@@ -312,11 +308,6 @@ describe('sign-up from a teacher claim link (Teacher pre-ticked on /auth)', () =
       carry(['dancer', 'teacher'], carrier);
       mount('/auth/callback?mode=signup');
       expect(await screen.findByText('Already listed on Bachata Calendar?')).toBeTruthy();
-    });
-    it(`switch off (${carrier}): unchanged, the "Already listed?" step still shows first`, async () => {
-      carry(['dancer', 'teacher'], carrier);
-      mount(entry);
-      expect(await finish(true)).toBe('/claim/teacher-link/tok');
     });
   }
 });

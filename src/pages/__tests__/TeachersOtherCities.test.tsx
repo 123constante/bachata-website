@@ -81,6 +81,7 @@ vi.mock('@/integrations/supabase/client', () => {
 });
 
 import Teachers from '@/pages/Teachers';
+import { flags } from '@/lib/featureFlags';
 import TeacherProfilePage from '@/modules/areas/teacher/TeacherProfilePage';
 import { readFileSync } from 'node:fs';
 import ServerPeopleList from '../../../app/components/ServerPeopleList';
@@ -380,5 +381,34 @@ describe('server list', () => {
     expect(html).toContain('/teachers/p1');
     h.failOther = true;
     expect(await loadOtherCityTeacherRows()).toEqual([]);
+  });
+});
+
+describe('links to the teacher way in (flags.teacherWayIn)', () => {
+  const set = (on: boolean) => { (flags as unknown as Record<string, boolean>).teacherWayIn = on; };
+  afterEach(() => set(false));
+  const answerLink = () => screen.getByRole('link', { name: 'Add your styles' }).getAttribute('href');
+  it.each([[true], [false]])('on=%s: the You? card, the answer and the foot button', async (on) => {
+    set(on);
+    renderAt('/city/london-gb/teachers');
+    await waitFor(() => expect(london().length).toBe(4));
+    const card = document.querySelector('.s1-you')!.getAttribute('href')!;
+    if (on) {
+      expect([card, answerLink()]).toEqual(['/teach', '/teach']);
+    } else {
+      expect(card).toMatch(/^\/auth\?/);
+      expect(answerLink()).toMatch(/^\/auth\?/);
+    }
+  });
+  it.each([[true], [false]])('on=%s: a city with nobody offers the link instead of the request form', async (on) => {
+    set(on);
+    renderAt('/city/madrid-es/teachers');
+    if (on) {
+      expect((await screen.findByRole('link', { name: 'I\u2019m not listed' })).getAttribute('href')).toBe('/teach');
+      expect(screen.queryByRole('button', { name: 'Tell us' })).toBeNull();
+    } else {
+      expect(await screen.findByRole('button', { name: 'Tell us' })).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'I\u2019m not listed' })).toBeNull();
+    }
   });
 });
