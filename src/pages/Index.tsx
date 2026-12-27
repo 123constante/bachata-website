@@ -269,7 +269,8 @@ const Index = ({
           sr-only duplicate because the visible one was locked inside the
           client-only mobile surface. */}
       <HomeAnnounceBanner />
-      <JoinAsk />
+      {/* The popup carries the same ask, so with it on the card would say it twice. */}
+      {!flags.teacherWayIn && <JoinAsk />}
       {flags.teacherWayIn && <HomePopupDoor />}
       <HomeClockProvider serverNowMs={serverNowMs ?? Date.now()}>
         <HomeMapShell

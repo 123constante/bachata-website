@@ -20,9 +20,10 @@ vi.mock('@/hooks/useUpcomingFestivalsGlobal', () => ({ useUpcomingFestivalsGloba
 vi.mock('@/modules/home-map/useMapList', () => ({ useMapList: () => ({ setTab: vi.fn() }) }));
 vi.mock('@/modules/home-map/HomeMapShell', () => ({ default: () => <p>the home page</p> }));
 vi.mock('@/components/HomeAnnounceBanner', () => ({ default: () => null }));
-vi.mock('@/components/JoinAsk', () => ({ default: () => null }));
+vi.mock('@/components/JoinAsk', () => ({ default: () => <p>the join card</p> }));
 vi.mock('@/lib/seo', async (orig) => ({ ...(await orig<object>()), useSeo: vi.fn() }));
 
+import { trackAuthStep } from '@/lib/trackAuthStep';
 import { PageClaimBox } from '../PageClaimBox';
 
 const At = () => { const l = useLocation(); return <output data-testid="at">{l.pathname + l.search}</output>; };
@@ -81,6 +82,8 @@ describe('the home popup', () => {
     expect(popup()).toBeNull();
     await wait(300);
     expect(popup()).not.toBeNull();
+    expect(screen.queryByText('the join card')).toBeNull();
+    expect(trackAuthStep).toHaveBeenCalledWith({ step: 'join_home', outcome: 'shown' });
     expect(popup()!.parentElement!.parentElement!.contains(document.activeElement)).toBe(true);
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(popup()).toBeNull();
@@ -117,6 +120,7 @@ describe('the home popup', () => {
     await home();
     await wait(9000);
     expect(screen.getByText('the home page')).toBeTruthy();
+    expect(screen.queryByText('the join card') === null).toBe(on);
     expect(popup()).toBeNull();
   });
 });
