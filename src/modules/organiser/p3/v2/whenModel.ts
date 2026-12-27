@@ -183,7 +183,7 @@ export const complete = (f: WhenFacts, c: WhenChoices): boolean =>
   c.ans !== null && (c.ans !== 'month' || c.nths.length > 0) && (c.ans !== 'pick' || pickedDates(f, c).length > 0);
 
 /** Does the save change how the event repeats? */
-export function switches(f: WhenFacts, c: WhenChoices): boolean {
+function switches(f: WhenFacts, c: WhenChoices): boolean {
   if (!complete(f, c)) return false;
   // The saved rule stays when nothing about it was chosen again; a stored date list goes only with a real change.
   if (c.ans === 'pick') return f.hasRule && (f.answer !== 'pick' || c.added.length > 0);
@@ -206,7 +206,7 @@ export function switchSteps(f: WhenFacts, c: WhenChoices, today: string): Step[]
 }
 
 /** Repeating nights already on the list before the chosen first night: a save takes them off. */
-export function earlySaved(f: WhenFacts, c: WhenChoices): ComingDate[] {
+function earlySaved(f: WhenFacts, c: WhenChoices): ComingDate[] {
   if (c.ans !== 'week' || !f.hasRule || f.answer === 'pick') return [];
   return f.coming.filter((x) => !x.cancelled && !x.byHand && x.date < c.first && weekdayOfKey(x.date) === c.wd);
 }

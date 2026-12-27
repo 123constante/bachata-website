@@ -39,7 +39,7 @@ const third = { mode: 'monthly', interval: 1, monthly: { kind: 'nth_weekday', nt
 type Row = Record<string, unknown>;
 const row = (date: string, over: Row = {}) => ({ id: `o-${date}`, occurrence_date: date, lifecycle_status: 'scheduled', version: 1, tickets_sold: 0, going: 0, guest_list: 0, added_by_hand: false, has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, ...over });
 const event = (rule: unknown, dates: (string | ReturnType<typeof row>)[], series: Row = {}) => ({
-  series: { id: 'S', name: 'Social', version: 7, format: 'recurring', lifecycle_status: 'live', recurrence_rule: rule, default_start_date: '2026-01-03', removed_dates: [], passes: null, created_at: null, ...series },
+  series: { id: 'S', name: 'Night', version: 7, format: 'recurring', lifecycle_status: 'live', recurrence_rule: rule, default_start_date: '2026-01-03', removed_dates: [], passes: null, created_at: null, ...series },
   gallery: [], musicStyles: [], organiserIds: ['org'], endedOn: null, hasMore: false, dates: dates.map((d) => (typeof d === 'string' ? row(d) : d)),
 }) as unknown as EventWorkspace;
 const booked = { tickets_sold: 3 };

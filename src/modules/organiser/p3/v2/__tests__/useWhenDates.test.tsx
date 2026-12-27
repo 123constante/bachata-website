@@ -22,7 +22,7 @@ const row = (date: string, over: object = {}) => ({ id: `o-${date}`, occurrence_
 const weekly = { mode: 'weekly', weekdays: [6], end: { kind: 'none' } };
 const third = { mode: 'monthly', interval: 1, monthly: { kind: 'nth_weekday', nth: 3, weekday: 6 }, end: { kind: 'none' } };
 const ws = (dates = SATS.map((d) => row(d)), series: object = {}, top: object = {}) =>
-  ({ series: { id: 'S', name: 'Social', version: 7, format: 'recurring', lifecycle_status: 'live', recurrence_rule: weekly, default_start_date: '2026-01-03', removed_dates: [], ...series }, dates, hasMore: false, ...top }) as never;
+  ({ series: { id: 'S', name: 'Night', version: 7, format: 'recurring', lifecycle_status: 'live', recurrence_rule: weekly, default_start_date: '2026-01-03', removed_dates: [], ...series }, dates, hasMore: false, ...top }) as never;
 const err = (message: string, more: object = {}) => Object.assign(new Error(message), { code: 'P0001' }, more);
 const previewed = (remove: string[], cancel: string[] = []) => [{ data: { will_remove: remove, will_cancel_booked: cancel } }];
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>;

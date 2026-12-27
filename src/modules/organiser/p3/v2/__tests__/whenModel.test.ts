@@ -4,7 +4,7 @@ import { comingOff, dayLabel, factsOf, isDirty, pickedDates, planOf, ruleDates, 
 const TODAY = '2027-01-02'; // a Saturday
 const row = (date: string, over: Record<string, unknown> = {}) => ({ id: `o-${date}`, occurrence_date: date, lifecycle_status: 'scheduled', version: 1, tickets_sold: 0, going: 0, guest_list: 0, added_by_hand: false, ...over });
 const ws = (rule: unknown, dates: ReturnType<typeof row>[], series: Record<string, unknown> = {}) =>
-  ({ series: { id: 'S', name: 'Social', version: 7, format: 'recurring', lifecycle_status: 'live', recurrence_rule: rule, default_start_date: '2026-01-03', removed_dates: [], ...series }, dates, hasMore: false }) as never;
+  ({ series: { id: 'S', name: 'Night', version: 7, format: 'recurring', lifecycle_status: 'live', recurrence_rule: rule, default_start_date: '2026-01-03', removed_dates: [], ...series }, dates, hasMore: false }) as never;
 const end = { kind: 'none' };
 const weekly = { mode: 'weekly', weekdays: [6], end };
 const third = { mode: 'monthly', interval: 1, monthly: { kind: 'nth_weekday', nth: 3, weekday: 6 }, end };
@@ -93,7 +93,7 @@ describe('what a save sends', () => {
     const w: WhenChoices = { ...startChoices(p), ans: 'week', first: '2027-01-02' };
     expect(switchSteps(p, w, TODAY).map((s) => s.command.kind)).toEqual(['series.set_recurrence']);
     const later = switchSteps(p, { ...w, first: '2027-01-23' }, TODAY);
-    expect(later.map((s) => s.command)).toEqual([{ kind: 'series.upsert', payload: { name: 'Social', default_start_date: '2027-01-23' } }, expect.objectContaining({ kind: 'series.set_recurrence' })]);
+    expect(later.map((s) => s.command)).toEqual([{ kind: 'series.upsert', payload: { name: 'Night', default_start_date: '2027-01-23' } }, expect.objectContaining({ kind: 'series.set_recurrence' })]);
     expect(comingOff(p, { ...w, first: '2027-01-23' }, { remove: [], cancel: [] })).toEqual([]);
   });
   it('picked dates: a cancelled one is not listed, a date it already has is not sent again', () => {
