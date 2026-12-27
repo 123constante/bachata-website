@@ -1,6 +1,6 @@
 // MOCKUP ONLY: the real edit screen on a made-up course; its Price line opens the new sheet.
 import { useState } from 'react';
-import { GlobalLayout } from '@/components/layout/GlobalLayout';
+import GlobalLayout from '@/components/layout/GlobalLayout';
 import { EveryBody } from '@/modules/organiser/p3/v2/EveryBody';
 import '@/modules/organiser/p3/v2/v2.css';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
