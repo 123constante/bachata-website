@@ -29,6 +29,8 @@ const date = (id: string, d: string) => ({ id, occurrence_date: d, version: 1, l
 const ws = { series: { id: 's1', version: 1, format: 'recurring', name: 'Thursdays', lifecycle_status: 'live', payment_methods: 'door' }, program: [], dates: [date('a', '2026-11-26'), date('b', '2026-12-03')] } as unknown as EventWorkspace;
 const stored: Record<string, boolean> = {};
 const sw = () => screen.findByTestId('night-no-door');
+/** The switch once the date is read: before that it cannot be tapped. */
+const ready = async () => { await waitFor(async () => expect((await sw() as HTMLButtonElement).disabled).toBe(false)); return sw(); };
 const mount = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><EditorV2 ws={ws} /></MemoryRouter></QueryClientProvider>);
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -37,7 +39,7 @@ it('hunt_w3_b79_fixed: a switch turned on for one night is not shown, or sent, f
   net.detail.mockImplementation(async (id: string) => ({ start: '19:30', end: '23:00', noDoor: stored[id] }));
   net.setNoDoor.mockImplementation(async (id: string, v: boolean) => { stored[id] = v; });
   mount();
-  fireEvent.click(await sw());
+  fireEvent.click(await ready());
   await waitFor(() => expect(net.setNoDoor).toHaveBeenCalledWith('a', true));
   await waitFor(async () => expect((await sw() as HTMLButtonElement).disabled).toBe(false));
   expect((await sw()).getAttribute('aria-checked')).toBe('true');
@@ -52,7 +54,7 @@ it('hunt_w3_b79_fixed: a failed switch leaves no error on the next night', async
   net.detail.mockResolvedValue({ start: '19:30', end: '23:00', noDoor: false });
   net.setNoDoor.mockRejectedValue(new Error('x'));
   mount();
-  fireEvent.click(await sw());
+  fireEvent.click(await ready());
   await screen.findByTestId('night-no-door-err');
   fireEvent.click(screen.getByTestId('evs-next'));
   await sw();
