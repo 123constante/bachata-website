@@ -10,36 +10,118 @@ import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import '@/modules/dancer-app/screens/onboarding/posterFonts.css';
 import { GlobalHeader } from '@/components/GlobalHeader';
-import { GlobalFooter } from '@/components/layout/GlobalFooter';
+import JoinAsk from '@/components/JoinAsk';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
 import { AuthProvider } from '@/hooks/useAuth';
-import { PosterLook, WhiteLook, DarkLook } from './views/IsThisYou';
+import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
+import { PosterLead, PosterPartner, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
+import { EmailCode, FindYourself, Finished, HomeDoor, IsThisYou, TeachList, TeachYears, ToldUs, UndoClaim, type Found } from './views/Journey';
 import photo from './face.jpg';
 
-const LOOKS = [['a', 'A: Sign-up poster'], ['b', 'B: Plain white'], ['c', 'C: Teachers dark']] as const;
-const teacher = { name: 'Carlos Mendes', city: 'London', photo };
+const PEOPLE: Found[] = [
+  { id: '1', name: 'Carlos Mendes', city: 'London', photo },
+  { id: '2', name: 'Carla Nunez', city: 'Leeds' },
+  { id: '3', name: 'Carlito Reyes', city: 'Bristol' },
+];
+const STYLES = ['Sensual', 'Dominican', 'Moderna', 'Fusion', 'Traditional'];
+const PRIVATE = ['Yes, one person', 'Yes, couples', 'Yes, small groups'];
+
+const STEPS = [
+  ['home', 'Home door'], ['find', 'Find yourself'], ['you', 'Is this you?'], ['told', 'Page taken'], ['code', 'Email code'],
+  ['years', 'Years teaching'], ['styles', 'Styles'], ['private', 'Private lessons'],
+  ['lead', 'Dancer: lead or follow'], ['dyears', 'Dancer: years'], ['partner', 'Dancer: partner'], ['face', 'Dancer: photo'],
+  ['done', 'Finished page'], ['undo', 'Your undo page'],
+] as const;
+type Step = (typeof STEPS)[number][0];
+const CASES: Partial<Record<Step, [string, string][]>> = {
+  find: [['ok', 'Names found'], ['none', 'No name'], ['loading', 'Loading'], ['failed', 'No signal']],
+  you: [['free', 'Free'], ['taken', 'Taken']],
+  code: [['ok', 'Normal'], ['wrong', 'Wrong code'], ['many', 'Too many tries'], ['held', 'Already has a page']],
+  done: [['claimed', 'Claimed'], ['new', 'Not listed'], ['waiting', 'Organiser link'], ['off', 'Switched off']],
+  undo: [['ask', 'Ask'], ['already', 'Already undone'], ['denied', 'Not admin']],
+};
+const ERRORS: Record<string, string> = {
+  wrong: 'That code is not right. Check the newest email.',
+  many: 'Too many tries. Try again in an hour.',
+  held: 'You already have a page. Message us to move it.',
+};
+
+const Home = ({ onOpen }: { onOpen: () => void }) => (
+  <div style={{ transform: 'translateZ(0)', paddingTop: 60 }}>
+    <AuthProvider><CityProvider><SearchProvider>
+      <GlobalHeader />
+      <JoinAsk />
+      <HomeDoor onOpen={onOpen} />
+      <div style={{ margin: '0 12px', height: 420, borderRadius: 14, border: '1px dashed hsl(var(--border))', display: 'grid', placeItems: 'center', fontSize: 13, opacity: 0.6 }}>Map and events sit here, as today</div>
+    </SearchProvider></CityProvider></AuthProvider>
+  </div>
+);
 
 const App = () => {
-  const [look, setLook] = useState<(typeof LOOKS)[number][0]>('a');
-  const [said, setSaid] = useState('');
-  const p = { teacher, onYes: () => setSaid('Drawing only: next comes the email code.'), onNo: () => setSaid('Drawing only: next comes "find yourself".') };
+  const [step, setStep] = useState<Step>('home');
+  const [kase, setCase] = useState('ok');
+  const [query, setQuery] = useState('Car');
+  const [me, setMe] = useState<Found>(PEOPLE[0]);
+  const [listed, setListed] = useState(true);
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [words, setWords] = useState('');
+  const [told, setTold] = useState(false);
+  const [years, setYears] = useState('');
+  const [styles, setStyles] = useState<string[]>([]);
+  const [priv, setPriv] = useState<string[]>([]);
+  const [dyear, setDyear] = useState<number | null>(null);
+  const [partner, setPartner] = useState<'yes' | 'no' | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [undone, setUndone] = useState(false);
+  const go = (s: Step, c?: string) => { window.scrollTo(0, 0); setStep(s); setCase(c ?? CASES[s]?.[0][0] ?? 'ok'); setCopied(false); setUndone(false); };
+  const flip = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const rows = kase === 'ok' ? PEOPLE.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()) && query.trim()) : [];
+  const facts = [years && `Teaching ${years} years`, styles.join(', ')].filter(Boolean) as string[];
+  const dancer = (child: React.ReactNode, back: Step) => (
+    <div className="dancer-app" data-look="poster"><PosterFrame onBack={() => go(back)}>{child}</PosterFrame></div>
+  );
   return (
     <>
-      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{flex:1;border:1px solid #666;border-radius:8px;background:#222;color:#fff;font-size:12px}#bar button[aria-pressed=true]{background:#fff;color:#000}#stage{padding-top:44px;min-height:100vh;display:flex;flex-direction:column}#stage>.org-door{font-family:"Inter Variable",system-ui,sans-serif;flex:1;background:#fff;padding:20px 16px;display:flex;flex-direction:column}#stage>.org-door>.d-part{flex:1;display:flex;flex-direction:column}#stage>.dancer-app{flex:1;padding:8px 16px}.stage-c{padding-top:60px}.dancer-app[data-look=poster] .poster-signup button.poster-signup-q{display:block;width:100%;text-align:center;min-height:48px}#said{position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483000;background:#222;color:#fff;border-radius:10px;padding:10px;font-size:13px;text-align:center}'}</style>
+      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh;display:flex;flex-direction:column}#stage>.dancer-app{flex:1;padding:8px 16px}.dancer-app[data-look=poster] .poster-signup button.poster-signup-q{display:block;width:100%;text-align:center;min-height:48px}.dancer-app[data-look=poster] .poster-signup button.poster-signup-o{width:100%}'}</style>
       <div id="bar">
-        {LOOKS.map(([k, l]) => <button key={k} type="button" data-look-pick={k} aria-pressed={look === k} onClick={() => { window.scrollTo(0, 0); setSaid(''); setLook(k); }}>{l}</button>)}
-      </div>
-      <div id="stage">
-        {look === 'a' && <PosterLook {...p} />}
-        {look === 'b' && <WhiteLook {...p} />}
-        {look === 'c' && (
-          <div className="stage-c" style={{ transform: 'translateZ(0)' }}>
-            <AuthProvider><CityProvider><SearchProvider><GlobalHeader /><DarkLook {...p} /><GlobalFooter /></SearchProvider></CityProvider></AuthProvider>
-          </div>
+        <select aria-label="Screen" data-testid="screen" value={step} onChange={(e) => go(e.target.value as Step)}>
+          {STEPS.map(([k, l], i) => <option key={k} value={k}>{i + 1}. {l}</option>)}
+        </select>
+        {CASES[step] && (
+          <select aria-label="Case" data-testid="case" value={kase} onChange={(e) => setCase(e.target.value)}>
+            {CASES[step]!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
         )}
       </div>
-      {said && <p id="said" onClick={() => setSaid('')}>{said}</p>}
+      <div id="stage" key={step}>
+        {step === 'home' && <Home onOpen={() => go('find')} />}
+        {step === 'find' && (
+          <FindYourself query={kase === 'none' ? 'Zed' : query} onQuery={setQuery} rows={rows} state={kase === 'loading' ? 'loading' : kase === 'failed' ? 'failed' : 'ok'}
+            onPick={(f) => { setMe(f); setListed(true); go('you'); }} onNotListed={() => { setListed(false); setMe({ id: 'new', name: query || 'Your name', city: 'London' }); go('code'); }}
+            onRetry={() => go('find')} onBack={() => go('home')} />
+        )}
+        {step === 'you' && <IsThisYou teacher={me} taken={kase === 'taken'} onYes={() => go('code')} onNo={() => go('find')} onTell={() => { setTold(false); go('told'); }} />}
+        {step === 'told' && <ToldUs sent={told} words={words} onWords={setWords} onSend={() => setTold(true)} onBack={() => go(told ? 'home' : 'you')} />}
+        {step === 'code' && (
+          <EmailCode sent={sent || kase !== 'ok'} email={email || 'you@example.com'} onEmail={setEmail} code={code} onCode={setCode} error={ERRORS[kase]}
+            onSend={() => setSent(true)} onCheck={() => go('years')} onBack={() => { if (sent) setSent(false); else go(listed ? 'you' : 'find'); }} />
+        )}
+        {step === 'years' && <TeachYears value={years} onChange={setYears} onNext={() => go('styles')} onBack={() => go('code')} />}
+        {step === 'styles' && <TeachList title="What do you teach?" line="Tick everything you teach." options={STYLES} picked={styles} onToggle={(v) => setStyles(flip(styles, v))} onNext={() => go('private')} onBack={() => go('years')} />}
+        {step === 'private' && <TeachList title="Private lessons?" line="Tick what you give. Nothing ticked means none." options={PRIVATE} picked={priv} onToggle={(v) => setPriv(flip(priv, v))} onNext={() => go('lead')} onBack={() => go('styles')} />}
+        {step === 'lead' && dancer(<PosterLead profile={{ dance_role: null } as never} plain onSubmit={() => go('dyears')} />, 'private')}
+        {step === 'dyears' && dancer(<PosterYears year={dyear} onPick={setDyear} plain onContinue={() => go('partner')} />, 'lead')}
+        {step === 'partner' && dancer(<PosterPartner answer={partner as never} onAnswer={setPartner} plain onContinue={() => go('face')} />, 'dyears')}
+        {step === 'face' && dancer(<PosterPhoto photoUrl={null} send={async () => {}} onSignIn={() => {}} onStage={() => {}} plain onContinue={() => go('done', listed ? 'claimed' : 'new')} />, 'partner')}
+        {step === 'done' && (
+          <Finished name={me.name} city={me.city} photo={me.photo} facts={facts} fresh={kase === 'claimed'} waiting={kase === 'waiting'} off={kase === 'off'} copied={copied}
+            onShare={() => setCopied(true)} onSee={() => {}} onNotMe={() => { go('find'); }} />
+        )}
+        {step === 'undo' && <UndoClaim teacher={me} email="carlos@example.com" state={undone ? 'done' : (kase as 'ask' | 'already' | 'denied')} onUndo={() => setUndone(true)} />}
+      </div>
     </>
   );
 };
