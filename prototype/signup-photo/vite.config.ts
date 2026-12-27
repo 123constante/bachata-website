@@ -29,6 +29,8 @@ export default defineConfig({
         if (FAKED.test(source)) return here('fake.ts');
         // /app/welcome in this drawing is steps 8 and 9 only (the real page starts at step 1 and needs the saved answers).
         if (/(^|\/)OnboardingScreen$/.test(source)) return here('Step8.tsx');
+        // The one new file beside the copy.
+        if (source === './photoStep.css') return here('screens/photoStep.css');
         const from = slash(importer ?? '');
         // A copy keeps the real file's import lines: its "./x" means the real file's neighbour.
         const copy = /\/signup-photo\/screens\/(\w+)\.tsx$/.exec(from);
