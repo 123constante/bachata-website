@@ -1,6 +1,6 @@
 import { Fragment, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { optimizedImageUrl } from '@/lib/imageCdn';
+import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { wallClockDateKey } from '@/lib/time/wallClock';
@@ -245,7 +245,7 @@ export const WeeksLadderBlock = ({
             <div key={s.id} className="flex items-center justify-center gap-[10px] text-left">
               {s.teachers.map((t) => {
                 const face = t.avatarUrl ? (
-                  <img src={optimizedImageUrl(t.avatarUrl, 68)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  <img src={optimizedImageUrl(t.avatarUrl, srcWidthFor(34))} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 ) : (
                   t.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
                 );
