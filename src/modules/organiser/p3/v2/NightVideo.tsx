@@ -8,9 +8,11 @@ import { flags } from '@/lib/featureFlags';
 type FlyerProps = React.ComponentProps<typeof FlyerSheet>;
 
 /** The Video chip. Today it opens the flyer sheet (which also holds the gallery). NightBody owns the open state and save calls. */
-export function NightVideo({ ws, date, flyer, gallery, dateWords, changed, open, onOpen, onClose, ownGallery, onFlyer, onGallery, onBoth, onBackToUsual, onUsualGallery, onVideoSaved }: {
+export function NightVideo({ ws, date, flyer, gallery, dateWords, changed, open, wait, onOpen, onClose, ownGallery, onFlyer, onGallery, onBoth, onBackToUsual, onUsualGallery, onVideoSaved }: {
   ws: EventWorkspace; date: WorkspaceDate; soldCount: number; onOpenTickets?: () => void;
   flyer: string | null; gallery: string[]; dateWords: string; changed: boolean; open: boolean;
+  /** The date is still loading: the chip cannot be tapped yet. After a failed read a tap is kept for Try again. */
+  wait?: boolean;
   onOpen: () => void; onClose: () => void;
   /** From the LOADED date detail: true when the date's gallery override is not null; null until the detail has loaded. */
   ownGallery: boolean | null;
@@ -29,7 +31,7 @@ export function NightVideo({ ws, date, flyer, gallery, dateWords, changed, open,
   const done = on && gallery.some(isVideoItem);
   return (
     <>
-      <button type="button" className={done ? 'nb-chip nb-chip-done' : 'nb-chip'} data-testid="nb-chip-video" onClick={() => { if (!on || loaded) onOpen(); }}>{done ? '\u2713 Video' : 'Video'}</button>
+      <button type="button" className={`nb-chip disabled:opacity-50${done ? ' nb-chip-done' : ''}`} disabled={wait} data-testid="nb-chip-video" onClick={onOpen}>{done ? '\u2713 Video' : 'Video'}</button>
       {open && on && loaded && (
         <VideoSheet gallery={gallery} mode={usual ? 'usual' : oneOff ? 'oneOff' : 'night'} dateWords={dateWords}
           onGallery={usual && onUsualGallery ? onUsualGallery : onGallery} onClose={onClose}

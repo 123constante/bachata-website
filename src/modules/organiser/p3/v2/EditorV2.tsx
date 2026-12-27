@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import type { EventWorkspace, WorkspaceDate } from '@/modules/organiser/events/eventModel';
 import { weekdayName } from '@/modules/organiser/events/eventModel';
 import { fullDate, WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
@@ -11,7 +11,7 @@ import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { nightSessionsOff, upcomingOf } from '@/modules/organiser/p3/v2/editorModel';
 import { V2Toast, type V2ToastState } from '@/modules/organiser/p3/v2/V2Toast';
 import { createPortal } from 'react-dom';
-import { FAIL_TOP, useSaveNow } from '@/modules/organiser/p3/v2/saveNow';
+import { FAIL_TOP, NOT_SAVED_TEXT, useSaveNow } from '@/modules/organiser/p3/v2/saveNow';
 import { NightBody, badClassesOf, draftRows } from '@/modules/organiser/p3/v2/NightBody';
 import { LeftProvider } from '@/modules/organiser/p3/v2/leftMarks';
 import { autoFromOf, whatsLeft, type PlaceKey } from '@/modules/organiser/p3/v2/whatsLeft';
@@ -123,7 +123,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   };
   const saveNow: OnSave = async (...args) => { const r = await saveOnly(...args); if (draft) recheck(); return r; };
   /** Back to usual: the where / about / flyer sheets close at once, so a failure shows in the error bar. The price sheet stays open with its own line. */
-  const backToUsual = (step: WriteStep, before: Record<string, unknown> | null, label: string) => saveNow([step], [before], label, { showFail: step.part !== V2.price });
+  const backToUsual = (step: WriteStep, before: Record<string, unknown> | null, label: string) => nightSave([step], [before], label, { showFail: step.part !== V2.price });
   // Back from Tickets or Get paid: what was fixed there must not still be red here.
   useEffect(() => { if (draft && qc.getQueryData(goLiveCheckQueryKey(ws.series.id))) void qc.invalidateQueries({ queryKey: goLiveCheckQueryKey(ws.series.id) }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // ?open=when (flag organiserHomeClassesWeek, added by ToEditor): drop the param
@@ -238,6 +238,19 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const cancelNight = (reason: string) => saveNow([nightStep(picked!, ws.series.format === 'one_off' ? cancelOneOffCommand(reason) : cancelCommand(reason), ws.series.format === 'one_off')], [], V2.cancelledToast(title), { noUndo: true, quiet: true });
   const [plain, setPlain] = useState<V2ToastState | null>(null);
   const say = (text: string, long = false) => setPlain((p) => ({ seq: (p?.seq ?? 0) + 1, text, long }));
+  // A night's save refused after the person moved to another night: its own line is gone, so the page says which night it was.
+  const shownNight = useRef<string | null>(null);
+  shownNight.current = every ? null : picked?.id ?? null;
+  const lateFail = (night: WorkspaceDate, text: string) => {
+    if (shownNight.current === night.id) return;
+    clearFail();
+    say(`${fullDate(night.occurrence_date, today)}: ${text}`, true);
+  };
+  const nightSave: OnSave = async (...args) => {
+    const r = await saveNow(...args);
+    if (!r.ok && !r.busy && picked) lateFail(picked, r.error || NOT_SAVED_TEXT);
+    return r;
+  };
   const ref = publicEventRefOf(ws.series);
   const shareLink = picked && ref && typeof window !== 'undefined'
     ? `${window.location.origin}/event/${encodeURIComponent(ref)}${weekly ? `?occurrenceId=${picked.id}` : ''}` : null;
@@ -297,7 +310,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       <RemoveExtraProvider value={every ? null : removeCtx}>
       <div data-ev2-slot={every ? 'every' : 'night'}>
         {!every && picked && (
-          <NightBody key={picked.id} ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={saveNow} onCancelNight={cancelNight} onBringBack={bringBack} onBack={backToUsual}
+          <NightBody key={picked.id} ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={nightSave} onLateFail={lateFail} onCancelNight={cancelNight} onBringBack={bringBack} onBack={backToUsual}
             undoneId={note?.kind === 'undone' ? note.id : null} onUndone={(id) => setNote({ kind: 'undone', id })} savedId={note?.kind === 'saved' ? note.id : null}
             after={!weekly && !isDraftEvent(ws) && ws.series.lifecycle_status === 'live' ? <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} /> : undefined}>
             {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} onDateSaved={(id) => setNote({ kind: 'saved', id })} />}{festival && flags.festivalHeadliners && <div className="nb-facts"><FactRow id="headliners" label="Headliners" value="Up to 6 names dancers see first" onOpen={() => navigate(`${P3_PATHS.event(ws.series.id)}/headliners`)} /></div>}

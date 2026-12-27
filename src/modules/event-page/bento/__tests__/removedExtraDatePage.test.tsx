@@ -31,7 +31,7 @@ vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: h.rpc } }));
 
 
-vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children?: ReactNode }) => <div>{children}</div> }));
+vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children, headerActions }: { children?: ReactNode; headerActions?: ReactNode }) => <div>{headerActions}{children}</div> }));
 vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
   BentoGrid: ({ hiddenBlocks }: { hiddenBlocks: Set<string> }) => (hiddenBlocks.has('raffle') ? null : <div data-testid="raffle-tile" />),
   BLOCK_COLORS: {}, BLOCK_TITLES: {},
@@ -39,7 +39,7 @@ vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
 vi.mock('@/modules/event-page/bento/blocks/MusicStylesRow', () => ({ MusicStylesRow: h.Null }));
 vi.mock('@/modules/event-page/sections/MoreEventsSection', () => ({ MoreEventsSection: h.Null }));
 vi.mock('@/modules/event-page/bento/modals/AddToCalendarChooser', () => ({ AddToCalendarChooser: h.Null }));
-vi.mock('@/modules/event-page/bento/EventTopBoxes', () => ({ EventShareButton: h.Null, EventTopBoxes: (p: { venue: unknown }) => { h.top = p; return null; } }));
+vi.mock('@/modules/event-page/bento/EventTopBoxes', () => ({ EventShareButton: ({ night }: { night?: string | null }) => <i data-testid="share" data-night={String(night)} />, EventTopBoxes: (p: { venue: unknown }) => { h.top = p; return null; } }));
 vi.mock('@/modules/event-page/useRecordEventView', () => ({ useRecordEventView: () => {} }));
 vi.mock('@/modules/event-page/hooks/useEventGuestList', () => ({ useEventGuestList: () => ({ data: null }) }));
 vi.mock('@/modules/event-page/hooks/useGuestListRealtime', () => ({ useGuestListRealtime: () => {} }));
@@ -51,7 +51,7 @@ vi.mock('@/hooks/useRaffleBoard', () => ({
 vi.mock('@/modules/event-page/sections/EventScheduleGrid', () => ({
   useOccurrenceProgram: () => ({ data: [] }), useProgramItems: () => ({ data: [] }),
 }));
-vi.mock('@/modules/event-page/bento/EventStickyActionBar', () => ({ EventStickyActionBar: () => <div data-testid="sticky" /> }));
+vi.mock('@/modules/event-page/bento/EventStickyActionBar', () => ({ EventStickyActionBar: ({ shareNight }: { shareNight?: string | null }) => <div data-testid="sticky" data-night={String(shareNight)} /> }));
 vi.mock('@/modules/event-page/useEventPage', async () => {
   const { buildEventPageModel } = await import('@/modules/event-page/buildEventPageModel');
   return {
@@ -113,6 +113,17 @@ describe('BentoPage while the removed-date check is pending (flag organiserExtra
     mount('gone');
     expect(h.rpc).not.toHaveBeenCalled();
     expect(screen.getByTestId('sticky')).toBeTruthy();
+  });
+  it('sharing: the night on screen is named; a paused series names none, so an old occurrenceId is dropped', () => {
+    h.flag.organiserExtraDate = false;
+    mount('occ-1');
+    expect(screen.getByTestId('share').dataset.night).toBe('occ-1');
+    cleanup();
+    const was = h.snapshot as { event: object };
+    h.snapshot = { ...was, event: { ...was.event, lifecycleStatus: 'paused' } };
+    mount('occ-1');
+    expect(screen.getByTestId('share').dataset.night).toBe('');
+    h.snapshot = was;
   });
   it('no venue name and no address: the whole venue box hides (no empty top box)', () => {
     h.flag.organiserExtraDate = false;

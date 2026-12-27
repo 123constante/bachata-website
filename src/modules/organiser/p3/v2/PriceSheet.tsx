@@ -330,7 +330,8 @@ function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, l
   const wantNight = state === 'tickets';
   const np = useQuery({ queryKey: ticketKeys.nightPrices(date.id), queryFn: () => fetchNightPrices(date.id), enabled: wantNight, retry: 1 });
   const known = wantNight && np.data?.ok === true;
-  const nightFailed = wantNight && !np.data && (np.isError || np.isPaused);
+  // An answer of ok:false is a failed read too: Publish could save nothing on it.
+  const nightFailed = wantNight && (np.data ? !np.data.ok : np.isError || np.isPaused);
   if (nightFailed) state = 'failed';
   const retry = () => {
     if (typesFailed) void types.refetch();

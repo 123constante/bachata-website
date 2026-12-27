@@ -196,9 +196,9 @@ export function dateStays(d: CreateDraft, date: string): boolean {
   if (kindInfo(d.kind)?.when !== 'repeat' || !d.firstDate || date < d.firstDate || !firstDateFits(d.repeat, date)) return false;
   const [y, m] = partsOf(date);
   const [fy, fm] = partsOf(d.firstDate);
-  // Monday-based week number, so every weekday of one week counts as the same week
-  const week = (x: string) => Math.floor((Date.parse(`${x}T00:00:00Z`) / 86_400_000 + 3) / 7);
-  const apart = d.repeat.freq === 'weekly' ? week(date) - week(d.firstDate) : (y - fy) * 12 + m - fm;
+  // As the server counts (_compute_series_occurrence_dates_p5_v1): blocks of 7 days from the first date, not Monday weeks
+  const day = (x: string) => Date.parse(`${x}T00:00:00Z`) / 86_400_000;
+  const apart = d.repeat.freq === 'weekly' ? Math.floor((day(date) - day(d.firstDate)) / 7) : (y - fy) * 12 + m - fm;
   return apart % d.repeat.interval === 0;
 }
 

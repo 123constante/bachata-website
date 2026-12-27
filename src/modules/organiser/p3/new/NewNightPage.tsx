@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
 import type { HomeOrganiser } from '../../shared/selfServeApi';
 import { MONTH_NAMES, WEEKDAY_NAMES, fullDate } from '../../shared/dateWords';
 import { NoSignalBanner } from '../../ui/StateKit';
+import { Sheet } from '../screens/Sheet';
 import { P3Link, RetryButton, StateCard } from '../screens/parts';
 import { P3_PATHS, p3StartReview } from '../shell/paths';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
-import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, kindInfo, liveBlock, notSavedLine, type CreateDraft, type CreateKind, type KindInfo } from './model';
-import { LANDED_PARAM, useCreateSave } from './useCreateSave';
+import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, draftBlock, kindInfo, leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, type CreateDraft, type CreateKind, type KindInfo } from './model';
+import { LANDED_PARAM, forgetStoredDraft, useCreateSave } from './useCreateSave';
 import { bootDraft } from './CreateStepsV2';
-import { storedDraft } from './CreateStepsV2.parts';
+import { pushLeaveGuard, storedDraft } from './CreateStepsV2.parts';
 import { NewNightSheets } from './newNightSheets';
 import { gaps } from './SheetGaps';
 import { NightTimeline } from './SheetSession';
@@ -160,13 +161,37 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     if (!heldSid || linkSid === heldSid) return;
     setParams((p) => { const q = new URLSearchParams(p); q.set(LANDED_PARAM, heldSid); return q; }, { replace: true });
   }, [heldSid, linkSid, setParams]);
+
+  // Back (the link and the phone's own), as the step form: a draft on the server is saved, all of it, then My events; what cannot
+  // be saved asks first. The question opens over an open sheet, so what is typed there stays.
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
+  const [guard, setGuard] = useState(0);
+  const guardOn = useRef(false);
+  const hasCover = !!cover || save.coverUploaded;
+  const stateNow = save.state.s;
+  const draftWhy = draftBlock(live, today);
+  const guardNow = !boot.open && (live.created || !!sheet || leaveSheetNeeded(live, hasCover)) && (stateNow === 'idle' || busy || stateNow === 'failed' || stateNow === 'partial');
+  const backNow = useRef(() => undefined as void);
+  backNow.current = () => {
+    setGuard((g) => g + 1); // the guard goes back on: a second Back must not leave mid-save or unasked
+    if (busy) return;
+    if (live.created && !draftWhy && !sheet && stateNow !== 'partial') void save.run(false, P3_PATHS.events);
+    else setLeaving(true);
+  };
+  useEffect(() => {
+    if (!guardNow) return undefined;
+    const onPop = () => { if (!guardOn.current) return; guardOn.current = false; backNow.current(); };
+    if (pushLeaveGuard()) guardOn.current = true;
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [guardNow, guard]);
   if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
 
   const dates = chosenDates(live);
   const name = live.name.trim();
   const refused = save.early.s === 'refused';
   const saved = live.created && !refused && save.state.s !== 'failed' && save.state.s !== 'partial';
-  const hasCover = !!cover || save.coverUploaded;
   const failed = save.state.s === 'failed' ? save.state : null;
   const partial = save.state.s === 'partial' ? save.state : null;
   const details = save.state.s === 'details';
@@ -185,7 +210,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     <div className="nn-root" data-testid="p3-new-night">
       <div className="nn-scroll">
         <div className="nn-nav">
-          <Link to={P3_PATHS.events} className="nn-link" data-testid="org-back"><span aria-hidden="true">&lsaquo;</span>&nbsp;My events</Link>
+          <Link to={P3_PATHS.events} onClick={(e) => { if (!guardNow) return; e.preventDefault(); backNow.current(); }} className="nn-link" data-testid="org-back"><span aria-hidden="true">&lsaquo;</span>&nbsp;My events</Link>
           {saved && <span className="nn-saved" data-testid="nn-saved"><span aria-hidden="true">&#10003;</span> Saved</span>}
           <span className="nn-tag">Draft</span>
         </div>
@@ -255,6 +280,13 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
       </div>
       <div className="nn-foot"><button type="button" className="nn-main" onClick={goLive} disabled={busy} data-testid="nn-golive">Go live</button></div>
       <NewNightSheets sheet={sheet} draft={live} commit={(f) => setLive(f)} close={() => { setSheet(null); setEditIndex(null); }} today={today} hasCover={hasCover} saved={saved} openSheet={(id) => { setEditIndex(null); setSheet(id); }} editIndex={editIndex} />
+      {leaving && (
+        <Sheet title={leaveWords(live, draftWhy, true).title} onClose={() => setLeaving(false)}>
+          <p className="p3-note">{leaveWords(live, draftWhy, true).body}</p>
+          <button type="button" className="p3-btn" onClick={() => setLeaving(false)} data-testid="p3-new-keep-editing">Keep editing</button>
+          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+        </Sheet>
+      )}
     </div>
   );
 }

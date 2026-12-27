@@ -42,7 +42,8 @@ export default function PersonR2() {
   const save = useMutation({
     mutationFn: (v: { signIn: boolean; pub: boolean; role?: 'manager' | 'contributor' }) => setTeamR2Switches(org!, userId, v.signIn, v.pub, v.role),
     onError: (e) => setError(switchErrorLine(e)),
-    onSettled: () => { void invalidateTeam(qc, org); },
+    // Home too: a switch or a role can change what a person sees there.
+    onSettled: () => { void invalidateTeam(qc, org); void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY }); },
   });
   const refresh = () => {
     invalidateTeam(qc, org!);
