@@ -127,7 +127,7 @@ describe('3. one all-nights-cancelled fact, aligned block', () => {
 describe('4. ended series Repeats row', () => {
   it.each([
     ['ended', null, 'Weekly on Thursday'],
-    ['live', null, 'Repeats on custom dates'],
+    ['live', null, 'Dates you pick'],
     ['ended', RULE, 'Weekly on Thursday'],
   ])('%s with rule %j reads %s', (life, rule, want) => {
     render(wrap(<EveryBody ws={ws(life, rule, [night('a', '2026-11-26')])} day="Thursday" saveNow={vi.fn() as never} />));

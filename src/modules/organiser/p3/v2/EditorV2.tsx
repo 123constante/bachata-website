@@ -27,6 +27,7 @@ import { CoursePricePage, priceBoxWords } from '@/modules/organiser/p3/v2/Course
 import { coursePriceSave, coursePriceStart, coursePriceView, clearSentDraft, writeCoursePriceDraft, type NewPassIds } from '@/modules/organiser/p3/v2/coursePriceModel';
 import { DatesSheet } from '@/modules/organiser/p3/v2/DatesSheet';
 import { WhenIsItSheet, wantsWhenReopen } from '@/modules/organiser/p3/v2/WhenIsItSheet';
+import { dateWords } from '@/modules/organiser/p3/v2/whenModel';
 import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { LinkSheet } from '@/modules/organiser/p3/v2/PaySheets';
@@ -267,7 +268,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     const r = await saveNow([step], [{ name: ws.series.name ?? '', default_ticket_url: old }], V2.ticketsPay.toastLink);
     if (r.ok) setLinkOpen(false); else setLinkError(r.error ?? V2.ticketsPay.notSaved);
   };
-  const title = !weekly ? (picked ? fullDate(picked.occurrence_date) : (ws.series.name ?? '')) : every ? `Every ${day}` : (picked ? fullDate(picked.occurrence_date).replace(/ \d{4}$/, '') : (ws.series.name ?? ''));
+  const title = !weekly ? (picked ? fullDate(picked.occurrence_date) : (ws.series.name ?? '')) : every ? dateWords(ws, today)?.heading ?? `Every ${day}` : (picked ? fullDate(picked.occurrence_date).replace(/ \d{4}$/, '') : (ws.series.name ?? ''));
   // cancel / bring back run at once with no Undo (prototype); a one-off cancels through series.cancel_one_off
   const nightStep = (d: { id: string; version: number }, command: OwnerCommand, series: boolean): WriteStep => (series
     ? { part: V2.cancelNight, target: 'series', id: ws.series.id, version: null, command, order: 1 }

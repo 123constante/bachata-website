@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import type { WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
 import { MONTH_NAMES, WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
-import { weekdayOfKey } from '@/lib/londonDate';
+import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
+import { dateWords } from '@/modules/organiser/p3/v2/whenModel';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { publicPageOf } from '@/modules/organiser/p3/data/eventPage';
 import { V2 } from '@/modules/organiser/p3/v2/copy';
@@ -112,7 +113,7 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
   // A festival's last day comes from the public event read; until it lands, the first day only.
   const fest = ws.series.format === 'festival';
   const festDays = useFestivalDays(ws, fest ? picked?.occurrence_date : null);
-  const line1 = festDays ? festivalShortWords(festDays) : every ? `Every ${day}` : picked ? shortDate(picked.occurrence_date) : name;
+  const line1 = festDays ? festivalShortWords(festDays) : every ? dateWords(ws, londonTodayKey())?.heading ?? `Every ${day}` : picked ? shortDate(picked.occurrence_date) : name;
   const line2 = every || picked ? name : '';
 
   const pub = publicPageOf(ws);

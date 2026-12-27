@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comingOff, dayLabel, factsOf, isDirty, pickedDates, planOf, ruleDates, shortLabel, startChoices, suggestionOf, switchSteps, type WhenChoices } from '../whenModel';
+import { comingOff, dateWords, dayLabel, factsOf, isDirty, pickedDates, planOf, ruleDates, shortLabel, startChoices, suggestionOf, switchSteps, type WhenChoices } from '../whenModel';
 
 const TODAY = '2027-01-02'; // a Saturday
 const row = (date: string, over: Record<string, unknown> = {}) => ({ id: `o-${date}`, occurrence_date: date, lifecycle_status: 'scheduled', version: 1, tickets_sold: 0, going: 0, guest_list: 0, added_by_hand: false, ...over });
@@ -37,6 +37,24 @@ describe('what the event has now: every stored rule shape on production (survey 
     expect(f.last).toEqual(['2026-12-19']);
   });
   it('labels', () => { expect([shortLabel('2027-01-16'), dayLabel('2027-01-16')]).toEqual(['Sat 16 Jan', '16 Jan']); });
+});
+
+describe('date words for headings and Repeats values', () => {
+  const words = (rule: unknown, series: Record<string, unknown> = {}) => dateWords(ws(rule, SATS.map((d) => row(d)), series), TODAY);
+  const fifth = { mode: 'monthly', interval: 1, monthly: { kind: 'multi_nth_weekday', nths: [4, 2], weekday: 3 }, end };
+  it.each([
+    ['week keeps the weekday words', weekly, null],
+    ['week with a last date keeps them too', { ...weekly, end: { kind: 'until_date', date: '2027-03-06' } }, null],
+    ['month', fifth, { heading: '2nd and 4th Wednesday', value: '2nd and 4th Wednesday of the month' }],
+    ['last week of the month', { ...third, monthly: { kind: 'multi_nth_weekday', nths: [-1], weekday: 6 } }, { heading: 'Last Saturday', value: 'Last Saturday of the month' }],
+    ['pick', null, { heading: 'All dates', value: 'Dates you pick' }],
+    ['unusual', { ...weekly, interval: 2 }, { heading: 'All dates', value: 'Every other Saturday' }],
+  ])('%s', (_n, rule, out) => expect(words(rule)).toEqual(out));
+  it.each([
+    ['one-off', { format: 'one_off' }],
+    ['festival', { format: 'festival' }],
+    ['ended with no stored rule', { lifecycle_status: 'ended' }],
+  ])('%s keeps what it shows today', (_n, series) => expect(words(null, series)).toBeNull());
 });
 
 describe('suggestion from old picked dates', () => {

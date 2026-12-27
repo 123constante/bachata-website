@@ -44,6 +44,6 @@ describe('status words and recurrence wording', () => {
     cleanup();
     mount(ws('live', null));
     expect(screen.queryByText('Every Thursday')).toBeNull();
-    expect(screen.getAllByText('Repeats on custom dates').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Dates you pick').length).toBeGreaterThan(0);
   });
 });

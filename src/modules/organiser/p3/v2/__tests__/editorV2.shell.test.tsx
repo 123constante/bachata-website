@@ -26,7 +26,7 @@ vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), lo
 const date = (id: string, d: string, extra: Record<string, unknown> = {}) => ({
   id, occurrence_date: d, lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, ...extra,
 });
-const ws = (format: string, dates: unknown[]) => ({ series: { id: 's1', format, name: 'Thursdays', lifecycle_status: 'live' }, dates }) as unknown as EventWorkspace;
+const ws = (format: string, dates: unknown[]) => ({ series: { id: 's1', format, name: 'Thursdays', lifecycle_status: 'live', recurrence_rule: { mode: 'weekly', weekdays: [4], end: { kind: 'none' } } }, dates }) as unknown as EventWorkspace;
 const weeklyDates = ['2026-11-26', '2026-12-03', '2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31', '2027-01-07'].map((d, i) =>
   date(`o${i}`, d, i === 1 ? { lifecycle_status: 'cancelled' } : i === 2 ? { has_override: true } : {}));
 function Where() { const l = useLocation(); return <output data-testid="where">{l.search}</output>; }

@@ -56,6 +56,7 @@ import { formOf, nightPerson, programmeWith, seriesRows, teachingIds, useInviteT
 import { SavedNote } from '@/modules/organiser/p3/v2/NightChanged';
 import { SES } from '@/modules/organiser/p3/v2/copySession';
 import { EveryShell } from '@/modules/organiser/p3/v2/EveryShell';
+import { dateWords } from '@/modules/organiser/p3/v2/whenModel';
 import { useLeft, useMarkedParts } from '@/modules/organiser/p3/v2/leftMarks';
 import type { PlaceKey } from '@/modules/organiser/p3/v2/whatsLeft';
 
@@ -196,7 +197,8 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   // An ended weekly series keeps no stored rule: new page reads the weekly wording it had, not "custom dates".
   const endedWeekly = newStatus && noRule && !onceShape && s.lifecycle_status === 'ended';
   const repeatsWord = noRule && !endedWeekly ? (onceShape ? REPEAT_SHAPE_COPY.once : E.repeatsCustom) : null;
-  const repeats = repeatsWord ? repeatsWord : ws.endedOn ? E.repeatsEnds(day, fullDate(ws.endedOn, londonTodayKey())) : E.repeatsNoEnd(day);
+  const words = dateWords(ws, londonTodayKey());
+  const repeats = words ? words.value : repeatsWord ? repeatsWord : ws.endedOn ? E.repeatsEnds(day, fullDate(ws.endedOn, londonTodayKey())) : E.repeatsNoEnd(day);
   const orgs = orgIds.length === 0 ? E.noneYet : pages.data?.length ? pages.data.map((p) => p.name).join(', ') : E.organisersN(orgIds.length);
 
   /** `ownLine`: the sheet shows a failed save itself; otherwise the editor's error bar does. */
@@ -423,7 +425,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
             ...(coursePrice && onOpenPrice ? [{ id: 'price', label: V2.price, value: [coursePrice.m, coursePrice.s].filter(Boolean).join(' \u00b7 '), onOpen: onOpenPrice }] : []),
             { id: 'music', label: E.music, value: music, onOpen: () => setSheet('music') },
             oneOff ? { id: 'date', label: 'Date', value: V2.addADate, onOpen: () => openFix('dates') }
-              : { id: 'repeats', label: E.repeats, value: repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
+              : { id: 'repeats', label: E.repeats, value: words?.value ?? repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
             { id: 'organisers', label: E.organisers, value: orgs, onOpen: () => setSheet('orgs') },
           ]}>
           {inRouter && <EventLinks seriesId={s.id} onAddDate={onOpenDates} settings={oneOff || s.format !== 'recurring'} />}
@@ -441,7 +443,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
           <div className="fb-list">
             <div className="trow"><b data-testid="every-name">{name}</b>{pill}</div>
             {draft && <DraftNote />}
-            <Fact id="when" label={V2.when} main={repeatsWord ?? E.everyDay(day)} sub={start ? (endAt ? E.timeRange(start, endAt) : start) : undefined} onOpen={() => { setProgProblem(null); setSheet('prog'); }} />
+            <Fact id="when" label={V2.when} main={words?.value ?? repeatsWord ?? E.everyDay(day)} sub={start ? (endAt ? E.timeRange(start, endAt) : start) : undefined} onOpen={() => { setProgProblem(null); setSheet('prog'); }} />
             <Fact id="where" label={V2.where} main={venue?.name ?? '\u2014'} sub={venue?.neighbourhood ?? venue?.city_name ?? undefined} busy={busy} onOpen={() => setSheet('where')} />
             <Fact id="price" label={V2.price} main={(coursePrice ?? waysPrice ?? price).m} sub={(coursePrice ?? waysPrice ?? price).s || undefined} onOpen={onOpenPrice ?? onOpenTickets} />
           </div>
