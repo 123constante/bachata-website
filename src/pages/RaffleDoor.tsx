@@ -258,14 +258,30 @@ export default function RaffleDoor() {
 
   // Each check and admit takes a number; only the latest may set the view.
   const latest = useRef(0);
+  // Codes with an admit on its way: a double tap must not send a second one.
+  const admitting = useRef(new Set<string>());
+  // The Admitted this screen showed, so a later "already admitted" about the same code cannot replace it.
+  const admittedHere = useRef<{ token: string; view: View } | null>(null);
+  const show = useCallback((result: DoorResult, admittedByUs: boolean) => {
+    const kept = admittedHere.current;
+    if (result.status === 'already_admitted' && kept?.token === token) { setView(kept.view); return; }
+    const next: View = { kind: 'result', result, admittedByUs };
+    if (result.status === 'admitted' || (result.status === 'valid' && admittedByUs && result.viewerCanAdmit)) {
+      admittedHere.current = { token, view: next };
+    }
+    setView(next);
+  }, [token]);
 
   const check = useCallback(async () => {
     const mine = ++latest.current;
+    // Leaving a code forgets its Admitted: coming back to it says "already admitted".
+    if (admittedHere.current?.token !== token) admittedHere.current = null;
     setView({ kind: 'loading' });
     const result = await call('raffle_door_check_v1');
     if (mine !== latest.current) return;
-    setView(result ? { kind: 'result', result, admittedByUs: false } : { kind: 'error' });
-  }, [call]);
+    if (result) show(result, false);
+    else setView({ kind: 'error' });
+  }, [call, show, token]);
 
   // The reply depends on who is signed in, so a sign-in change re-runs the check.
   // `checkNow` is the check for the code on screen, for an admit that started on an older one.
@@ -273,15 +289,18 @@ export default function RaffleDoor() {
   useEffect(() => { checkNow.current = check; void check(); }, [check, userId]);
 
   const admit = useCallback(async () => {
+    if (admitting.current.has(token)) return;
+    admitting.current.add(token);
     const mine = ++latest.current;
     setBusy(true);
     const result = await call('raffle_door_admit_v1');
+    admitting.current.delete(token);
     setBusy(false);
     // Overtaken by a newer check, which may have read before this admit settled: ask once more.
     if (mine !== latest.current) { void checkNow.current(); return; }
     if (!result) { setView({ kind: 'error' }); return; }
-    setView({ kind: 'result', result, admittedByUs: result.status === 'valid' || result.status === 'admitted' });
-  }, [call]);
+    show(result, result.status === 'valid' || result.status === 'admitted');
+  }, [call, show, token]);
 
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-sm flex-col justify-center px-4 py-6">
