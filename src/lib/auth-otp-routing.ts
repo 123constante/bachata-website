@@ -125,6 +125,7 @@ export function isTaskReturnTo(returnTo: string): boolean {
   if (query.split("&").includes("claim=1")) return true;
   const p = path.toLowerCase();
   if (isOrganiserDoorReturnTo(p)) return true;
+  if (p.startsWith("/t/") && isDoorReturnTo(p)) return true; // a ticket link: a new sign-up that times out still lands on it
   return TASK_PATHS.some((t) => p === t || p.startsWith(`${t}/`)) || TASK_PREFIXES.some((t) => p.startsWith(t) && p.length > t.length);
 }
 
