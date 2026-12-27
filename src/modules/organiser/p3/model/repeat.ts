@@ -341,22 +341,27 @@ export const onPatternCadence = (p: DatesPattern, date: IsoDate): boolean =>
  * series). once: a one-off or a festival, which truly does not repeat.
  */
 export type RepeatShape =
-  | { from: 'rule'; rule: unknown }
+  | { from: 'rule'; rule: unknown; weekly?: DatesPattern }
   | { from: 'dates'; pattern: DatesPattern }
   | { from: 'loose' }
   | { from: 'once' };
 
 /** `dates` = every stored date (cancelled too) and every break (removed_dates). */
 export function repeatShape(f: { format: string | null; rule: unknown; dates: ReadonlyArray<IsoDate> }): RepeatShape {
-  if (f.rule != null) return { from: 'rule', rule: f.rule };
+  if (f.rule != null) {
+    // A course on a picked list that runs week after week reads by its weekday, not "Dates you pick".
+    const weekly = kindOf(f.format, null) === 'course' && ruleModeOf(f.rule) === 'custom' ? patternOfDates(f.dates) : null;
+    return { from: 'rule', rule: f.rule, ...(weekly && { weekly }) };
+  }
   const kind = kindOf(f.format, null);
   if (kind === 'oneoff' || kind === 'festival') return { from: 'once' };
   const pattern = patternOfDates(f.dates);
   return pattern ? { from: 'dates', pattern } : { from: 'loose' };
 }
 
-const datesWords = (p: DatesPattern) =>
-  patternWords({ ...blankDraft(p.weekday), weekdays: [p.weekday], interval: p.interval });
+/** The weekly draft a dates pattern stands for. */
+export const datesDraft = (p: DatesPattern): RepeatDraft => ({ ...blankDraft(p.weekday), weekdays: [p.weekday], interval: p.interval });
+const datesWords = (p: DatesPattern) => patternWords(datesDraft(p));
 
 export const REPEAT_SHAPE_COPY = {
   once: 'Doesn\u2019t repeat',
@@ -369,7 +374,7 @@ export const REPEAT_SHAPE_COPY = {
 
 /** How it repeats in words: the Repeats row and the read-only Repeat sheet alike. */
 export function repeatWords(shape: RepeatShape, today: IsoDate): string {
-  if (shape.from === 'rule') return storedRuleWords(shape.rule, today);
+  if (shape.from === 'rule') return shape.weekly ? `${datesWords(shape.weekly)}.` : storedRuleWords(shape.rule, today);
   if (shape.from === 'dates') return REPEAT_SHAPE_COPY.dates(shape.pattern);
   return shape.from === 'loose' ? REPEAT_SHAPE_COPY.loose : REPEAT_SHAPE_COPY.once;
 }

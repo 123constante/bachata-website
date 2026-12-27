@@ -4,7 +4,7 @@ import type { EventWorkspace } from '../../events/eventModel';
 import { fullDate, WEEKDAY_NAMES } from '../../shared/dateWords';
 import { saveButton } from '../model';
 import {
-  NTH_CHOICES, PREVIEW_EMPTY, REPEAT_COPY, REPEAT_MAX, WEEK_ORDER, addMonthsKey, blankDraft, courseFacts, courseLine, defaultWeekday,
+  NTH_CHOICES, PREVIEW_EMPTY, REPEAT_COPY, REPEAT_MAX, WEEK_ORDER, addMonthsKey, blankDraft, courseFacts, courseLine, datesDraft, defaultWeekday,
   draftOfRule, draftSig, parsePreview, previewCommand, previewFailure, previewLines, repeatAccess, repeatFailure, repeatPlan, repeatProblem,
   noRuleNote, repeatSentence, repeatStart, repeatWords, REPEAT_WHY, type RepeatDraft, type RepeatEnd, type RepeatPreview,
 } from '../model/repeat';
@@ -153,7 +153,8 @@ export function RepeatSheet({ ws, today, send, preview, onDone, onClose, kept = 
   const shape = repeatShapeOf(ws);
   const note = noRuleNote(shape);
   const next = ws.dates.filter((x) => x.lifecycle_status !== 'cancelled' && x.occurrence_date >= today).map((x) => x.occurrence_date).sort()[0] ?? null;
-  const [base] = useState<RepeatDraft>(() => draftOfRule(s.recurrence_rule, defaultWeekday(next)) ?? blankDraft(defaultWeekday(next)));
+  const [base] = useState<RepeatDraft>(() => draftOfRule(s.recurrence_rule, defaultWeekday(next))
+    ?? (shape.from === 'rule' && shape.weekly ? datesDraft(shape.weekly) : blankDraft(defaultWeekday(next))));
   const [draft, setDraft] = useState<RepeatDraft>(() => kept ?? base);
   const [pv, setPv] = useState<PreviewState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -271,7 +272,7 @@ export function RepeatSheet({ ws, today, send, preview, onDone, onClose, kept = 
             <legend className="p3-sr">How it repeats</legend>
             <Editor d={draft} set={set} today={today} off={access.mode !== 'edit' || busy} />
           </fieldset>
-          <div className="p3-card p3-inset" data-testid="p3-repeat-sentence">{repeatSentence(draft, today)}</div>
+          <div className="p3-card p3-inset" data-testid="p3-repeat-sentence">{access.mode === 'disabled' ? repeatWords(shape, today) : repeatSentence(draft, today)}</div>
           {gateHeld && <p className="p3-note" data-testid="p3-repeat-held">{REPEAT_COPY.gateHeld}</p>}
           {wantPreview && !gateHeld && (
             <div className="p3-stack-s" aria-live="polite" data-testid="p3-repeat-preview">
