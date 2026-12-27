@@ -3,7 +3,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import type { EventWorkspace, WorkspaceDate } from '@/modules/organiser/events/eventModel';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import type { WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
 import { weekdayName } from '@/modules/organiser/events/eventModel';
 import { fullDate, WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
@@ -240,7 +241,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const say = (text: string, long = false) => setPlain((p) => ({ seq: (p?.seq ?? 0) + 1, text, long }));
   // A night's save refused after the person moved to another night: its own line is gone, so the page says which night it was.
   const shownNight = useRef<string | null>(null);
-  shownNight.current = every ? null : picked?.id ?? null;
+  useEffect(() => { shownNight.current = every ? null : picked?.id ?? null; });
   const lateFail = (night: WorkspaceDate, text: string) => {
     if (shownNight.current === night.id) return;
     clearFail();

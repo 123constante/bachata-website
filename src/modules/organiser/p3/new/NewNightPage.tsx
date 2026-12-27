@@ -173,13 +173,14 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const stateNow = save.state.s;
   const draftWhy = draftBlock(live, today);
   const guardNow = !boot.open && (live.created || !!sheet || leaveSheetNeeded(live, hasCover)) && (stateNow === 'idle' || busy || stateNow === 'failed' || stateNow === 'partial');
-  const backNow = useRef(() => undefined as void);
-  backNow.current = () => {
+  const goBack = () => {
     setGuard((g) => g + 1); // the guard goes back on: a second Back must not leave mid-save or unasked
     if (busy) return;
     if (live.created && !draftWhy && !sheet && stateNow !== 'partial') void save.run(false, P3_PATHS.events);
     else setLeaving(true);
   };
+  const backNow = useRef(goBack);
+  useEffect(() => { backNow.current = goBack; });
   useEffect(() => {
     if (!guardNow) return undefined;
     const onPop = () => { if (!guardOn.current) return; guardOn.current = false; backNow.current(); };
@@ -218,7 +219,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     <div className="nn-root" data-testid="p3-new-night">
       <div className="nn-scroll">
         <div className="nn-nav">
-          <Link to={P3_PATHS.events} onClick={(e) => { if (!guardNow) return; e.preventDefault(); backNow.current(); }} className="nn-link" data-testid="org-back"><span aria-hidden="true">&lsaquo;</span>&nbsp;My events</Link>
+          <Link to={P3_PATHS.events} onClick={(e) => { if (!guardNow) return; e.preventDefault(); goBack(); }} className="nn-link" data-testid="org-back"><span aria-hidden="true">&lsaquo;</span>&nbsp;My events</Link>
           {saved && <span className="nn-saved" data-testid="nn-saved"><span aria-hidden="true">&#10003;</span> Saved</span>}
           <span className="nn-tag">Draft</span>
         </div>

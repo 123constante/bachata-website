@@ -74,6 +74,7 @@ describe('NightBody saves (flag on)', () => {
     hoisted.detail = { venueOverride: 'v9', descriptionOverride: null, coverImageOverride: null };
     const onBack = vi.fn();
     body({ has_override: true, override_keys: ['venue_id', 'city_id'] }, vi.fn(), onBack);
+    await waitFor(() => expect((screen.getByTestId('nb-chip-venue') as HTMLButtonElement).disabled).toBe(false)); // it waits for the date
     fireEvent.click(screen.getByTestId('nb-chip-venue'));
     fireEvent.click(await screen.findByTestId('where-back'));
     await waitFor(() => expect(onBack).toHaveBeenCalled());
