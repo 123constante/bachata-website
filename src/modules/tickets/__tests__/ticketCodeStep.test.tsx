@@ -132,6 +132,17 @@ describe('picker with the code step on', () => {
     expect(sessionStorage.getItem(CODE_STEP_KEY)).toBeNull();
   });
 
+  it('B46: the terms line is on the email card and on the code card', async () => {
+    const LINE = 'By continuing you agree to our Terms and Privacy Policy.';
+    mount(); await toEmail();
+    await screen.findByLabelText('Email address');
+    expect(screen.getByTestId('auth-consent').textContent).toBe(LINE);
+    expect(screen.getByTestId('picker-terms-link').textContent).toBe('Terms of sale');
+    await send();
+    await screen.findByText(`We sent it to ${EMAIL}.`);
+    expect(screen.getByTestId('auth-consent').textContent).toBe(LINE);
+  });
+
   it('offline send: connection line, email kept', async () => {
     sb.signInWithOtp.mockResolvedValue(offline);
     mount(); await toEmail(); await send();

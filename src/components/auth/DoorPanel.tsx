@@ -1,6 +1,7 @@
 // The cream box for a door that keeps its own sign-in (team invite, claim link, add-events, start-organiser): the door
 // hands over its state and calls, this fills in the rest. Its own chunk, asked for only when it is drawn (flag signinDoors).
 import { Suspense, useEffect, useRef } from 'react';
+import { ConsentLine } from '@/components/auth/ConsentLine';
 import type { SignInPanelProps } from '@/components/auth/SignInPanel';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 
@@ -26,6 +27,8 @@ export function DoorPanel(props: Props) {
   return (
     <Suspense fallback={<div className="min-h-[220px] rounded-[20px] bg-[#f3ecdc]"><span className="sr-only" role="status">Loading</span></div>}>
       <SignInPanel {...p} place="inline" boxes={boxes} />
+      {/* SignInPanel draws the terms line on its email step only; a door that asks for it gets it under the code box too. */}
+      {p.step === 'code' && p.consent && <div className="text-center"><ConsentLine /></div>}
     </Suspense>
   );
 }

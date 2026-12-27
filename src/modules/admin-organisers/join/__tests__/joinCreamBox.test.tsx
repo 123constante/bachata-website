@@ -46,12 +46,13 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it('its own words, no terms line; a double tap binds then sends once; the 8th digit checks and claims once', async () => {
+it('its own words, the terms line on both steps; a double tap binds then sends once; the 8th digit checks and claims once', async () => {
   mount(); await field();
   expect(screen.getByRole('heading', { name: 'Your email' })).toBeTruthy();
   expect(screen.getByText('We\u2019ll send you an 8-digit code. No password needed.')).toBeTruthy();
-  expect(screen.queryByText(/agree to our/)).toBeNull();
+  expect((await screen.findByTestId('auth-consent')).textContent).toBe('By continuing you agree to our Terms and Privacy Policy.');
   const first = await toCode();
+  expect(screen.getAllByTestId('auth-consent')).toHaveLength(1);
   expect(h.order.filter((x) => x === 'otp' || x.startsWith('bind'))).toEqual(['bind_organiser_invite_email_v1', 'otp']);
   expect(h.otp.mock.calls[0][0].options.shouldCreateUser).toBe(true);
   expect(screen.getAllByLabelText(/^Digit /)).toHaveLength(8);

@@ -26,7 +26,7 @@ import { LOOKED_AFTER, SECOND_EMAIL } from './accessWords';
 import { refusalRow } from './doorModel';
 import { CodeStep, Err, Field, Frame, Line, M, Main, T } from './screens';
 
-type Step = 'start' | 'email' | 'code' | 'working' | 'result' | 'about' | 'paid';
+type Step = 'start' | 'email' | 'code' | 'confirm' | 'working' | 'result' | 'about' | 'paid';
 /** The typed email and "a code went to it", for a reload while the person reads their email. Never the link's own token. */
 const KEEP_KEY = 'bc.claim-door.v1';
 const readKept = (): { email: string; sentTo: string } => {
@@ -59,8 +59,9 @@ function GetPaidStep({ organiserId, onSkip }: { organiserId: string; onSkip: () 
   );
 }
 
-export default function ClaimDoor({ token }: { token: string }) {
-  const { user, authStatus } = useAuth();
+/** `pageName`: the organiser page the link is for, when the caller knows it. */
+export default function ClaimDoor({ token, pageName }: { token: string; pageName?: string | null }) {
+  const { user, authStatus, signOut } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const goodToken = CLAIM_TOKEN_RE.test(token);
@@ -71,6 +72,7 @@ export default function ClaimDoor({ token }: { token: string }) {
   const [badEmail, setBadEmail] = useState(false);
   /** The code was typed here: case 37 then draws its line under the code box. */
   const [byCode, setByCode] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const running = useRef(false);
   const [clock, setClock] = useState(resendClock);
   useEffect(() => { try { sessionStorage.setItem(KEEP_KEY, JSON.stringify(kept)); } catch { /* this sitting still works */ } }, [kept]);
@@ -86,26 +88,30 @@ export default function ClaimDoor({ token }: { token: string }) {
     void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
     if (r.aboutYouNeeded) setStep('about'); else getPaid(r.organiserId);
   }, [qc, getPaid]);
-  const take = useCallback((email?: string | null) => {
+  const redeem = (email?: string | null) => {
     if (running.current) return;
     running.current = true;
+    setDir('fwd'); setStep('working');
     void redeemClaimLink(token).then((r) => answered(r, email));
-  }, [token, answered]);
-  const redeem = (email?: string | null) => { if (running.current) return; setDir('fwd'); setStep('working'); take(email); };
+  };
+  /** "Use a different email": this phone signs out, then the email step. The link stays unused. */
+  const otherEmail = async () => {
+    if (running.current) return;
+    running.current = true;
+    setSignOutFailed(false);
+    const out = await signOut();
+    running.current = false;
+    if (out === 'failed') { setSignOutFailed(true); return; }
+    setKept({ email: '', sentTo: '' }); setDir('fwd'); setStep('email');
+  };
 
-  // Signed in on arrival (the emailed link too): take the page at once. Later sign-ins come through the code box.
+  // Signed in on arrival (the emailed link too): ask first (B93). A sign-in through the code box takes the page.
   const ready = authStatus !== 'resolving' && goodToken;
   const [opened, setOpened] = useState(false);
   if (ready && !opened) {
     setOpened(true);
-    setStep(user ? 'working' : kept.sentTo && kept.sentTo === same(kept.email) ? 'code' : 'email');
+    setStep(user ? 'confirm' : kept.sentTo && kept.sentTo === same(kept.email) ? 'code' : 'email');
   }
-  const decided = useRef(false);
-  useEffect(() => {
-    if (!ready || decided.current) return;
-    decided.current = true;
-    if (user) take(user.email);
-  }, [ready, user, take]);
   useSetupScreen(goodToken && step === 'about');
 
   const back = () => { setClock(resendClock()); setDir('back'); setOutcome(null); setStep('email'); };
@@ -125,7 +131,7 @@ export default function ClaimDoor({ token }: { token: string }) {
   );
 
   if (!goodToken) return dead(REFUSAL_SCREENS.invalid.heading, 'Check you copied all of it.');
-  if (step === 'email') {
+  if (step === 'email' || (step === 'confirm' && !user)) {
     const next = () => { if (!isPlausibleEmail(kept.email)) { setBadEmail(true); return; } setDir('fwd'); setOutcome(null); setStep('code'); };
     const typed = (email: string) => { setBadEmail(false); setKept((k) => ({ ...k, email })); };
     const bad = badEmail ? refusalRow({ reason: 'email_invalid' }).line : null;
@@ -148,6 +154,16 @@ export default function ClaimDoor({ token }: { token: string }) {
     );
   }
   if (step === 'code') return codeStep();
+  if (step === 'confirm' && user) {
+    return draw(
+      <Frame p={p} id="confirm" foot={<><Main onClick={() => redeem(user.email)}>Make this mine</Main><Line onClick={() => void otherEmail()}>Use a different email</Line></>}>
+        <T>Is this you?</T>
+        <div className="d-card" style={{ overflowWrap: 'anywhere' }}><b>{pageName || 'this page'}</b></div>
+        <p className="p3-ob-m" style={{ overflowWrap: 'anywhere' }}>You are signed in as <b>{user.email}</b></p>
+        {signOutFailed && <Err>We could not sign you out. Try again.</Err>}
+      </Frame>,
+    );
+  }
   const organiserId = outcome?.kind === 'success' ? outcome.organiserId : null;
   if (step === 'about' && user) {
     const on = () => getPaid(organiserId);
