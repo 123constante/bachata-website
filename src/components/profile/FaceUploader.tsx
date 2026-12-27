@@ -196,11 +196,13 @@ export function FaceUploader({
   /** A check or a send has started: a second tap before the next render does nothing. */
   const acting = useRef(false);
   const alive = useRef(true);
+  /** Stops the cut-out under way (and its worker). */
+  const cutter = useRef<AbortController | null>(null);
 
   useEffect(() => {
     alive.current = true;
     warmFaceFinder(); // the move box waits at most 1.5 s for it, so it starts loading now
-    return () => { alive.current = false; };
+    return () => { alive.current = false; cutter.current?.abort(); };
   }, []);
   useEffect(() => {
     const on = () => setOnline(true);
@@ -253,6 +255,7 @@ export function FaceUploader({
     e.target.value = ''; // the same file again is checked again
     if (!file || locked || limit) return;
     const mine = ++run.current;
+    cutter.current?.abort();
     const live = () => alive.current && run.current === mine;
     setWrong(null);
     setFailure(null);
@@ -303,10 +306,12 @@ export function FaceUploader({
   /** After the checks pass: cut the background off. No cut-out (failed, too slow, odd picture) = the original, never blocked. */
   const startCut = (blob: Blob) => {
     const mine = run.current;
+    cutter.current?.abort();
+    cutter.current = new AbortController();
     setFailure(null);
     setOut({ ...shot(blob), cut: null, cutting: true, keep: false });
     setPhase('preview');
-    void cutOutPhoto(blob).catch(() => null).then((cut) => {
+    void cutOutPhoto(blob, cutter.current.signal).catch(() => null).then((cut) => {
       if (!alive.current || run.current !== mine) return;
       // cutting false already = the person tapped Skip.
       setOut((o) => (o && o.cutting ? { ...o, cutting: false, cut: cut ? shot(cut) : null } : o));
@@ -436,10 +441,17 @@ export function FaceUploader({
   /** Back to the move box with the same photo; a cut-out under way is dropped. */
   const moveAgain = () => {
     run.current++;
+    cutter.current?.abort();
     setFailure(null);
     setZoom(null);
     setOut(null);
     setPhase('move');
+  };
+
+  /** Skip while the background is being removed: the photo stays as it is. */
+  const skipCut = () => {
+    cutter.current?.abort();
+    setOut((o) => (o ? { ...o, cutting: false } : o));
   };
 
   /** Cancel after a failed send: the new photo goes, the live one stays. */
@@ -614,7 +626,7 @@ export function FaceUploader({
     actions = (
       <>
         <FaceButton key="face-use" {...look} kind="primary" testId="face-use" off onClick={() => undefined}>Use this photo</FaceButton>
-        <FaceButton key="face-skip" {...look} kind="second" testId="face-skip" onClick={() => setOut((o) => (o ? { ...o, cutting: false } : o))}>Skip, keep my photo as it is</FaceButton>
+        <FaceButton key="face-skip" {...look} kind="second" testId="face-skip" onClick={skipCut}>Skip, keep my photo as it is</FaceButton>
         <FaceButton key="face-another" {...look} kind="second" testId="face-another" onClick={openPicker}>{ANOTHER}</FaceButton>
       </>
     );

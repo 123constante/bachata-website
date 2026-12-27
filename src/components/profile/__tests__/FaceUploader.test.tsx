@@ -324,7 +324,7 @@ describe('the server check: is it a real photo', () => {
   });
 });
 
-describe('a cut-out, once a later job makes one', () => {
+describe('the cut-out', () => {
   it('the picked one is sent: background removed by default, the original on Keep original', async () => {
     const cut = new Blob(['cut']);
     h.cut.mockResolvedValue(cut);
@@ -341,6 +341,57 @@ describe('a cut-out, once a later job makes one', () => {
     mount();
     await toPreview();
     expect(isOff('face-use')).toBe(false);
+  });
+
+  describe('while it runs', () => {
+    let finish!: (cut: Blob | null) => void;
+    const signal = () => h.cut.mock.calls[0][1] as AbortSignal;
+    beforeEach(() => { h.cut.mockImplementation(() => new Promise((r) => { finish = r; })); });
+
+    it('Use this photo waits, and nothing is stopped', async () => {
+      const { send } = mount();
+      await toPreview();
+      expect(screen.getByTestId('face-cutting')).toBeTruthy();
+      expect(isOff('face-use')).toBe(true);
+      await tap('face-use');
+      expect(send).not.toHaveBeenCalled();
+      expect(signal().aborted).toBe(false);
+      await act(async () => { finish(new Blob(['cut'])); });
+      expect(isOff('face-use')).toBe(false);
+      expect(signal().aborted).toBe(false);
+    });
+
+    it('Skip stops it; the original is used, whatever comes later', async () => {
+      const { send } = mount();
+      await toPreview();
+      await tap('face-skip');
+      expect(signal().aborted).toBe(true);
+      await act(async () => { finish(new Blob(['late'])); });
+      expect(screen.queryByTestId('face-cut')).toBeNull();
+      await tap('face-use');
+      expect(send.mock.calls).toEqual([[crop]]);
+    });
+
+    it('another photo stops it, and a late cut of the old photo is not shown on the new one', async () => {
+      mount();
+      await toPreview();
+      const old = finish;
+      await pick(jpg('two.jpg'));
+      expect(signal().aborted).toBe(true);
+      await tap('face-next');
+      expect(h.cut).toHaveBeenCalledTimes(2);
+      await act(async () => { old(new Blob(['late'])); });
+      expect(screen.getByTestId('face-cutting')).toBeTruthy();
+      expect((h.cut.mock.calls[1][1] as AbortSignal).aborted).toBe(false);
+    });
+
+    it('leaving the page stops it', async () => {
+      const { unmount } = mount();
+      await toPreview();
+      expect(signal().aborted).toBe(false);
+      unmount();
+      expect(signal().aborted).toBe(true);
+    });
   });
 });
 
