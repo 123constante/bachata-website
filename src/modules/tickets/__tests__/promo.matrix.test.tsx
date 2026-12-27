@@ -345,9 +345,18 @@ describe('refusal text as rendered under the field', () => {
     expect(text).not.toMatch(/Change the code to try again/);
     expect(text.split(text.slice(0, 20)).length - 1).toBe(1);
     // A refused sale (not the code) never says to remove or change the code.
-    const sale = ['outside_sales_window', 'night_ended', 'night_cancelled'].includes(reason);
+    const sale = ['outside_sales_window', 'night_ended', 'night_cancelled', 'sold_out', 'not_on_sale', 'organiser_not_onboarded'].includes(reason);
     expect(pv.buyBlocked).toBe(sale ? 'These tickets cannot be bought right now.' : 'Remove the promo code or try a different one.');
     expect(pv.applyBlocked).toBe(sale || RETRY.includes(reason) ? null : 'Change the code to try again.');
+  });
+  it.each(['sold_out', 'not_on_sale', 'organiser_not_onboarded'])('%s: no line blames the code, and a new ticket or count can apply it again', (reason) => {
+    const refused = { status: 'refused', code: 'SAVE10', key: K, reason } as const;
+    const pv = promoView(refused, 'save10', K);
+    for (const line of [promoNoteText(pv), pv.applyBlocked, pv.buyBlocked]) expect(line ?? '').not.toMatch(/(remove|change|different) .*code/i);
+    expect(promoView(refused, 'save10', `${K}-changed`)).toMatchObject({ note: null, applyBlocked: null, sendCode: null });
+  });
+  it('night_ended fits a festival day as well as a weekly night', () => {
+    expect(promoReasonCopy('night_ended')).toBe('Ticket sales for this date have ended.');
   });
   it('checking and applied states are unchanged', () => {
     expect(promoNoteText(promoView({ status: 'checking', code: 'A' }, 'a', K))).toBe('Checking the code\u2026');

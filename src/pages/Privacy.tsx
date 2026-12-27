@@ -93,6 +93,12 @@ const Privacy = () => {
           not use cookies or your browser&rsquo;s local storage. Our own simple usage events stay within our own site.
         </p>
         <p>
+          Our maps come from Esri ArcGIS: when a map is shown, your browser loads the map for the area on screen from
+          arcgis.com or arcgisonline.com. When an organiser searches for a venue by name, their browser may send the
+          words they type to Photon, a place search at photon.komoot.io, with a fixed point in central London and not
+          the location of their phone.
+        </p>
+        <p>
           The site is hosted on Cloudflare, with Vercel as the server behind it, and accounts and data are held with
           Supabase. They process data for us under their own terms. When you add a profile photo, we send a small copy
           to Anthropic, an AI company, which tells us whether it is a real photo and not a drawing or AI picture. We do

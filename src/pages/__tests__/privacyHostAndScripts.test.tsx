@@ -13,6 +13,7 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 vi.mock('@/lib/seo', async (orig) => ({ ...(await orig<object>()), useSeo: () => undefined }));
 
 import Privacy from '@/pages/Privacy';
+import { TILE_HOSTS } from '@/modules/home-map/basemapTiles';
 import { contentSecurityPolicy } from '../../../app/csp';
 
 afterEach(cleanup);
@@ -26,6 +27,16 @@ describe('B101: privacy page matches what the site does', () => {
     expect(text).not.toMatch(/do not load third-party analytics/i);
     expect(text).not.toMatch(/none are sent to an analytics company/i);
     expect(text).not.toMatch(/hosted on Vercel/i);
+  });
+
+  it('names the map and venue search services the browser calls', () => {
+    const connect = contentSecurityPolicy('n').split(';').map((d) => d.trim()).find((d) => d.startsWith('connect-src '))!;
+    expect(connect).toContain('arcgis.com');
+    expect(connect).toContain('https://photon.komoot.io');
+    const text = page();
+    expect(text).toContain('Esri ArcGIS');
+    for (const host of TILE_HOSTS) expect(text).toContain(host.split('.').slice(-2).join('.'));
+    expect(text).toMatch(/Photon.*photon\.komoot\.io/);
   });
 
   it('names every third-party host the CSP allows scripts from', () => {

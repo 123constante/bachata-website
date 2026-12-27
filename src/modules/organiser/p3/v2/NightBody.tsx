@@ -454,8 +454,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const showUndone = evp && undoneId === date.id && !changed;
   const slot = { ws, date, soldCount, onOpenTickets };
 
-  const Chip = ({ id, label, onOpen, bad, place }: { id: string; label: string; onOpen: () => void; bad?: string | null; place?: string }) => (
-    <button type="button" className="nb-chip" data-testid={`nb-chip-${id}`} data-left={bad ? place : undefined} onClick={onOpen}>{bad ?? label}</button>
+  // `wait`: its sheet needs this date's detail, so a tap before the read would do nothing.
+  const Chip = ({ id, label, onOpen, bad, place, wait }: { id: string; label: string; onOpen: () => void; bad?: string | null; place?: string; wait?: boolean }) => (
+    <button type="button" className="nb-chip disabled:opacity-50" disabled={wait} data-testid={`nb-chip-${id}`} data-left={bad ? place : undefined} onClick={onOpen}>{bad ?? label}</button>
   );
   // New look: a cancelled date shows only the cancelled block (and the buyers when tickets were sold).
   if (evp && date.lifecycle_status === 'cancelled') {
@@ -494,19 +495,19 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       <div className="nb-chips" data-testid="nb-chips">
         <NightPlace {...slot} venueId={(venueToEvent ? (leftVenue ? null : s.default_venue_id) : venueId) ?? null} dateWords={dateWords} changed={own.where && !venueToEvent} mode={venueToEvent ? eventMode : 'night'} open={sheet === 'where' && (venueToEvent || known)}
           onOpen={() => setSheet('where')} onClose={() => setSheet(null)} onSave={saveVenue} onBack={back('where', V2.venue)} />
-        <Chip id="tickets" label="Tickets" bad={leftPay ?? leftTickets} place={leftPay ? 'pay' : 'tickets'} onOpen={() => ((leftPay || leftTickets) && left.fix?.(leftPay ? 'pay' : 'tickets') ? undefined : flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
-        <Chip id="flyer" label="Flyer" bad={leftFlyer} place="flyer" onOpen={() => setSheet('flyer')} />
+        <Chip id="tickets" label="Tickets" bad={leftPay ?? leftTickets} place={leftPay ? 'pay' : 'tickets'} wait={!known && !leftPay && !leftTickets && flags.organiserMatchSelling && !priceViaTickets} onOpen={() => ((leftPay || leftTickets) && left.fix?.(leftPay ? 'pay' : 'tickets') ? undefined : flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
+        <Chip id="flyer" label="Flyer" bad={leftFlyer} place="flyer" wait={!festival && !known} onOpen={() => setSheet('flyer')} />
         <NightVideo {...slot} flyer={flyer ?? null} gallery={gallery} dateWords={dateWords} changed={own.flyer} open={sheet === 'video' && (festival || known)} ownGallery={dt ? dt.galleryOverride != null : null}
           onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}
           onUsualGallery={saveUsualGallery} onVideoSaved={(w) => setVideoNote(w === 'added')} />
-        <Chip id="about" label="Description" onOpen={() => { setProblem(null); setSheet('about'); }} />
+        <Chip id="about" label="Description" wait={!festival && !known} onOpen={() => { setProblem(null); setSheet('about'); }} />
       </div>
       {children}
       <div className="nb-quiet" data-testid="nb-quiet">
-        <button type="button" className="nb-link" data-testid="nb-price" onClick={() => (priceViaTickets ? onOpenTickets?.() : setSheet('price'))}>This night&rsquo;s price</button>
+        <button type="button" className="nb-link disabled:opacity-50" data-testid="nb-price" disabled={!known && !priceViaTickets} onClick={() => (priceViaTickets ? onOpenTickets?.() : setSheet('price'))}>This night&rsquo;s price</button>
         {showNoDoor && (
           <>
-            <button type="button" className="nb-link" role="switch" aria-checked={noDoor} disabled={busy || noDoorPending} data-testid="night-no-door" onClick={() => { void flipNoDoor(); }}>{V2.noDoor.label}</button>
+            <button type="button" className="nb-link disabled:opacity-50" role="switch" aria-checked={noDoor} disabled={!known || busy || noDoorPending} data-testid="night-no-door" onClick={() => { void flipNoDoor(); }}>{V2.noDoor.label}</button>
             {noDoor && <p className="nb-why" data-testid="night-no-door-on">{V2.noDoor.on(dateWords)}</p>}
             {noDoorErr && <p className="nb-why" role="alert" data-testid="night-no-door-err">{V2.noDoor.failed}</p>}
           </>

@@ -61,7 +61,7 @@ export const PROMO_REASON_COPY: Readonly<Record<string, string>> = {
   organiser_not_onboarded: 'The organiser cannot take payments yet. Contact the organiser for tickets.',
   // The ticket or night cannot be sold at all, with or without a code.
   outside_sales_window: 'Sales for this ticket are not open right now.',
-  night_ended: 'Ticket sales for this night have ended.',
+  night_ended: 'Ticket sales for this date have ended.',
   night_cancelled: 'This night has been cancelled, so no tickets are sold for it.',
   // B1 picker basket: nothing picked that a code can take money off (free tickets only, or none).
   no_paid_lines: 'Codes only take money off paid tickets. Pick one, or remove the code.',
@@ -148,7 +148,7 @@ export interface PromoView {
 const RETRYABLE = new Set(['network', 'timeout', 'rate_limited', 'internal_error']);
 
 /** The sale itself is refused: removing or changing the code would not help. */
-const NOT_THE_CODE = new Set(['outside_sales_window', 'night_ended', 'night_cancelled']);
+const NOT_THE_CODE = new Set(['outside_sales_window', 'night_ended', 'night_cancelled', 'sold_out', 'not_on_sale', 'organiser_not_onboarded']);
 
 /**
  * The sentence(s) shown under the field. The note already tells the buyer what to do, so
