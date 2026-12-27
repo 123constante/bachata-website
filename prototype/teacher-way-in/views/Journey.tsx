@@ -66,7 +66,7 @@ export const IsThisYou = ({ teacher, taken, onYes, onNo, onTell }: { teacher: Fo
       <b style={{ display: 'block', fontSize: 22 }}>{teacher.name}</b>
       <span>Teacher in {teacher.city}</span>
     </div>
-    {taken ? <Go onClick={onTell}>This is me, someone else has it</Go> : <><Go onClick={onYes}>Yes, this is me</Go><p className="poster-signup-why" style={{ textAlign: 'center' }}>We email you a code. No password.</p></>}
+    {taken ? <Go onClick={onTell}>This is me, someone else has it</Go> : <><Go onClick={onYes}>Yes, this is me</Go><p className="poster-signup-why" style={{ textAlign: 'center', marginTop: 14 }}>We email you a code. No password.</p></>}
     <Quiet onClick={onNo}>No, not me</Quiet>
   </Shell>
 );
@@ -83,7 +83,15 @@ export const EmailCode = ({ sent, email, onEmail, code, onCode, error, onSend, o
     {sent ? <Box label="Code from your email" value={code} onChange={onCode} inputMode="numeric" /> : <Box label="Your email" value={email} onChange={onEmail} inputMode="email" placeholder="you@example.com" />}
     {error ? <Note>{error}</Note> : null}
     <Go onClick={sent ? onCheck : onSend} disabled={sent ? !code.trim() : !email.includes('@')}>{sent ? 'Check my code' : 'Email me a code'}</Go>
-    <p className="poster-signup-why" style={{ textAlign: 'center' }}>Entering the code confirms you agree to our Terms and Privacy policy.</p>
+    <p className="poster-signup-why" style={{ textAlign: 'center', marginTop: 14 }}>Entering the code confirms you agree to our Terms and Privacy policy.</p>
+  </Shell>
+);
+
+/** Not listed: the name goes on the page and on the dancer profile. */
+export const TeachName = ({ value, onChange, onNext, onBack }: { value: string; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
+  <Shell onBack={onBack} title="What&rsquo;s your name?" line="The name your students know. It goes on your page.">
+    <Box label="Your name" value={value} onChange={onChange} />
+    <Go onClick={onNext} disabled={!value.trim()}>Continue</Go>
   </Shell>
 );
 
