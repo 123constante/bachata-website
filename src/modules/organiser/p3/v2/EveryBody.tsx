@@ -418,9 +418,9 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
             { id: 'video', label: 'Video', onOpen: () => setSheet('video') },
             { id: 'about', label: 'Description', onOpen: () => setSheet('about') },
           ]}
+          box={coursePrice && onOpenPrice ? <Fact id="price" label={V2.price} main={coursePrice.m} sub={coursePrice.s || undefined} onOpen={onOpenPrice} /> : undefined}
           rows={[
             { id: 'name', label: E.name, value: name, onOpen: () => setSheet('name') },
-            ...(coursePrice && onOpenPrice ? [{ id: 'price', label: V2.price, value: [coursePrice.m, coursePrice.s].filter(Boolean).join(' \u00b7 '), onOpen: onOpenPrice }] : []),
             { id: 'music', label: E.music, value: music, onOpen: () => setSheet('music') },
             oneOff ? { id: 'date', label: 'Date', value: V2.addADate, onOpen: () => openFix('dates') }
               : { id: 'repeats', label: E.repeats, value: repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
