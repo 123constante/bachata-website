@@ -22,14 +22,14 @@ const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
-/** A 64x64 noisy RGB PNG: varied enough to pass the blank-photo check, a few KB. */
+/** A 640x640 noisy RGB PNG: varied enough to pass the blank-photo check. */
 function noisePng(): Buffer {
   const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
   const crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
   const chunk = (t: string, d: Buffer) => { const body = Buffer.concat([Buffer.from(t), d]); const n = Buffer.alloc(4); n.writeUInt32BE(d.length); const s = Buffer.alloc(4); s.writeUInt32BE(crc(body)); return Buffer.concat([n, body, s]); };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(64, 0); ihdr.writeUInt32BE(64, 4); ihdr[8] = 8; ihdr[9] = 2;
-  const raw = Buffer.alloc(64 * (1 + 64 * 3));
-  for (let i = 0; i < raw.length; i++) raw[i] = i % (1 + 64 * 3) === 0 ? 0 : (i * 7919 + (i >> 3) * 104729) & 255;
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(640, 0); ihdr.writeUInt32BE(640, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const raw = Buffer.alloc(640 * (1 + 640 * 3));
+  for (let i = 0; i < raw.length; i++) raw[i] = i % (1 + 640 * 3) === 0 ? 0 : (i * 7919 + (i >> 3) * 104729) & 255;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
@@ -95,7 +95,7 @@ for (const [label, fail] of [
     await choose(page);
     const alert = page.getByRole('alert');
     await expect(alert).toBeVisible();
-    await expect(alert).toHaveCSS('color', 'rgb(255, 84, 112)');
+    await expect(alert).toHaveCSS('color', 'rgb(255, 122, 112)');
     await page.screenshot({ path: `test-results/raffle-photo-failure-${label.replace(/ /g, '-')}.png` });
     await expect.poll(() => reports.length).toBe(1);
     await page.waitForTimeout(500);

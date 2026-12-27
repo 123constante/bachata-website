@@ -154,6 +154,10 @@ textarea.p3-ob-inp { min-height: 120px; padding: 12px 18px; resize: none; line-h
   .p3-ob-tiles[data-three="true"] > .p3-ob-tile:nth-child(3) { grid-column: span 2; }
   .p3-ob-tile strong { font-size: calc(15px * var(--ts)); padding-right: 18px; }
 }
+/* Short phone, photo step: the shared uploader says the same rule itself, so the helper line makes room for its button. */
+@container ob (max-height: 600px) {
+  .p3-ob[data-screen="photo"] .p3-ob-main > .p3-ob-m { display: none; }
+}
 /* Keyboard open: title shrinks, helper lines and secondary links collapse; field + Continue stay above the keyboard. */
 @container ob (max-height: 520px) {
   .p3-ob-top { height: 40px; }
