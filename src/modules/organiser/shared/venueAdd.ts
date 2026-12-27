@@ -24,17 +24,22 @@ export const WATER_NONE = 'No free water';
 export interface Facts { floor?: Floor; cloakroom?: boolean; bar?: boolean; water?: typeof WATER_FREE | typeof WATER_NONE }
 /** Typed facts (website, phone, wheelchair tick). `touched` = the organiser edited it, so a map prefill must not overwrite it. */
 export interface Extras { website?: string; phone?: string; step?: boolean; touched?: ('website' | 'phone' | 'step')[] }
-export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras; osmFilled?: AddressKey[]; /** Which place this was before the pin moved (see placeKey). */ start?: string }
+export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras; osmFilled?: AddressKey[]; /** Address boxes the organiser typed in or cleared: a lookup never fills these. */ edited?: AddressKey[]; /** Which place this was before the pin moved (see placeKey). */ start?: string }
 /** Address fields OpenStreetMap may fill when the link gave nothing. A typed or linked value is never overwritten. */
 export type AddressKey = 'street' | 'postcode' | 'city';
 const ADDRESS_KEYS: readonly AddressKey[] = ['street', 'postcode', 'city'];
 export function fillFromDetails(p: Place, d: Details | null): Place {
-  const keys = ADDRESS_KEYS.filter((k) => !p[k].trim() && d?.[k]);
+  const keys = ADDRESS_KEYS.filter((k) => !p[k].trim() && d?.[k] && !p.edited?.includes(k));
   if (!d || !keys.length) return p;
   const next: Place = { ...p, osmFilled: [...new Set([...(p.osmFilled ?? []), ...keys])] };
   keys.forEach((k) => { next[k] = d[k]; });
   return next;
 }
+/** The organiser typed in (or cleared) an address box. */
+export const editAddress = (p: Place, patch: Partial<Pick<Place, AddressKey>>): Place => {
+  const keys = ADDRESS_KEYS.filter((k) => k in patch);
+  return { ...p, ...patch, osmFilled: p.osmFilled?.filter((k) => !keys.includes(k)), edited: [...new Set([...(p.edited ?? []), ...keys])] };
+};
 /** Which place the organiser picked: its OpenStreetMap id, else its pin. Stays the same after a pin drag, so the draft is found again. */
 export const placeKey = (p: Place): string => p.start ?? p.osm ?? `${p.lat},${p.lng}`;
 /** Values the lookup filled belong to the old pin or name. Typed, linked and picked values stay. */
@@ -292,13 +297,13 @@ export function loadDraft(): AddDraft | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<AddDraft>;
     const pl = d.place;
-    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts), ...(str(pl.osm) ? { osm: str(pl.osm) } : {}), ...(str(pl.start) ? { start: str(pl.start) } : {}), ...cleanExtras((pl as Partial<Place>).extras), ...cleanFilled((pl as Partial<Place>).osmFilled) } : null };
+    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts), ...(str(pl.osm) ? { osm: str(pl.osm) } : {}), ...(str(pl.start) ? { start: str(pl.start) } : {}), ...cleanExtras((pl as Partial<Place>).extras), ...cleanKeys('osmFilled', (pl as Partial<Place>).osmFilled), ...cleanKeys('edited', (pl as Partial<Place>).edited) } : null };
   } catch { return null; }
 }
 
-const cleanFilled = (raw: unknown): { osmFilled?: AddressKey[] } => {
+const cleanKeys = (name: 'osmFilled' | 'edited', raw: unknown): Partial<Place> => {
   const keys = Array.isArray(raw) ? ADDRESS_KEYS.filter((k) => raw.includes(k)) : [];
-  return keys.length ? { osmFilled: keys } : {};
+  return keys.length ? { [name]: keys } : {};
 };
 
 function cleanExtras(raw: unknown): { extras?: Extras } {

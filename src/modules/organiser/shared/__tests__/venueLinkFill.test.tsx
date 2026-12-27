@@ -172,6 +172,19 @@ describe('who wins', () => {
     expect(id('row-website').textContent).toContain('mine.org'); expect(id('row-phone').textContent).not.toContain('999');
     await saveIt(); expect(sent().website).toBe('https://mine.org'); expect(Object.keys(sent())).not.toContain('phone');
   });
+  it('a cleared postcode or street stays clear, also after a reload', async () => {
+    invoke.mockResolvedValue(det({ venue: { street: '9 Found Rd', postcode: 'N1 1AA' } }));
+    const first = open(LINKED); await ready();
+    fireEvent.click(id('details')); type('postcode', ''); type('street', ''); await ready();
+    expect(val('postcode')).toBe(''); expect(val('street')).toBe('');
+    first.unmount(); open(LINKED); await ready();
+    expect(id('row-postcode').textContent).toContain('Not found');
+    await saveIt(); expect(sent()).toMatchObject({ postcode: '', address: '' });
+  });
+  it('closing the photo or dancers panel does not jump back to an address box', async () => {
+    open(LINKED); await ready(); fireEvent.click(id('row-street')); expect(document.activeElement).toBe(id('street'));
+    for (const t of ['tile-photo', 'tile-dancers']) { fireEvent.click(id(t)); fireEvent.click(id('panel-done')); expect(document.activeElement).not.toBe(id('street')); }
+  });
   it('filled values and their Check marks come back after a reload', async () => {
     invoke.mockResolvedValue(det({ venue: { street: '9 Found Rd' } }));
     const first = open(PIN_ONLY); await ready(); first.unmount();

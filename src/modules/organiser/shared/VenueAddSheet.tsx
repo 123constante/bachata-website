@@ -4,7 +4,7 @@ import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import {
   FLOORS, WATER_FREE, WATER_NONE, addProblem, classifyVenueInput, clearDraft, createVenue, lookupErrorCopy, nearbyAddress, loadDraft, lookupLink, lookupPostcode,
-  lookupSearch, lookupDetails, fillFromDetails, type AddressKey, cleanWebsite, saveDraft, setVenueSaveInFlight, withTimeout, PHOTO_TIMEOUT_MS, placeKey, setName, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
+  lookupSearch, lookupDetails, fillFromDetails, type AddressKey, cleanWebsite, saveDraft, setVenueSaveInFlight, withTimeout, PHOTO_TIMEOUT_MS, editAddress, placeKey, setName, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
 } from './venueAdd';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { setVenuePhoto, uploadVenuePhoto } from './venuePhotoApi';
@@ -142,7 +142,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const focusBox = (text: string) => { setHint(text); box.current?.focus(); };
   const setFact = (patch: Facts) => setPlace((p) => (p ? { ...p, facts: { ...p.facts, ...patch } } : p));
   const setExtra = (patch: Partial<Extras>, key: 'website' | 'phone' | 'step') => setPlace((p) => (p ? { ...p, extras: { ...p.extras, ...patch, touched: [...new Set([...(p.extras?.touched ?? []), key])] } } : p));
-  const edit = (patch: Partial<Place>) => setPlace((p) => (p ? { ...p, ...patch, osmFilled: p.osmFilled?.filter((k) => !(k in patch)) } : p));
+  const edit = (patch: Partial<Pick<Place, AddressKey>>) => setPlace((p) => (p ? editAddress(p, patch) : p));
 
   const rename = (name: string) => setPlace((p) => (p ? setName(p, name) : p));
 
@@ -355,7 +355,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
               <button type="button" className="vam-ghost" disabled={busy} onClick={() => (photo ? (setPicked(null), setPhotoProblem(null)) : fileRef.current?.click())} data-testid={photo ? 'venue-add-photo-remove' : 'venue-add-photo-pick'}>{photo ? 'Remove' : 'Add a photo'}</button>
               {photo && <p className="vam-why" data-testid="venue-add-photo-preview">Photo added</p>}
               {photoProblem && <p className="vam-red" data-testid="venue-add-photo-problem">{photoProblem}</p>}
-              <button type="button" className="vam-main" onClick={() => setPanel(null)} data-testid="venue-add-panel-done">Done</button>
+              <button type="button" className="vam-main" onClick={closePanel} data-testid="venue-add-panel-done">Done</button>
             </>
           ) : panel === 'web' ? (
             <>
@@ -387,7 +387,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
                 </div>
               ))}
               <p className="vam-why">Skip any you don&rsquo;t know. Skipped ones don&rsquo;t show to dancers.</p>
-              <button type="button" className="vam-main" onClick={() => setPanel(null)} data-testid="venue-add-panel-done">Done</button>
+              <button type="button" className="vam-main" onClick={closePanel} data-testid="venue-add-panel-done">Done</button>
             </>
           ) : isThis ? (
             <>
