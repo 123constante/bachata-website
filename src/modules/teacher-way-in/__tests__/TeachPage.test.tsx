@@ -71,7 +71,7 @@ beforeEach(() => {
     search_unclaimed_teachers_v1: ok([CARLOS]),
     teacher_page_state_v1: ok('free'),
     claim_listed_profile_v1: ok({ ok: true, status: 'claimed', claim_id: 'c1', profile_id: ID }),
-    report_teacher_page_taken_v1: ok({ ok: true, status: 'reported' }),
+    report_teacher_page_taken_v2: ok({ ok: true, status: 'reported' }),
   };
   h.rpc.mockReset().mockImplementation(async (fn: string) => { h.order.push(fn); return h.answers[fn]; });
   h.otp.mockReset().mockResolvedValue({ error: null });
@@ -207,13 +207,13 @@ describe('a taken page', () => {
     type('A few words (Instagram name helps)', '@carlos');
     tap('Send');
     await heading('What\u2019s your email?');
-    expect(calls('report_teacher_page_taken_v1')).toHaveLength(0);
+    expect(calls('report_teacher_page_taken_v2')).toHaveLength(0);
     type('Your email', 'carlos@example.com');
     tap('Email me a code');
     await heading('Enter your code');
     await enterCode();
     await heading('Message sent');
-    expect(calls('report_teacher_page_taken_v1')).toHaveLength(1);
+    expect(calls('report_teacher_page_taken_v2')).toEqual([['report_teacher_page_taken_v2', { p_profile_id: ID, p_words: '@carlos' }]]);
     expect(calls('claim_listed_profile_v1')).toHaveLength(0);
     expect(draft()).toBeNull();
     tap('Back to the calendar');
@@ -297,5 +297,49 @@ describe('Back and reload', () => {
     h.profile.mockResolvedValue({ id: ID, first_name: 'Ana', surname: null, photo_url: null, city: null });
     tap('Try again');
     await heading('Is this you?');
+  });
+});
+
+describe('with the questions (/teach/questions)', () => {
+  const ANSWERS = { steps: ['years'], at: 0, name: null, years: '4', styles: null, priv: null, dyear: null, partner: null, dup: ID, notMe: false, done: null };
+  const waiting = (over = {}) => sessionStorage.setItem(TEACH_DRAFT_KEY, JSON.stringify({ v: 1, role: 'teaching', listed: false, profileId: null, claimId: null, name: 'Carlos Mendes', city: '', q: { ...ANSWERS, ...over } }));
+  beforeEach(() => { h.user = { id: 'u1', email: 'a@b.co' }; });
+  it('the words stay after any refusal, and Try again sends them', async () => {
+    h.answers.teacher_page_state_v1 = ok('taken');
+    h.answers.report_teacher_page_taken_v2 = { data: null, error: { message: 'function not found', kind: 'server' } };
+    open(`/teach?step=told&id=${ID}`);
+    await heading('Tell us it is you');
+    type('A few words (Instagram name helps)', '@carlos');
+    tap('Send');
+    await screen.findByRole('button', { name: 'Try again' });
+    expect((screen.getByLabelText('A few words (Instagram name helps)') as HTMLInputElement).value).toBe('@carlos');
+    h.answers.report_teacher_page_taken_v2 = ok({ ok: true, status: 'reported' });
+    tap('Try again');
+    await heading('Message sent');
+  });
+  it('sent here as a possible twin: "No, not me" goes back to finish, and claims nothing', async () => {
+    waiting();
+    open(YOU);
+    await enabled('Yes, this is me');
+    tap('No, not me');
+    await screen.findByText('next page');
+    expect(draft().q).toMatchObject({ dup: null, notMe: true, years: '4' });
+    expect(calls('claim_listed_profile_v1')).toHaveLength(0);
+  });
+  it('sent here as a possible twin: "Yes" claims it and keeps the teacher answers', async () => {
+    waiting();
+    open(YOU);
+    await enabled('Yes, this is me');
+    tap('Yes, this is me');
+    await screen.findByText('next page');
+    expect(draft()).toMatchObject({ listed: true, profileId: ID, claimId: 'c1', q: { years: '4', steps: null, dup: null } });
+  });
+  it('another page than the one offered: "No, not me" is only No', async () => {
+    waiting({ dup: 'someone-else' });
+    open(YOU);
+    await enabled('Yes, this is me');
+    tap('No, not me');
+    await heading('Find yourself');
+    expect(draft().q.notMe).toBe(false);
   });
 });

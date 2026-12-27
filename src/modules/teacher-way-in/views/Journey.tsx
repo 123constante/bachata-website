@@ -19,8 +19,8 @@ const Shell = ({ onBack, title, line, children }: { onBack?: () => void; title: 
 const Go = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-go" disabled={disabled} onClick={onClick} style={{ marginTop: 14 }}>{children}</button>
 );
-const Quiet = ({ onClick, children }: { onClick?: () => void; children: ReactNode }) => (
-  <button type="button" className="poster-signup-q" onClick={onClick}>{children}</button>
+const Quiet = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
+  <button type="button" className="poster-signup-q" disabled={disabled} onClick={onClick}>{children}</button>
 );
 const Box = ({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; inputMode?: 'numeric' | 'email'; autoComplete?: string }) => (
   <label style={{ display: 'block', marginBottom: 12 }}>
@@ -69,8 +69,8 @@ export const FindYourself = ({ query, onQuery, rows, state, unsearched, onPick, 
 );
 
 /** S3 */
-export const IsThisYou = ({ teacher, taken, busy, extra, onYes, onNo, onTell }: { teacher: Found; taken?: boolean; busy?: boolean; extra?: ReactNode; onYes: () => void; onNo: () => void; onTell: () => void }) => (
-  <Shell onBack={onNo} title={taken ? 'Someone has this page' : 'Is this you?'} line={taken ? 'This page already has an owner.' : 'This teacher page is already on the calendar. Make it yours.'}>
+export const IsThisYou = ({ teacher, taken, busy, extra, onYes, onNo, onBack, onTell }: { teacher: Found; taken?: boolean; busy?: boolean; extra?: ReactNode; onYes: () => void; onNo: () => void; /** The arrow, when it is not the same as "No". */ onBack?: () => void; onTell: () => void }) => (
+  <Shell onBack={onBack ?? onNo} title={taken ? 'Someone has this page' : 'Is this you?'} line={taken ? 'This page already has an owner.' : 'This teacher page is already on the calendar. Make it yours.'}>
     <div className="poster-signup-o" style={{ textAlign: 'center', cursor: 'default', padding: 18 }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><Thumb f={teacher} size={160} /></div>
       <b style={{ display: 'block', fontSize: 22 }}>{teacher.name}</b>
@@ -100,36 +100,39 @@ export const EmailCode = ({ sent, email, onEmail, code, onCode, error, busy, ext
 );
 
 /** Not listed: the name goes on the page and on the dancer profile. */
-export const TeachName = ({ value, onChange, onNext, onBack }: { value: string; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
+export const TeachName = ({ value, busy, extra, onChange, onNext, onBack }: { value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
   <Shell onBack={onBack} title="What&rsquo;s your name?" line="The name your students know. It goes on your page.">
     <Box label="Your name" value={value} onChange={onChange} />
-    <Go onClick={onNext} disabled={!value.trim()}>Continue</Go>
+    {extra}
+    <Go onClick={onNext} disabled={busy || !value.trim()}>Continue</Go>
   </Shell>
 );
 
 /** S5 */
-export const TeachYears = ({ value, onChange, onNext, onBack }: { value: string; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
+export const TeachYears = ({ value, busy, extra, onChange, onNext, onSkip, onBack }: { value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
   <Shell onBack={onBack} title="How long have you taught?" line="Students see this on your page.">
     <Box label="Years teaching" value={value} onChange={onChange} inputMode="numeric" />
-    <Go onClick={onNext}>Continue</Go>
-    <Quiet onClick={onNext}>Skip for now</Quiet>
+    {extra}
+    <Go onClick={onNext} disabled={busy}>Continue</Go>
+    <Quiet onClick={onSkip} disabled={busy}>Skip for now</Quiet>
   </Shell>
 );
 
-export const TeachList = ({ title, line, options, picked, onToggle, onNext, onBack }: { title: string; line: string; options: readonly string[]; picked: readonly string[]; onToggle: (v: string) => void; onNext: () => void; onBack: () => void }) => (
+export const TeachList = ({ title, line, options, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { title: string; line: string; options: readonly string[]; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
   <Shell onBack={onBack} title={title} line={line}>
     <div role="group" aria-label={title}>
       {options.map((o) => (
         <button key={o} type="button" role="checkbox" aria-checked={picked.includes(o)} className="poster-signup-o" onClick={() => onToggle(o)} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 52 }}>{o}</button>
       ))}
     </div>
-    <Go onClick={onNext}>Continue</Go>
-    <Quiet onClick={onNext}>Skip for now</Quiet>
+    {extra}
+    <Go onClick={onNext} disabled={busy}>Continue</Go>
+    <Quiet onClick={onSkip} disabled={busy}>Skip for now</Quiet>
   </Shell>
 );
 
 /** S7 */
-export const Finished = ({ name, city, photo, facts, fresh, waiting, off, copied, onShare, onSee, onNotMe }: { name: string; city: string; photo?: string; facts: string[]; fresh?: boolean; waiting?: boolean; off?: boolean; copied: boolean; onShare: () => void; onSee: () => void; onNotMe: () => void }) => (
+export const Finished = ({ name, city, photo, facts, fresh, waiting, off, copied, busy, extra, onShare, onSee, onNotMe, onMessage }: { name: string; city: string; photo?: string; facts: string[]; fresh?: boolean; waiting?: boolean; off?: boolean; copied: boolean; busy?: boolean; extra?: ReactNode; onShare: () => void; onSee: () => void; onNotMe: () => void; onMessage: () => void }) => (
   <Shell
     title={off ? 'Nearly there' : waiting ? 'Waiting for your organiser' : 'Your page is live'}
     line={off ? 'Teacher pages are switched off for this profile. Message us and we sort it.' : waiting ? 'They say yes, then your class shows on your page.' : 'Send it to your students.'}
@@ -137,21 +140,24 @@ export const Finished = ({ name, city, photo, facts, fresh, waiting, off, copied
     <div className="poster-signup-o" style={{ textAlign: 'center', cursor: 'default', padding: 18 }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><Thumb f={{ id: 'me', name, city, photo }} size={140} /></div>
       <b style={{ display: 'block', fontSize: 22 }}>{name}</b>
-      <span>Teacher in {city}</span>
+      <span>{city ? <>Teacher in {city}</> : 'Teacher'}</span>
       {facts.map((t) => <small key={t} style={{ display: 'block' }}>{t}</small>)}
     </div>
-    {off ? <Go>Message us</Go> : <Go onClick={onShare}>{copied ? 'Link copied' : 'Share my page'}</Go>}
-    <Quiet onClick={onSee}>See my page</Quiet>
-    {fresh ? <Quiet onClick={onNotMe}>Not me? Undo this</Quiet> : null}
+    {extra}
+    {off ? <Go onClick={onMessage}>Message us</Go> : <Go onClick={onShare}>{copied ? 'Link copied' : 'Share my page'}</Go>}
+    {/* Switched off = no public page to open. */}
+    {off ? null : <Quiet onClick={onSee}>See my page</Quiet>}
+    {fresh ? <Quiet onClick={onNotMe} disabled={busy}>Not me? Undo this</Quiet> : null}
   </Shell>
 );
 
 /** S8: the signed-in admin page the owner's email opens. */
-export const UndoClaim = ({ teacher, email, state, onUndo }: { teacher: Found; email: string; state: 'ask' | 'done' | 'already' | 'denied'; onUndo: () => void }) => (
+export const UndoClaim = ({ teacher, email, state, busy, extra, onUndo }: { teacher: Found; email: string; busy?: boolean; extra?: ReactNode; state: 'ask' | 'done' | 'already' | 'denied'; onUndo: () => void }) => (
   <Shell
     title={state === 'denied' ? 'Not for this account' : state === 'ask' ? 'Undo this claim?' : state === 'done' ? 'Undone' : 'Already undone'}
     line={state === 'denied' ? 'Sign in with an admin account.' : state === 'ask' ? <>{email} now owns {teacher.name}.</> : 'The page is as it was before the claim.'}
   >
-    {state === 'ask' ? <Go onClick={onUndo}>Undo the claim</Go> : null}
+    {extra}
+    {state === 'ask' ? <Go onClick={onUndo} disabled={busy}>Undo the claim</Go> : null}
   </Shell>
 );

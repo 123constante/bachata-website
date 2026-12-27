@@ -12,6 +12,7 @@ const LINES: Record<string, string> = {
   not_claimable: 'This page cannot be claimed here. Message us and we sort it.',
   role_off: 'Teacher pages are switched off for this profile. Message us and we sort it.',
   undone_before: 'This claim was undone before. Message us and we sort it.',
+  too_late: 'It is too late to undo this here. Message us and we sort it.',
   rate_limited: 'Too many tries today. Message us and we sort it.',
 };
 const OTHER = 'That did not work. Message us and we sort it.';
