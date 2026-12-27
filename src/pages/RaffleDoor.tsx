@@ -268,14 +268,17 @@ export default function RaffleDoor() {
   }, [call]);
 
   // The reply depends on who is signed in, so a sign-in change re-runs the check.
-  useEffect(() => { void check(); }, [check, userId]);
+  // `checkNow` is the check for the code on screen, for an admit that started on an older one.
+  const checkNow = useRef(check);
+  useEffect(() => { checkNow.current = check; void check(); }, [check, userId]);
 
   const admit = useCallback(async () => {
     const mine = ++latest.current;
     setBusy(true);
     const result = await call('raffle_door_admit_v1');
     setBusy(false);
-    if (mine !== latest.current) return;
+    // Overtaken by a newer check, which may have read before this admit settled: ask once more.
+    if (mine !== latest.current) { void checkNow.current(); return; }
     if (!result) { setView({ kind: 'error' }); return; }
     setView({ kind: 'result', result, admittedByUs: result.status === 'valid' || result.status === 'admitted' });
   }, [call]);

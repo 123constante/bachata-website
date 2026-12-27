@@ -30,6 +30,10 @@ const show = (w = ws()) => render(
 beforeEach(() => { net.flag.waysInV2 = true; net.detail.mockReset().mockResolvedValue(detail()); net.setNoDoor.mockReset().mockResolvedValue(undefined); });
 afterEach(() => { cleanup(); closeGate(); });
 
+const btn = (id: string) => screen.getByTestId(id) as HTMLButtonElement;
+/** The switch once the date is read: before that it cannot be tapped. */
+const ready = async () => { await waitFor(() => expect(btn('night-no-door').disabled).toBe(false)); return btn('night-no-door'); };
+
 describe('night no-door switch', () => {
   it('is off by default under the price link', async () => {
     show();
@@ -38,10 +42,36 @@ describe('night no-door switch', () => {
     expect(screen.queryByTestId('night-no-door-on')).toBeNull();
     expect(screen.getByTestId('nb-price').compareDocumentPosition(sw) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
+  it('cannot be tapped until the date is read; the chips NightBody draws wait too', async () => {
+    let land: (v: unknown) => void = () => undefined;
+    net.detail.mockReturnValue(new Promise((r) => { land = r; }));
+    show();
+    const waiting = ['night-no-door', 'nb-chip-flyer', 'nb-chip-about'];
+    for (const id of waiting) expect(btn(id).disabled).toBe(true);
+    fireEvent.click(btn('night-no-door'));
+    expect(net.setNoDoor).not.toHaveBeenCalled();
+    land(detail(true));
+    await waitFor(() => expect(btn('night-no-door').disabled).toBe(false));
+    for (const id of waiting) expect(btn(id).disabled).toBe(false);
+    expect(btn('night-no-door').getAttribute('aria-checked')).toBe('true');
+  });
+  it('stays off limits when the date cannot be read', async () => {
+    net.detail.mockRejectedValue(new Error('offline'));
+    show();
+    await screen.findByTestId('nb-load-fail');
+    expect(btn('night-no-door').disabled).toBe(true);
+  });
+  it('a festival edits its flyer and words on the event, so those chips do not wait', () => {
+    net.detail.mockReturnValue(new Promise(() => undefined));
+    show(ws({ format: 'festival' }));
+    expect(btn('nb-chip-flyer').disabled).toBe(false);
+    expect(btn('nb-chip-about').disabled).toBe(false);
+    expect(btn('night-no-door').disabled).toBe(true);
+  });
   it('on: calls the RPC, shows the line, reads the date again', async () => {
     net.detail.mockResolvedValueOnce(detail()).mockResolvedValue(detail(true));
     show();
-    fireEvent.click(await screen.findByTestId('night-no-door'));
+    fireEvent.click(await ready());
     await waitFor(() => expect(net.setNoDoor).toHaveBeenCalledWith('o1', true));
     expect((await screen.findByTestId('night-no-door')).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByTestId('night-no-door-on').textContent).toContain('see “Pay at the door” on');
@@ -59,7 +89,7 @@ describe('night no-door switch', () => {
   it('error: flips back and shows the error line', async () => {
     net.setNoDoor.mockRejectedValue(new Error('x'));
     show();
-    fireEvent.click(await screen.findByTestId('night-no-door'));
+    fireEvent.click(await ready());
     expect((await screen.findByTestId('night-no-door-err')).textContent).toBe('Could not save. Try again.');
     expect(screen.getByTestId('night-no-door').getAttribute('aria-checked')).toBe('false');
   });
@@ -67,7 +97,7 @@ describe('night no-door switch', () => {
     const unsub = subscribeGate(() => {});
     net.setNoDoor.mockRejectedValue({ message: 'onboarding_incomplete', details: '{"missing":["photo"],"organiser_id":"o1"}' });
     show();
-    fireEvent.click(await screen.findByTestId('night-no-door'));
+    fireEvent.click(await ready());
     await waitFor(() => expect(getGate()).not.toBeNull());
     await waitFor(() => expect((screen.getByTestId('night-no-door') as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByTestId('night-no-door-err')).toBeNull();

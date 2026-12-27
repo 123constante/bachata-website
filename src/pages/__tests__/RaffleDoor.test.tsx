@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { setTestUser } from '@/modules/dancer-app/shell/testAuth';
 
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
@@ -293,9 +293,30 @@ describe('RaffleDoor status -> screen', () => {
     setTestUser({ id: 'other' });
     rerender(tree());
     await answer(2, reply('valid', { viewer_can_admit: false }));
-    await answer(1, admittedReply());
     expect(screen.getByTestId('door-show-organiser')).toBeTruthy();
+    await answer(1, admittedReply());
     expect(screen.queryByText('Admitted')).toBeNull();
+    // The admit has settled in the database, so the door asks once more and shows that.
+    expect(h.rpc.mock.calls.map((c) => c[0])).toEqual(['raffle_door_check_v1', 'raffle_door_admit_v1', 'raffle_door_check_v1', 'raffle_door_check_v1']);
+    await answer(3, reply('already_admitted', { viewer_can_admit: false }));
+    expect(screen.getByText('Already admitted')).toBeTruthy();
+    expect(h.rpc).toHaveBeenCalledTimes(4);
+  });
+
+  it('another code opened during Admit: the extra check asks about the code on screen', async () => {
+    const answer = holdReplies();
+    render(
+      <MemoryRouter initialEntries={['/raffle/door/tok']}>
+        <Link to="/raffle/door/tok2">next code</Link>
+        <Routes><Route path="/raffle/door/:token" element={<RaffleDoor />} /></Routes>
+      </MemoryRouter>,
+    );
+    await answer(0, reply('valid'));
+    fireEvent.click(screen.getByText('Admit'));
+    fireEvent.click(screen.getByText('next code'));
+    await answer(1, admittedReply());
+    expect(h.rpc).toHaveBeenCalledTimes(4);
+    expect(h.rpc).toHaveBeenLastCalledWith('raffle_door_check_v1', { p_qr_token: 'tok2' });
   });
 
   it('network error offers Retry', async () => {

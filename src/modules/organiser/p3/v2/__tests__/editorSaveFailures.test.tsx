@@ -182,8 +182,9 @@ describe('night and one-off', () => {
   });
   it('night description when the date cannot be read: no sheet, says so, sends nothing; Try again opens it', async () => {
     net.detail.mockRejectedValue(dropped());
-    mount(ws(), '/e'); await screen.findByTestId('nb-chip-about'); tap('nb-chip-about');
-    await screen.findByTestId('nb-load-fail');
+    mount(ws(), '/e');
+    // The chip waits while the date loads; once the read has failed a tap is kept for Try again.
+    await screen.findByTestId('nb-load-fail'); tap('nb-chip-about');
     expect(document.getElementById('ab-t')).toBeNull();
     expect(net.occ).not.toHaveBeenCalled();
     net.detail.mockResolvedValue(detail);
