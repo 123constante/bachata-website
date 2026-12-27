@@ -24,7 +24,7 @@ import type { SaveNowOpts } from './saveNow';
 /** Saves through the shell's saveNow (which shows the toast and Undo). */
 export type OnSave = (
   steps: WriteStep[], before: (Record<string, unknown> | null)[], label: string, opts?: SaveNowOpts,
-) => Promise<{ ok: boolean; error: string | null; /** Not sent: another save was still running. Not a failure. */ busy?: boolean; landed?: number; total?: number; raw?: { text: string; network: boolean } | null }>;
+) => Promise<{ ok: boolean; error: string | null; /** Not sent: another save was still running. Not a failure. */ busy?: boolean; landed?: number; total?: number; raw?: { text: string; network: boolean } | null; note?: string }>;
 
 const hm = (t: string) => t.slice(0, 5);
 
