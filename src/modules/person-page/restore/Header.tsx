@@ -23,7 +23,7 @@ export function Header({ name, photo, nationality, city }: { name: string | null
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center', color: rt.ink, fontFamily: rt.fonts.body }}>
       <div style={{ position: 'relative', width: 104, height: 104 }}>
         <div data-photo={showPhoto ? 'photo' : 'initials'} style={{
-            width: 104, height: 104, borderRadius: '50%', border: '3px solid #13203A', background: rt.accent, color: rt.onAccent, overflow: 'hidden',
+            width: 104, height: 104, borderRadius: '50%', border: '3px solid #13203A', background: showPhoto ? 'transparent' : rt.accent, color: rt.onAccent, overflow: 'hidden',
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: rt.fonts.heading, fontWeight: 700, fontSize: 34, boxSizing: 'border-box' }}>
           {showPhoto ? (
             <img {...imgProps} src={photo as string} alt="" loading="eager" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

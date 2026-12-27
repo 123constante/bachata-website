@@ -115,6 +115,15 @@ describe('Header and Tabs', () => {
     const svg = container.querySelector('svg[data-nationality-flag]');
     expect(svg?.innerHTML.length).toBeGreaterThan(0);
   });
+  // A cut-out photo has a see-through background: nothing may be painted behind it. Initials keep the fill.
+  it('circle is see-through behind a photo and filled behind initials', () => {
+    const { container } = mount(<Header name="A B" photo="https://example.test/a.png" nationality={null} city={null} />);
+    const circle = () => container.querySelector<HTMLElement>('[data-photo]')!;
+    expect(circle().style.background).toBe('transparent');
+    fireEvent.error(container.querySelector('img')!);
+    expect(circle().getAttribute('data-photo')).toBe('initials');
+    expect(circle().style.background).not.toBe('transparent');
+  });
   it('tabs come from the live model; one role shows none', () => {
     mount(<Tabs roles={['dancer', 'teacher']} current="dancer" slug="example" />);
     const links = screen.getAllByRole('link');
