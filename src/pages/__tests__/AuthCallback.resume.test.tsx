@@ -142,6 +142,8 @@ const ROWS: Row[] = [
   ['organiser door', 'unfinished', '/add-events', cb('/add-events'), '/add-events', () => { h.door = true; }],
   ['organiser invite', 'unfinished', '/invite', cb('/invite?token=t1'), '/invite?token=t1'],
   ['door invite', 'unfinished', 'a door', cb('/door/8b1f6f0e-3c59-4c57-9f0f-1a2b3c4d5e6f'), '/door/8b1f6f0e-3c59-4c57-9f0f-1a2b3c4d5e6f'],
+  ['class invite', 'unfinished', 'a class invite', cb('/join/class/t1'), '/join/class/t1'],
+  ['ambassador link', 'unfinished', 'an ambassador link', cb('/join/a/c1'), '/join/a/c1'],
   ['ticket checkout', 'unfinished', 'their tickets', cb('/app/tickets', '&mode=tickets'), '/app/tickets'],
 ];
 

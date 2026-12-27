@@ -13,13 +13,14 @@ export type ResumeKind = 'questions' | 'photo';
 const pathOf = (target: string): string => target.split(/[?#]/, 1)[0].toLowerCase().replace(/\/+$/, '');
 const paramOf = (target: string, key: string): string | null => new URLSearchParams(target.split('#', 1)[0].split('?').slice(1).join('?')).get(key);
 
-/** A task that asks no questions, resumed or not: a claim link, an organiser door or its invite, a team invite. */
+/** A task that asks no questions, resumed or not: a claim link, an organiser door or its invite, a team, class or ambassador invite. */
 export const resumeSkips = (headedTo: string | null): boolean => {
   if (!headedTo) return false;
   const path = pathOf(headedTo);
   return (
     path === '/claim' || path.startsWith('/claim/') || paramOf(headedTo, 'claim') === '1' ||
     path === '/invite' || path.startsWith('/invite/') ||
+    path.startsWith('/join/class/') || path.startsWith('/join/a/') ||
     isDoorReturnTo(headedTo) || isOrganiserDoorReturnTo(headedTo) || isOrganiserTakeoverReturnTo(headedTo)
   );
 };
