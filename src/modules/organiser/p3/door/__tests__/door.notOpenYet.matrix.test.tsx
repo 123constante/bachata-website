@@ -38,11 +38,13 @@ const read = (date: string) => ({
     dates: [{ id: 'a', occurrence_date: date, materialised_start_utc: `${date}T19:30:00+00:00`, lifecycle_status: 'scheduled' }],
   },
 });
-const show = () => render(
-  <QueryClientProvider client={new QueryClient()}>
+const client = new QueryClient();
+const tree = () => (
+  <QueryClientProvider client={client}>
     <MemoryRouter initialEntries={['/events/ser-1/door']}><Routes><Route path="/events/:seriesId/door" element={<DoorScreen r4 />} /></Routes></MemoryRouter>
-  </QueryClientProvider>,
+  </QueryClientProvider>
 );
+const show = () => render(tree());
 
 describe('live door screen before the night', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); });
@@ -70,6 +72,16 @@ describe('live door screen before the night', () => {
   it('event read still loading: no scanner yet', () => {
     ws.current = { isPending: true, fetchStatus: 'fetching', data: undefined };
     show();
-    expect(screen.queryByTestId('door-screen')).toBeNull();
+    expect(screen.getByTestId('door-loading')).toBeTruthy();
+    expect(screen.queryByTestId('door-tab-scan')).toBeNull();
+    expect(screen.getByTestId('door-back')).toBeTruthy();
+  });
+  it('a retry after a failed read never takes the open scanner away', () => {
+    ws.current = { isPending: false, fetchStatus: 'idle', isError: true, data: undefined };
+    const view = show();
+    const tab = screen.getByTestId('door-tab-scan');
+    ws.current = { isPending: true, fetchStatus: 'fetching', data: undefined };
+    view.rerender(tree());
+    expect(screen.getByTestId('door-tab-scan')).toBe(tab);
   });
 });

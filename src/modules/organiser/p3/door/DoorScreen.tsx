@@ -61,15 +61,25 @@ export function DoorScreen({ r4 = false }: { r4?: boolean }) {
   const { seriesId = '' } = useParams();
   // The night name is a nicety: door-only staff may not be allowed this read, and then the header says just "Door".
   const ws = useEventWorkspace(seriesId);
-  // The scanner waits for the event read, so it never opens days early. Offline or a failed read: the door as ever.
-  if (ws.isPending && ws.fetchStatus === 'fetching') return null;
+  // The scanner waits for the first event read, so it never opens days early. Offline or a failed read: the door as ever.
+  // A later retry (back to the tab, signal back) reports "pending" again: an open scanner is never taken away for it.
+  const doorShown = useRef<string | null>(null);
+  const waiting = ws.isPending && ws.fetchStatus === 'fetching' && doorShown.current !== seriesId;
   const closed = ws.data && nightNotOpenYet(listedNights(ws.data.dates), { festival: ws.data.series.format === 'festival', hasMore: ws.data.hasMore });
-  if (closed) return <NotOpenYet seriesId={seriesId} nightName={ws.data?.series.name} opens={nightWord(closed.date)} />;
+  if (waiting) return <DoorNotice seriesId={seriesId}><p className="p3-note">Loading&hellip;</p></DoorNotice>;
+  if (closed) {
+    return (
+      <DoorNotice seriesId={seriesId} nightName={ws.data?.series.name} testId="door-not-open">
+        <strong>NOT OPEN YET</strong><p className="p3-note">Check in opens on {nightWord(closed.date)}.</p>
+      </DoorNotice>
+    );
+  }
+  doorShown.current = seriesId;
   return <Door seriesId={seriesId} nightName={ws.data?.series.name} r4={r4} />;
 }
 
-/** Days before the night: no camera, no code box, no list. */
-function NotOpenYet({ seriesId, nightName, opens }: { seriesId: string; nightName?: string | null; opens: string }) {
+/** The door with no camera, code box or list: the first load, and days before the night. */
+function DoorNotice({ seriesId, nightName, testId = 'door-loading', children }: { seriesId: string; nightName?: string | null; testId?: string; children: React.ReactNode }) {
   const v2 = flags.organiserLookNight;
   return (
     <div className={v2 ? 'p3-door-v2' : 'p3-theme p3-frame p3-door'} style={v2 ? lookV2Root : undefined} data-testid="door-screen">
@@ -81,7 +91,7 @@ function NotOpenYet({ seriesId, nightName, opens }: { seriesId: string; nightNam
       )}
       <main className="p3-door-main">
         <div className="p3-door-pad">
-          <div className="p3-card" data-testid="door-not-open"><strong>NOT OPEN YET</strong><p className="p3-note">Check in opens on {opens}.</p></div>
+          <div className="p3-card" data-testid={testId}>{children}</div>
         </div>
       </main>
     </div>
