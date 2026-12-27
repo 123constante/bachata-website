@@ -55,7 +55,7 @@ export function courseBooking(i: CourseBookingInput): CourseBookingView {
   // "Up to class 9" on an 8-class course is the same as any time.
   const late: LateRule = i.late === 'upto' && i.upTo >= i.classCount ? 'any' : i.late;
   const by = i.upToDate ? `class ${i.upTo}, ${i.upToDate}` : `class ${i.upTo}`;
-  const closed = started && (late === 'no' || (late === 'upto' && i.nextClass! > i.upTo));
+  const closed = !i.dropIn && started && (late === 'no' || (late === 'upto' && i.nextClass! > i.upTo));
   const oneClass = i.oneClassPrice != null;
 
   let join: CourseBookingView['join'] = null;

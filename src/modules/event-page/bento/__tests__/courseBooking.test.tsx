@@ -58,6 +58,7 @@ describe('courseBooking rules', () => {
     ['link, closed, one class sold', { nextClass: 4 }, { kind: 'link', label: 'BOOK ONE CLASS' }],
     ['link, closed, nothing to sell', { nextClass: 4, oneClassPrice: null }, { kind: 'words', words: JOIN_CLOSED }],
     ['no link', { hasLink: false }, { kind: 'words', words: BOOK_FIRST }],
+    ['drop-in keeps its button when the late rule would close', { dropIn: true, late: 'no', nextClass: 4, oneClassPrice: null }, LINK_BAR],
     ['no link, drop-in', { hasLink: false, dropIn: true }, AS_TODAY],
     ['nothing typed', { coursePrice: null, oneClassPrice: null, late: 'unset' }, AS_TODAY],
     ['course over', { nextClass: null }, AS_TODAY],
