@@ -623,6 +623,8 @@ const OnboardingV3 = () => {
         setPlainError(true);
         return setError(r.error);
       }
+      // Finish on an empty screen saves nothing: that is a skip, not an answer.
+      if (!bio.trim() && !link.trim() && Object.keys(r.delta).length === 0) countQuestion('bio', 'skipped');
       void run(() => (Object.keys(r.delta).length === 0 ? Promise.resolve(profile) : saveDelta(r.delta)), 'bio', 'end', r.filled);
     },
   };

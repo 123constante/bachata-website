@@ -94,6 +94,22 @@ describe('sign-up question counter', () => {
     expect(count('v3_bio:shown')).toBe(1);
   });
 
+  it('Finish on an empty bio screen sends skipped, not ok', async () => {
+    open({ ...NEEDS_STYLES, avatar_url: 'https://x.test/a.jpg', dance_started_year: 2020 });
+    await answerStyles();
+    await screen.findByTestId('onboarding-years');
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    fireEvent.click(await screen.findByTestId('poster-partner-no'));
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    await screen.findByTestId('onboarding-photo');
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    await screen.findByTestId('onboarding-bio');
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    await waitFor(() => expect(count('v3_bio:skipped')).toBe(1));
+    await settle();
+    expect(count('v3_bio:ok')).toBe(0);
+  });
+
   it.each([
     ['the Home bio top-up', true, '/app/welcome?step=bio'],
     ['the poster flag off', false, '/app/welcome'],
