@@ -14,6 +14,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { flags } from '@/lib/featureFlags';
 import { buildSignInHref } from '@/lib/authRouting';
 import { TicketLinkView } from './views/TicketLinkView';
+import { TicketLinkBar } from './views/TicketLinkBar';
 import { CASES } from './data';
 
 const query = new URLSearchParams(location.search);
@@ -22,10 +23,11 @@ const here = '/t/' + '0'.repeat(64);
 const pick = { font: '12px sans-serif', padding: 4, background: '#fff', color: '#111', border: '2px solid #FFA600', borderRadius: 8, minWidth: 0 } as const;
 
 // The case is picked in React state: the published page cannot change its own address query.
-// "No site header" is a second look for the owner to compare (?bare=1): the same page as the door screen shows it, with no site header or footer.
+// Default (owner click 2026-12-27): the slim logo bar and no site footer, as every page without the site header is drawn in the app.
+// "Full site header" (?head=full) keeps the old look, with the site header, section row and footer, to compare.
 function Drawing() {
   const [name, setName] = useState(first);
-  const [bare, setBare] = useState(query.get('bare') === '1');
+  const [full, setFull] = useState(query.get('head') === 'full');
   const [, state] = CASES[name] ?? CASES.ready;
   const signIn = flags.signinDoors && name !== 'public-out-doorsoff'
     ? <CardSignInDoor returnTo={here} surface="door_invite" mode="signin" signUpRole={null} onChecking={() => {}} />
@@ -35,10 +37,10 @@ function Drawing() {
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <AuthProvider>
       <TooltipProvider>
-        <MemoryRouter key={name + bare} initialEntries={[here]}>
+        <MemoryRouter key={name + full} initialEntries={[here]}>
           <CityProvider>
             <SearchProvider>
-              {bare ? <div style={{ minHeight: '100vh', background: '#fff' }}>{view}</div> : <AppChrome>{view}</AppChrome>}
+              {full ? <AppChrome>{view}</AppChrome> : <div style={{ minHeight: '100vh', background: '#fff' }}><TicketLinkBar />{view}</div>}
             </SearchProvider>
           </CityProvider>
         </MemoryRouter>
@@ -48,9 +50,9 @@ function Drawing() {
       <select value={name} onChange={(e) => setName(e.target.value)} aria-label="Which case to show" style={pick}>
         {Object.entries(CASES).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}
       </select>
-      <select value={bare ? '1' : '0'} onChange={(e) => setBare(e.target.value === '1')} aria-label="With or without the site header" style={pick}>
-        <option value="0">Site header</option>
-        <option value="1">No site header</option>
+      <select value={full ? '1' : '0'} onChange={(e) => setFull(e.target.value === '1')} aria-label="Slim logo bar or the full site header" style={pick}>
+        <option value="0">Logo bar</option>
+        <option value="1">Full site header</option>
       </select>
     </div>
   </QueryClientProvider>
