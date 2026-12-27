@@ -144,10 +144,14 @@ describe('New night page (organiserMatchCreate)', () => {
     await screen.findByTestId('p3-new-night');
     fireEvent.click(screen.getByTestId('nn-date'));
     fireEvent.click(screen.getByText('Every week'));
+    fireEvent.change(screen.getByTestId('nns-date'), { target: { value: '2026-11-06' } });
     fireEvent.click(screen.getByTestId('nns-done'));
     await waitFor(() => expect(JSON.parse(window.sessionStorage.getItem(DRAFT_STORE_KEY) ?? '{}').kind).toBe('weekly'));
+    // Done saves the draft on the server at once, so the link now carries it: a reload opens that link
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toContain(sid));
+    const link = screen.getByTestId('where').textContent!;
     cleanup();
-    at(FORM);
+    at(link);
     await screen.findByTestId('p3-new-night');
     expect(screen.getByTestId('nn-name').textContent).toBe('Winter Social');
     expect(JSON.parse(window.sessionStorage.getItem(DRAFT_STORE_KEY) ?? '{}')).toMatchObject({ seriesId: sid, kind: 'weekly', description: 'Come dance' });
@@ -200,6 +204,7 @@ describe('New night page (organiserMatchCreate)', () => {
     expect(cmds[0].payload.format).toBe('one_off');
     fireEvent.click(screen.getByTestId('nn-date'));
     fireEvent.click(screen.getByText('Every week'));
+    fireEvent.change(screen.getByTestId('nns-date'), { target: { value: '2026-11-06' } });
     fireEvent.click(screen.getByTestId('nns-done'));
     const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     document.dispatchEvent(new Event('visibilitychange'));
