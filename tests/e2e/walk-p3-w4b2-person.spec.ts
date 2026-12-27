@@ -21,6 +21,8 @@ const SIZES = [
 async function open(page: Page, filled: boolean) {
   const fake = new OrganiserFake({});
   await fake.install(page);
+  // The face model does not load here, so the check lets the 1px test photo pass.
+  await page.route('**/mediapipe/**', (r) => r.abort());
   // An empty persona (the brand-new prod shape) or a filled one; later routes win in Playwright.
   await page.route('**/rest/v1/rpc/my_dancer_edit_v1*', (r) =>
     json(r, { profile_id: 'p1', first_name: filled ? 'Sam' : null, avatar_url: filled ? 'https://img.example/a.png' : null, dance_role: filled ? 'Follower' : null, nationality: filled ? 'GB' : null, languages: filled ? ['English', 'Spanish', 'Polish'] : [], favorite_styles: [], achievements: [], other_roles: [] }));
@@ -48,8 +50,10 @@ async function answer(page: Page, at: string) {
   switch (at) {
     case 'name': return page.getByTestId('p3-ob-name').fill('Sam');
     case 'photo':
-      await page.getByTestId('p3-ob-photo-file').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
-      return expect(page.getByTestId('p3-ob-ava')).toHaveAttribute('data-has', 'true');
+      await page.getByTestId('face-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
+      await page.getByTestId('face-next').click();
+      await page.getByTestId('face-use').click({ timeout: 20_000 });
+      return expect(page.getByTestId('face-live')).toBeAttached();
     case 'role': return page.getByTestId('p3-ob-role-Leader').click();
     case 'nat': return page.getByTestId('p3-ob-nat-GB').click();
     case 'teach': return page.getByTestId('p3-ob-teach-yes').click();

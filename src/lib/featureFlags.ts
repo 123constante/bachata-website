@@ -58,8 +58,6 @@ export const flags = {
   // Raffle v2 (win a free night; raffle_public_board_v1 board on event pages and /raffles).
   // Arc: raffle-r3a/r3b. Default OFF; nothing reads it yet (R3a is foundations only).
   raffleV2:            import.meta.env.VITE_ENABLE_RAFFLE_V2 === 'true',
-  // Raffle winner photo: face-guide + in-browser background removal. OFF = today's photo step.
-  raffleCutout:        import.meta.env.VITE_ENABLE_RAFFLE_PHOTO_CUTOUT === 'true',
   // Winner honesty sheet asks "first time?" with two buttons; "been before" saves a mark (brief been-here-w3b). OFF = today's tick sheet, unchanged.
   raffleBeenHereWinner: import.meta.env.VITE_ENABLE_RAFFLE_BEEN_HERE_WINNER === 'true',
   // Hides the site-wide "Finish your profile" banner (owner decision 2026-12-02). OFF = today's banner, unchanged.

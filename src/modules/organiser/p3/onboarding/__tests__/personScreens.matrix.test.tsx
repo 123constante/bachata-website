@@ -19,7 +19,7 @@ vi.mock('@/modules/organiser/wizard/wizardCountries', () => ({
   ]),
 }));
 
-vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: async () => ({ kind: 'ok' }) }));
+vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: async () => ({ kind: 'ok' }), findFace: async () => null, warmFaceFinder: () => undefined }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: { organisers: [] }, isPending: false }) }));
 
@@ -115,15 +115,6 @@ describe('answers send one command', () => {
     await act(async () => { fireEvent.click(cont()); });
     expect(f.sent).toEqual([{ kind: 'dancer', patch: { first_name: 'Alex' } }]);
     expect(shownStep()).toBe('photo');
-  });
-
-  it('photo: an upload fills the preview and Continue saves avatar_url', async () => {
-    const f = mount({ step: 'photo' });
-    const file = new File(['x'], 'me.jpg', { type: 'image/jpeg' });
-    await act(async () => { fireEvent.change(screen.getByTestId('p3-ob-photo-file'), { target: { files: [file] } }); });
-    expect(screen.getByTestId('p3-ob-ava').getAttribute('data-has')).toBe('true');
-    await act(async () => { fireEvent.click(cont()); });
-    expect(f.sent).toEqual([{ kind: 'dancer', patch: { avatar_url: 'https://img/new.jpg' } }]);
   });
 
   it('role: Both is stored as Lead and Follow', async () => {

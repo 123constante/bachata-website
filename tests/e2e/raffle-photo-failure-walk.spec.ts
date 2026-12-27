@@ -48,6 +48,8 @@ async function setup(page: Page, upload: (route: Route, n: number) => Promise<vo
     if (rpc === 'report_client_error_v1') reports.push(route.request().postDataJSON() as Record<string, unknown>);
     return json(route, rpc && rpc in answers ? answers[rpc] : []);
   });
+  // The face model does not load here, so the check lets the noise photo pass.
+  await page.route('**/mediapipe/**', (route) => route.abort());
   let n = 0;
   await page.route('**/functions/v1/storage-sign-upload', async (route) => {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -58,7 +60,11 @@ async function setup(page: Page, upload: (route: Route, n: number) => Promise<vo
 }
 
 const CORS = { 'access-control-allow-origin': '*' };
-const choose = (page: Page) => page.getByTestId('photo-library').setInputFiles({ name: FILE_NAME, mimeType: 'image/png', buffer: noisePng() });
+const choose = async (page: Page) => {
+  await page.getByTestId('face-input').setInputFiles({ name: FILE_NAME, mimeType: 'image/png', buffer: noisePng() });
+  await page.getByTestId('face-next').click();
+  await page.getByTestId('face-use').click({ timeout: 20_000 });
+};
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -101,6 +107,8 @@ for (const [label, fail] of [
     for (const leak of [FILE_NAME, 'secret', ME]) expect(JSON.stringify(reports[0])).not.toContain(leak);
     expect(`${message} ${String(reports[0].p_fingerprint)}`).not.toContain('photo-walk-token');
 
+    // The new photo is still in hand: Cancel drops it, the first photo stays.
+    await page.getByTestId('face-cancel').click();
     // Earlier typed input survived the failure.
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByLabel('First name')).toHaveValue('Zed');

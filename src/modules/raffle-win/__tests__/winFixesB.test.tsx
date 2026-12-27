@@ -8,7 +8,6 @@ const flagState = vi.hoisted(() => ({ fixes: false }));
 vi.mock('@/lib/featureFlags', () => ({
   flags: {
     get raffleWinFixes() { return flagState.fixes; },
-    get raffleCutout() { return false; },
   },
 }));
 vi.mock('@/components/account/profiles/PersonAvatar', () => ({ PersonAvatar: () => <div /> }));

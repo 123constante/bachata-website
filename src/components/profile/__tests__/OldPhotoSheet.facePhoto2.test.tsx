@@ -22,8 +22,9 @@ const h = vi.hoisted(() => ({
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { getSession: h.getSession } }) }));
 const session = (id: string | null) => h.getSession.mockResolvedValue({ data: { session: id ? { user: { id } } : null }, error: null });
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.rpc }));
-vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame }));
-vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: h.upload }));
+vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame, findFace: async () => null, warmFaceFinder: () => undefined }));
+vi.mock('@/lib/photoAiCheck', () => ({ checkFacePhoto: h.frame }));
+vi.mock('@/lib/uploadToR2', async (orig) => ({ ...(await orig<typeof import('@/lib/uploadToR2')>()), uploadToR2: h.upload }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: h.toast }) }));
 vi.mock('@/hooks/useAuth', async (orig) => ({ ...(await orig<typeof import('@/hooks/useAuth')>()), useAuth: () => ({ user: h.user }) }));
 vi.mock('@/components/GlobalHeader', () => ({ GlobalHeader: () => null }));
@@ -33,6 +34,8 @@ vi.mock('@/components/GlobalBackground', () => ({ GlobalBackground: () => null }
 vi.mock('@/components/profile/ProfileCompletionChrome', () => ({ default: () => null }));
 
 import OldPhotoSheet from '../OldPhotoSheet';
+import { signUploadMessage } from '@/lib/uploadToR2';
+import { acceptZoom, crop, flush, jpg, pick, stubFaceBrowser, tap } from './faceUploaderHarness';
 import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { AppChrome } from '@/components/AppChrome';
 import {
@@ -45,10 +48,9 @@ import {
 const OLD = 'https://cdn.example/old.jpg';
 const NEW = 'https://cdn.example/new.jpg';
 const zoomed = new Blob(['z'], { type: 'image/jpeg' });
-const file = () => new File(['x'], 'me.png', { type: 'image/png' });
-const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const btn = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
-const pick = (f: File = file()) => fireEvent.change(screen.getByTestId('old-photo-input'), { target: { files: [f] } });
+const toPreview = async () => { await pick(); await tap('face-next'); };
+const saves = () => calls('save_my_dancer_profile_v2').map((c) => c[1]);
 const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 
 /** Server shapes: the flag answer and the photo up. */
@@ -76,15 +78,14 @@ async function mount(path = '/city/london') {
 beforeEach(() => {
   h.user = { id: 'u1' };
   h.rpc.mockReset();
-  h.frame.mockReset();
+  h.frame.mockReset().mockResolvedValue({ kind: 'ok' });
   h.upload.mockReset().mockResolvedValue(NEW);
   h.toast.mockReset();
   h.getSession.mockReset();
   session('u1');
   sessionStorage.clear();
   resetOldPhotoSheetSeenForTests();
-  URL.createObjectURL = vi.fn(() => 'blob:x');
-  URL.revokeObjectURL = vi.fn();
+  stubFaceBrowser();
   server();
 });
 afterEach(cleanup);
@@ -116,7 +117,7 @@ describe('when it shows', () => {
     await mount();
     expect(screen.getByRole('dialog').textContent).toContain('Time for a new photo');
     expect(screen.getByText('People can\u2019t recognise you in this one. Add a close photo of your face.')).toBeTruthy();
-    expect(screen.getByTestId('old-photo').getAttribute('src')).toBe(OLD);
+    expect(screen.getByTestId('face-live').getAttribute('src')).toBe(OLD);
     expect(btn('Upload photo').disabled).toBe(false);
     expect(btn('Not now').disabled).toBe(false);
   });
@@ -182,27 +183,23 @@ describe('AppChrome mount', () => {
   });
 });
 
-describe('the photo flow', () => {
-  it('spec 24 checking: both buttons off, Not now cannot close', async () => {
+describe('the photo flow (face-photo3-a2: the shared uploader)', () => {
+  it('checking: Not now and Escape cannot close', async () => {
     h.frame.mockReturnValue(new Promise(() => {}));
     await mount();
-    pick();
-    await flush();
-    expect(btn('Checking your photo\u2026').disabled).toBe(true);
+    await toPreview();
     expect(btn('Not now').disabled).toBe(true);
-    fireEvent.click(btn('Not now'));
+    fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByTestId('old-photo-sheet')).toBeTruthy();
   });
 
-  it('a good photo goes up as picked, saves, closes and does not return', async () => {
-    h.frame.mockResolvedValue({ kind: 'ok' } satisfies FrameResult);
+  it('a good photo saves only after "Use this photo", closes and does not return', async () => {
     const r = await mount();
-    const f = file();
-    pick(f);
-    await flush();
-    await flush();
-    expect(h.upload).toHaveBeenCalledWith(f, 'avatars', expect.stringMatching(/^u1-.*\.png$/));
-    expect(calls('save_my_dancer_profile_v2')[0][1]).toEqual({ p_payload: { avatar_url: NEW } });
+    await toPreview();
+    expect(h.upload).not.toHaveBeenCalled();
+    await tap('face-use');
+    expect(h.upload).toHaveBeenCalledWith(crop, 'avatars', expect.stringMatching(/^u1-.*\.jpg$/));
+    expect(saves()).toEqual([{ p_payload: { avatar_url: NEW } }]);
     expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
     r.unmount();
     h.rpc.mockClear();
@@ -210,136 +207,115 @@ describe('the photo flow', () => {
     expect(h.rpc).not.toHaveBeenCalled();
   });
 
-  it('spec 25 we zoomed: nothing uploads until "Use this photo"; only the square saves', async () => {
+  it('far but sharp: only the zoomed square goes up', async () => {
     h.frame.mockResolvedValue({ kind: 'zoom', square: { x: 0, y: 0, side: 300 }, width: 900, height: 900, blob: zoomed } satisfies FrameResult);
     await mount();
-    pick();
-    await flush();
-    expect(screen.getByTestId('zoom-confirm')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
-    expect(h.upload).not.toHaveBeenCalled();
-    fireEvent.click(btn('Use this photo'));
-    await flush();
-    await flush();
-    expect(h.upload).toHaveBeenCalledTimes(1);
-    expect(h.upload.mock.calls[0][0]).toBe(zoomed);
-    expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
+    await toPreview();
+    await acceptZoom();
+    await tap('face-use');
+    expect(h.upload.mock.calls.map((c) => c[0])).toEqual([zoomed]);
   });
 
-  it('zoom -> Choose another photo: back to the sheet, nothing uploaded', async () => {
-    h.frame.mockResolvedValue({ kind: 'zoom', square: { x: 0, y: 0, side: 300 }, width: 900, height: 900, blob: zoomed } satisfies FrameResult);
-    await mount();
-    pick();
-    await flush();
-    fireEvent.click(btn('Choose another photo'));
-    expect(screen.queryByTestId('zoom-confirm')).toBeNull();
-    expect(btn('Upload photo')).toBeTruthy();
-    expect(h.upload).not.toHaveBeenCalled();
-  });
-
-  it('spec 26 refused: never uploads, old photo stays, words from frameWords', async () => {
+  it('refused: never uploads, title and Not now stay', async () => {
     h.frame.mockResolvedValue({ kind: 'refused', reason: 'many' } satisfies FrameResult);
     await mount();
-    pick();
-    await flush();
-    expect(screen.getByTestId('face-refusal').textContent).toContain('We found more than one person. Choose a photo of just you.');
-    expect(screen.getByRole('dialog').textContent).toContain('Time for a new photo');
-    expect(btn('Choose another photo').disabled).toBe(false);
+    await toPreview();
+    expect(screen.getByTestId('face-refusal')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Time for a new photo' })).toBeTruthy();
     expect(btn('Not now').disabled).toBe(false);
     expect(h.upload).not.toHaveBeenCalled();
-    expect(calls('save_my_dancer_profile_v2')).toHaveLength(0);
+    expect(saves()).toEqual([]);
   });
 
-  it('spec 27 did not save: Try again keeps the picked photo (no second upload)', async () => {
-    h.frame.mockResolvedValue({ kind: 'zoom', square: { x: 0, y: 0, side: 300 }, width: 900, height: 900, blob: zoomed } satisfies FrameResult);
-    server({ save: { data: null, error: { message: 'Failed to fetch' } } });
+  it('a: Not now or Escape with a photo in hand saves nothing', async () => {
     await mount();
-    pick();
-    await flush();
-    fireEvent.click(btn('Use this photo'));
-    await flush();
-    await flush();
-    expect(screen.getByTestId('old-photo-error').textContent).toBe('That didn\u2019t save. Your old photo is still up.');
-    expect(btn('Not now').disabled).toBe(false);
-    server();
-    fireEvent.click(btn('Try again'));
-    await flush();
-    await flush();
-    expect(h.upload).toHaveBeenCalledTimes(1);
-    // the failed save, then the retry with the SAME uploaded URL
-    expect(calls('save_my_dancer_profile_v2').map((c) => c[1])).toEqual([{ p_payload: { avatar_url: NEW } }, { p_payload: { avatar_url: NEW } }]);
+    await toPreview();
+    fireEvent.click(btn('Not now'));
     expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
-  });
-
-  it('upload fails: did not save; Try again uploads the same square', async () => {
-    h.frame.mockResolvedValue({ kind: 'zoom', square: { x: 0, y: 0, side: 300 }, width: 900, height: 900, blob: zoomed } satisfies FrameResult);
-    h.upload.mockRejectedValueOnce(new Error('net'));
-    await mount();
-    pick();
-    await flush();
-    fireEvent.click(btn('Use this photo'));
-    await flush();
-    expect(screen.getByTestId('old-photo-error')).toBeTruthy();
-    fireEvent.click(btn('Try again'));
-    await flush();
-    await flush();
-    expect(h.upload).toHaveBeenCalledTimes(2);
-    expect(h.upload.mock.calls[1][0]).toBe(zoomed);
-    expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
-  });
-
-  it('saving: Not now is off', async () => {
-    h.frame.mockResolvedValue({ kind: 'ok' } satisfies FrameResult);
-    h.upload.mockReturnValue(new Promise(() => {}));
-    await mount();
-    pick();
-    await flush();
-    expect(btn('Saving your photo\u2026').disabled).toBe(true);
-    expect(btn('Not now').disabled).toBe(true);
-  });
-
-  it('stale check ignored: a second pick while checking is dropped; an unmounted check uploads nothing', async () => {
-    let resolve!: (r: FrameResult) => void;
-    h.frame.mockReturnValueOnce(new Promise<FrameResult>((r) => { resolve = r; }));
-    const r = await mount();
-    pick();
-    pick();
-    await flush();
-    expect(h.frame).toHaveBeenCalledTimes(1);
-    r.unmount();
-    resolve({ kind: 'ok' });
-    await flush();
-    expect(h.upload).not.toHaveBeenCalled();
-  });
-
-  it('a bad file type: the reason on the sheet (not a toast under it), nothing checked', async () => {
-    await mount();
-    pick(new File(['x'], 'doc.pdf', { type: 'application/pdf' }));
-    await flush();
-    expect(h.frame).not.toHaveBeenCalled();
-    expect(h.toast).not.toHaveBeenCalled();
-    expect(screen.getByTestId('old-photo-error').textContent).not.toBe('');
-    expect(btn('Upload photo')).toBeTruthy();
-    h.frame.mockResolvedValue({ kind: 'refused', reason: 'far' } satisfies FrameResult);
-    pick();
-    await flush();
-    expect(screen.queryByTestId('old-photo-error')).toBeNull();
-  });
-
-  it('Escape closes like Not now; not while checking', async () => {
-    h.frame.mockReturnValue(new Promise(() => {}));
-    await mount();
-    pick();
-    await flush();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByTestId('old-photo-sheet')).toBeTruthy();
     cleanup();
     sessionStorage.clear();
     resetOldPhotoSheetSeenForTests();
     await mount();
+    await pick();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
     expect(h.upload).not.toHaveBeenCalled();
+    expect(saves()).toEqual([]);
+  });
+
+  it('b: a double tap uploads once; Not now is off while saving', async () => {
+    h.upload.mockReturnValue(new Promise(() => {}));
+    await mount();
+    await toPreview();
+    const use = screen.getByTestId('face-use');
+    fireEvent.click(use);
+    fireEvent.click(use);
+    await flush();
+    expect(h.upload).toHaveBeenCalledTimes(1);
+    expect(btn('Not now').disabled).toBe(true);
+  });
+
+  it('c: uploaded but not saved: says so; Try again saves the same file, no second upload', async () => {
+    server({ save: { data: null, error: { message: 'Failed to fetch' } } });
+    await mount();
+    await toPreview();
+    await tap('face-use');
+    expect(screen.getByTestId('face-failure').textContent).toContain('Your photo uploaded but we could not save it');
+    expect(btn('Not now').disabled).toBe(false);
+    server();
+    await tap('face-use');
+    expect(h.upload).toHaveBeenCalledTimes(1);
+    expect(saves()).toEqual([{ p_payload: { avatar_url: NEW } }, { p_payload: { avatar_url: NEW } }]);
+    expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
+  });
+
+  it('m: the upload fails: Try again sends the same picture', async () => {
+    h.upload.mockRejectedValueOnce(new Error('net'));
+    await mount();
+    await toPreview();
+    await tap('face-use');
+    expect(screen.getByTestId('face-failure').textContent).toContain('Your old photo is still up.');
+    await tap('face-use');
+    expect(h.upload.mock.calls.map((c) => c[0])).toEqual([crop, crop]);
+    expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
+  });
+
+  it('d: signed out at the upload: sign in returns to the same page', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    h.upload.mockRejectedValue(new Error(signUploadMessage(401)));
+    await mount('/city/london?tab=2');
+    await toPreview();
+    await tap('face-use');
+    expect(saves()).toEqual([]);
+    await tap('face-sign-in');
+    expect(assign.mock.calls[0][0]).toContain(encodeURIComponent('/city/london?tab=2'));
+    vi.unstubAllGlobals();
+  });
+
+  it('no signal: pick and crop work, "Use this photo" is off', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await mount();
+    await toPreview();
+    expect(screen.getByTestId('face-offline')).toBeTruthy();
+    expect((screen.getByTestId('face-use') as HTMLButtonElement).disabled).toBe(true);
+    online.mockRestore();
+  });
+
+  it('a check that did not load lets the photo pass', async () => {
+    h.frame.mockResolvedValue({ kind: 'unchecked' });
+    await mount();
+    await toPreview();
+    await tap('face-use');
+    expect(saves()).toHaveLength(1);
+  });
+
+  it('a bad file type: the reason on the sheet, nothing checked', async () => {
+    await mount();
+    await pick(jpg('doc.pdf', 'application/pdf'));
+    expect(h.frame).not.toHaveBeenCalled();
+    expect(h.toast).not.toHaveBeenCalled();
+    expect(screen.getByTestId('face-wrong').textContent).toContain('Only image files are allowed');
   });
 
   it('moving to a photo or sign-in screen closes it', async () => {
@@ -363,18 +339,6 @@ describe('the photo flow', () => {
     expect(oldPhotoSheetPathAllowed('/doorbell')).toBe(true);
   });
 
-  it('s5b: zoomed photo saving shows "Saving your photo" and the buttons are off', async () => {
-    h.frame.mockResolvedValue({ kind: 'zoom', square: { x: 0, y: 0, side: 300 }, width: 900, height: 900, blob: zoomed } satisfies FrameResult);
-    h.upload.mockReturnValue(new Promise(() => {}));
-    await mount();
-    pick();
-    await flush();
-    fireEvent.click(btn('Use this photo'));
-    await flush();
-    expect(btn('Saving your photo\u2026').disabled).toBe(true);
-    expect(btn('Choose another photo').disabled).toBe(true);
-  });
-
   // As in the real app: AppChrome mounts the sheet with key={userId}, so a switch or a
   // sign-out UNMOUNTS the sheet whose upload is still running. Only the live session can tell.
   it.each([
@@ -386,8 +350,8 @@ describe('the photo flow', () => {
     h.upload.mockReturnValueOnce(new Promise<string>((r) => { done = r; }));
     const r = render(wrap(<AppChrome><div /></AppChrome>));
     for (let i = 0; i < 6; i++) await flush();
-    pick();
-    await flush();
+    await toPreview();
+    await tap('face-use');
     expect(h.upload).toHaveBeenCalledTimes(1);
     h.user = next ? { ...next } : null;
     session(live);
@@ -404,15 +368,16 @@ describe('the photo flow', () => {
     ['no session', () => session(null)],
     ['session read errors', () => h.getSession.mockResolvedValue({ data: { session: null }, error: { message: 'x' } })],
     ['session read throws', () => h.getSession.mockRejectedValue(new Error('x'))],
-  ])('s5b: live session is %s at save time: no save, and the sheet closes (never stuck busy)', async (_n, set) => {
+  ])('s5b: live session is %s at save time: no save, says so, offers sign in, never stuck busy', async (_n, set) => {
     h.frame.mockResolvedValue({ kind: 'ok' } satisfies FrameResult);
     set();
     await mount();
-    pick();
-    await flush();
-    await flush();
-    expect(calls('save_my_dancer_profile_v2')).toHaveLength(0);
-    expect(screen.queryByTestId('old-photo-sheet')).toBeNull();
+    await toPreview();
+    await tap('face-use');
+    expect(saves()).toEqual([]);
+    expect(screen.getByTestId('face-failure').textContent).toContain('You were signed out, so your new photo was not saved.');
+    expect(screen.getByTestId('face-sign-in')).toBeTruthy();
+    expect(btn('Not now').disabled).toBe(false);
   });
 
   it('s5b: same account: saves, and refreshes my-dancer-summary', async () => {
@@ -423,9 +388,8 @@ describe('the photo flow', () => {
     render(<QueryClientProvider client={qc}><MemoryRouter initialEntries={['/city/london']}><OldPhotoSheet userId="u1" /></MemoryRouter></QueryClientProvider>);
     await flush();
     await flush();
-    pick();
-    await flush();
-    await flush();
+    await toPreview();
+    await tap('face-use');
     expect(calls('save_my_dancer_profile_v2')).toHaveLength(1);
     expect(spy.mock.calls.some((c) => JSON.stringify((c[0] as { queryKey: unknown }).queryKey) === JSON.stringify([MY_DANCER_SUMMARY_ROOT]))).toBe(true);
   });
