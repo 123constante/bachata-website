@@ -172,10 +172,10 @@ describe('lines for hand-added and over-the-limit dates', () => {
   const extra = event(weekly, [...WEEKS, row('2027-01-06', { added_by_hand: true }), row('2027-01-13', { added_by_hand: true, lifecycle_status: 'cancelled' })]);
   it('hand-added dates are named under the grid; read-only leaves out how to take one off', () => {
     sheet(extra);
-    expect(text()).toContain('These dates you picked also stay on:6 JanTo take one off, choose \u201cI pick the dates\u201d.');
+    expect(text()).toContain('These dates you picked also stay on:Wed 6 JanTo take one off, choose \u201cI pick the dates\u201d.');
     cleanup();
     sheet(extra, { viewer: 'team' });
-    expect(text()).toContain('These dates you picked also stay on:6 Jan');
+    expect(text()).toContain('These dates you picked also stay on:Wed 6 Jan');
     expect(text()).not.toContain('To take one off');
   });
   it('more than 30 dates to come says how many', () => {

@@ -301,7 +301,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
     return (
       <>
         <p className="vf-help">These dates you picked also stay on:</p>
-        <div className="vf-dates">{extra.map((d) => <span key={d} className="nb-chip vf-date">{dayLabel(d)}</span>)}</div>
+        <div className="vf-dates">{extra.map((d) => <span key={d} className="nb-chip vf-date">{WD[weekdayOfKey(d)]} {dayLabel(d)}</span>)}</div>
         {!readonly && <p className="vf-help">To take one off, choose &ldquo;I pick the dates&rdquo;.</p>}
       </>
     );
@@ -426,7 +426,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
 
           {!readonly && ans === 'pick' && (
             <>
-              <p className="vf-help">
+              <p className={toCome > MAX_DATES ? 'vf-err' : 'vf-help'}>
                 {toCome > MAX_DATES ? `You have ${toCome} dates. You can add more only under 30.`
                   : isFull ? 'You can have 30 dates to come at most.'
                   : livePicked.length === 0 ? 'Tap the dates of your nights. You can add more any time.'
