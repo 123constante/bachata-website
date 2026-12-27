@@ -10,7 +10,7 @@ import { fullDate, WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { nightSessionsOff, upcomingOf } from '@/modules/organiser/p3/v2/editorModel';
-import { V2Toast, type V2ToastState } from '@/modules/organiser/p3/v2/V2Toast';
+import { V2Toasts, type V2ToastState } from '@/modules/organiser/p3/v2/V2Toast';
 import { createPortal } from 'react-dom';
 import { FAIL_TOP, NOT_SAVED_TEXT, useSaveNow } from '@/modules/organiser/p3/v2/saveNow';
 import { NightBody, badClassesOf, draftRows } from '@/modules/organiser/p3/v2/NightBody';
@@ -23,9 +23,11 @@ import { FirstDateSheet } from '@/modules/organiser/p3/v2/FirstDateSheet';
 import { HowToPaySheet } from '@/modules/organiser/p3/v2/HowToPaySheet';
 import { dateDetailQueryKey, occurrenceProgrammeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import type { OnSave } from '@/modules/organiser/p3/v2/WhenSheet';
+import { CoursePricePage, priceBoxWords } from '@/modules/organiser/p3/v2/CoursePricePage';
+import { coursePriceSave, coursePriceStart, coursePriceView, clearSentDraft, writeCoursePriceDraft, type NewPassIds } from '@/modules/organiser/p3/v2/coursePriceModel';
 import { DatesSheet } from '@/modules/organiser/p3/v2/DatesSheet';
 import { LinkSheet } from '@/modules/organiser/p3/v2/PaySheets';
-import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, restartFromCommand, uncancelCommand, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
+import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, newIdempotencyKey, restartFromCommand, uncancelCommand, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
 import { V2 } from '@/modules/organiser/p3/v2/copy';
 import type { WriteStep } from '@/modules/organiser/p3/v2/editorModel';
 import { EventLinks, EveryBody } from '@/modules/organiser/p3/v2/EveryBody';
@@ -105,6 +107,28 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   // A festival is the one-off screen plus its extras; a course is the weekly screen as it is.
   const festival = ws.series.format === 'festival';
   const weekly = ws.series.format !== 'one_off' && !festival;
+  // A course's own "Price and joining" page. Its ticket types must be read first: a course that sells our tickets keeps the Tickets screen.
+  const course = ws.series.format === 'course' ? coursePriceView(ws) : null;
+  const courseWait = !!course && typesQ.isLoading;
+  const coursePricing = course && typesQ.data?.length === 0 ? course : null;
+  const pricePageOpen = !!coursePricing && (location.state as { coursePrice?: boolean } | null)?.coursePrice === true;
+  const priceNav = useRef(false);
+  // Read when a save answers: the person may have gone Back while it ran, and closing again would leave the editor.
+  const priceOpenNow = useRef(false);
+  useEffect(() => { priceOpenNow.current = pricePageOpen; });
+  useEffect(() => { priceNav.current = false; }, [location.key]);
+  // Its own history entry, so the phone's Back and a reload both do the right thing.
+  const openCoursePrice = () => { if (priceNav.current) return; priceNav.current = true; navigate({ pathname: location.pathname, search: location.search }, { state: { coursePrice: true }, preventScrollReset: true }); };
+  const closeCoursePrice = () => {
+    if (priceNav.current || !priceOpenNow.current) return;
+    priceNav.current = true;
+    if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+    else navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true });
+  };
+  const [newPassIds] = useState<NewPassIds>(() => ({ course: newIdempotencyKey(), one_class: newIdempotencyKey() }));
+  // Team-set prices without a course price keep today's words: "Add the price" would be wrong there.
+  const courseWords = courseWait ? { m: '\u2026', s: '' }
+    : coursePricing && !(coursePricing.locked && !coursePricing.saved.course && !coursePricing.saved.oneClass) ? priceBoxWords(coursePricing.saved, coursePricing.link) : undefined;
   const [wasDraft] = useState(draft);
   const coming = upcomingOf(ws.dates, today);
   const nightId = params.get('night');
@@ -319,19 +343,42 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         )}
         {boxes && <EveryBody oneOff onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day="" saveNow={saveNow} busy={busy} />}
         {!every && !boxes && (draft || wasDraft) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
-        {every && <EveryBody onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
+        {every && <EveryBody coursePrice={courseWords} onOpenPrice={courseWait ? () => undefined : coursePricing ? openCoursePrice : undefined} onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
       </div>
       </RemoveExtraProvider>
       {!weekly && !boxes && <div className="nb-root"><EventLinks seriesId={ws.series.id} settings /></div>}
       {firstDateOpen && firstDate && <FirstDateSheet date={firstDate} today={today} onSave={moveFirst} onClose={() => setFirstDateOpen(false)} />}
       {paying && <HowToPaySheet ws={ws} send={async ([command]) => (await sendDraft(command)).ok} onClose={() => setPaying(false)} />}
+      {pricePageOpen && coursePricing && (
+        <CoursePricePage
+          value={coursePriceStart(ws.series.id, coursePricing)} saved={coursePricing.saved} classDates={coursePricing.classDates} nextClass={coursePricing.nextClass}
+          link={coursePricing.link} dropIn={coursePricing.dropIn} locked={coursePricing.locked}
+          onDraft={(v) => writeCoursePriceDraft(ws.series.id, v)}
+          onSave={async (v) => {
+            const save = coursePriceSave(ws, coursePricing, v, newPassIds);
+            if (save) {
+              const step: WriteStep = { part: V2.price, target: 'series', id: ws.series.id, version: ws.series.version, command: save.command, order: 1 };
+              const r = await saveNow([step], [save.before], ws.series.lifecycle_status === 'live' ? 'Saved. Your page shows it now.' : 'Saved', { ranNothing: (raw) => !raw.network });
+              // No answer from the server: the page's own "try again" words (a retry replays the same command, so it can never double).
+              if (!r.ok) {
+                if (!priceOpenNow.current && !r.busy) say('The price was not saved. Open Price to try again.', true);
+                return r.raw?.network ? { ok: false, error: null } : r;
+              }
+            }
+            clearSentDraft(ws.series.id, v);
+            return { ok: true, error: null };
+          }}
+          onLink={() => { setLinkError(null); setLinkOpen(true); }}
+          onClose={closeCoursePrice}
+        />
+      )}
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
       <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
       {extraOn && addFormOpen && !every && (
         <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
       )}
       {fail && createPortal(<p className="nb-fail" style={{ top: FAIL_TOP }} role="alert" data-testid="save-fail" onClick={clearFail}>{fail}</p>, document.body)}
-      <V2Toast toast={plain ?? toast} onDone={(q) => { setPlain(null); onToastDone(q); }} />
+      <V2Toasts message={plain} onMessageDone={() => setPlain(null)} toast={toast} onToastDone={onToastDone} />
     </div>
     </LeftProvider>
   );

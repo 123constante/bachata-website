@@ -43,6 +43,8 @@ export const OWNER_UPSERT_KEYS = [
   'default_start_date', 'default_level', 'default_ticket_url',
   'default_description', 'default_cover_image_url', 'default_music_styles', 'default_gallery',
   'default_video_urls', 'timezone', 'category', 'default_passes', 'instagram_url', 'payment_methods',
+  // Course booking: null, {rule:'no'}, {rule:'upto', up_to:1..200} or {rule:'any'}; the server refuses it on a non-course.
+  'late_join',
 ] as const;
 
 /**
@@ -71,8 +73,12 @@ export interface OwnerPass {
   price: number | null;
   currency?: OwnerCurrency;
   description?: string | null;
+  /** A course price: at most one of each, one_class first in the list, always with a price of 0 to 999. */
+  kind?: CoursePassKind;
 }
-const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description'] as const;
+export type CoursePassKind = 'course' | 'one_class';
+const COURSE_PASS_KINDS: readonly unknown[] = ['course', 'one_class'];
+const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description', 'kind'] as const;
 const OWNER_PASS_CURRENCIES = ['GBP', 'EUR', 'USD'] as const;
 export type OwnerCurrency = (typeof OWNER_PASS_CURRENCIES)[number];
 export const MAX_OWNER_PASSES = 10;
@@ -91,6 +97,7 @@ export function ownerPassesFromStored(raw: unknown): OwnerPass[] | null {
   if (raw == null) return [];
   if (!Array.isArray(raw) || raw.length > MAX_OWNER_PASSES) return null;
   const ids = new Set<string>();
+  const kinds = new Set<unknown>();
   const out: OwnerPass[] = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
@@ -106,9 +113,14 @@ export function ownerPassesFromStored(raw: unknown): OwnerPass[] | null {
     else return null;
     if ('currency' in e && !(OWNER_PASS_CURRENCIES as readonly unknown[]).includes(e.currency)) return null;
     if (e.description != null && (typeof e.description !== 'string' || e.description.length > 500)) return null;
+    if ('kind' in e && (!COURSE_PASS_KINDS.includes(e.kind) || kinds.has(e.kind) || price == null || price > 999)) return null;
     const pass: OwnerPass = { id: e.id, name: e.name, price };
     if ('currency' in e) pass.currency = e.currency as OwnerCurrency;
     if ('description' in e) pass.description = (e.description as string | null) ?? null;
+    if ('kind' in e) {
+      kinds.add(e.kind);
+      pass.kind = e.kind as CoursePassKind;
+    }
     out.push(pass);
   }
   return out;

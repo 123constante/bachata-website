@@ -35,6 +35,10 @@ export interface WorkspaceSeries {
   payment_methods?: string | null;
   /** The price list as stored (event_series_p5.passes); shape not trusted. */
   passes: unknown;
+  /** Course booking: the late joining rule as stored (event_series_p5.late_join); null = not chosen. Shape not trusted. */
+  late_join?: unknown;
+  /** event_series_p5.signup_rule: 'drop_in' = just turn up; null when not chosen. */
+  signup_rule?: string | null;
   created_at: string | null;
   recurrence_rule: unknown;
   /** Tombstoned dates (breaks and removed dates), YYYY-MM-DD. */
@@ -135,6 +139,8 @@ export function parseWorkspace(raw: unknown): SeriesWorkspace {
     instagram_url: str(s.instagram_url),
     payment_methods: str(s.payment_methods),
     passes: s.passes ?? null,
+    late_join: s.late_join ?? null,
+    signup_rule: str(s.signup_rule),
     created_at: str(s.created_at),
     recurrence_rule: s.recurrence_rule ?? null,
     removed_dates: Array.isArray(s.removed_dates) ? (s.removed_dates as unknown[]).map(String) : [],

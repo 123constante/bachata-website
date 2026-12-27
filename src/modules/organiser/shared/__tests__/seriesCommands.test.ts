@@ -57,6 +57,8 @@ const SERVER_UPSERT_KEYS = [
   'default_video_urls', 'timezone', 'category', 'default_passes', 'instagram_url',
   // ER AD1 (20261129880000): How to pay, on prod's v_owner_upsert_keys (2026-10-24).
   'payment_methods',
+  // Course booking 1/3 (read on prod 2026-12-27).
+  'late_join',
 ];
 // v_owner_create_keys is this list plus 'format' and the organiser key; the
 // organiser key is the legacy name the architecture lint bans in src/, so the
