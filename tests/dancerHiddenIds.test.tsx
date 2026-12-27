@@ -93,6 +93,7 @@ vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london-g
 vi.mock('@/lib/featureFlags', () => ({ flags: {} }));
 
 import Dancers from '@/pages/Dancers';
+import { fetchCommunityProfiles } from '@/modules/community-page/communityModel';
 import { loadDancerRows } from '../app/lib/peopleListRows';
 import { loader as sitemapLoader } from '../app/routes/sitemap';
 import { headers as dancerHeaders, loader as dancerLoader, meta } from '../app/routes/dancers';
