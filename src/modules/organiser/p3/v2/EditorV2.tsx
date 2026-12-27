@@ -26,6 +26,9 @@ import type { OnSave } from '@/modules/organiser/p3/v2/WhenSheet';
 import { CoursePricePage, priceBoxWords } from '@/modules/organiser/p3/v2/CoursePricePage';
 import { coursePriceSave, coursePriceStart, coursePriceView, clearSentDraft, writeCoursePriceDraft, type NewPassIds } from '@/modules/organiser/p3/v2/coursePriceModel';
 import { DatesSheet } from '@/modules/organiser/p3/v2/DatesSheet';
+import { WhenIsItSheet, wantsWhenReopen } from '@/modules/organiser/p3/v2/WhenIsItSheet';
+import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { LinkSheet } from '@/modules/organiser/p3/v2/PaySheets';
 import { addDateCommand, cancelCommand, upsertCommand, cancelOneOffCommand, newIdempotencyKey, restartFromCommand, uncancelCommand, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
 import { V2 } from '@/modules/organiser/p3/v2/copy';
@@ -90,6 +93,15 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     if (typeof window !== 'undefined' && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
     else navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true });
   };
+  // "When is it?": the one place for a repeating event's dates. Everything else keeps the dates list.
+  const whenOn = ws.series.format === 'recurring' && ['live', 'draft', 'paused'].includes(ws.series.lifecycle_status);
+  const [whenOpen, setWhenOpen] = useState(() => whenOn && wantsWhenReopen(ws.series.id));
+  const openDates = () => { if (whenOn) setWhenOpen(true); else setDatesOpen(true); };
+  // Only the owner or a manager can write (the server refuses the rest). Not known (still loading, or an admin): the server decides.
+  const { data: home } = useP3Home();
+  const myRoles = (home?.organisers ?? []).filter((o) => o.series.some((s) => s.id === ws.series.id)).map((o): string => o.role);
+  const { isAdmin } = useIsAdmin();
+  const team = whenOn && !isAdmin && myRoles.length > 0 && !myRoles.some((r) => r === 'owner' || r === 'manager');
   // Only the sign-in trip reopens the form by itself, and only while the add button is shown and not greyed.
   useEffect(() => { clearAddDateReopen(ws.series.id); }, [ws.series.id]);
   const { saveNow: saveOnly, fail, clearFail, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
@@ -227,7 +239,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const goTickets = () => { if (weekly) setTab('every'); openTickets(); };
   /** Opens what fixes a red place, from any view. False: the place's own sheet is on this view. */
   const fix = (key: PlaceKey): boolean => {
-    if (key === 'dates') { if (firstDate && firstDate < today) setFirstDateOpen(true); else setDatesOpen(true); return true; }
+    if (key === 'dates') { if (firstDate && firstDate < today) setFirstDateOpen(true); else openDates(); return true; }
     if (key === 'pay') { if (flags.waysInV2) goTickets(); else setPaying(true); return true; }
     if (key === 'tickets') {
       const to = missing.some((i) => i.code === 'ticket_payouts') ? goLiveFixHref('tickets', ws.series.id, 'ticket_payouts') : null;
@@ -317,10 +329,12 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
 
   // Remove an added date (flag organiserExtraDate): only for a weekly event's date made by hand, today or later.
   const removeCtx = flags.organiserExtraDate && weekly ? removeExtraFor(ws.series.id, ws.series.lifecycle_status, picked, today, saveNow) : null;
-  const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + ' evs-page' + (draft ? ' ev2-draft' : '');
+  const pageClass = (flags.organiserLookNight ? 'ev2 ev2-page v2-page ev2-look' : 'ev2 ev2-page v2-page') + ' evs-page' + (draft ? ' ev2-draft' : '') + (team ? ' when-team' : '');
+  const pastLink = nightId ? ws.dates.find((d) => d.id === nightId && d.occurrence_date < today)?.occurrence_date ?? null : null;
   return (
     <LeftProvider value={left}>
     <div className={festival ? `${pageClass} evs-fest` : pageClass} data-testid="ev2-page">
+      {team && <p className="when-team-why" data-testid="when-team-why">Only the organiser can change dates</p>}
       <StripeStrip ws={ws} every={every} />
       <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} />
       {!weekly && !boxes && ws.dates.length === 0 && (
@@ -341,9 +355,9 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
             {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} onDateSaved={(id) => setNote({ kind: 'saved', id })} />}{festival && flags.festivalHeadliners && <div className="nb-facts"><FactRow id="headliners" label="Headliners" value="Up to 6 names dancers see first" onOpen={() => navigate(`${P3_PATHS.event(ws.series.id)}/headliners`)} /></div>}
           </NightBody>
         )}
-        {boxes && <EveryBody oneOff onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day="" saveNow={saveNow} busy={busy} />}
+        {boxes && <EveryBody oneOff onOpenTickets={openTickets} onOpenDates={openDates} ws={ws} day="" saveNow={saveNow} busy={busy} />}
         {!every && !boxes && (draft || wasDraft) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
-        {every && <EveryBody coursePrice={courseWords} onOpenPrice={courseWait ? () => undefined : coursePricing ? openCoursePrice : undefined} onOpenTickets={openTickets} onOpenDates={() => setDatesOpen(true)} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
+        {every && <EveryBody coursePrice={courseWords} onOpenPrice={courseWait ? () => undefined : coursePricing ? openCoursePrice : undefined} onOpenTickets={openTickets} onOpenDates={openDates} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
       </div>
       </RemoveExtraProvider>
       {!weekly && !boxes && <div className="nb-root"><EventLinks seriesId={ws.series.id} settings /></div>}
@@ -373,7 +387,13 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         />
       )}
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
-      <DatesSheet open={datesOpen} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
+      <DatesSheet open={datesOpen && !whenOn} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
+      {whenOn && whenOpen && (
+        <WhenIsItSheet ws={ws} today={today} viewer={team ? 'team' : isAdmin ? 'admin' : 'organiser'} pastLink={pastLink} onClose={() => setWhenOpen(false)}
+          buyers={flags.organiserMatchSelling ? (date, close) => (
+            <SoldSheet orgId={orgId} seriesId={ws.series.id} eventName={ws.series.name ?? ''} occurrenceId={ws.dates.find((d) => d.occurrence_date === date)?.id ?? null} nightDate={date} today={today} types={typesQ.data ?? []} summary={summaryQ.data} say={say} onClose={close} />
+          ) : undefined} />
+      )}
       {extraOn && addFormOpen && !every && (
         <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
       )}
