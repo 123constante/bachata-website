@@ -55,6 +55,7 @@ export const LAZY_ONLY_ALLOWED = {
   NightBody: 'organiser event screen styles, signed-in, lazy with the event page; the screen shows its own loading face until the chunk is in',
   media: 'organiser event media sheet styles, signed-in, opened on demand',
   sessionSheet: 'organiser session sheet and night timeline styles, signed-in, lazy with the event screens',
+  useFaceSend: 'onboarding/photoStep.css, the sign-up photo step shared by /app/welcome and /teach/questions; both are lazy and draw it only after the profile read, so it never races first paint',
   Journey: 'teacher way in button rules, lazy with /teach and the home popup (flags.teacherWayIn); the lazy import waits for its css before the first paint',
   posterSignup: 'sign-up poster frame styles, shared by the lazy dancer sign-up and /teach since the teacher way in; same wait before the first paint',
   venueAdd: 'organiser add-a-venue sheet styles, signed-in, opened on demand',
