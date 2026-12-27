@@ -2,12 +2,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { RESULT_TABLE, personOf, type CheckIn, type DoorResult } from '@/modules/organiser/p3/door/model';
-import '@/modules/organiser/p3/theme/p3.css';
-import '@/modules/organiser/p3/v2/eventShell.css';
-import '@/modules/organiser/p3/v2/nightBody.css';
-import '@/modules/organiser/p3/v2/nightHub.css';
-import '@/modules/organiser/p3/door/door.css';
-import '@/modules/organiser/p3/door/r4door.css';
+import { lookV2Root } from '@/modules/organiser/p3/door/DoorLookV2';
+import '@/modules/organiser/p3/theme/week.css';
 
 export interface TicketFacts { eventName: string; night: string; ticketType: string; buyer: string | null }
 export interface OpenDoor { id: string; eventName: string; night: string }
@@ -25,7 +21,8 @@ const H = { fontSize: 22, fontWeight: 600, margin: '0 0 8px' } as const;
 export function TicketLinkView({ state, signIn, onCheckIn, onRetry }: { state: TicketLinkState; signIn: ReactNode; onCheckIn: (doorId?: string) => void; onRetry: () => void }) {
   const [asking, setAsking] = useState(false);
   return (
-    <div className="ev2 ev2-look evs-page wk wk-door" style={{ minHeight: '70vh', padding: '16px', boxSizing: 'border-box' }} data-testid="ticket-link" data-state={state.kind}>
+    <div style={{ ...lookV2Root, minHeight: '70vh', paddingBottom: 32 }} data-testid="ticket-link" data-state={state.kind}>
+    <div className="ev2 ev2-look evs-page wk wk-door"><div className="nb-root" style={{ padding: 16 }}>
       {state.kind === 'loading' && <p role="status" aria-busy="true">Loading&hellip;</p>}
       {state.kind === 'load_error' && (
         <>
@@ -61,6 +58,7 @@ export function TicketLinkView({ state, signIn, onCheckIn, onRetry }: { state: T
         </>
       )}
       {state.kind === 'result' && <Result s={state} onRetry={onRetry} />}
+    </div></div>
     </div>
   );
 }
