@@ -12,7 +12,8 @@ for (const [w, h] of [[390, 844], [320, 568]]) {
     const errors = [];
     tab.on('pageerror', (e) => errors.push(e.message));
     await tab.goto(`${page}#step/${state}/bare`);
-    await tab.waitForTimeout(3500);
+    // The made-up save only fails after the check, upload and save waits.
+    await tab.waitForTimeout(state === 'savefail' ? 12000 : 3500);
     const facts = await tab.evaluate(() => {
       const main = document.querySelector('.poster-signup-go');
       const box = main?.getBoundingClientRect();
