@@ -311,7 +311,8 @@ it('a release that times out with Buy already tapped starts no second release be
     throw new DOMException('timed out', 'TimeoutError');
   }));
   // What app/root.tsx does on the event: re-read the ticket list.
-  const reread = () => void fetchPublicTicketTypes('e1', null);
+  // A tick later, like root's cancel-then-re-read: by then the timed-out release is no longer in flight.
+  const reread = () => void setTimeout(() => void fetchPublicTicketTypes('e1', null), 0);
   window.addEventListener('bc:hold-released', reread);
   mount('classic');
   await ready('classic');
