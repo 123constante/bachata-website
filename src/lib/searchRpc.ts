@@ -118,21 +118,37 @@ interface V3Payload {
   cities?: V3CityRow[];     // v5 only
   total_count: number;
   did_you_mean?: string | null;
+  /** True matches per section, before the row cap (v7). */
+  section_counts?: Partial<Record<keyof SectionCounts | 'teachers' | 'djs' | 'dancers', number>>;
+}
+
+/** True matches per overlay section; a missing key means "not told, count the rows". */
+export type SectionCounts = Partial<Record<'events' | 'venues' | 'organisers' | 'people' | 'vendors' | 'cities', number>>;
+
+function sectionTotals(sc: V3Payload['section_counts']): SectionCounts {
+  if (!sc) return {};
+  const { teachers, djs, dancers, ...rest } = sc;
+  const split = [teachers, djs, dancers].filter((n): n is number => n !== undefined);
+  return { ...rest, people: sc.people ?? (split.length ? split.reduce((a, n) => a + n, 0) : undefined) };
 }
 
 const authoredName = (r: V3PersonRow): string =>
   r.display_name || [r.first_name, r.surname].filter(Boolean).join(' ');
 const personName = (r: V3PersonRow): string => authoredName(r) || 'Unknown';
 
-export async function searchPublicV3(
+export async function searchPublicV3(...args: Parameters<typeof searchPublicWithCounts>): Promise<SearchResult[]> {
+  return (await searchPublicWithCounts(...args)).rows;
+}
+
+export async function searchPublicWithCounts(
   query: string,
   citySlug?: string | null,
   sectionLimit = 12,
   includePast = false,
   levels: string[] | null = null,
-): Promise<SearchResult[]> {
+): Promise<{ rows: SearchResult[]; counts: SectionCounts }> {
   const term = query.trim();
-  if (!term) return [];
+  if (!term) return { rows: [], counts: {} };
   // v7 is v6 with one `people` key in place of teachers/djs/dancers (same args).
   const fn = flags.searchV7 ? 'search_public_v7' : 'search_public_v6';
   // Global festivals are fetched separately so a festival in ANOTHER city still
@@ -182,11 +198,11 @@ export async function searchPublicV3(
   ]);
 
   const nameMatches = festRows.filter((f) => (f.name ?? '').toLowerCase().includes(needle));
-  const festResult = (includePast ? nameMatches : filterUpcomingFestivals(nameMatches, today))
-    .slice(0, sectionLimit);
+  const festMatches = includePast ? nameMatches : filterUpcomingFestivals(nameMatches, today);
+  const festResult = festMatches.slice(0, sectionLimit);
   if (rpcResult.error) throw rpcResult.error;
   const payload = rpcResult.data as V3Payload;
-  if (!payload) return [];
+  if (!payload) return { rows: [], counts: {} };
 
   const searchPath = buildCityPath(citySlug, 'search');
   const searchHref = (r: V3PersonRow) => `${searchPath}?q=${encodeURIComponent(authoredName(r) || term)}`;
@@ -240,7 +256,16 @@ export async function searchPublicV3(
       href: `/festival/${f.id}`,
     }));
 
-  return [
+  // The server total covers this city only; festivals elsewhere are extra rows on top. Once
+  // the server's rows are capped, a festival HERE may already be inside its total.
+  const counts = sectionTotals(payload.section_counts);
+  if (counts.events !== undefined) {
+    const capped = counts.events > (payload.events ?? []).length;
+    const here = (city: string | null) => !citySlug || citySlug.startsWith(`${(city ?? '').toLowerCase().replace(/\s+/g, '-')}-`);
+    counts.events += festMatches.filter((f) => !localEventIds.has(f.id) && !(capped && here(f.city))).length;
+  }
+
+  const rows: SearchResult[] = [
     ...(payload.events ?? []).map((e): SearchResult => ({
       kind: 'event',
       id: e.id,
@@ -299,4 +324,5 @@ export async function searchPublicV3(
     ...(payload.dancers ?? []).map((r) => mapPerson(r, 'dancer')),
     ...(payload.people ?? []).map(mapPersonV7),
   ];
+  return { rows, counts };
 }
