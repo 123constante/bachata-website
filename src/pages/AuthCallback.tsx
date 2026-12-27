@@ -21,7 +21,8 @@ import GlobalLayout from "@/components/layout/GlobalLayout";
 import { flags } from "@/lib/featureFlags";
 import { TICKETS_CALLBACK_MODE } from "@/hooks/useCheckoutReturn";
 import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
-import { appWelcomeHref } from "@/lib/accountRouting";
+import { appWelcomeHref, resumeOnSignInActive } from "@/lib/accountRouting";
+import { isSetupTask, readResume, resumeLanding, resumeSkips, takeResume, type ResumeKind } from "@/lib/resumeOnSignIn";
 import { trackAuthStep, type AuthFunnelOutcome } from "@/lib/trackAuthStep";
 import { acceptTerms } from "@/lib/termsConsent";
 import {
@@ -163,6 +164,8 @@ const AuthCallback = () => {
   // flags.dancerSignupPoster: the account's first sign-in with an unfinished profile. Every landing then
   // goes through the questions (/app/welcome) carrying the destination today's rules chose.
   const posterWelcome = useRef(false);
+  // flags.resumeOnSignIn: a later sign-in with an unfinished profile. Every landing then goes to what is left to ask.
+  const resume = useRef<ResumeKind | null>(null);
   // P506: an organiser keeps today's event landing.
   const organiserAccount = useRef(false);
 
@@ -189,7 +192,13 @@ const AuthCallback = () => {
     const bridge = toEvent && posterWelcome.current && !organiserAccount.current && eventSignupQuestionsActive()
       ? eventReturnBridgeHref(eventReturn)
       : null;
-    const path = bridge ? appWelcomeHref(bridge) : posterWelcome.current && !toEvent ? appWelcomeHref(target) : target;
+    // A resumed sign-in keeps the event's address over the same bridge; with the bridge off the event itself wins.
+    const resumeTo = !toEvent ? target : eventSignupQuestionsActive() ? eventReturnBridgeHref(eventReturn) : null;
+    const path = resume.current && resumeTo
+      ? resumeLanding(resume.current, resumeTo)
+      // A first sign-in heading to the setup keeps that address whole: its own returnTo or reminder token would be dropped.
+      : posterWelcome.current && resumeOnSignInActive() && /^\/app\/welcome\/?\?/i.test(target) ? target
+      : bridge ? appWelcomeHref(bridge) : posterWelcome.current && !toEvent ? appWelcomeHref(target) : target;
     if (alreadyListedPending.current) {
       alreadyListedPending.current = false;
       setAlreadyListedTo(path);
@@ -388,6 +397,15 @@ const AuthCallback = () => {
         // The questions carry the destination themselves: an armed finish-profile hop would
         // replace to /finish-profile and drop it (onwardReturnTo drops /app/welcome paths).
         if (posterWelcome.current) clearPostLoginPrompt();
+      }
+      // Any later sign-in: the same kind of read, the same rule (slow, failed or finished = today's landing). An organiser
+      // sign-up on its way to the front door, a claim, an invite and a ticket checkout are never asked.
+      if (resumeOnSignInActive() && !landed.current && !toTickets && !isFirstSignIn(user) && !resumeSkips(headedTo)
+        && !(doorReturn && callbackMode === "signup") && !(headedTo && isSetupTask(headedTo))) {
+        try {
+          const left = await withTimeout(readResume());
+          if (left !== "timeout" && left && !landed.current && takeResume(user)) resume.current = left;
+        } catch { /* today's landing */ }
       }
       if (flags.dancerSignupPoster) {
         // The questions' step 1 offers "Already listed?" (C13) once Teacher or DJ is ticked there: mark a

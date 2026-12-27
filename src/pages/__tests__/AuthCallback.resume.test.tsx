@@ -1,0 +1,210 @@
+// @vitest-environment jsdom
+/**
+ * Bring-back (flags.resumeOnSignIn): sign-in door x account state x destination, one row each, at /auth/callback, where
+ * every door ends. Paths are literals on purpose: the test must not share the code's constants.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
+
+const h = vi.hoisted(() => ({
+  poster: true,
+  resume: true,
+  bridge: true,
+  allowed: true as boolean | 'fail',
+  missing: [] as string[],
+  door: false,
+  completion: 'incomplete' as 'incomplete' | 'complete' | 'throw' | 'hang',
+  restore: null as string | null,
+  arm: false,
+  hint: false,
+  terms: vi.fn(),
+}));
+const getSession = vi.hoisted(() => vi.fn());
+const maybeSingle = vi.hoisted(() => vi.fn());
+const rpcLoose = vi.hoisted(() => vi.fn());
+const NEW_ACCOUNT = { email_confirmed_at: '2026-12-16T09:00:00Z', last_sign_in_at: '2026-12-16T09:00:05Z' };
+const OLD_ACCOUNT = { email_confirmed_at: '2026-01-01T09:00:00Z', last_sign_in_at: '2026-12-16T09:00:05Z' };
+const user = vi.hoisted(() => ({ id: 'u1', user_metadata: {} as Record<string, unknown>, email_confirmed_at: '', last_sign_in_at: '' }));
+
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    rpc: vi.fn(async () => ({ data: { organisers: [] }, error: null })),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }),
+    auth: { getSession, onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) },
+  },
+}));
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose }));
+vi.mock('@/lib/claimMyDancerProfile', () => ({
+  claimAtSignIn: async () => ({ status: 'no_match', profileId: null }),
+  shouldArmFinishHop: () => h.arm,
+}));
+vi.mock('@/lib/claimMyOrganisers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/claimMyOrganisers')>()),
+  claimOrganisersAtSignIn: async () => [],
+}));
+vi.mock('@/lib/myPersona', () => ({ fetchMyPersonaId: async () => 'p1' }));
+vi.mock('@/lib/accountDeletion', () => ({ signInDeletionTarget: async () => h.restore }));
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }));
+vi.mock('@/lib/termsConsent', () => ({ acceptTerms: h.terms }));
+vi.mock('@/hooks/useProfileCompletion', () => ({
+  fetchProfileCompletion: async () => {
+    if (h.completion === 'throw') throw new Error('boom');
+    if (h.completion === 'hang') return new Promise(() => {});
+    return { status: h.completion, missing: h.missing, profileId: 'p1' };
+  },
+}));
+vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true, get dancerSignupPoster() { return h.poster; }, signinDoors: false, get resumeOnSignIn() { return h.resume; }, get eventSignupQuestions() { return h.bridge; }, get organiserDoor() { return h.door; }, get signinHint() { return h.hint; } } }));
+vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ TEACHER_CLAIM_SIGNUP_ENABLED: false }));
+vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ CLAIM_ANYONE_ENABLED: false }));
+vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+
+import AuthCallback from '../AuthCallback';
+import { eventExit } from '@/lib/authRouting';
+
+const QUESTIONS = ['first_name', 'dance_role', 'avatar_url'];
+let n = 0;
+const COMPLETE_ROW = { id: 'p1', first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower' };
+
+function Landed() {
+  const l = useLocation();
+  return <div data-testid="landed">{l.pathname + l.search}</div>;
+}
+const mount = (entry: string) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="*" element={<Landed />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+const landed = async () => (await waitFor(() => screen.getByTestId('landed'))).textContent;
+
+beforeEach(() => {
+  h.poster = true; h.resume = true; h.bridge = true; h.allowed = true; h.missing = QUESTIONS; h.door = false; h.completion = 'incomplete'; h.restore = null; h.arm = false; h.hint = false; h.terms.mockReset().mockResolvedValue(true);
+  n += 1;
+  Object.assign(user, OLD_ACCOUNT, { id: `u${n}`, user_metadata: {} });
+  localStorage.clear(); sessionStorage.clear();
+  getSession.mockResolvedValue({ data: { session: { user } } });
+  maybeSingle.mockResolvedValue({ data: COMPLETE_ROW, error: null });
+  rpcLoose.mockReset().mockImplementation(async (name: string) => name === 'dancer_area_gate_v1'
+    ? h.allowed === 'fail' ? { data: null, error: { message: 'boom' } } : { data: { open: false, allowed: h.allowed }, error: null }
+    : { data: { roles: [], declined: [], changed: true }, error: null });
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+const cb = (returnTo: string | null, extra = '') => `/auth/callback?x=1${extra}${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ''}`;
+const ask = (returnTo: string | null) => `/app/welcome?${returnTo ? `returnTo=${encodeURIComponent(returnTo)}&` : ''}resume=1`;
+const photo = (after: string, back?: string) => `/app/me/photo?return=${encodeURIComponent(after)}${back ? `&back=${encodeURIComponent(back)}` : ''}`;
+const EVENT = 'https://thursday.bachatacalendar.co.uk/';
+const BRIDGE = `/event-return?to=${encodeURIComponent(EVENT)}`;
+const CLAIM = `/claim/${'a'.repeat(64)}`;
+
+type Row = [door: string, state: string, heading: string, at: string, want: string, set?: () => void];
+const photoOnly = () => { h.missing = ['avatar_url']; };
+const complete = () => { h.completion = 'complete'; };
+const first = () => Object.assign(user, NEW_ACCOUNT);
+const thin = () => maybeSingle.mockResolvedValue({ data: { id: 'p1', first_name: null, based_city_id: null, dance_role: null }, error: null });
+const ROWS: Row[] = [
+  ['/auth code', 'unfinished', 'a page', cb('/event/e1', '&mode=signin'), ask('/event/e1')],
+  ['/auth code', 'unfinished', 'nowhere', cb(null, '&mode=signin'), ask('/account/continue')],
+  ['/auth code', 'empty stub', 'nowhere', cb(null, '&mode=signin'), ask('/'), thin],
+  ['/auth code', 'empty stub', 'a page', cb('/event/e1', '&mode=signin'), ask('/event/e1'), thin],
+  ['/auth code', 'only the photo missing', 'a page', cb('/event/e1', '&mode=signin'), photo('/event/e1'), photoOnly],
+  ['/auth code', 'only the photo missing', 'nowhere', cb(null, '&mode=signin'), photo('/account/continue', '/app/home'), photoOnly],
+  ['/auth code', 'only the photo missing', 'the photo screen', cb('/app/me/photo', '&mode=signin'), '/app/me/photo', photoOnly],
+  ['/auth code', 'complete', 'a page', cb('/event/e1', '&mode=signin'), '/event/e1', complete],
+  ['/auth code', 'runs a page', 'nowhere', cb(null, '&mode=signin'), ask('/account/continue'), () => { h.door = true; user.user_metadata = { user_type: 'organiser' }; }],
+  ['/auth code', 'hidden', 'a page', cb('/event/e1', '&mode=signin'), '/account/restore', () => { h.restore = '/account/restore'; }],
+  ['/auth code', 'dancer area closed to them', 'a page', cb('/event/e1', '&mode=signin'), '/event/e1', () => { h.allowed = false; }],
+  ['/auth code', 'gate read failed', 'a page', cb('/event/e1', '&mode=signin'), '/event/e1', () => { h.allowed = 'fail'; }],
+  ['/auth code', 'completeness read failed', 'a page', cb('/event/e1', '&mode=signin'), '/event/e1', () => { h.completion = 'throw'; }],
+  ['/auth code', 'unfinished', 'the setup, with its own way back', cb('/app/welcome?returnTo=%2Fevent%2Fe1'), ask('/event/e1')],
+  ['/auth code', 'unfinished', 'finish-profile, with its own way back', cb('/finish-profile?returnTo=%2Fevent%2Fe1'), ask('/event/e1')],
+  ['/auth code', 'unfinished', 'off-site', cb('https://evil.example/x', '&mode=signin'), ask('/account/continue')],
+  ['popup', 'unfinished', 'the event\'s own address', cb(EVENT, '&mode=signin'), ask(BRIDGE), () => { h.hint = true; }],
+  ['popup', 'only the photo missing', 'the event\'s own address', cb(EVENT, '&mode=signin'), photo(BRIDGE), () => { h.hint = true; photoOnly(); }],
+  ['popup', 'unfinished', 'a festival page', cb('/festival/f1?day=2'), ask('/festival/f1?day=2')],
+  ['magic link', 'unfinished', 'a stored page', cb(null), ask('/event/e9'), () => localStorage.setItem('auth_pending_return_to', '/event/e9')],
+  ['My tickets', 'unfinished', 'tickets', cb('/account/my-tickets', '&mode=signin'), ask('/account/my-tickets')],
+  ['reminder email', 'unfinished', 'the email\'s link', cb('/app/welcome?r=tok'), '/app/welcome?r=tok'],
+  ['reminder email', 'first sign-in', 'the email\'s link', cb('/app/welcome?r=tok'), '/app/welcome?r=tok', first],
+  ['/auth code', 'first sign-in', 'a page', cb('/event/e1'), '/app/welcome?returnTo=%2Fevent%2Fe1', first],
+  ['/auth code', 'first sign-in', 'the setup, with its own way back', cb('/app/welcome?returnTo=%2Fevent%2Fe1'), '/app/welcome?returnTo=%2Fevent%2Fe1', first],
+  ['claim link', 'unfinished', 'the claim', cb(CLAIM), CLAIM],
+  ['teacher claim link', 'unfinished', 'the claim', cb('/claim/teacher-link/abc'), '/claim/teacher-link/abc'],
+  ['claim card', 'unfinished', 'the page to claim', cb('/organisers/o1?claim=1'), '/organisers/o1?claim=1'],
+  ['organiser door', 'unfinished', '/add-events', cb('/add-events'), '/add-events', () => { h.door = true; }],
+  ['organiser invite', 'unfinished', '/invite', cb('/invite?token=t1'), '/invite?token=t1'],
+  ['door invite', 'unfinished', 'a door', cb('/door/8b1f6f0e-3c59-4c57-9f0f-1a2b3c4d5e6f'), '/door/8b1f6f0e-3c59-4c57-9f0f-1a2b3c4d5e6f'],
+  ['class invite', 'unfinished', 'a class invite', cb('/join/class/t1'), '/join/class/t1'],
+  ['ambassador link', 'unfinished', 'an ambassador link', cb('/join/a/c1'), '/join/a/c1'],
+  ['ticket checkout', 'unfinished', 'their tickets', cb('/app/tickets', '&mode=tickets'), '/app/tickets'],
+];
+
+describe('resume at sign-in: door x account state x destination', () => {
+  it.each(ROWS)('%s, %s, heading to %s', async (_door, _state, _to, at, want, set) => {
+    set?.();
+    mount(at);
+    expect(await landed()).toBe(want);
+  });
+
+  it.each(ROWS.filter((r) => r[1] !== 'first sign-in' && r[1] !== 'hidden'))('switch off = today: %s, %s, heading to %s', async (_door, _state, _to, at, _want, set) => {
+    h.resume = false;
+    set?.();
+    const leave = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
+    mount(at);
+    if (at.includes(encodeURIComponent(EVENT))) await waitFor(() => expect(leave).toHaveBeenCalledWith(EVENT));
+    else expect(await landed()).not.toContain('resume=1');
+    expect(rpcLoose).not.toHaveBeenCalledWith('dancer_area_gate_v1');
+    leave.mockRestore();
+  });
+
+  it('the bridge switched off: the event itself, never lost', async () => {
+    h.hint = true;
+    h.bridge = false;
+    const leave = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
+    mount(cb(EVENT, '&mode=signin'));
+    await waitFor(() => expect(leave).toHaveBeenCalledWith(EVENT));
+    leave.mockRestore();
+  });
+
+  it('a slow completeness read keeps today\'s landing', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    h.completion = 'hang';
+    mount(cb('/event/e1'));
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(await landed()).toBe('/event/e1');
+  });
+
+  it('once per sign-in: the callback opened again does not ask again, the next sign-in does', async () => {
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe(ask('/event/e1'));
+    cleanup();
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe('/event/e1');
+    cleanup();
+    user.last_sign_in_at = '2026-12-20T09:00:00Z';
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe(ask('/event/e1'));
+  });
+
+  it('no storage (in-app browser): still asked, and only once', async () => {
+    const real = Storage.prototype.setItem;
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k.startsWith('resume_asked')) throw new Error('blocked');
+      real.call(this, k, v);
+    });
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe(ask('/event/e1'));
+    cleanup();
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe('/event/e1');
+    set.mockRestore();
+  });
+});

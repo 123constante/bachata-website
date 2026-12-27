@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
-import { APP_HOME_PATH, RETURN_TO_PARAM, onboardingEnd } from '@/lib/accountRouting';
+import { APP_HOME_PATH, RESUME_PARAM, RETURN_TO_PARAM, onboardingEnd, resumeHref, resumeNotNow, resumeOnSignInActive } from '@/lib/accountRouting';
 import { Card } from '@/modules/organiser/ui';
 import { diffDelta } from '../../api/delta';
 import { toDancerError } from '../../api/errors';
@@ -238,6 +238,8 @@ const OnboardingV3 = () => {
   const end = onboardingEnd(rawReturnTo);
   /** ?step=bio (Home's "Add"): only the bio + links screen, even on a complete profile. */
   const bioOnly = params.get('step') === 'bio';
+  /** Sent here at sign-in (or by the reminder email): straight to the question, each with "Not now". */
+  const resuming = resumeOnSignInActive() && params.get(RESUME_PARAM) === '1' && !bioOnly;
   const { data: profile, isPending, isError, isFetching, error: loadError, save, refetch } = useMyDancerEdit({ refetchOnMount: 'always', retry: false });
   const put = usePutMyDancerEdit();
   const { user } = useAuth();
@@ -333,7 +335,7 @@ const OnboardingV3 = () => {
     const start: PosterStep | 'done' = resumed === 'done' && flag('get') ? 'photo' : resumed;
     if (start !== 'done') {
       setStep(start);
-      if (poster && !bioOnly && !flag('get') && inFlow('get', user?.id)) setBackAgain(true);
+      if (poster && !bioOnly && !resuming && !flag('get') && inFlow('get', user?.id)) setBackAgain(true);
       if (!poster && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
       const partnerBase = poster ? partnerPosterBase(profile) : partnerDraftFrom(profile);
       setPartner(readPosterDraft(draftUser, 'partner', partnerBase) ?? partnerBase);
@@ -559,9 +561,15 @@ const OnboardingV3 = () => {
     setSheet(false);
     if (prev) setStep(prev);
   };
+  // The unsaved answers stay kept on this phone (posterDraft); nothing is sent.
+  const notNow = () => {
+    flag('clear');
+    inFlow('clear', userId);
+    leaveFor(qc, navigate, resumeNotNow(rawReturnTo));
+  };
   const shell = (kids: ReactNode) =>
     poster ? (
-      <PosterFrame n={bioOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev ? goBack : undefined}>
+      <PosterFrame n={bioOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev ? goBack : undefined} onNotNow={resuming ? notNow : undefined}>
         {kids}
       </PosterFrame>
     ) : neonStep ? (
@@ -595,7 +603,7 @@ const OnboardingV3 = () => {
   const pickPhoto = () => {
     flag('set');
     carriedCounts = counted;
-    navigate(photoHandoff(params.get(RETURN_TO_PARAM)));
+    navigate(resuming ? `/app/me/photo?return=${encodeURIComponent(resumeHref(rawReturnTo))}` : photoHandoff(params.get(RETURN_TO_PARAM)));
   };
   const saveDelta = (delta: DancerDelta) => save(diffDelta(profile, delta), profile);
   /** The answer itself always goes: a stored false is also the default of a person never asked, so "No" would look unchanged. */

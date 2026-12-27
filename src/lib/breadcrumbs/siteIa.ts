@@ -73,7 +73,7 @@ export const SITE_IA = {
   'for-organisers': { label: 'For organisers',    path: '/for-organisers' },
   privacy:          { label: 'Privacy',           path: '/privacy' },
   terms:            { label: 'Terms of use',      path: '/terms' },
-  stopPhotoEmails:  { label: 'Photo emails' },
+  stopPhotoEmails:  { label: 'Reminder emails' },
   notFound:         { label: 'Page not found' },
   // Buyer checkout return page (flags.publicTicketing), noindex.
   ticketsThanks:    { label: 'Your tickets' },

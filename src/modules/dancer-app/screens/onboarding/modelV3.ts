@@ -119,15 +119,34 @@ export const ROLE_ROW_TEXT = {
 export const POSTER_STEPS = ['roles', 'name', 'city', 'lead', 'styles', 'years', 'partner', 'photo', 'bio'] as const;
 export type PosterStep = (typeof POSTER_STEPS)[number];
 
-/** First poster step still missing from SERVER data; all done -> 'done'. `bio` never counts as missing. */
-export const posterResume = (p: ResumeProfile & Pick<MyDancerEdit, 'strength'>): PosterStep | 'done' => {
+type PosterProfile = ResumeProfile & Pick<MyDancerEdit, 'strength'>;
+
+/** Every poster step still missing from SERVER data, in order. `bio` never counts as missing. */
+const posterLeft = (p: PosterProfile): PosterStep[] => {
   const missing = p.strength.missing;
-  if (p.buyer_roles.length === 0) return 'roles';
-  if (missing.includes('first_name')) return 'name';
-  if (missing.includes('city')) return 'city';
-  if (missing.includes('role')) return 'lead';
-  return resumeStep(p);
+  const unanswered: Partial<Record<PosterStep, boolean>> = {
+    roles: p.buyer_roles.length === 0,
+    name: missing.includes('first_name'),
+    city: missing.includes('city'),
+    lead: missing.includes('role'),
+    styles: p.favorite_styles.length === 0,
+    years: p.dance_started_year === null,
+    partner: p.buyer_roles.includes('dancer') && (p.looking_for_partner === null || p.looking_for_partner === undefined),
+    photo: p.avatar_url === null,
+  };
+  return POSTER_STEPS.filter((s) => unanswered[s]);
 };
+
+/** First poster step still missing; all done -> 'done'. */
+export const posterResume = (p: PosterProfile): PosterStep | 'done' => posterLeft(p)[0] ?? 'done';
+
+const LEFT_WORDS: Record<PosterStep, string> = {
+  roles: 'what you do', name: 'your name', city: 'your city', lead: 'lead or follow', styles: 'your styles',
+  years: 'your years dancing', partner: 'a dance partner', photo: 'your photo', bio: 'your bio',
+};
+
+/** "Welcome back": what is left, in the words the screen lists. */
+export const posterLeftWords = (p: PosterProfile): string[] => posterLeft(p).map((s) => LEFT_WORDS[s]);
 
 /** Partner sheet vocabulary: prototype label -> the value the server stores (client-only map, no DB change). */
 export const PARTNER_KINDS_V3 = [

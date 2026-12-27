@@ -125,6 +125,7 @@
     "severalEmails": "2026-12-30",
     "organiserDoor": "2027-01-06",
     "signinPopup": "2027-01-07",
-    "signinDoors": "2027-01-07"
+    "signinDoors": "2027-01-07",
+    "resumeOnSignIn": "2027-01-11"
   }
 }

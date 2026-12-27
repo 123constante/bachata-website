@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { APP_HOME_PATH, RETURN_TO_PARAM, onboardingEnd, onboardingEndLabel } from '@/lib/accountRouting';
+import { APP_HOME_PATH, REMINDER_PARAM, RETURN_TO_PARAM, onboardingEnd, onboardingEndLabel, resumeOnSignInActive } from '@/lib/accountRouting';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { diffDelta } from '../../api/delta';
 import { toDancerError } from '../../api/errors';
 import { PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
@@ -21,6 +22,7 @@ import { GhostButton, Meter, PrimaryButton, Question, Tag, WRAP } from './ui';
 import { resetDancerGate, useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { daConfetti } from '../../shell/confetti';
 import OnboardingV3 from './OnboardingV3';
+import { PosterLoading } from './PosterFrame';
 import { DANCER_ONBOARDING_V3_ENABLED } from './onboardingV3Flag';
 import { progressCountEnabled } from '../../api/nextStep';
 
@@ -230,11 +232,18 @@ const OnboardingCards = () => {
   );
 };
 
+/** The reminder email's button (?r=, flags.resumeOnSignIn): its own chunk, asked for only by that link. */
+const FromReminder = lazyWithRetry(() => import('./FromReminder'));
+
 /** The route's root carries the id every dancer screen carries (shell reachability tests look for it). */
-const OnboardingScreen = () => (
-  <div data-testid="dancer-screen-welcome">
-    {DANCER_ONBOARDING_V3_ENABLED ? <OnboardingV3 /> : <OnboardingCards />}
-  </div>
-);
+const OnboardingScreen = () => {
+  const [params] = useSearchParams();
+  const token = DANCER_ONBOARDING_V3_ENABLED && resumeOnSignInActive() ? params.get(REMINDER_PARAM) : null;
+  return (
+    <div data-testid="dancer-screen-welcome">
+      {token !== null ? <Suspense fallback={<PosterLoading />}><FromReminder token={token} /></Suspense> : DANCER_ONBOARDING_V3_ENABLED ? <OnboardingV3 /> : <OnboardingCards />}
+    </div>
+  );
+};
 
 export default OnboardingScreen;
