@@ -59,6 +59,10 @@ export const PROMO_REASON_COPY: Readonly<Record<string, string>> = {
   sold_out: 'Not enough tickets left for your choice. Pick fewer or a different ticket.',
   not_on_sale: 'A ticket you picked is not on sale right now. Pick another ticket.',
   organiser_not_onboarded: 'The organiser cannot take payments yet. Contact the organiser for tickets.',
+  // The ticket or night cannot be sold at all, with or without a code.
+  outside_sales_window: 'Sales for this ticket are not open right now.',
+  night_ended: 'Ticket sales for this night have ended.',
+  night_cancelled: 'This night has been cancelled, so no tickets are sold for it.',
   // B1 picker basket: nothing picked that a code can take money off (free tickets only, or none).
   no_paid_lines: 'Codes only take money off paid tickets. Pick one, or remove the code.',
 };
@@ -143,6 +147,9 @@ export interface PromoView {
 /** Refusals where the same code may well work on another tap (the wire, the limiter, the server). */
 const RETRYABLE = new Set(['network', 'timeout', 'rate_limited', 'internal_error']);
 
+/** The sale itself is refused: removing or changing the code would not help. */
+const NOT_THE_CODE = new Set(['outside_sales_window', 'night_ended', 'night_cancelled']);
+
 /**
  * The sentence(s) shown under the field. The note already tells the buyer what to do, so
  * applyBlocked (the reason Apply is disabled) is only a fallback when there is no note.
@@ -181,8 +188,8 @@ export function promoView(state: PromoState, input: string, key: string | null):
       note: promoReasonCopy(state.reason),
       tone: 'bad',
       // The same code would be refused again (rate limit aside, where waiting is the way).
-      applyBlocked: RETRYABLE.has(state.reason) ? null : 'Change the code to try again.',
-      buyBlocked: 'Remove the promo code or try a different one.',
+      applyBlocked: RETRYABLE.has(state.reason) || NOT_THE_CODE.has(state.reason) ? null : 'Change the code to try again.',
+      buyBlocked: NOT_THE_CODE.has(state.reason) ? 'These tickets cannot be bought right now.' : 'Remove the promo code or try a different one.',
     };
   }
   return { ...base, buyBlocked: 'Tap Apply to check your promo code, or clear it.' };

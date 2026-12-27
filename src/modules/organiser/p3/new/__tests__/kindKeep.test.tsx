@@ -328,6 +328,37 @@ describe('a date chosen again ends up on, never quietly on another date', () => 
       expect(srv.removed).toEqual(['2026-12-26']);
     }, 15000);
 
+  it.each([['Stops on a date', '#p3-repeat-until', '2026-12-12'], ['Stops after', '#p3-repeat-count', '2']])(
+    'a cancelled date past the end stays cancelled (%s)',
+    async (end, box, value) => {
+      await savedDraft('one_date');
+      await pickKind('weekly');
+      srv.rows.push({ id: 'late', occurrence_date: '2026-12-19', lifecycle_status: 'cancelled', version: 2 });
+      fireEvent.click(screen.getByTestId('p3-new-row-repeat'));
+      fireEvent.click(screen.getByRole('button', { name: end }));
+      fireEvent.change(document.querySelector(box)!, { target: { value } });
+      fireEvent.click(screen.getByTestId('p3-new-repeat-done'));
+      await saveAll();
+      await saved();
+      expect(dates().sort()).toEqual(['2026-12-05', '2026-12-12']);
+      expect(refused).toBe(0);
+    }, 15000);
+
+  it('a date still on past the end moves onto one of the night\u2019s own dates, never past the end', async () => {
+    await savedDraft('one_date');
+    await pickKind('weekly');
+    srv.rows.push({ id: 'late', occurrence_date: '2026-12-26', lifecycle_status: 'scheduled', version: 1 });
+    fireEvent.click(screen.getByTestId('p3-new-row-repeat'));
+    fireEvent.click(screen.getByRole('button', { name: 'Stops after' }));
+    fireEvent.change(document.querySelector('#p3-repeat-count')!, { target: { value: '3' } });
+    fireEvent.click(screen.getByTestId('p3-new-repeat-done'));
+    await saveAll();
+    await saved();
+    expect(dates().sort()).toEqual(['2026-12-05', '2026-12-12']);
+    expect(moves).toBe(1);
+    expect(refused).toBe(0);
+  }, 15000);
+
   it('a date an earlier collapse cancelled is brought back when chosen, and the event leaves the other one', async () => {
     await savedDraft('one_date');
     leftover('2026-12-06');
@@ -462,6 +493,8 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
     await fromKinds();
     await phoneBack();
     await screen.findByTestId('p3-new-kind-one_date');
+    expect(where()).toContain('step=1');
+    expect(guards()).toBe(1);
     slow = { command: 300, read: 0 };
     await phoneBack();
     await phoneBack();

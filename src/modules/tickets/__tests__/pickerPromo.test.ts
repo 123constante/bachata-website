@@ -47,7 +47,7 @@ describe('pickerPromo', () => {
     expect(limit).toHaveBeenCalledWith(10_000);
     expect(abortSignal).toHaveBeenCalledWith(c.signal);
   });
-  it.each(['sold_out', 'not_on_sale', 'organiser_not_onboarded'])('%s has its own words', (reason) => {
+  it.each(['sold_out', 'not_on_sale', 'organiser_not_onboarded', 'outside_sales_window', 'night_ended', 'night_cancelled'])('%s has its own words', (reason) => {
     expect(promoReasonCopy(reason)).not.toBe(promoReasonCopy('something_new'));
   });
   it('fee per ticket only on an amount above 0 (reserve v5)', () => {

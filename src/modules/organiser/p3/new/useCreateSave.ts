@@ -424,17 +424,18 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     if (ws.series.recurrence_rule || !draft.firstDate) return; // the rule landed: its dates are the server's own
     const coming = ws.dates.filter((x) => x.occurrence_date >= today);
     const taken = new Set(ws.dates.map((x) => x.occurrence_date));
-    for (const row of coming.filter((x) => !isOn(x) && dateStays(draft, x.occurrence_date))) await onRow(row, uncancelCommand());
-    for (const row of coming.filter((x) => isOn(x) && !dateStays(draft, x.occurrence_date))) {
+    const stays = (day: string) => dateStays(draft, day) && !pastEnd(draft, day); // the night's own dates, up to its end
+    for (const row of coming.filter((x) => !isOn(x) && stays(x.occurrence_date))) await onRow(row, uncancelCommand());
+    for (const row of coming.filter((x) => isOn(x) && !stays(x.occurrence_date))) {
       let to = draft.firstDate;
-      for (let i = 0; i < 366 && (taken.has(to) || !dateStays(draft, to)); i += 1) to = addDaysToKey(to, 1);
-      if (taken.has(to) || !dateStays(draft, to)) break; // every chosen date is on already
+      for (let i = 0; i < 366 && (taken.has(to) || !stays(to)); i += 1) to = addDaysToKey(to, 1);
+      if (taken.has(to) || !stays(to)) break; // every chosen date is on already
       await onRow(row, moveDateCommand(to));
       taken.add(to);
     }
     // a move leaves its old date in removed_dates and the rule skips those, so each date of the night left there is added
     // back. Read after the moves: a row moved back onto one has cleared it. The read also takes the version they raised.
-    const left = (await readDates()).series.removed_dates.filter((d) => d >= today && dateStays(draft, d) && !pastEnd(draft, d));
+    const left = (await readDates()).series.removed_dates.filter((d) => d >= today && stays(d));
     for (const day of left) await sendNow(addDateCommand(day), `left|${version.current}|${day}`);
   };
 

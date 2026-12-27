@@ -344,9 +344,10 @@ describe('refusal text as rendered under the field', () => {
     expect(text).toBe(promoReasonCopy(reason));
     expect(text).not.toMatch(/Change the code to try again/);
     expect(text.split(text.slice(0, 20)).length - 1).toBe(1);
-    // Buy / Apply reasons are unchanged.
-    expect(pv.buyBlocked).toBe('Remove the promo code or try a different one.');
-    expect(pv.applyBlocked).toBe(RETRY.includes(reason) ? null : 'Change the code to try again.');
+    // A refused sale (not the code) never says to remove or change the code.
+    const sale = ['outside_sales_window', 'night_ended', 'night_cancelled'].includes(reason);
+    expect(pv.buyBlocked).toBe(sale ? 'These tickets cannot be bought right now.' : 'Remove the promo code or try a different one.');
+    expect(pv.applyBlocked).toBe(sale || RETRY.includes(reason) ? null : 'Change the code to try again.');
   });
   it('checking and applied states are unchanged', () => {
     expect(promoNoteText(promoView({ status: 'checking', code: 'A' }, 'a', K))).toBe('Checking the code\u2026');
