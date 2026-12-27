@@ -3,7 +3,6 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { joinHref } from '@/lib/joinAsk';
 import { trackAuthStep } from '@/lib/trackAuthStep';
-import '@/modules/dancer-app/theme/dancer.css';
 import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import './teachWayIn.css';

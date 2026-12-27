@@ -5,3 +5,6 @@
 .dancer-app[data-look="poster"] .poster-signup a.poster-signup-q { display: block; width: 100%; text-align: center; min-height: 48px; }
 .dancer-app[data-look="poster"] .poster-signup a.poster-signup-q { box-sizing: border-box; padding-top: 14px; }
 .dancer-app[data-look="poster"] .poster-signup button.poster-signup-o { width: 100%; }
+.teach-way .teach-link { position: relative; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* A 44px tap area that does not move the line. */
+.teach-way .teach-link::before { content: ""; position: absolute; inset: -14px -4px; }

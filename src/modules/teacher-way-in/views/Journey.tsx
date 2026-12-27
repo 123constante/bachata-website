@@ -89,13 +89,13 @@ export const ToldUs = ({ sent, busy, extra, words, onWords, onSend, onBack }: { 
 );
 
 /** S4 */
-export const EmailCode = ({ sent, email, onEmail, code, onCode, error, busy, extra, onSend, onCheck, onBack }: { sent: boolean; busy?: boolean; extra?: ReactNode; email: string; onEmail: (v: string) => void; code: string; onCode: (v: string) => void; error?: string; onSend: () => void; onCheck: () => void; onBack: () => void }) => (
+export const EmailCode = ({ sent, email, onEmail, code, onCode, error, busy, extra, terms, onSend, onCheck, onBack }: { sent: boolean; busy?: boolean; extra?: ReactNode; terms?: ReactNode; email: string; onEmail: (v: string) => void; code: string; onCode: (v: string) => void; error?: string; onSend: () => void; onCheck: () => void; onBack: () => void }) => (
   <Shell onBack={onBack} title={sent ? 'Enter your code' : 'What\u2019s your email?'} line={sent ? <>We&rsquo;ve emailed a code to {email}. Check your spam folder too.</> : 'We send you a code. No password.'}>
     {sent ? <Box label="Code from your email" value={code} onChange={onCode} inputMode="numeric" autoComplete="one-time-code" /> : <Box label="Your email" value={email} onChange={onEmail} inputMode="email" autoComplete="email" placeholder="you@example.com" />}
     {error ? <Note>{error}</Note> : null}
     {extra}
     <Go onClick={sent ? onCheck : onSend} disabled={busy || (sent ? !code.trim() : !email.includes('@'))}>{sent ? 'Check my code' : 'Email me a code'}</Go>
-    <p className="poster-signup-why" style={{ textAlign: 'center', marginTop: 14 }}>Entering the code confirms you agree to our Terms and Privacy policy.</p>
+    <p className="poster-signup-why" style={{ textAlign: 'center', marginTop: 14 }}>{terms ?? 'Entering the code confirms you agree to our Terms and Privacy policy.'}</p>
   </Shell>
 );
 

@@ -13,10 +13,9 @@ import { readLastAuthEmail } from '@/lib/lastAuthEmail';
 import { personPublicName } from '@/lib/personPublicName';
 import { BAD_EMAIL, cleanEmail, holdSend, sendRunning, sendWords } from '@/lib/signInWords';
 import { TEACHER_NOT_FOUND, fetchTeacherProfile } from '@/lib/teacherProfileData';
-import { acceptTerms } from '@/lib/termsConsent';
+import { PRIVACY_PATH, TERMS_PATH, acceptTerms } from '@/lib/termsConsent';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { PosterLoading } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
-import '@/modules/dancer-app/theme/dancer.css';
 import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import './teachWayIn.css';
@@ -41,6 +40,15 @@ function useSettled(value: string): string {
 
 const Quiet = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-q" disabled={disabled} onClick={onClick}>{children}</button>
+);
+
+/** The drawn line, with its two words as links. A new tab: leaving the code step would lose the place. */
+const TERMS_LINE = (
+  <>
+    Entering the code confirms you agree to our{' '}
+    <a href={TERMS_PATH} target="_blank" rel="noopener noreferrer" className="teach-link">Terms</a> and{' '}
+    <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer" className="teach-link">Privacy policy</a>.
+  </>
 );
 
 export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) {
@@ -329,6 +337,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
             {help}
             {newCode ? <Quiet onClick={resend} disabled={auth.isResending || auth.resting}>{auth.resting ? `Send a new code in ${auth.countdown}s` : 'Send a new code'}</Quiet> : null}
           </>}
+          terms={TERMS_LINE}
           onSend={() => void send()}
           onCheck={() => void check()}
           onBack={() => { setProblem(null); setSendError(null); back(hrefOf(onCode ? 'email' : originOf(st.intent))); }}

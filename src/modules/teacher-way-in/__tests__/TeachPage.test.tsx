@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready' }) }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.rpc }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { signInWithOtp: h.otp, verifyOtp: h.verify }, rpc: vi.fn(() => Promise.resolve({ data: null, error: null })) } }));
-vi.mock('@/lib/termsConsent', () => ({ acceptTerms: vi.fn(async () => true) }));
+vi.mock('@/lib/termsConsent', async (orig) => ({ ...(await orig<object>()), acceptTerms: vi.fn(async () => true) }));
 vi.mock('@/lib/finishSignIn', () => ({ finishInPageSignIn: vi.fn(async () => { h.order.push('auto-claim'); }) }));
 vi.mock('@/lib/analytics', () => ({ trackAnalyticsEvent: vi.fn() }));
 vi.mock('@/lib/teacherProfileData', () => ({ TEACHER_NOT_FOUND: 'Teacher not found', fetchTeacherProfile: h.profile }));
@@ -131,6 +131,12 @@ describe('claim', () => {
     expect(calls('claim_listed_profile_v1')).toHaveLength(1);
     expect(draft()).toMatchObject({ listed: true, claimId: null });
     expect(h.otp).not.toHaveBeenCalled();
+  });
+  it('the terms line links to both pages', async () => {
+    open(YOU);
+    await toCode();
+    expect(screen.getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms');
+    expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/privacy');
   });
   it('a wrong code claims nothing and keeps the typed code', async () => {
     h.verify.mockResolvedValue({ data: null, error: { message: 'Token has expired or is invalid' } });
