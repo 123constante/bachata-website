@@ -58,4 +58,4 @@ Size: 12 files, 1200 lines
 - Off or not loaded: flag off = site unchanged; a failed page-state read shows no box.
 
 ## What main lacks
-Main has no `/teach` route, no teacher door on home, no "Is this you?" on a teacher page, and no `src/modules/teacher-way-in/`.
+- Main has no `/teach` route, no teacher door on home, no "Is this you?" on a teacher page, and no `src/modules/teacher-way-in/`. -- grep: teacherWayIn
