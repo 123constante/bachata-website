@@ -3,7 +3,7 @@
 The PR body could not be written from this session (`gh pr edit` is refused here and the task
 bars `gh api`). **Owner or orchestrator: paste the block below into PR #3768's body.**
 
-tsc run on dc8bdcfa: 0 errors in branch files.
+tsc run on e7c64936: 0 errors in branch files.
 
 ## PR body
 
@@ -30,7 +30,8 @@ Profile photo question (poster "Set up my profile"), old-screen photo props remo
 | perf: build, chunk cycles | pass |
 | perf: bundle budget, first-load requests, lazy-route CSS | failed locally (unreadable alias block, no prerendered index.html, lazy CSS list); not compared with main; no CSS or vite config changed |
 | perf: doc weight, lighthouse | not run (need a live preview) |
-| e2e smoke, P3 | E2E_RESULT |
+| e2e smoke (CI settings on the failing files) | 7 failures (account-settings 1, ambassador-queue 3, dancer-app sign-up photo 3), same 7 on main; `ambassador-queue` :83 and :133 flaky |
+| e2e P3 (CI flags) | 148 passed, 10 failed (walk-p3-w4b-onboarding, walk-p3-w4b2-page), same 10 on main |
 
 ## Verified on real data
 - Shapes surveyed: read-only counts on prod dancer_profiles, not archived: 335 profiles, 117 with no photo, 45 where the photo is the only gap.
