@@ -12,7 +12,7 @@ import type { ProbeState } from '@/modules/event-page/bento/InSiteTicketProbe';
 
 // Lazy so the tickets module stays out of the event page's first load.
 import type { LiveOffer } from '@/modules/tickets/ticketCheckoutApi';
-const InSiteTicketProbe = lazyWithRetry(() => import('./InSiteTicketProbe'));
+const InSiteTicketProbe = lazyWithRetry(() => import('@/modules/event-page/bento/InSiteTicketProbe'));
 
 type EventStickyActionBarProps = {
   eventId: string | null;
