@@ -54,9 +54,10 @@ const HOME_RE = /^\/city\/[^/]+\/?$/i;
 // (modules/dancer-app/shell), so the site's header, bottom nav, footer and their
 // spacers are not drawn there. Case-folded, as the router matches. Kept inline
 // (not imported from the dancer app) so no dancer-app module joins this
-// every-page chunk.
+// every-page chunk. The teacher way in (/teach, flags.teacherWayIn) is drawn as a full page of its own too.
 const isDancerAppPath = (pathname: string) => {
   const p = pathname.toLowerCase();
+  if (flags.teacherWayIn && (p === '/teach' || p.startsWith('/teach/'))) return true;
   return p === '/app' || p.startsWith('/app/');
 };
 

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { PageErrorBoundary } from '@/components/ErrorBoundary';
+import { ErrorBoundary, PageErrorBoundary } from '@/components/ErrorBoundary';
 import { useCity } from '@/contexts/CityContext';
 import { useCalendarEvents } from '@/hooks/useCalendarEventsRpc';
 import { useMapEvents } from '@/hooks/useMapEvents';
@@ -66,7 +66,13 @@ const HomePopupDoor = () => {
     }, HOME_POPUP_WAIT_MS);
     return () => clearTimeout(timer);
   }, [signedOut]);
-  return open && signedOut ? <Suspense fallback={null}><HomeJoinPopup onClose={() => setOpen(false)} /></Suspense> : null;
+  if (!open || !signedOut) return null;
+  // An optional popup never takes the home page down with it.
+  return (
+    <ErrorBoundary fallback={<span hidden />}>
+      <Suspense fallback={null}><HomeJoinPopup onClose={() => setOpen(false)} /></Suspense>
+    </ErrorBoundary>
+  );
 };
 
 /**

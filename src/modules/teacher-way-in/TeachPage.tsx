@@ -363,5 +363,5 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
     );
   };
 
-  return <main className="teach-way">{screen()}</main>;
+  return <div className="teach-way">{screen()}</div>;
 }

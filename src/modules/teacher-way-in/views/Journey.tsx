@@ -31,7 +31,7 @@ const Box = ({ label, value, onChange, ...rest }: { label: string; value: string
 const Note = ({ children }: { children: ReactNode }) => <p className="poster-signup-err" role="alert">{children}</p>;
 
 const Thumb = ({ f, size }: { f: Found; size: number }) => f.photo
-  ? <img src={f.photo} alt="" style={{ width: size, height: size, borderRadius: 12, objectFit: 'cover', flex: 'none' }} />
+  ? <img src={f.photo} alt="" loading="lazy" style={{ width: size, height: size, borderRadius: 12, objectFit: 'cover', flex: 'none' }} />
   : <span aria-hidden="true" style={{ width: size, height: size, borderRadius: 12, background: '#e2dacb', display: 'grid', placeItems: 'center', fontWeight: 800, flex: 'none' }}>{f.name[0]}</span>;
 
 /** S1: a popup over the live home page, in the sign-up look. Closed = home as today. */
