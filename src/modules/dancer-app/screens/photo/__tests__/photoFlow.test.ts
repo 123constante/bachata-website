@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DANCER_SHAPES } from '../../../api/fixtures';
 import type { MyDancerEdit } from '../../../api/types';
-import { PhotoFlowError, replacePhoto, type PhotoFlowDeps } from '../photoFlow';
+import { PhotoFlowError, rememberPhoto, replacePhoto, type PhotoFlowDeps } from '../photoFlow';
+import { UPLOAD_FAILED_MESSAGE } from '../uploadFailure';
 
 const withPhoto = DANCER_SHAPES.fourFieldComplete.profile as MyDancerEdit;
 const photoless = DANCER_SHAPES.nameCityOnly.profile as MyDancerEdit;
@@ -136,5 +137,61 @@ describe('every step ends: a server that never answers', () => {
     const { deps, order } = rig();
     await replacePhoto({ owner: 'u1', blob, current: withPhoto, uploadedUrl: NEW, savedProfile: { ...withPhoto, avatar_url: NEW } }, deps);
     expect(order).toEqual(['delete']);
+  });
+});
+
+describe('what is remembered per photo (rememberPhoto)', () => {
+  const fresh = () => new Blob(['y'], { type: 'image/jpeg' });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+  it('a photo nobody is named for is never saved', async () => {
+    const { deps, order } = rig();
+    await expect(replacePhoto({ blob: fresh(), current: withPhoto }, deps)).rejects.toMatchObject({ stage: 'save', cause: { code: 'not_signed_in' } });
+    const signedOut = fresh();
+    rememberPhoto(signedOut, null, () => {});
+    await expect(replacePhoto({ blob: signedOut, current: withPhoto }, deps)).rejects.toMatchObject({ cause: { code: 'not_signed_in' } });
+    expect(order).toEqual(['upload', 'upload']);
+  });
+  it('the one who picked it is the one asked for', async () => {
+    const isSignedIn = vi.fn(async () => true);
+    const photo = fresh();
+    rememberPhoto(photo, 'picker', () => {});
+    await replacePhoto({ blob: photo, current: withPhoto }, rig({ isSignedIn }).deps);
+    expect(isSignedIn).toHaveBeenCalledWith('picker');
+  });
+  it('a save that lands late is heard of, not sent again, and the first old photo is the one deleted', async () => {
+    vi.useFakeTimers();
+    let land = (_p: MyDancerEdit) => {};
+    const save = vi.fn(() => new Promise<MyDancerEdit>((ok) => { land = ok; }));
+    const deleteOld = vi.fn(async () => {});
+    const { deps, order } = rig({ save, deleteOld });
+    const photo = fresh();
+    const heard = vi.fn();
+    const landed = { ...withPhoto, avatar_url: NEW };
+    rememberPhoto(photo, 'u1', heard);
+    const first = replacePhoto({ blob: photo, current: withPhoto }, deps).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await first).toMatchObject({ stage: 'save', uploadedUrl: NEW });
+    land(landed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard).toHaveBeenCalledWith(landed);
+    const again = await replacePhoto({ blob: photo, current: landed }, deps);
+    expect(again.profile).toBe(landed);
+    expect([order, save.mock.calls.length]).toEqual([['upload'], 1]);
+    expect(deleteOld).toHaveBeenCalledWith(withPhoto.avatar_url, withPhoto.user_id);
+  });
+  it('remembering the same photo again starts afresh', async () => {
+    const { deps, order } = rig();
+    const photo = fresh();
+    for (let i = 0; i < 2; i += 1) {
+      rememberPhoto(photo, 'u1', () => {});
+      await replacePhoto({ blob: photo, current: photoless }, deps);
+    }
+    expect(order).toEqual(['upload', 'save', 'upload', 'save']);
+  });
+  it('a raw server message never leaves the upload step (audit M22)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { deps } = rig({ upload: async () => { throw new Error('AccessDenied: bucket_x'); } });
+    const err = await replacePhoto({ owner: 'u1', blob, current: withPhoto }, deps).catch((e) => e);
+    expect(err.cause.message).toBe(UPLOAD_FAILED_MESSAGE);
   });
 });

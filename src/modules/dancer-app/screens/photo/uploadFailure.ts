@@ -31,3 +31,9 @@ export const photoUploadFailureMessage = (cause: unknown, log: (message: string,
   log('[dancer-app] photo upload failed', raw);
   return UPLOAD_FAILED_MESSAGE;
 };
+
+/** The failure itself when its words may be shown as they are, else one that carries the plain sentence. */
+export const plainUploadCause = (cause: unknown): unknown => {
+  const words = photoUploadFailureMessage(cause);
+  return words === UPLOAD_FAILED_MESSAGE ? new Error(words) : cause;
+};

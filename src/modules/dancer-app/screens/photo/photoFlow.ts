@@ -4,6 +4,7 @@ import { liveSessionIs } from '@/components/profile/oldPhotoSheetModel';
 import { DancerApiError } from '../../api/errors';
 import { saveMyDancerProfile } from '../../api/rpc';
 import type { MyDancerEdit } from '../../api/types';
+import { plainUploadCause } from './uploadFailure';
 
 /**
  * Replace the person's photo. The ORDER is the contract (brief W2d):
@@ -66,12 +67,28 @@ export class PhotoFlowError extends Error {
 
 export type PhotoFlowResult = { profile: MyDancerEdit; uploadedUrl: string };
 
+/** One accepted photo on its way: what already landed (also after a time limit) is never sent again by "Try again". */
+type Attempt = {
+  owner: string | null;
+  onLateSave: (profile: MyDancerEdit) => void;
+  /** The profile as it was at the first try: its photo is the one to delete. */
+  current: MyDancerEdit | null;
+  url: string | null;
+  profile: MyDancerEdit | null;
+};
+const attempts = new WeakMap<Blob, Attempt>();
+
+/** Starts this photo's memory afresh. `owner` picked it and it is saved to nobody else; `onLateSave` hears of a save that lands after its limit. */
+export const rememberPhoto = (photo: Blob, owner: string | null, onLateSave: Attempt['onLateSave']): void => {
+  attempts.set(photo, { owner, onLateSave, current: null, url: null, profile: null });
+};
+
 export const replacePhoto = async (
   input: {
     blob: Blob;
     current: MyDancerEdit;
-    /** Who picked the photo. */
-    owner: string | null;
+    /** Who picked the photo. Left out: whoever rememberPhoto() named; nobody named = not saved. */
+    owner?: string | null;
     uploadedUrl?: string | null;
     /** The save landed after its time limit: it is not sent again. */
     savedProfile?: MyDancerEdit | null;
@@ -79,25 +96,38 @@ export const replacePhoto = async (
   },
   deps: PhotoFlowDeps,
 ): Promise<PhotoFlowResult> => {
-  let url = input.uploadedUrl ?? null;
+  const mine = attempts.get(input.blob);
+  if (mine) mine.current ??= input.current;
+  const current = mine?.current ?? input.current;
+  const owner = input.owner ?? mine?.owner ?? null;
+  const savedProfile = input.savedProfile ?? mine?.profile;
+  let url = input.uploadedUrl ?? mine?.url ?? null;
   if (!url) {
     try {
-      url = await inTime(deps.upload(input.blob), LIMIT_MS.upload, (late) => input.onLate?.({ url: late }));
+      url = await inTime(deps.upload(input.blob), LIMIT_MS.upload, (late) => {
+        if (mine) mine.url = late;
+        input.onLate?.({ url: late });
+      });
     } catch (err) {
-      throw new PhotoFlowError('upload', err);
+      throw new PhotoFlowError('upload', plainUploadCause(err));
     }
   }
+  if (mine) mine.url = url;
   let profile: MyDancerEdit;
   try {
-    if (!input.owner || !(await inTime(deps.isSignedIn(input.owner), LIMIT_MS.tidy))) throw new DancerApiError('not_signed_in');
-    profile = input.savedProfile ?? (await inTime(deps.save(url, input.current), LIMIT_MS.save, (late) => input.onLate?.({ profile: late })));
+    if (!owner || !(await inTime(deps.isSignedIn(owner), LIMIT_MS.tidy))) throw new DancerApiError('not_signed_in');
+    profile = savedProfile ?? (await inTime(deps.save(url, current), LIMIT_MS.save, (late) => {
+      if (mine) mine.profile = late;
+      mine?.onLateSave(late);
+      input.onLate?.({ profile: late });
+    }));
   } catch (err) {
     throw new PhotoFlowError('save', err, url);
   }
-  const previous = input.current.avatar_url;
+  const previous = current.avatar_url;
   if (previous && previous !== url) {
     try {
-      await inTime(deps.deleteOld(previous, input.current.user_id), LIMIT_MS.tidy);
+      await inTime(deps.deleteOld(previous, current.user_id), LIMIT_MS.tidy);
     } catch (err) {
       // The save already succeeded; an orphaned old object is harmless. Never surfaced.
       deps.log('dancer-app photo: old object not deleted', err);
