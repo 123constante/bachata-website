@@ -147,7 +147,6 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
   const pv = promoView(promo, promoInput, key);
   // With a code, both totals are the server's own sums plus the booking fee.
   const promoTotal = pv.appliedTotalPence !== null ? withBookingFee(pv.appliedTotalPence, sum.count) : null;
-  const promoWas = promo.status === 'applied' && promo.subtotalPence !== undefined ? withBookingFee(promo.subtotalPence, sum.count) : sum.totalPence;
   const payPence = heldNow ? heldNow.totalPence : promoTotal ?? sum.totalPence;
   const priceNote = heldNow ? priceChangedText(heldNow.totalPence) : '';
   const freeOnly = isFreeOnly(clean, types);
@@ -652,7 +651,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
           <div className={`${knownEmail ? 'mb-[4px]' : 'mb-[10px]'} flex items-baseline justify-between text-[13px]`} style={{ color: SUB }}>
             <span data-testid="picker-count">{countLabel(sum.count)}</span>
             <span key={roll} className={roll > 0 ? 'pb1-roll' : undefined}>
-              {promoTotal !== null && !heldNow && <s data-testid="picker-total-was" className="mr-2 text-[13px] tabular-nums" style={{ color: SUB }}>{formatPence(promoWas)}</s>}
+              {promoTotal !== null && !heldNow && <s data-testid="picker-total-was" className="mr-2 text-[13px] tabular-nums" style={{ color: SUB }}>{formatPence(promo.status === 'applied' && promo.subtotalPence !== undefined ? withBookingFee(promo.subtotalPence, sum.count) : sum.totalPence)}</s>}
               <b data-testid="picker-total" className="text-[16px] font-semibold tabular-nums" style={{ color: INK }}>{formatPence(payPence)}</b>
             </span>
           </div>
