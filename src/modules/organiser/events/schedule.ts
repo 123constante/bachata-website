@@ -110,7 +110,7 @@ export function scheduleView(series: Pick<WorkspaceSeries, 'format' | 'lifecycle
   if (series.format === 'course') return view('fixed', `Course dates are set by ${TEAM}. Open a date below to change that date.`);
   if (series.format === 'festival') return view('fixed', `Festival days are set by ${TEAM}. Open a day below to change that day.`);
   if (!series.recurrence_rule) {
-    return view('fixed', `This event's dates are listed one by one. Open a date below to change it; to add dates, ask ${TEAM}.`);
+    return view('fixed', `This event's dates are listed one by one. Open a date below to change it.`);
   }
   return view('fixed', `This pattern was set by ${TEAM}, so it can't be changed here. Open a date below to change that date.`);
 }
