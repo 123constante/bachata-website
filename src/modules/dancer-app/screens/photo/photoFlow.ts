@@ -1,5 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2 } from '@/lib/uploadToR2';
+import { liveSessionIs } from '@/components/profile/oldPhotoSheetModel';
+import { DancerApiError } from '../../api/errors';
 import { saveMyDancerProfile } from '../../api/rpc';
 import type { MyDancerEdit } from '../../api/types';
 
@@ -10,10 +12,36 @@ import type { MyDancerEdit } from '../../api/types';
  *   3. delete the PREVIOUS own object (storage-delete-object), best effort
  * The old object is only deleted after the save succeeded, so a failure at any
  * earlier step leaves the person with the photo they had.
+ * Every step has a time limit, so "Saving" always ends.
  */
+
+const LIMIT_MS = { upload: 60_000, save: 20_000, tidy: 5_000 };
+
+/** `work`, or a connection failure after `ms`. An answer that comes after that goes to `late` only. */
+const inTime = <T>(work: Promise<T>, ms: number, late: (value: T) => void = () => {}): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    let over = false;
+    const timer = setTimeout(() => {
+      over = true;
+      reject(new TypeError('photo step timed out')); // a TypeError reads as "check your connection"
+    }, ms);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        if (over) late(value);
+        else resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
 
 export type PhotoFlowDeps = {
   upload: (blob: Blob) => Promise<string>;
+  /** Is this person still the one signed in? Asked just before the save, so a photo never lands on another account. */
+  isSignedIn: (uid: string) => Promise<boolean>;
   save: (url: string, current: MyDancerEdit) => Promise<MyDancerEdit>;
   deleteOld: (url: string, uid: string) => Promise<void>;
   log: (message: string, detail?: unknown) => void;
@@ -39,27 +67,37 @@ export class PhotoFlowError extends Error {
 export type PhotoFlowResult = { profile: MyDancerEdit; uploadedUrl: string };
 
 export const replacePhoto = async (
-  input: { blob: Blob; current: MyDancerEdit; uploadedUrl?: string | null },
+  input: {
+    blob: Blob;
+    current: MyDancerEdit;
+    /** Who picked the photo. */
+    owner: string | null;
+    uploadedUrl?: string | null;
+    /** The save landed after its time limit: it is not sent again. */
+    savedProfile?: MyDancerEdit | null;
+    onLate?: (landed: { url?: string; profile?: MyDancerEdit }) => void;
+  },
   deps: PhotoFlowDeps,
 ): Promise<PhotoFlowResult> => {
   let url = input.uploadedUrl ?? null;
   if (!url) {
     try {
-      url = await deps.upload(input.blob);
+      url = await inTime(deps.upload(input.blob), LIMIT_MS.upload, (late) => input.onLate?.({ url: late }));
     } catch (err) {
       throw new PhotoFlowError('upload', err);
     }
   }
   let profile: MyDancerEdit;
   try {
-    profile = await deps.save(url, input.current);
+    if (!input.owner || !(await inTime(deps.isSignedIn(input.owner), LIMIT_MS.tidy))) throw new DancerApiError('not_signed_in');
+    profile = input.savedProfile ?? (await inTime(deps.save(url, input.current), LIMIT_MS.save, (late) => input.onLate?.({ profile: late })));
   } catch (err) {
     throw new PhotoFlowError('save', err, url);
   }
   const previous = input.current.avatar_url;
   if (previous && previous !== url) {
     try {
-      await deps.deleteOld(previous, input.current.user_id);
+      await inTime(deps.deleteOld(previous, input.current.user_id), LIMIT_MS.tidy);
     } catch (err) {
       // The save already succeeded; an orphaned old object is harmless. Never surfaced.
       deps.log('dancer-app photo: old object not deleted', err);
@@ -103,6 +141,7 @@ export const deleteOwnPhoto = async (publicUrl: string, uid: string): Promise<vo
 
 export const realPhotoDeps: PhotoFlowDeps = {
   upload: (blob) => uploadToR2(blob, 'avatars'),
+  isSignedIn: liveSessionIs,
   save: (url, current) => saveMyDancerProfile({ avatar_url: url }, current),
   deleteOld: deleteOwnPhoto,
   log: (message, detail) => console.warn(message, detail),

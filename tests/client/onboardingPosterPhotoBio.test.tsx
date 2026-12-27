@@ -65,7 +65,7 @@ const toBio = async (over: Partial<MyDancerEdit> = {}) => {
 };
 
 describe('photo (step 8)', () => {
-  it('no photo: dashed face box, both buttons hand off as today, "Use this photo" disabled with the reason', async () => {
+  it('no photo: dashed face box, one "Upload photo" button hands off as today, "Use this photo" disabled with the reason', async () => {
     const r = open(profileAt({ avatar_url: null }));
     await screen.findByTestId('onboarding-photo');
     expect(screen.getByRole('heading').textContent).toBe('Show us your face');
@@ -73,30 +73,23 @@ describe('photo (step 8)', () => {
     const face = screen.getByTestId('poster-photo-face');
     expect(face.className).toBe('poster-signup-face');
     expect(face.textContent).toBe('Your face,looking at the camera');
-    expect(screen.getByTestId('onboarding-photo-tile').textContent).toBe('Take photo');
-    expect(screen.getByTestId('poster-photo-choose').textContent).toBe('Choose from my photos');
+    expect(screen.getByTestId('onboarding-photo-tile').textContent).toBe('Upload photo');
+    expect(screen.queryByTestId('poster-photo-choose')).toBeNull();
     expect(go().textContent).toBe('Use this photo');
     expect(go().disabled).toBe(true);
     expect(screen.getByTestId('onboarding-why').textContent).toBe('Add a photo to continue.');
-    fireEvent.click(screen.getByTestId('poster-photo-choose'));
+    fireEvent.click(screen.getByTestId('onboarding-photo-tile'));
     await waitFor(() => expect(r.location()).toContain('/app/me/photo'));
     expect(sessionStorage.getItem(PHOTO_FLAG)).toBe('1');
     expect(saves(r)).toEqual([]);
   });
 
-  it('"Take photo" is the same hand-off', async () => {
-    const r = open(profileAt({ avatar_url: null }));
-    await screen.findByTestId('onboarding-photo');
-    fireEvent.click(screen.getByTestId('onboarding-photo-tile'));
-    await waitFor(() => expect(r.location()).toContain('/app/me/photo'));
-  });
-
-  it('with a photo: the real photo in the face box, "Take another", "Use this photo" moves on and saves nothing', async () => {
+  it('with a photo: the real photo in the face box, "Choose another photo", "Use this photo" moves on and saves nothing', async () => {
     const r = open(profileAt());
     await screen.findByTestId('onboarding-photo');
     expect(screen.getByTestId('poster-photo-face').className).toBe('poster-signup-face on');
     expect((screen.getByAltText('Your photo') as HTMLImageElement).src).toBe('https://x.test/a.jpg');
-    expect(screen.getByTestId('onboarding-photo-tile').textContent).toBe('Take another');
+    expect(screen.getByTestId('onboarding-photo-tile').textContent).toBe('Choose another photo');
     expect(screen.queryByTestId('poster-photo-choose')).toBeNull();
     expect(go().disabled).toBe(false);
     expect(screen.getByTestId('onboarding-why').textContent).toBe('');

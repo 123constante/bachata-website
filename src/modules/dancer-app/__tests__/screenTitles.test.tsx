@@ -89,10 +89,10 @@ describe('N8: Page and Photo pin their primary actions at the bottom', () => {
     expect(bar).not.toBeNull();
     expect(within(bar).getByTestId('page-share')).toBeTruthy();
   });
-  it('Photo (poster off): the pick button sits in the actions block inside the card', async () => {
+  it('Photo (poster off): the pick button sits in the sticky bar', async () => {
     renderInShell({ path: '/app/me/photo' });
-    const input = await screen.findByTestId('photo-input-library');
-    expect(input.closest('[data-testid="photo-actions"]')).not.toBeNull();
+    const pick = await screen.findByTestId('face-pick');
+    expect(pick.closest('[data-sticky-actions]')).not.toBeNull();
   });
   it('Page checklist: a tick disc per line, filled when done and an empty ring when not', async () => {
     // fourFieldComplete: name, photo, role + city are on the page; no bio.
