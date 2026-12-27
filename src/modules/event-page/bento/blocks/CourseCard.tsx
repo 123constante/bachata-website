@@ -4,6 +4,7 @@ import { useOccurrenceProgram, useProgramItems, type ScheduleSession } from '@/m
 import { mapPersonFromBadges } from '@/modules/event-page/bento/blocks/ScheduleBlock';
 import { courseLadderModel } from '@/modules/event-page/bento/blocks/courseLadderModel';
 import { WeeksLadderBlock, type CourseSessionRow } from '@/modules/event-page/bento/blocks/WeeksLadderBlock';
+import { withRuns, type CourseBookingView } from '@/modules/event-page/bento/blocks/courseBooking';
 import type { EventPageCourse, EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 
 // Feeds the course card: the server's course facts, plus the programme of the next class
@@ -17,16 +18,15 @@ type CourseCardProps = {
   course: EventPageCourse | null | undefined;
   currentOccurrenceId: string | null;
   level: string | null;
+  /** Prices and the joining line, already decided by courseBooking.ts. */
+  booking?: Pick<CourseBookingView, 'prices' | 'join'>;
 };
 
-export const CourseCard = ({ eventId, occurrences, course, currentOccurrenceId, level }: CourseCardProps) => {
-  const { dated, extraDates } = useMemo(() => {
-    const runs = new Map(course?.classes.map((c) => [c.occurrenceId, c.runNo]));
-    return {
-      dated: course ? occurrences.map((o) => ({ ...o, blockNo: runs.get(o.occurrenceId) ?? o.blockNo })) : occurrences,
-      extraDates: new Set(course?.classes.filter((c) => c.isExtra).map((c) => c.date)),
-    };
-  }, [course, occurrences]);
+export const CourseCard = ({ eventId, occurrences, course, currentOccurrenceId, level, booking }: CourseCardProps) => {
+  const { dated, extraDates } = useMemo(() => ({
+    dated: withRuns({ occurrences, course }),
+    extraDates: new Set(course?.classes.filter((c) => c.isExtra).map((c) => c.date)),
+  }), [course, occurrences]);
 
   const { rows } = courseLadderModel(dated);
   const shown = rows.find((r) => r.isNext) ?? [...rows].reverse().find((r) => !r.isCancelled);
@@ -61,6 +61,7 @@ export const CourseCard = ({ eventId, occurrences, course, currentOccurrenceId, 
       sessions={sessions}
       extraDates={extraDates}
       courseFinished={course?.finished}
+      booking={booking}
     />
   );
 };

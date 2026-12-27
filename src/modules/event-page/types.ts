@@ -47,6 +47,9 @@ export type EventPageSnapshotOccurrence = {
   };
 };
 
+/** event_view_p5 `event.late_join`: may a dancer join after the course starts? */
+export type EventPageLateJoin = { rule: 'no' } | { rule: 'any' } | { rule: 'upto'; upTo: number };
+
 /** event_view_p5 `course` (courses only): the server's run and class facts. */
 export type EventPageCourse = {
   finished: boolean;
@@ -70,6 +73,8 @@ export type EventPageTicket = {
   currency: string | null;
   quantity: string;
   description: string;
+  /** The course price or the one-class price the organiser typed. Absent = an ordinary ticket row. */
+  kind?: 'course' | 'one_class';
 };
 
 export type EventPagePromoCode = {
@@ -152,6 +157,8 @@ export type EventPageSnapshot = {
     /** Course rule (admin #2037): may a dancer just turn up, or must they book first? Null/absent =
      *  unset, and the page shows no rule card. Any other string from the RPC parses to null. */
     signupRule?: 'drop_in' | 'sign_up_first' | null;
+    /** Course late-joining rule. Null/absent = not typed, or a shape we cannot read. */
+    lateJoin?: EventPageLateJoin | null;
     isPublished: boolean;
     createdBy: string | null;
     imageUrl: string | null;

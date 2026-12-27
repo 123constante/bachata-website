@@ -39,6 +39,7 @@ import { GuestListBlock } from '@/modules/event-page/bento/blocks/GuestListBlock
 import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
 import { DatesBlock } from '@/modules/event-page/bento/blocks/DatesBlock';
 import { CourseCard } from '@/modules/event-page/bento/blocks/CourseCard';
+import { courseBookingOf, typedPrice } from '@/modules/event-page/bento/blocks/courseBooking';
 import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
@@ -575,11 +576,18 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // ticketing it is the orange how-to-pay bar alone, upcoming nights only (owner pick 2026-12-22).
   const barTicketUrl = over || !!occurrence?.isCancelled || pageModel.page.isPaused ? null : pageModel.actions.ticketUrl;
   const barInSite = canSellHere;
+  // Only a live answer about the night on screen counts (night switch: the old night's answer is stale).
+  const offersLive = ticketingLiveFor.live && ticketingLiveFor.night === (barNight);
+  // Course price, late joining and the bar's words (courseBooking.ts decides). Null = not a course.
+  const courseView = isMultiDateType && snapshot
+    ? courseBookingOf(snapshot, { hasLink: !!pageModel.actions.ticketUrl, ownTicketsLive: offersLive })
+    : null;
+  const courseBar = nightLive && courseView ? courseView.bar : null;
   // The words follow the night on screen: the snapshot's no_door is this night's.
   // A course with no booking link is booked with the organiser, rule set or not (drop-in aside).
-  const bookFirst = isMultiDateType && !barTicketUrl && !barInSite && snapshot?.event.signupRule !== 'drop_in';
+  const bookFirst = isMultiDateType && !barTicketUrl && snapshot?.event.signupRule !== 'drop_in';
   const barPayWords = state === 'ready' && nightLive && !removed.removedKey
-    ? payBarWords({ stored: pageModel.eventInfo.paymentMethods, noDoor: snapshot?.noDoor ?? false, signupRule: bookFirst ? 'sign_up_first' : snapshot?.event.signupRule })
+    ? courseBar?.kind === 'words' ? courseBar.words : payBarWords({ stored: pageModel.eventInfo.paymentMethods, noDoor: snapshot?.noDoor ?? false, signupRule: bookFirst ? 'sign_up_first' : snapshot?.event.signupRule })
     : null;
   const showBar = !removed.pending && Boolean(barTicketUrl || barInSite || barPayWords);
   const showPromoInTop = pageModel.promoCodes.items.length > 0 && !over;
@@ -632,6 +640,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
             occurrences={snapshot.occurrences}
             currentOccurrenceId={barNight}
             level={pageModel.identity.level}
+            booking={courseView ?? undefined}
           />
         ) : (
           <DatesBlock
@@ -721,17 +730,21 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
 
   // Schema.org Event node, or null when the page must carry none (a paused
   // series: see src/lib/seo/eventPageSeoPolicy).
-  // Only a live answer about the night on screen counts (night switch: the old night's answer is stale).
-  const offersLive = ticketingLiveFor.live && ticketingLiveFor.night === (barNight);
   const jsonLdOffers = snapshot
     ? buildJsonLdOffers(
         offersLive,
         pageUrl,
         pageModel.actions.ticketUrl,
-        snapshot.event.tickets ?? [],
+        (snapshot.event.tickets ?? []).filter((t) => !t.kind),
         ticketingLiveFor.offers,
       )
     : [];
+  // The typed course price is offered only when nothing else has a price and joining is still open.
+  const offerCoursePrice = isMultiDateType && !offersLive && courseView?.join?.open !== false && !jsonLdOffers.some((o) => o.price);
+  const coursePrice = offerCoursePrice && snapshot ? typedPrice(snapshot, 'course') : null;
+  if (coursePrice !== null) {
+    jsonLdOffers.push({ url: pageModel.actions.ticketUrl, name: 'Whole course', price: String(coursePrice), currency: 'GBP' });
+  }
   // A finished course, or a course class already over, is no longer an event to sell or schedule.
   const courseOver = isMultiDateType && (past || snapshot?.course?.finished === true);
   const eventJsonLd =
@@ -810,7 +823,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         ],
         offers: jsonLdOffers,
         // Organiser link-only Offer when there are no price rows; hidden while our own Buy is live.
-        ticketLink: offersLive ? null : pageModel.actions.ticketUrl,
+        ticketLink: offersLive || courseBar?.kind === 'words' ? null : pageModel.actions.ticketUrl,
       })
       : null;
 
@@ -1066,7 +1079,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         // today: they are different facts, and relying on the coincidence would
         // make ticket suppression depend on the occurrence clock rather than on
         // the series being over.
-        ticketUrl={barTicketUrl}
+        ticketUrl={courseBar?.kind === 'words' ? null : barTicketUrl}
+        ticketLabel={courseBar?.kind === 'link' ? courseBar.label : undefined}
         inSiteTicketing={barInSite}
         onOpenTickets={() => setTicketsOpen(true)}
         onTicketingLive={onTicketingLive}
