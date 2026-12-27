@@ -7,8 +7,9 @@ const RETRY_MS = [1000, 3000, 8000];
  * Load a small module on demand and give back its exports (null while loading). The /app first load is
  * ratcheted (perf-budgets.json), and a static import of these would add a chunk to every /app route.
  * A failed load is retried after each RETRY_MS wait, and again whenever the phone comes back online.
+ * A new `attempt` number starts over (a Try again button).
  */
-export function useLazy<T>(load: () => Promise<T>): T | null {
+export function useLazy<T>(load: () => Promise<T>, attempt = 0): T | null {
   const [mod, setMod] = useState<T | null>(null);
   useEffect(() => {
     let live = true;
@@ -44,6 +45,6 @@ export function useLazy<T>(load: () => Promise<T>): T | null {
       window.removeEventListener('online', run);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
   return mod;
 }

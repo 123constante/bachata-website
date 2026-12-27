@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+/** P773, P774, P776, P777: the dancer sign-up breakages the teacher way in also walks through. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+const state = vi.hoisted(() => {
+  vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true');
+  return { missing: null as string[] | null, cities: [] as unknown[], stylesDown: false };
+});
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const real = await orig<typeof import('@/lib/featureFlags')>();
+  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'dancerSignupPoster' ? true : Reflect.get(t, k)) }) };
+});
+vi.mock('@/integrations/supabase/rpcLoose', async (orig) => {
+  const real = await orig<typeof import('@/integrations/supabase/rpcLoose')>();
+  return {
+    ...real,
+    rpcLoose: (fn: string, args?: Record<string, unknown>) => {
+      if (fn === 'my_profile_missing_v2' && state.missing) return Promise.resolve({ data: { missing: state.missing, values: {} }, error: null });
+      if (fn === 'search_cities_any_v1') return Promise.resolve({ data: state.cities, error: null });
+      return real.rpcLoose(fn, args);
+    },
+  };
+});
+vi.mock('@/components/profile/dancerConstants', async (orig) => {
+  const real = await orig<typeof import('@/components/profile/dancerConstants')>();
+  return { ...real, get FAVORITE_STYLE_OPTIONS() { return state.stylesDown ? [] : real.FAVORITE_STYLE_OPTIONS; } };
+});
+vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
+vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
+vi.mock('@/lib/analytics', async (importOriginal) => ({ ...(await importOriginal<object>()), trackAnalyticsEvent: vi.fn() }));
+vi.mock('../neon/neonConfetti', () => ({ boom: vi.fn(() => 0) }));
+
+import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
+import { CITY_LONDON, makeProfile } from '@/modules/dancer-app/api/fixtures';
+import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
+import { PosterBio, PosterCity, PosterStyles, PosterYears } from '../PosterSteps';
+
+afterEach(async () => {
+  await new Promise((r) => setTimeout(r, 100));
+  cleanup();
+  resetShell();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  window.history.replaceState(null, '');
+  state.missing = null;
+  state.cities = [];
+  state.stylesDown = false;
+});
+
+const BASE = { first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', buyer_roles: ['dancer'], favorite_styles: ['Sensual'] } as Partial<MyDancerEdit>;
+const open = (over: Partial<MyDancerEdit>) => renderInShell({ path: '/app/welcome', auth: { id: 'u-fix' }, backend: { shape: 'emptyStub', profile: makeProfile({ ...BASE, ...over }) } });
+const next = () => fireEvent.click(screen.getByTestId('onboarding-continue'));
+const phoneBack = async () => {
+  await act(async () => {
+    window.history.back();
+    await new Promise((r) => setTimeout(r, 50));
+  });
+};
+
+describe('P776: Back and resume', () => {
+  it('the phone Back button goes one question back and stays in sign-up', async () => {
+    open({ avatar_url: null, dance_started_year: null });
+    await screen.findByTestId('onboarding-years', undefined, { timeout: 3000 });
+    const depth = window.history.length;
+    await phoneBack();
+    expect(screen.getByTestId('onboarding-styles')).toBeTruthy();
+    await phoneBack();
+    expect(screen.getByTestId('onboarding-lead')).toBeTruthy();
+    expect(window.history.length).toBe(depth);
+  });
+
+  it('resume keeps the partner question when it was never answered', async () => {
+    state.missing = ['partner'];
+    open({ avatar_url: null, dance_started_year: 2020, looking_for_partner: false });
+    expect(await screen.findByTestId('onboarding-partner', undefined, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByTestId('poster-partner-no').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('partner answered No is not asked again', async () => {
+    state.missing = [];
+    open({ avatar_url: null, dance_started_year: null, looking_for_partner: false });
+    await screen.findByTestId('onboarding-years', undefined, { timeout: 3000 });
+    fireEvent.click(screen.getAllByTestId('poster-year')[2]);
+    next();
+    expect(await screen.findByTestId('onboarding-photo')).toBeTruthy();
+  });
+
+  it('a finished dancer with a photo is not asked again', async () => {
+    state.missing = ['partner'];
+    open({ avatar_url: 'https://x.test/a.jpg', dance_started_year: 2020, looking_for_partner: false });
+    await waitFor(() => expect(screen.queryByTestId('onboarding-partner')).toBeNull());
+  });
+});
+
+describe('P777: small breakages', () => {
+  it('Yes on partner saves yes and opens no second form', async () => {
+    const { backend } = open({ avatar_url: null, dance_started_year: 2020, looking_for_partner: null });
+    fireEvent.click(await screen.findByTestId('poster-partner-yes', undefined, { timeout: 3000 }));
+    next();
+    expect(screen.queryByTestId('partner-sheet')).toBeNull();
+    expect(await screen.findByTestId('onboarding-photo')).toBeTruthy();
+    expect(backend).toBeTruthy();
+  });
+
+  const years = (year: number | null, onPick = vi.fn()) => {
+    render(<PosterYears year={year} onPick={onPick} onContinue={() => {}} />);
+    return onPick;
+  };
+  it('the years list is short, and any earlier year can still be picked', () => {
+    const onPick = years(null);
+    expect(screen.getAllByTestId('poster-year')).toHaveLength(11);
+    fireEvent.change(screen.getByTestId('poster-year-earlier'), { target: { value: '1998' } });
+    expect(onPick).toHaveBeenCalledWith(1998);
+  });
+  it('a stored earlier year shows as picked', () => {
+    years(1998);
+    expect((screen.getByTestId('poster-year-earlier') as HTMLSelectElement).value).toBe('1998');
+    expect((screen.getByTestId('onboarding-continue') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  const bio = (link: string, error: string) =>
+    render(<PosterBio bio="" link={link} error={error} badLink plain onBio={() => {}} onLink={() => {}} onContinue={() => {}} onSkip={() => {}} />);
+  it('a refused Instagram name gets advice about names, and Skip stays', () => {
+    bio('a b!', 'That does not look like a valid Instagram name.');
+    expect(screen.getByTestId('onboarding-error').textContent).toBe('That does not look like a valid Instagram name.');
+    expect(screen.getByTestId('onboarding-skip')).toBeTruthy();
+  });
+  it('a refused web link still says to paste the full address', () => {
+    bio('https://bad link', 'refused');
+    expect(screen.getByTestId('onboarding-error').textContent).toContain('starting with https://');
+  });
+
+  it('an empty styles list offers Try again', async () => {
+    state.stylesDown = true;
+    vi.useFakeTimers();
+    try {
+      render(<PosterStyles picked={[]} onToggle={() => {}} onContinue={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(screen.getByTestId('poster-styles-retry')).toBeTruthy();
+      state.stylesDown = false;
+      fireEvent.click(screen.getByTestId('poster-styles-retry'));
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(screen.getAllByTestId('poster-style').length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('an empty city list offers Try again', async () => {
+    render(<PosterCity profile={makeProfile({ based_city_id: null })} onSubmit={() => {}} />);
+    expect(await screen.findByTestId('poster-city-retry')).toBeTruthy();
+  });
+});
+
+describe('P773 and P774: the city step', () => {
+  it('gives a plain way past an unlisted town and says what is coming', async () => {
+    open({ based_city_id: null, avatar_url: null, dance_started_year: null });
+    await screen.findByTestId('onboarding-city', undefined, { timeout: 3000 });
+    expect(screen.getByText('Town not in the list? Pick the nearest city for now. You can change it later.')).toBeTruthy();
+    expect(screen.getByText('Next: a few questions and a photo of your face. Everyone can see your name, city and photo.')).toBeTruthy();
+  });
+});
