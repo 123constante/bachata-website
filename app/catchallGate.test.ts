@@ -276,6 +276,7 @@ describe("public/ files and the sitemap are not catchall 404s", () => {
     "/og-image.jpg",
     "/og-raffle-win.jpg",
     "/placeholder.svg",
+    "/reminder-wall.jpg",
     "/robots.txt",
     "/site.webmanifest",
   ];

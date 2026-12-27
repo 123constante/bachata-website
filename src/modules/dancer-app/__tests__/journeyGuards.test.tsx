@@ -48,6 +48,8 @@ const IMG_ALLOWED = new Set([
   // homeRaffleWin's <img> are event flyers/posters, not avatars.
   'src/modules/dancer-app/screens/home/RaffleDoorView.tsx',
   'src/modules/dancer-app/screens/home/homeRaffleWin.tsx',
+  // Bring-back: the one collage picture the reminder emails carry (/reminder-wall.jpg), nobody's avatar.
+  'src/modules/dancer-app/screens/onboarding/WelcomeBack.tsx',
 ]);
 
 describe('the journey draws avatars only through PersonAvatar', () => {

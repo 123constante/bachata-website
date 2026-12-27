@@ -3,7 +3,7 @@ import '@/pages/bringBack.css';
 /** The same one picture the email carries. A picture that does not load leaves a cream block. */
 const FaceWall = () => (
   <div className="bb-wall">
-    <img src="/reminder-wall.jpg" width={972} height={728} alt="Teachers and DJs from our calendar, and one empty square: you?" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+    <img src="/reminder-wall.jpg" width={972} height={728} loading="eager" alt="Teachers and DJs from our calendar, and one empty square: you?" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
   </div>
 );
 
