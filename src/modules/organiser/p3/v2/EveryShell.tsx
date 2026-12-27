@@ -12,11 +12,10 @@ export type EveryRow = { id: string; label: string; value: ReactNode; onOpen: ()
  * The "Every <day>" tab drawn like the new night page (flag organiserMatchEventPage): the usual programme as a timeline,
  * an add button, the five chips, then the four rows. It only draws; EveryBody owns every save and sheet.
  */
-export function EveryShell({ note, sessions, person, mark, onOpenSession, onAdd, problem, editing, chips, box, rows, children }: {
+export function EveryShell({ note, sessions, person, mark, onOpenSession, onAdd, problem, editing, chips, rows, children }: {
   sessions: readonly SessForm[]; mark?: (index: number) => TimelineMark; person: (p: { profileId: string; name: string; role: string }, s: SessForm) => ReactNode;
   onOpenSession: (index: number) => void; onAdd: () => void; problem: string | null; editing: boolean;
   chips: EveryChip[]; rows: EveryRow[]; children?: ReactNode;
-  /** A course: its drawn Price box, above the rows. */ box?: ReactNode;
   /** Drawn first: the saved banner after a session save. */ note?: ReactNode;
 }) {
   return (
@@ -29,7 +28,6 @@ export function EveryShell({ note, sessions, person, mark, onOpenSession, onAdd,
       <div className="nb-chips" data-testid="nb-chips">
         {chips.map((c) => <button key={c.id} type="button" className="nb-chip" data-testid={`nb-chip-${c.id}`} onClick={c.onOpen}>{c.label}</button>)}
       </div>
-      {box && <div style={{ marginTop: 12 }}>{box}</div>}
       <div className="nb-facts" data-testid="nb-facts">
         {rows.map((r) => <FactRow key={r.id} id={r.id} label={r.label} value={r.value} onOpen={r.onOpen} />)}
       </div>

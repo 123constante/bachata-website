@@ -58,17 +58,16 @@ describe('Price and joining on the edit screen', () => {
     expect(screen.getByTestId('v2-toast').textContent).toContain('Saved. Your page shows it now.');
     expect(localStorage.length).toBe(0);
   });
-  it('the new event page layout has the drawn Price box that opens the same page; its Tickets chip still opens Tickets', async () => {
+  it('the new event page layout has a Price row that opens the same page; its Tickets chip still opens Tickets', async () => {
     h.newLayout = true;
     at(ws());
-    const row = box();
-    expect(row.textContent).toContain('Add the price');
-    expect(row.textContent).toContain('Booked with you');
-    fireEvent.click(row.querySelector('button')!);
+    const row = screen.getByTestId('nb-fact-price');
+    expect(row.textContent).toContain('Add the price \u00b7 Booked with you');
+    fireEvent.click(row);
     expect(await screen.findByRole('dialog', { name: 'Price and joining' })).toBeTruthy();
     cleanup();
     at(ws({ format: 'recurring' }));
-    expect(screen.queryByTestId('fact-price')).toBeNull();
+    expect(screen.queryByTestId('nb-fact-price')).toBeNull();
   });
   it('a bad price sends nothing and says what to type', async () => {
     at(ws());
