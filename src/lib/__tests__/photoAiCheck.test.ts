@@ -13,7 +13,7 @@ const as = (id: string | null) => ({ data: { session: id ? { user: { id } } : nu
 const says = (result: unknown) => ({ data: { result }, error: null });
 const status = (n: number) => ({ data: null, error: Object.assign(new Error('non-2xx'), { name: 'FunctionsHttpError', context: new Response('{}', { status: n }) }) });
 const tags = () => h.report.mock.calls.map((c) => (c[0] as Error).message);
-const OPTS = { faces: 1, strict: true, scale: 2 } as const;
+const OPTS = { faces: 1, scale: 2 } as const;
 const ZOOM = { kind: 'zoom', square: { x: 0, y: 0, side: 300 }, width: 1024, height: 1024, blob: new Blob(['z']) };
 
 let checkFacePhoto: typeof import('@/lib/photoAiCheck')['checkFacePhoto'];
@@ -100,14 +100,17 @@ describe('no call, and the photo passes', () => {
 describe('8 seconds at most', () => {
   const never = () => new Promise<never>(() => undefined);
   it.each([
-    ['the server', () => h.invoke.mockReturnValue(never()), 1],
-    ['the session', () => h.session.mockReturnValue(never()), 0],
-    ['the shrinking', () => bitmap.mockReturnValue(never()), 0],
-  ])('%s hangs: the photo passes', async (_n, hang, calls) => {
+    ['the server', () => h.invoke.mockReturnValue(never()), h.invoke, 1],
+    ['the session', () => h.session.mockReturnValue(never()), h.session, 0],
+    ['the shrinking', () => bitmap.mockReturnValue(never()), bitmap, 0],
+  ])('%s hangs: the photo passes', async (_n, hang, hung, calls) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     hang();
     const done = vi.fn();
     const p = checkFacePhoto(crop, file()).then(done);
+    // The real work before it (the fingerprint) is not on the fake clock: wait until the step that hangs is reached.
+    // setImmediate is not faked, so waiting here spends none of the 8 seconds (vi.waitFor would move the fake clock).
+    while (hung.mock.calls.length === 0) await new Promise((r) => setImmediate(r));
     await vi.advanceTimersByTimeAsync(7999);
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);

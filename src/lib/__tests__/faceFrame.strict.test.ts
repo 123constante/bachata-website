@@ -30,7 +30,7 @@ describe('the turn rule', () => {
   ])('%j: turned away %s', (look, want) => { expect(isTurnedAway(look)).toBe(want); });
 });
 
-describe('judgeFrame strict: no blurry face after a hand zoom', () => {
+describe('judgeFrame: no blurry face after a hand zoom', () => {
   // The uploader's crop is always 1024 wide; own = the side of the square cut from the photo.
   it.each([
     ['big and sharp', 1024, 500, { kind: 'ok' }],
@@ -42,11 +42,10 @@ describe('judgeFrame strict: no blurry face after a hand zoom', () => {
   ])('%s', (_n, own, face, want) => {
     const at = (1024 - face) / 2;
     const input = { width: 1024, height: 1024, boxes: [box(at, at, face)], meshCount: 1, outside: 0, faces: 1 as const, scale: 1024 / own };
-    expect(judgeFrame({ ...input, strict: true })).toEqual(want);
-    expect(judgeFrame(input)).toEqual({ kind: 'ok' }); // the screens not moved over yet: as before
+    expect(judgeFrame(input)).toEqual(want);
   });
   it('a couple: each face needs 100 own pixels, and so does the square need 200', () => {
-    const pair = (scale: number) => judgeFrame({ width: 1024, height: 1024, boxes: [box(100, 300, 300), box(600, 300, 300)], meshCount: 2, outside: 0, faces: 2, scale, strict: true });
+    const pair = (scale: number) => judgeFrame({ width: 1024, height: 1024, boxes: [box(100, 300, 300), box(600, 300, 300)], meshCount: 2, outside: 0, faces: 2, scale });
     expect(pair(2.9)).toEqual({ kind: 'ok' });
     expect(pair(3.1)).toEqual({ kind: 'refused', reason: 'one-small' });
   });
@@ -92,7 +91,7 @@ const run = async <T,>(p: Promise<T>) => { await vi.advanceTimersByTimeAsync(100
 const one = () => [box(312, 312, 400)];
 const refusedTurned = { kind: 'refused', reason: 'turned' };
 
-describe('frameFacePhoto strict', () => {
+describe('frameFacePhoto: the turn rule', () => {
   it.each([
     ['facing the camera', [head(5), head(5)], { kind: 'ok' }],
     ['the crop decides, not the whole picture', [head(60), head(5)], { kind: 'ok' }],
@@ -103,27 +102,21 @@ describe('frameFacePhoto strict', () => {
   ])('%s', async (_n, looks, want) => {
     load(one, looks);
     const { frameFacePhoto } = await import('../faceFrame');
-    expect(await run(frameFacePhoto(new Blob(['x']), { strict: true }))).toEqual(want);
+    expect(await run(frameFacePhoto(new Blob(['x'])))).toEqual(want);
   });
 
   it('looks at a square twice the face, and reports a turn with the fixed tag', async () => {
     load(one, [head(0), head(80)]);
     const { frameFacePhoto } = await import('../faceFrame');
-    await run(frameFacePhoto(new Blob(['x']), { strict: true }));
+    await run(frameFacePhoto(new Blob(['x'])));
     expect(canvases.at(-1)?.draws[0]).toEqual([115, 115, 819, 819, 0, 0, 819, 819]); // the detector looks at 1000 px of the 1024
     expect((report.mock.calls[0][0] as Error).message).toBe('face_photo2:turned');
-  });
-
-  it('without strict a turned head passes, as the screens not moved over yet do today', async () => {
-    load(one, [head(80)]);
-    const { frameFacePhoto } = await import('../faceFrame');
-    expect(await run(frameFacePhoto(new Blob(['x'])))).toEqual({ kind: 'ok' });
   });
 
   it('a couple act is exempt', async () => {
     load(() => [box(100, 300, 300), box(600, 300, 300)], [{ faceLandmarks: [[], []], facialTransformationMatrixes: [{ data: turned(80) }, { data: turned(80) }] }]);
     const { frameFacePhoto } = await import('../faceFrame');
-    expect(await run(frameFacePhoto(new Blob(['x']), { faces: 2, strict: true }))).toEqual({ kind: 'ok' });
+    expect(await run(frameFacePhoto(new Blob(['x']), { faces: 2 }))).toEqual({ kind: 'ok' });
   });
 });
 

@@ -66,6 +66,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
 }) => {
   const [tone, setTone] = useState<FaceTone>('light');
   const [stage, setStage] = useState<FaceStage>('idle');
+  /** The last send failed and nothing has been picked or moved since. */
+  const [failed, setFailed] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const busyCb = useRef(onBusyChange);
   const waitCb = useRef(onZoomWaitChange);
@@ -82,7 +84,12 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
   useLayoutEffect(() => { setTone(toneOf(rootRef.current)); }, []);
 
   const waiting = WAITING.includes(stage);
-  const busy = waiting || stage === 'checking' || stage === 'saving';
+  // The poster question only: after a failed send its Continue and Back come back (nothing was saved).
+  const busy = (waiting || stage === 'checking' || stage === 'saving') && !(circle && failed);
+  const onStage = (next: FaceStage) => {
+    setStage(next);
+    if (next === 'idle' || next === 'move' || next === 'checking') setFailed(false);
+  };
   /** Tells the page only when it changes, so every "busy" is followed by exactly one "not busy". */
   const told = useRef(false);
   const tellBusy = (now: boolean) => {
@@ -111,6 +118,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
 
   const send = async (photo: Blob) => {
     sending.current = true;
+    setFailed(false);
     const opened = await owner.current;
     try {
       await stillSameAccount(opened);
@@ -119,6 +127,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       // No message on success: the picture in the frame is the proof (P580).
       changeCb.current(url);
     } catch (err) {
+      setFailed(true);
       throw faceSendError(err);
     } finally {
       sending.current = false;
@@ -137,7 +146,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
         allowCouple={allowCouple}
         disabled={disabled}
         onRemove={() => onChange('')}
-        onStage={setStage}
+        onStage={onStage}
         onSignIn={() => window.location.assign(buildSignInHref(window.location.pathname + window.location.search))}
         skin={circle ? POSTER_SKIN : undefined}
       />

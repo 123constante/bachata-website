@@ -327,7 +327,7 @@ export function FaceUploader({
     try {
       const crop = await renderOutput(decoded);
       // scale: the crop is resized to OUTPUT_SIZE, so "far" is judged on the person's own pixels.
-      const r = await checkFacePhoto(crop, file, { faces, strict: true, scale: Math.max(1, OUTPUT_SIZE / cropRect(decoded.w, decoded.h, view).side) });
+      const r = await checkFacePhoto(crop, file, { faces, scale: Math.max(1, OUTPUT_SIZE / cropRect(decoded.w, decoded.h, view).side) });
       if (!live()) return;
       if (r.kind === 'tomorrow') {
         refused.refuse('drawn', crop, false); // shown beside the words; not checked, so not counted
@@ -505,7 +505,7 @@ export function FaceUploader({
     content = (
       <>
         {has && livePhoto}
-        <FaceRefusal shared verdict="none" words={TOMORROW} photoUrl={refused.refusal?.url ?? null} canZoom={false} tone={tone} showHelp />
+        <FaceRefusal verdict="none" words={TOMORROW} photoUrl={refused.refusal?.url ?? null} canZoom={false} tone={tone} showHelp />
         <p data-testid="face-tomorrow" style={{ ...note, fontWeight: 700 }}>{has ? OLD_STAYS : required ? TOMORROW_NEEDED : TOMORROW_FREE}</p>
         {/* The reason the button under it is off. */}
         <p data-testid="face-pick-off" style={quiet}>{TOMORROW_OFF}</p>
@@ -519,7 +519,7 @@ export function FaceUploader({
         {/* While the check runs its panel takes the place of the rule and the hint, above the photo. */}
         {checking ? <FaceChecking couple={couple} tone={tone} /> : (
           <>
-            <FaceRule shared />
+            <FaceRule />
             <p style={quiet}>{MOVE_HINT}</p>
           </>
         )}
@@ -569,8 +569,8 @@ export function FaceUploader({
     content = (
       <>
         {offline}
-        <FaceRule shared />
-        <FaceRefusal shared verdict="none" words={frameWords(reason, true)} photoUrl={refused.refusal.url} canZoom tone={tone} showHelp={refused.refusals >= 2} />
+        <FaceRule />
+        <FaceRefusal verdict="none" words={frameWords(reason, true)} photoUrl={refused.refusal.url} canZoom tone={tone} showHelp={refused.refusals >= 2} />
         {coupleShown && <CoupleTick checked={couple} onChange={tickCouple} disabled={locked || disabled} tone={tone} />}
       </>
     );
@@ -663,8 +663,8 @@ export function FaceUploader({
       <>
         {offline}
         {livePhoto}
-        <FaceRule shared />
-        <FaceExamples shared />
+        <FaceRule />
+        <FaceExamples />
         {wrongLine}
       </>
     );
