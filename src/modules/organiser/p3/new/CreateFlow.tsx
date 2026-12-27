@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useLondonToday } from '@/hooks/useLondonToday';
@@ -579,14 +580,16 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       {sheet === 'description' && CREATE_LOOK && <DescriptionSheet value={d.description} onSave={(v) => { set({ description: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'price' && <PriceSheet d={d} today={today} onChange={set} onClose={() => setSheet(null)}
         stripe={CREATE_LOOK && flags.stripeNudgeV2 && canSetUpPayouts(organiser.role) && stripeState !== null ? { connected: stripeState === 'connected', busy, why: draftWhy, onConnect: () => { setSheet(null); void save.run(false, P3_TICKET_PATHS.getPaid(organiser.id)); } } : undefined} />}
-      {leaving && CREATE_LOOK && (
+      {/* on the body, so it paints over a sheet that is portalled there too (the venue search) */}
+      {leaving && createPortal(<div className="p3-theme" style={{ position: 'relative', zIndex: 1001, fontFamily: 'var(--font-ui)', fontSize: 'var(--fs-body)', lineHeight: 1.4 }}>
+      {CREATE_LOOK && (
         <Sheet title={leaveWords(d, draftWhy, true).title} onClose={keepEditing}>
           <p className="p3-note">{leaveWords(d, draftWhy, true).body}</p>
           <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-editing">Keep editing</button>
           <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={leaveNow} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>
       )}
-      {leaving && !CREATE_LOOK && (
+      {!CREATE_LOOK && (
         <Sheet title={leaveWords(d, draftWhy, false).title} onClose={() => setLeaving(false)}>
           <p className="p3-note">{leaveWords(d, draftWhy, false).body}</p>
           <button type="button" className="p3-btn" onClick={() => setLeaving(false)} data-testid="p3-new-keep-going">Keep going</button>
@@ -596,6 +599,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
           <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>
       )}
+      </div>, document.body)}
     </Frame>
   );
 }

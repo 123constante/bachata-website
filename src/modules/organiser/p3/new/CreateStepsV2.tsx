@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { checkFlyerFile, FLYER_PROBLEM_COPY } from '@/modules/organiser/shared/flyerModel';
@@ -194,7 +195,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   }, [guardNow, guard, backTo, step, savesOnBack, savedDraftHeld, asksOnBack]);
   const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
-  const leaveSheet = (<>
+  const leaveBody = (<>
     {leaving && CREATE_LOOK && (
       <Sheet title={leaveWords(d, draftWhy, true).title} onClose={keepEditing}>
         <p className="p3-note">{leaveWords(d, draftWhy, true).body}</p>
@@ -214,6 +215,9 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       </Sheet>
     )}
   </>);
+  // on the body, so it paints over a sheet that is portalled there too (the venue search)
+  const leaveSheet = leaving && createPortal(
+    <div className="p3-theme" style={{ position: 'relative', zIndex: 1001, fontFamily: 'var(--font-ui)', fontSize: 'var(--fs-body)', lineHeight: 1.4 }}>{leaveBody}</div>, document.body);
 
   if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
   if (oldKind) { const q = new URLSearchParams(params); q.set('kind', boot.draft.kind); return <Navigate to={`${pathname}?${q.toString()}`} replace />; }
