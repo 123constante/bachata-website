@@ -42,7 +42,7 @@ async function setup(page: Page, upload: (route: Route, n: number) => Promise<vo
   );
   await page.route('**/auth/v1/**', (route) => (route.request().url().includes('/auth/v1/user') ? json(route, user) : json(route, {})));
   const reports: Record<string, unknown>[] = [];
-  const answers: Record<string, unknown> = { raffle_win_claim_link_v1: WIN_OK, my_dancer_edit_v1: ROW, save_my_dancer_profile_v2: {}, report_client_error_v1: null };
+  const answers: Record<string, unknown> = { raffle_win_claim_link_v1: WIN_OK, my_profile_missing_v2: { profile_id: 'p1', missing: [], values: { surname: 'Reyes', instagram: 'maya', phone: '1', dance_styles: ['x'], bio: 'b' } }, my_dancer_edit_v1: ROW, save_my_dancer_profile_v2: {}, report_client_error_v1: null };
   await page.route('**/rest/v1/**', (route) => {
     const rpc = new URL(route.request().url()).pathname.match(/\/rpc\/([a-z0-9_]+)$/)?.[1];
     if (rpc === 'report_client_error_v1') reports.push(route.request().postDataJSON() as Record<string, unknown>);
