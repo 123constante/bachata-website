@@ -345,6 +345,7 @@ export const parseFestivalDetail = (value: unknown): FestivalDetail | null => {
               capacity: asNumber(venueRaw.capacity),
               floorType: asString(venueRaw.floor_type),
               facilities: asStringList(venueRaw.facilities_new),
+              linkable: venueRaw.linkable !== false,
               nearestStation: sorted.length > 0 ? sorted[0] : null,
             };
           })()

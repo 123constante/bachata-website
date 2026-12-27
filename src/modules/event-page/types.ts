@@ -559,6 +559,8 @@ export type FestivalDetail = {
       capacity: number | null;
       floorType: string | null;
       facilities: string[];
+      /** false = the venue has no public page. Absent = linkable. */
+      linkable?: boolean;
       nearestStation: { station: string; walkingMinutes: number | null; lines: string[]; mode?: string | null } | null;
     } | null;
   };
