@@ -56,6 +56,18 @@ export function TabsV2({ tab, setTab }: { tab: 'scan' | 'list'; setTab: (t: 'sca
   );
 }
 
+/** The closed or loading door in the Weekly screen's type and sides (no card). */
+export function NoticeV2({ testId, title, line }: { testId: string; title?: string; line: ReactNode }) {
+  return (
+    <div className={PAGE} data-testid={testId}>
+      <div className="nb-root">
+        {title && <h2 className="wk-door-h">{title}</h2>}
+        <p className="nb-why">{line}</p>
+      </div>
+    </div>
+  );
+}
+
 export function SignedOutV2() {
   return (
     <div className={PAGE} data-testid="door-signed-out">

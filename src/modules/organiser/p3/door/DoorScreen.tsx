@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import '../theme';
 import { useEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { P3_PATHS } from '../shell/paths';
+import { listedNights, nightNotOpenYet, nightWord } from '@/lib/doorNight';
 import { ticketDoorCode } from './doorFlags';
 import {
   ACTION_LABEL,
@@ -38,7 +39,7 @@ import {
 import { checkInById, checkInByCode, checkInTicket, doorKeys, fetchDoorList, isSignedOut, undoCheckIn, type DoorList } from './data';
 import { browserDeps, buzz, useScanner, type ScannerDeps } from './camera';
 import { flags } from '@/lib/featureFlags';
-import { HeaderV2, ListFaceV2, lookV2Root, ResultCardV2, ScanFaceV2, SignedOutV2, TabsV2, UndoBarV2 } from './DoorLookV2';
+import { HeaderV2, ListFaceV2, lookV2Root, NoticeV2, ResultCardV2, ScanFaceV2, SignedOutV2, TabsV2, UndoBarV2 } from './DoorLookV2';
 
 /*
  * The door scanner (layout C): a Scan tab (camera, the one answer, the code box) and a
@@ -60,7 +61,39 @@ export function DoorScreen({ r4 = false }: { r4?: boolean }) {
   const { seriesId = '' } = useParams();
   // The night name is a nicety: door-only staff may not be allowed this read, and then the header says just "Door".
   const ws = useEventWorkspace(seriesId);
+  // The scanner waits for the first event read, so it never opens days early. Offline or a failed read: the door as ever.
+  // A later retry (back to the tab, signal back) reports "pending" again: an open scanner is never taken away for it.
+  const [doorShown, setDoorShown] = useState<string | null>(null);
+  const waiting = ws.isPending && ws.fetchStatus === 'fetching' && doorShown !== seriesId;
+  const closed = ws.data && nightNotOpenYet(listedNights(ws.data.dates), { festival: ws.data.series.format === 'festival', hasMore: ws.data.hasMore });
+  if (waiting) return <DoorNotice seriesId={seriesId} line={<>Loading&hellip;</>} />;
+  if (closed) {
+    return <DoorNotice seriesId={seriesId} nightName={ws.data?.series.name} testId="door-not-open" title="NOT OPEN YET" line={<>Check in opens on {nightWord(closed.date)}.</>} />;
+  }
+  if (doorShown !== seriesId) setDoorShown(seriesId);
   return <Door seriesId={seriesId} nightName={ws.data?.series.name} r4={r4} />;
+}
+
+/** The door with no camera, code box or list: the first load, and days before the night. */
+function DoorNotice({ seriesId, nightName, testId = 'door-loading', title, line }: { seriesId: string; nightName?: string | null; testId?: string; title?: string; line: React.ReactNode }) {
+  const v2 = flags.organiserLookNight;
+  return (
+    <div className={v2 ? 'p3-door-v2' : 'p3-theme p3-frame p3-door'} style={v2 ? lookV2Root : undefined} data-testid="door-screen">
+      {v2 ? <HeaderV2 seat={false} seriesId={seriesId} nightName={nightName} /> : (
+        <header className="p3-top p3-door-top">
+          <Link className="p3-link" to={P3_PATHS.event(seriesId)} data-testid="door-back">&larr; Event</Link>
+          <h1 data-testid="door-title">{nightName?.trim() ? <>{nightName.trim()}<small> &middot; Door</small></> : 'Door'}</h1>
+        </header>
+      )}
+      <main className="p3-door-main">
+        {v2 ? <NoticeV2 testId={testId} title={title} line={line} /> : (
+          <div className="p3-door-pad">
+            <div className="p3-card" data-testid={testId}>{title && <strong>{title}</strong>}<p className="p3-note">{line}</p></div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
 }
 
 /**
