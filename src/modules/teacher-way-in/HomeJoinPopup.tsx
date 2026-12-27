@@ -1,4 +1,5 @@
 // The drawn popup over the live home page. The page decides when (pages/Index); this is the dialog around it.
+import { useEffect } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { joinHref } from '@/lib/joinAsk';
@@ -13,6 +14,8 @@ const HomeJoinPopup = ({ onClose }: { onClose: () => void }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const leave = (to: string) => { onClose(); navigate(to); };
+  // The join card is off here, so the popup counts the home "shown".
+  useEffect(() => { trackAuthStep({ step: 'join_home', outcome: 'shown' }); }, []);
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogPrimitive.Portal>
