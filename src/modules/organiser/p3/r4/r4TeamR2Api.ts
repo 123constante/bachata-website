@@ -83,7 +83,7 @@ export async function undoTeamChange(org: string, changeId: string): Promise<voi
   if (o.ok === false) throw new Error(str(o.reason) ?? 'not_undoable');
 }
 
-export const CLOSE_TIMEOUT_MS = 8000;
+const CLOSE_TIMEOUT_MS = 8000;
 
 /** Owner only: stops one unused manager or contributor link working. Refusals arrive as the error message. */
 export async function closeInviteLink(org: string, inviteId: string): Promise<void> {
