@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PosterPartnerSheet } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
+import type { PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 
 vi.hoisted(() => vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true'));
 const posterFlag = vi.hoisted(() => ({ on: true }));
@@ -52,12 +55,6 @@ const style = (name: string) => screen.getAllByTestId('poster-style').find((b) =
 const yearRow = (label: string) => screen.getAllByTestId('poster-year').find((b) => b.textContent === label) as HTMLElement;
 const pill = (label: string) => screen.getByTestId(`partner-pill-${label}`);
 const save = () => screen.getByTestId('partner-sheet-continue') as HTMLButtonElement;
-const fillSheet = () => {
-  fireEvent.click(pill('Classes'));
-  fireEvent.click(pill('Either'));
-  fireEvent.click(pill('2-5'));
-};
-
 describe('styles (step 5)', () => {
   it('pill chips from FAVORITE_STYLE_OPTIONS; disabled Continue gives the reason; saves favorite_styles', async () => {
     const r = open(at());
@@ -119,7 +116,9 @@ describe('years (step 6)', () => {
     await screen.findByTestId('onboarding-years');
     const rows = screen.getAllByTestId('poster-year').map((b) => b.textContent);
     expect(rows.slice(0, 3)).toEqual(['Less than a year', '1 year ago', '2 years ago']);
-    expect(rows).toHaveLength(NOW - 1950 + 1);
+    // P777: eleven rows; earlier years come from one list.
+    expect(rows).toHaveLength(11);
+    expect(screen.getByTestId('poster-year-earlier').querySelectorAll('option')).toHaveLength(NOW - 1950 + 1 - 11 + 1);
     expect(go().disabled).toBe(true);
     expect(why()).toBe('Pick one to continue.');
     fireEvent.click(yearRow('3 years ago'));
@@ -151,89 +150,55 @@ describe('years (step 6)', () => {
   });
 });
 
-describe('partner (step 7) and the sheet', () => {
+describe('partner (step 7): yes or no only (P777)', () => {
   const partnerStep = { favorite_styles: ['Zouk'], dance_started_year: NOW - 2 };
 
-  it('Yes only selects; Continue opens the sheet; No saves looking_for_partner:false', async () => {
+  it.each([
+    ['yes', true],
+    ['no', false],
+  ] as const)('%s saves only looking_for_partner and opens no second form', async (answer, value) => {
     const r = open(at(partnerStep));
     await screen.findByTestId('onboarding-partner');
     expect(screen.getByRole('heading').textContent).toBe('Looking for a dance partner?');
     expect(go().disabled).toBe(true);
-    fireEvent.click(screen.getByTestId('poster-partner-yes'));
+    fireEvent.click(screen.getByTestId(`poster-partner-${answer}`));
+    fireEvent.click(go());
     expect(screen.queryByTestId('partner-sheet')).toBeNull();
-    fireEvent.click(go());
-    expect(screen.getByTestId('partner-sheet')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('partner-sheet-close'));
-    fireEvent.click(screen.getByTestId('poster-partner-no'));
-    fireEvent.click(go());
     await screen.findByTestId('onboarding-photo');
-    expect(saves(r)).toEqual([{ looking_for_partner: false }]);
+    expect(saves(r)).toEqual([{ looking_for_partner: value }]);
   });
 
-  it('No: save failed keeps the answer and shows the error', async () => {
+  it.each(['yes', 'no'])('%s: save failed keeps the answer and shows the error', async (answer) => {
     const r = open(at(partnerStep));
     await screen.findByTestId('onboarding-partner');
     r.backend.failNextWith('rate_limited');
-    fireEvent.click(screen.getByTestId('poster-partner-no'));
+    fireEvent.click(screen.getByTestId(`poster-partner-${answer}`));
     fireEvent.click(go());
     expect((await screen.findByTestId('onboarding-error')).textContent).toBe(copyFor('rate_limited'));
-    expect(screen.getByTestId('poster-partner-no').getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId(`poster-partner-${answer}`).getAttribute('aria-checked')).toBe('true');
   });
+});
 
-  it('sheet: Save disabled with the reason until kind, role and years; Close saves nothing and keeps the draft', async () => {
-    const r = open(at(partnerStep));
-    await screen.findByTestId('onboarding-partner');
-    fireEvent.click(screen.getByTestId('poster-partner-yes'));
-    fireEvent.click(go());
+/** The sheet itself is still what the teacher way in opens. */
+describe('PosterPartnerSheet', () => {
+  const Sheet = ({ onSave }: { onSave: () => void }) => {
+    const [draft, setDraft] = useState<PartnerDraftV3>({ answer: 'yes', kinds: [], role: null, years: null, details: '' });
+    return <PosterPartnerSheet draft={draft} onChange={setDraft} onClose={() => {}} onSave={onSave} />;
+  };
+
+  it('Save is disabled with the reason until kind, role and years', () => {
+    const onSave = vi.fn();
+    render(<Sheet onSave={onSave} />);
     expect(save().disabled).toBe(true);
     expect(screen.getByTestId('partner-sheet-why').textContent).toBe('Pick a kind, their role and years dancing to save.');
     fireEvent.click(pill('Classes'));
     fireEvent.click(pill('Either'));
     expect(save().disabled).toBe(true);
-    fireEvent.change(screen.getByTestId('partner-details'), { target: { value: 'Hi' } });
     expect((screen.getByTestId('partner-details') as HTMLInputElement).maxLength).toBe(300);
-    fireEvent.click(screen.getByTestId('partner-sheet-close'));
-    expect(screen.queryByTestId('partner-sheet')).toBeNull();
-    expect(saves(r)).toEqual([]);
-    fireEvent.click(go());
-    expect(pill('Classes').getAttribute('aria-pressed')).toBe('true');
-    expect(pill('Either').getAttribute('aria-checked')).toBe('true');
-    expect((screen.getByTestId('partner-details') as HTMLInputElement).value).toBe('Hi');
     fireEvent.click(pill('2-5'));
-    expect(save().disabled).toBe(false);
     expect(screen.getByTestId('partner-sheet-why').textContent).toBe('');
-  });
-
-  it('sheet Save sends partnerDelta and moves on', async () => {
-    const r = open(at(partnerStep));
-    await screen.findByTestId('onboarding-partner');
-    fireEvent.click(screen.getByTestId('poster-partner-yes'));
-    fireEvent.click(go());
-    fillSheet();
-    fireEvent.change(screen.getByTestId('partner-details'), { target: { value: '  Sundays  ' } });
     fireEvent.click(save());
-    await screen.findByTestId('onboarding-photo');
-    expect(saves(r)).toEqual([
-      { looking_for_partner: true, partner_search_role: 'Lead and Follow', partner_years_min: 2, partner_years_max: 5, partner_practice_goals: ['Practice'], partner_details: 'Sundays' },
-    ]);
-  });
-
-  it('sheet Save failed: error on the partner screen, draft kept; Continue reopens the sheet filled in', async () => {
-    const r = open(at(partnerStep));
-    await screen.findByTestId('onboarding-partner');
-    r.backend.failNextWith('unknown');
-    fireEvent.click(screen.getByTestId('poster-partner-yes'));
-    fireEvent.click(go());
-    fillSheet();
-    fireEvent.click(save());
-    expect((await screen.findByTestId('onboarding-error')).textContent).toBe(copyFor('unknown'));
-    expect(screen.queryByTestId('partner-sheet')).toBeNull();
-    fireEvent.click(go());
-    expect(pill('Classes').getAttribute('aria-pressed')).toBe('true');
-    expect(pill('2-5').getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(save());
-    await screen.findByTestId('onboarding-photo');
-    expect(saves(r)).toHaveLength(2);
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 });
 

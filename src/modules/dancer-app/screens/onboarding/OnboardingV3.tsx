@@ -478,9 +478,15 @@ const OnboardingV3 = () => {
     if (onScreen) countQuestion(onScreen, 'shown');
   }, [onScreen, countQuestion]);
 
-  // P776: the phone's Back button. The handler is set below, once the step list is known.
-  const phoneBack = useRef<() => void>(() => {});
-  usePhoneBack(poster && !bioOnly && !done && !leaving && step !== null, () => phoneBack.current());
+  // P776: the phone's Back button, one question back; on the first question it stays where it is.
+  usePhoneBack(poster && !bioOnly && !done && !leaving && step !== null, () => {
+    const before = step ? POSTER_STEPS[POSTER_STEPS.indexOf(step) - 1] : undefined;
+    if (busy || face.working || backAgain || !before) return;
+    setError(null);
+    setBadLink(false);
+    if (before === 'photo' && flag('isSaved')) flag('set');
+    setStep(before);
+  });
 
   // Every ending: before the poster finished screen, or before leaving where there is none.
   if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} loading={poster ? <PosterLoading /> : undefined} />;
@@ -625,9 +631,6 @@ const OnboardingV3 = () => {
     // Back on step 8 after a save there: a reload stays on step 8.
     if (prev === 'photo' && flag('isSaved')) flag('set');
     if (prev) setStep(prev);
-  };
-  phoneBack.current = () => {
-    if (!busy && !face.working && !backAgain && prev) goBack();
   };
   // The unsaved answers stay kept on this phone (posterDraft); nothing is sent.
   const notNow = () => {

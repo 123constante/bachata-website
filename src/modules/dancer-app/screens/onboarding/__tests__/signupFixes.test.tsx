@@ -100,7 +100,8 @@ describe('P777: small breakages', () => {
     next();
     expect(screen.queryByTestId('partner-sheet')).toBeNull();
     expect(await screen.findByTestId('onboarding-photo')).toBeTruthy();
-    expect(backend).toBeTruthy();
+    const saved = backend.calls.filter((c) => c.fn === 'saveMyDancerProfile').map((c) => c.args);
+    expect(saved).toEqual([{ looking_for_partner: true }]);
   });
 
   const years = (year: number | null, onPick = vi.fn()) => {

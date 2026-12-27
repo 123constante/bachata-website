@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { dropPhoneBack } from '../onboarding/usePhoneBack';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { buildSignInHref } from '@/lib/authRouting';
@@ -41,7 +42,8 @@ export const useFaceSend = (current: MyDancerEdit | undefined, onSaved: (here: b
       setSignOutFailed(true);
       return;
     }
-    navigate(buildSignInHref(`${pathname}${search}`), { replace: true });
+    // P776: sign-up's extra Back entry comes off first, so it cannot strand a copy of this page in history.
+    dropPhoneBack(() => navigate(buildSignInHref(`${pathname}${search}`), { replace: true }));
   };
 
   // A photo already uploaded is not uploaded twice when only the save is tried again.

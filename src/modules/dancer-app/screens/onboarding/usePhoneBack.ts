@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 /*
  * P776: the phone's Back button goes one question back and never leaves sign-up. One extra history entry
@@ -16,7 +16,9 @@ const push = () => {
 
 export const usePhoneBack = (active: boolean, onBack: () => void) => {
   const back = useRef(onBack);
-  back.current = onBack;
+  useLayoutEffect(() => {
+    back.current = onBack;
+  });
   useEffect(() => {
     if (!active) return;
     push();

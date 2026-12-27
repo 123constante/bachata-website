@@ -234,10 +234,10 @@ type StepProps = { busy?: boolean; error?: string | null; plain?: boolean; onCon
 export const PosterStyles = ({ picked, onToggle, busy, error, plain, onContinue }: StepProps & { picked: readonly string[]; onToggle: (s: string) => void }) => {
   const [attempt, setAttempt] = useState(0);
   const list: readonly string[] = useLazy(() => import('@/components/profile/dancerConstants'), attempt)?.FAVORITE_STYLE_OPTIONS ?? [];
-  const [late, setLate] = useState(false);
+  const [lateAttempt, setLateAttempt] = useState(-1);
+  const late = lateAttempt === attempt;
   useEffect(() => {
-    setLate(false);
-    const t = setTimeout(() => setLate(true), STYLES_WAIT_MS);
+    const t = setTimeout(() => setLateAttempt(attempt), STYLES_WAIT_MS);
     return () => clearTimeout(t);
   }, [attempt]);
   const shown = list.length ? [...list, ...picked.filter((s) => !list.includes(s))] : [];
@@ -251,6 +251,11 @@ export const PosterStyles = ({ picked, onToggle, busy, error, plain, onContinue 
           </button>
         ))}
       </div>
+      {!list.length && !late ? (
+        <p className="poster-signup-q" aria-busy="true">
+          Loading&hellip;
+        </p>
+      ) : null}
       {!list.length && late ? (
         <>
           <p className="poster-signup-err" role="alert" data-testid="poster-styles-failed">
@@ -291,8 +296,8 @@ export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: St
           </button>
         ))}
       </div>
-      <select className="poster-signup-f" aria-label="Longer ago" data-testid="poster-year-earlier" value={earlier.some((r) => r.year === year) ? String(year) : ''} onChange={(e) => e.target.value && onPick(Number(e.target.value))}>
-        <option value="">Longer ago? Pick the year you started</option>
+      <select className="poster-signup-f" style={{ marginTop: 10 }} aria-label="Longer ago" data-testid="poster-year-earlier" value={earlier.some((r) => r.year === year) ? String(year) : ''} onChange={(e) => e.target.value && onPick(Number(e.target.value))}>
+        <option value="">Longer ago? Pick a year</option>
         {earlier.map((r) => (
           <option key={r.year} value={r.year}>
             {r.year}
