@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The "Stop these emails" page (spec cases 52 to 57): opening it calls nothing, only its button does. */
+/** The reminder emails' stop page (bring-back drawing): opening it calls nothing, only its two buttons do. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
@@ -14,49 +14,88 @@ import StopPhotoEmails from '../StopPhotoEmails';
 
 const page = (at: string) => <MemoryRouter initialEntries={[at]}><StopPhotoEmails /></MemoryRouter>;
 const LINK = '/stop-photo-emails?t=tok%2B1';
+const LAST = `${LINK}&last=1`;
 const FAILED = 'That did not work. Check your connection and try again.';
-const button = () => screen.getByRole('button') as HTMLButtonElement;
-const says = (heading: string) => screen.findByRole('heading', { name: heading });
+const stop = () => screen.getByTestId('stop-all') as HTMLButtonElement;
+const snooze = () => screen.queryByTestId('stop-snooze') as HTMLButtonElement | null;
+const says = (heading: RegExp | string) => screen.findByRole('heading', { name: heading });
+const no = (reason: string) => ({ data: { ok: false, reason }, error: null });
 
 beforeEach(() => { h.rpc.mockReset().mockResolvedValue({ data: { ok: true }, error: null }); });
 afterEach(cleanup);
 
-it('asks first; opening and reloading stop nothing', async () => {
-  render(page(LINK));
-  await says('Stop photo emails?');
-  expect(screen.getByText('Ticket emails and sign-in emails still arrive.')).toBeTruthy();
-  cleanup();
-  render(page(LINK));
-  await says('Stop photo emails?');
+it('pause first; opening and reloading change nothing', async () => {
+  for (let i = 0; i < 2; i += 1) {
+    render(page(LINK));
+    await says(/Need a\s*break\?/);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Remind me next month', 'Stop all reminders']);
+    expect(screen.getByText('Ticket emails and sign-in emails still arrive.')).toBeTruthy();
+    cleanup();
+  }
   expect(h.rpc).not.toHaveBeenCalled();
+});
+
+it('from the third email: stop only', async () => {
+  render(page(LAST));
+  await says(/Stop\s*reminders\?/);
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Stop all reminders']);
 });
 
 it('before the page is ready: Loading, no button', () => {
   const html = renderToString(page(LINK));
-  expect(html).toContain('Loading...');
+  expect(html).toContain('Loading');
   expect(html).not.toContain('<button');
 });
 
 it('stopped, with the token as the email sent it; a repeat answers stopped too', async () => {
   for (let i = 1; i <= 2; i += 1) {
     render(page(LINK));
-    fireEvent.click(button());
+    fireEvent.click(stop());
     await says('Stopped');
-    expect(screen.getByText('You will get no more photo emails. Ticket emails and sign-in emails still arrive.')).toBeTruthy();
-    expect(h.rpc.mock.calls).toHaveLength(i);
+    expect(screen.getByText('You will get no more profile reminders. Ticket emails and sign-in emails still arrive.')).toBeTruthy();
+    expect(h.rpc).toHaveBeenCalledTimes(i);
     expect(h.rpc).toHaveBeenLastCalledWith('photo_nudge_stop_v1', { p_token: 'tok+1' });
     cleanup();
   }
 });
 
-it('a double tap calls once; slow phone: the button waits', async () => {
+it('snoozed, and a repeat says the same', async () => {
+  h.rpc.mockResolvedValue({ data: { ok: true, reason: 'queued' }, error: null });
+  for (let i = 0; i < 2; i += 1) {
+    render(page(LINK));
+    fireEvent.click(snooze()!);
+    await says('See you next month');
+    expect(h.rpc).toHaveBeenLastCalledWith('photo_nudge_snooze_v1', { p_token: 'tok+1' });
+    cleanup();
+  }
+});
+
+it('snooze already used: the stop-only page, not the connection line, and stop still works', async () => {
+  h.rpc.mockResolvedValueOnce(no('used_up'));
+  render(page(LINK));
+  fireEvent.click(snooze()!);
+  await says(/Stop\s*reminders\?/);
+  expect(snooze()).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+  fireEvent.click(stop());
+  await says('Stopped');
+});
+
+it('snooze after a stop: Stopped, not the connection line', async () => {
+  h.rpc.mockResolvedValueOnce(no('stopped'));
+  render(page(LINK));
+  fireEvent.click(snooze()!);
+  await says('Stopped');
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('a double tap, or both buttons, call once; slow phone: both wait', async () => {
   let answer: (v: unknown) => void = () => undefined;
   h.rpc.mockReturnValue(new Promise((r) => { answer = r; }));
   render(page(LINK));
-  const b = button();
-  act(() => { b.click(); b.click(); });
-  expect(button().textContent).toBe('Stopping...');
-  expect(button().disabled).toBe(true);
+  const [a, b] = [snooze()!, stop()];
+  act(() => { b.click(); b.click(); a.click(); });
+  expect([snooze()!.disabled, stop().disabled]).toEqual([true, true]);
   expect(h.rpc).toHaveBeenCalledTimes(1);
   await act(async () => answer({ data: { ok: true }, error: null }));
   await says('Stopped');
@@ -70,24 +109,27 @@ it.each(['/stop-photo-emails', '/stop-photo-emails?t=', '/stop-photo-emails?t=%2
   expect(h.rpc).not.toHaveBeenCalled();
 });
 
-it('a bad or old link: plain words after the tap', async () => {
-  h.rpc.mockResolvedValue({ data: { ok: false, reason: 'link_not_valid' }, error: null });
-  render(page(LINK));
-  fireEvent.click(button());
-  await says('This link does not work');
+it('a bad or old link: plain words after either tap', async () => {
+  h.rpc.mockResolvedValue(no('link_not_valid'));
+  for (const press of [stop, snooze]) {
+    render(page(LINK));
+    fireEvent.click(press()!);
+    await says('This link does not work');
+    cleanup();
+  }
 });
 
 it.each([
   ['no signal', () => h.rpc.mockRejectedValueOnce(new Error('Failed to fetch'))],
   ['a server error', () => h.rpc.mockResolvedValueOnce({ data: null, error: { message: 'boom' } })],
   ['an answer we do not know', () => h.rpc.mockResolvedValueOnce({ data: null, error: null })],
-])('%s: words, the button stays and works again', async (_n, breakIt) => {
+])('%s: words, the buttons stay and work again', async (_n, breakIt) => {
   breakIt();
   render(page(LINK));
-  fireEvent.click(button());
+  fireEvent.click(snooze()!);
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(FAILED));
-  expect(button().textContent).toBe('Stop these emails');
-  fireEvent.click(button());
+  expect(snooze()!.disabled).toBe(false);
+  fireEvent.click(stop());
   await says('Stopped');
   expect(screen.queryByRole('alert')).toBeNull();
 });

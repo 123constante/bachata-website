@@ -372,6 +372,8 @@ export const flags = {
   signinPopup:         import.meta.env.VITE_ENABLE_SIGNIN_POPUP === 'true',
   // Sign-in doors (docs/briefs/BRIEF-signin-doors-p1): /auth and My tickets show one cream box (email, code, in), no sign-in / sign-up choice. OFF = today exactly. Turn on with VITE_ENABLE_SIGNIN_DOORS=true (Vercel env). Remove by 2027-01-07.
   signinDoors:         import.meta.env.VITE_ENABLE_SIGNIN_DOORS === 'true',
+  // Bring-back (docs/briefs/BRIEF-bring-back-site): a dancer with an unfinished profile who signs in goes to the next question, with "Not now"; the reminder email's button (/app/welcome?r=) opens "Welcome back". Active only with dancerSignupPoster on. OFF = today exactly. Turn on with VITE_ENABLE_RESUME_ON_SIGNIN=true (Vercel env). Remove by 2027-01-11.
+  resumeOnSignIn:      import.meta.env.VITE_ENABLE_RESUME_ON_SIGNIN === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

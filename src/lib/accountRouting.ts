@@ -360,6 +360,34 @@ const photoSetupHref = (returnTo: string | null | undefined): string => {
   return photoScreenHref(after, inApp || sendsUnfinishedBack(after) ? APP_HOME_PATH : after);
 };
 
+// ---- Bring-back: an unfinished dancer resumes at sign-in (flags.resumeOnSignIn) ----
+
+export const resumeOnSignInActive = (): boolean => flags.resumeOnSignIn && flags.dancerSignupPoster;
+
+/** On /app/welcome: this visit is a resume, so every question carries "Not now". */
+export const RESUME_PARAM = 'resume';
+/** The reminder email's button: /app/welcome?r=<token>. */
+export const REMINDER_PARAM = 'r';
+
+/** The questions as a resume, carrying where the person was heading. */
+export const resumeHref = (returnTo: string | null | undefined): string => {
+  const href = appWelcomeHref(returnTo);
+  return `${href}${href.includes('?') ? '&' : '?'}${RESUME_PARAM}=1`;
+};
+
+/**
+ * "Not now": the page they were heading to, else Home (a bare "/" is no page, as the questions' own ending reads it).
+ * Never a page that sends an unfinished dancer back to the questions: that would go round for ever.
+ */
+export const resumeNotNow = (returnTo: string | null | undefined): string => {
+  const onward = onwardReturnTo(returnTo);
+  return !onward || onward === '/' || sendsUnfinishedBack(onward) ? APP_HOME_PATH : onward;
+};
+
+/** Where a resume starts: the questions, or (only the photo missing) the photo screen, whose Back goes where "Not now" would. */
+export const resumeStart = (kind: 'questions' | 'photo', returnTo: string | null | undefined): string =>
+  kind === 'photo' ? photoScreenHref(onboardingEnd(returnTo === '/' ? null : returnTo), resumeNotNow(returnTo)) : resumeHref(returnTo);
+
 /** The end-of-onboarding button names where it goes; it never says Home when it does not go there. */
 export const onboardingEndLabel = (end: string): string => {
   const rawPath = end.split(/[?#]/, 1)[0];

@@ -22,6 +22,7 @@ const Privacy = () => {
       <Section title="What an account stores">
         <ul className="list-disc space-y-1 pl-5">
           <li>Your e-mail address (to sign you in and to email you about your account). It is never shown on your profile.</li>
+          <li>We may email you about an unfinished profile; you can stop this from any reminder. Reminders show public teacher and DJ photos; ask us to leave yours out.</li>
           <li>
             Your dancer profile: display name, first name, surname, city, dance role, nationality, languages, short bio,
             years dancing, favourite styles and songs, achievements, Instagram, Facebook and website links.

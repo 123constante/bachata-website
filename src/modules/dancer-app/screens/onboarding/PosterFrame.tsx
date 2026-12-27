@@ -9,11 +9,13 @@ type Props = {
   n?: number;
   /** Back on every step after the first. */
   onBack?: () => void;
+  /** Only on a resume at sign-in: leave the questions for now. */
+  onNotNow?: () => void;
   children: ReactNode;
 };
 
 /** Poster frame for the sign-up questions: counter line, Back, then the step body. Look only; the body is today's card. */
-export const PosterFrame = ({ n, onBack, children }: Props) => (
+export const PosterFrame = ({ n, onBack, onNotNow, children }: Props) => (
   <div className="poster-signup" data-testid="poster-frame">
     <div className="poster-signup-top">
       {onBack ? (
@@ -25,6 +27,11 @@ export const PosterFrame = ({ n, onBack, children }: Props) => (
         <span className="poster-signup-n" data-testid="poster-step" aria-label={`Step ${n} of ${POSTER_TOTAL}`}>
           {n} of {POSTER_TOTAL}
         </span>
+      ) : null}
+      {onNotNow ? (
+        <button type="button" className="poster-signup-q" data-testid="onboarding-not-now" style={{ marginLeft: 'auto', width: 'auto', minHeight: 44 }} onClick={onNotNow}>
+          Not now
+        </button>
       ) : null}
     </div>
     <div className="poster-signup-mid">{children}</div>
