@@ -36,3 +36,12 @@ CI is green and the three review findings below are fixed. Keep the approved wor
 
 ## Done when
 One push; all unit shards, types and lint green in your sandbox; last commit subject ends with the [worker-done ...] marker. Never merge or approve.
+
+## Files
+src/modules/organiser/p3/v2/CancelNight.tsx
+src/modules/organiser/p3/v2/EditorV2.tsx
+src/modules/organiser/p3/v2/EveryBody.tsx
+src/modules/event-page/bento/blocks/WeeksLadderBlock.test.tsx
+src/modules/event-page/bento/blocks/courseLadderBlocks.test.tsx
+the classesTwoDoors, classesArticle, calendarPageCity and consistency.matrix test files
+new tests for course parsing, starting-soon, search line and signup
