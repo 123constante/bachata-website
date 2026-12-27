@@ -36,19 +36,20 @@ export function planSteps(p: OwnProfile, listed: boolean): TeachQuestion[] {
   return (Object.keys(ask) as TeachQuestion[]).filter((k) => ask[k]);
 }
 
-/** The name as typed -> the keys to save. First name and surname, so the "already listed" check can read them. */
-export function nameDelta(typed: string, p: OwnProfile): { first_name?: string; surname?: string; display_name?: string } {
+/**
+ * The name as typed -> the keys to save. First name and surname, so the "already listed" check reads what is on the
+ * page. A saved display name is what people see, so the typed name goes there; a missing first name is always filled
+ * (the page cannot be made without one).
+ */
+export function nameDelta(typed: string, p: OwnProfile): { first_name?: string; surname?: string | null; display_name?: string } {
   const name = typed.trim().replace(/\s+/g, ' ');
-  if (!name || name === personPublicName({ ...p, entity_id: p.profile_id })) return {};
-  const first = p.first_name?.trim();
-  if (!first && !p.display_name?.trim()) {
-    const [head, ...rest] = name.split(' ');
-    return rest.length ? { first_name: head, surname: rest.join(' ') } : { first_name: head };
-  }
-  if (first && !p.surname?.trim() && !p.display_name?.trim() && name.toLowerCase().startsWith(`${first.toLowerCase()} `)) {
-    return { surname: name.slice(first.length + 1) };
-  }
-  return { ...(first ? {} : { first_name: name.split(' ')[0] }), display_name: name };
+  if (!name) return {};
+  const [first, ...rest] = name.split(' ');
+  const split = { first_name: first, surname: rest.join(' ') || null };
+  const changed = name !== personPublicName({ ...p, entity_id: p.profile_id });
+  const missing = !p.first_name?.trim();
+  if (p.display_name?.trim()) return { ...(missing ? split : {}), ...(changed ? { display_name: name } : {}) };
+  return missing || changed ? split : {};
 }
 
 export const YEARS_PROBLEM = 'A whole number from 0 to 80.';
@@ -77,7 +78,7 @@ export function teacherPatch(q: Pick<TeachAnswers, 'years' | 'styles' | 'priv'>,
   const years = q.years === null ? null : parseTeachYears(q.years);
   if (typeof years === 'number' && years !== d.years_teaching) patch.years_teaching = years;
   if (q.styles && !same(q.styles, savedStyles(d))) patch.teaching_styles = q.styles;
-  if (q.priv && !same(q.priv, savedPrivate(d))) {
+  if (q.priv && (!same(q.priv, savedPrivate(d)) || (d.offers_private === true) !== (q.priv.length > 0))) {
     patch.offers_private = q.priv.length > 0;
     patch.private_lesson_types = q.priv.map(wordOf);
   }

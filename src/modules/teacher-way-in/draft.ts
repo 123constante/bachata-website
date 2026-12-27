@@ -7,6 +7,8 @@ export type TeachDraft = {
   claimId: string | null;
   name: string;
   city: string;
+  /** Whose answers these are: another account on this phone never gets them. */
+  uid?: string;
   /** The answers on /teach/questions, so a reload or an error loses nothing. */
   q?: TeachAnswers;
 };

@@ -22,10 +22,12 @@ describe('which questions', () => {
 describe('the typed name', () => {
   it.each<[string, string, OwnProfile, object]>([
     ['new, two words', ' Ana  Diaz ', NEW, { first_name: 'Ana', surname: 'Diaz' }],
-    ['new, one word', 'Ana', NEW, { first_name: 'Ana' }],
-    ['unchanged sends nothing', 'Carlos Mendes', LISTED, {}],
-    ['adds the surname', 'Ana Diaz', { ...NEW, first_name: 'Ana' }, { surname: 'Diaz' }],
-    ['another name over a saved one', 'DJ Ana', { ...NEW, first_name: 'Ana', surname: 'Diaz' }, { display_name: 'DJ Ana' }],
+    ['new, one word', 'Ana', NEW, { first_name: 'Ana', surname: null }],
+    ['unchanged sends nothing', 'Ana Diaz', { ...NEW, first_name: 'Ana', surname: 'Diaz' }, {}],
+    ['shown name kept, first name was missing', 'Carlos Mendes', LISTED, { first_name: 'Carlos', surname: 'Mendes' }],
+    ['a corrected typo', 'Carlos Mendes', { ...NEW, first_name: 'Calros', surname: 'Mendes' }, { first_name: 'Carlos', surname: 'Mendes' }],
+    ['adds the surname', 'Ana Diaz', { ...NEW, first_name: 'Ana' }, { first_name: 'Ana', surname: 'Diaz' }],
+    ['another name over a saved shown name', 'DJ Ana', { ...NEW, first_name: 'Ana', surname: 'Diaz', display_name: 'Ana D' }, { display_name: 'DJ Ana' }],
     ['empty sends nothing', '  ', NEW, {}],
   ])('%s', (_n, typed, p, want) => expect(nameDelta(typed, p)).toEqual(want));
 });
@@ -40,6 +42,10 @@ describe('teacher answers', () => {
   it('private lessons: the ticks as the editor stores them, nothing ticked = none', () => {
     expect(teacherPatch({ years: null, styles: null, priv: ['Yes, one person'] }, {})).toEqual({ offers_private: true, private_lesson_types: ['Solo'] });
     expect(teacherPatch({ years: null, styles: null, priv: [] }, saved)).toEqual({ offers_private: false, private_lesson_types: [] });
+  });
+  it('offered with no kind saved: nothing ticked and Continue means none', () => {
+    expect(teacherPatch({ years: null, styles: null, priv: [] }, { offers_private: true, private_lesson_types: null })).toEqual({ offers_private: false, private_lesson_types: [] });
+    expect(teacherPatch({ years: null, styles: null, priv: [] }, { offers_private: null })).toEqual({});
   });
   it('a saved word off the list stays on screen', () => {
     expect(styleOptions(saved)).toContain('Latin Commercial Heels');

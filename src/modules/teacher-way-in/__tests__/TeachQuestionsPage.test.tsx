@@ -13,18 +13,20 @@ const h = vi.hoisted(() => ({
   details: {} as Record<string, unknown>,
   teacher: vi.fn(),
   order: [] as string[],
+  auth: 'ready',
+  retry: vi.fn(),
 }));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready', signOut: vi.fn() }) }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: h.auth, retryAuth: h.retry, signOut: vi.fn() }) }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.loose }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc } }));
 vi.mock('@/lib/teacherProfileData', () => ({ TEACHER_NOT_FOUND: 'Teacher not found', fetchTeacherProfile: h.teacher }));
 vi.mock('@/modules/dancer-app/screens/photo/useFaceSend', () => ({
   useFaceSend: (_p: unknown, onSaved: (here: boolean) => void) => ({
     send: async () => { h.order.push('photo'); await fake.saveMyDancerProfile({ avatar_url: 'https://x/me.jpg' }); put?.(fake.current()!); onSaved(true); },
-    stage: 'idle', setStage: () => undefined, working: false, signInAgain: vi.fn(), signOutFailed: false, section: {},
+    stage: 'idle', setStage: () => undefined, working: false, signInAgain: async () => { sessionStorage.removeItem('teach.draft'); }, signOutFailed: false, section: {},
   }),
 }));
-vi.mock('@/components/profile/FaceUploader', () => ({ FaceUploader: ({ send, frame }: { send: (b: Blob) => Promise<void>; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(null, <button type="button" onClick={() => void send(new Blob())}>Send photo</button>) }));
+vi.mock('@/components/profile/FaceUploader', () => ({ FaceUploader: ({ send, onSignIn, frame }: { send: (b: Blob) => Promise<void>; onSignIn: () => void; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(null, <><button type="button" onClick={() => void send(new Blob())}>Send photo</button><button type="button" onClick={onSignIn}>Sign in again</button></>) }));
 
 import TeachQuestionsPage from '../TeachQuestionsPage';
 import { TEACH_DRAFT_KEY, writeTeachDraft } from '../draft';
@@ -46,7 +48,7 @@ const NEW = { ...LISTED, display_name: null, avatar_url: null, based_city_id: CI
 const person = (over: Partial<MyDancerEdit>) => { fake = createFakeBackend({ profile: makeProfile({ profile_id: PID, ...over }) }); setFakeBackend(fake); };
 const draft = (listed: boolean) => writeTeachDraft({ role: 'teaching', listed, profileId: listed ? PID : null, claimId: listed ? 'c1' : null, name: 'Carlos Mendes', city: '' });
 const kept = () => JSON.parse(sessionStorage.getItem(TEACH_DRAFT_KEY) ?? 'null');
-const calls = (fn: string) => h.loose.mock.calls.filter(([n]) => n === fn);
+const calls = (fn: string) => [...h.loose.mock.calls, ...h.rpc.mock.calls].filter(([n]) => n === fn);
 const roleSaves = () => h.rpc.mock.calls.filter(([n]) => n === 'save_my_role_v1').map(([, a]) => (a as { p_patch: unknown }).p_patch);
 const mount = () => {
   const qc = new QueryClient();
@@ -71,10 +73,11 @@ const skipTeacher = async () => {
 
 beforeEach(() => {
   sessionStorage.clear(); localStorage.clear(); window.scrollTo = vi.fn() as never;
-  h.user = { id: 'u1', email: 'a@b.co' }; h.order = []; h.details = {};
+  h.auth = 'ready'; h.user = { id: 'u1', email: 'a@b.co' }; h.order = []; h.details = {};
   h.answers = {
-    my_role_intent_v1: ok({ roles: ['dancer'] }),
-    set_my_role_intent_v1: ok({ roles: ['dancer', 'teacher'], changed: true }),
+    my_role_intent_v1: ok({ roles: ['dancer'], declined: ['teacher'] }),
+    set_my_role_intent_v1: ok({ roles: ['dancer', 'teacher'], declined: ['teacher'], changed: true }),
+    set_my_role_declined_v1: ok({ roles: ['dancer', 'teacher'], declined: [], changed: true }),
     ensure_my_teaching_role_v2: ok({ ok: true, status: 'created' }),
     unclaim_my_claim_v1: ok({ ok: true, status: 'undone' }),
     search_unclaimed_teachers_v1: ok([{ id: 't9', name: 'Carlos Mendes', city_name: 'London', photo_url: null }]),
@@ -94,6 +97,17 @@ describe('the way in', () => {
   it('no draft = /teach; signed out = /teach', async () => {
     person(LISTED); open(); await screen.findByText('teach page'); cleanup();
     draft(true); h.user = null; open(); await screen.findByText('teach page');
+  });
+  it('the sign-in could not be checked: Try again, nobody is thrown out', async () => {
+    person(LISTED); draft(true); h.user = null; h.auth = 'unavailable'; open();
+    await heading('One moment');
+    tap('Try again');
+    expect(h.retry).toHaveBeenCalled();
+  });
+  it('another account on this phone does not get the answers', async () => {
+    person(LISTED); draft(true);
+    sessionStorage.setItem(TEACH_DRAFT_KEY, JSON.stringify({ ...kept(), uid: 'someone-else' }));
+    open(); await screen.findByText('teach page');
   });
   it('a claim that the account does not edit writes nothing', async () => {
     person({ ...LISTED, profile_id: 'someone-else' }); draft(true); open();
@@ -119,6 +133,7 @@ describe('a claimed page', () => {
     expect(fake.current()).toMatchObject({ display_name: 'Carlos Mendes', first_name: null, dance_role: 'Leader', looking_for_partner: false });
     expect(fake.current()?.buyer_roles).toEqual(['dancer', 'teacher']);
     expect(calls('set_my_role_intent_v1')).toEqual([['set_my_role_intent_v1', { p_roles: ['dancer', 'teacher'] }]]);
+    expect(calls('set_my_role_declined_v1')).toEqual([['set_my_role_declined_v1', { p_role: 'teacher', p_declined: false }]]);
     expect(calls('ensure_my_teaching_role_v2')).toHaveLength(0);
     expect(screen.getByText('Teaching 9 years')).toBeTruthy();
   });
@@ -169,6 +184,29 @@ describe('a claimed page', () => {
   it('a step not reached yet cannot be opened by its address', async () => {
     person(DONE); draft(true); open('/teach/questions?step=private');
     await heading('How long have you taught?');
+  });
+  it('Back while a save runs: the late answer does not move the person', async () => {
+    person(DONE); draft(true); open();
+    await heading('How long have you taught?'); tap('Skip for now');
+    await heading('What do you teach?');
+    let land: (v: unknown) => void = () => undefined;
+    h.answers.save_my_role_v1 = new Promise((r) => { land = r; });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Salsa' })); tap('Continue');
+    await goBack();
+    await act(async () => { land(ok({ role: 'teacher', person_id: PID, changed: true, changed_keys: [], details: { teaching_styles: ['Salsa'] } })); await new Promise((r) => setTimeout(r, 30)); });
+    await heading('How long have you taught?');
+  });
+  it('the partner sheet is last and the end fails: the sheet closes and the error shows', async () => {
+    h.answers.set_my_role_intent_v1 = OFFLINE;
+    person({ ...LISTED, dance_role: 'Leader', dance_started_year: 2015, looking_for_partner: null }); draft(true); open();
+    await skipTeacher();
+    await heading('Looking for a dance partner?');
+    fireEvent.click(screen.getByTestId('poster-partner-yes')); tap('Continue');
+    await screen.findByTestId('partner-sheet');
+    fireEvent.click(screen.getByTestId('partner-pill-Classes')); fireEvent.click(screen.getByTestId('partner-pill-Either')); fireEvent.click(screen.getByTestId('partner-pill-Any'));
+    tap('Save');
+    await screen.findByText('No signal. Your text is kept.');
+    expect(screen.queryByTestId('partner-sheet')).toBeNull();
   });
   it('Yes to a partner: Back closes the sheet; saving it moves on, and Back is the question', async () => {
     person({ ...LISTED, dance_role: 'Leader', dance_started_year: 2015, avatar_url: null }); draft(true); open();
@@ -230,6 +268,17 @@ describe('not listed', () => {
     window.history.replaceState({ usr: { finish: true } }, '', '/teach/questions'); mount();
     await heading('Your page is live');
     expect(calls('ensure_my_teaching_role_v2').at(-1)).toEqual(['ensure_my_teaching_role_v2', { p_not_me: true }]);
+  });
+  it('Sign in again on the photo keeps every answer for the same person', async () => {
+    person({ ...DONE, avatar_url: null }); draft(false); open();
+    await heading('What\u2019s your name?'); tap('Continue');
+    await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
+    await heading('What do you teach?'); tap('Skip for now');
+    await heading('Private lessons?'); tap('Skip for now');
+    await heading('Looking for a dance partner?'); fireEvent.click(screen.getByTestId('poster-partner-no')); tap('Continue');
+    await heading('Show us your face');
+    await act(async () => { tap('Sign in again'); });
+    expect(kept()).toMatchObject({ uid: 'u1', q: { years: '4' } });
   });
   it('the last save fails: the photo is kept and the button tries again', async () => {
     h.answers.ensure_my_teaching_role_v2 = OFFLINE;

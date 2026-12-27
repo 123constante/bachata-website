@@ -2,7 +2,7 @@
 // no saved answer, then the finished page. The step is in the address, so the phone's Back is one step. For a page made
 // here nothing about teaching is saved before ensure_my_teaching_role_v2: save_my_role_v1 would make the page itself and
 // so walk past the "already listed" check.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEventHandler, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +10,7 @@ import { PROFILE_HELP_MESSAGE, TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } fro
 import { personPublicName } from '@/lib/personPublicName';
 import { TEACHER_NOT_FOUND, fetchTeacherProfile } from '@/lib/teacherProfileData';
 import { validStartYear } from '@/lib/yearsDancing';
+import { answerDoYou } from '@/modules/areas/home/rolesApi';
 import { MALFORMED, fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from '@/modules/areas/shared/areaApi';
 import { diffDelta } from '@/modules/dancer-app/api/delta';
 import { toDancerError } from '@/modules/dancer-app/api/errors';
@@ -25,7 +26,7 @@ import { useFaceSend } from '@/modules/dancer-app/screens/photo/useFaceSend';
 import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import './teachWayIn.css';
-import { addTeacherIntent, ensureTeachingRole, searchUnclaimedTeachers, unclaimMyClaim } from './api';
+import { ensureTeachingRole, searchUnclaimedTeachers, unclaimMyClaim } from './api';
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, readTeachDraft, writeTeachDraft, type TeachAnswers, type TeachDraft, type TeachQuestion } from './draft';
 import { TEACH_PATH, teachYouHref, teacherPageHref } from './paths';
 import { YEARS_PROBLEM, nameDelta, pageFacts, parseTeachYears, planSteps, privateOptions, savedPrivate, savedStyles, savedYears, styleOptions, teacherPatch } from './questionsState';
@@ -46,20 +47,34 @@ const faultOf = (e: unknown): Fault => {
 const messageUs = (words: string) => window.open(dancerMessageUsUrl(words), '_blank', 'noopener,noreferrer');
 const flip = (all: readonly string[], v: string) => (all.includes(v) ? all.filter((x) => x !== v) : [...all, v]);
 
-const Poster = ({ onBack, children }: { onBack?: () => void; children: ReactNode }) => (
-  <div className="dancer-app" data-look="poster"><PosterFrame onBack={onBack}>{children}</PosterFrame></div>
+const Poster = ({ onBack, onChangeCapture, children }: { onBack?: () => void; onChangeCapture?: FormEventHandler; children: ReactNode }) => (
+  <div className="dancer-app" data-look="poster" onChangeCapture={onChangeCapture}><PosterFrame onBack={onBack}>{children}</PosterFrame></div>
 );
 const Loading = () => <div className="dancer-app" data-look="poster"><PosterLoading /></div>;
 const Quiet = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-q" disabled={disabled} onClick={onClick}>{children}</button>
 );
 
+const Problem = ({ fault, busy, again }: { fault: Fault | null; busy: boolean; again: () => void }) => (fault ? (
+  <><p className="poster-signup-err" role="alert">{fault.text}</p>{fault.plain ? null : <Quiet onClick={again} disabled={busy}>Try again</Quiet>}</>
+) : null);
+
+const NoAnswer = ({ text, busy, onRetry }: { text: string; busy?: boolean; onRetry: () => void }) => (
+  <Poster>
+    <h1>One moment</h1>
+    <p className="poster-signup-err" role="alert">{text}</p>
+    <button type="button" className="poster-signup-go" disabled={busy} onClick={onRetry}>Try again</button>
+    <Quiet onClick={() => messageUs(PROFILE_HELP_MESSAGE)}>Message us</Quiet>
+  </Poster>
+);
+
 export default function TeachQuestionsPage() {
-  const { user, authStatus } = useAuth();
+  const { user, authStatus, retryAuth } = useAuth();
   const uid = user && !user.is_anonymous ? user.id : null;
   const [start] = useState(readTeachDraft);
   if (authStatus === 'resolving') return <div className="teach-way"><Loading /></div>;
-  if (!uid || !start) return <Navigate to={TEACH_PATH} replace />;
+  if (authStatus === 'unavailable') return <div className="teach-way"><NoAnswer text={refusalLine('offline')} onRetry={retryAuth} /></div>;
+  if (!uid || !start || (start.uid && start.uid !== uid)) return <Navigate to={TEACH_PATH} replace />;
   return <div className="teach-way"><Questions uid={uid} start={start} /></div>;
 }
 
@@ -75,7 +90,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   const live = useRef(start);
   const q = draft.q ?? NO_ANSWERS;
   const keep = (p: Partial<TeachAnswers>) => {
-    live.current = { ...live.current, q: { ...(live.current.q ?? NO_ANSWERS), ...p } };
+    live.current = { ...live.current, uid, q: { ...(live.current.q ?? NO_ANSWERS), ...p } };
     writeTeachDraft(live.current);
     setDraft(live.current);
   };
@@ -115,9 +130,15 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   }, [alone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo(0, 0); }, [step, finished]);
 
+  // The phone's Back is not blocked while a save runs: an answer that lands late never moves the person again.
+  const onStep = useRef<TeachQuestion | null>(null);
+  useEffect(() => { onStep.current = step; return () => { onStep.current = null; }; }, [step]);
+  const left = () => onStep.current !== step;
   const [busy, setBusy] = useState(false);
-  const [fault, setFault] = useState<Fault | null>(null);
-  useEffect(() => { setFault(null); }, [step]);
+  /** Kept with its question: on another question it is not shown. */
+  const [problem, setProblem] = useState<(Fault & { on: TeachQuestion | null }) | null>(null);
+  const fault = problem?.on === step ? problem : null;
+  const setFault = (f: Fault | null) => setProblem(f && { ...f, on: step });
   const acting = useRef(false);
   const run = async (work: () => Promise<void>) => {
     if (acting.current) return;
@@ -156,14 +177,16 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     const roles = mine.buyer_roles.length ? mine.buyer_roles : (['dancer'] as const);
     const next = await saveMyBuyerRoles([...new Set([...roles, 'teacher' as const])], mine);
     if (next !== mine) put(next);
-    await addTeacherIntent();
+    // Also lifts an old "No, I do not teach".
+    await answerDoYou('teacher', true);
     if (!draft.listed) {
       const status = await ensureTeachingRole(live.current.q?.notMe ?? false);
       if (status === 'incomplete') {
         // Something the page needs is not saved: ask what is missing, from the server's own answer.
         const { data } = await own.refetch();
-        const left = data ? planSteps(data, true).filter((s) => ['city', 'lead', 'face'].includes(s)) : [];
-        const missing: TeachQuestion[] = data && !data.first_name?.trim() ? ['name', ...left] : left;
+        const rest = data ? planSteps(data, true).filter((s) => ['city', 'lead', 'face'].includes(s)) : [];
+        const missing: TeachQuestion[] = data && !data.first_name?.trim() ? ['name', ...rest] : rest;
+        if (left()) return;
         if (!missing.length) throw new Error('unknown_answer');
         keep({ steps: missing, at: 0 });
         return navigate(hrefOf(missing[0]), { replace: true });
@@ -171,8 +194,10 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
       if (status === 'possible_duplicate') return offerListedPage(mine);
     }
     await saveTeacher();
+    if (left()) return;
     // The page itself answers whether the role is on; no answer = the usual finished page.
     const off = await fetchTeacherProfile(mine.profile_id).then(() => false, (e: Error) => e?.message === TEACHER_NOT_FOUND);
+    if (left()) return;
     keep({ done: { off } });
     void qc.invalidateQueries({ queryKey: ['teacher-page-state'] });
     navigate(hrefOf('done'), { replace: true });
@@ -180,6 +205,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   const offerListedPage = async (mine: MyDancerEdit) => {
     const name = [mine.first_name, mine.surname].map((v) => v?.trim()).filter(Boolean).join(' ');
     const twin = (await searchUnclaimedTeachers(name)).find((f) => f.name.trim().toLowerCase() === name.toLowerCase());
+    if (left()) return;
     keep({ dup: twin?.id ?? 'find' });
     keepTeachState({ ...readTeachState(), query: name, me: twin ?? null });
     navigate(twin ? teachYouHref(twin.id) : TEACH_PATH, { state: { teachPushed: true } });
@@ -187,6 +213,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   /** On to the next question, or the end. */
   const advance = async (replace = false) => {
     if (!steps) return;
+    if (left()) return;
     if (at + 1 >= steps.length) return finish();
     keep({ at: Math.max(live.current.q?.at ?? 0, at + 1) });
     navigate(hrefOf(steps[at + 1]), { replace, state: { teachPushed: true } });
@@ -218,19 +245,20 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   }, [resume]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const face = useFaceSend(profile, (here) => { if (here) void run(advance); });
+  /** The sign-out clears this tab's answers; they go back for the same person to carry on with. */
+  const signInAgain = async () => {
+    const mine = { ...live.current, uid };
+    await face.signInAgain();
+    writeTeachDraft(mine);
+  };
   const [copied, setCopied] = useState(false);
 
   // ---- what is on screen ------------------------------------------------------------------
-  if (own.isError && !profile || role.isError && !role.data || wrongPage && !own.isFetching) {
-    const why = wrongPage ? { text: refusalLine('unknown') } : faultOf(own.error ?? role.error ?? new Error(MALFORMED));
-    return (
-      <Poster>
-        <h1>One moment</h1>
-        <p className="poster-signup-err" role="alert">{why.text}</p>
-        <button type="button" className="poster-signup-go" disabled={own.isFetching || role.isFetching} onClick={() => { void own.refetch(); void role.refetch(); }}>Try again</button>
-        <Quiet onClick={() => messageUs(PROFILE_HELP_MESSAGE)}>Message us</Quiet>
-      </Poster>
-    );
+  // The profile read waits for a connection instead of failing: with nothing to show, say so.
+  const waiting = own.fetchStatus === 'paused' && !profile;
+  if (waiting || (own.isError && !profile) || (role.isError && !role.data) || (wrongPage && !own.isFetching)) {
+    const text = waiting ? refusalLine('offline') : wrongPage ? refusalLine('unknown') : faultOf(own.error ?? role.error ?? new Error(MALFORMED)).text;
+    return <NoAnswer text={text} busy={own.isFetching || role.isFetching} onRetry={() => { void own.refetch(); void role.refetch(); }} />;
   }
   if (!profile || !role.data || !settled || !steps || (!step && !finished)) return <Loading />;
   const details = role.data.details;
@@ -271,7 +299,6 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     );
   }
 
-  const line = (again: () => void) => (fault ? <><p className="poster-signup-err" role="alert">{fault.text}</p>{fault.plain ? null : <Quiet onClick={again} disabled={busy}>Try again</Quiet>}</> : null);
   const card = { busy, error: fault?.text ?? null, plain: fault?.plain };
   switch (step) {
     case 'name': {
@@ -281,27 +308,27 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
         if (problem) return setFault({ text: problem, plain: true });
         void answer(nameDelta(typed, fresh()));
       };
-      return <TeachName value={typed} busy={busy} extra={line(onNext)} onChange={(v) => keep({ name: v })} onNext={onNext} onBack={back} />;
+      return <TeachName value={typed} busy={busy} extra={<Problem fault={fault} busy={busy} again={onNext} />} onChange={(v) => keep({ name: v, notMe: false })} onNext={onNext} onBack={back} />;
     }
     case 'years': {
       const typed = q.years ?? savedYears(details);
       const onNext = () => (parseTeachYears(typed) === undefined ? setFault({ text: YEARS_PROBLEM, plain: true }) : teach());
-      return <TeachYears value={typed} busy={busy} extra={line(onNext)} onChange={(v) => { setFault(null); keep({ years: v }); }} onNext={onNext} onSkip={() => teach({ years: null })} onBack={back} />;
+      return <TeachYears value={typed} busy={busy} extra={<Problem fault={fault} busy={busy} again={onNext} />} onChange={(v) => { setFault(null); keep({ years: v }); }} onNext={onNext} onSkip={() => teach({ years: null })} onBack={back} />;
     }
     case 'styles': {
       const picked = q.styles ?? savedStyles(details);
-      return <TeachList title="What do you teach?" line="Tick everything you teach." options={styleOptions(details)} picked={picked} busy={busy} extra={line(() => teach())} onToggle={(v) => keep({ styles: flip(picked, v) })} onNext={() => teach()} onSkip={() => teach({ styles: null })} onBack={back} />;
+      return <TeachList title="What do you teach?" line="Tick everything you teach." options={styleOptions(details)} picked={picked} busy={busy} extra={<Problem fault={fault} busy={busy} again={() => teach()} />} onToggle={(v) => keep({ styles: flip(picked, v) })} onNext={() => teach()} onSkip={() => teach({ styles: null })} onBack={back} />;
     }
     case 'private': {
       const picked = q.priv ?? savedPrivate(details);
-      return <TeachList title="Private lessons?" line="Tick what you give. Nothing ticked means none." options={privateOptions(details)} picked={picked} busy={busy} extra={line(() => teach())} onToggle={(v) => keep({ priv: flip(picked, v) })} onNext={() => teach()} onSkip={() => teach({ priv: null })} onBack={back} />;
+      return <TeachList title="Private lessons?" line="Tick what you give. Nothing ticked means none." options={privateOptions(details)} picked={picked} busy={busy} extra={<Problem fault={fault} busy={busy} again={() => teach()} />} onToggle={(v) => keep({ priv: flip(picked, v) })} onNext={() => teach({ priv: picked })} onSkip={() => teach({ priv: null })} onBack={back} />;
     }
     case 'city':
       return (
         <Poster onBack={back}>
           <PosterCity {...card} profile={profile} draftUser={uid} onSubmit={(d) => void answer(d, 'city')} />
-          <p className="poster-signup-why">Town not in the list? Pick the nearest city for now. You can change it later.</p>
-          {steps.includes('face') ? <p className="poster-signup-why">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null}
+          <p className="teach-note">Town not in the list? Pick the nearest city for now. You can change it later.</p>
+          {steps.includes('face') ? <p className="teach-note">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null}
         </Poster>
       );
     case 'lead':
@@ -317,13 +344,13 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
         // The answer always goes: a stored false is also the default of a person never asked.
         try {
           await saveDancer({ ...diffDelta(fresh(), delta), looking_for_partner: delta.looking_for_partner });
+          // The next question takes the sheet's place, so Back from it is the partner question.
+          await advance(sheet);
         } catch (e) {
           // The error shows on the question under the sheet, with the sheet's answers kept.
           if (sheet) navigate(hrefOf('partner'), { replace: true, state: entry });
           throw e;
         }
-        // The next question takes the sheet's place, so Back from it is the partner question.
-        await advance(sheet);
       });
       return (
         <Poster onBack={back}>
@@ -343,12 +370,10 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     default:
       return (
         // Capture: who picked the photo (useFaceSend).
-        <div style={{ display: 'contents' }} onChangeCapture={face.section.onChangeCapture}>
-          <Poster onBack={face.working ? undefined : back}>
-            {face.signOutFailed ? <p className="poster-signup-err" role="alert">That did not work. Check your connection and press Sign in again.</p> : null}
-            <PosterPhoto {...card} photoUrl={profile.avatar_url} send={face.send} onSignIn={() => void face.signInAgain()} onStage={face.setStage} onContinue={() => void run(advance)} />
-          </Poster>
-        </div>
+        <Poster onBack={face.working ? undefined : back} onChangeCapture={face.section.onChangeCapture}>
+          {face.signOutFailed ? <p className="poster-signup-err" role="alert">That did not work. Check your connection and press Sign in again.</p> : null}
+          <PosterPhoto {...card} photoUrl={profile.avatar_url} send={face.send} onSignIn={() => void signInAgain()} onStage={face.setStage} onContinue={() => void run(advance)} />
+        </Poster>
       );
   }
 }

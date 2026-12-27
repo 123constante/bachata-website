@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { shouldRedirectToAuth } from '@/lib/authResolution';
 import { buildSignInHref } from '@/lib/authRouting';
 import { PosterFrame, PosterLoading } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 import '@/modules/dancer-app/theme/dancer-color.css';
@@ -17,10 +18,10 @@ export default function UndoClaimPage() {
   const { id = '' } = useParams();
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
-  const { user, authStatus } = useAuth();
+  const { user, authStatus, retryAuth } = useAuth();
   const uid = user && !user.is_anonymous ? user.id : null;
   const key = ['teacher-claim-undo', id, uid] as const;
-  const claim = useQuery({ queryKey: key, queryFn: () => readAdminClaim(id), enabled: !!uid && authStatus !== 'resolving', retry: 1, networkMode: 'always', refetchOnWindowFocus: false });
+  const claim = useQuery({ queryKey: key, queryFn: () => readAdminClaim(id), enabled: !!uid, retry: 1, networkMode: 'always', refetchOnWindowFocus: false });
   const [end, setEnd] = useState<'done' | 'already' | 'denied' | 'missing' | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,15 +43,16 @@ export default function UndoClaimPage() {
     }
   };
 
-  if (authStatus !== 'resolving' && !uid) return <Navigate to={buildSignInHref(pathname)} replace />;
+  if (shouldRedirectToAuth(authStatus, uid)) return <Navigate to={buildSignInHref(pathname)} replace />;
   const poster = (kids: React.ReactNode) => <div className="dancer-app" data-look="poster">{kids}</div>;
   const screen = () => {
-    if (!uid || claim.isPending) return poster(<PosterLoading />);
+    const noSession = !uid && authStatus === 'unavailable';
+    if (!noSession && (!uid || claim.isPending)) return poster(<PosterLoading />);
     if (!claim.data) return poster(
       <PosterFrame>
         <h1>One moment</h1>
         <p className="poster-signup-err" role="alert">{FAILED}</p>
-        <button type="button" className="poster-signup-go" disabled={claim.isFetching} onClick={() => void claim.refetch()}>Try again</button>
+        <button type="button" className="poster-signup-go" disabled={claim.isFetching} onClick={() => (noSession ? retryAuth() : void claim.refetch())}>Try again</button>
       </PosterFrame>,
     );
     const at = end ?? claim.data.state;

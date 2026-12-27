@@ -59,16 +59,6 @@ export async function unclaimMyClaim(claimId: string): Promise<ReportAnswer> {
   return !answer.error && isObj(answer.data) && answer.data.ok === true ? { ok: true } : refused(answer);
 }
 
-/** Adds Teacher to the roles the account picked, so the dashboard switch shows it. Throws when it did not save. */
-export async function addTeacherIntent(): Promise<void> {
-  const read = await rpcLoose('my_role_intent_v1');
-  if (read.error) throw new Error(read.error.message);
-  const kept = isObj(read.data) && Array.isArray(read.data.roles) ? read.data.roles.filter((r): r is string => typeof r === 'string') : [];
-  if (kept.includes('teacher')) return;
-  const { error } = await rpcLoose('set_my_role_intent_v1', { p_roles: kept.length ? [...kept, 'teacher'] : ['dancer', 'teacher'] });
-  if (error) throw new Error(error.message);
-}
-
 export type RoleStatus = 'created' | 'exists' | 'possible_duplicate' | 'incomplete';
 const ROLE_STATUSES: readonly RoleStatus[] = ['created', 'exists', 'possible_duplicate', 'incomplete'];
 /** A new teacher's own page. notMe: they said the listed page with their name is somebody else. */
