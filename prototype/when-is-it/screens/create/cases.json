@@ -1,0 +1,10 @@
+[
+  { "id": "when-empty", "label": "Create When: no date yet", "shows": ["When", "Every week", "Every month", "I pick the dates", "Date", "Done"] },
+  { "id": "when-one-night", "label": "Create When: one night (I pick the dates)", "shows": ["I pick the dates", "First date", "Done"] },
+  { "id": "when-every-week", "label": "Create When: every week", "shows": ["Every week", "Carries on every Saturday."] },
+  { "id": "when-every-month", "label": "Create When: every month", "shows": ["Every month", "First date", "Done"] },
+  { "id": "when-switch-to-month", "label": "Create When: switch week to month", "taps": ["button.nns-chip:text-is(\"Every month\")"], "shows": ["Every month", "First date"] },
+  { "id": "when-saved-closes", "label": "Create When: Done saves and closes", "taps": ["[data-testid=\"nns-done\"]"], "shows": ["When: Sat 9 Jan"] },
+  { "id": "when-past-date", "label": "Create When: first date in the past", "shows": ["Pick a first date from today on.", "Done"] },
+  { "id": "when-flyer-start", "label": "Create When: started from a flyer", "shows": ["I pick the dates", "First date"] }
+]

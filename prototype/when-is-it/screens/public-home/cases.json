@@ -1,0 +1,7 @@
+[
+  { "id": "pub-many", "label": "Public page: many coming dates", "shows": ["Example Saturday Social", "A friendly bachata night"] },
+  { "id": "pub-one", "label": "Public page: one coming date", "shows": ["Example Saturday Social"] },
+  { "id": "pub-none", "label": "Public page: no coming date (No date announced yet)", "shows": ["No date announced yet"] },
+  { "id": "pub-cancelled", "label": "Public page: cancelled night in the list", "shows": ["Cancelled", "Venue closed"] },
+  { "id": "pub-past", "label": "Public page: old link to a night that happened", "shows": ["This night has happened."] }
+]
