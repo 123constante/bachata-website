@@ -10,7 +10,7 @@ import '@/index.css';
 import { AppProviders } from '@/App';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
-import { rpcHandlers } from './shared/rpc';
+import { rpcHandlers, tableHandlers } from './shared/rpc';
 
 type Case = { id: string; label: string };
 type ScreenModule = { cases: Case[]; render: (caseId: string) => ReactNode };
@@ -32,7 +32,9 @@ window.fetch = async (input, init) => {
     let args: unknown = undefined;
     try { args = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined; } catch { args = undefined; }
     body = await rpcHandlers.get(name)!(args);
-  } else if (!url.includes('/rpc/')) body = [];
+  } else if (!url.includes('/rpc/')) {
+    body = tableHandlers.get(url.split('/rest/v1/')[1]?.split('?')[0] ?? '')?.() ?? [];
+  }
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
 };
 

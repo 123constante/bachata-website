@@ -2,6 +2,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'node:path';
+import { cancelAdditions } from './screens/editor/cancelAdditions.mjs';
 
 const here = import.meta.dirname;
 const root = path.resolve(here, '../..');
@@ -40,7 +41,7 @@ const on = [
 export default defineConfig({
   root: here,
   envDir: here,
-  plugins: [swap, react()],
+  plugins: [swap, cancelAdditions, react()],
   resolve: { alias: { '@': path.join(root, 'src') } },
   css: { postcss: root },
   define: {

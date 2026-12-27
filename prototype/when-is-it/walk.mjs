@@ -33,7 +33,11 @@ const shot = async (page, name) => {
   fs.writeFileSync(file, await page.screenshot({ type: 'jpeg', quality: 55 }));
   console.log(`SHOT ${file}`);
 };
-const spill = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+// The page and every open sheet: a sheet is fixed on top, so the page width alone does not see it.
+const spill = (page) => page.evaluate(() => Math.max(
+  document.documentElement.scrollWidth - innerWidth,
+  ...[...document.querySelectorAll('.ev2-sheet-panel')].map((p) => p.scrollWidth - p.clientWidth),
+));
 
 let pickerChecked = false;
 for (const [w, h] of [[390, 844], [320, 640]]) {
@@ -82,7 +86,11 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
       }
       await shot(page, `${w}-${c.id}-top`);
       for (const [i, y] of [[1, h - 120], [2, 2 * (h - 120)]]) {
-        await page.evaluate((top) => scrollTo(0, top), y);
+        // With a sheet open, scroll the top sheet (the page behind does not move it).
+        await page.evaluate((top) => {
+          const sheet = [...document.querySelectorAll('.ev2-sheet-panel')].pop();
+          if (sheet) sheet.scrollTop = top; else scrollTo(0, top);
+        }, y);
         await page.waitForTimeout(500);
         await shot(page, `${w}-${c.id}-${i}`);
       }
