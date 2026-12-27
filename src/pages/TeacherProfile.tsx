@@ -36,6 +36,7 @@ import { personTemplateModel } from '@/modules/person-page/template/model';
 import { PersonTemplate, PersonTemplateShell, PersonTemplateSkeleton } from '@/modules/person-page/template/PersonTemplate';
 import { TeacherCard, classesStateOf } from '@/modules/person-page/template/TeacherCard';
 import { RestoreRolePage, restoreStatus } from '@/modules/person-page/restore/RestoreDancerPage';
+import { PageClaimBox } from '@/modules/teacher-way-in/PageClaimBox';
 import { TeacherCards } from '@/modules/person-page/restore/TeacherDjCards';
 
 /**
@@ -83,12 +84,12 @@ function TeacherTemplatePage({ id, slug, teacher, restore = false }: { id: strin
   const classesState = classesStateOf({ mounted, isLoading: timeline.isLoading, isError: timeline.isError, data: timeline.data });
   if (restore) {
     const cards = model.roleCard.kind === 'teacher' ? <TeacherCards card={model.roleCard} about={model.about} state={classesState} /> : null;
-    return <RestoreRolePage role="teacher" id={id} slug={slug} status="ready" model={model} photo={personCardPhoto(null, teacher.photo_url)} cards={cards} onRetry={() => {}} />;
+    return <RestoreRolePage role="teacher" id={id} slug={slug} status="ready" model={model} photo={personCardPhoto(null, teacher.photo_url)} cards={<><PageClaimBox profileId={id} />{cards}</>} onRetry={() => {}} />;
   }
   const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} classesState={classesState} /> : null;
   return (
     <PersonTemplateShell breadcrumbs={breadcrumbs} backHref="/teachers">
-      <PersonTemplate model={model} photo={personCardPhoto(null, teacher.photo_url)} roleCard={card} tabsPending={!person.answered} />
+      <PersonTemplate model={model} photo={personCardPhoto(null, teacher.photo_url)} roleCard={<><PageClaimBox profileId={id} />{card}</>} tabsPending={!person.answered} />
     </PersonTemplateShell>
   );
 }

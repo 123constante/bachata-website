@@ -202,6 +202,8 @@ const BANNER_HIDDEN_ON = (pathname: string) =>
   isAccountPath(pathname) ||
   pathname.toLowerCase() === "/app" ||
   pathname.toLowerCase().startsWith("/app/") ||
+  // The teacher way in is a full drawn page with its own one job.
+  pathname === "/teach" ||
   // The ambassador queue is the job on that page; reviewing needs no dancer profile.
   pathname === "/ambassador" ||
   // The join journey asks for the same four details on its About step; one button for one job.
