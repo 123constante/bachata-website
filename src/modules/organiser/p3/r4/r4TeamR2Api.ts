@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { withTimeout } from '@/modules/organiser/shared/venueAdd';
 
 // organiser_team_*_v1 (admin organiser_team_r2_people_v1) are live but not in the generated Database type:
 // same string-named boundary as claim-link/onboardingStateApi.
@@ -12,7 +13,7 @@ export interface R4TeamR2Person {
   userId: string; profileId: string | null; name: string; avatarUrl: string | null; role: R4TeamR2Role;
   canSignIn: boolean; onPublic: boolean; isYou: boolean; doorUntil: string | null; doorExpired: boolean;
 }
-interface R4TeamR2Invite { role: string; expiresAt: string | null; createdAt: string | null }
+interface R4TeamR2Invite { id: string | null; role: string; expiresAt: string | null; createdAt: string | null }
 export interface R4TeamR2People { people: R4TeamR2Person[]; invites: R4TeamR2Invite[] }
 export interface R4TeamR2Change { at: string; actor: string; person: string; action: string; fromRole: string | null; toRole: string | null; id: string | null; canUndo: boolean }
 
@@ -39,7 +40,7 @@ function parsePeople(raw: unknown): R4TeamR2People {
   });
   const invites = (Array.isArray(o.pending_invites) ? o.pending_invites : []).map((i) => {
     const r = obj(i);
-    return { role: str(r.role) ?? '', expiresAt: str(r.expires_at), createdAt: str(r.created_at) };
+    return { id: str(r.invite_id), role: str(r.role) ?? '', expiresAt: str(r.expires_at), createdAt: str(r.created_at) };
   });
   return { people, invites };
 }
@@ -80,6 +81,14 @@ export async function undoTeamChange(org: string, changeId: string): Promise<voi
   if (error) throw new Error(error.message);
   const o = obj(data);
   if (o.ok === false) throw new Error(str(o.reason) ?? 'not_undoable');
+}
+
+const CLOSE_TIMEOUT_MS = 8000;
+
+/** Owner only: stops one unused manager or contributor link working. Refusals arrive as the error message. */
+export async function closeInviteLink(org: string, inviteId: string): Promise<void> {
+  const { error } = await withTimeout(rpc().rpc('organiser_team_invite_revoke_v1', { p_org: org, p_invite_id: inviteId }), CLOSE_TIMEOUT_MS);
+  if (error) throw new Error(error.message);
 }
 
 /** organiser_team_invite_link_v1 (owner only): a fresh invite token. */
