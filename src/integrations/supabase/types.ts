@@ -16039,6 +16039,7 @@ export type Database = {
           ends_at: string
           event_id: string
           format: string
+          is_cancelled: boolean
           has_timed_session: boolean
           is_recurring: boolean
           name: string
@@ -17506,6 +17507,10 @@ export type Database = {
           kind: string
           slug: string
         }[]
+      }
+      course_cancel_preview_v1: {
+        Args: { p_occurrence_id: string }
+        Returns: Json
       }
       resolve_public_event_ref_v1: { Args: { p_param: string }; Returns: Json }
       resolve_venue_city: {

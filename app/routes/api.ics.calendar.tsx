@@ -85,6 +85,7 @@ function buildVEvent(ev: FeedEvent, nowStamp: string, publicOrigin: string): str
     `DTSTAMP:${nowStamp}`,
     ...dateLines.map(foldLine),
     foldLine(`SUMMARY:${escapeIcsText(ev.name)}`),
+    ev.is_cancelled ? "STATUS:CANCELLED" : null,
     location ? foldLine(`LOCATION:${escapeIcsText(location)}`) : null,
     foldLine(`DESCRIPTION:${escapeIcsText(descParts.join("\n"))}`),
     foldLine(`URL:${url}`),

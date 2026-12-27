@@ -5,7 +5,7 @@ import { resolveEventImage } from '@/lib/utils';
 import { pickEventCoverSource } from '@/lib/eventCoverImage';
 import { safeExternalHref } from '@/lib/url';
 import { asEventTimeZone, asWallClock, type WallClock } from '@/lib/time/wallClock';
-import type { EventPageDerivedLevel, EventPageEventLevel, EventPageKeyTimes, EventPagePerson, EventPagePromoCode, EventPageSnapshot, EventPageSnapshotOccurrence, EventPageTicket } from '@/modules/event-page/types';
+import type { EventPageCourse, EventPageDerivedLevel, EventPageEventLevel, EventPageKeyTimes, EventPagePerson, EventPagePromoCode, EventPageSnapshot, EventPageSnapshotOccurrence, EventPageTicket } from '@/modules/event-page/types';
 
 // ---------------------------------------------------------------------------
 // JSON helpers — safe extraction from untyped RPC payloads
@@ -136,6 +136,23 @@ const parseOccurrence = (value: unknown, label: string): EventPageSnapshotOccurr
   };
 };
 
+/** A missing or unreadable `course` reads null: the page then renders from the occurrences alone. */
+const parseCourse = (value: unknown): EventPageCourse | null => {
+  const raw = asObject(value);
+  if (!raw) return null;
+  return {
+    finished: raw.finished === true,
+    classes: asArray(raw.classes).reduce<EventPageCourse['classes']>((acc, item) => {
+      const c = asObject(item);
+      const occurrenceId = asString(c?.occurrence_id);
+      if (c && occurrenceId) {
+        acc.push({ occurrenceId, date: asString(c.date) ?? '', runNo: asNumber(c.run_no) ?? 1, isExtra: c.is_extra === true });
+      }
+      return acc;
+    }, []),
+  };
+};
+
 // ---------------------------------------------------------------------------
 // Top-level snapshot normalizer
 // ---------------------------------------------------------------------------
@@ -160,6 +177,7 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
     occurrenceId: asString(payload.occurrence_id),
     version: parseSnapshotVersion(payload.version),
     noDoor: payload.no_door === true,
+    course: parseCourse(payload.course),
     event: {
       name: asString(event.name),
       description: asString(event.description),

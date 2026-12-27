@@ -38,7 +38,7 @@ import { CityBlock } from '@/modules/event-page/bento/blocks/CityBlock';
 import { GuestListBlock } from '@/modules/event-page/bento/blocks/GuestListBlock';
 import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
 import { DatesBlock } from '@/modules/event-page/bento/blocks/DatesBlock';
-import { WeeksLadderBlock } from '@/modules/event-page/bento/blocks/WeeksLadderBlock';
+import { CourseCard } from '@/modules/event-page/bento/blocks/CourseCard';
 import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
@@ -502,11 +502,15 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     // dates ladder must not contradict it by enumerating future occurrences.
     if (pageModel.page.isPaused) hidden.add('dates');
 
+    // A course's day, time, title and teacher sit on the Classes card, so no separate Schedule box.
+    // Without that card (one date, paused) the Schedule box stays.
+    if (isMultiDateType && !hidden.has('dates')) hidden.add('schedule');
+
     // Video tile hides when there's no playable video URL on the series.
     if (!eventVideo) hidden.add('video');
 
     return hidden;
-  }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, raffleBox, snapshot, eventVideo]);
+  }, [isLoading, past, isEnded, over, pageModel, guestList, raffleConfig, raffleBox, snapshot, eventVideo, isMultiDateType]);
 
   if (state === 'ready' && removed.removedKey) {
     return (
@@ -572,8 +576,10 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const barTicketUrl = over || !!occurrence?.isCancelled || pageModel.page.isPaused ? null : pageModel.actions.ticketUrl;
   const barInSite = canSellHere;
   // The words follow the night on screen: the snapshot's no_door is this night's.
+  // A course with no booking link is booked with the organiser, rule set or not (drop-in aside).
+  const bookFirst = isMultiDateType && !barTicketUrl && !barInSite && snapshot?.event.signupRule !== 'drop_in';
   const barPayWords = state === 'ready' && nightLive && !removed.removedKey
-    ? payBarWords({ stored: pageModel.eventInfo.paymentMethods, noDoor: snapshot?.noDoor ?? false, signupRule: snapshot?.event.signupRule })
+    ? payBarWords({ stored: pageModel.eventInfo.paymentMethods, noDoor: snapshot?.noDoor ?? false, signupRule: bookFirst ? 'sign_up_first' : snapshot?.event.signupRule })
     : null;
   const showBar = !removed.pending && Boolean(barTicketUrl || barInSite || barPayWords);
   const showPromoInTop = pageModel.promoCodes.items.length > 0 && !over;
@@ -620,7 +626,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
       case 'dates':
         if (!snapshot) return null;
         return isMultiDateType ? (
-          <WeeksLadderBlock
+          <CourseCard
+            eventId={eventId}
+            course={snapshot.course}
             occurrences={snapshot.occurrences}
             currentOccurrenceId={barNight}
             level={pageModel.identity.level}
@@ -724,8 +732,10 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         ticketingLiveFor.offers,
       )
     : [];
+  // A finished course, or a course class already over, is no longer an event to sell or schedule.
+  const courseOver = isMultiDateType && (past || snapshot?.course?.finished === true);
   const eventJsonLd =
-    state === 'ready' && snapshot
+    state === 'ready' && snapshot && !courseOver
       ? buildEventJsonLd({
         name: pageModel.identity.title,
         // Stable canonical slug URL, identical on server and client (the

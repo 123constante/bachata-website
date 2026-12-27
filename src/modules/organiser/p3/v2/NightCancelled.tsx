@@ -19,6 +19,7 @@ export function NightCancelled({ ws, date, soldCount, onOpenTickets, onPutBack, 
     <NightCancelArea noButtons={flags.organiserMatchEventPage && s.lifecycle_status === 'ended'} cancelLabel={cancelWord} eventCancelled={s.lifecycle_status === 'cancelled'} nightCancelled={date.lifecycle_status === 'cancelled'}
       nightReason={reason} dateLong={fullDate(date.occurrence_date).replace(/ \d{4}$/, '')} soldCount={soldCount} busy={busy}
       oneOff={flags.organiserMatchEventPage && s.format === 'one_off'} onSeeBuyers={flags.organiserMatchEventPage && soldCount > 0 ? onOpenTickets : undefined} onPutBack={onPutBack}
+      courseDateId={s.format === 'course' ? date.id : undefined}
       onCancelNight={onCancelNight} onBringBack={onBringBack} />
   );
 }
