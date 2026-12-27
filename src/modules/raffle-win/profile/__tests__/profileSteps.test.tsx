@@ -57,15 +57,14 @@ describe('PhotoStep', () => {
   it('empty: copy and disabled Continue', () => {
     render(<PhotoStep value="" onChange={noop} onContinue={noop} chrome={mk()} userId="u" />);
     expect(screen.getByRole('heading', { name: 'Add a photo of you' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Take a photo' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Choose from library' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Upload photo' })).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement).disabled).toBe(true);
   });
-  it('set: Retake / Choose another and Continue enabled', () => {
+  it('set: the photo, Upload photo and Continue enabled', () => {
     const onContinue = vi.fn();
     render(<PhotoStep value="https://x/a.png" onChange={noop} onContinue={onContinue} chrome={mk()} userId="u" />);
-    expect(screen.getByRole('button', { name: 'Retake photo' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Choose another' })).toBeTruthy();
+    expect(screen.getByTestId('face-live').getAttribute('src')).toBe('https://x/a.png');
+    expect(screen.getByRole('button', { name: 'Upload photo' })).toBeTruthy();
     const c = screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement;
     expect(c.disabled).toBe(false);
     fireEvent.click(c);

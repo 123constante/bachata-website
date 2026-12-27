@@ -1,204 +1,54 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
+import { useEffect, useRef, useState } from 'react';
 import { uploadToR2 } from '@/lib/uploadToR2';
-import { UPLOAD_NETWORK_MESSAGE, uploadErrorMessage, validateImageFile } from '@/lib/upload-validation';
+import { UPLOAD_NETWORK_MESSAGE } from '@/lib/upload-validation';
+import { buildSignInHref } from '@/lib/authRouting';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
-import { flags as featureFlags } from '@/lib/featureFlags';
-import { frameFacePhoto, type FrameRefusal } from '@/lib/faceFrame';
-import { FaceExamples, FaceRefusal, FaceRule, frameWords } from '@/components/profile/FacePhotoParts';
-import { useFaceRefusal } from '@/components/profile/useFaceRefusal';
-import { ZoomConfirm } from '@/components/profile/ZoomConfirm';
+import { FaceUploader, faceSendError, type FaceStage } from '@/components/profile/FaceUploader';
 import { ProfileStep, type StepProps } from './ProfileStep';
-import { cutOutPerson } from './cutout';
-import { CutoutPreview } from './PhotoCutoutPreview';
 
-// Same upload path AvatarUpload uses (validateImageFile + uploadToR2 'avatars' bucket);
-// AvatarUpload itself has one "Upload Photo" button, so it cannot carry the two
-// prototype buttons. value is the photo URL ('' = none). The upload is the only
-// side effect; saving the profile is W2b.
-export function PhotoStep({ value, onChange, onContinue, chrome, userId, name = null }: StepProps<string> & { userId: string; name?: string | null }) {
-  const camera = useRef<HTMLInputElement>(null);
-  const library = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+// face-photo3: the photo step is the shared uploader (components/profile/FaceUploader) inside
+// the raffle page's own step chrome. This file owns only where the accepted photo goes
+// (uploadToR2 'avatars', then onChange) and when Continue is on. value is the photo URL ('' = none).
+// Saving the profile is the wizard's job, not this step's.
+export function PhotoStep({ value, onChange, onContinue, chrome, userId }: StepProps<string> & { userId: string; name?: string | null }) {
+  const [stage, setStage] = useState<FaceStage>('idle');
   const has = value !== '';
-  const [cut, setCut] = useState<{ blob: Blob; url: string } | null>(null);
-  // Brief face-photo2-s3: the photo is framed before cut-out and upload.
-  const frame = useFaceRefusal<FrameRefusal>();
-  // The zoomed square waiting for "Use this photo" (nothing uploads without the tap).
-  const [zoom, setZoom] = useState<{ original: File; blob: Blob } | null>(null);
-  const pickRef = useRef(0);
-  const [checking, setChecking] = useState(false);
-  const lockRef = useRef(false);
-  const mountedRef = useRef(true);
-  const cutUrlRef = useRef<string | null>(null);
-  cutUrlRef.current = cut?.url ?? null;
-
+  // Back while a photo uploads: the late answer is ignored, so it never replaces a newer photo.
+  const live = useRef(true);
   useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      if (cutUrlRef.current) URL.revokeObjectURL(cutUrlRef.current);
-    };
+    live.current = true;
+    return () => { live.current = false; };
   }, []);
-
-  const upload = async (file: Blob, ext: string) => {
-    onChange(await uploadToR2(file as File, 'avatars', `${userId}-${Math.random()}.${ext}`));
-  };
   // P311: a failure is shown AND counted. The report is a fixed tag only --
   // never the raw message (it can echo a file type), a file name or the user id.
-  const fail = (stage: 'validate' | 'upload' | 'cutout_upload', err: unknown) => {
-    const message = uploadErrorMessage(err);
-    setError(message);
-    reportClientErrorLazy(new Error(`raffle_photo:${stage}:${message === UPLOAD_NETWORK_MESSAGE ? 'network' : 'failed'}`), 'error');
-  };
-  const clearCut = () => {
-    if (cut) URL.revokeObjectURL(cut.url);
-    setCut(null);
-  };
-  const useCut = async () => {
-    if (!cut) return;
-    setBusy(true);
-    setError(null);
+  const send = async (photo: Blob) => {
     try {
-      await upload(cut.blob, 'png');
-      clearCut();
+      const url = await uploadToR2(photo, 'avatars', `${userId}-${Math.random()}.jpg`);
+      if (live.current) onChange(url);
     } catch (err: unknown) {
-      fail('cutout_upload', err);
-    } finally {
-      setBusy(false);
+      const failure = faceSendError(err);
+      if (failure.kind === 'upload') {
+        reportClientErrorLazy(new Error(`raffle_photo:upload:${failure.message === UPLOAD_NETWORK_MESSAGE ? 'network' : 'failed'}`), 'error');
+      }
+      throw failure;
     }
   };
-
-  // Frame BEFORE cut-out and upload (faces 1). ok = cut-out or upload as picked; refused =
-  // no cut-out, no upload, old photo stays; zoom = only the zoomed square, and only after a tap.
-  // With raffleCutout the cut-out of the zoomed square is the one confirm; no cut-out = ZoomConfirm.
-  // Continue waits from the pick until the zoom is used or dropped; leaving ignores the answer.
-  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file || lockRef.current) return;
-    const mine = ++pickRef.current;
-    const live = () => mountedRef.current && pickRef.current === mine;
-    lockRef.current = true;
-    setBusy(true);
-    setChecking(true);
-    setError(null);
-    frame.clear();
-    clearCut(); // a new pick replaces an earlier cut-out preview whatever its answer
-    let stage: 'validate' | 'upload' = 'validate';
-    try {
-      const check = validateImageFile(file);
-      if (check.ok === false) throw new Error(check.message);
-      const r = await frameFacePhoto(file, { faces: 1 });
-      if (!live()) return;
-      setChecking(false);
-      if (r.kind === 'refused') {
-        frame.refuse(r.reason, file);
-        return;
-      }
-      stage = 'upload';
-      const zoomed = r.kind === 'zoom' ? r.blob : null;
-      if (featureFlags.raffleCutout) {
-        const png = await cutOutPerson(zoomed ? new File([zoomed], 'zoom.jpg', { type: zoomed.type || 'image/jpeg' }) : file);
-        if (!live()) return;
-        if (png) {
-          clearCut();
-          setCut({ blob: png, url: URL.createObjectURL(png) });
-          return;
-        }
-      }
-      if (zoomed) {
-        clearCut();
-        setZoom({ original: file, blob: zoomed });
-        return;
-      }
-      const ext = file.name.split('.').pop();
-      await upload(file, ext ?? 'jpg');
-    } catch (err: unknown) {
-      if (live()) fail(stage, err);
-    } finally {
-      lockRef.current = false;
-      if (mountedRef.current) {
-        setChecking(false);
-        setBusy(false);
-      }
-    }
-  };
-  const sendZoom = async () => {
-    if (!zoom || lockRef.current) return;
-    lockRef.current = true;
-    setBusy(true);
-    setError(null);
-    try {
-      await upload(zoom.blob, 'jpg');
-      if (!mountedRef.current) return;
-      setZoom(null);
-    } catch (err: unknown) {
-      // Stays on the zoom step so "Use this photo" can be tapped again.
-      if (mountedRef.current) fail('upload', err);
-    } finally {
-      lockRef.current = false;
-      if (mountedRef.current) setBusy(false);
-    }
-  };
-  const dropZoom = () => {
-    if (lockRef.current) return;
-    setError(null);
-    setZoom(null);
-    library.current?.click();
-  };
-  // The cut-out preview stands in for the zoom confirm: Continue waits on it too.
-  const waiting = !!zoom || !!cut;
-
-  // Specs 7-10: 48px see-through buttons with a 1px #777 border, radius 8, 15px regular.
-  const btn = 'h-[48px] flex-1 rounded-[8px] border border-[#777777] bg-transparent px-[6px] text-[15px] font-normal leading-[normal] disabled:opacity-50';
-  const accept = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
-  // Spec 9: the zoom screen shows only the zoom card, so the step's heading and Continue step aside.
-  const zoomOnly = !!zoom;
-  const body = (
-    <>
-      {zoom && (
-        <ZoomConfirm original={zoom.original} zoomed={zoom.blob} faces={1} tone="dark" busy={busy} onUse={() => void sendZoom()} onChooseAnother={dropZoom} />
-      )}
-      {!zoom && <FaceRule v2 />}
-      {!zoom && !has && <FaceExamples v2 />}
-      {featureFlags.raffleCutout && cut && <CutoutPreview url={cut.url} busy={busy} onUse={useCut} onRetry={clearCut} />}
-      {!(featureFlags.raffleCutout && cut) && !zoom && (
-      <div className="flex justify-center">
-        <PersonAvatar photoUrl={value || null} name={name} size={150} loading="eager" />
-      </div>
-      )}
-
-      {!zoom && (
-      <div className="flex gap-[10px]">
-        <button type="button" className={btn} disabled={busy} onClick={() => camera.current?.click()}>
-          {has ? 'Retake photo' : 'Take a photo'}
-        </button>
-        <button type="button" className={btn} disabled={busy} onClick={() => library.current?.click()}>
-          {has ? 'Choose another' : 'Choose from library'}
-        </button>
-      </div>
-      )}
-      <input ref={camera} type="file" accept={accept} capture="user" hidden data-testid="photo-camera" onChange={pick} />
-      <input ref={library} type="file" accept={accept} hidden data-testid="photo-library" onChange={pick} />
-      {frame.refusal && (
-        <FaceRefusal verdict="none" words={frameWords(frame.refusal.verdict, false)} photoUrl={frame.refusal.url} canZoom={false} tone="dark" showHelp={frame.refusals >= 2} />
-      )}
-      {error && <p role="alert" className="text-[14px] font-semibold text-[#ff5470]">{error}</p>}
-    </>
-  );
+  // While a photo is being moved, checked, confirmed or saved the step shows only the uploader:
+  // its own buttons are the way on, so the heading and Continue step aside.
+  const working = stage === 'move' || stage === 'checking' || stage === 'zoom' || stage === 'preview' || stage === 'saving';
   return (
-    <ProfileStep
-      chrome={chrome}
-      heading="Add a photo of you"
-      canContinue={has && !busy && !waiting}
-      onContinue={onContinue}
-      continueLabel={checking ? <>Checking your photo&hellip;</> : undefined}
-      bare={zoomOnly}
-    >
-      {/* Specs 7-10: the photo block's text is rgb(245,245,245), not the raffle cream. */}
-      <div style={{ display: 'contents', color: '#f5f5f5' }}>{body}</div>
+    <ProfileStep chrome={chrome} heading="Add a photo of you" canContinue={has && !working} onContinue={onContinue} bare={working}>
+      {/* The photo block's text is rgb(245,245,245), not the raffle cream. */}
+      <div style={{ display: 'contents', color: '#f5f5f5' }}>
+        <FaceUploader
+          value={has ? value : null}
+          send={send}
+          tone="dark"
+          required
+          onStage={setStage}
+          onSignIn={() => window.location.assign(buildSignInHref(window.location.pathname + window.location.search))}
+        />
+      </div>
     </ProfileStep>
   );
 }

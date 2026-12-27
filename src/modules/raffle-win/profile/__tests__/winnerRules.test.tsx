@@ -3,14 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { isRealFirstName } from '../../profileFields';
 import { NameStep } from '../NameStep';
-import { PhotoStep } from '../PhotoStep';
 
-const m = vi.hoisted(() => ({ upload: vi.fn(), report: vi.fn(), flags: { raffleCutout: false } }));
-vi.mock('@/lib/uploadToR2', () => ({ uploadToR2: m.upload }));
-vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: m.report }));
-vi.mock('@/lib/featureFlags', () => ({ flags: m.flags }));
-vi.mock('../cutout', () => ({ cutOutPerson: vi.fn() }));
-vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: async () => ({ kind: 'ok' }) }));
 
 const chrome = { index: 0, total: 6, intro: null, night: null, onBack: vi.fn(), onBackToPick: vi.fn() };
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -41,17 +34,5 @@ describe('NameStep', () => {
   });
   it('real name continues', () => {
     expect(go('Ana').onContinue).toHaveBeenCalled();
-  });
-});
-
-describe('PhotoStep errors', () => {
-  it('other errors keep the old place and colour', async () => {
-    m.upload.mockRejectedValue(new Error('boom'));
-    render(<PhotoStep value="old.jpg" onChange={() => {}} onContinue={() => {}} chrome={chrome} userId="u" name="Ana" />);
-    fireEvent.change(screen.getByTestId('photo-library'), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
-    const alert = await screen.findByRole('alert');
-    expect(alert.className).toContain('text-[#ff5470]');
-    const retake = screen.getByRole('button', { name: 'Retake photo' });
-    expect(retake.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

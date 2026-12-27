@@ -11,7 +11,8 @@ import { ORG, ORG_NAME, OrganiserFake, json } from './helpers/organiserFake';
 // With organiserP3 off (the e2e gate's server today) each test skips itself, as the build 1 walk does.
 
 const STEPS = ['name', 'photo', 'role', 'nat', 'langs', 'teach', 'levels', 'styles', 'years', 'about'] as const;
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+// 640 x 640: the uploader refuses a smaller photo.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAoAAAAKAAQAAAAAktvSOAAAAzElEQVR42u3MMQEAAAwCIPtHMaUlduyAAKTHIhQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUPg7HOWo172mKZc+AAAAAElFTkSuQmCC', 'base64');
 const SIZES = [
   { width: 390, height: 844 },
   { width: 360, height: 640 },
@@ -21,6 +22,8 @@ const SIZES = [
 async function open(page: Page, filled: boolean) {
   const fake = new OrganiserFake({});
   await fake.install(page);
+  // The face model does not load here, so the check lets the test photo pass.
+  await page.route('**/mediapipe/**', (r) => r.abort());
   // An empty persona (the brand-new prod shape) or a filled one; later routes win in Playwright.
   await page.route('**/rest/v1/rpc/my_dancer_edit_v1*', (r) =>
     json(r, { profile_id: 'p1', first_name: filled ? 'Sam' : null, avatar_url: filled ? 'https://img.example/a.png' : null, dance_role: filled ? 'Follower' : null, nationality: filled ? 'GB' : null, languages: filled ? ['English', 'Spanish', 'Polish'] : [], favorite_styles: [], achievements: [], other_roles: [] }));
@@ -48,8 +51,10 @@ async function answer(page: Page, at: string) {
   switch (at) {
     case 'name': return page.getByTestId('p3-ob-name').fill('Sam');
     case 'photo':
-      await page.getByTestId('p3-ob-photo-file').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
-      return expect(page.getByTestId('p3-ob-ava')).toHaveAttribute('data-has', 'true');
+      await page.getByTestId('face-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
+      await page.getByTestId('face-next').click();
+      await page.getByTestId('face-use').click({ timeout: 20_000 });
+      return expect(page.getByTestId('p3-ob-continue')).not.toHaveAttribute('aria-disabled', 'true');
     case 'role': return page.getByTestId('p3-ob-role-Leader').click();
     case 'nat': return page.getByTestId('p3-ob-nat-GB').click();
     case 'teach': return page.getByTestId('p3-ob-teach-yes').click();

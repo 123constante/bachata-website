@@ -229,7 +229,6 @@ export const STEP_COPY: Record<PersonStep, StepCopy> = {
 
 export const SAVE_FAILED = 'Couldn\u2019t save. Check your connection and try again.';
 export const READ_FAILED = 'We couldn\u2019t load your details. Try again.';
-export const UPLOAD_FAILED = 'That photo did not upload. Try again or pick another.';
 /** The dancer area gate (app_feature_flags.dancer_area_open) is shut: every dancer read and write raises area_closed. */
 export const AREA_CLOSED = 'Your dancer details are closed for now, so we can\u2019t load or save them. Try again later.';
 

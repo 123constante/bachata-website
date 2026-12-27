@@ -10,7 +10,6 @@ vi.mock('@/lib/featureFlags', () => ({
     get raffleWinCopyV2() { return fs.v2; },
     get raffleWinFixes() { return fs.fixes; },
 
-    get raffleCutout() { return false; },
   },
 }));
 vi.mock('@/components/account/profiles/PersonAvatar', () => ({ PersonAvatar: () => <div /> }));

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** A 7 MB phone photo is uploaded from every photo step (the shared uploader, the dancer sheet, raffle, organiser). */
+/** A 7 MB phone photo is uploaded from every photo step (teacher, old-photo sheet, raffle, organiser): the shared uploader sends its own small crop. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -34,13 +34,13 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const steps: [string, React.ReactElement, boolean][] = [
-  ['AvatarUpload (the shared uploader: sends its own small crop)', <AvatarUpload value="" userId="u1" onChange={() => {}} />, true],
-  ['OldPhotoSheet', <OldPhotoSheet userId="u1" />, false],
-  ['raffle PhotoStep', <PhotoStep value="" onChange={() => {}} onContinue={() => {}} userId="u1" chrome={{ index: 0, total: 2, intro: null, night: null, onBack: () => {}, onBackToPick: () => {} }} />, false],
-  ['organiser PersonFlow', <PersonScreens held={{ ...EMPTY_DRAFT, first_name: 'Sam' }} organiser={null} userId="u1" writes={{ run: async () => {}, skipAbout: async () => {} }} theme="light" onExit={() => {}} onDone={() => {}} initialStep="photo" />, false],
+const steps: [string, React.ReactElement][] = [
+  ['AvatarUpload', <AvatarUpload value="" userId="u1" onChange={() => {}} />],
+  ['OldPhotoSheet', <OldPhotoSheet userId="u1" />],
+  ['raffle PhotoStep', <PhotoStep value="" onChange={() => {}} onContinue={() => {}} userId="u1" chrome={{ index: 0, total: 2, intro: null, night: null, onBack: () => {}, onBackToPick: () => {} }} />],
+  ['organiser PersonFlow', <PersonScreens held={{ ...EMPTY_DRAFT, first_name: 'Sam' }} organiser={null} userId="u1" writes={{ run: async () => {}, skipAbout: async () => {} }} theme="light" onExit={() => {}} onDone={() => {}} initialStep="photo" />],
 ];
-it.each(steps)('a 7 MB phone photo is uploaded: %s', async (_n, step, shared) => {
+it.each(steps)('a 7 MB phone photo is uploaded: %s', async (_n, step) => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/city/london']}>{step}</MemoryRouter>
@@ -51,11 +51,11 @@ it.each(steps)('a 7 MB phone photo is uploaded: %s', async (_n, step, shared) =>
   Object.defineProperty(big, 'size', { value: 7 * 1024 * 1024 });
   fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [big] } });
   await flush();
-  if (shared) {
-    await tap('face-next');
-    await tap('face-use');
-  }
-  expect(h.upload.mock.calls).toEqual([[shared ? crop : big, 'avatars', expect.stringMatching(/\.jpg$/)]]);
+  await tap('face-next');
+  await tap('face-use');
+  expect(h.upload.mock.calls).toEqual([[expect.any(Blob), 'avatars', expect.stringMatching(/\.jpg$/)]]);
+  // PersonFlow wraps the crop in a File, so the size is compared, not the object.
+  expect((h.upload.mock.calls[0][0] as Blob).size).toBe(crop.size);
   expect(document.body.textContent).not.toMatch(/too large|too big|Maximum/i);
   expect(h.toast).not.toHaveBeenCalled();
   expect(screen.queryByRole('alert')).toBeNull();
