@@ -3,6 +3,7 @@
  * null = no cut-out, use the photo as it is. All of it runs on the phone, in a worker
  * (public/photo-cutout/worker.js); the photo is sent nowhere. Never throws, never reloads.
  */
+import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { withOptionalAssetLoad } from '@/lib/staleChunk';
 
 const WORKER = '/photo-cutout/worker.js';
@@ -12,11 +13,10 @@ const CUT_MS = 10_000; // the cutting itself, from the moment the model is ready
 type Answer = { type: 'ready' } | { type: 'done'; photo: Blob | null } | { type: 'failed' };
 
 /** Counted like faceFrame's tags: a fixed word only, never anything about the photo.
- * Not reportClientErrorLazy: with a weak signal its own chunk can fail to load, and only a load
- * marked optional is kept from reloading the page, which would lose the person's photo (P309). */
+ * Marked optional: with a weak signal the reporter's own chunk can fail to load too, and that
+ * must not reload the page and lose the person's photo (P309). */
 const count = (tag: 'cut_failed' | 'cut_slow') => {
-  withOptionalAssetLoad(() => import('@/lib/clientErrorReporter'))
-    .then((m) => m.default(new Error(`face_photo2:${tag}`), 'error'), () => undefined);
+  void withOptionalAssetLoad(() => reportClientErrorLazy(new Error(`face_photo2:${tag}`), 'error'));
 };
 
 /** signal: Skip, another photo, back to the move box, page left. It ends the worker and is not a failure. */
