@@ -5,7 +5,8 @@
 .ev2-sheet.cb-page .ev2-sheet-head { position: relative; height: 44px; justify-content: center; }
 .ev2-sheet.cb-page .ev2-sheet-back { position: absolute; left: 0; top: 0; height: 44px; min-width: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; color: #b9481a; font: 600 15px/20px "Inter Variable", Inter, system-ui, sans-serif; }
 .ev2-sheet.cb-page .ev2-sheet-title { font: 700 16px/22px "Inter Variable", Inter, system-ui, sans-serif; color: #1d0a03; margin: 0; }
-.ev2-sheet.cb-page .ev2-sheet-body { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+/* The body also carries .ev2, which resets to a bare "Inter"; the app only loads "Inter Variable". */
+.ev2-sheet.cb-page .ev2-sheet-body { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; font-family: "Inter Variable", Inter, system-ui, sans-serif; }
 
 .cb-page .cb-sec { display: flex; flex-direction: column; gap: 10px; padding: 18px 0; border-top: 1px solid #e8e2dc; min-width: 0; }
 .cb-page .cb-sec:first-of-type { border-top: 0; padding-top: 10px; }
