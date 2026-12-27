@@ -18,6 +18,9 @@ import { VenueAddSheet } from '../VenueAddSheet';
 import { FLYER_PROBLEM_COPY, checkFlyerBytes } from '../flyerModel';
 import { VENUE_PHOTO_PATH_RE, uploadVenuePhoto } from '../venuePhotoApi';
 
+// Save waits while the lookup runs ("Checking"), then opens whether or not anything was found.
+const saveReady = () => waitFor(() => expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
+const tapSave = async () => { await saveReady(); fireEvent.click(screen.getByTestId('venue-add-save')); };
 const ID = '123e4567-e89b-12d3-a456-426614174000';
 const CALLS = () => rpc.mock.calls.map((c) => c[0]);
 async function openCard() {
@@ -51,7 +54,7 @@ describe('venue photo', () => {
     upload.mockResolvedValue({ error: null });
     rpc.mockResolvedValueOnce(created).mockResolvedValueOnce({ data: { ok: true }, error: null });
     const h = await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(h.onPickNew).toHaveBeenCalled());
     expect(CALLS()).toEqual(['organiser_create_venue_v1', 'organiser_update_venue_facts_v1']);
     expect(upload.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[1]); // upload before update
@@ -62,7 +65,7 @@ describe('venue photo', () => {
   it('without a photo: no upload, no update', async () => {
     rpc.mockResolvedValueOnce(created);
     const h = await openCard();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(h.onPickNew).toHaveBeenCalled());
     expect(CALLS()).toEqual(['organiser_create_venue_v1']); expect(upload).not.toHaveBeenCalled();
   });
@@ -71,7 +74,7 @@ describe('venue photo', () => {
     upload.mockResolvedValueOnce({ error: { status: 403, message: 'row-level security' } }).mockResolvedValueOnce({ error: null });
     rpc.mockResolvedValueOnce(created).mockResolvedValueOnce({ data: { ok: true }, error: null });
     const h = await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     expect((await screen.findByTestId('venue-add-photo-failed')).textContent).toContain('Venue saved. The photo didn’t upload.');
     expect(h.onPickNew).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
@@ -84,7 +87,7 @@ describe('venue photo', () => {
     upload.mockResolvedValue({ error: { status: 403 } });
     rpc.mockResolvedValueOnce(created);
     await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await screen.findByTestId('venue-add-photo-failed');
     fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
     await waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
@@ -95,7 +98,7 @@ describe('venue photo', () => {
     upload.mockResolvedValue({ error: null });
     rpc.mockResolvedValueOnce(created).mockResolvedValue({ data: null, error: { message: 'boom' } });
     await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await screen.findByTestId('venue-add-photo-failed');
     fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
     expect((await screen.findByTestId('venue-add-photo-retry-problem')).textContent).toBe('Still didn\u2019t upload. Try again later or skip.');
@@ -105,7 +108,7 @@ describe('venue photo', () => {
     upload.mockResolvedValue({ error: { status: 403 } });
     rpc.mockResolvedValueOnce(created);
     await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await screen.findByTestId('venue-add-photo-failed');
     expect(screen.getByTestId('venue-add-photo-retry-problem').textContent).toBe(FLYER_PROBLEM_COPY.permission);
     expect(upload).toHaveBeenCalledTimes(1);
@@ -115,7 +118,7 @@ describe('venue photo', () => {
     upload.mockResolvedValue({ error: { status: 403 } });
     rpc.mockResolvedValueOnce(created);
     const h = await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await screen.findByTestId('venue-add-photo-failed');
     fireEvent.click(screen.getByText('Close'));
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -130,7 +133,7 @@ describe('venue photo', () => {
     rpc.mockResolvedValueOnce(created);
     await openCard(); await pick();
     expect(sessionStorage.length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await screen.findByTestId('venue-add-photo-failed');
     expect(sessionStorage.length).toBe(0);
   });
@@ -139,7 +142,7 @@ describe('venue photo', () => {
     upload.mockResolvedValue({ error: null });
     rpc.mockResolvedValueOnce(created).mockResolvedValueOnce({ data: null, error: { message: 'boom' } }).mockResolvedValueOnce({ data: { ok: true }, error: null });
     const h = await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await screen.findByTestId('venue-add-photo-failed');
     fireEvent.click(screen.getByTestId('venue-add-photo-retry'));
     await waitFor(() => expect(h.onPickNew).toHaveBeenCalled());
@@ -151,7 +154,7 @@ describe('venue photo', () => {
     upload.mockResolvedValue({ error: { status: 403 } });
     rpc.mockResolvedValueOnce(created);
     const h = await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     fireEvent.click(await screen.findByTestId('venue-add-photo-skip'));
     expect(h.onPickNew).toHaveBeenCalledWith({ id: ID, name: 'Bar X', city_name: 'London' });
   });
@@ -160,7 +163,7 @@ describe('venue photo', () => {
     let release: (v: unknown) => void = () => {};
     rpc.mockReturnValueOnce(new Promise((r) => { release = r; }));
     await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect((screen.getByTestId('venue-add-photo-input') as HTMLInputElement).disabled).toBe(true));
     expect((screen.getByTestId('venue-add-photo-remove') as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByTestId('venue-add-photo-pick') as HTMLButtonElement).disabled).toBe(true);
@@ -184,7 +187,7 @@ describe('venue photo', () => {
   it('N9: create fails -> the picked photo preview is still shown', async () => {
     rpc.mockResolvedValueOnce({ data: { ok: false, reason: 'nearby', venues: [] }, error: null });
     await openCard(); await pick();
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(false));
     expect(screen.getByTestId('venue-add-photo-preview')).toBeTruthy();
     expect(upload).not.toHaveBeenCalled();

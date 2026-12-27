@@ -26,7 +26,7 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 /** The main words of each frame (docs/briefs/ev-venue-desc-fixtures-c1-frames.md), checked after its taps. Differences are listed in eventVenueFixture.ts. */
 const CHOOSE = ['Find it by', 'Close', 'Now: The Vaults Bar, Soho', 'Venue name', 'Postcode', 'Google Maps link', 'Back'];
 const TYPED = (t: string) => [t, 'Close', 'Find it', 'Back'];
-const FORM = ['Add a venue', 'Close', 'Drag the pin if it\u2019s in the wrong spot', 'Name', 'Number and street', 'City', 'Postcode', 'Nearest station: ', 'Parking nearby: ', 'Photo', 'Website', 'For dancers', 'Save venue', 'Start again'];
+const FORM = ['Add a venue', 'Close', 'Drag the pin if it\u2019s in the wrong spot', 'Name', 'Number and street', 'City', 'Postcode', 'Nearest station: ', 'Parking nearby: ', 'Website and phone', 'Photo', 'Floor, bar, cloakroom', 'Save venue', 'Start again'];
 const NIGHT = ['My events', 'Live now for', 'Beginners class', 'Improvers class', 'Social', 'Share Fri 11 Dec'];
 const WORDS: Record<VenueCase, string[]> = {
   'ev-v-venue-findby': [...CHOOSE, 'This changes Fri 11 Dec only.'],
@@ -40,12 +40,12 @@ const WORDS: Record<VenueCase, string[]> = {
   'ev-v-venue-none-of-these': [...CHOOSE, 'This changes Fri 11 Dec only.'],
   'ev-v-venue-form': FORM,
   'ev-v-venue-form-noname': [...FORM, 'Add the venue name to save.'],
-  'ev-v-venue-web': ['Website and phone', 'Close', 'Website (optional)', 'Phone (optional)', 'Done'],
+  'ev-v-venue-web': ['Website and phone', 'Close', 'Website', 'Phone', 'Dancers see the website and phone number on the venue page.', 'Done'],
   'ev-v-venue-photo': ['Photo', 'Close', 'Add a photo', 'Done'],
   'ev-v-venue-dancers': ['For dancers', 'Close', 'Step-free / wheelchair access', 'Floor', 'Wood', 'Sprung', 'Tiles', 'Concrete', 'Cloakroom', 'Bar', 'Free water', 'Skip any you don\u2019t know. Skipped ones don\u2019t show to dancers.', 'Done'],
   'ev-v-venue-saved': NIGHT,
   'ev-v-venue-existing-saved': NIGHT,
-  'ev-v-venue-isthis': ['Is this it?', 'Close', 'Sample Dance Rooms', '14 Example Road, E1 1AA', 'Yes, save venue', 'Change or add details', 'No, start again'],
+  'ev-v-venue-isthis': ['Is this it?', 'Close', 'Sample Dance Rooms', 'Street14 Example Road', 'PostcodeE1 1AA', 'Contact for dancers', 'Website', 'Phone', 'Yes, save venue', 'Change or add details', 'No, start again'],
 };
 
 async function walk(c: VenueCase) {
@@ -55,7 +55,7 @@ async function walk(c: VenueCase) {
   for (const t of (taps as Record<string, string[]>)[c]) {
     const typed = t.startsWith('type:') ? t.slice(5).split(/=(.*)/s) : null;
     const sel = typed ? typed[0] : t;
-    const el = await vi.waitFor(() => { const e = document.querySelector<HTMLElement>(sel); if (!e) throw new Error(`no ${sel}`); return e; }, { timeout: 4000 });
+    const el = await vi.waitFor(() => { const e = document.querySelector<HTMLElement>(sel); if (!e || (e as HTMLButtonElement).disabled) throw new Error(`no ${sel}, or it is still disabled`); return e; }, { timeout: 4000 });
     await act(async () => { if (typed) fireEvent.change(el, { target: { value: typed[1] } }); else fireEvent.click(el); });
   }
 }
