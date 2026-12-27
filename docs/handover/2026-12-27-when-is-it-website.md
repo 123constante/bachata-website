@@ -42,7 +42,12 @@ Contract: `docs/briefs/when-dates-contract.md` on `main` of `123constante/bachat
 - tsc run on the code in this commit (`-p tsconfig.app.json`): 0 errors in branch files. `npx tsc --noEmit -p .` also passes but checks nothing: the root config has no files.
 - `whenModel` and `organiser/shared` tests: 1552 passed. Mojibake and dancer-area isolation: pass.
 - **`check-knip` is RED: 11 findings**, all in the two new files, because no screen imports them yet. Do not add them to the baseline.
-- Not run: full unit suite, lint, build, browser walk.
+- `p3/v2`, `p3/new` and `organiser/events` tests: 3360 passed.
+- Full unit suite: did not finish (stopped at 560 s in this sandbox). Before that, 5 files had failures: `tests/eventViewCompat.contract`, `integrityCouldNotRun`, `latestEvents.contract`, `occurrenceProgram.contract`, `publicEventPageLineup.contract`. This branch does not touch them; not compared with `main`.
+- Not run: lint, build, browser walk, the pre-push hook. Git skipped both hooks in this sandbox because `.githooks/*` is not executable here; `pre-commit` was run by hand after the first commit and passed.
+
+## Pull request
+**None is open.** `gh pr create` is refused in this environment (it needs GraphQL) and the ticket forbids `gh api`. Say in the PR body that no screen has changed until step 1 lands.
 
 ## Flags
 The drawing turns on EVENT_SHEET_BAR, ORGANISER_LOOK_NIGHT, WAYS_IN_V2, ORGANISER_HOME_V2, ORGANISER_MATCH_HOME, ORGANISER_LOOK_EVENTS, ORGANISER_MATCH_MY_EVENTS, ORGANISER_MATCH_EVENT_PAGE, ORGANISER_EXTRA_DATE and GOING. The editor also needs ORGANISER_EDITOR_V2, and create needs ORGANISER_MATCH_CREATE. Production values are not checked: `api.vercel.com` is blocked in this environment.
