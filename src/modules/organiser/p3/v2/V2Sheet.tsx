@@ -20,6 +20,7 @@ export function V2Sheet({ open, title, onClose, children, closeWord, className, 
   page?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; });
   useEffect(() => {
@@ -28,6 +29,9 @@ export function V2Sheet({ open, title, onClose, children, closeWord, className, 
     const first = panel.current?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? panel.current)?.focus();
     const onKey = (e: KeyboardEvent) => {
+      // A sheet opened over this one (the link sheet over "Price and joining") owns the keys until it closes.
+      const sheets = document.querySelectorAll('.ev2-sheet');
+      if (sheets.length > 1 && sheets[sheets.length - 1] !== root.current) return;
       if (e.key === 'Escape') { e.stopPropagation(); onCloseRef.current(); return; }
       if (e.key !== 'Tab' || !panel.current) return;
       const els = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE));
@@ -43,7 +47,7 @@ export function V2Sheet({ open, title, onClose, children, closeWord, className, 
   }, [open]);
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
-    <div className={`${flags.organiserLookNight ? 'ev2-sheet ev2-look' : 'ev2-sheet'}${page ? ' ev2-sheet-page' : ''}${className ? ` ${className}` : ''}`} data-testid="v2-sheet">
+    <div className={`${flags.organiserLookNight ? 'ev2-sheet ev2-look' : 'ev2-sheet'}${page ? ' ev2-sheet-page' : ''}${className ? ` ${className}` : ''}`} data-testid="v2-sheet" ref={root}>
       {!page && <div className="ev2-sheet-scrim" data-testid="v2-sheet-scrim" onClick={onClose} />}
       <div className="ev2-sheet-panel" role="dialog" aria-modal="true" aria-label={title} ref={panel} tabIndex={-1}>
         {!closeWord && !page && <div className="ev2-sheet-grab" aria-hidden="true" />}

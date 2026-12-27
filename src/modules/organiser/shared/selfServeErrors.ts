@@ -251,6 +251,10 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   // D8: a reason only goes with a cancelled date (an un-cancel in another tab, then a stale reason save).
   { match: /cancellation_reason_label needs a cancelled date/, message: 'A reason only shows on a cancelled date. This date is not cancelled, so there is nothing to explain.' },
   // D8: the price list and the Instagram link (series.upsert default_passes / instagram_url).
+  // Course booking: a course price or the late joining rule (before the general price line, which would match too).
+  { match: /course and one_class price must be/, message: 'Type a price from 0 to 999, like 64 or 9.50. Type 0 if it is free.' },
+  { match: /late_join is for a course/, message: 'Only a course can have a late joining rule. Reload the page to see it as it is now.' },
+  { match: /late_join must be/, message: 'The late joining choice could not be saved. Choose it again, then save.' },
   { match: /series\.upsert default_passes|occurrence\.set_override passes/, message: 'Check the prices: up to 10, each with a name and a price like 12 or 12.50.' },
   { match: /instagram_url must be blank or an instagram\.com link/, message: 'Enter an Instagram link, like https://www.instagram.com/yourname.' },
   { match: /must be blank or an http\(s\) URL|must be null or an array of http\(s\) URLs/, message: 'Enter a full link starting with https://.' },

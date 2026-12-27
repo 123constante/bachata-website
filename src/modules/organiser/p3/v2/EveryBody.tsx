@@ -109,7 +109,7 @@ export function EventLinks({ seriesId, onAddDate, settings }: { seriesId: string
   );
 }
 
-export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTickets, onOpenDates, pauseParam, onPauseParamUsed }: { ws: EventWorkspace; day: string; /** A one-off draft with no date to show: the same boxes, in one-event words, with a Date row in place of Repeats. */ oneOff?: boolean; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void; onOpenDates?: () => void; pauseParam?: 'keep' | 'pushback' | null; onPauseParamUsed?: () => void }) {
+export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTickets, onOpenDates, pauseParam, onPauseParamUsed, coursePrice, onOpenPrice }: { /** A course: the Price box shows the course's own two lines (priceBoxWords in CoursePricePage). */ coursePrice?: { m: string; s: string }; /** A course: what the Price box opens; everything else about tickets still opens Tickets. */ onOpenPrice?: () => void; ws: EventWorkspace; day: string; /** A one-off draft with no date to show: the same boxes, in one-event words, with a Date row in place of Repeats. */ oneOff?: boolean; saveNow: OnSave; busy?: boolean; onOpenTickets?: () => void; onOpenDates?: () => void; pauseParam?: 'keep' | 'pushback' | null; onPauseParamUsed?: () => void }) {
   const uid = useAuth().user?.id;
   const s = ws.series;
   const inRouter = useInRouterContext();
@@ -420,6 +420,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
           ]}
           rows={[
             { id: 'name', label: E.name, value: name, onOpen: () => setSheet('name') },
+            ...(coursePrice && onOpenPrice ? [{ id: 'price', label: V2.price, value: [coursePrice.m, coursePrice.s].filter(Boolean).join(' \u00b7 '), onOpen: onOpenPrice }] : []),
             { id: 'music', label: E.music, value: music, onOpen: () => setSheet('music') },
             oneOff ? { id: 'date', label: 'Date', value: V2.addADate, onOpen: () => openFix('dates') }
               : { id: 'repeats', label: E.repeats, value: repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
@@ -442,7 +443,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
             {draft && <DraftNote />}
             <Fact id="when" label={V2.when} main={repeatsWord ?? E.everyDay(day)} sub={start ? (endAt ? E.timeRange(start, endAt) : start) : undefined} onOpen={() => { setProgProblem(null); setSheet('prog'); }} />
             <Fact id="where" label={V2.where} main={venue?.name ?? '\u2014'} sub={venue?.neighbourhood ?? venue?.city_name ?? undefined} busy={busy} onOpen={() => setSheet('where')} />
-            <Fact id="price" label={V2.price} main={(waysPrice ?? price).m} sub={(waysPrice ?? price).s || undefined} onOpen={onOpenTickets} />
+            <Fact id="price" label={V2.price} main={(coursePrice ?? waysPrice ?? price).m} sub={(coursePrice ?? waysPrice ?? price).s || undefined} onOpen={onOpenPrice ?? onOpenTickets} />
           </div>
         </div>
       </div>

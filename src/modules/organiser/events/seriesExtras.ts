@@ -4,7 +4,7 @@
 // it) plus the one changed key, or null when nothing changed (an untouched Save
 // sends nothing).
 
-import { upsertCommand, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
+import { upsertCommand, type CoursePassKind, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
 import { TEAM } from '@/modules/organiser/shared/eventState';
 import type { EventWorkspace } from './eventModel';
 
@@ -32,13 +32,13 @@ export const countLabel = (n: number, one: string, many: string) => (n ? `${n} $
 // ---- C09b the price list ------------------------------------------------------------
 
 /** The keys an organiser may write on a price (prod _owner_passes_problem_p5). Quantity is admin-only. */
-const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description'] as const;
+const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description', 'kind'] as const;
 export const MAX_PASSES = 10;
 export type Currency = 'GBP' | 'EUR' | 'USD';
 export const CURRENCIES: Currency[] = ['GBP', 'EUR', 'USD'];
 const SIGN: Record<Currency, string> = { GBP: '\u00a3', EUR: '\u20ac', USD: '$' };
 
-export interface PriceRow { id: string; name: string; price: string; currency: Currency; description?: string }
+export interface PriceRow { id: string; name: string; price: string; currency: Currency; description?: string; /** A course price (Price and joining); kept as stored. */ kind?: CoursePassKind }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PRICE = /^\d{1,6}(\.\d{1,2})?$/;
@@ -74,6 +74,7 @@ export function priceRows(ws: EventWorkspace): PriceRow[] {
       id: String(e.id), name: String(e.name ?? ''), price: typeof e.price === 'number' ? String(e.price) : '',
       currency: (CURRENCIES.includes(e.currency as Currency) ? e.currency : 'GBP') as Currency,
       ...(typeof e.description === 'string' ? { description: e.description } : {}),
+      ...(e.kind === 'course' || e.kind === 'one_class' ? { kind: e.kind } : {}),
     };
   });
 }
@@ -95,6 +96,8 @@ export function pricesProblem(rows: PriceRow[]): string | null {
 export const toPass = (r: PriceRow) => ({
   id: r.id, name: r.name.trim(), price: r.price.trim() ? Number(r.price.trim()) : null, currency: r.currency,
   ...(r.description?.trim() ? { description: r.description.trim() } : {}),
+  // The server refuses a kind without a price, so an emptied one goes back to a plain entry.
+  ...(r.kind && r.price.trim() ? { kind: r.kind } : {}),
 });
 
 /** ONE upsert with the whole list (only the owner keys); null when unchanged or not savable. */
