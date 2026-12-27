@@ -206,3 +206,9 @@ describe('legal copy (owner approved 2026-10-27)', () => {
     expect(all).not.toMatch(/[\u2013\u2014\u2018\u2019\u201c\u201d\u2026]/);
   });
 });
+
+describe('night_ended wording', () => {
+  it('is true of a festival day ticket', () => {
+    expect(reasonCopy('night_ended').text).toBe('Ticket sales for this date have ended. You have not been charged. See the other nights below.');
+  });
+});
