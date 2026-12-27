@@ -7,7 +7,7 @@ import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { supabase } from '@/integrations/supabase/client';
 import { buildSignInHref } from '@/lib/authRouting';
 import { DOOR_PATHS, TICKET_CODE_RE } from '@/lib/doorLink';
-import { hoursToDoorNight, isDoorNotOpenYet, type DoorNight } from '@/lib/doorNight';
+import { isDoorNightOver, isDoorNotOpenYet, listedNights, nightNotOpenYet, nightWord } from '@/lib/doorNight';
 import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
@@ -29,12 +29,7 @@ interface TicketRow { id: string; ticket_type_id: string; occurrence_id: string 
 interface TypeRow { name: string | null; event_series_id: string; occurrence_id: string | null; kind: string | null; admission_class: string | null }
 type Access = { kind: 'staff'; ticket: TicketRow; type: TypeRow } | { kind: 'doors'; doors: OpenDoor[] };
 
-const keyDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
-/** "Tue 29 December" for a YYYY-MM-DD key. */
-const nightWord = (key: string): string => {
-  const d = new Date(`${key}T12:00:00Z`);
-  return Number.isNaN(d.getTime()) ? '' : keyDate.format(d).replace(',', '');
-};
+
 
 type Failure = { message?: string; code?: string };
 /** 42501 = nobody is signed in any more (the door reads' own rule); anything else is a load problem. */
@@ -65,19 +60,16 @@ async function fetchAccess(code: string): Promise<Access> {
   return { kind: 'doors', doors: await fetchDoors() };
 }
 
-/** The event read sends no end times: a night is over 12 hours after its start (a date with no time, when that day ends), unless the server's own list says otherwise. */
-const isOver = (n: DoorNight, now: Date): boolean => hoursToDoorNight(n, now) < (n.start ? -12 : -24);
+
 
 function staffState({ ticket, type }: Extract<Access, { kind: 'staff' }>, list: DoorList, ws: EventWorkspace, now: Date): TicketLinkState {
-  const nights = ws.dates
-    .map((d): DoorNight & { id: string; runs: boolean } => ({ id: d.id, date: d.occurrence_date, start: d.materialised_start_utc, runs: d.lifecycle_status === 'scheduled' }))
-    .sort((a, b) => (a.start ?? a.date).localeCompare(b.start ?? b.date));
+  const nights = listedNights(ws.dates);
   const row = list.rows.find((r) => r.ticketId === ticket.id);
   const festival = ws.series.format === 'festival';
   const ownId = ticket.occurrence_id ?? type.occurrence_id;
   const own = nights.find((n) => n.id === ownId);
   // Only the coming night of a ticket without one; a page that holds the newest 100 dates may not reach back to tonight.
-  const coming = nights.find((n) => n.runs && !isOver(n, now));
+  const coming = nights.find((n) => n.runs && !isDoorNightOver(n, now));
   const night = ownId ? own : coming;
   const facts = { eventName: ws.series.name, night: night ? nightWord(night.date) : '', ticketType: type.name ?? '', buyer: row?.firstName ?? null };
   const base = { kind: 'staff' as const, ticket: facts, doorPath: DOOR_PATHS.seat(type.event_series_id) };
@@ -89,15 +81,13 @@ function staffState({ ticket, type }: Extract<Access, { kind: 'staff' }>, list: 
   if (!night) return base;
 
   if (!ownId) {
-    const pageMissesTonight = ws.hasMore && nights[0]?.id === night.id;
-    const festivalRunning = festival && nights.some((n) => { const h = hoursToDoorNight(n, now); return h <= 0 && h > -5 * 24; });
-    return !pageMissesTonight && !festivalRunning && isDoorNotOpenYet(night, now) ? { ...base, notYet: true } : base;
+    return nightNotOpenYet(nights, { festival, hasMore: ws.hasMore }, now) ? { ...base, notYet: true } : base;
   }
   if (isDoorNotOpenYet(night, now)) {
-    const anotherTonight = !row && nights.some((n) => n.runs && n.id !== night.id && !isDoorNotOpenYet(n, now) && !isOver(n, now));
+    const anotherTonight = !row && nights.some((n) => n.runs && n.id !== night.id && !isDoorNotOpenYet(n, now) && !isDoorNightOver(n, now));
     return anotherTonight ? { ...base, otherNight: true } : { ...base, notYet: true };
   }
-  const over = list.result === 'wrong_night' || (list.result === 'ok' && !list.truncated && !festival && isOver(night, now));
+  const over = list.result === 'wrong_night' || (list.result === 'ok' && !list.truncated && !festival && isDoorNightOver(night, now));
   return !row && over ? { ...base, otherNight: true } : base;
 }
 
