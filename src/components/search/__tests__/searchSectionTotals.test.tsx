@@ -6,13 +6,14 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({
+  city: 'london-gb',
   payload: {} as Record<string, unknown>,
   fests: [] as { id: string; name: string; city: string; date: string; start_time: null; poster_url: null }[],
 }));
 
 vi.mock('@/lib/featureFlags', () => ({ flags: { navV2: false, searchExplore: true, searchV7: false, teacherDetail: false } }));
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => true }));
-vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london-gb' }) }));
+vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: h.city }) }));
 vi.mock('@/hooks/useSearchDiscoveryRows', () => ({ useSearchDiscoveryRows: () => ({ data: { people: [], events: [] }, isLoading: false }) }));
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ rpc: async () => ({ data: h.payload, error: null }) }) }));
 vi.mock('@/lib/festivalsList', () => ({ fetchPublicFestivalsList: async () => h.fests, filterUpcomingFestivals: (r: unknown[]) => r }));
@@ -45,7 +46,7 @@ async function entered(label: string) {
   return header('search-enter-results', label);
 }
 
-beforeEach(() => { h.payload = {}; h.fests = []; window.localStorage.clear(); });
+beforeEach(() => { h.city = 'london-gb'; h.payload = {}; h.fests = []; window.localStorage.clear(); });
 afterEach(cleanup);
 
 describe.each([['typing rows', typing], ['enter results', entered]])('section totals: %s', (_, view) => {
@@ -69,6 +70,12 @@ describe.each([['typing rows', typing], ['enter results', entered]])('section to
   it('a festival here may already be in a capped total, so is not added twice', async () => {
     h.payload = { events: events(3), section_counts: { events: 57 } };
     h.fests = [fest('f1', 'London')];
+    expect(await view('Events')).toContain('(57)');
+  });
+  it('an accented city name still matches its slug', async () => {
+    h.city = 'sao-paulo-br';
+    h.payload = { events: events(3), section_counts: { events: 57 } };
+    h.fests = [fest('f1', 'S\u00e3o Paulo')];
     expect(await view('Events')).toContain('(57)');
   });
 });

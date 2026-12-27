@@ -125,6 +125,9 @@ interface V3Payload {
 /** True matches per overlay section; a missing key means "not told, count the rows". */
 export type SectionCounts = Partial<Record<'events' | 'venues' | 'organisers' | 'people' | 'vendors' | 'cities', number>>;
 
+// A city's display name as its slug spells it (no accents or punctuation).
+const slugName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
 function sectionTotals(sc: V3Payload['section_counts']): SectionCounts {
   if (!sc) return {};
   const { teachers, djs, dancers, ...rest } = sc;
@@ -261,7 +264,7 @@ export async function searchPublicWithCounts(
   const counts = sectionTotals(payload.section_counts);
   if (counts.events !== undefined) {
     const capped = counts.events > (payload.events ?? []).length;
-    const here = (city: string | null) => !citySlug || citySlug.startsWith(`${(city ?? '').toLowerCase().replace(/\s+/g, '-')}-`);
+    const here = (city: string | null) => !citySlug || citySlug.startsWith(`${slugName(city ?? '')}-`);
     counts.events += festMatches.filter((f) => !localEventIds.has(f.id) && !(capped && here(f.city))).length;
   }
 
