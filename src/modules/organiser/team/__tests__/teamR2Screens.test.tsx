@@ -55,7 +55,8 @@ describe('AddSomeoneR2', () => {
     expect(screen.getByTestId('add-search')).toBeTruthy();
   });
   it('hunt_w3_b89_fixed: WhatsApp then Copy give two different links, and the screen says each is for one person', async () => {
-    h.link.mockResolvedValueOnce({ token: 'tok1', expiresAt: null }).mockResolvedValueOnce({ token: 'tok2', expiresAt: null });
+    let n = 0;
+    h.link.mockImplementation(async () => { await new Promise((r) => setTimeout(r, 200)); n += 1; return { token: `tok${n}`, expiresAt: null }; });
     const tab = { opener: {} as unknown, location: { href: '' }, close: vi.fn() };
     const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
@@ -80,6 +81,42 @@ describe('AddSomeoneR2', () => {
     act(() => { button.click(); button.click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(h.link).toHaveBeenCalledTimes(1);
+  });
+  it('a second WhatsApp tap after the screen has redrawn, while the link is still being made, mints one link', async () => {
+    h.link.mockImplementation(async () => { await new Promise((r) => setTimeout(r, 200)); return { token: 'tok1', expiresAt: null }; });
+    const tab = { opener: null, location: { href: '' }, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    mountAt(ORG_PATHS.teamAdd, routes);
+    const button = await screen.findByTestId('add-whatsapp');
+    fireEvent.click(button);
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    fireEvent.click(button);
+    await waitFor(() => expect(tab.location.href).toContain('tok1'));
+    expect(h.link).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+  it('a refused clipboard leaves the link line up until the next successful copy', async () => {
+    h.link.mockResolvedValueOnce({ token: 'tok1', expiresAt: null }).mockResolvedValueOnce({ token: 'tok2', expiresAt: null }).mockRejectedValueOnce({ message: 'offline' }).mockResolvedValue({ token: 'tok4', expiresAt: null });
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied')).mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    mountAt(ORG_PATHS.teamAdd, routes);
+    const copy = await screen.findByTestId('add-copy-link');
+    const said = () => screen.getByTestId('org-announce').textContent;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(copy);
+      await waitFor(() => expect(said()).toBe('Link copied'));
+      fireEvent.click(copy); // refused while the first "Link copied" timer is still running
+      await waitFor(() => expect(said()).toContain('/invite/tok2'));
+      await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+      expect(said()).toContain('Copy this link: ');
+      fireEvent.click(copy); // this mint fails: the old link line must not be cleared
+      await screen.findByTestId('add-link-error');
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(said()).toContain('/invite/tok2');
+      fireEvent.click(copy);
+      await waitFor(() => expect(said()).toBe('Link copied'));
+    } finally { vi.useRealTimers(); }
   });
   it('two people by Copy get two different links', async () => {
     h.link.mockResolvedValueOnce({ token: 'tok1', expiresAt: null }).mockResolvedValueOnce({ token: 'tok2', expiresAt: null });

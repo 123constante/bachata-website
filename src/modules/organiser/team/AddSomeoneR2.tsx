@@ -87,6 +87,8 @@ export default function AddSomeoneR2() {
   // A link works for one person, so every share or copy makes its own. Offline it fails at once, never parked.
   // The ref, not isPending, stops a double tap: isPending turns true a tick after the tap.
   const minting = useRef(false);
+  // Only "Link copied" times out. A "Copy this link" line stays until the next copy that works.
+  const copiedTimer = useRef<ReturnType<typeof setTimeout>>();
   const mint = useMutation({
     networkMode: 'always',
     mutationFn: async () => {
@@ -100,7 +102,6 @@ export default function AddSomeoneR2() {
     if (minting.current) return;
     minting.current = true;
     setLinkError(null);
-    announce('');
     const wa = (u: string) => `https://wa.me/?text=${encodeURIComponent(`Join me on ${pageName} on Bachata Calendar: ${u}`)}`;
     // Open the tab inside the tap: phone browsers block a window opened after an await.
     const tab = window.open('', '_blank');
@@ -114,10 +115,13 @@ export default function AddSomeoneR2() {
     if (minting.current) return; // a double tap must not use up two links
     minting.current = true;
     setLinkError(null);
-    announce('');
     mint.mutate(undefined, {
       onSuccess: async (u) => {
-        try { await navigator.clipboard.writeText(u); announce('Link copied'); setTimeout(() => announce(''), 3000); } catch { announce(`Copy this link: ${u}`); }
+        let copied = true;
+        try { await navigator.clipboard.writeText(u); } catch { copied = false; }
+        clearTimeout(copiedTimer.current);
+        announce(copied ? 'Link copied' : `Copy this link: ${u}`);
+        if (copied) copiedTimer.current = setTimeout(() => announce(''), 3000);
       },
     });
   };
