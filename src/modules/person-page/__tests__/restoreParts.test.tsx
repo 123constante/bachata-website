@@ -119,10 +119,10 @@ describe('Header and Tabs', () => {
   it('circle is see-through behind a photo and filled behind initials', () => {
     const { container } = mount(<Header name="A B" photo="https://example.test/a.png" nationality={null} city={null} />);
     const circle = () => container.querySelector<HTMLElement>('[data-photo]')!;
-    expect(circle().style.background).toBe('transparent');
+    expect(circle().style.background).toBe('none');
     fireEvent.error(container.querySelector('img')!);
     expect(circle().getAttribute('data-photo')).toBe('initials');
-    expect(circle().style.background).not.toBe('transparent');
+    expect(circle().style.background).not.toBe('none');
   });
   it('tabs come from the live model; one role shows none', () => {
     mount(<Tabs roles={['dancer', 'teacher']} current="dancer" slug="example" />);
