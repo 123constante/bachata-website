@@ -15,3 +15,8 @@ Branch `claude/teacher-way-in-entry`. Flag `teacherWayIn` (`VITE_ENABLE_TEACHER_
 1. The "Tell us it is you" screen asks for a few words, but `report_teacher_page_taken_v1` takes only the page id, so the words are never sent.
 2. Someone new who taps the link in the email instead of typing the code gets the dancer questions first (`AuthCallback.tsx` exempts only the organiser door). The code path is not affected.
 3. "Add your styles" on /teachers opens `/teach` for everyone, as briefed. A signed-in teacher who already owns a page can no longer reach the editor from there.
+
+## State
+- PR #3809, opened by the bot with its stub description. The finished text is in `docs/handover/pr-3809-body.md`: `gh pr edit` is refused in the cloud session, so someone must paste it (its two required checks stay pending until then).
+- tsc run on the final code: 0 errors.
+- CI job results on GitHub were not read (no API access in the session).

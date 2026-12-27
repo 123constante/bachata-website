@@ -55,6 +55,8 @@ export const LAZY_ONLY_ALLOWED = {
   NightBody: 'organiser event screen styles, signed-in, lazy with the event page; the screen shows its own loading face until the chunk is in',
   media: 'organiser event media sheet styles, signed-in, opened on demand',
   sessionSheet: 'organiser session sheet and night timeline styles, signed-in, lazy with the event screens',
+  Journey: 'teacher way in button rules, lazy with /teach and the home popup (flags.teacherWayIn); the lazy import waits for its css before the first paint',
+  posterSignup: 'sign-up poster frame styles, shared by the lazy dancer sign-up and /teach since the teacher way in; same wait before the first paint',
   venueAdd: 'organiser add-a-venue sheet styles, signed-in, opened on demand',
   week: 'organiser p3 theme/index.ts (door, event page, one look and week css in one fixed order), signed-in, lazy like p3 and r4; holds what DoorScreen and door held',
   neon: 'dancer onboarding neon.css, signed-in, lazy; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
