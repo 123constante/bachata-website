@@ -104,7 +104,7 @@ describe('sign-up question counter', () => {
     await screen.findByTestId('onboarding-photo');
     fireEvent.click(screen.getByTestId('onboarding-continue'));
     await screen.findByTestId('onboarding-bio');
-    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    fireEvent.click(screen.getByTestId('onboarding-finish'));
     await waitFor(() => expect(count('v3_bio:skipped')).toBe(1));
     await settle();
     expect(count('v3_bio:ok')).toBe(0);
