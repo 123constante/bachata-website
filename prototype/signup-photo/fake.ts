@@ -172,6 +172,7 @@ export const findFace = async (_photo: unknown) => {
   const at = FACE_AT[scene.picture];
   return at ? { x: at[0] / 1024, y: at[1] / 1024 } : null;
 };
+export const warmFaceFinder = () => undefined;
 export const judgeFrame = () => ({ kind: 'ok' });
 export const mergeBoxes = <T,>(boxes: T[]) => boxes;
 export const ovalOffPicture = () => false;
