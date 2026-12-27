@@ -301,7 +301,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
     return (
       <>
         <p className="vf-help">These dates you picked also stay on:</p>
-        <div className="vf-dates">{extra.map((d) => <span key={d} className="nb-chip vf-date">{WD[weekdayOfKey(d)]} {dayLabel(d)}</span>)}</div>
+        <div className="vf-dates vf-dates-day">{extra.map((d) => <span key={d} className="nb-chip vf-date">{WD[weekdayOfKey(d)]} {dayLabel(d)}</span>)}</div>
         {!readonly && <p className="vf-help">To take one off, choose &ldquo;I pick the dates&rdquo;.</p>}
       </>
     );

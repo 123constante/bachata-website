@@ -23,6 +23,7 @@
 
 /* Dates are the result: light, four to a row, all one width. */
 .vf .vf-dates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; }
+.vf .vf-dates.vf-dates-day { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .vf .nb-chip.vf-date { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 40px; padding: 0; box-sizing: border-box; cursor: pointer; }
 .vf span.nb-chip.vf-date { cursor: default; }
 .vf button.nb-chip.vf-date::before { content: ""; position: absolute; inset: -4px 0; }
