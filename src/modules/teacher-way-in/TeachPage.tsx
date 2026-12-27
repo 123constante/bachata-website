@@ -161,7 +161,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
     setBusy(false);
     if (intent === 'claim') trackAuthStep({ step: 'claim', outcome: answer.ok ? 'ok' : answer.code === 'offline' || answer.code === 'unknown' ? 'error' : 'refused' });
     if (answer.ok) {
-      if ('claimId' in answer) questions({ listed: true, profileId: id, claimId: answer.claimId, name: me?.name ?? '', city: me?.city ?? '' });
+      if ('claimId' in answer) questions({ listed: true, profileId: id, claimId: answer.claimId as string | null, name: me?.name ?? '', city: me?.city ?? '' });
       else { patch({ toldFor: id }); if (at !== 'told') navigate(hrefOf('told'), { replace: true }); }
       return;
     }
