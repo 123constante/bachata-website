@@ -27,5 +27,14 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
     await page.close();
   }
 }
+// The second look for the owner to compare: the same page with no site header or footer.
+for (const c of ['ready', 'let-in', 'not-valid', 'public-out']) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await page.route(/^https?:/, (r) => r.abort());
+  await page.goto(`${pathToFileURL(html)}?case=${c}&bare=1`);
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: path.join(shots, `bare-390-${c}.jpg`), type: 'jpeg', quality: 60 });
+  await page.close();
+}
 await browser.close();
 console.log(`BAD ${bad}`);

@@ -1,9 +1,10 @@
 // The page a phone's own camera opens from a ticket QR (/t/<code>). Shows only: data comes in as props.
+// One layout for every state: an answer card (coloured band, then who), one line saying what to do, one big button.
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { AlertTriangle, Check, Clock, Loader2, Lock, Ticket, WifiOff, X } from 'lucide-react';
 import { RESULT_TABLE, personOf, type CheckIn, type DoorResult } from '@/modules/organiser/p3/door/model';
-import { lookV2Root } from '@/modules/organiser/p3/door/DoorLookV2';
-import '@/modules/organiser/p3/theme/week.css';
+import './ticketLink.css';
 
 export interface TicketFacts { eventName: string; night: string; ticketType: string; buyer: string | null }
 export interface OpenDoor { id: string; eventName: string; night: string }
@@ -15,80 +16,137 @@ export type TicketLinkState =
   | { kind: 'public'; signedIn: boolean; signInWords: { title: string; why: string } }
   | { kind: 'result'; result: DoorResult; checkIn: CheckIn | null; doorPath: string; canUndo?: boolean };
 
-const BAND: Record<string, string> = { ok: '#17713a', warn: '#b9481a', bad: '#b3261e', grey: '#6b5f57' };
-const H = { fontSize: 22, fontWeight: 600, margin: '0 0 8px' } as const;
+/** go = let in, ask = stop and ask, stop = do not let in, wait = the page could not answer. */
+type Tone = 'go' | 'ask' | 'stop' | 'wait';
+const TONE: Record<string, Tone> = { ok: 'go', warn: 'ask', bad: 'stop', grey: 'wait' };
+const ICON = { size: 30, strokeWidth: 3 } as const;
+const MARK: Record<Tone, ReactNode> = { go: <Check {...ICON} />, ask: <AlertTriangle {...ICON} strokeWidth={2.5} />, stop: <X {...ICON} />, wait: <Lock {...ICON} strokeWidth={2.5} /> };
+
+/** The answer card: the coloured band says the answer; `children` is who the ticket is for. */
+function Answer({ tone, icon, title, sub, state, children }: { tone: Tone; icon?: ReactNode; title: string; sub?: ReactNode; state?: string; children?: ReactNode }) {
+  return (
+    <section className="tl-card" data-tone={tone} data-state={state}>
+      <div className="tl-band">
+        <span className="tl-badge" aria-hidden="true">{icon ?? MARK[tone]}</span>
+        <div className="tl-band-words">
+          <h1 className="tl-h">{title}</h1>
+          {sub && <p className="tl-sub">{sub}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Who the ticket is for: first name big (or the ticket type when there is no name), then where it is for. */
+function Who({ name, meta, kicker, where }: { name: string | null; meta?: string | null; kicker?: string; where?: { eventName: string; night: string } }) {
+  return (
+    <div className="tl-who">
+      {kicker && <p className="tl-kicker">{kicker}</p>}
+      <p className="tl-name">{name || meta}</p>
+      {name && meta && <p className="tl-meta">{meta}</p>}
+      {where && <p className="tl-where"><b>{where.eventName}</b>{where.night}</p>}
+    </div>
+  );
+}
+
+const Busy = () => <><Loader2 className="tl-spin" size={22} aria-hidden="true" />Checking&hellip;</>;
 
 export function TicketLinkView({ state, signIn, onCheckIn, onRetry }: { state: TicketLinkState; signIn: ReactNode; onCheckIn: (doorId?: string) => void; onRetry: () => void }) {
-  const [asking, setAsking] = useState(false);
   return (
-    <div style={{ ...lookV2Root, minHeight: '70vh', paddingBottom: 32 }} data-testid="ticket-link" data-state={state.kind}>
-    <div className="ev2 ev2-look evs-page wk wk-door"><div className="nb-root" style={{ padding: 16 }}>
-      {state.kind === 'loading' && <p role="status" aria-busy="true">Loading&hellip;</p>}
-      {state.kind === 'load_error' && (
-        <>
-          <p role="alert">We couldn&rsquo;t load this ticket.</p>
-          <button type="button" className="wk-wide wk-door-dark" onClick={onRetry}>Try again</button>
-        </>
-      )}
-      {state.kind === 'staff' && <Staff s={state} onCheckIn={onCheckIn} />}
-      {state.kind === 'helper' && (
-        <>
-          <h1 style={H}>This is a ticket</h1>
-          {state.doors.length === 0 && <p className="nb-why">No door is open for you right now. Your door opens at midnight on the night. Ask the organiser if this is wrong.</p>}
-          {state.doors.map((d) => (
-            <button key={d.id} type="button" className="wk-wide wk-door-dark" disabled={state.checking} onClick={() => onCheckIn(d.id)}>
-              {state.checking ? <>Checking&hellip;</> : <>Check in &middot; {d.eventName}, {d.night}</>}
-            </button>
-          ))}
-        </>
-      )}
-      {state.kind === 'public' && (
-        <>
-          <h1 style={H}>This is a ticket</h1>
-          {!state.signedIn && !asking && <button type="button" className="wk-wide wk-door-dark" onClick={() => setAsking(true)}>I am door staff</button>}
-          {!state.signedIn && asking && (
-            <>
-              <p style={{ fontSize: 17, fontWeight: 500, margin: '12px 0 8px' }}>{state.signInWords.title}</p>
-              <p className="nb-why">{state.signInWords.why}</p>
-              {signIn}
-            </>
-          )}
-          <Link className="wk-wide" to="/account/my-tickets">My tickets</Link>
-          <p className="nb-why">Bought without an account? Your tickets are in your email.</p>
-        </>
-      )}
-      {state.kind === 'result' && <Result s={state} onRetry={onRetry} />}
-    </div></div>
+    <div className="tl" data-testid="ticket-link" data-state={state.kind}>
+      <div className="tl-col">
+        {state.kind === 'loading' && <Loading />}
+        {state.kind === 'load_error' && (
+          <>
+            <div role="alert"><Answer tone="wait" icon={<WifiOff {...ICON} strokeWidth={2.5} />} title="COULD NOT LOAD" sub={<>We couldn&rsquo;t load this ticket.</>} /></div>
+            <button type="button" className="tl-btn tl-btn-main" onClick={onRetry}>Try again</button>
+          </>
+        )}
+        {state.kind === 'staff' && <Staff s={state} onCheckIn={onCheckIn} />}
+        {state.kind === 'helper' && <Helper s={state} onCheckIn={onCheckIn} />}
+        {state.kind === 'public' && <Public s={state} signIn={signIn} />}
+        {state.kind === 'result' && <Result s={state} onRetry={onRetry} />}
+      </div>
+    </div>
+  );
+}
+
+function Loading() {
+  return (
+    <div role="status" aria-busy="true" className="tl-col">
+      <div className="tl-card">
+        <div className="tl-who">
+          <span className="tl-bone" style={{ width: 64, height: 12 }} />
+          <span className="tl-bone" style={{ width: '55%', height: 34, marginTop: 10 }} />
+          <span className="tl-bone" style={{ width: '40%', height: 16, marginTop: 10 }} />
+          <span className="tl-bone" style={{ width: '70%', height: 14, marginTop: 28 }} />
+        </div>
+      </div>
+      <span className="tl-bone" style={{ height: 64, borderRadius: 16 }} />
+      <p className="tl-note tl-center">Loading&hellip;</p>
     </div>
   );
 }
 
 function Staff({ s, onCheckIn }: { s: Extract<TicketLinkState, { kind: 'staff' }>; onCheckIn: () => void }) {
   const { ticket, already } = s;
+  const who = <Who name={ticket.buyer} meta={ticket.ticketType} where={ticket} />;
+  const door = <Link className="tl-btn" to="/door/made-up">Open door screen</Link>;
+  if (already) return <><Answer tone="ask" title={RESULT_TABLE.already_in.headline} sub={<>Checked in at {already.at}</>}>{who}</Answer>{door}</>;
+  if (s.notYet) return <><Answer tone="wait" icon={<Clock {...ICON} strokeWidth={2.5} />} title="NOT OPEN YET" sub={<>Check in opens on {ticket.night}.</>}>{who}</Answer>{door}</>;
+  if (s.otherNight) return <><Answer tone="stop" title={RESULT_TABLE.wrong_night.headline} sub={<>This ticket is for {ticket.night}, not tonight.</>}>{who}</Answer>{door}</>;
   return (
     <>
-      <h1 style={H}>{ticket.eventName}</h1>
-      <p style={{ margin: '0 0 4px' }}>{ticket.night}</p>
-      <p className="nb-why">{ticket.ticketType}</p>
-      {ticket.buyer && <p className="wk-door-who">{ticket.buyer}</p>}
-      {already ? (
-        <section className="wk-door-res" style={{ borderLeftColor: BAND.warn }}>
-          <p>Checked in at {already.at}</p>
-        </section>
-      ) : s.notYet ? (
-        <section className="wk-door-res" style={{ borderLeftColor: BAND.warn }}>
-          <p>Check in opens on {ticket.night}.</p>
-        </section>
-      ) : s.otherNight ? (
-        <section className="wk-door-res" style={{ borderLeftColor: BAND.warn }}>
-          <p>This ticket is for {ticket.night}, not tonight.</p>
-        </section>
-      ) : (
-        <button type="button" className="wk-wide wk-door-dark" disabled={s.checking} onClick={() => onCheckIn()}>
-          {s.checking ? <>Checking&hellip;</> : 'Check in'}
+      <section className="tl-card"><Who kicker="Ticket" name={ticket.buyer} meta={ticket.ticketType} where={ticket} /></section>
+      <button type="button" className="tl-btn tl-btn-main" disabled={s.checking} aria-busy={s.checking || undefined} onClick={() => onCheckIn()}>
+        {s.checking ? <Busy /> : 'Check in'}
+      </button>
+      <Link className="tl-quiet" to="/door/made-up">Open door screen</Link>
+    </>
+  );
+}
+
+function Helper({ s, onCheckIn }: { s: Extract<TicketLinkState, { kind: 'helper' }>; onCheckIn: (doorId?: string) => void }) {
+  if (s.doors.length === 0) {
+    return <Answer tone="wait" icon={<Clock {...ICON} strokeWidth={2.5} />} title="NO DOOR OPEN" sub="No door is open for you right now. Your door opens at midnight on the night. Ask the organiser if this is wrong." />;
+  }
+  return (
+    <>
+      <div className="tl-plain">
+        <span className="tl-badge" aria-hidden="true"><Ticket size={32} strokeWidth={2.25} /></span>
+        <h1 className="tl-h">This is a ticket</h1>
+        {s.doors.length > 1 && <p className="tl-note">Which door are you on?</p>}
+      </div>
+      {s.doors.map((d) => (
+        <button key={d.id} type="button" className="tl-btn tl-btn-main tl-btn-door" disabled={s.checking} aria-busy={s.checking || undefined} onClick={() => onCheckIn(d.id)}>
+          <span>{s.checking ? <>Checking&hellip;</> : 'Check in'}</span>
+          <small>{d.eventName} &middot; {d.night}</small>
         </button>
+      ))}
+    </>
+  );
+}
+
+function Public({ s, signIn }: { s: Extract<TicketLinkState, { kind: 'public' }>; signIn: ReactNode }) {
+  const [asking, setAsking] = useState(false);
+  const staffDoor = !s.signedIn;
+  return (
+    <>
+      <div className="tl-plain">
+        <span className="tl-badge" aria-hidden="true"><Ticket size={32} strokeWidth={2.25} /></span>
+        <h1 className="tl-h">This is a ticket</h1>
+      </div>
+      {staffDoor && !asking && <button type="button" className="tl-btn tl-btn-main" onClick={() => setAsking(true)}>I am door staff</button>}
+      {staffDoor && asking && (
+        <div className="tl-box">
+          <p className="tl-box-h">{s.signInWords.title}</p>
+          <p className="tl-note">{s.signInWords.why}</p>
+          {signIn}
+        </div>
       )}
-      <Link className="wk-wide" to="/door/made-up">Open door screen</Link>
+      <Link className={staffDoor ? 'tl-btn' : 'tl-btn tl-btn-main'} to="/account/my-tickets">My tickets</Link>
+      <p className="tl-note tl-center">Bought without an account? Your tickets are in your email.</p>
     </>
   );
 }
@@ -96,16 +154,16 @@ function Staff({ s, onCheckIn }: { s: Extract<TicketLinkState, { kind: 'staff' }
 function Result({ s, onRetry }: { s: Extract<TicketLinkState, { kind: 'result' }>; onRetry: () => void }) {
   const row = RESULT_TABLE[s.result];
   const who = personOf(s.checkIn);
+  const again = s.result === 'no_signal' ? 'Try again' : s.result === 'not_allowed' ? 'Check again' : null;
   return (
-    <section className="wk-door-res" data-state={s.result} style={{ borderLeftColor: BAND[row.band] ?? BAND.grey }}>
-      <h2 className="wk-door-h">{row.headline}</h2>
-      <p className="nb-why">{row.sub(s.checkIn)}</p>
-      {who && <><p className="wk-door-who">{who.name}</p>{who.meta && <p className="nb-why">{who.meta}</p>}</>}
-      <p>{row.detail(s.checkIn)}</p>
-      {s.result === 'ok' && s.canUndo && <button type="button" className="wk-wide">Undo check-in</button>}
-      {s.result === 'no_signal' && <button type="button" className="wk-wide wk-door-dark" onClick={onRetry}>Try again</button>}
-      {s.result === 'not_allowed' && <button type="button" className="wk-wide wk-door-dark" onClick={onRetry}>Check again</button>}
-      <Link className="wk-wide" to={s.doorPath}>Open door screen</Link>
-    </section>
+    <>
+      <Answer tone={TONE[row.band] ?? 'wait'} icon={s.result === 'no_signal' ? <WifiOff {...ICON} strokeWidth={2.5} /> : undefined} title={row.headline} sub={row.sub(s.checkIn)} state={s.result}>
+        {who && <Who name={who.name} meta={who.meta} />}
+      </Answer>
+      <p className="tl-do">{row.detail(s.checkIn)}</p>
+      {again && <button type="button" className="tl-btn tl-btn-main" onClick={onRetry}>{again}</button>}
+      <Link className="tl-btn" to={s.doorPath}>Open door screen</Link>
+      {s.result === 'ok' && s.canUndo && <button type="button" className="tl-quiet">Undo check-in</button>}
+    </>
   );
 }
