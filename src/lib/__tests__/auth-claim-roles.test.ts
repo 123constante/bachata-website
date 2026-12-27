@@ -17,9 +17,8 @@ import {
 } from "@/lib/auth-otp-routing";
 
 const RT = "/claim/teacher-link/tok123";
-const ON = { claimAnyone: true, teacherClaimSignup: true };
-const OFF = { claimAnyone: false, teacherClaimSignup: true };
-const BOTH_OFF = { claimAnyone: false, teacherClaimSignup: false };
+const ON = { claimAnyone: true };
+const OFF = { claimAnyone: false };
 const DANCER: SignupRole[] = ["dancer"];
 
 /** What the roles step shows after the peek, the way Auth.tsx runs it. */
@@ -136,9 +135,8 @@ describe("claim link sign-up roles (claim anyone)", () => {
     expect(initialClaimSignupRoles(DANCER, RT, ON)).toEqual(["dancer"]);
   });
 
-  it("switch off: unchanged output (Teacher ticked with the teacher-claim switch, else the default)", () => {
+  it("claim anyone off: Teacher ticked on a claim link (teacherSwitchSweepP472)", () => {
     expect(initialClaimSignupRoles(DANCER, RT, OFF)).toEqual(["dancer", "teacher"]);
-    expect(initialClaimSignupRoles(DANCER, RT, BOTH_OFF)).toEqual(["dancer"]);
     expect(initialClaimSignupRoles(["dancer", "dj"], "/events", OFF)).toEqual(["dancer", "dj"]);
   });
 

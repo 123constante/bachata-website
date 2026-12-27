@@ -400,15 +400,15 @@ export const applyClaimRoleChoice = (
 
 /**
  * The roles a claim-link sign-up starts with before any peek. Claim-anyone on: the plain default
- * (the profile's own roles are added once the peek answers). Off: exactly the older behaviour.
+ * (the profile's own roles are added once the peek answers). Off: Teacher is ticked too.
  */
 export const initialClaimSignupRoles = (
   base: readonly SignupRole[],
   returnTo: string | null | undefined,
-  switches: { claimAnyone: boolean; teacherClaimSignup: boolean },
+  switches: { claimAnyone: boolean },
 ): SignupRole[] => {
   if (!isTeacherClaimReturnTo(returnTo) || switches.claimAnyone) return [...base];
-  return switches.teacherClaimSignup ? withTeacherRole(base) : [...base];
+  return withTeacherRole(base);
 };
 
 /**

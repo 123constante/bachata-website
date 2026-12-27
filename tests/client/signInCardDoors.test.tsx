@@ -14,7 +14,7 @@ type Account = { id: string; email: string; user_metadata: Record<string, unknow
 const h = vi.hoisted(() => ({
   user: null as null | Record<string, unknown>, status: 'ready', listeners: new Set<() => void>(), version: 0,
   send: vi.fn(), verify: vi.fn(), rpc: vi.fn(),
-  sw: { anyone: false, signup: true },
+  sw: { anyone: false },
   flags: { signinDoors: true, signinHint: true, dancerSignupPoster: false, organiserSelfServe: true, organiserDoor: true, severalEmails: false },
 }));
 const session = () => (h.user ? { user: h.user } : null);
@@ -42,7 +42,6 @@ vi.mock('@/integrations/supabase/client', () => ({
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (fn: string, args?: unknown) => db(fn, args) }));
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ get CLAIM_ANYONE_ENABLED() { return h.sw.anyone; } }));
-vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ get TEACHER_CLAIM_SIGNUP_ENABLED() { return h.sw.signup; } }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
 vi.mock('@/lib/analytics', () => ({ trackAnalyticsEvent: vi.fn() }));
 vi.mock('@/lib/termsConsent', async (orig) => ({ ...(await orig<object>()), acceptTerms: async () => true }));
@@ -73,20 +72,19 @@ type Door = {
   /** What a new account signs up as (null: nothing stored, any older choice dropped). */
   roles: string[] | null;
   /** The door's own write, and the tap that runs it (null: it runs by itself once signed in). */
-  write: string; tap: string | null; anyone?: boolean; signup?: boolean;
+  write: string; tap: string | null; anyone?: boolean;
 };
 const DOORS: Door[] = [
   { name: 'class invite', at: '/join/class/tok', heading: 'Hi Ana', says: /You\u2019re teaching Bachata 1 at Friday Social/, mode: 'signup', roles: ['dancer'], write: 'redeem_class_invite_v1', tap: 'Show me on the class' },
   { name: 'teacher claim', at: '/claim/teacher/tok', heading: 'Hi Ana', says: /This is your teacher profile on Bachata Calendar/, mode: 'signup', roles: ['dancer'], write: 'redeem_teacher_claim_link_v1', tap: 'Claim my profile' },
-  { name: 'teacher link, create on', at: '/claim/teacher-link/tok', heading: 'Is this you?', says: /^Add your email\. We send you a code\. This link works once\.$/, mode: 'signup', roles: ['dancer', 'teacher'], write: 'redeem_teacher_admin_claim_link_v1', tap: 'This is me' },
-  { name: 'teacher link, create off', at: '/claim/teacher-link/tok', heading: 'Is this you?', says: /^Add your email\. We send you a code\. This link works once\.$/, mode: 'signup', roles: ['dancer'], write: 'redeem_teacher_admin_claim_link_v1', tap: 'This is me', signup: false },
+  { name: 'teacher link', at: '/claim/teacher-link/tok', heading: 'Is this you?', says: /^Add your email\. We send you a code\. This link works once\.$/, mode: 'signup', roles: ['dancer', 'teacher'], write: 'redeem_teacher_admin_claim_link_v1', tap: 'This is me' },
   { name: 'claim anyone', at: '/claim/teacher-link/tok', heading: 'Is this you?', says: /This link works once\.$/, mode: 'signup', roles: ['dancer', 'dj'], write: 'redeem_teacher_admin_claim_link_v1', tap: 'This is me', anyone: true },
   { name: 'ambassador link', at: '/join/a/KIKI', heading: 'Kiki invited you to London', says: /^Add your email, then join London\. You stay on this page\.$/, mode: 'signin', roles: ['dancer'], write: 'record_ambassador_link_join_v1', tap: 'Join London' },
   { name: 'door invite', at: `/door/join/${'a'.repeat(64)}`, heading: 'Door invite', says: /Add your email and you stay on this page\.$/, mode: 'signin', roles: null, write: 'ticket_door_seat_accept_v1', tap: null },
 ];
 const [CLASS, CLAIM] = DOORS;
-const DOOR = DOORS[6];
-const AMBASSADOR = DOORS[5];
+const DOOR = DOORS[5];
+const AMBASSADOR = DOORS[4];
 
 const ANSWERS: Record<string, unknown> = {
   peek_class_invite_v1: { valid: true, status: 'open', display_name: 'Ana Lopez', event_name: 'Friday Social', night_date: '2027-01-08', class_title: 'Bachata 1' },
@@ -126,7 +124,7 @@ const open = (at: string) => render(
     </MemoryRouter>
   </QueryClientProvider>,
 );
-const use = (d: Door) => { h.sw.anyone = d.anyone === true; h.sw.signup = d.signup !== false; };
+const use = (d: Door) => { h.sw.anyone = d.anyone === true; };
 const fill = async () => fireEvent.change(await screen.findByLabelText('Your email'), { target: { value: EMAIL } });
 const send = async () => {
   await fill();
@@ -158,7 +156,7 @@ beforeEach(() => {
   sessionStorage.clear();
   h.user = null;
   h.status = 'ready';
-  h.sw = { anyone: false, signup: true };
+  h.sw = { anyone: false };
   Object.assign(h.flags, { signinDoors: true, dancerSignupPoster: false });
   h.send.mockResolvedValue({ error: null });
   h.rpc.mockImplementation(async (fn: string) => ({ data: ANSWERS[fn] ?? null, error: null }));
@@ -273,7 +271,7 @@ describe.each(DOORS)('$name', (d) => {
     const hrefs = [...document.querySelectorAll('a[href^="/auth"]')].map((a) => a.getAttribute('href'));
     const to = encodeURIComponent(d.at);
     const [up, inn] = [`/auth?mode=signup&returnTo=${to}`, `/auth?mode=signin&returnTo=${to}`];
-    expect(hrefs).toEqual(d === DOOR || d.signup === false ? [inn] : [up, inn]);
+    expect(hrefs).toEqual(d === DOOR ? [inn] : [up, inn]);
     expect(document.body.textContent).not.toContain('Add your email');
     expect(screen.queryByTestId('signin-panel')).toBeNull();
   });

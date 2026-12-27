@@ -32,7 +32,6 @@ vi.mock('@/lib/termsConsent', () => ({ acceptTerms: async () => true }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
 vi.mock('@/hooks/useProfileCompletion', async (orig) => ({ ...(await orig<object>()), fetchProfileCompletion: async () => ({ status: 'incomplete' }) }));
 // A claim-link return (/claim/teacher-link/<token>) counts only with a claim flag on.
-vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ TEACHER_CLAIM_SIGNUP_ENABLED: true }));
 
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { FAKE_USER_ID, makeProfile } from '@/modules/dancer-app/api/fixtures';

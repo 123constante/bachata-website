@@ -37,7 +37,6 @@ vi.mock('@/lib/auth-otp-routing', async (orig) => ({
 vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({
   get CLAIM_ANYONE_ENABLED() { return h.claimAnyone; },
 }));
-vi.mock('@/modules/teacher-claim/claimSignupFlag', () => ({ TEACHER_CLAIM_SIGNUP_ENABLED: false }));
 vi.mock('@/lib/myPersona', () => ({ fetchMyPersonaId: async () => 'p1' }));
 vi.mock('@/lib/accountDeletion', () => ({ signInDeletionTarget: async () => null }));
 vi.mock('@/lib/claimMyOrganisers', async (orig) => ({
