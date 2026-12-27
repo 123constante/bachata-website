@@ -117,9 +117,9 @@ describe('P776: Back and resume', () => {
 
   it('a finished dancer with a photo is not asked again', async () => {
     state.missing = ['partner'];
-    const r = open({ avatar_url: 'https://x.test/a.jpg', dance_started_year: 2020, looking_for_partner: false });
-    // Waits for sign-up to be left: an empty screen while loading would pass a bare "no partner question".
-    await waitFor(() => expect(r.location()).not.toContain('/app/welcome'), { timeout: 3000 });
+    open({ avatar_url: 'https://x.test/a.jpg', dance_started_year: 2020, looking_for_partner: false });
+    // Waits for the before-leaving ask (sign-up's own questions are over): a bare "no partner question" passes while loading.
+    await screen.findByText('Answer to continue.', undefined, { timeout: 3000 });
     expect(screen.queryByTestId('onboarding-partner')).toBeNull();
   });
 });
