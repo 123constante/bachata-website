@@ -9,7 +9,7 @@ import { runDateCommands, saveOccurrenceProgrammes } from '@/modules/organiser/s
 import { commandErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
 import { cancelCommand, envelope } from '@/modules/organiser/shared/seriesCommands';
 import { setNightPrices, setTicketStatuses } from '@/modules/organiser/tickets/ticketsBatch';
-import { basketPromoPreview, previewBasketPromo } from '@/modules/tickets/pickerPromo';
+import { previewBasketPromo } from '@/modules/tickets/pickerPromo';
 
 const names = () => rpc.mock.calls.map((c) => c[0]);
 beforeEach(() => { rpc.mockReset(); });
@@ -98,12 +98,12 @@ describe('ticket writes', () => {
 describe('basket promo', () => {
   const lines = ['a', 'b', 'c'].map((typeId) => ({ typeId, quantity: 1 }));
   it('three lines are one call, and the first refusal speaks', async () => {
-    rpc.mockImplementation(async (_f: string, a: { p_lines: object[] }) => ({ data: a.p_lines.map((l, i) => ({ ...l, ok: true, data: i === 1 ? { ok: false, reason: 'expired' } : { ok: true, discount: 100, total: 900 } })), error: null }));
-    expect(await previewBasketPromo(lines, 'X', basketPromoPreview('s1', 'X', 'n1'))).toMatchObject({ ok: false, reason: 'expired' });
-    expect(names()).toEqual(['ticket_promo_preview_batch_v1']);
+    rpc.mockResolvedValue({ data: { ok: false, reason: 'expired', line: 2, subtotal: 3000, discount: 0, total: 3000 }, error: null });
+    expect(await previewBasketPromo('s1', lines, 'X', 'n1')).toMatchObject({ ok: false, reason: 'expired' });
+    expect(names()).toEqual(['ticket_promo_basket_preview_v1']);
   });
   it('no signal reads as network', async () => {
     rpc.mockRejectedValue(new TypeError('Failed to fetch'));
-    expect(await previewBasketPromo(lines, 'X', basketPromoPreview('s1', 'X', null))).toMatchObject({ ok: false, reason: 'network' });
+    expect(await previewBasketPromo('s1', lines, 'X', null)).toMatchObject({ ok: false, reason: 'network' });
   });
 });

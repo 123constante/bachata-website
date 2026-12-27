@@ -18041,6 +18041,15 @@ export type Database = {
         }
         Returns: Json
       }
+      ticket_promo_basket_preview_v1: {
+        Args: {
+          p_code: string
+          p_lines: Json
+          p_occurrence_id: string
+          p_series: string
+        }
+        Returns: Json
+      }
       ticket_promo_create_v1: {
         Args: {
           p_code: string

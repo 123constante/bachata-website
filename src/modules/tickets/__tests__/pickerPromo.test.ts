@@ -1,11 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
-import { discountedTotal, pickerPromoKey, previewBasketPromo, promoLines } from '../pickerPromo';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
+import { pickerPromoKey, previewBasketPromo, promoLines, withBookingFee } from '../pickerPromo';
 import { buildPickerBody } from '../pickerModel';
 import type { PublicTicketType } from '../ticketCheckoutModel';
 
 const mk = (id: string, pricePence: number): PublicTicketType => ({ id, occurrenceId: null, name: id, pricePence, status: 'on_sale', remaining: 30, salesOpenAt: null, salesCloseAt: null });
 const TYPES = [mk('a', 1000), mk('b', 1500), mk('f', 0)];
-const ok = (d: number) => ({ ok: true, discountPence: d, totalPence: 0, reason: '' });
+const LINES = [{ typeId: 'a', quantity: 2 }, { typeId: 'b', quantity: 1 }];
+beforeEach(() => { rpc.mockReset(); });
 
 describe('pickerPromo', () => {
   it('lines: picked and paid only; key ties basket and night', () => {
@@ -13,20 +16,28 @@ describe('pickerPromo', () => {
     expect(pickerPromoKey({ a: 1 }, 'o1')).not.toBe(pickerPromoKey({ a: 2 }, 'o1'));
     expect(pickerPromoKey({ a: 1 }, 'o1')).not.toBe(pickerPromoKey({ a: 1 }, null));
   });
-  it('sums per-line discounts; first refusal wins; no lines = no call', async () => {
-    const p = vi.fn(async (t: string, q: number) => ok((t === 'a' ? 100 : 150) * q));
-    expect((await previewBasketPromo([{ typeId: 'a', quantity: 2 }, { typeId: 'b', quantity: 1 }], 'X', p)).discountPence).toBe(350);
-    const bad = vi.fn(async (t: string) => (t === 'b' ? { ok: false, discountPence: 0, totalPence: 0, reason: 'expired' } : ok(1)));
-    expect(await previewBasketPromo([{ typeId: 'a', quantity: 1 }, { typeId: 'b', quantity: 1 }], 'X', bad)).toMatchObject({ ok: false, reason: 'expired' });
-    const none = vi.fn();
-    expect((await previewBasketPromo([], 'X', none)).ok).toBe(false);
-    expect(none).not.toHaveBeenCalled();
+  it('one call for the basket, with the night; its sums are the reply\u2019s; no lines = no call', async () => {
+    rpc.mockResolvedValue({ data: { ok: true, subtotal: 3500, discount: 350, total: 3150, lines: [] }, error: null });
+    expect(await previewBasketPromo('s1', LINES, 'X', 'n1')).toEqual({ ok: true, reason: '', subtotalPence: 3500, discountPence: 350, totalPence: 3150, line: null });
+    expect(rpc.mock.calls).toEqual([['ticket_promo_basket_preview_v1', { p_series: 's1', p_code: 'X', p_lines: [{ ticket_type: 'a', quantity: 2 }, { ticket_type: 'b', quantity: 1 }], p_occurrence_id: 'n1' }]]);
+    rpc.mockClear();
+    expect(await previewBasketPromo('s1', [], 'X', null)).toMatchObject({ ok: false, reason: 'no_paid_lines' });
+    expect(rpc).not.toHaveBeenCalled();
   });
-  it('total: net never below 0, fee only on a net above 0 (reserve v5)', () => {
-    const sum = { count: 2, subtotalPence: 3000, feePence: 0, totalPence: 3000 };
-    expect(discountedTotal(sum, 600, 0)).toBe(2400);
-    expect(discountedTotal(sum, 600, 50)).toBe(2500);
-    expect(discountedTotal(sum, 5000, 50)).toBe(0);
+  it.each([
+    ['a line at fault', { ok: false, reason: 'expired', line: 2, subtotal: 3500, discount: 0, total: 3500 }, 'expired', 2],
+    ['the whole basket', { ok: false, reason: 'below_minimum', subtotal: 40, discount: 0, total: 40 }, 'below_minimum', null],
+    ['the limiter (no sums)', { ok: false, reason: 'rate_limited' }, 'rate_limited', null],
+    ['ok without a subtotal', { ok: true, discount: 1, total: 2 }, 'internal_error', null],
+    ['nothing readable', null, 'internal_error', null],
+  ])('refused: %s', async (_n, data, reason, line) => {
+    rpc.mockResolvedValue({ data, error: null });
+    expect(await previewBasketPromo('s1', LINES, 'X', null)).toMatchObject({ ok: false, reason, line });
+  });
+  it('fee per ticket only on an amount above 0 (reserve v5)', () => {
+    expect(withBookingFee(2400, 2, 0)).toBe(2400);
+    expect(withBookingFee(2400, 2, 50)).toBe(2500);
+    expect(withBookingFee(0, 2, 50)).toBe(0);
   });
   it('body: promo code and its total; none without a code', () => {
     const f = { basket: { a: 1 }, types: TYPES, email: 'x@y.co', occurrenceId: null, origin: 'https://s', pathname: '/event/e1', search: '' };

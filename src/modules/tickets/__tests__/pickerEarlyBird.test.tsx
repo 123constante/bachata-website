@@ -5,9 +5,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 const auth = vi.hoisted(() => ({ user: null as null | { email: string } }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { signInWithOtp: vi.fn(), verifyOtp: vi.fn(), getSession: async () => ({ data: { session: null } }) }, rpc: vi.fn() } }));
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { signInWithOtp: vi.fn(), verifyOtp: vi.fn(), getSession: async () => ({ data: { session: null } }) }, rpc } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth.user, authStatus: auth.user ? 'signed_in' : 'signed_out' }) }));
-const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn(), previewPromo: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchPublicTicketTypes: vi.fn(), postTicketCheckout: vi.fn() }));
 vi.mock('../ticketCheckoutApi', async (orig) => ({ ...(await orig<typeof import('../ticketCheckoutApi')>()), ...api }));
 
 import { TicketPickerB1 } from '../TicketPickerB1';
@@ -88,7 +89,7 @@ describe('picker early bird stepper and save line', () => {
   });
   it('save line still shows with a promo applied', async () => {
     auth.user = { email: 'me@x.co' };
-    api.previewPromo.mockResolvedValue({ ok: true, discountPence: 100, totalPence: 700, reason: '' });
+    rpc.mockResolvedValue({ data: { ok: true, subtotal: 800, discount: 100, total: 700, lines: [] }, error: null });
     mount(true);
     await screen.findByText('Early Pass');
     add('Early Pass');
