@@ -19,6 +19,7 @@ import { signInDeletionTarget } from "@/lib/accountDeletion";
 import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/onboardingStatus";
 import GlobalLayout from "@/components/layout/GlobalLayout";
 import { flags } from "@/lib/featureFlags";
+import { TICKETS_CALLBACK_MODE } from "@/hooks/useCheckoutReturn";
 import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
 import { appWelcomeHref } from "@/lib/accountRouting";
 import { trackAuthStep, type AuthFunnelOutcome } from "@/lib/trackAuthStep";
@@ -131,8 +132,10 @@ const AuthCallback = () => {
   // signinHint PR3: a sign-in started on an event subdomain carries that event's full URL.
   // Only sanitizeEventReturnUrl's exact-host check lets it through, and it only ever leaves
   // by window.location.assign (leaveForEvent), never navigate. Flag off: null.
-  const eventReturn = flags.signinHint && !safeReturnTo ? sanitizeEventReturnUrl(searchParams.get("returnTo")) : null;
+  // A ticket buyer's emailed link (B46) comes back to an event's own address whatever that switch says.
   const callbackMode = searchParams.get("mode");
+  const toTickets = callbackMode === TICKETS_CALLBACK_MODE;
+  const eventReturn = (flags.signinHint || toTickets) && !safeReturnTo ? sanitizeEventReturnUrl(searchParams.get("returnTo")) : null;
   const { hash, search } = useLocation();
   // B42: the server already refused this link (used or run out).
   const linkError = readAuthLinkError({ hash, search });
@@ -216,7 +219,8 @@ const AuthCallback = () => {
       alreadyRecorded = sessionStorage.getItem("terms_recorded_this_signup") === "1";
       sessionStorage.removeItem("terms_recorded_this_signup");
     } catch { /* unreadable: record again, harmless */ }
-    if ((callbackMode === "signup" || flags.dancerSignupPoster || flags.signinDoors) && !alreadyRecorded) termsSaveRef.current = acceptTerms();
+    // The ticket box showed the terms line whatever the switches say, and never sets that mark.
+    if (toTickets || ((callbackMode === "signup" || flags.dancerSignupPoster || flags.signinDoors) && !alreadyRecorded)) termsSaveRef.current = acceptTerms();
   };
 
   const navigateToSignedInFallback = () => {
@@ -227,7 +231,7 @@ const AuthCallback = () => {
     // signinHint PR3: the event return here only for a sign-in; a sign-up's honour rule needs
     // facts this fallback does not have, so it keeps today's landing.
     // P506 (switch on): a sign-up from an event goes back to the event too, never a dead end on "/".
-    const fallbackEvent = callbackMode === "signin" || (eventSignupQuestionsActive() && callbackMode === "signup" && !organiserAccount.current) ? eventReturn : null;
+    const fallbackEvent = callbackMode === "signin" || toTickets || (eventSignupQuestionsActive() && callbackMode === "signup" && !organiserAccount.current) ? eventReturn : null;
     // The front door on: an organiser sign-up from a plain page goes on to the door, as in routeOnwards (no questions were asked).
     const asked = safeReturnTo ?? fallbackEvent ?? pendingReturnTo;
     const toDoor = flags.organiserDoor && callbackMode === "signup" && organiserAccount.current && !!asked && !isTaskReturnTo(asked);
@@ -350,7 +354,7 @@ const AuthCallback = () => {
       // A sign-in with a page to go back to keeps that page, and its prompts, as before.
       const headedTo = safeReturnTo ?? sanitizeReturnTo(localStorage.getItem(AUTH_PENDING_RETURN_TO_KEY));
       const doorReturn = headsForOrganiserDoor(headedTo, organiserSignupNow && (!headedTo || callbackMode === "signup"));
-      if (!claimReturn && !doorReturn && shouldArmFinishHop({ firstSignIn: isFirstSignIn(user), claim })) armPostLoginPrompt();
+      if (!claimReturn && !doorReturn && !toTickets && shouldArmFinishHop({ firstSignIn: isFirstSignIn(user), claim })) armPostLoginPrompt();
 
       // A deleted (= hidden) account restores BEFORE anything else: before any returnTo is followed
       // and before the profile read (a hidden profile reads as missing). The returnTo rides along
@@ -374,7 +378,7 @@ const AuthCallback = () => {
 
       // Sign-up poster: a FIRST sign-in whose dancer profile is unfinished goes to the questions. A failed or
       // slow completeness read (or any non-"incomplete" answer) keeps today's landing; it never blocks the sign-in.
-      if (flags.dancerSignupPoster && !landed.current && !doorReturn && isFirstSignIn(user)) {
+      if (flags.dancerSignupPoster && !landed.current && !doorReturn && !toTickets && isFirstSignIn(user)) {
         try {
           const completion = await withTimeout(fetchProfileCompletion());
           posterWelcome.current = !landed.current && completion !== "timeout" && completion.status === "incomplete";
@@ -399,7 +403,7 @@ const AuthCallback = () => {
 
       try {
         const pendingRole = localStorage.getItem("pending_profile_role");
-        const isSignupFlow = callbackMode === "signup" || (callbackMode !== "signin" && Boolean(pendingRole));
+        const isSignupFlow = callbackMode === "signup" || (callbackMode !== "signin" && !toTickets && Boolean(pendingRole));
         // "What do you do?" (B-WEB4): a sign-up only, after both claims. Recorded once; it changes
         // where the account lands and nothing else (Organiser grants nothing, C12). The seat is
         // read only when a Teacher/DJ landing depends on it; claimed pages are a seat already.

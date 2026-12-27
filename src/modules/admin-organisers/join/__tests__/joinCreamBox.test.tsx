@@ -46,19 +46,27 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it('its own words, no terms line; a double tap binds then sends once; the 8th digit checks and claims once', async () => {
+it('its own words, the terms line on both steps; a double tap binds then sends once; the 8th digit checks and claims once', async () => {
   mount(); await field();
   expect(screen.getByRole('heading', { name: 'Your email' })).toBeTruthy();
   expect(screen.getByText('We\u2019ll send you an 8-digit code. No password needed.')).toBeTruthy();
-  expect(screen.queryByText(/agree to our/)).toBeNull();
+  expect((await screen.findByTestId('auth-consent')).textContent).toBe('By continuing you agree to our Terms and Privacy Policy.');
   const first = await toCode();
+  expect(screen.getAllByTestId('auth-consent')).toHaveLength(1);
   expect(h.order.filter((x) => x === 'otp' || x.startsWith('bind'))).toEqual(['bind_organiser_invite_email_v1', 'otp']);
   expect(h.otp.mock.calls[0][0].options.shouldCreateUser).toBe(true);
   expect(screen.getAllByLabelText(/^Digit /)).toHaveLength(8);
   fill(first); fill(first);
   await screen.findByTestId('invite-join', undefined, { timeout: 4000 });
   expect([h.verify.mock.calls.length, h.claim.mock.calls.length]).toEqual([1, 1]);
+  expect(h.order.filter((x) => x === 'accept_terms_v1')).toHaveLength(1);
   expect(screen.getByTestId('where').textContent).toContain(`/invite/${TOKEN}`);
+});
+it.each(['refused', 'no answer'])('the terms record is %s: the person still gets to the Join step', async (how) => {
+  const answer = h.rpc.getMockImplementation()!;
+  h.rpc.mockImplementation((fn: string) => (fn !== 'accept_terms_v1' ? answer(fn) : how === 'refused' ? Promise.resolve({ data: null, error: { message: 'dancer_area_closed' } }) : new Promise(() => undefined)));
+  mount(); fill(await toCode()); await screen.findByTestId('invite-join', undefined, { timeout: 2000 });
+  expect(h.rpc.mock.calls.filter(([fn]) => fn === 'accept_terms_v1')).toHaveLength(1);
 });
 it('a bad email says so and sends nothing; a refused bind never sends', async () => {
   mount(); fireEvent.change(await field(), { target: { value: 'nope' } }); fireEvent.click(screen.getByRole('button', { name: 'Send my code' }));
@@ -118,4 +126,5 @@ it('switch off: a wrong code says what it says today', async () => {
   h.doors = false; h.verify.mockResolvedValueOnce({ data: null, error: { message: 'Token has expired or is invalid', status: 403 } });
   mount(`?step=code&email=${encodeURIComponent(ME.email)}`); fireEvent.change(await screen.findByLabelText('8-digit code', undefined, { timeout: 4000 }), { target: { value: '12345678' } });
   await screen.findByText('That code is wrong or has run out. Check the email, or get a new code.');
+  expect(h.order).not.toContain('accept_terms_v1');
 });
