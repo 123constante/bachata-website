@@ -307,7 +307,7 @@ describe('not listed', () => {
 });
 
 describe('the finished page', () => {
-  const finish = async () => { person(DONE); draft(true); open(); await skipTeacher(); await heading('Your page is live'); };
+  const finish = async () => { person(DONE); draft(true); open(); await skipTeacher(); await heading('Your page is live'); await act(async () => { await new Promise((r) => setTimeout(r, 30)); }); };
   it('shares the public link; no share sheet = copied', async () => {
     const writeText = vi.fn(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
