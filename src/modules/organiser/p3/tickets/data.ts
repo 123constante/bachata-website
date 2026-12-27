@@ -82,8 +82,11 @@ export function useSeriesTypes(organiserId: string | undefined, seriesId: string
     () => (types.data && settled ? withReserved(types.data, summary.isSuccess ? summary.data : undefined) : undefined),
     [types.data, settled, summary.isSuccess, summary.data],
   );
-  const waiting = types.isSuccess && !settled;
-  return { ...types, data, isSuccess: types.isSuccess && settled, isPending: types.isPending || waiting, isLoading: types.isLoading || waiting };
+  // A summary paused with no signal is a read that failed, not one still loading. It carries on by itself once back online.
+  const stuck = types.isSuccess && !settled && summary.isPaused;
+  const waiting = types.isSuccess && !settled && !stuck;
+  const refetch: typeof types.refetch = (o) => { if (stuck) void summary.refetch(); return types.refetch(o); };
+  return { ...types, data, refetch, isError: types.isError || stuck, isSuccess: types.isSuccess && settled, isPending: types.isPending || waiting, isLoading: types.isLoading || waiting };
 }
 
 /** T3: ticket_types_manage_v1 (steps, base, has_orders). Its own key under ticketKeys.all, so a refresh of the area refetches it. */

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
-const net = vi.hoisted(() => ({ detail: vi.fn(), setNoDoor: vi.fn(), flag: { waysInV2: true, organiserMatchEventPage: true } }));
+const net = vi.hoisted(() => ({ detail: vi.fn(), setNoDoor: vi.fn(), types: [] as unknown[], flag: { waysInV2: true, organiserMatchEventPage: true, organiserMatchSelling: false } }));
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id],
   fetchDateDetail: (id: string) => net.detail(id),
@@ -13,7 +13,7 @@ vi.mock('../../../shared/selfServeApi', () => ({
   fetchOccurrenceProgramme: () => new Promise(() => undefined),
 }));
 vi.mock('@/lib/featureFlags', () => ({ flags: net.flag }));
-vi.mock('../../tickets/data', () => ({ useSeriesTypes: () => ({ data: [] }) }));
+vi.mock('../../tickets/data', () => ({ useSeriesTypes: () => ({ data: net.types }) }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Club Uno', neighbourhood: 'Soho', city_name: 'London' }] }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
 import { MemoryRouter } from 'react-router-dom';
@@ -27,7 +27,7 @@ const show = (w = ws()) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter><NightBody ws={w} date={date as never} onSave={vi.fn()} onBack={vi.fn()} onCancelNight={vi.fn()} onBringBack={vi.fn()} /></MemoryRouter>
   </QueryClientProvider>);
-beforeEach(() => { net.flag.waysInV2 = true; net.detail.mockReset().mockResolvedValue(detail()); net.setNoDoor.mockReset().mockResolvedValue(undefined); });
+beforeEach(() => { net.flag.waysInV2 = true; net.flag.organiserMatchSelling = false; net.types = []; net.detail.mockReset().mockResolvedValue(detail()); net.setNoDoor.mockReset().mockResolvedValue(undefined); });
 afterEach(() => { cleanup(); closeGate(); });
 
 const btn = (id: string) => screen.getByTestId(id) as HTMLButtonElement;
@@ -46,7 +46,7 @@ describe('night no-door switch', () => {
     let land: (v: unknown) => void = () => undefined;
     net.detail.mockReturnValue(new Promise((r) => { land = r; }));
     show();
-    const waiting = ['night-no-door', 'nb-chip-flyer', 'nb-chip-about'];
+    const waiting = ['night-no-door', 'nb-chip-flyer', 'nb-chip-about', 'nb-chip-venue', 'nb-chip-video'];
     for (const id of waiting) expect(btn(id).disabled).toBe(true);
     fireEvent.click(btn('night-no-door'));
     expect(net.setNoDoor).not.toHaveBeenCalled();
@@ -54,6 +54,16 @@ describe('night no-door switch', () => {
     await waitFor(() => expect(btn('night-no-door').disabled).toBe(false));
     for (const id of waiting) expect(btn(id).disabled).toBe(false);
     expect(btn('night-no-door').getAttribute('aria-checked')).toBe('true');
+  });
+  it('Tickets on sale: the Tickets chip waits for the date too', async () => {
+    let land: (v: unknown) => void = () => undefined;
+    net.detail.mockReturnValue(new Promise((r) => { land = r; }));
+    net.flag.organiserMatchSelling = true;
+    net.types = [{ id: 't1', status: 'on_sale', occurrenceId: null }];
+    show();
+    expect(btn('nb-chip-tickets').disabled).toBe(true);
+    land(detail());
+    await waitFor(() => expect(btn('nb-chip-tickets').disabled).toBe(false));
   });
   it('stays off limits when the date cannot be read', async () => {
     net.detail.mockRejectedValue(new Error('offline'));

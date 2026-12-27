@@ -168,7 +168,7 @@ function Row({ title, value, action, onClick, testId, disabled }: { title: strin
   );
 }
 
-type SheetName = 'venue' | 'repeat' | 'sessions' | 'price' | 'description' | 'leave' | null;
+type SheetName = 'venue' | 'repeat' | 'sessions' | 'price' | 'description' | null;
 
 function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: HomeOrganiser; pageCount: number }) {
   const navigate = useNavigate();
@@ -186,6 +186,8 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   useKeptFlyer({ seriesId: d.seriesId, cover, setCover, off: !!boot.open });
   const [coverError, setCoverError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
+  // The leave question opens OVER an open sheet, so what is typed in that sheet is still there after Keep editing.
+  const [leaving, setLeaving] = useState(false);
   const [leaveTo, setLeaveTo] = useState<string>(P3_PATHS.events);
   const [guard, setGuard] = useState(0);
   const guardOn = useRef(false);
@@ -213,12 +215,12 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   }, [d, boot.open]);
   // review 1 F8: while a sheet is open the page behind it does not scroll
   useEffect(() => {
-    const main = sheet ? document.querySelector<HTMLElement>('main[data-testid="p3-new-form"]') : null;
+    const main = sheet || leaving ? document.querySelector<HTMLElement>('main[data-testid="p3-new-form"]') : null;
     if (!main) return;
     const was = main.style.overflow;
     main.style.overflow = 'hidden';
     return () => { main.style.overflow = was; };
-  }, [sheet]);
+  }, [sheet, leaving]);
 
   const set = (p: Partial<CreateDraft>) => setD((x) => ({ ...x, ...p }));
   const hasCover = !!cover || save.coverUploaded;
@@ -247,13 +249,13 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   const cancel = () => {
     // A draft already on the server: Cancel saves all of it (dates, sessions, flyer) and leaves; nothing is lost, so no warning (B82).
     if (d.created && !draftWhy) { void save.run(false, P3_PATHS.events); return; }
-    if (!untouched) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
+    if (!untouched) { setLeaveTo(P3_PATHS.events); setLeaving(true); return; }
     forgetFlyerHandoff();
     forgetStoredDraft();
     navigate(P3_PATHS.events);
   };
   // Option C leave guard: Back, Cancel and the phone back open the sheet; a tab close or reload asks the browser.
-  const guardNow = CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed');
+  const guardNow = CREATE_LOOK && (!!sheet || leaveSheetNeeded(d, hasCover)) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed');
   useEffect(() => {
     if (!guardNow) return;
     const onClick = (e: MouseEvent) => {
@@ -262,13 +264,13 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       e.preventDefault();
       e.stopPropagation();
       setLeaveTo(back.to);
-      setSheet('leave');
+      setLeaving(true);
     };
     const onPop = () => {
       if (!guardOn.current) return;
       guardOn.current = false;
       setLeaveTo(back.to);
-      setSheet('leave');
+      setLeaving(true);
     };
     const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     if (pushLeaveGuard()) guardOn.current = true;
@@ -281,7 +283,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       window.removeEventListener('beforeunload', onUnload);
     };
   }, [guardNow, guard, back.to]);
-  const keepEditing = () => { setSheet(null); setGuard((g) => g + 1); };
+  const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
   const end = (
     <button type="button" className="p3-link p3-new-top-end" onClick={cancel} disabled={busy} data-testid="p3-new-cancel">Cancel</button>
@@ -572,24 +574,24 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
 
       {sheet === 'venue' && <VenueSheet onPick={(v) => { set({ venue: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'repeat' && <RepeatSheetNew d={d} today={today} onChange={(r) => set({ repeat: r })} onClose={() => setSheet(null)} />}
-      {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook hidden={leaving} forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'sessions' && !CREATE_LOOK && <SessionsSheet d={d} today={today} teachers={CREATE_LOOK && flags.organiserPeoplePicker && flags.organiserP3} onChange={(s) => set({ sessions: s })} onClose={() => setSheet(null)} />}
       {sheet === 'description' && CREATE_LOOK && <DescriptionSheet value={d.description} onSave={(v) => { set({ description: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'price' && <PriceSheet d={d} today={today} onChange={set} onClose={() => setSheet(null)}
         stripe={CREATE_LOOK && flags.stripeNudgeV2 && canSetUpPayouts(organiser.role) && stripeState !== null ? { connected: stripeState === 'connected', busy, why: draftWhy, onConnect: () => { setSheet(null); void save.run(false, P3_TICKET_PATHS.getPaid(organiser.id)); } } : undefined} />}
-      {sheet === 'leave' && CREATE_LOOK && (
+      {leaving && CREATE_LOOK && (
         <Sheet title={leaveWords(d, draftWhy, true).title} onClose={keepEditing}>
           <p className="p3-note">{leaveWords(d, draftWhy, true).body}</p>
           <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-editing">Keep editing</button>
           <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={leaveNow} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>
       )}
-      {sheet === 'leave' && !CREATE_LOOK && (
-        <Sheet title={leaveWords(d, draftWhy, false).title} onClose={() => setSheet(null)}>
+      {leaving && !CREATE_LOOK && (
+        <Sheet title={leaveWords(d, draftWhy, false).title} onClose={() => setLeaving(false)}>
           <p className="p3-note">{leaveWords(d, draftWhy, false).body}</p>
-          <button type="button" className="p3-btn" onClick={() => setSheet(null)} data-testid="p3-new-keep-going">Keep going</button>
+          <button type="button" className="p3-btn" onClick={() => setLeaving(false)} data-testid="p3-new-keep-going">Keep going</button>
           <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
-            onClick={() => { setSheet(null); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
+            onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
           {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
           <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>

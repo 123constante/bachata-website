@@ -89,8 +89,15 @@ describe('1b read', () => {
     await waitFor(() => expect(field('t1').value).toBe('12'));
     expect(field('t1').readOnly).toBe(false);
   });
-  it('loading or ok:false: read-only, Done closes, no write', async () => {
+  it('ok:false: the failure with Try again, no field, no Publish or Done, no write', async () => {
     h.read.mockResolvedValue({ ok: false, reason: 'not_allowed' });
+    sheet();
+    expect(await screen.findByTestId('price-failed')).toBeTruthy();
+    expect(screen.queryByTestId('price-done')).toBeNull();
+    expect(h.set).not.toHaveBeenCalled();
+  });
+  it('loading: read-only, Done closes, no write', async () => {
+    h.read.mockReturnValue(new Promise(() => undefined));
     const { onClose } = sheet();
     await screen.findByTestId('price-sheet');
     await waitFor(() => expect(h.read).toHaveBeenCalled());

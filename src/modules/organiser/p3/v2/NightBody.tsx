@@ -170,11 +170,13 @@ export const nightPerson = (p: { profileId: string; name: string }, tag: string 
  * The night page body (flag organiserMatchEventPage): the night's classes and parties as a timeline, an add button,
  * the Venue / Tickets / Flyer / Video / Description chips, then the cancel night area. Reads and saves exactly as WhenSheet and NightCard do.
  */
-export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onChangeLink, onCancelNight, onBringBack, soldCount = 0, children, after, undoneId: undoneProp, onUndone, savedId }: {
+export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onChangeLink, onCancelNight, onBringBack, soldCount = 0, children, after, undoneId: undoneProp, onUndone, savedId, onLateFail }: {
   /** Kept by the page so a refetch cannot lose the note; local state when the page does not pass it. */
   undoneId?: string | null; onUndone?: (id: string) => void;
   /** Date id whose one-off date was just saved (the page clears it when another date is opened). */
   savedId?: string | null;
+  /** A save of this night was refused; the page says so, with the night's name, when another night is on screen by then. */
+  onLateFail?: (night: WorkspaceDate, text: string) => void;
   ws: EventWorkspace; date: WorkspaceDate; busy?: boolean; soldCount?: number;
   /** The night hub (NightHub), drawn between the chips and the quiet lines. */
   children?: ReactNode;
@@ -441,7 +443,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       if (qc.getQueryData<{ noDoor?: boolean }>(dateDetailQueryKey(date.id, uid))?.noDoor === next) setNoDoorOpt(null);
     } catch (e) {
       const g = gated(e, () => 'x');
-      setNoDoorOpt(!next); if (g !== null) setNoDoorErr(true);
+      setNoDoorOpt(!next); if (g !== null) { setNoDoorErr(true); onLateFail?.(date, V2.noDoor.failed); }
     } finally { setNoDoorPending(false); }
   };
   const [videoNote, setVideoNote] = useState(false);
@@ -494,11 +496,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
         </div>
       )}
       <div className="nb-chips" data-testid="nb-chips">
-        <NightPlace {...slot} venueId={(venueToEvent ? (leftVenue ? null : s.default_venue_id) : venueId) ?? null} dateWords={dateWords} changed={own.where && !venueToEvent} mode={venueToEvent ? eventMode : 'night'} open={sheet === 'where' && (venueToEvent || known)}
+        <NightPlace {...slot} venueId={(venueToEvent ? (leftVenue ? null : s.default_venue_id) : venueId) ?? null} dateWords={dateWords} changed={own.where && !venueToEvent} mode={venueToEvent ? eventMode : 'night'} open={sheet === 'where' && (venueToEvent || known)} wait={loading && !venueToEvent}
           onOpen={() => setSheet('where')} onClose={() => setSheet(null)} onSave={saveVenue} onBack={back('where', V2.venue)} />
         <Chip id="tickets" label="Tickets" bad={leftPay ?? leftTickets} place={leftPay ? 'pay' : 'tickets'} wait={loading && !leftPay && !leftTickets && flags.organiserMatchSelling && !priceViaTickets} onOpen={() => ((leftPay || leftTickets) && left.fix?.(leftPay ? 'pay' : 'tickets') ? undefined : flags.organiserMatchSelling && !priceViaTickets ? setSheet('price') : onOpenTickets?.())} />
         <Chip id="flyer" label="Flyer" bad={leftFlyer} place="flyer" wait={!festival && loading} onOpen={() => setSheet('flyer')} />
-        <NightVideo {...slot} flyer={flyer ?? null} gallery={gallery} dateWords={dateWords} changed={own.flyer} open={sheet === 'video' && (festival || known)} ownGallery={dt ? dt.galleryOverride != null : null}
+        <NightVideo {...slot} flyer={flyer ?? null} gallery={gallery} dateWords={dateWords} changed={own.flyer} open={sheet === 'video' && (festival || known)} wait={loading && (evp || !festival)} ownGallery={dt ? dt.galleryOverride != null : null}
           onOpen={() => setSheet('video')} onClose={() => setSheet(null)} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)}
           onUsualGallery={saveUsualGallery} onVideoSaved={(w) => setVideoNote(w === 'added')} />
         <Chip id="about" label="Description" wait={!festival && loading} onOpen={() => { setProblem(null); setSheet('about'); }} />

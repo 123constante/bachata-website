@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -151,6 +151,38 @@ describe('New night page (organiserMatchCreate)', () => {
     await screen.findByTestId('p3-new-night');
     expect(screen.getByTestId('nn-name').textContent).toBe('Winter Social');
     expect(JSON.parse(window.sessionStorage.getItem(DRAFT_STORE_KEY) ?? '{}')).toMatchObject({ seriesId: sid, kind: 'weekly', description: 'Come dance' });
+  });
+
+  const back = async () => { act(() => { window.dispatchEvent(new PopStateEvent('popstate')); }); await act(async () => undefined); };
+  it('phone Back with a sheet open asks first and keeps what is typed in it', async () => {
+    at(FORM);
+    fireEvent.click(await screen.findByTestId('nn-name'));
+    const box = screen.getByTestId('nns-sheet-name').querySelector('input')!;
+    fireEvent.change(box, { target: { value: 'Half typed' } });
+    await back();
+    fireEvent.keyDown(await screen.findByTestId('p3-new-keep-editing'), { key: 'Escape' }); // closes the question only
+    expect(screen.queryByTestId('p3-new-keep-editing')).toBeNull();
+    await back();
+    fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
+    expect(screen.getByTestId('nns-sheet-name').querySelector('input')!.value).toBe('Half typed');
+    expect(screen.getByTestId('where').textContent).toContain('/create');
+    await back();
+    fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
+    expect(screen.getByTestId('where').textContent).toBe(P3_PATHS.events);
+  });
+  it('phone Back with a draft on the server saves the rest of it, then My events', async () => {
+    store({ name: 'Winter Social', sessions: [{ type: 'party', title: 'Party', start: '21:00', end: '23:00', levels: [], roomId: null, people: [] }] });
+    at(FORM);
+    await screen.findByTestId('nn-saved', undefined, { timeout: 3000 });
+    expect(cmds.some((c) => c.kind === 'series.set_program')).toBe(false);
+    await back();
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(P3_PATHS.events), { timeout: 3000 });
+    expect(cmds.some((c) => c.kind === 'series.set_program')).toBe(true);
+  });
+  it('Back on an untouched page just leaves', async () => {
+    at(FORM);
+    fireEvent.click(await screen.findByTestId('org-back'));
+    expect(screen.getByTestId('where').textContent).toBe(P3_PATHS.events);
   });
 
   it('a stored draft of ANOTHER new event of a different kind is not resurrected', async () => {

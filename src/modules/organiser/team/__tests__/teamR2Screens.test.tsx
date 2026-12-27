@@ -162,6 +162,13 @@ describe('PersonR2', () => {
     fireEvent.click(await screen.findByTestId('person-role-contributor'));
     await waitFor(() => expect(h.set).toHaveBeenCalledWith('org-1', 'ana', true, false, 'contributor'));
   });
+  it('a saved switch reads the organiser home again', async () => {
+    mountAt('/account/o/team/ana', routes);
+    const sw = await screen.findByTestId('person-public');
+    const reads = h.home.mock.calls.length;
+    fireEvent.click(sw);
+    await waitFor(() => expect(h.home.mock.calls.length).toBeGreaterThan(reads));
+  });
   it('manager viewer sees no role chips', async () => {
     myRole = 'manager';
     mountAt('/account/o/team/ana', routes);

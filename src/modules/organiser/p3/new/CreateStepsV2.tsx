@@ -33,7 +33,7 @@ import '@/modules/organiser/p3/new/create.css';
 
 export { KindTilesStep };
 
-type SheetName = 'venue' | 'repeat' | 'sessions' | 'price' | 'description' | 'leave' | null;
+type SheetName = 'venue' | 'repeat' | 'sessions' | 'price' | 'description' | null;
 const TOTAL = 4;
 /** Same switch as CreateFlow (read at render so a test can flip it). */
 const createLookOn = () => import.meta.env.VITE_ENABLE_ORGANISER_CREATE_LOOK === 'true';
@@ -72,6 +72,8 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   useKeptFlyer({ seriesId: d.seriesId, cover, setCover, off: !!boot.open });
   const [coverError, setCoverError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
+  // The leave question opens OVER an open sheet, so what is typed in that sheet is still there after Keep editing.
+  const [leaving, setLeaving] = useState(false);
   const [leaveTo, setLeaveTo] = useState<string>(P3_PATHS.events);
   const [guard, setGuard] = useState(0);
   const guardOn = useRef(false);
@@ -105,12 +107,12 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
 
   // while a sheet is open the page behind it does not scroll
   useEffect(() => {
-    const main = sheet ? document.querySelector<HTMLElement>('main[data-testid="p3-new-form"]') : null;
+    const main = sheet || leaving ? document.querySelector<HTMLElement>('main[data-testid="p3-new-form"]') : null;
     if (!main) return;
     const was = main.style.overflow;
     main.style.overflow = 'hidden';
     return () => { main.style.overflow = was; };
-  }, [sheet]);
+  }, [sheet, leaving]);
 
   const set = (p: Partial<CreateDraft>) => setD((x) => ({ ...x, ...p }));
   const hasCover = !!cover || save.coverUploaded;
@@ -144,7 +146,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const cancel = () => {
     // A draft already on the server: Cancel saves all of it (dates, sessions, flyer) and leaves; nothing is lost, so no warning (B82).
     if (d.created && !draftWhy) { setGuard((g) => g + 1); void save.run(false, P3_PATHS.events); return; } // the guard goes back on: a second phone Back must not leave mid-save
-    if (!untouched) { setLeaveTo(P3_PATHS.events); setSheet('leave'); return; }
+    if (!untouched) { setLeaveTo(P3_PATHS.events); setLeaving(true); return; }
     forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events);
   };
   // Leave guard (as CreateFlow): step 1 Back, Cancel and the phone back open the sheet (Back between steps never does); a tab close asks the browser.
@@ -155,25 +157,29 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const savesOnBack = step === 1 && savedDraftHeld;
   const cancelNow = useRef(cancel);
   useEffect(() => { cancelNow.current = cancel; });
-  const guardNow = savedDraftHeld || (CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed'));
+  // Parts left unsent, or a sheet with typed rows open: Back asks first, on every step.
+  const asksOnBack = !boot.open && !oldKind && (stateNow === 'partial' || !!sheet);
+  const guardNow = savedDraftHeld || asksOnBack || (CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed'));
   useEffect(() => {
     if (!guardNow) return;
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement | null)?.closest?.('[data-testid="org-back"]');
+      if (a && asksOnBack) { e.preventDefault(); e.stopPropagation(); setLeaveTo(P3_PATHS.events); setLeaving(true); return; }
       if (!a || step > 1) return; // between steps Back just goes to the previous step
       e.preventDefault();
       e.stopPropagation();
       if (savesOnBack) { cancelNow.current(); return; }
       setLeaveTo(backTo);
-      setSheet('leave');
+      setLeaving(true);
     };
     const onPop = () => {
       if (!guardOn.current) return;
       guardOn.current = false;
+      if (asksOnBack) { setLeaveTo(P3_PATHS.events); setLeaving(true); setGuard((g) => g + 1); return; } // the guard goes back on: Back again must not leave unasked
       if (step > 1) { navigate(backTo); return; } // phone back between steps: previous step, no sheet
       if (savesOnBack) { cancelNow.current(); return; }
       setLeaveTo(backTo);
-      setSheet('leave');
+      setLeaving(true);
     };
     const onUnload = (e: BeforeUnloadEvent) => { if (savedDraftHeld) return; e.preventDefault(); e.returnValue = ''; };
     if (pushLeaveGuard()) guardOn.current = true;
@@ -185,23 +191,24 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       window.removeEventListener('popstate', onPop);
       window.removeEventListener('beforeunload', onUnload);
     };
-  }, [guardNow, guard, backTo, step, savesOnBack, savedDraftHeld]);
-  const keepEditing = () => { setSheet(null); setGuard((g) => g + 1); };
+  }, [guardNow, guard, backTo, step, savesOnBack, savedDraftHeld, asksOnBack]);
+  const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
   const leaveSheet = (<>
-    {sheet === 'leave' && CREATE_LOOK && (
+    {leaving && CREATE_LOOK && (
       <Sheet title={leaveWords(d, draftWhy, true).title} onClose={keepEditing}>
         <p className="p3-note">{leaveWords(d, draftWhy, true).body}</p>
         <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-editing">Keep editing</button>
         <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={leaveNow} data-testid="p3-new-leave-discard">Leave without saving</button>
       </Sheet>
     )}
-    {sheet === 'leave' && !CREATE_LOOK && (
+    {leaving && !CREATE_LOOK && (
       <Sheet title={leaveWords(d, draftWhy, false).title} onClose={keepEditing}>
         <p className="p3-note">{leaveWords(d, draftWhy, false).body}</p>
         <button type="button" className="p3-btn" onClick={keepEditing} data-testid="p3-new-keep-going">Keep going</button>
-        <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
-          onClick={() => { setSheet(null); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
+        {/* not over an open sheet: its typed words are not in the draft yet, so this would drop them */}
+        {!sheet && <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
+          onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>}
         {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
         <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
       </Sheet>
@@ -238,6 +245,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
             </button>
           </div>
         </StateCard>
+        {leaveSheet}
       </Shell>
     );
   }
@@ -429,7 +437,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
 
       {sheet === 'venue' && <VenueSheet current={d.venue} onPick={(v) => { set({ venue: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'repeat' && <RepeatSheetNew d={d} today={today} onChange={(r) => set({ repeat: r })} onClose={() => setSheet(null)} />}
-      {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {sheet === 'sessions' && CREATE_LOOK && <SessionsSheetLook hidden={leaving} forms={d.sessions} venueId={d.venue?.id ?? null} teachers={teachersOn} prefill={flags.teachPrefill && teachersOn ? teachPrefill : null} onDone={(s) => { set({ sessions: s }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'sessions' && !CREATE_LOOK && <SessionsSheet d={d} today={today} teachers={false} onChange={(s) => set({ sessions: s })} onClose={() => setSheet(null)} />}
       {sheet === 'description' && <DescriptionSheet value={d.description} onSave={(v) => { set({ description: v }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'price' && <PriceSheet d={d} today={today} onChange={set} onClose={() => setSheet(null)}

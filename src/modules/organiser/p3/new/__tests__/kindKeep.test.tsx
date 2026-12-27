@@ -73,7 +73,10 @@ function command(e: Env) {
   return ok();
 }
 
+let stall = false;
+let refuseProgramme = false;
 beforeEach(() => {
+  stall = false; refuseProgramme = false;
   Object.assign(srv, { version: 0, format: '', start: '', rule: null, rows: [], removed: [] });
   broken = null;
   sent = []; collapses = []; refused = 0; moves = 0; slow = { command: 0, read: 0 };
@@ -113,6 +116,8 @@ beforeEach(() => {
       unremove(row.occurrence_date);
       return ok();
     }
+    if (fn === 'series_command_p5' && stall) return new Promise(() => undefined);
+    if (fn === 'series_command_p5' && refuseProgramme && args.p_envelope!.command.kind === 'series.set_program') return refuse('invalid_payload');
     if (fn === 'series_command_p5') { await wait(slow.command); return command(args.p_envelope!); }
     return { data: [], error: null };
   });
@@ -185,6 +190,14 @@ describe('changeKind', () => {
     expect(['2026-12-05', '2026-12-12', '2026-11-28', '2026-12-06'].map((x) => dateStays(w, x))).toEqual([true, true, false, false]);
     const two = { ...w, repeat: { ...w.repeat, interval: 2 } };
     expect(['2026-12-12', '2026-12-19'].map((x) => dateStays(two, x))).toEqual([false, true]);
+  });
+  // Expected dates: the server's own loop (v_anchor + n * interval * 7, then each weekday inside that block of 7 days).
+  it.each([['2026-12-02', [1, 3]], ['2026-12-05', [0, 2, 6]], ['2026-12-06', [0, 1, 5]], ['2026-12-07', [1, 4, 0]]] as const)('every 2 weeks from %s on days %j: the same dates as the server', (first, weekdays) => {
+    const w = changeKind({ ...typed, firstDate: first }, 'weekly');
+    const two: CreateDraft = { ...w, firstDate: first, repeat: { ...w.repeat, interval: 2, weekdays: [...weekdays] } };
+    const day = (n: number) => new Date(Date.parse(`${first}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    const server = [0, 1, 2].flatMap((n) => weekdays.map((wd) => day(n * 14 + ((wd - new Date(`${first}T00:00:00Z`).getUTCDay() + 7) % 7)))).sort();
+    expect(Array.from({ length: 42 }, (_, i) => day(i)).filter((x) => dateStays(two, x))).toEqual(server);
   });
 });
 
@@ -486,6 +499,54 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
     await phoneBack();
     await waitFor(() => expect(where()).toBe(P3_PATHS.events), SLOW);
     expect(programmes()).toHaveLength(1);
+    oneDraft();
+  }, 12000);
+
+  it('Back with the sessions sheet open asks first; Keep editing still has the typed rows', async () => {
+    await fromKinds();
+    fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
+    fireEvent.change((await screen.findAllByTestId('p3-new-sess-title'))[0], { target: { value: 'Typed class' } });
+    await phoneBack();
+    await screen.findByTestId('p3-new-keep-editing');
+    expect(screen.queryByTestId('v2-sheet')).toBeNull(); // it is portalled over the page, so it would cover the question
+    fireEvent.click(screen.getByTestId('p3-new-keep-editing'));
+    expect((screen.getAllByTestId('p3-new-sess-title')[0] as HTMLInputElement).value).toBe('Typed class');
+    expect(where()).toContain('step=2');
+    await phoneBack(); // the guard is on again: a second Back asks too
+    expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
+    expect(where()).toContain('step=2');
+  }, 12000);
+
+  it('parts left unsent: Back, however often, asks and forgets nothing', async () => {
+    await fromKinds();
+    await phoneBack();
+    await screen.findByTestId('p3-new-kind-one_date');
+    refuseProgramme = true;
+    await phoneBack();
+    await screen.findByTestId('p3-new-partial-left', undefined, SLOW);
+    for (let i = 0; i < 3; i += 1) await phoneBack();
+    expect(screen.getByTestId('p3-new-leave-discard')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('p3-new-keep-editing'));
+    refuseProgramme = false;
+    fireEvent.click(screen.getByTestId('p3-new-retry'));
+    await waitFor(() => expect(where()).not.toContain('/create'), SLOW);
+    oneDraft();
+  }, 12000);
+
+  it('a save that stalls ends with Try again instead of staying busy for ever', async () => {
+    await fromKinds();
+    await phoneBack();
+    await screen.findByTestId('p3-new-kind-one_date');
+    const real = globalThis.setTimeout;
+    // the 20 s limit, at test speed
+    const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: () => void, ms?: number) => real(f, ms === 20000 ? 300 : ms)) as never);
+    stall = true;
+    await phoneBack();
+    await screen.findByTestId('p3-new-retry', undefined, SLOW);
+    stall = false;
+    spy.mockRestore();
+    fireEvent.click(screen.getByTestId('p3-new-retry'));
+    await waitFor(() => expect(where()).not.toContain('/create'), SLOW);
     oneDraft();
   }, 12000);
 

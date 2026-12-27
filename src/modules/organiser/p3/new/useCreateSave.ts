@@ -4,13 +4,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { supabase } from '@/integrations/supabase/client';
 import { addDaysToKey } from '@/lib/londonDate';
-import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, collapseToOneDate, createSeriesCommand, fetchSeriesWorkspace, runDateCommands, runOccurrenceCommand, runSeriesCommand, runSeriesCommandKeepalive, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
+import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, createSeriesCommand, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
+import * as api from '../../shared/selfServeApi';
+import { PHOTO_TIMEOUT_MS, SAVE_TIMEOUT_MS, withTimeout } from '../../shared/venueAdd';
 import { addDateCommand, envelope, moveDateCommand, newIdempotencyKey, uncancelCommand, upsertCommand, type OwnerCommand } from '../../shared/seriesCommands';
 import { commandErrorMessage, isOnboardingRefusal } from '../../shared/selfServeErrors';
-import { resolveCreateCityId } from '../../shared/createCity';
-import { uploadEventPicture } from '../../events/media';
-import { setRaffleSeries } from '../events/raffle/raffleApi';
-import { profileQuestionsLeft } from '../../home/onboarding/golive/profileLeft';
+import * as city from '../../shared/createCity';
+import * as media from '../../events/media';
+import * as raffle from '../events/raffle/raffleApi';
+import * as profile from '../../home/onboarding/golive/profileLeft';
 import { repeatFailure } from '../model/repeat';
 import { removeCommand } from '../data/eventPage';
 import { P3_PATHS } from '../shell/paths';
@@ -18,6 +20,29 @@ import { useGatedCopy } from '../onboarding/gate';
 import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, dateStays, draftBlock, kindInfo, parseStoredDraft, pastEnd, savePlan, type CreateDraft, type CreateKind, type StepKey } from './model';
 import { dropFlyer, flyerJobsDone, flyerLoading, isFlyerKept, noteUploaded, storedSeriesId, uploadedUrl } from './flyerStore';
 import { EARLY_CREATE_DEBOUNCE_MS, isOffline, quotaMessage, shouldCreateNow, type QuotaMessage } from './serverDraft';
+
+/**
+ * Every request of a save has a time limit: a stalled one ends as a lost connection, so the save stops with Try again (which
+ * replays the same key) and Back works again. Before, it stayed busy for ever.
+ */
+const LOST = 'Failed to fetch';
+const limited = <A extends unknown[], R>(fn: (...a: A) => Promise<R>, ms = SAVE_TIMEOUT_MS, words = LOST) => async (...a: A): Promise<R> => {
+  try { return await withTimeout(fn(...a), ms); } catch (e) {
+    if (e instanceof Error && e.message === 'timeout') throw new TypeError(words);
+    throw e;
+  }
+};
+const runSeriesCommand = limited((...a: Parameters<typeof api.runSeriesCommand>) => api.runSeriesCommand(...a));
+const runSeriesCommandKeepalive = limited((...a: Parameters<typeof api.runSeriesCommandKeepalive>) => api.runSeriesCommandKeepalive(...a));
+const runOccurrenceCommand = limited((...a: Parameters<typeof api.runOccurrenceCommand>) => api.runOccurrenceCommand(...a));
+const runDateCommands = limited((...a: Parameters<typeof api.runDateCommands>) => api.runDateCommands(...a), PHOTO_TIMEOUT_MS);
+const collapseToOneDate = limited((...a: Parameters<typeof api.collapseToOneDate>) => api.collapseToOneDate(...a));
+const fetchSeriesWorkspace = limited((...a: Parameters<typeof api.fetchSeriesWorkspace>) => api.fetchSeriesWorkspace(...a));
+const resolveCreateCityId = limited((...a: Parameters<typeof city.resolveCreateCityId>) => city.resolveCreateCityId(...a));
+const setRaffleSeries = limited((...a: Parameters<typeof raffle.setRaffleSeries>) => raffle.setRaffleSeries(...a));
+const profileQuestionsLeft = limited((...a: Parameters<typeof profile.profileQuestionsLeft>) => profile.profileQuestionsLeft(...a));
+// A failed photo shows the error's own words, so these are plain ones.
+const uploadEventPicture = limited((...a: Parameters<typeof media.uploadEventPicture>) => media.uploadEventPicture(...a), PHOTO_TIMEOUT_MS, commandErrorMessage(new TypeError(LOST)));
 
 /**
  * Runs the save plan (model.savePlan), one series_command_p5 per step, each against the version

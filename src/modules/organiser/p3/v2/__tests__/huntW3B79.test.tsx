@@ -60,3 +60,15 @@ it('hunt_w3_b79_fixed: a failed switch leaves no error on the next night', async
   await sw();
   expect(screen.queryByTestId('night-no-door-err')).toBeNull();
 });
+it('a switch refused after moving to the next night: the message names the night it was for', async () => {
+  net.detail.mockResolvedValue({ start: '19:30', end: '23:00', noDoor: false });
+  let refuse: (e: Error) => void = () => undefined;
+  net.setNoDoor.mockReturnValue(new Promise((_r, rej) => { refuse = rej; }));
+  mount();
+  fireEvent.click(await ready());
+  fireEvent.click(screen.getByTestId('evs-next'));
+  await waitFor(() => expect(net.detail).toHaveBeenCalledWith('b'));
+  refuse(new Error('x'));
+  expect(await screen.findByText(/^Thursday 26 November: Could not save/)).toBeTruthy();
+  expect(screen.queryByTestId('night-no-door-err')).toBeNull();
+});

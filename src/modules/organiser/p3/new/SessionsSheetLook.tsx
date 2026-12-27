@@ -15,8 +15,10 @@ const isTeaching = (type: string | null) => addRoleFor(type) === 'teaching';
  * Create look slice 3 (VITE_ENABLE_ORGANISER_CREATE_LOOK): the sessions sheet in the edit page's look
  * (SessionSheetV2's fields, classes and copy). Local copy of the forms: Done hands them back, closing drops the edits.
  */
-export function SessionsSheetLook({ forms, venueId, teachers, prefill, onDone, onClose }: {
+export function SessionsSheetLook({ forms, venueId, teachers, prefill, hidden = false, onDone, onClose }: {
   forms: SessForm[]; venueId: string | null; teachers: boolean; prefill?: { from: string; people: TeachPerson[][] } | null; onDone: (s: SessForm[]) => void; onClose: () => void;
+  /** Out of sight, rows kept: the leave question is on screen, and this sheet would cover it and hold its focus. */
+  hidden?: boolean;
 }) {
   const [init] = useState(() => (prefill ? prefillTeachers(forms, prefill.people) : { forms, filled: false }));
   const [rows, setRows] = useState<SessForm[]>(init.forms);
@@ -29,7 +31,7 @@ export function SessionsSheetLook({ forms, venueId, teachers, prefill, onDone, o
   }));
 
   return (
-    <V2Sheet open title="Sessions" onClose={onClose}>
+    <V2Sheet open={!hidden} title="Sessions" onClose={onClose}>
       {init.filled && prefill && <p className="hint" data-testid="p3-new-sess-prefill">Teachers from {prefill.from}. Remove anyone who isn&rsquo;t teaching.</p>}
       {!rows.length && <p className="hint" data-testid="p3-new-sess-empty">{V2.session.needOne}</p>}
       {rows.map((s, i) => {
