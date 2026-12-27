@@ -88,6 +88,7 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
 
   // `ready`: the client cache is stale. Invalidate and refetch once; if completion still says no_profile, say so.
   const staleRan = useRef(false);
+  const [staleTry, setStaleTry] = useState(0);
   useEffect(() => {
     if (answer?.outcome !== 'ready' || staleRan.current) return;
     staleRan.current = true;
@@ -95,12 +96,13 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
       try {
         await invalidateMyPersonaCaches(queryClient);
         const fresh = await refetchCompletion();
-        if (fresh.status === 'no_profile') setStaleFailed(true);
+        // A dropped refetch does not throw: it answers `error`.
+        if (fresh.status === 'no_profile' || fresh.status === 'error') setStaleFailed(true);
       } catch {
         setStaleFailed(true);
       }
     })();
-  }, [answer?.outcome, queryClient, refetchCompletion]);
+  }, [answer?.outcome, queryClient, refetchCompletion, staleTry]);
 
   // Own row first (name + photo), the sign-in's metadata second. A failed read never blocks.
   const profileId = answer?.outcome === 'restore' ? answer.profileId : null;
@@ -193,6 +195,8 @@ export default function SetupProfileScreens({ gated, returnTo, onSkip, refetchCo
           onClick={() => {
             setStaleFailed(false);
             staleRan.current = false;
+            // The check may answer `ready` again, so the effect needs its own nudge.
+            setStaleTry((n) => n + 1);
             void check.refetch();
           }}
         >
