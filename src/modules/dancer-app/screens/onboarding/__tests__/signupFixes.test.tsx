@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 /** P773, P774, P776, P777: the dancer sign-up breakages the teacher way in also walks through. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 const state = vi.hoisted(() => {
   vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true');
+  vi.stubEnv('VITE_ENABLE_RESUME_ON_SIGNIN', 'true');
   return { missing: null as string[] | null, cities: [] as unknown[], stylesDown: false };
 });
 vi.mock('@/lib/featureFlags', async (orig) => {
@@ -35,6 +36,7 @@ import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInSh
 import { CITY_LONDON, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { PosterBio, PosterCity, PosterStyles, PosterYears } from '../PosterSteps';
+import { dropPhoneBack, usePhoneBack } from '../usePhoneBack';
 
 afterEach(async () => {
   await new Promise((r) => setTimeout(r, 100));
@@ -49,7 +51,7 @@ afterEach(async () => {
 });
 
 const BASE = { first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', buyer_roles: ['dancer'], favorite_styles: ['Sensual'] } as Partial<MyDancerEdit>;
-const open = (over: Partial<MyDancerEdit>) => renderInShell({ path: '/app/welcome', auth: { id: 'u-fix' }, backend: { shape: 'emptyStub', profile: makeProfile({ ...BASE, ...over }) } });
+const open = (over: Partial<MyDancerEdit>, path = '/app/welcome') => renderInShell({ path, auth: { id: 'u-fix' }, backend: { shape: 'emptyStub', profile: makeProfile({ ...BASE, ...over }) } });
 const next = () => fireEvent.click(screen.getByTestId('onboarding-continue'));
 const phoneBack = async () => {
   await act(async () => {
@@ -70,6 +72,33 @@ describe('P776: Back and resume', () => {
     expect(window.history.length).toBe(depth);
   });
 
+  it('leaving on purpose takes the extra entry off for good', async () => {
+    const onBack = vi.fn();
+    const then = vi.fn();
+    // Still mounted and active while leaving, as on "Not now" and "Sign in again".
+    renderHook(() => usePhoneBack(true, onBack));
+    await act(async () => {
+      dropPhoneBack(then);
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(then).toHaveBeenCalledTimes(1);
+    expect(onBack).not.toHaveBeenCalled();
+    expect((window.history.state as { daSignupBack?: boolean } | null)?.daSignupBack).toBeFalsy();
+    // The next visit's Back still works.
+    window.history.pushState({ daSignupBack: true }, '');
+    window.history.pushState(null, '');
+    await phoneBack();
+    await phoneBack();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Not now" leaves sign-up without putting the Back entry back', async () => {
+    const r = open({ avatar_url: null, dance_started_year: null }, '/app/welcome?resume=1');
+    fireEvent.click(await screen.findByTestId('onboarding-not-now', undefined, { timeout: 3000 }));
+    await waitFor(() => expect(r.location()).not.toContain('/app/welcome'), { timeout: 3000 });
+    expect((window.history.state as { daSignupBack?: boolean } | null)?.daSignupBack).toBeFalsy();
+  });
+
   it('resume keeps the partner question when it was never answered', async () => {
     state.missing = ['partner'];
     open({ avatar_url: null, dance_started_year: 2020, looking_for_partner: false });
@@ -88,8 +117,10 @@ describe('P776: Back and resume', () => {
 
   it('a finished dancer with a photo is not asked again', async () => {
     state.missing = ['partner'];
-    open({ avatar_url: 'https://x.test/a.jpg', dance_started_year: 2020, looking_for_partner: false });
-    await waitFor(() => expect(screen.queryByTestId('onboarding-partner')).toBeNull());
+    const r = open({ avatar_url: 'https://x.test/a.jpg', dance_started_year: 2020, looking_for_partner: false });
+    // Waits for sign-up to be left: an empty screen while loading would pass a bare "no partner question".
+    await waitFor(() => expect(r.location()).not.toContain('/app/welcome'), { timeout: 3000 });
+    expect(screen.queryByTestId('onboarding-partner')).toBeNull();
   });
 });
 
