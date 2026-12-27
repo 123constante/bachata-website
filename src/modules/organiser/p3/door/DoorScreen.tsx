@@ -63,14 +63,14 @@ export function DoorScreen({ r4 = false }: { r4?: boolean }) {
   const ws = useEventWorkspace(seriesId);
   // The scanner waits for the first event read, so it never opens days early. Offline or a failed read: the door as ever.
   // A later retry (back to the tab, signal back) reports "pending" again: an open scanner is never taken away for it.
-  const doorShown = useRef<string | null>(null);
-  const waiting = ws.isPending && ws.fetchStatus === 'fetching' && doorShown.current !== seriesId;
+  const [doorShown, setDoorShown] = useState<string | null>(null);
+  const waiting = ws.isPending && ws.fetchStatus === 'fetching' && doorShown !== seriesId;
   const closed = ws.data && nightNotOpenYet(listedNights(ws.data.dates), { festival: ws.data.series.format === 'festival', hasMore: ws.data.hasMore });
   if (waiting) return <DoorNotice seriesId={seriesId} line={<>Loading&hellip;</>} />;
   if (closed) {
     return <DoorNotice seriesId={seriesId} nightName={ws.data?.series.name} testId="door-not-open" title="NOT OPEN YET" line={<>Check in opens on {nightWord(closed.date)}.</>} />;
   }
-  doorShown.current = seriesId;
+  if (doorShown !== seriesId) setDoorShown(seriesId);
   return <Door seriesId={seriesId} nightName={ws.data?.series.name} r4={r4} />;
 }
 
