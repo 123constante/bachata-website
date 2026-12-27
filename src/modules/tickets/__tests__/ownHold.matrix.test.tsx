@@ -297,6 +297,34 @@ it('a release that never answers does not delay the list; checkout still waits f
   expect(server.released).toHaveLength(1);
 });
 
+it('a release that times out with Buy already tapped starts no second release beside the checkout', async () => {
+  server.stock = 5;
+  await toStripe('classic');
+  reload();
+  let calls = 0;
+  let timeOut = () => {};
+  const inner = globalThis.fetch;
+  vi.stubGlobal('fetch', vi.fn(async (u: string, init: { body: string }) => {
+    if (!init.body.includes('release_own_hold')) return inner(u, init);
+    calls += 1;
+    await new Promise<void>((r) => { timeOut = r; });
+    throw new DOMException('timed out', 'TimeoutError');
+  }));
+  // What app/root.tsx does on the event: re-read the ticket list.
+  const reread = () => void fetchPublicTicketTypes('e1', null);
+  window.addEventListener('bc:hold-released', reread);
+  mount('classic');
+  await ready('classic');
+  await waitFor(() => expect(buyButton('classic').disabled).toBe(false));
+  fireEvent.click(buyButton('classic'));
+  const reads = h.rpc.mock.calls.length;
+  await act(async () => { timeOut(); await new Promise((r) => setTimeout(r, 50)); });
+  window.removeEventListener('bc:hold-released', reread);
+  expect(h.rpc.mock.calls.length).toBeGreaterThan(reads);
+  expect(server.sent).toHaveLength(2);
+  expect(calls).toBe(1);
+});
+
 it('a release that keeps failing stops after three page loads; a new trip to Stripe asks again', async () => {
   server.stock = 5;
   server.releaseReply = no('stripe_error', 502);

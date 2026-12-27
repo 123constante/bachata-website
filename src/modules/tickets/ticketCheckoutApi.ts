@@ -158,6 +158,8 @@ export async function postTicketCheckout(body: AnyCheckoutBody, requestId?: stri
 /** Buy waits for a release, so it gives up sooner than a checkout. */
 const RELEASE_TIMEOUT_MS = 5_000;
 let releasing: Promise<boolean> | null = null;
+/** Checkouts in flight: no release may start alongside one, it would close the session that tap gets back. */
+let buying = 0;
 /** Window event: a hold was (or may have been) given back. app/root.tsx re-reads the ticket lists. */
 const HOLD_RELEASED = 'bc:hold-released';
 /** A release that keeps failing stops being asked (the hold then ends by itself). */
@@ -196,6 +198,7 @@ function forgetReleaseTries(): void {
  */
 function releaseOnReturn(restored = false): Promise<boolean> {
   if (releasing) return releasing;
+  if (buying) return Promise.resolve(false);
   const a = returnedAttempt(restored);
   if (!a) return Promise.resolve(false);
   releasing = callCheckout({ action: 'release_own_hold', order_id: a.orderId, checkout_request_id: a.id }, RELEASE_TIMEOUT_MS)
@@ -255,8 +258,17 @@ const IN_PROGRESS_TRIES = 2;
  * by the screen (postTicketCheckout).
  */
 export async function runCheckout(body: AnyCheckoutBody, post: typeof postTicketCheckout): Promise<CheckoutResult> {
-  // A release still on its way would close the very session this tap gets back.
-  if (releasing) await releasing;
+  buying += 1;
+  try {
+    // A release still on its way would close the very session this tap gets back.
+    if (releasing) await releasing;
+    return await sendCheckout(body, post);
+  } finally {
+    buying -= 1;
+  }
+}
+
+async function sendCheckout(body: AnyCheckoutBody, post: typeof postTicketCheckout): Promise<CheckoutResult> {
   let renewed = false;
   let waits = 0;
   for (;;) {
