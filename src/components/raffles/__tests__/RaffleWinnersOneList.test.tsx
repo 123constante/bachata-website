@@ -50,7 +50,7 @@ describe('winners one list', () => {
     expect(screen.queryAllByTestId('winners-wall-card')).toHaveLength(0);
     expect(screen.getByText('Name1')).toBeTruthy();
     expect(document.body.textContent).not.toContain('28 Nov');
-    expect(document.body.textContent).toContain('Won a free night');
+    expect(document.body.textContent).toContain('won a free entry');
   });
   it('photo + slug = link; no slug = no link; no photo = trophy disc', async () => {
     h.rpc.mockResolvedValue(ok([
