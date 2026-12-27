@@ -3,9 +3,10 @@
 import { blankCreate, changeKind, withFirstDate, type CreateDraft, type CreateKind } from '@/modules/organiser/p3/new/model';
 
 const SEARCH_ID = '00000000-0000-4000-8000-0000000000c1';
-// TODAY is 2027-01-02 (a Saturday), so the next nights are 9, 16 and 23 January 2027.
+// TODAY is 2027-01-02 (a Saturday). Saturdays after it: 9, 16, 23 and 30 January 2027.
+// The third Saturday of January 2027 is 16 January (2 is the first, 9 the second).
 const NEXT_SAT = '2027-01-09';
-const THIRD_SAT = '2027-01-23';
+const THIRD_SAT = '2027-01-16';
 
 /** A draft of the given kind with a first date, built with the app's own kind and date rules. */
 export function draftOf(kind: CreateKind, firstDate: string, extra: Partial<CreateDraft> = {}): CreateDraft {
@@ -17,6 +18,8 @@ export const WHEN = {
   empty: () => draftOf('one_date', ''),
   // "I pick the dates" with one date = a single night (silent decision 10).
   oneNight: () => draftOf('other_dates', NEXT_SAT),
+  // "I pick the dates" with several picked dates, soonest first.
+  manyDates: () => draftOf('other_dates', NEXT_SAT, { extraDates: ['2027-01-16', '2027-01-30'] }),
   everyWeek: () => draftOf('weekly', NEXT_SAT),
   everyMonth: () => draftOf('monthly', THIRD_SAT),
   past: () => draftOf('other_dates', '2026-12-26'),

@@ -1,0 +1,9 @@
+/* MOCKUP ONLY. Small styles for the drawing's own sheet parts (the app has no rule for these names).
+   Only this folder's screens use them; nothing here reaches the live site. */
+.mk-skip { text-decoration: line-through; opacity: 0.45; }
+.mk-save { position: sticky; bottom: 0; display: grid; gap: 8px; padding: 12px 0 4px; background: inherit; }
+.mk-input { width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; border: 1px solid currentColor; border-radius: 8px; box-sizing: border-box; }
+.mk-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.mk-wd { text-align: center; font-size: 12px; opacity: 0.7; }
+.nb-chip[aria-pressed="true"] { background: #1d1d1d; color: #fff; }
+.nb-chip:disabled { opacity: 0.5; }

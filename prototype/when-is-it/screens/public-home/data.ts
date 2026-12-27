@@ -6,18 +6,27 @@ export type PublicCase = 'pub-many' | 'pub-one' | 'pub-none' | 'pub-cancelled' |
 
 interface Night { date: string; cancelled?: string; past?: boolean }
 
+export const EVENT_NAME = 'Example Saturday Social';
+export const LAST_NIGHT_NONE = '2026-12-19';
+export const LAST_NIGHT_PAST = '2026-12-26';
+
 const NIGHTS: Record<PublicCase, { nights: Night[]; shown: string | null }> = {
   'pub-many': { nights: saturdaysFrom(TODAY, 8).map((date) => ({ date })), shown: null },
   'pub-one': { nights: [{ date: TODAY }], shown: null },
-  'pub-none': { nights: [], shown: null },
+  // No coming night. The page says "No date announced yet. Your last night was ..." (approved page, line 427).
+  'pub-none': { nights: [{ date: LAST_NIGHT_NONE, past: true }], shown: null },
   'pub-cancelled': {
     // The night on screen (the first coming one) is the cancelled one; later nights stay on.
     nights: saturdaysFrom(TODAY, 4).map((date, i) => (i === 0 ? { date, cancelled: 'Venue closed' } : { date })),
     shown: null,
   },
   // Old link: the last night was Sat 26 Dec 2026, already happened. No coming date.
-  'pub-past': { nights: [{ date: '2026-12-26', past: true }], shown: '2026-12-26' },
+  'pub-past': { nights: [{ date: LAST_NIGHT_PAST, past: true }], shown: LAST_NIGHT_PAST },
 };
+
+/** Stored-format day label for the mockup copy, e.g. "Sat 26 Dec 2026". */
+export const fmtDay = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 let current: PublicCase = 'pub-many';
 export const setPublicCase = (c: PublicCase) => { current = c; };
@@ -52,10 +61,10 @@ export function snapshotFor(c: PublicCase) {
     eventId: `mockup-${c}`,
     occurrenceId: effective?.occurrenceId ?? null,
     event: {
-      name: 'Example Saturday Social', description: 'A friendly bachata night. Come on your own.', date: effective?.localDate ?? null,
-      type: 'social', format: 'weekly', timezone: 'Europe/London', citySlug: 'london-gb', location: null,
+      name: EVENT_NAME, description: 'A friendly bachata night. Come on your own.', date: effective?.localDate ?? null,
+      type: 'party', format: 'recurring', timezone: 'Europe/London', citySlug: 'london-gb', location: null,
       status: 'published', lifecycleStatus: 'live', isPublished: true, endedOn: null, ranFrom: null,
-      signupRule: 'none', level: 'beginner', createdBy: null, imageUrl: null, posterUrl: null, galleryUrls: [],
+      signupRule: null, level: 'beginner', createdBy: null, imageUrl: null, posterUrl: null, galleryUrls: [],
       musicStyles: ['Bachata'], paymentMethods: null, keyTimes: null, metaDataPublic: {}, tickets: [], promoCodes: [],
       actions: { ticketUrl: null, websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: null, tiktokUrl: null, livestreamUrl: null, pricing: null },
     },

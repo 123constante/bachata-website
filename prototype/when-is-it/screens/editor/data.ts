@@ -7,7 +7,7 @@ export type Answer = 'week' | 'month' | 'pick';
 export type Viewer = 'organiser' | 'team' | 'admin';
 export type SheetState =
   | 'closed' | 'when' | 'fresh' | 'reason' | 'suggest' | 'switch'
-  | 'failed' | 'conflict' | 'signed-out' | 'offline' | 'limit' | 'readonly';
+  | 'failed' | 'conflict' | 'signed-out' | 'offline' | 'limit' | 'readonly' | 'reason-failed';
 
 export type Scene = {
   id: string;
@@ -27,6 +27,7 @@ export type Scene = {
   wd?: number;               // weekday for week/month, 0 Sun .. 6 Sat
   nths?: number[];           // month: 0 = 1st, 1 = 2nd, 2 = 3rd, 3 = 4th, 4 = Last
   showMonth?: [number, number]; // [year, 0-based month] the sheet calendar opens on
+  suggest?: Answer;          // the rule the sheet suggests when it opens on a suggestion
 };
 
 // The nth weekday of a month (n: 1..4). Plain date maths, London calendar date.
@@ -58,8 +59,8 @@ export const SCENES: Scene[] = [
   { ...base, id: 'pick-one', label: 'Picked dates, one', answer: 'pick', coming: ['2027-01-16'], last: [SAT_LAST] },
   { ...base, id: 'pick-many', label: 'Picked dates, many', answer: 'pick', coming: ['2027-01-16', '2027-02-13', '2027-03-20'], last: [SAT_LAST], showMonth: [2027, 0] },
   { ...base, id: 'no-dates', label: 'No dates left', answer: null, coming: [], last: ['2026-12-19'], sheet: 'fresh' },
-  { ...base, id: 'suggest-old-picked', label: 'Old picked dates, suggestion', answer: 'pick', coming: [], last: ['2026-11-07', '2026-11-14', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-12', SAT_LAST], sheet: 'suggest', wd: 6 },
-  { ...base, id: 'switch-preview', label: 'Switching answer, dates coming off', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'switch', switchTo: 'pick', dropping: [WEEKS[1], WEEKS[2], WEEKS[3]], booked: [WEEKS[2]] },
+  { ...base, id: 'suggest-old-picked', label: 'Old picked dates, suggestion', answer: 'pick', coming: [], last: ['2026-11-07', '2026-11-14', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-12', SAT_LAST], sheet: 'suggest', suggest: 'month', wd: 6, nths: [2] },
+  { ...base, id: 'switch-preview', label: 'Switching answer, dates coming off', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'switch', switchTo: 'pick', dropping: [], booked: [WEEKS[2]] },
   { ...base, id: 'skip-week-quiet', label: 'Weekly, one week skipped (quiet)', answer: 'week', wd: 6, coming: WEEKS, skipped: [WEEKS[2]], last: [SAT_LAST], sheet: 'when' },
   { ...base, id: 'skip-month-quiet', label: 'Monthly, skip a month (quiet)', answer: 'month', wd: 6, nths: [2], coming: thirdSats, skipped: [nthWeekday(2027, 1, 6, 3)], last: [], sheet: 'when', showMonth: [2027, 1] },
   { ...base, id: 'cancel-night-reason', label: 'Cancel a night, reason asked', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'reason', reasonDate: WEEKS[1], booked: [WEEKS[1]] },
@@ -73,7 +74,9 @@ export const SCENES: Scene[] = [
   { ...base, id: 'team-read-only', label: 'Team member, read only', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], viewer: 'team' },
   { ...base, id: 'paused-readonly', label: 'Paused event, sheet read only', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], paused: true, sheet: 'readonly' },
   { ...base, id: 'limit-30', label: 'Limit hit, 30 coming', answer: 'pick', coming: Array.from({ length: 30 }, (_, i) => addDays(TODAY, i * 7)), sheet: 'limit', showMonth: [2027, 0] },
-  { ...base, id: 'admin-past', label: 'Admin view, past dates allowed', answer: 'pick', coming: ['2027-01-16'], last: ['2026-12-19', SAT_LAST], viewer: 'admin', showMonth: [2026, 11] },
+  { ...base, id: 'when-cancelled-night', label: 'Weekly, a night cancelled (crossed out, not tappable)', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], cancelled: [{ date: WEEKS[1], reason: 'Venue closed' }], sheet: 'when' },
+  { ...base, id: 'cancel-night-failed', label: 'Cancel a night, not saved, reason kept', answer: 'week', wd: 6, coming: WEEKS, last: [SAT_LAST], sheet: 'reason-failed', reasonDate: WEEKS[1], booked: [WEEKS[1]] },
+  { ...base, id: 'admin-past', label: 'Admin view, past dates allowed', answer: 'pick', coming: ['2027-01-16'], last: ['2026-12-19', SAT_LAST], viewer: 'admin', sheet: 'when', showMonth: [2026, 11] },
 ];
 
 export const sceneOf = (id: string) => SCENES.find((s) => s.id === id);
