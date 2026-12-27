@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { EveryBody } from '@/modules/organiser/p3/v2/EveryBody';
+import { EventShell } from '@/modules/organiser/p3/v2/EventShell';
 import '@/modules/organiser/p3/v2/v2.css';
+import '@/modules/organiser/p3/v2/look.css';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { CoursePriceSheet } from '../views/CoursePriceSheet';
 import { kind, workspace } from '../data';
@@ -21,7 +23,8 @@ export default function Organiser() {
   );
   return (
     <GlobalLayout>
-      <div className="ev2">
+      <div className="ev2 ev2-page v2-page ev2-look evs-page">
+        <EventShell ws={workspace as unknown as EventWorkspace} weekly every coming={[]} day="Tuesday" picked={undefined} onPick={() => {}} sheetLink={null} />
         <EveryBody ws={workspace as unknown as EventWorkspace} day="Tuesday" onOpenTickets={() => setOpen(true)} saveNow={async () => ({ ok: true, error: null })} />
       </div>
       {sheet}

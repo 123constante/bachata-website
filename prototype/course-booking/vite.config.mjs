@@ -21,7 +21,7 @@ const swap = {
     return key ? path.join(here, swaps[key]) : null;
   },
 };
-const on = ['EVENT_SHEET_BAR'];
+const on = ['EVENT_SHEET_BAR', 'ORGANISER_LOOK_NIGHT', 'WAYS_IN_V2'];
 export default defineConfig({
   root: here,
   envDir: here,
