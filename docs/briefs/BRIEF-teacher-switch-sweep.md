@@ -25,7 +25,7 @@ Size: 15 files, 600 lines
 - Off or not loaded: n/a because this only deletes switches and the live behaviour does not change
 
 ## What main lacks
-- changes: the three released teacher switches and their off branches are removed -- grep: VITE_ENABLE_TEACHER_CLAIM_SIGNUP
+- changes: the three released teacher switches and their off branches are removed -- grep: teacherSwitchSweepP472
 
 ## Files
 - src/modules/areas/teacherProfileCheck/
