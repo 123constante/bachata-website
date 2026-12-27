@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
  * /t/<code>: every view state, chosen by the real page from faked read results. Shapes from the prod survey
  * 2026-12-27 (counts only): night tickets with a night (55) and without (4), used / valid / void, recurring and one-off, no door seats.
  */
-const h = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), doors: false, auth: { user: { id: 'u1' } as { id: string; is_anonymous?: boolean } | null, authStatus: 'ready' } }));
+const h = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), doors: false, auth: { user: { id: 'u1' } as { id: string; is_anonymous?: boolean } | null, authStatus: 'ready', retryAuth: vi.fn() } }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a), from: (t: string) => h.from(t) } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => h.auth }));
 vi.mock('@/lib/featureFlags', async (orig) => { const m = await orig<typeof import('@/lib/featureFlags')>(); return { ...m, flags: { ...m.flags, get signinDoors() { return h.doors; } } }; });
@@ -24,14 +24,14 @@ const DATES = [date('n3', '2027-01-05'), date('n2', '2026-12-29'), date('n1', '2
 const row = (o: Any = {}): Any => ({ ticket_id: 't1', first_name: 'Alex', quantity_in_order: 1, ticket_type_name: 'Door and class', checked_in_at: null, ...o });
 const FAIL = { data: null, error: { message: 'Failed to fetch' } };
 
-interface World { ticket?: Any | null | 'fail'; type?: Any | null | 'fail'; list?: Any | 'fail'; dates?: Any[]; format?: string; hasMore?: boolean; ws?: 'fail'; seats?: Any[] | 'fail'; check?: Any | 'fail' | Promise<unknown>; undo?: Any | 'fail' }
+interface World { ticket?: Any | null | 'fail' | 'out'; type?: Any | null | 'fail'; list?: Any | 'fail'; dates?: Any[]; format?: string; hasMore?: boolean; ws?: 'fail'; seats?: Any[] | 'fail'; check?: Any | 'fail' | Promise<unknown>; undo?: Any | 'fail' }
 let w: World;
 const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 const answer = (r: string): Any => ({ result: r, ticket_type_name: 'Door and class', first_name: 'Alex', quantity: 1, checked_in_at: '2026-12-29T21:14:00Z', checked_in_by_first_name: 'Sam', in_count: 1, total_count: 2 });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
-  h.auth = { user: { id: 'u1' }, authStatus: 'ready' };
+  h.auth = { user: { id: 'u1' }, authStatus: 'ready', retryAuth: vi.fn() };
   h.doors = false;
   w = {
     ticket: { id: 't1', ticket_type_id: 'y1', occurrence_id: 'n2', checked_in_at: null },
@@ -40,7 +40,8 @@ beforeEach(() => {
   };
   h.from.mockReset().mockImplementation((t: string) => {
     const v = t === 'tickets' ? w.ticket : w.type;
-    const q = { select: () => q, eq: () => q, maybeSingle: async () => (v === 'fail' ? FAIL : { data: v ?? null, error: null }) };
+    const OUT = { data: null, error: { code: '42501', message: 'permission denied' } };
+    const q = { select: () => q, eq: () => q, maybeSingle: async () => (v === 'out' ? OUT : v === 'fail' ? FAIL : { data: v ?? null, error: null }) };
     return q;
   });
   h.rpc.mockReset().mockImplementation(async (fn: string) => {
@@ -87,6 +88,7 @@ describe('staff view x ticket shape', () => {
     ['course ticket used on another night', () => ({ type: type({ kind: 'course' }), ticket: ticket({ occurrence_id: null, checked_in_at: '2026-12-22T20:00:00Z' }) }), ['Alex'], true],
     ['course ticket in tonight', () => ({ type: type({ kind: 'course' }), ticket: ticket({ occurrence_id: null }), list: { ...none, rows: [row({ checked_in_at: '2026-12-29T21:14:00Z' })] } }), ['ALREADY IN'], false],
     ['festival, third day, day ticket not on today\u2019s list', () => ({ format: 'festival', dates: [date('n2', '2026-12-27')], list: none }), ['Sun 27 December'], true],
+    ['no start time, 21:30 on the night, no night on the ticket', () => ({ ticket: ticket({ occurrence_id: null }), dates: [DATES[0], { ...DATES[1], materialised_start_utc: null }] }), ['Tue 29 December'], true],
     ['newest 100 dates do not reach tonight', () => ({ ticket: ticket({ occurrence_id: null }), dates: [DATES[0]], hasMore: true }), ['Alex'], true],
   ];
   it.each(CASES)('%s', async (_n, world, words, canCheckIn) => {
@@ -110,7 +112,7 @@ describe('who sees what', () => {
   const seat = (id: string, name: string, day = '2026-12-29') => ({ event_series_id: id, series_name: name, occurrence_date: day });
   const PRIVATE = /Alex|Tuesday Bachata|December|Door and class/;
   it('signed out: public, nothing read, sign-in returns to this ticket', async () => {
-    h.auth = { user: null, authStatus: 'ready' };
+    h.auth = { ...h.auth, user: null, authStatus: 'ready' };
     open();
     expect(await settle('public')).toContain('This is a ticket');
     fireEvent.click(btn('I am door staff')!);
@@ -118,18 +120,29 @@ describe('who sees what', () => {
     expect(h.from).not.toHaveBeenCalled(); expect(h.rpc).not.toHaveBeenCalled();
   });
   it('sign-in box (switch on): stays up while its own code signs the person in', async () => {
-    h.doors = true; h.auth = { user: null, authStatus: 'ready' };
+    h.doors = true; h.auth = { ...h.auth, user: null, authStatus: 'ready' };
     const v = open();
     await settle('public');
     fireEvent.click(btn('I am door staff')!);
     expect(screen.getByTestId('box').getAttribute('data-return')).toBe(`/t/${CODE}`);
     fireEvent.click(screen.getByTestId('box'));
-    h.auth = { user: { id: 'u1' }, authStatus: 'resolving' };
+    h.auth = { ...h.auth, user: { id: 'u1' }, authStatus: 'resolving' };
     v.rerender(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[`/t/${CODE}`]}><Routes><Route path="/t/:code" element={<TicketLinkPage />} /></Routes></MemoryRouter></QueryClientProvider>);
     expect(screen.getByTestId('box')).toBeTruthy();
     expect(h.from).not.toHaveBeenCalled();
   });
-  it('auth still resolving: loading', async () => { h.auth = { user: null, authStatus: 'resolving' }; open(); await settle('loading'); });
+  it('a read refused because the session ended: public view with sign-in', async () => {
+    w.ticket = 'out';
+    open(); await settle('public');
+    expect(btn('I am door staff')).not.toBeNull();
+  });
+  it('sign-in could not be read: Could not load, and Try again asks again', async () => {
+    h.auth = { ...h.auth, user: null, authStatus: 'unavailable' };
+    open(); await settle('load_error');
+    fireEvent.click(btn('Try again')!);
+    expect(h.auth.retryAuth).toHaveBeenCalledTimes(1);
+  });
+  it('auth still resolving: loading', async () => { h.auth = { ...h.auth, user: null, authStatus: 'resolving' }; open(); await settle('loading'); });
   it.each([['buyer (ticket readable, type not)', { type: null }], ['stranger', { ticket: null }]] as Array<[string, World]>)('%s: public, names nothing', async (_n, world) => {
     w = { ...w, ...world };
     open();
@@ -224,7 +237,6 @@ describe('the tap', () => {
     expect(calls('ticket_door_list_v3')).toHaveLength(2);
   });
   it('the sign-in ran out: the public view with sign-in, not an answer card', async () => {
-    h.rpc.mockImplementationOnce(h.rpc.getMockImplementation()!);
     open(); await settle('staff');
     h.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'not signed in' } });
     fireEvent.click(btn('Check in')!);

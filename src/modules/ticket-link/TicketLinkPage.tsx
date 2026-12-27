@@ -9,8 +9,9 @@ import { buildSignInHref } from '@/lib/authRouting';
 import { DOOR_PATHS, TICKET_CODE_RE } from '@/lib/doorLink';
 import { hoursToDoorNight, isDoorNotOpenYet, type DoorNight } from '@/lib/doorNight';
 import { flags } from '@/lib/featureFlags';
+import { useSetupScreen } from '@/lib/focusMode';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
-import { checkInTicket, fetchDoorList, isSignedOut, undoCheckIn, type DoorList } from '@/modules/organiser/p3/door/data';
+import { checkInTicket, fetchDoorList, isSignedOut, SignedOutError, undoCheckIn, type DoorList } from '@/modules/organiser/p3/door/data';
 import { DOOR_JOIN_COPY } from '@/modules/organiser/p3/door/join/doorJoinModel';
 import { londonClock, undoText, type CheckIn, type DoorResult } from '@/modules/organiser/p3/door/model';
 import { useEventWorkspace } from '@/modules/organiser/shared/runCommands';
@@ -35,9 +36,14 @@ const nightWord = (key: string): string => {
   return Number.isNaN(d.getTime()) ? '' : keyDate.format(d).replace(',', '');
 };
 
+type Failure = { message?: string; code?: string };
+/** 42501 = nobody is signed in any more (the door reads' own rule); anything else is a load problem. */
+const failed = (e: Failure) => (e.code === '42501' ? new SignedOutError() : e);
+const db = () => supabase as unknown as { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: Failure | null }> };
+
 async function fetchDoors(): Promise<OpenDoor[]> {
-  const { data, error } = await supabase.rpc('my_door_seats_v1' as never);
-  if (error) throw error;
+  const { data, error } = await db().rpc('my_door_seats_v1', {});
+  if (error) throw failed(error);
   const rows = (data as { rows?: unknown } | null)?.rows;
   if (!Array.isArray(rows)) throw new Error('door_seats_shape');
   const doors = (rows as Record<string, unknown>[]).map((r) => ({
@@ -49,18 +55,18 @@ async function fetchDoors(): Promise<OpenDoor[]> {
 
 async function fetchAccess(code: string): Promise<Access> {
   const t = await supabase.from('tickets').select('id, ticket_type_id, occurrence_id, checked_in_at').eq('qr_token', code).maybeSingle();
-  if (t.error) throw t.error;
+  if (t.error) throw failed(t.error);
   if (t.data) {
     const ticket = t.data as unknown as TicketRow;
     const y = await supabase.from('ticket_types').select('name, event_series_id, occurrence_id, kind, admission_class').eq('id', ticket.ticket_type_id).maybeSingle();
-    if (y.error) throw y.error;
+    if (y.error) throw failed(y.error);
     if (y.data) return { kind: 'staff', ticket, type: y.data as unknown as TypeRow };
   }
   return { kind: 'doors', doors: await fetchDoors() };
 }
 
-/** A night that started this long ago is over, unless the server's own list says otherwise. */
-const OVER_AFTER_HOURS = 12;
+/** The event read sends no end times: a night is over 12 hours after its start (a date with no time, when that day ends), unless the server's own list says otherwise. */
+const isOver = (n: DoorNight, now: Date): boolean => hoursToDoorNight(n, now) < (n.start ? -12 : -24);
 
 function staffState({ ticket, type }: Extract<Access, { kind: 'staff' }>, list: DoorList, ws: EventWorkspace, now: Date): TicketLinkState {
   const nights = ws.dates
@@ -71,7 +77,7 @@ function staffState({ ticket, type }: Extract<Access, { kind: 'staff' }>, list: 
   const ownId = ticket.occurrence_id ?? type.occurrence_id;
   const own = nights.find((n) => n.id === ownId);
   // Only the coming night of a ticket without one; a page that holds the newest 100 dates may not reach back to tonight.
-  const coming = nights.find((n) => n.runs && hoursToDoorNight(n, now) > -OVER_AFTER_HOURS);
+  const coming = nights.find((n) => n.runs && !isOver(n, now));
   const night = ownId ? own : coming;
   const facts = { eventName: ws.series.name, night: night ? nightWord(night.date) : '', ticketType: type.name ?? '', buyer: row?.firstName ?? null };
   const base = { kind: 'staff' as const, ticket: facts, doorPath: DOOR_PATHS.seat(type.event_series_id) };
@@ -88,10 +94,10 @@ function staffState({ ticket, type }: Extract<Access, { kind: 'staff' }>, list: 
     return !pageMissesTonight && !festivalRunning && isDoorNotOpenYet(night, now) ? { ...base, notYet: true } : base;
   }
   if (isDoorNotOpenYet(night, now)) {
-    const anotherTonight = !row && nights.some((n) => n.runs && n.id !== night.id && !isDoorNotOpenYet(n, now) && hoursToDoorNight(n, now) > -OVER_AFTER_HOURS);
+    const anotherTonight = !row && nights.some((n) => n.runs && n.id !== night.id && !isDoorNotOpenYet(n, now) && !isOver(n, now));
     return anotherTonight ? { ...base, otherNight: true } : { ...base, notYet: true };
   }
-  const over = list.result === 'wrong_night' || (list.result === 'ok' && !list.truncated && !festival && hoursToDoorNight(night, now) < -OVER_AFTER_HOURS);
+  const over = list.result === 'wrong_night' || (list.result === 'ok' && !list.truncated && !festival && isOver(night, now));
   return !row && over ? { ...base, otherNight: true } : base;
 }
 
@@ -99,6 +105,7 @@ const WHY = 'After you sign in you come straight back to this ticket.';
 
 export default function TicketLinkPage() {
   useNoindexMeta(true);
+  useSetupScreen(); // no site header, section row, footer or photo sheet at the door
   useEffect(() => {
     const meta = document.createElement('meta');
     meta.name = 'referrer';
@@ -112,11 +119,12 @@ export default function TicketLinkPage() {
 }
 
 function TicketLink({ raw }: { raw: string }) {
-  const { user, authStatus } = useAuth();
+  const { user, authStatus, retryAuth } = useAuth();
   const [signingIn, setSigningIn] = useState(false);
   const [expired, setExpired] = useState(false);
   const signedIn = !!user && !user.is_anonymous && !signingIn && !expired;
   const uid = signedIn ? user.id : undefined;
+  const authLost = authStatus === 'unavailable' && !user && !signingIn; // unknown, not signed out
   const valid = TICKET_CODE_RE.test(raw);
   const code = raw.toLowerCase();
 
@@ -133,12 +141,14 @@ function TicketLink({ raw }: { raw: string }) {
   const result = answer && answer.uid === uid ? answer : null; // one person's answer is never shown to the next
   const [checking, setChecking] = useState(false);
   const [undo, setUndo] = useState<{ busy: boolean; note: string | null }>({ busy: false, note: null });
+  const [hadDoors, setHadDoors] = useState(false);
   const busy = useRef(false); // a second tap can land before the button is drawn locked
 
   const checkIn = async (doorId?: string) => {
     const seriesId = staffSeries ?? doorId;
     if (!seriesId || busy.current) return;
     busy.current = true;
+    if (!staffSeries) setHadDoors(true);
     setChecking(true);
     setUndo({ busy: false, note: null });
     try {
@@ -160,7 +170,8 @@ function TicketLink({ raw }: { raw: string }) {
 
   const onRetry = () => {
     // No signal: the tap never got an answer, so Try again is that same tap. Everything else only reads again.
-    if (result?.result === 'no_signal') void checkIn(result.seriesId);
+    if (authLost) retryAuth();
+    else if (result?.result === 'no_signal') void checkIn(result.seriesId);
     else reread();
   };
 
@@ -181,21 +192,21 @@ function TicketLink({ raw }: { raw: string }) {
     }
   };
 
-  const hadDoors = useRef(false);
   const doors = access.data?.kind === 'doors' ? access.data.doors : null;
-  useEffect(() => { if (doors?.length) hadDoors.current = true; }, [doors]);
 
   const stateOf = (): TicketLinkState => {
     const publicView: TicketLinkState = { kind: 'public', signedIn, signInWords: { title: flags.signinDoors ? 'Sign in to check tickets.' : DOOR_JOIN_COPY.signedOut, why: WHY } };
     if (authStatus === 'resolving' && !signingIn) return { kind: 'loading' };
+    if (authLost && valid) return { kind: 'load_error' };
     if (!signedIn || !valid) return publicView;
+    if (isSignedOut(access.error) || isSignedOut(list.error)) return { ...publicView, signedIn: false };
     if (result && !(checking && result.result === 'no_signal')) {
       return { kind: 'result', result: result.result, checkIn: result.checkIn, doorPath: DOOR_PATHS.seat(result.seriesId), canUndo: !!staff, undoing: undo.busy, undoNote: undo.note };
     }
     if (access.isError) return { kind: 'load_error' };
     if (!access.data) return { kind: 'loading' };
     // A helper whose door has closed since: the page knows them, so it says so. Anyone else without a seat is the public.
-    if (doors) return doors.length || hadDoors.current ? { kind: 'helper', doors, checking } : publicView;
+    if (doors) return doors.length || hadDoors ? { kind: 'helper', doors, checking } : publicView;
     if (list.isError || (ws.isError && !ws.data && !ws.isFetching)) return { kind: 'load_error' };
     if (!staff || !list.data || !ws.data) return { kind: 'loading' };
     const s = staffState(staff, list.data, ws.data, new Date());

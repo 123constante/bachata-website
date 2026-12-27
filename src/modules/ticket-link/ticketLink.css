@@ -87,6 +87,7 @@
   .tl-who { padding: 14px; }
 }
 
-/* The live page: the slim logo bar is the only chrome. The site header, section row, banner and footer sit beside <main>. */
+/* The live page: the slim logo bar is the only chrome. The site header, section row, banner and footer sit beside <main>.
+   (useSetupScreen already drops the header, row, footer and photo sheet; this drops its own top strip and the profile banner.) */
 .tl-page { min-height: 100dvh; background: #fff; }
-:has(> #main-content .tl-page) > :is(header, nav, footer, [aria-hidden='true']) { display: none; }
+:has(> #main-content .tl-page) > :is(header, nav, footer, .max-w-4xl, [aria-hidden='true']) { display: none; }

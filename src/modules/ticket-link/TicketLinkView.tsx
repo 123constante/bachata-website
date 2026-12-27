@@ -6,7 +6,7 @@ import { AlertTriangle, Check, Clock, Loader2, Lock, Ticket, WifiOff, X } from '
 import { RESULT_TABLE, personOf, type CheckIn, type DoorResult } from '@/modules/organiser/p3/door/model';
 import './ticketLink.css';
 
-export interface TicketFacts { eventName: string; night: string; ticketType: string; buyer: string | null }
+interface TicketFacts { eventName: string; night: string; ticketType: string; buyer: string | null }
 export interface OpenDoor { id: string; eventName: string; night: string }
 export type TicketLinkState =
   | { kind: 'loading' }
