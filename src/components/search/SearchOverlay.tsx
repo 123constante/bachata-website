@@ -16,7 +16,7 @@ import { highlight } from './highlight';
 import { pushRecent, readRecents, removeRecent, clearRecents } from '@/lib/searchRecents';
 import { recordSearchResultClick } from '@/lib/searchClickTelemetry';
 import { DiscoveryPanel } from './DiscoveryPanel';
-import type { SearchResult } from '@/lib/searchRpc';
+import type { SectionCounts, SearchResult } from '@/lib/searchRpc';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { flags } from '@/lib/featureFlags';
 import { useSearchDiscoveryRows } from '@/hooks/useSearchDiscoveryRows';
@@ -29,13 +29,13 @@ const ELLIPSIS = '...';
 
 // Grouped-by-type typeahead (approach A). Each group caps its rows so every
 // type can surface -- a vendor or city is never buried under top-ranked events.
-const GROUPS: { label: string; kinds: SearchKind[]; cap: number }[] = [
-  { label: 'Events',     kinds: ['event'], cap: 4 },
-  { label: 'Venues',     kinds: ['venue'], cap: 3 },
-  { label: 'People',     kinds: ['teacher', 'dj', 'dancer', 'person'], cap: 5 },
-  { label: 'Organisers', kinds: ['organiser'], cap: 3 },
-  { label: 'Vendors',    kinds: ['vendor'], cap: 3 },
-  { label: 'Places',     kinds: ['city'], cap: 3 },
+const GROUPS: { key: keyof SectionCounts; label: string; kinds: SearchKind[]; cap: number }[] = [
+  { key: 'events', label: 'Events',     kinds: ['event'], cap: 4 },
+  { key: 'venues', label: 'Venues',     kinds: ['venue'], cap: 3 },
+  { key: 'people', label: 'People',     kinds: ['teacher', 'dj', 'dancer', 'person'], cap: 5 },
+  { key: 'organisers', label: 'Organisers', kinds: ['organiser'], cap: 3 },
+  { key: 'vendors', label: 'Vendors',    kinds: ['vendor'], cap: 3 },
+  { key: 'cities', label: 'Places',     kinds: ['city'], cap: 3 },
 ];
 
 function usePrefersReducedMotion(): boolean {
@@ -95,15 +95,16 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     [navV2, rowsQuery.data],
   );
 
-  const { results, isLoading, term, hasQuery } = usePublicSearch(q, citySlug);
+  const { results, counts, isLoading, term, hasQuery } = usePublicSearch(q, citySlug);
 
   const grouped = useMemo(
     () =>
       GROUPS.map((g) => ({
         label: g.label,
+        total: counts?.[g.key],
         rows: results.filter((r) => g.kinds.includes(r.kind)).slice(0, g.cap),
       })).filter((g) => g.rows.length > 0),
-    [results],
+    [results, counts],
   );
   const flatRows = useMemo(() => grouped.flatMap((g) => g.rows), [grouped]);
   const rowCount = hasQuery ? flatRows.length + 1 : 0;
@@ -432,7 +433,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
                 grouped.map((g) => (
                   <div key={g.label}>
                     <div className="flex items-center gap-[8px] px-[12px] pb-[4px] pt-[12px] text-[16px] font-bold text-[#f5f0fa]">
-                      {g.label} <small className="text-[13px] font-medium text-[#b4bbc6]">({g.rows.length})</small>
+                      {g.label} <small className="text-[13px] font-medium text-[#b4bbc6]">({g.total ?? g.rows.length})</small>
                     </div>
                     {g.rows.map((r) => {
                       const idx = flatRows.indexOf(r) + 1;

@@ -64,7 +64,7 @@ interface Props {
 }
 
 export function EnterResults({ term, citySlug, onNavigate, onClear }: Props) {
-  const { results, isLoading, isError, refetch } = usePublicSearchFull(term, citySlug);
+  const { results, counts, isLoading, isError, refetch } = usePublicSearchFull(term, citySlug);
   const [tab, setTab] = useState<Tab>('all');
 
   const { events, orgs, people } = useMemo(() => ({
@@ -73,6 +73,10 @@ export function EnterResults({ term, citySlug, onNavigate, onClear }: Props) {
     people: results.filter((r) => PEOPLE_KINDS.includes(r.kind)),
   }), [results]);
   const total = events.length + orgs.length + people.length;
+  // How many match (the server's total, else the rows): one number for chip and header.
+  const eventsN = counts?.events ?? events.length;
+  const orgsN = counts?.organisers ?? orgs.length;
+  const peopleN = counts?.people ?? people.length;
   const pick = (r: SearchResult) => onNavigate(r, results.indexOf(r) + 1);
 
   const heading = (
@@ -101,10 +105,10 @@ export function EnterResults({ term, citySlug, onNavigate, onClear }: Props) {
     content = msg(`Nothing for \u201C${term}\u201D`, 'Check the spelling, try fewer letters.', 'Clear search', onClear);
   } else {
     const chips: { id: Tab; label: string; n: number }[] = [
-      { id: 'all', label: 'All', n: total },
-      { id: 'events', label: 'Events', n: events.length },
-      { id: 'orgs', label: 'Organisers', n: orgs.length },
-      { id: 'people', label: 'People', n: people.length },
+      { id: 'all', label: 'All', n: eventsN + orgsN + peopleN },
+      { id: 'events', label: 'Events', n: eventsN },
+      { id: 'orgs', label: 'Organisers', n: orgsN },
+      { id: 'people', label: 'People', n: peopleN },
     ];
     content = (
       <>
@@ -130,18 +134,18 @@ export function EnterResults({ term, citySlug, onNavigate, onClear }: Props) {
           </div>
         ) : null}
         {(tab === 'all' || tab === 'orgs') && orgs.length > 0 ? (
-          <section><Header label="Organisers" count={orgs.length} />{orgs.map((r, i) => <PersonRow key={`${r.kind}-${r.id}`} r={r} i={i} round={false} term={term} onPick={pick} />)}</section>
+          <section><Header label="Organisers" count={orgsN} />{orgs.map((r, i) => <PersonRow key={`${r.kind}-${r.id}`} r={r} i={i} round={false} term={term} onPick={pick} />)}</section>
         ) : null}
         {(tab === 'all' || tab === 'events') && events.length > 0 ? (
           <section>
-            <Header label="Events" count={events.length} />
+            <Header label="Events" count={eventsN} />
             <div className="grid grid-cols-2 gap-x-[8px] gap-y-[10px] px-[12px] pb-[8px]">
               {events.map((r, i) => <EventCard key={`${r.kind}-${r.id}`} r={r} i={i} term={term} onPick={pick} />)}
             </div>
           </section>
         ) : null}
         {(tab === 'all' || tab === 'people') && people.length > 0 ? (
-          <section><Header label="People" count={people.length} />{people.map((r, i) => <PersonRow key={`${r.kind}-${r.id}`} r={r} i={i} round term={term} onPick={pick} />)}</section>
+          <section><Header label="People" count={peopleN} />{people.map((r, i) => <PersonRow key={`${r.kind}-${r.id}`} r={r} i={i} round term={term} onPick={pick} />)}</section>
         ) : null}
       </>
     );

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { searchPublicV3 } from '@/lib/searchRpc';
+import { searchPublicWithCounts } from '@/lib/searchRpc';
 import { recordSearchQuery } from '@/lib/searchTelemetry';
 
 // Debounced federated search hook for the header search omnibox. Fires the
@@ -20,9 +20,9 @@ export function usePublicSearch(rawQuery: string, citySlug?: string | null) {
   const query = useQuery({
     queryKey: ['public-search', debounced, citySlug ?? null, false],
     queryFn: async () => {
-      const results = await searchPublicV3(debounced, citySlug, 3, false);
-      recordSearchQuery({ query: debounced, resultsCount: results.length, source: 'header' });
-      return results;
+      const found = await searchPublicWithCounts(debounced, citySlug, 3, false);
+      recordSearchQuery({ query: debounced, resultsCount: found.rows.length, source: 'header' });
+      return found;
     },
     enabled,
     // Phase 3 (IO optimization arc, resumed): 60s -> 3min. Live typed search;
@@ -32,7 +32,8 @@ export function usePublicSearch(rawQuery: string, citySlug?: string | null) {
   });
 
   return {
-    results: query.data ?? [],
+    results: query.data?.rows ?? [],
+    counts: query.data?.counts,
     isLoading: enabled && query.isLoading,
     isFetching: query.isFetching,
     term: debounced,
@@ -48,12 +49,13 @@ export function usePublicSearchFull(rawTerm: string, citySlug?: string | null) {
   const enabled = term.length >= 2;
   const query = useQuery({
     queryKey: ['public-search-full', term, citySlug ?? null, false],
-    queryFn: () => searchPublicV3(term, citySlug, 30, false),
+    queryFn: () => searchPublicWithCounts(term, citySlug, 30, false),
     enabled,
     staleTime: 3 * 60_000,
   });
   return {
-    results: query.data ?? [],
+    results: query.data?.rows ?? [],
+    counts: query.data?.counts,
     isLoading: enabled && query.isLoading,
     isError: enabled && query.isError,
     refetch: query.refetch,
