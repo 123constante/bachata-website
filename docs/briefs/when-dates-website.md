@@ -38,8 +38,15 @@ Owner said "build this" on 2026-12-27. The drawing is FROZEN.
 8. Remove the "ask the team" text for picked dates.
 9. Courses, festivals and one-offs look and behave as before.
 
-## Situations (test each save)
-Signed out: sign in, come back to the same sheet with choices. No signal: keep choices, say not saved. Reload/back: leave warning while unsaved; after save show server truth. Second save: nothing changed = nothing sent; a repeat press sends once. Team member without manage rights: read only. Version conflict: choices stay, Try again. Paused event: sheet read-only.
+## Six situations (build and test each line that is not n/a; the reviewer ticks each)
+- Signed out: sign in, come back to the same sheet with the choices kept.
+- No signal: choices stay on screen and it says not saved.
+- Reload or Back: leave warning while unsaved; after a save show server truth.
+- Second save: nothing changed = nothing sent; a repeat press sends once.
+- Account type: team member without manage rights reads only; dancer gets no editor.
+- Off or not loaded: no half-drawn sheet; the older editor still works if the editor v2 flag is off.
+
+Also: version conflict keeps the choices with Try again; a paused event shows the sheet read-only.
 
 ## Rules
 No new switch (undo = revert the PR). Must work with the feature flags as production has them today; say in the report which of the flags in `vite.config.mjs` the new screens depend on. Nothing spills sideways at 320 px; check at 390x844. Run tests, typecheck, lint and build before the push. Do not merge. Stop after the push and report.
