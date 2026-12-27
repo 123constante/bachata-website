@@ -228,6 +228,17 @@ describe('W3c-1 Repeat sheet, real send path', () => {
     expect(sent).toEqual([]);
   });
 
+  it('a course on a weekly picked list shows its weekday, pressed and in words', async () => {
+    const dates = weekly('2026-10-07', 8);
+    serve(wsRaw({ name: 'Beginners Course', format: 'course', category: 'class', recurrence_rule: { mode: 'custom', dates } },
+      program([item('c', 'class', 'Week by week', '19:00', '20:00')]), dates.map((d) => occ(d)), { class_count: 8, last_class_date: '2026-11-25' }));
+    show();
+    await openRepeat();
+    expect((screen.getByTestId('p3-repeat-sentence')).textContent).toBe('Every Wednesday.');
+    expect(screen.getByRole('button', { name: 'Wednesday' }).getAttribute('aria-pressed')).toBe('true');
+    expect((screen.getByTestId('p3-repeat-save') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it.each([
     ['oneoff', 'Doesn\u2019t repeat', REPEAT_WHY.oneoff],
     ['festival', 'Doesn\u2019t repeat', REPEAT_WHY.festival],

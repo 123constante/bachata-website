@@ -359,8 +359,9 @@ export function repeatShape(f: { format: string | null; rule: unknown; dates: Re
   return pattern ? { from: 'dates', pattern } : { from: 'loose' };
 }
 
-const datesWords = (p: DatesPattern) =>
-  patternWords({ ...blankDraft(p.weekday), weekdays: [p.weekday], interval: p.interval });
+/** The weekly draft a dates pattern stands for. */
+export const datesDraft = (p: DatesPattern): RepeatDraft => ({ ...blankDraft(p.weekday), weekdays: [p.weekday], interval: p.interval });
+const datesWords = (p: DatesPattern) => patternWords(datesDraft(p));
 
 export const REPEAT_SHAPE_COPY = {
   once: 'Doesn\u2019t repeat',
