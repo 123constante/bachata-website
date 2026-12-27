@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { cloneElement, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { FaceUploader, type FaceStage } from '@/components/profile/FaceUploader';
+import './photoStep.css';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { APP_HOME_PATH, onboardingEndLabel } from '@/lib/accountRouting';
 import { ladderRows } from '@/lib/yearsDancing';
@@ -352,33 +354,58 @@ export const PosterPartnerSheet = ({ draft, busy, onChange, onClose, onSave }: {
 };
 
 /** Step 8 (spec Photo-compulsory / Photo-added): every photo button is today's photo hand-off; "Use this photo" is today's Continue. */
-export const PosterPhoto = ({ photoUrl, onPickPhoto, busy, error, plain, onContinue }: StepProps & { photoUrl: string | null; onPickPhoto: () => void }) => {
+/** The uploader's buttons in the sign-up look: the step's red pill and outline button. */
+const PHOTO_BUTTON = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', fontFamily: 'inherit' } as const;
+const PHOTO_SKIN = { primary: { className: 'poster-signup-go', style: PHOTO_BUTTON }, second: { className: 'poster-signup-o', style: PHOTO_BUTTON } };
+
+/**
+ * Step 8 (P772): the shared uploader runs inside the step. One tap opens the picker; one "Use this photo"
+ * saves and moves on. A photo already saved (claimed profile) is shown with "Use this photo" and no save.
+ */
+export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, plain, onContinue }: StepProps & { photoUrl: string | null; send: (photo: Blob) => Promise<void>; onSignIn: () => void; onStage: (stage: FaceStage) => void }) => {
+  const [stage, setStage] = useState<FaceStage>('idle');
+  const idle = stage === 'idle';
+  const kept = idle && Boolean(photoUrl);
+  // On a short phone the pinned buttons would cover a failed-save message: bring it above them.
+  useEffect(() => {
+    document.querySelector('[data-testid="face-failure"]')?.scrollIntoView({ block: 'center' });
+  }, [stage]);
   return (
-  <>
-    <Head title="Show us your face" line="A photo is required. Partners and organisers need to know who you are." />
-    <div className={photoUrl ? 'poster-signup-face on' : 'poster-signup-face'} data-testid="poster-photo-face">
-      {photoUrl ? (
-        <img src={photoUrl} alt="Your photo" loading="eager" />
-      ) : (
-        <>
-          Your face,
-          <br />
-          looking at the camera
-        </>
-      )}
-    </div>
-    {photoUrl ? (
-      <button type="button" className="poster-signup-o" data-testid="onboarding-photo-tile" onClick={onPickPhoto}>
-        Choose another photo
-      </button>
-    ) : (
-      // face-photo3: one button, the shared uploader's own words; it opens the photo screen, where the rule and the examples are.
-      <button type="button" className="poster-signup-o" data-testid="onboarding-photo-tile" onClick={onPickPhoto}>
-        Upload photo
-      </button>
-    )}
-    <Foot error={error} plain={plain} busy={busy} disabled={!photoUrl} why="Add a photo to continue." label="Use this photo" onGo={onContinue} />
-  </>
+    <>
+      <h1>{idle ? 'Show us your face' : 'Your photo'}</h1>
+      {idle && <p>A photo is required. Partners and organisers need to know who you are.</p>}
+      <FaceUploader
+        value={photoUrl}
+        send={send}
+        tone="light"
+        required
+        onStage={(next) => { setStage(next); onStage(next); }}
+        onSignIn={onSignIn}
+        skin={PHOTO_SKIN}
+        frame={(content, actions) => (
+          <>
+            {content}
+            {actions && (
+              <>
+                {error && kept ? <p className="poster-signup-err" role="alert">{error}</p> : null}
+                {error && kept && !plain ? <SaveFailedHelp /> : null}
+                <div className="poster-signup-foot poster-signup-pin">
+                  {kept ? (
+                    <>
+                      <button type="button" className="poster-signup-go" data-testid="onboarding-continue" disabled={busy} onClick={onContinue}>
+                        {busy ? 'Saving\u2026' : 'Use this photo'}
+                      </button>
+                      {cloneElement(actions as ReactElement, { kind: 'second', children: 'Choose another photo' })}
+                    </>
+                  ) : actions}
+                  <div className="poster-signup-why">{!photoUrl && (idle || stage === 'refused') ? 'Add a photo to continue.' : null}</div>
+                </div>
+              </>
+            )}
+          </>
+        )}
+      />
+    </>
   );
 };
 

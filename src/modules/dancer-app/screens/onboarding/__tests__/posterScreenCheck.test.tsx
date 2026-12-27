@@ -29,10 +29,11 @@ describe('poster screens added for the screen-check cases', () => {
     expect(screen.getByText('Pick at least one to continue.')).toBeTruthy();
   });
 
-  it('Photo step without a photo: the circle words are its own text (no wrapper span)', () => {
-    render(<PosterPhoto photoUrl={null} onPickPhoto={() => undefined} onContinue={() => undefined} />);
-    const face = screen.getByTestId('poster-photo-face');
-    expect(face.querySelector('span')).toBeNull();
-    expect(face.textContent).toBe('Your face,looking at the camera');
+  it('Photo step without a photo: the shared uploader, its one button pinned with the reason under it', () => {
+    render(<PosterPhoto photoUrl={null} send={async () => undefined} onSignIn={() => undefined} onStage={() => undefined} onContinue={() => undefined} />);
+    expect(screen.getByTestId('face-uploader').getAttribute('data-stage')).toBe('idle');
+    const pin = screen.getByTestId('face-pick').closest('.poster-signup-pin');
+    expect(pin?.querySelectorAll('button')).toHaveLength(1);
+    expect(pin?.textContent).toBe('Upload photoAdd a photo to continue.');
   });
 });

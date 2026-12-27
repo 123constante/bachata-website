@@ -20,6 +20,7 @@ import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDr
 import { PosterFrame, PosterLoading } from './PosterFrame';
 import { PosterBio, PosterCity, PosterDone, PosterLead, PosterBackAgain, PosterName, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterRoles, PosterStyles, PosterYears } from './PosterSteps';
 import { countPhoto } from '../photo/photoCount';
+import { useFaceSend } from '../photo/useFaceSend';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
@@ -76,13 +77,19 @@ const PRE_STAGES: readonly RequiredStage[] = ['name', 'city', 'role'];
 /** Switch on: the profile is finished when none of these is missing. */
 const FINISHED_ITEMS = ['first_name', 'city', 'role', 'photo', 'started_year', 'styles'] as const;
 
-/** Set when the photo tile hands off, so coming back lands on the photo step (with the photo shown), not Home. */
+/**
+ * Set when the photo tile hands off, so coming back lands on the photo step (with the photo shown), not Home.
+ * 'bio' (poster, P772): the photo was saved inside step 8, so a reload carries on at step 9, not on the finished screen.
+ */
 const PHOTO_FLAG = 'da-onboarding-v3-photo';
-const flag = (op: 'get' | 'set' | 'clear'): boolean => {
+const PHOTO_SAVED = 'bio';
+const flag = (op: 'get' | 'set' | 'saved' | 'isSaved' | 'clear'): boolean => {
   try {
     if (op === 'set') window.sessionStorage.setItem(PHOTO_FLAG, '1');
+    else if (op === 'saved') window.sessionStorage.setItem(PHOTO_FLAG, PHOTO_SAVED);
+    else if (op === 'isSaved') return window.sessionStorage.getItem(PHOTO_FLAG) === PHOTO_SAVED;
     else if (op === 'clear') window.sessionStorage.removeItem(PHOTO_FLAG);
-    else return window.sessionStorage.getItem(PHOTO_FLAG) === '1';
+    else return window.sessionStorage.getItem(PHOTO_FLAG) !== null;
   } catch {
     /* storage can be blocked: the resume rule still works from server data */
   }
@@ -215,6 +222,10 @@ const seen = (set?: boolean): boolean => {
   return false;
 };
 
+/** Poster step 8: "Sign in again" could not sign out here, so the person stays, told why (the photo screen's words). */
+const SIGN_OUT_FAILED = 'That did not work. Check your connection and press Sign in again.';
+const bringIntoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'center' });
+
 const Progress = ({ total, position }: { total: number; position: number }) =>
   position >= total ? null : (
     <div data-testid="onboarding-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={position + 1} className="mb-[12px] flex gap-[4px]">
@@ -223,9 +234,6 @@ const Progress = ({ total, position }: { total: number; position: number }) =>
       ))}
     </div>
   );
-
-/** Photo hand-off leaves this screen mid-visit: the counted set rides over to the next mount (a reload drops it). */
-let carriedCounts: Set<string> | null = null;
 
 /** /app/welcome with VITE_ENABLE_DANCER_ONBOARDING_V3: one question per screen (slice 2a: roles, styles, years). */
 const OnboardingV3 = () => {
@@ -295,10 +303,7 @@ const OnboardingV3 = () => {
   // Poster finished screen: the Teacher/DJ landing once the organiser-seat read answers (null = still reading).
   const [seatLanding, setSeatLanding] = useState<string | null>(null);
   // Question counter (poster only, never the Home bio top-up): each step is shown once and answered once per visit.
-  const [counted] = useState(() => carriedCounts ?? new Set<string>());
-  useEffect(() => {
-    carriedCounts = null;
-  }, []);
+  const [counted] = useState(() => new Set<string>());
   const countQuestion = useCallback(
     (question: PosterStep, outcome: 'shown' | 'ok' | 'skipped') => {
       const key = `${question}:${outcome === 'shown' ? 'shown' : 'answered'}`;
@@ -309,6 +314,14 @@ const OnboardingV3 = () => {
     },
     [poster, bioOnly, counted],
   );
+  // Poster step 8: the uploader's save. Not in run(): it swallows the error the uploader needs to keep the photo.
+  const face = useFaceSend(profile, (here) => {
+    // Also when the person left during Saving: they come back to the bio, the one question left.
+    flag('saved');
+    if (!here) return;
+    countQuestion('photo', 'ok');
+    setStep((s) => (s === 'photo' ? 'bio' : s));
+  });
   const endFlow = () => {
     if (poster && !bioOnly) {
       // A reload on the finished screen must not reopen the photo step.
@@ -332,7 +345,7 @@ const OnboardingV3 = () => {
     const bioResume = poster && !bioOnly && (first === 'photo' || first === 'done') && inFlow('get', user?.id) && readPosterDraft(draftUser, 'bio', bioBase(profile)) !== null;
     const resumed: PosterStep | 'done' = bioResume ? 'bio' : first;
     // Back from the photo screen with a photo: stay on the photo step (the person pressed Continue next).
-    const start: PosterStep | 'done' = resumed === 'done' && flag('get') ? 'photo' : resumed;
+    const start: PosterStep | 'done' = resumed === 'done' && flag('get') ? (flag('isSaved') ? 'bio' : 'photo') : resumed;
     if (start !== 'done') {
       setStep(start);
       if (poster && !bioOnly && !resuming && !flag('get') && inFlow('get', user?.id)) setBackAgain(true);
@@ -559,6 +572,8 @@ const OnboardingV3 = () => {
     setError(null);
     setBadLink(false);
     setSheet(false);
+    // Back on step 8 after a save there: a reload stays on step 8.
+    if (prev === 'photo' && flag('isSaved')) flag('set');
     if (prev) setStep(prev);
   };
   // The unsaved answers stay kept on this phone (posterDraft); nothing is sent.
@@ -569,7 +584,7 @@ const OnboardingV3 = () => {
   };
   const shell = (kids: ReactNode) =>
     poster ? (
-      <PosterFrame n={bioOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev ? goBack : undefined} onNotNow={resuming ? notNow : undefined}>
+      <PosterFrame n={bioOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev && !face.working ? goBack : undefined} onNotNow={resuming && !face.working ? notNow : undefined}>
         {kids}
       </PosterFrame>
     ) : neonStep ? (
@@ -602,7 +617,6 @@ const OnboardingV3 = () => {
   };
   const pickPhoto = () => {
     flag('set');
-    carriedCounts = counted;
     navigate(resuming ? `/app/me/photo?return=${encodeURIComponent(resumeHref(rawReturnTo))}` : photoHandoff(params.get(RETURN_TO_PARAM)));
   };
   const saveDelta = (delta: DancerDelta) => save(diffDelta(profile, delta), profile);
@@ -641,7 +655,8 @@ const OnboardingV3 = () => {
   const posterProps = (s: PosterStep) => ({ ...preProps, plain: plainError, draftUser, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, nextAfter(s), undefined, s) });
 
   return (
-    <section data-testid={pre ? `onboarding-${pre}` : `onboarding-${step}`} className={`${WRAP} mx-auto max-w-[520px]`}>
+    // Capture: who picked the photo and the picked counts (step 8). Not its ref: the step scrolls a failed save itself.
+    <section onChangeCapture={face.section.onChangeCapture} data-testid={pre ? `onboarding-${pre}` : `onboarding-${step}`} className={`${WRAP} mx-auto max-w-[520px]`}>
       {pre && DANCER_ONBOARDING_V3_ENABLED ? (
         <NeonFrame pos={PRE_STAGES.indexOf(pre)} total={PRE_STAGES.length} top={pre === 'city' ? 215 : 300}>
           {pre === 'name' ? <NameNeon {...preProps} /> : null}
@@ -789,12 +804,24 @@ const OnboardingV3 = () => {
               />
             ) : null}
             {step === 'photo' && poster ? (
-              <PosterPhoto
-                {...card}
-                photoUrl={profile.avatar_url}
-                onPickPhoto={pickPhoto}
-                onContinue={() => void run(() => Promise.resolve(profile), 'photo', nextAfter('photo'))}
-              />
+              <>
+                {face.signOutFailed && face.stage === 'preview' ? <p ref={bringIntoView} className="poster-signup-err" role="alert" data-testid="photo-sign-out-failed">{SIGN_OUT_FAILED}</p> : null}
+                <PosterPhoto
+                  {...card}
+                  photoUrl={profile.avatar_url}
+                  send={(photo) => {
+                    // Marked before it starts: the save can land with its answer lost (reload, over the time limit).
+                    flag('set');
+                    return face.send(photo);
+                  }}
+                  onSignIn={() => void face.signInAgain()}
+                  onStage={face.setStage}
+                  onContinue={() => {
+                    if (flag('get')) flag('saved');
+                    void run(() => Promise.resolve(profile), 'photo', nextAfter('photo'));
+                  }}
+                />
+              </>
             ) : null}
             {step === 'photo' && !poster ? (
               <Photo

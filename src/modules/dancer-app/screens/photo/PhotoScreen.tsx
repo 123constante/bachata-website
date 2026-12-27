@@ -1,20 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { showShellToast } from '../../shell/shellToast';
 
 import { APP_WELCOME_PATH } from '@/lib/accountRouting';
-import { signUploadMessage } from '@/lib/uploadToR2';
-import { buildSignInHref } from '@/lib/authRouting';
-import { useAuth } from '@/hooks/useAuth';
 import { requiredDone } from '../../shell/focusChrome';
-import { DancerApiError } from '../../api/errors';
-import { backPathFor, photoScreenDeps, returnPathFor } from './photoScreenDeps';
-import { PhotoFlowError, replacePhoto } from './photoFlow';
-import { usePhotoPage } from './usePhotoPage';
-import { useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
+import { backPathFor, returnPathFor } from './photoScreenDeps';
+import { useFaceSend } from './useFaceSend';
+import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { Card, GhostButton } from '@/modules/organiser/ui';
-import { FaceSendError, FaceUploader, faceSendError, type FaceStage } from '@/components/profile/FaceUploader';
+import { FaceUploader } from '@/components/profile/FaceUploader';
 import { countPhoto } from './photoCount';
 import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { LINK_GHOST, LINK_PRIMARY, ScreenTitle, StickyActions } from '../blocks';
@@ -25,14 +20,12 @@ import '../onboarding/posterFonts.css'; // 'Bricolage Poster' face for the outli
  * The dancer app's photo screen. face-photo3: the photo part is the shared uploader
  * (components/profile/FaceUploader). This file owns only the page around it: the title, the
  * profile and sign-out status card, the buttons' bar pinned to the bottom with the way back,
- * and where the accepted photo goes (replacePhoto: upload, save, then leave).
+ * and where the person goes once the photo is saved (useFaceSend does the upload and the save).
  */
 const NOTE = 'm-0 text-[14px] leading-[1.4]';
 /** Signing out on this phone failed, so /auth would only send the person back here: stay, and keep the button. */
 const SIGN_OUT_FAILED = 'That did not work. Check your connection and press Sign in again.';
 const PROFILE_OFF = 'Use this photo is off until your profile has loaded. Press Try again above.';
-const sessionEnded = (cause: unknown): boolean =>
-  (cause instanceof DancerApiError && cause.code === 'not_signed_in') || (cause instanceof Error && cause.message === signUploadMessage(401));
 /** The app's own pill buttons (var(--btn) / var(--card2), 52px); the poster look restyles them in posterPhoto.css. */
 const SKIN = { primary: { className: `${LINK_PRIMARY} border-0` }, second: { className: `${LINK_GHOST} border-0` } };
 /** Sign-up (step 8 of 9): the poster's own red pill and outline button (posterPhoto.css), full width. */
@@ -48,8 +41,6 @@ const SIGNUP_WHY = 'Add a photo to continue.';
 const PhotoScreen = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  // The shared cache write: it also fires profile_strength_70 when this photo takes the person across 70 (review S5).
-  const putProfile = usePutMyDancerEdit();
   const profileQuery = useMyDancerEdit();
   const current = profileQuery.data;
   const returnTo = returnPathFor(params.get('return'));
@@ -63,56 +54,11 @@ const PhotoScreen = () => {
   // The sign-up walk gets the poster look (step counter, big title, pinned red button).
 
   useEffect(() => countPhoto('photo_reached', 'ok'), []);
-  const [stage, setStage] = useState<FaceStage>('idle');
-  useEffect(() => {
-    if (stage === 'refused' || stage === 'tomorrow') countPhoto('photo_refused', 'refused');
-  }, [stage]);
-  const page = usePhotoPage(stage, putProfile);
-  const { signOut } = useAuth();
-  const { pathname, search } = useLocation();
-  const [signOutFailed, setSignOutFailed] = useState(false);
-  // Sign out here first: while this browser still holds the dead session, /auth sends the person straight back.
-  const signInAgain = async () => {
-    setSignOutFailed(false);
-    const outcome = await signOut().catch(() => 'failed' as const);
-    if (outcome === 'failed') {
-      setSignOutFailed(true);
-      return;
-    }
-    navigate(buildSignInHref(`${pathname}${search}`), { replace: true });
-  };
-  // A photo already uploaded is not uploaded twice when only the save is tried again.
-  const uploaded = useRef<{ blob: Blob; url: string } | null>(null);
-  // A save that ends after the screen has gone must not redirect a second time.
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => { alive.current = false; };
-  }, []);
+  const { send, stage, setStage, working, signInAgain, signOutFailed, section } = useFaceSend(current, (here) => {
+    showShellToast('Saved');
+    if (here) navigate(returnTo, { replace: true }); // left during Saving (tab, hardware Back): stay where they went
+  });
 
-  /** Upload + save, then leave. A failure is thrown to the uploader, which keeps the photo for "Try again". */
-  const send = async (photo: Blob) => {
-    if (!current) throw new FaceSendError('save');
-    page.claim(photo);
-    if (uploaded.current?.blob !== photo) uploaded.current = null;
-    try {
-      const { profile } = await replacePhoto({ blob: photo, current, uploadedUrl: uploaded.current?.url ?? null }, photoScreenDeps.flow);
-      countPhoto('photo_saved', 'ok');
-      putProfile(profile);
-      showShellToast('Saved');
-      if (alive.current) navigate(returnTo, { replace: true }); // left during Saving (tab, hardware Back): stay where they went
-    } catch (err) {
-      countPhoto('photo_saved', 'error');
-      const stageFailed = err instanceof PhotoFlowError ? err.stage : 'upload';
-      if (err instanceof PhotoFlowError && err.uploadedUrl) uploaded.current = { blob: photo, url: err.uploadedUrl };
-      const cause = err instanceof PhotoFlowError ? err.cause : err;
-      if (sessionEnded(cause)) throw new FaceSendError('signed-out');
-      if (stageFailed === 'save') throw new FaceSendError('save', cause instanceof DancerApiError && cause.code !== 'unknown' ? cause.message : '');
-      throw faceSendError(cause);
-    }
-  };
-
-  const working = stage === 'checking' || stage === 'saving';
   const backLink = hasReturn && !working && stage !== 'zoom' ? (
     <Link to={backTo} replace className={LINK_GHOST} data-testid="photo-back">
       {backLabel}
@@ -150,7 +96,7 @@ const PhotoScreen = () => {
 
   const hasStatus = profileQuery.isError || profileQuery.isLoading || signOutFailed;
   return (
-    <section {...page.section} data-testid="dancer-screen-photo" aria-labelledby="photo-title" className={signup ? 'photo-poster grid gap-[12px] photo-signup' : 'photo-poster grid gap-[12px]'} style={signup ? SIGNUP_PAGE : requiredDone(current) ? undefined : NO_TABS_PAGE}>
+    <section {...section} data-testid="dancer-screen-photo" aria-labelledby="photo-title" className={signup ? 'photo-poster grid gap-[12px] photo-signup' : 'photo-poster grid gap-[12px]'} style={signup ? SIGNUP_PAGE : requiredDone(current) ? undefined : NO_TABS_PAGE}>
       {signup && atStart && (
         <div className="photo-signup-top">
           <Link to={backTo} replace className="photo-signup-back" aria-label="Back" data-testid="photo-back">
