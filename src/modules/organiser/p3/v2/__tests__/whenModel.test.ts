@@ -52,6 +52,8 @@ describe('date words for headings and Repeats values', () => {
   ])('%s', (_n, rule, out) => expect(words(rule)).toEqual(out));
   it.each([
     ['one-off', { format: 'one_off' }],
+    ['course on a picked list', { format: 'course', recurrence_rule: { mode: 'custom' } }],
+    ['course that stops after a count', { format: 'course', recurrence_rule: { ...weekly, end: { kind: 'after_count', count: 8 } } }],
     ['festival', { format: 'festival' }],
     ['ended with no stored rule', { lifecycle_status: 'ended' }],
   ])('%s keeps what it shows today', (_n, series) => expect(words(null, series)).toBeNull());

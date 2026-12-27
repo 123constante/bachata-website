@@ -161,12 +161,12 @@ const endsWeekly = (rule: unknown): boolean => {
 };
 
 /**
- * How a series says it repeats, as a heading and as a Repeats value. null = keep the weekday words: a weekly series, a one-off,
+ * How a series says it repeats, as a heading and as a Repeats value. null = keep the weekday words: a weekly series, a course, a one-off,
  * a festival, and an ended series with no stored rule.
  */
 export function dateWords(ws: EventWorkspace, today: string): { heading: string; value: string } | null {
   const s = ws.series;
-  if (s.format === 'one_off' || s.format === 'festival' || (s.recurrence_rule == null && s.lifecycle_status === 'ended')) return null;
+  if (s.format === 'course' || s.format === 'one_off' || s.format === 'festival' || (s.recurrence_rule == null && s.lifecycle_status === 'ended')) return null;
   const f = factsOf(ws, today);
   if (f.answer === 'week' || endsWeekly(s.recurrence_rule)) return null;
   if (f.answer === 'pick') return { heading: 'All dates', value: 'Dates you pick' };
