@@ -1,5 +1,5 @@
 /**
- * The background cut-out for an accepted profile photo: the person on the site orange, or
+ * The background cut-out for an accepted profile photo: the person on a see-through background, or
  * null = no cut-out, use the photo as it is. All of it runs on the phone, in a worker
  * (public/photo-cutout/worker.js); the photo is sent nowhere. Never throws, never reloads.
  */

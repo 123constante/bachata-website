@@ -64,8 +64,9 @@ function Face({ name, photo }: { name: string; photo: string | null }) {
   const [broken, setBroken] = useState(false);
   return (
     <span className="cm-ph" aria-hidden="true">
-      {(name.trim().charAt(0) || '?').toUpperCase()}
-      {photo && !broken && <img src={photo} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />}
+      {photo && !broken
+        ? <img src={photo} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+        : (name.trim().charAt(0) || '?').toUpperCase()}
     </span>
   );
 }

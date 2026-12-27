@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** The reminder emails' stop page (bring-back drawing): opening it calls nothing, only its two buttons do. */
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -132,4 +132,37 @@ it.each([
   fireEvent.click(stop());
   await says('Stopped');
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+describe('slow reply', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const pass = () => act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+  const hold = () => {
+    const answer: Array<(v: unknown) => void> = [];
+    h.rpc.mockImplementation(() => new Promise((r) => { answer.push(r); }));
+    render(page(LINK));
+    return async (i: number) => { await act(async () => { answer[i]({ data: { ok: true }, error: null }); }); };
+  };
+
+  it('stop: sent once more after a timeout; a success after the failure line still counts', async () => {
+    const answer = hold();
+    fireEvent.click(stop());
+    await pass();
+    expect(h.rpc).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+    await pass();
+    expect(screen.getByRole('alert').textContent).toBe(FAILED);
+    await answer(0);
+    expect(screen.getByRole('heading').textContent).toBe('Stopped');
+  });
+
+  it('snooze: not sent again, and a late success still counts', async () => {
+    const answer = hold();
+    fireEvent.click(snooze()!);
+    await pass();
+    expect(h.rpc).toHaveBeenCalledTimes(1);
+    await answer(0);
+    expect(screen.getByRole('heading').textContent).toBe('See you next month');
+  });
 });

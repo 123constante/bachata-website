@@ -26,10 +26,9 @@ function Face({ person, size }: { person: Pick<CommunityPerson, 'name' | 'photo'
   const [broken, setBroken] = useState(false);
   return (
     <span className="cm-ph" aria-hidden="true">
-      {(person.name.trim().charAt(0) || '?').toUpperCase()}
-      {person.photo && !broken && (
+      {person.photo && !broken ? (
         <img src={optimizedImageUrl(person.photo, srcWidthFor(size))} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
-      )}
+      ) : (person.name.trim().charAt(0) || '?').toUpperCase()}
     </span>
   );
 }

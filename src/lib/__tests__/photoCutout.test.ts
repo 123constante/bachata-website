@@ -212,6 +212,12 @@ describe('the worker', () => {
     expect(self.postMessage).toHaveBeenCalledWith({ type: 'failed' });
   });
 
+  it('leaves the background see-through, in a type that can hold it', () => {
+    const src = readFileSync('public/photo-cutout/worker.js', 'utf8');
+    expect(src).not.toMatch(/fillRect|image\/jpeg/);
+    expect(src).toContain("convertToBlob({ type: 'image/webp'");
+  });
+
   it('the files it loads are in public/', () => {
     const src = readFileSync('public/photo-cutout/worker.js', 'utf8');
     const paths = [...src.matchAll(/'(\/mediapipe\/[^']+\.\w{3,})'/g)].map((m) => m[1]);
