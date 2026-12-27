@@ -11,7 +11,7 @@ import { buildR4Team, type R4Waiting } from '@/modules/organiser/p3/r4/r4TeamMod
 import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import {
-  fetchTeamR2Changes, fetchTeamR2People, setTeamR2Switches, teamR2ChangesKey, teamR2PeopleKey, undoTeamChange,
+  closeInviteLink, fetchTeamR2Changes, fetchTeamR2People, setTeamR2Switches, teamR2ChangesKey, teamR2PeopleKey, undoTeamChange,
   type R4TeamR2Change, type R4TeamR2Person,
 } from '@/modules/organiser/p3/r4/r4TeamR2Api';
 import '@/modules/organiser/p3/v2/eventShell.css';
@@ -37,6 +37,11 @@ const R4_TEAM_R2_COPY = {
   generic: 'Could not save. Try again.',
   noChanges: 'No changes yet.',
   invite: 'Invite link sent - waiting',
+  close: 'Close link',
+  closing: 'Closing...',
+  closed: 'Link closed. It no longer works.',
+  closeUsed: 'Someone has already used this link.',
+  closeFailed: 'Could not close the link. Try again.',
   undo: 'Undo',
   undoing: 'Undoing...',
   undone: 'Undone.',
@@ -225,6 +230,21 @@ export function R4TeamR2() {
   const [undoing, setUndoing] = useState<Set<string>>(new Set());
   const [undoErrs, setUndoErrs] = useState<Record<string, string>>({});
   const refreshTeam = () => invalidateTeam(qc, org);
+  const [closing, setClosing] = useState<Set<string>>(new Set());
+  const [closeErrs, setCloseErrs] = useState<Record<string, string>>({});
+  const closeLink = (id: string) => {
+    setSaid(null);
+    setCloseErrs((e) => { const { [id]: _drop, ...rest } = e; return rest; });
+    setClosing((s) => new Set(s).add(id));
+    closeInviteLink(org!, id).then(
+      () => { setSaid(R4_TEAM_R2_COPY.closed); },
+      (err) => {
+        // A used link leaves the list on refresh, so its line is said at the top.
+        if (String((err as Error).message).includes('invite_used')) setSaid(R4_TEAM_R2_COPY.closeUsed);
+        else setCloseErrs((e) => ({ ...e, [id]: R4_TEAM_R2_COPY.closeFailed }));
+      },
+    ).then(() => refreshTeam()).finally(() => setClosing((s) => { const n = new Set(s); n.delete(id); return n; }));
+  };
   const undo = (id: string) => {
     setUndoErrs((e) => { const { [id]: _drop, ...rest } = e; return rest; });
     setUndoing((s) => new Set(s).add(id));
@@ -317,9 +337,15 @@ export function R4TeamR2() {
         })}
       </div>
       {invites.map((i, n) => (
-        <p key={n} className="nb-why wk-say wk-mute" data-testid="r4-team-r2-invite">
+        <p key={i.id ?? n} className="nb-why wk-say wk-mute" data-testid="r4-team-r2-invite">
           <span>{R4_TEAM_R2_COPY.invite}</span>
           {i.expiresAt && <span> · {expiresWords(i.expiresAt)}</span>}
+          {ctx.viewerRole === 'owner' && i.id && i.role !== 'owner' && (
+            <> <button type="button" className="wk-door-word" data-testid="r4-team-r2-close" disabled={closing.has(i.id)} onClick={() => closeLink(i.id!)}>
+              {closing.has(i.id) ? R4_TEAM_R2_COPY.closing : R4_TEAM_R2_COPY.close}
+            </button></>
+          )}
+          {i.id && closeErrs[i.id] && <span className="wk-problem" role="alert" data-testid="r4-team-r2-closeerr"> {closeErrs[i.id]}</span>}
         </p>
       ))}
       <Link to={P3_PATHS.youTeamAdd} className="nb-add wk-go" data-testid="r4-team-r2-add-box">+ {WORDS.add}</Link>
