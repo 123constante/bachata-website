@@ -69,7 +69,7 @@
 .tl-plain { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 0 8px; text-align: center; }
 .tl-plain .tl-badge { width: 64px; height: 64px; background: var(--tl-tint); color: var(--tl-ink); }
 .tl-plain .tl-h { font-size: 28px; }
-.tl-box { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1.5px solid var(--tl-line); border-radius: 20px; }
+.tl-box { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 8px; }
 .tl-box-h { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.25; }
 .tl-center { text-align: center; }
 
