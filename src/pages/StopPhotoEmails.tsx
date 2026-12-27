@@ -17,6 +17,31 @@ import { loadBringBackFonts } from "./bringBackFonts";
 
 type Answer = "ask" | "saving" | "done" | "later" | "invalid";
 
+/** What the server said. `null`: nothing clear (error, no signal, an unknown reply). */
+type Got = "done" | "later" | "invalid" | "used_up" | null;
+
+const ask = async (what: "stop" | "snooze", token: string): Promise<Got> => {
+  try {
+    const { data, error } = await rpcLoose(`photo_nudge_${what}_v1`, { p_token: token });
+    const reply = (error ? null : data) as { ok?: boolean; reason?: string } | null;
+    if (reply?.ok === true) return what === "stop" ? "done" : "later";
+    if (reply?.reason === "link_not_valid") return "invalid";
+    if (reply?.reason === "stopped") return "done";
+    if (reply?.reason === "used_up") return "used_up";
+  } catch { /* no signal */ }
+  return null;
+};
+
+/** A stalled connection must not leave the buttons waiting. */
+const within = (reply: Promise<Got>) =>
+  Promise.race([reply, new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 15_000))]);
+
+/** The first clear answer of those sent; `null` once all of them have failed. */
+const firstClear = (sent: Promise<Got>[]) => new Promise<Got>((resolve) => {
+  let left = sent.length;
+  sent.forEach((reply) => void reply.then((got) => { if (got !== null || --left === 0) resolve(got); }));
+});
+
 const never = () => () => undefined;
 /** False in the server's HTML, where the button cannot work yet; true once this page runs on the phone. */
 const useReady = () => useSyncExternalStore(never, () => true, () => false);
@@ -32,6 +57,8 @@ export default function StopPhotoEmails() {
   const [failed, setFailed] = useState(false);
   const phase = !ready ? "loading" : token ? answer : "invalid";
   const busy = useRef(false); // a double tap calls once
+  const tries = useRef(0);
+  const stopped = useRef(false); // once stopped, no other reply changes the page
 
   useSeo({
     title: "Stop reminder emails",
@@ -45,31 +72,31 @@ export default function StopPhotoEmails() {
   const send = async (what: "stop" | "snooze") => {
     if (busy.current) return;
     busy.current = true;
+    const mine = ++tries.current;
     setAnswer("saving");
     setFailed(false);
-    let next: Answer | null = null; // anything but a clear answer: say so and keep the button
-    try {
-      // A stalled connection must not leave the buttons waiting: give up and keep the button.
-      const { data, error } = await Promise.race([
-        rpcLoose(`photo_nudge_${what}_v1`, { p_token: token }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 15_000)),
-      ]);
-      const reply = (error ? null : data) as { ok?: boolean; reason?: string } | null;
-      if (reply?.ok === true) next = what === "stop" ? "done" : "later";
-      else if (reply?.reason === "link_not_valid") next = "invalid";
-      else if (reply?.reason === "stopped") next = "done";
-      else if (reply?.reason === "used_up") {
-        setUsedUp(true);
-        next = "ask";
-      }
-    } catch {
-      /* no signal: `next` stays null */
+    const apply = (got: Got) => {
+      if (got === "done") stopped.current = true;
+      if (got === "used_up") setUsedUp(true);
+      setFailed(got === null); // say so and keep the button
+      setAnswer(got === null || got === "used_up" ? "ask" : got);
+    };
+    const sent = [ask(what, token)];
+    let got = await within(sent[0]);
+    if (got === "timeout" && what === "stop") {
+      // The server may have stopped them already. A repeat answers the same, so send it once more.
+      sent.push(ask(what, token));
+      got = await within(firstClear(sent));
     }
     busy.current = false;
-    setFailed(next === null);
-    setAnswer(next ?? "ask");
+    if (stopped.current) return;
+    apply(got === "timeout" ? null : got);
+    if (got !== "timeout") return;
+    // A success that arrives after the failure line still counts.
+    sent.forEach((reply) => void reply.then((late) => {
+      if (late === "done" || (late === "later" && mine === tries.current)) apply(late);
+    }));
   };
-
   return (
     <GlobalLayout breadcrumbs={buildBreadcrumbs("stopPhotoEmails")}>
       <div className="bb w-full max-w-md mx-auto" aria-live="polite">

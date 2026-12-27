@@ -319,6 +319,33 @@ describe('RaffleDoor status -> screen', () => {
     expect(h.rpc).toHaveBeenLastCalledWith('raffle_door_check_v1', { p_qr_token: 'tok2' });
   });
 
+  it('a double tap on Admit sends one admit and stays Admitted', async () => {
+    const answer = holdReplies();
+    render(tree());
+    await answer(0, reply('valid'));
+    const admit = screen.getByText('Admit');
+    act(() => { admit.click(); admit.click(); });
+    expect(h.rpc).toHaveBeenCalledTimes(2);
+    await answer(1, admittedReply());
+    expect(screen.getByText('Admitted')).toBeTruthy();
+  });
+
+  it('a later already_admitted does not replace the Admitted shown; another code shows its own', async () => {
+    const answer = holdReplies();
+    const app = () => <MemoryRouter initialEntries={['/raffle/door/tok']}><Link to="/raffle/door/tok2">next code</Link><Routes><Route path="/raffle/door/:token" element={<RaffleDoor />} /></Routes></MemoryRouter>;
+    const { rerender } = render(app());
+    await answer(0, reply('valid'));
+    fireEvent.click(screen.getByText('Admit'));
+    await answer(1, admittedReply());
+    setTestUser({ id: 'other' });
+    rerender(app());
+    await answer(2, reply('already_admitted'));
+    expect(screen.getByText('Admitted')).toBeTruthy();
+    fireEvent.click(screen.getByText('next code'));
+    await answer(3, reply('already_admitted'));
+    expect(screen.getByText('Already admitted')).toBeTruthy();
+  });
+
   it('network error offers Retry', async () => {
     h.rpc.mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(reply('valid'));
     mount();
