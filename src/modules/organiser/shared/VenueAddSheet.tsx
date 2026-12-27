@@ -1,10 +1,10 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import {
   FLOORS, WATER_FREE, WATER_NONE, addProblem, classifyVenueInput, clearDraft, createVenue, lookupErrorCopy, nearbyAddress, loadDraft, lookupLink, lookupPostcode,
-  lookupSearch, lookupDetails, cleanWebsite, saveDraft, setVenueSaveInFlight, withTimeout, PHOTO_TIMEOUT_MS, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
+  lookupSearch, lookupDetails, fillFromDetails, type AddressKey, cleanWebsite, saveDraft, setVenueSaveInFlight, withTimeout, PHOTO_TIMEOUT_MS, editAddress, placeKey, setName, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
 } from './venueAdd';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { setVenuePhoto, uploadVenuePhoto } from './venuePhotoApi';
@@ -30,6 +30,7 @@ interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedV
   onRestart?: () => void }
 
 /** One box -> check card -> save. Every path ends at the check card; typed input survives every error. */
+const WEB_BAD = 'That website doesn\u2019t look right';
 const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
 
 export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart, hold }: Props) {
@@ -42,13 +43,12 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
     document.addEventListener('keydown', off, { once: true });
     return () => document.removeEventListener('keydown', off);
   }, [match]);
-  // With initialPlace the stored draft is used only when it is that same place (same osm, or same pin), so typed input survives a reopen.
+  // With initialPlace the stored draft is used only when it is that same place (also after its pin was dragged), so typed input survives a reopen.
   const draft = useRef((() => {
     const d = loadDraft();
     if (!initialPlace) return d;
     const a = d?.place;
-    const same = !!a && (initialPlace.osm ? a.osm === initialPlace.osm : a.lat !== null && a.lat === initialPlace.lat && a.lng === initialPlace.lng);
-    return same ? d : null;
+    return a && (a.osm || a.lat !== null) && placeKey(a) === placeKey(initialPlace) ? d : null;
   })()).current;
   const qc = useQueryClient();
   const venues = useVenueOptions();
@@ -77,7 +77,12 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const [panel, setPanel] = useState<'photo' | 'web' | 'dancers' | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Match look: the box to put the cursor in after a row was tapped. Set after the sheet's own focus step (a parent effect runs after its child's).
+  const [focusId, setFocusId] = useState<string | null>(null);
+  useEffect(() => { if (focusId) document.getElementById(focusId)?.focus(); }, [focusId, detailsOpen, panel]);
   const dSeq = useRef(0);
+  // "Try again" after OpenStreetMap could not be checked.
+  const [attempt, setAttempt] = useState(0);
   const box = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
   const qRef = useRef(q);
@@ -88,21 +93,26 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   // Station, parking, website, phone, wheelchair for the pin. Never blocks: failure = "None found nearby".
   const pinLat = place?.lat ?? null; const pinLng = place?.lng ?? null; const pinOsm = place?.osm;
   const pinPost = place?.postcode;
-  // "Loading" is derived: the last answer is for another pin/postcode than the current one.
-  const detailsKey = pinLat === null || pinLng === null ? null : `${pinLat},${pinLng},${pinOsm ?? ''},${pinPost ?? ''}`;
+  // A postcode the lookup itself filled must not check again; one from the organiser, the link or the search does.
+  const keyPost = place && !place.osmFilled?.includes('postcode') ? place.postcode.trim() : '';
+  // "Loading" is derived: the last answer is for another pin/postcode than the current one. The name is not in the key: the server ignores it.
+  const pinName = place?.name.trim() ?? '';
+  const detailsKey = pinLat === null || pinLng === null ? null : `${pinLat},${pinLng},${keyPost},${attempt}`;
   const details = answer && answer.key === detailsKey ? answer.value : null;
   const loadingDetails = detailsKey !== null && answer?.key !== detailsKey;
   useEffect(() => {
     if (pinLat === null || pinLng === null || nearby) return;
     const mine = ++dSeq.current;
-    const key = `${pinLat},${pinLng},${pinOsm ?? ''},${pinPost ?? ''}`;
+    const key = `${pinLat},${pinLng},${keyPost},${attempt}`;
     const t = setTimeout(async () => {
-      const r = await lookupDetails({ name: '', street: '', city: '', postcode: pinPost ?? '', lat: pinLat, lng: pinLng, osm: pinOsm });
+      const r = await lookupDetails({ name: pinName, street: '', city: '', postcode: pinPost ?? '', lat: pinLat, lng: pinLng, osm: pinOsm });
       if (mine !== dSeq.current) return;
       setAnswer({ key, value: r });
+      setPlace((p) => (p ? fillFromDetails(p, r) : p));
     }, 600);
     return () => { clearTimeout(t); dSeq.current++; };
-  }, [pinLat, pinLng, pinOsm, pinPost, nearby]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a filled postcode and the place id ride along; filling them must not check again
+  }, [pinLat, pinLng, keyPost, attempt, nearby]);
 
   const kind = classifyVenueInput(q);
   useEffect(() => {
@@ -132,7 +142,9 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const focusBox = (text: string) => { setHint(text); box.current?.focus(); };
   const setFact = (patch: Facts) => setPlace((p) => (p ? { ...p, facts: { ...p.facts, ...patch } } : p));
   const setExtra = (patch: Partial<Extras>, key: 'website' | 'phone' | 'step') => setPlace((p) => (p ? { ...p, extras: { ...p.extras, ...patch, touched: [...new Set([...(p.extras?.touched ?? []), key])] } } : p));
-  const edit = (patch: Partial<Place>) => setPlace((p) => (p ? { ...p, ...patch } : p));
+  const edit = (patch: Partial<Pick<Place, AddressKey>>) => setPlace((p) => (p ? editAddress(p, patch) : p));
+
+  const rename = (name: string) => setPlace((p) => (p ? setName(p, name) : p));
 
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
@@ -231,7 +243,88 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const matchTitle = savedVenue || (nearby && nearby.length > 0) ? 'Add a venue' : !place ? 'Add a venue' : panel === 'photo' ? 'Photo' : panel === 'web' ? 'Website and phone' : panel === 'dancers' ? 'For dancers' : isThis ? 'Is this it?' : 'Add a venue';
   const addr = place ? [place.street, place.postcode, place.city].filter(Boolean).join(', ') : '';
   const factsSet = Object.values(place?.facts ?? {}).filter((v) => v !== undefined).length + (ex.step ? 1 : 0);
-  const webSet = !!(ex.website || ex.phone);
+  const web = ex.website ?? details?.website ?? '';
+  const phone = ex.phone ?? details?.phone ?? '';
+  const webBad = !!ex.touched?.includes('website') && cleanWebsite(ex.website ?? '') === null;
+  // What OpenStreetMap could and could not give. "Not checked" (no answer) is not the same as "Not found" (a real, empty answer).
+  const checking = loadingDetails;
+  // A degraded answer is still an answer: OpenStreetMap being down says nothing about these fields.
+  const failed = detailsKey !== null && !checking && !details;
+  const blankOf = (value: string): 'ok' | 'wait' | 'fail' | 'none' => (value ? 'ok' : checking ? 'wait' : failed ? 'fail' : 'none');
+  const BLANK = { wait: 'Checking\u2026', fail: 'Not checked', none: 'Not found' } as const;
+  const osmAddr = (k: AddressKey) => !!place?.osmFilled?.includes(k);
+  const osmWeb = (k: 'website' | 'phone', value: string) => !!value && !ex.touched?.includes(k);
+  const anyOsm = !!details && (!!place?.osmFilled?.length || (!hold && (osmWeb('website', web) || osmWeb('phone', phone))));
+  const shortWeb = web.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+  // Plain look: one line under the box.
+  const mark = (value: string, osm: boolean, testid: string) => {
+    const s = blankOf(value);
+    if (s === 'wait' || (s === 'ok' && !osm)) return null;
+    return <p className={`vam-mark${s === 'none' ? ' vam-missing' : ''}`} data-testid={testid}>{s === 'ok' ? <>From OpenStreetMap. Check it&rsquo;s right.</> : `${BLANK[s]}. Add it if you know it.`}</p>;
+  };
+  const addrMark = (k: AddressKey) => mark(place?.[k].trim() ?? '', osmAddr(k), `venue-add-mark-${k}`);
+  const webMark = (k: 'website' | 'phone', value: string) => mark(value, osmWeb(k, value), `venue-add-mark-${k}`);
+  const credit = anyOsm && <p className="vam-credit">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>;
+  // Match look: one small word beside the label or on the row, and one line that says what "Check" means.
+  const stat = (value: string, osm: boolean, testid: string) => {
+    const s = blankOf(value);
+    if (s === 'ok') return osm ? <span className="vam-chk" data-testid={testid}>Check</span> : null;
+    return <span className={`vam-blank${s === 'none' ? ' vam-missing' : ''}`} data-testid={testid}>{BLANK[s]}</span>;
+  };
+  const legend = anyOsm && <p className="vam-legend" data-testid="venue-add-legend"><span className="vam-chk">Check</span> Found on OpenStreetMap, not confirmed by the venue. &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>;
+  const checkFailed = failed && (
+    <div className="vam-failed" role="status" data-testid="venue-add-check-failed">
+      <span>Couldn&rsquo;t look up this place&rsquo;s details. Add them yourself, or try again.</span>
+      <button type="button" className="vam-link" onClick={() => setAttempt((n) => n + 1)} data-testid="venue-add-check-again">Try again</button>
+    </div>
+  );
+  const postPick = !!place && !place.postcode.trim() && !!details?.postcodes.length && (
+    <div className="vam-posts" role="group" aria-label="Postcodes near the pin">
+      <p className="vam-why">Postcodes near the pin. Tap one only if you&rsquo;re sure it&rsquo;s right.</p>
+      <div className="vam-chips">{details.postcodes.map((c) => <button key={c} type="button" className="vam-chip" disabled={busy} onClick={() => edit({ postcode: c })}>{c}</button>)}</div>
+    </div>
+  );
+  const openForm = (id: string | null) => { setDetailsOpen(true); setFocusId(id); };
+  const openWeb = (id: string) => { setPanel('web'); setFocusId(id); };
+  const closePanel = () => { setPanel(null); setFocusId(null); };
+  // "Is this it?": one row per detail. A row opens the box where that detail is typed.
+  const row = (label: string, value: string, osm: boolean, add: () => void) => {
+    const s = blankOf(value);
+    return (
+      <button type="button" className="vam-row-d" disabled={busy || s === 'wait'} onClick={add} data-testid={`venue-add-row-${label.toLowerCase()}`}>
+        <span className="vam-row-l">{label}</span>
+        <span className={`vam-row-v${s === 'ok' ? '' : ' vam-blank'}${s === 'none' ? ' vam-missing' : ''}`}>{s === 'ok' ? value : BLANK[s]}</span>
+        {s === 'ok' ? osm && <span className="vam-chk">Check</span> : s !== 'wait' && <span className="vam-add">Add</span>}
+        {s !== 'wait' && <span className="vam-chev" aria-hidden="true">&rsaquo;</span>}
+      </button>
+    );
+  };
+  const addrRow = (label: string, k: AddressKey) => row(label, place?.[k].trim() ?? '', osmAddr(k), () => openForm(k === 'postcode' ? 'va-post' : `va-${k}`));
+  // One short line under the name: what was found and what is still blank.
+  const cardVals = place ? [place.street.trim(), place.city.trim(), place.postcode.trim(), ...(hold ? [] : [web, phone])] : [];
+  const lacking = cardVals.filter((v) => !v).length;
+  const them = lacking === 1 ? 'it' : 'them';
+  const sum = checking ? (lacking ? 'Looking up the address\u2026' : null) : failed ? null
+    : lacking === 0 ? (anyOsm ? 'Check these details are right, then save.' : null)
+      : lacking === cardVals.length ? 'We found the place but not its details. Add what you know.'
+        : `${lacking} not found. Add ${them} now if you know ${them}.`;
+  // Details form: a labelled box, with its status word beside the label.
+  const fld = (id: string, label: string, value: string, max: number, onChange: (v: string) => void, testid: string, st?: ReactNode, more?: InputHTMLAttributes<HTMLInputElement>) => (
+    <div className="vam-f">
+      <div className="vam-labrow"><label className="vam-lab" htmlFor={id}>{label}</label>{st}</div>
+      <input id={id} className="vam-in" value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} data-testid={testid} {...more} />
+    </div>
+  );
+  // Details form: the extras, one row each. `has` = what is filled, `lack` = what is named as blank.
+  const extra = (key: 'photo' | 'web' | 'dancers', label: string, has: string, hint: string, lack = '') => (
+    <button type="button" className="vam-row-d" disabled={busy} onClick={() => setPanel(key)} data-testid={`venue-add-tile-${key}`}>
+      <span className="vam-row-v"><b>{label}</b>{(has || (!lack && hint)) && <small>{has || hint}</small>}{lack && <small className="vam-missing">{lack}</small>}</span>
+      {!has || lack ? <span className="vam-add">Add</span> : <span className="vam-done">Added</span>}
+      <span className="vam-chev" aria-hidden="true">&rsaquo;</span>
+    </button>
+  );
+  const word = failed ? 'not checked' : 'not found';
+  const webLack = webBad ? WEB_BAD : checking || (web && phone) ? '' : !web && !phone ? `Website and phone ${word}` : !web ? `Website ${word}` : `Phone ${word}`;
   return (
     <Sheet title={match ? matchTitle : 'Add a venue'} onClose={closeSheet}>
       {match && fresh && <span className="vam-fresh" aria-hidden="true" />}
@@ -263,16 +356,17 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
               <button type="button" className="vam-ghost" disabled={busy} onClick={() => (photo ? (setPicked(null), setPhotoProblem(null)) : fileRef.current?.click())} data-testid={photo ? 'venue-add-photo-remove' : 'venue-add-photo-pick'}>{photo ? 'Remove' : 'Add a photo'}</button>
               {photo && <p className="vam-why" data-testid="venue-add-photo-preview">Photo added</p>}
               {photoProblem && <p className="vam-red" data-testid="venue-add-photo-problem">{photoProblem}</p>}
-              <button type="button" className="vam-main" onClick={() => setPanel(null)} data-testid="venue-add-panel-done">Done</button>
+              <button type="button" className="vam-main" onClick={closePanel} data-testid="venue-add-panel-done">Done</button>
             </>
           ) : panel === 'web' ? (
             <>
-              <label className="vam-lab" htmlFor="va-web">Website (optional)</label>
-              <input id="va-web" className="vam-in" disabled={busy} inputMode="url" autoCapitalize="none" value={ex.website ?? details?.website ?? ''} maxLength={300} onChange={(e) => setExtra({ website: e.target.value }, 'website')} data-testid="venue-add-website" />
-              {ex.touched?.includes('website') && cleanWebsite(ex.website ?? details?.website ?? '') === null && <p className="vam-red" data-testid="venue-add-website-bad">That website doesn&rsquo;t look right</p>}
-              <label className="vam-lab" htmlFor="va-phone">Phone (optional)</label>
-              <input id="va-phone" className="vam-in" disabled={busy} inputMode="tel" value={ex.phone ?? details?.phone ?? ''} maxLength={40} onChange={(e) => setExtra({ phone: e.target.value }, 'phone')} data-testid="venue-add-phone" />
-              <button type="button" className="vam-main" onClick={() => setPanel(null)} data-testid="venue-add-panel-done">Done</button>
+              <p className="vam-note" data-testid="venue-add-web-note">Dancers see the website and phone number on the venue page.</p>
+              {fld('va-web', 'Website', web, 300, (v) => setExtra({ website: v }, 'website'), 'venue-add-website', stat(web, osmWeb('website', web), 'venue-add-mark-website'), { disabled: busy, inputMode: 'url', autoCapitalize: 'none', autoComplete: 'off', placeholder: 'Optional' })}
+              {webBad && <p className="vam-red" data-testid="venue-add-website-bad">That website doesn&rsquo;t look right</p>}
+              {fld('va-phone', 'Phone', phone, 40, (v) => setExtra({ phone: v }, 'phone'), 'venue-add-phone', stat(phone, osmWeb('phone', phone), 'venue-add-mark-phone'), { disabled: busy, type: 'tel', inputMode: 'tel', autoComplete: 'off', placeholder: 'Optional' })}
+              <p className="vam-why">Use the venue&rsquo;s own public number, not a personal one.</p>
+              {legend}
+              <button type="button" className="vam-main" onClick={closePanel} data-testid="venue-add-panel-done">Done</button>
             </>
           ) : panel === 'dancers' ? (
             <>
@@ -294,11 +388,14 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
                 </div>
               ))}
               <p className="vam-why">Skip any you don&rsquo;t know. Skipped ones don&rsquo;t show to dancers.</p>
-              <button type="button" className="vam-main" onClick={() => setPanel(null)} data-testid="venue-add-panel-done">Done</button>
+              <button type="button" className="vam-main" onClick={closePanel} data-testid="venue-add-panel-done">Done</button>
             </>
           ) : isThis ? (
             <>
-              <div className="vam-it"><b>{place.name}</b><span className="vam-why">{[place.street, place.postcode].filter(Boolean).join(', ')}</span></div>
+              <div className="vam-it">
+                <b>{place.name}</b>
+                {sum && <p className="vam-why" data-testid="venue-add-summary">{sum}</p>}
+              </div>
               {place.lat !== null && place.lng !== null && (
                 <div className="vam-mapbox vam-mapbox-it">
                   <Suspense fallback={<div className="vam-map" aria-hidden="true" />}>
@@ -306,10 +403,23 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
                   </Suspense>
                 </div>
               )}
+              <div className="vam-rows" aria-live="polite">
+                {addrRow('Street', 'street')}
+                {addrRow('City', 'city')}
+                {addrRow('Postcode', 'postcode')}
+                {!hold && <p className="vam-cap">Contact for dancers</p>}
+                {!hold && row('Website', shortWeb, osmWeb('website', web), () => openWeb('va-web'))}
+                {!hold && webBad && <p className="vam-red" data-testid="venue-add-website-bad">{WEB_BAD}</p>}
+                {!hold && row('Phone', phone, osmWeb('phone', phone), () => openWeb('va-phone'))}
+              </div>
+              {checkFailed}
+              {legend}
               {error && <p className="vam-red" role="alert" data-testid="venue-add-error">{error}</p>}
-              <button type="button" className="vam-main" disabled={busy} onClick={() => void save(false)} data-testid="venue-add-save">Yes, save venue</button>
-              <button type="button" className="vam-ghost" disabled={busy} onClick={() => setDetailsOpen(true)} data-testid="venue-add-details">Change or add details</button>
-              <button type="button" className="vam-link" disabled={busy} onClick={() => { if (onRestart) { onRestart(); return; } setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">No, start again</button>
+              <button type="button" className="vam-main" disabled={busy || checking} onClick={() => void save(false)} data-testid="venue-add-save">{checking ? 'Checking\u2026' : 'Yes, save venue'}</button>
+              <div className="vam-links">
+                <button type="button" className="vam-link" disabled={busy} onClick={() => openForm(null)} data-testid="venue-add-details">Change or add details</button>
+                <button type="button" className="vam-link vam-quiet" disabled={busy} onClick={() => { if (onRestart) { onRestart(); return; } setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">No, start again</button>
+              </div>
             </>
           ) : (
             <>
@@ -324,29 +434,30 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
                   {details?.postcodeMismatch && details.postcodeDistanceM !== null && <p className="vam-why" data-testid="venue-add-mismatch">The pin is {Math.round(details.postcodeDistanceM)} m from the postcode. Drag it if it&rsquo;s wrong.</p>}
                 </>
               )}
-              <label className="vam-lab" htmlFor="va-name">Name</label>
-              <input id="va-name" className="vam-in" value={place.name} maxLength={120} onChange={(e) => edit({ name: e.target.value })} data-testid="venue-add-name" />
-              <label className="vam-lab" htmlFor="va-street">Number and street</label>
-              <input id="va-street" className="vam-in" value={place.street} maxLength={300} onChange={(e) => edit({ street: e.target.value })} data-testid="venue-add-street" />
-              <label className="vam-lab" htmlFor="va-city">City</label>
-              <input id="va-city" className="vam-in" value={place.city} maxLength={80} onChange={(e) => edit({ city: e.target.value })} data-testid="venue-add-city" />
-              <label className="vam-lab" htmlFor="va-post">Postcode</label>
-              <input id="va-post" className="vam-in" value={place.postcode} maxLength={10} onChange={(e) => edit({ postcode: e.target.value })} data-testid="venue-add-postcode" />
+              {match && initialPlace && !initialPlace.street && initialPlace.lat !== null && initialPlace.lng !== null && <p className="vam-why" data-testid="venue-add-postcode-hint">Type the venue name and street: postcodes don&rsquo;t include them.</p>}
+              {fld('va-name', 'Name', place.name, 120, (v) => { setDetailsOpen(true); rename(v); }, 'venue-add-name')}
+              {fld('va-street', 'Number and street', place.street, 300, (v) => edit({ street: v }), 'venue-add-street', stat(place.street.trim(), osmAddr('street'), 'venue-add-mark-street'))}
+              <div className="vam-2">
+                {fld('va-city', 'City', place.city, 80, (v) => edit({ city: v }), 'venue-add-city', stat(place.city.trim(), osmAddr('city'), 'venue-add-mark-city'))}
+                {fld('va-post', 'Postcode', place.postcode, 10, (v) => edit({ postcode: v }), 'venue-add-postcode', stat(place.postcode.trim(), osmAddr('postcode'), 'venue-add-mark-postcode'), { autoCapitalize: 'characters' })}
+              </div>
+              {postPick}
+              {checkFailed}
               {/* Hold mode saves only the place: the extras below (photo, website, dancer facts) need a saved venue, so they are not offered. */}
+              {!hold && <div className="vam-rows">
+                {extra('web', 'Website and phone', [shortWeb, phone].filter(Boolean).join(' \u00b7 '), 'Dancers see these', webLack)}
+                {extra('photo', 'Photo', photo ? 'Photo added' : '', 'Shown on the venue page')}
+                {extra('dancers', 'Floor, bar, cloakroom', factsSet ? `${factsSet} answered` : '', 'Quick taps for dancers')}
+              </div>}
               {!hold && <p className="vam-why" aria-live="polite" data-testid="venue-add-facts-list">
                 <span className="vam-line" data-testid="venue-add-station">Nearest station: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name}, ${details.station.walkMinutes} min walk` : notDone}</span>{' '}
                 <span className="vam-line" data-testid="venue-add-parking">Parking nearby: {loadingDetails ? 'Looking\u2026' : details?.parking ?? notDone}</span>
               </p>}
-              {!hold && <div className="vam-tiles">
-                <button type="button" className="vam-tile" disabled={busy} onClick={() => setPanel('photo')} data-testid="venue-add-tile-photo">Photo<b>{photo ? '\u2713' : '+'}</b></button>
-                <button type="button" className="vam-tile" disabled={busy} onClick={() => setPanel('web')} data-testid="venue-add-tile-web">Website<b>{webSet ? '\u2713' : '+'}</b></button>
-                <button type="button" className="vam-tile" disabled={busy} onClick={() => setPanel('dancers')} data-testid="venue-add-tile-dancers">For dancers<b>{factsSet ? factsSet : '+'}</b></button>
-              </div>}
-              {match && initialPlace && !initialPlace.street && initialPlace.lat !== null && initialPlace.lng !== null && <p className="vam-why" data-testid="venue-add-postcode-hint">Type the venue name and street: postcodes don&rsquo;t include them.</p>}
+              {legend}
               {problem && <p className="vam-red" data-testid="venue-add-reason">{problem}</p>}
               {error && <p className="vam-red" role="alert" data-testid="venue-add-error">{error}</p>}
-              <button type="button" className="vam-main" disabled={!!problem || busy} onClick={() => void save(false)} data-testid="venue-add-save">Save venue</button>
-              <button type="button" className="vam-link" disabled={busy} onClick={() => { if (onRestart) { onRestart(); return; } setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">Start again</button>
+              <button type="button" className="vam-main" disabled={!!problem || busy || checking} onClick={() => void save(false)} data-testid="venue-add-save">{checking ? 'Checking\u2026' : 'Save venue'}</button>
+              <button type="button" className="vam-link vam-quiet" disabled={busy} onClick={() => { if (onRestart) { onRestart(); return; } setPlace(null); setDetailsOpen(false); }} data-testid="venue-add-restart">Start again</button>
             </>
           )}
         </div>
@@ -362,25 +473,34 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
             </>
           )}
           <label className="p3-field" htmlFor="va-name">Name</label>
-          <input id="va-name" className="p3-in" style={TAP} value={place.name} maxLength={120} onChange={(e) => edit({ name: e.target.value })} data-testid="venue-add-name" />
+          <input id="va-name" className="p3-in" style={TAP} value={place.name} maxLength={120} onChange={(e) => rename(e.target.value)} data-testid="venue-add-name" />
           {typeThis && !place.name && <p className="p3-note">Type the venue name</p>}
           <label className="p3-field" htmlFor="va-street">Number and street</label>
           <input id="va-street" className="p3-in" style={TAP} value={place.street} maxLength={300} onChange={(e) => edit({ street: e.target.value })} data-testid="venue-add-street" />
+          {addrMark('street')}
           {typeThis && !place.street && <p className="p3-note">Type this: postcodes don&rsquo;t include streets</p>}
           <label className="p3-field" htmlFor="va-city">City</label>
           <input id="va-city" className="p3-in" style={TAP} value={place.city} maxLength={80} onChange={(e) => edit({ city: e.target.value })} data-testid="venue-add-city" />
+          {addrMark('city')}
           <label className="p3-field" htmlFor="va-post">Postcode</label>
           <input id="va-post" className="p3-in" style={TAP} value={place.postcode} maxLength={10} onChange={(e) => edit({ postcode: e.target.value })} data-testid="venue-add-postcode" />
+          {addrMark('postcode')}
+          {postPick}
+          {checkFailed}
           <div className="p3-stack-s" aria-live="polite" data-testid="venue-add-facts-list">
             <p className="p3-field">Around the venue</p>
             <p className="p3-row-s" data-testid="venue-add-station"><strong>Nearest station</strong>: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name} \u00b7 ${details.station.walkMinutes} min walk` : notDone}</p>
             <p className="p3-row-s" data-testid="venue-add-parking"><strong>Parking nearby</strong>: {loadingDetails ? 'Looking\u2026' : details?.parking ?? notDone}</p>
           </div>
           <label className="p3-field" htmlFor="va-web">Website (optional)</label>
-          <input id="va-web" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="url" autoCapitalize="none" value={ex.website ?? details?.website ?? ''} maxLength={300} onChange={(e) => setExtra({ website: e.target.value }, 'website')} data-testid="venue-add-website" />
-          {ex.touched?.includes('website') && cleanWebsite(ex.website ?? details?.website ?? '') === null && <p className="p3-error" data-testid="venue-add-website-bad">That website doesn&rsquo;t look right</p>}
+          <input id="va-web" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="url" autoCapitalize="none" value={web} maxLength={300} onChange={(e) => setExtra({ website: e.target.value }, 'website')} data-testid="venue-add-website" />
+          {webMark('website', web)}
+          {webBad && <p className="p3-error" data-testid="venue-add-website-bad">That website doesn&rsquo;t look right</p>}
           <label className="p3-field" htmlFor="va-phone">Phone (optional)</label>
-          <input id="va-phone" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="tel" value={ex.phone ?? details?.phone ?? ''} maxLength={40} onChange={(e) => setExtra({ phone: e.target.value }, 'phone')} data-testid="venue-add-phone" />
+          <input id="va-phone" className="p3-in" style={{ ...TAP, fontSize: 16 }} disabled={busy} inputMode="tel" value={phone} maxLength={40} onChange={(e) => setExtra({ phone: e.target.value }, 'phone')} data-testid="venue-add-phone" />
+          {webMark('phone', phone)}
+          <p className="p3-note">Dancers see the phone number on the venue page.</p>
+          {credit}
           <p className="p3-field">Photo (optional)</p>
           <div className="p3-row-s" style={{ display: 'flex', alignItems: 'center', gap: 8 }} data-testid="venue-add-photo-row">
             {photoUrl && <img src={photoUrl} alt="Venue photo preview" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} data-testid="venue-add-photo-preview" />}
@@ -415,7 +535,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
           {place.lat !== null && <p className="p3-note" data-testid="venue-add-pin">Pin placed</p>}
           {problem && <p className="p3-note" data-testid="venue-add-reason">{problem}</p>}
           {error && <p className="p3-error" data-testid="venue-add-error">{error}</p>}
-          <button type="button" className="p3-btn" style={TAP} disabled={!!problem || busy} onClick={() => void save(false)} data-testid="venue-add-save">Save venue</button>
+          <button type="button" className="p3-btn" style={TAP} disabled={!!problem || busy || checking} onClick={() => void save(false)} data-testid="venue-add-save">{checking ? 'Checking\u2026' : 'Save venue'}</button>
           <button type="button" className="p3-btn p3-btn-line" style={TAP} onClick={() => setPlace(null)}>Start again</button>
         </div>
       ) : (

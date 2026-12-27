@@ -13,6 +13,9 @@ vi.mock('../../../shared/venueAdd', async (orig) => ({
 }));
 import { VenueAddSheet } from '../../../shared/VenueAddSheet';
 
+// Save waits while the lookup runs ("Checking"), then opens whether or not anything was found.
+const saveReady = () => waitFor(() => expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
+const tapSave = async () => { await saveReady(); fireEvent.click(screen.getByTestId('venue-add-save')); };
 const place = { name: 'Sample Dance Rooms', street: '14 Example Road', city: 'London', postcode: 'E1 1AA', lat: 51.5, lng: -0.1 };
 const seed = (p: object) => sessionStorage.setItem('venue-add-draft', JSON.stringify({ q: 'sample', place: p }));
 const show = (look?: 'match') => render(
@@ -30,13 +33,14 @@ describe('VenueAddSheet match look', () => {
     expect(screen.getByText('Quick taps for dancers')).toBeTruthy();
     expect(screen.queryByText('Is this it?')).toBeNull();
   });
-  it('shows Is this it? then the form with tiles', () => {
+  it('shows Is this it? then the form with its rows', async () => {
     seed(place); show('match');
     expect(screen.getByText('Is this it?')).toBeTruthy();
+    await saveReady();
     expect(screen.getByText('Yes, save venue')).toBeTruthy();
     fireEvent.click(screen.getByText('Change or add details'));
     expect(screen.getByLabelText('Name')).toBeTruthy();
-    for (const t of ['Photo', 'Website', 'For dancers']) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ['Photo', 'Website and phone', 'Floor, bar, cloakroom']) expect(screen.getByText(t)).toBeTruthy();
   });
   it('no name: goes straight to the form with Save disabled and a reason', () => {
     seed({ ...place, name: '' }); show('match');
@@ -63,7 +67,7 @@ describe('VenueAddSheet match look', () => {
     fireEvent.change(screen.getByTestId('venue-add-phone'), { target: { value: '0123 456' } });
     fireEvent.click(screen.getByTestId('venue-add-panel-done'));
     m.create.mockResolvedValue({ kind: 'error', message: 'Nope' });
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect(screen.getByTestId('venue-add-error').textContent).toBe('Nope'));
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('My typed name');
     expect((screen.getByLabelText('Number and street') as HTMLInputElement).value).toBe('14 Example Road');
@@ -75,7 +79,7 @@ describe('VenueAddSheet match look', () => {
   it('nearby answer renders in the match look', async () => {
     seed(place); show('match');
     m.create.mockResolvedValue({ kind: 'nearby', venues: [{ id: 'n1', name: 'The Vaults Bar', distance_m: 40, address: 'Soho', postcode: null }] });
-    fireEvent.click(screen.getByText('Yes, save venue'));
+    await tapSave();
     await waitFor(() => expect(screen.getByText('Is it The Vaults Bar?')).toBeTruthy());
     expect(screen.getByText('Yes, use that one').className).toBe('vam-main');
   });
@@ -101,7 +105,7 @@ describe('VenueAddSheet match look', () => {
     seed(place); show('match');
     m.create.mockReturnValue(new Promise(() => {}));
     fireEvent.click(screen.getByText('Change or add details'));
-    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await tapSave();
     await waitFor(() => expect((screen.getByTestId('venue-add-restart') as HTMLButtonElement).disabled).toBe(true));
   });
 });
