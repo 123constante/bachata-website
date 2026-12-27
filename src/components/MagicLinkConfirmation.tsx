@@ -64,6 +64,8 @@ const ERROR_ID = 'email-code-error';
 const LOCKED_MESSAGE = 'Too many tries. Send a new code to carry on.';
 const EXPIRED_MESSAGE = 'This code has run out. Codes last a few minutes.';
 const UNCHECKED_MESSAGE = 'We could not check that code. Please try again.';
+const WAIT_MESSAGE = 'Too many tries just now. Wait a minute, then try again.';
+const USED_MESSAGE = 'That code may already have been used, or is not right. Send a new code.';
 /** Flow 4b: wrong and expired are different problems with different words; the soft limit counts down. */
 export const wrongCodeMessage = (triesLeft: number): string =>
   `That code is not right. Check the latest email. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`;
@@ -106,7 +108,7 @@ const MagicLinkConfirmation = ({ email, onResend, resendError, onChangeEmail, on
     ? null
     : codeFault.kind === 'wrong'
       ? (poster ? posterWrongCodeMessage : wrongCodeMessage)(codeFault.triesLeft)
-      : { locked: LOCKED_MESSAGE, expired: EXPIRED_MESSAGE, unchecked: UNCHECKED_MESSAGE }[codeFault.kind];
+      : { locked: LOCKED_MESSAGE, expired: EXPIRED_MESSAGE, unchecked: UNCHECKED_MESSAGE, wait: WAIT_MESSAGE, used: USED_MESSAGE }[codeFault.kind];
 
   // The raffle neon screen follows a scrolled email screen; start it at the top.
   useEffect(() => { if (DANCER_ONBOARDING_V3_ENABLED && raffleClaim) window.scrollTo(0, 0); }, [raffleClaim]);

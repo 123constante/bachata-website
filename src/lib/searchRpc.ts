@@ -126,7 +126,8 @@ interface V3Payload {
 export type SectionCounts = Partial<Record<'events' | 'venues' | 'organisers' | 'people' | 'vendors' | 'cities', number>>;
 
 // A city's display name as its slug spells it (no accents or punctuation).
-const slugName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+// The l with stroke does not decompose under NFD, and the slugs spell it "l" (wroclaw-pl, lodz-pl).
+const slugName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\u0142/g, 'l').replace(/[^a-z0-9]+/g, '-');
 
 function sectionTotals(sc: V3Payload['section_counts']): SectionCounts {
   if (!sc) return {};

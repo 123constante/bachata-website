@@ -89,6 +89,7 @@ const HideSurnameRow = ({ profile }: { profile: MyDancerEdit }) => {
     onSuccess: (next) => put(next),
   });
   const reason = hideSurnameDisabledReason({
+    load: 'ready', // the profile is already in hand here
     isSaving: m.isPending,
     firstName: profile.first_name ?? '',
     cityId: profile.based_city_id ?? '',

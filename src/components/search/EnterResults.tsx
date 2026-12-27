@@ -14,11 +14,14 @@ const enterResultsImgW = 480;
 
 const letter = (s: string) => (Array.from(s.trim())[0] ?? '?').toUpperCase();
 
-function Header({ label, count }: { label: string; count: number }) {
+function Header({ label, count, shown }: { label: string; count: number; shown: number }) {
   return (
-    <div className="flex items-center gap-[8px] px-[12px] pb-[4px] pt-[12px] text-[16px] font-bold text-[#f5f0fa]">
-      {label} <small className="text-[13px] font-medium text-[#b4bbc6]">({count})</small>
-    </div>
+    <>
+      <div className="flex items-center gap-[8px] px-[12px] pb-[4px] pt-[12px] text-[16px] font-bold text-[#f5f0fa]">
+        {label} <small className="text-[13px] font-medium text-[#b4bbc6]">({count})</small>
+      </div>
+      {count > shown ? <p className="m-0 px-[12px] pb-[4px] text-[12px] text-[#b4bbc6]">Showing {shown} of {count}. Type more to narrow it down.</p> : null}
+    </>
   );
 }
 
@@ -134,18 +137,18 @@ export function EnterResults({ term, citySlug, onNavigate, onClear }: Props) {
           </div>
         ) : null}
         {(tab === 'all' || tab === 'orgs') && orgs.length > 0 ? (
-          <section><Header label="Organisers" count={orgsN} />{orgs.map((r, i) => <PersonRow key={`${r.kind}-${r.id}`} r={r} i={i} round={false} term={term} onPick={pick} />)}</section>
+          <section><Header label="Organisers" count={orgsN} shown={orgs.length} />{orgs.map((r, i) => <PersonRow key={`${r.kind}-${r.id}`} r={r} i={i} round={false} term={term} onPick={pick} />)}</section>
         ) : null}
         {(tab === 'all' || tab === 'events') && events.length > 0 ? (
           <section>
-            <Header label="Events" count={eventsN} />
+            <Header label="Events" count={eventsN} shown={events.length} />
             <div className="grid grid-cols-2 gap-x-[8px] gap-y-[10px] px-[12px] pb-[8px]">
               {events.map((r, i) => <EventCard key={`${r.kind}-${r.id}`} r={r} i={i} term={term} onPick={pick} />)}
             </div>
           </section>
         ) : null}
         {(tab === 'all' || tab === 'people') && people.length > 0 ? (
-          <section><Header label="People" count={peopleN} />{people.map((r, i) => <PersonRow key={`${r.kind}-${r.id}`} r={r} i={i} round term={term} onPick={pick} />)}</section>
+          <section><Header label="People" count={peopleN} shown={people.length} />{people.map((r, i) => <PersonRow key={`${r.kind}-${r.id}`} r={r} i={i} round term={term} onPick={pick} />)}</section>
         ) : null}
       </>
     );
