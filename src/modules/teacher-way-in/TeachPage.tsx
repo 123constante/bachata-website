@@ -20,7 +20,7 @@ import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import './teachWayIn.css';
 import { canSearch, claimListedPage, readPageState, reportPageTaken, searchUnclaimedTeachers, type ListedRole } from './api';
-import { TEACH_QUESTIONS_PATH, writeTeachDraft } from './draft';
+import { NO_ANSWERS, TEACH_QUESTIONS_PATH, readTeachDraft, writeTeachDraft } from './draft';
 import { TEACH_PATH, teachPageStateKey, teachYouHref } from './paths';
 import { forgetTeachState, keepTeachState, readTeachState, stepOf, type Intent, type TeachState, type TeachStep } from './teachState';
 import { EmailCode, FindYourself, IsThisYou, ToldUs, type Found } from './views/Journey';
@@ -143,10 +143,25 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
 
   const questions = (draft: { listed: boolean; profileId: string | null; claimId: string | null; name: string; city: string }) => {
     finished.current = true;
-    writeTeachDraft({ role, ...draft });
+    // Back from the questions because this page may be theirs: what they typed about their teaching goes with them.
+    // Back from the first question and on again: the same journey, nothing typed is lost.
+    const kept = readTeachDraft();
+    const asked = kept?.q;
+    const sameWay = !!asked && !asked.done && kept.listed === draft.listed && kept.profileId === draft.profileId;
+    const q = sameWay ? asked : asked?.dup ? { ...NO_ANSWERS, years: asked.years, styles: asked.styles, priv: asked.priv } : null;
+    writeTeachDraft({ role, ...draft, ...(q ? { q } : {}) });
     forgetTeachState();
     void queryClient.invalidateQueries();
     navigate(TEACH_QUESTIONS_PATH, { replace: true });
+  };
+
+  /** The questions sent them here to look at a listed page: "not me" goes back and finishes their own page. */
+  const notMe = (at: 'find' | 'you'): boolean => {
+    const kept = readTeachDraft();
+    if (!uid || !kept?.q?.dup || (at === 'you' && kept.q.dup !== id)) return false;
+    writeTeachDraft({ ...kept, q: { ...kept.q, dup: null, notMe: true } });
+    navigate(TEACH_QUESTIONS_PATH, { replace: true, state: { finish: true } });
+    return true;
   };
 
   const act = async (intent: Intent, at: TeachStep) => {
@@ -156,7 +171,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
     acting.current = true;
     setBusy(true);
     setProblem(null);
-    const answer = intent === 'claim' ? await claimListedPage(id, role) : await reportPageTaken(id);
+    const answer = intent === 'claim' ? await claimListedPage(id, role) : await reportPageTaken(id, st.words);
     acting.current = false;
     setBusy(false);
     if (intent === 'claim') trackAuthStep({ step: 'claim', outcome: answer.ok ? 'ok' : answer.code === 'offline' || answer.code === 'unknown' ? 'error' : 'refused' });
@@ -314,7 +329,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
       // Under 2 characters nothing was searched, so "no page with that name" would be untrue.
       unsearched={!canSearch(typed)}
       onPick={(f) => { setProblem(null); patch({ me: f }); navigate(teachYouHref(f.id), { state: PUSHED }); }}
-      onNotListed={() => proceed('new')}
+      onNotListed={() => { if (!notMe('find')) proceed('new'); }}
       onRetry={retry}
       onBack={() => back('/')}
     />
@@ -357,7 +372,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
         words={st.words}
         onWords={(words) => patch({ words })}
         busy={busy}
-        extra={<>{line}{offline ? <Quiet onClick={() => proceed('report')} disabled={busy}>Try again</Quiet> : null}{help}</>}
+        extra={<>{line}{shown ? <Quiet onClick={() => proceed('report')} disabled={busy}>Try again</Quiet> : null}{help}</>}
         onSend={() => proceed('report')}
         onBack={() => { if (st.toldFor === id) navigate('/'); else back(hrefOf('you')); }}
       />
@@ -369,7 +384,8 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
         busy={busy || owner.isLoading}
         extra={<>{line}{offline ? <Quiet onClick={() => void onYes()} disabled={busy}>Try again</Quiet> : null}{help}</>}
         onYes={() => void onYes()}
-        onNo={() => { setProblem(null); back(TEACH_PATH); }}
+        onNo={() => { setProblem(null); if (!notMe('you')) back(TEACH_PATH); }}
+        onBack={() => { setProblem(null); back(TEACH_PATH); }}
         onTell={() => { setProblem(null); patch({ intent: 'report' }); go('told'); }}
       />
     );

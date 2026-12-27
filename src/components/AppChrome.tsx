@@ -58,6 +58,7 @@ const HOME_RE = /^\/city\/[^/]+\/?$/i;
 const isDancerAppPath = (pathname: string) => {
   const p = pathname.toLowerCase();
   if (flags.teacherWayIn && (p === '/teach' || p.startsWith('/teach/'))) return true;
+  if (p.startsWith('/teacher-claim/')) return true;
   return p === '/app' || p.startsWith('/app/');
 };
 
