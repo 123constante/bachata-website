@@ -1,14 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
 import { pickerPromoKey, previewBasketPromo, promoLines, withBookingFee } from '../pickerPromo';
 import { buildPickerBody } from '../pickerModel';
+import { promoReasonCopy } from '../promo';
 import type { PublicTicketType } from '../ticketCheckoutModel';
 
 const mk = (id: string, pricePence: number): PublicTicketType => ({ id, occurrenceId: null, name: id, pricePence, status: 'on_sale', remaining: 30, salesOpenAt: null, salesCloseAt: null });
 const TYPES = [mk('a', 1000), mk('b', 1500), mk('f', 0)];
 const LINES = [{ typeId: 'a', quantity: 2 }, { typeId: 'b', quantity: 1 }];
 beforeEach(() => { rpc.mockReset(); });
+afterEach(() => { vi.restoreAllMocks(); });
 
 describe('pickerPromo', () => {
   it('lines: picked and paid only; key ties basket and night', () => {
@@ -33,6 +35,20 @@ describe('pickerPromo', () => {
   ])('refused: %s', async (_n, data, reason, line) => {
     rpc.mockResolvedValue({ data, error: null });
     expect(await previewBasketPromo('s1', LINES, 'X', null)).toMatchObject({ ok: false, reason, line });
+  });
+  it('a hung request is cut off and reads as timeout', async () => {
+    const c = new AbortController();
+    const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(c.signal);
+    const abortSignal = vi.fn();
+    rpc.mockReturnValue(Object.assign(new Promise(() => {}), { abortSignal }));
+    const answer = previewBasketPromo('s1', LINES, 'X', null);
+    c.abort();
+    expect(await answer).toMatchObject({ ok: false, reason: 'timeout' });
+    expect(limit).toHaveBeenCalledWith(10_000);
+    expect(abortSignal).toHaveBeenCalledWith(c.signal);
+  });
+  it.each(['sold_out', 'not_on_sale', 'organiser_not_onboarded'])('%s has its own words', (reason) => {
+    expect(promoReasonCopy(reason)).not.toBe(promoReasonCopy('something_new'));
   });
   it('fee per ticket only on an amount above 0 (reserve v5)', () => {
     expect(withBookingFee(2400, 2, 0)).toBe(2400);

@@ -242,7 +242,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // so the bar's effect re-fires once per switch even when the new night's kind equals the old one.
   const barNight = shownNight ?? occurrenceId; // B24: the resolved night wins over a stale URL id
   // A paused series shows its last night: a shared link must not pin it, or it opens that night after it resumes.
-  const shareNight = pageModel.page.isPaused ? null : shownNight;
+  const shareNight = pageModel.page.isPaused ? '' : shownNight; // '' drops a night already in the address
   const nightKey = `${eventId}|${barNight ?? ''}`;
   // The date on screen: the snapshot's resolved one, which wins over a stale ?occurrenceId. Not asked before
   // the snapshot is in, so the box is never about another date.

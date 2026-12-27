@@ -30,4 +30,18 @@ describe('the night on screen', () => {
     await shareEvent({ eventId: 'ev-1', title: 'Party', subtitle: null, night: 'n2', source: 't' });
     expect(new URL(share.mock.calls[0][0].url).searchParams.get('occurrenceId')).toBe('n2');
   });
+
+  it.each([
+    ['none wanted (a paused series)', '', null],
+    ['not known yet', null, 'old'],
+    ['not passed', undefined, 'old'],
+  ])('the shared link when the night is %s', async (_n, night, want) => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { share });
+    window.history.replaceState(null, '', '/event/p?occurrenceId=old&code=X');
+    await shareEvent({ eventId: 'ev-1', title: 'Party', subtitle: null, night, source: 't' });
+    const url = new URL(share.mock.calls[0][0].url);
+    expect(url.searchParams.get('occurrenceId')).toBe(want);
+    expect(url.searchParams.get('code')).toBe('X');
+  });
 });
