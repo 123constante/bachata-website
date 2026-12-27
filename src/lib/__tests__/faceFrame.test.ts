@@ -32,7 +32,7 @@ const rows: Row[] = [
   ['large source shrunk to 1024 (scale 0.256) counts as 1: side 120 is far', { width: 1024, height: 1024, boxes: [box(482, 482, 60)], scale: 0.256 }, no('far')],
   ['large source shrunk to 1024 (scale 0.256) counts as 1: side 52 is far', { width: 1024, height: 1024, boxes: [box(487, 487, 26)], scale: 0.256 }, no('far')],
   ['large source shrunk to 1024 (scale 0.256) counts as 1: side 200 zooms', { width: 1024, height: 1024, boxes: [box(450, 450, 100)], scale: 0.256 }, zoom(400, 390, 200)],
-  ['couple, small source (scale 2.56): both heads framed but under 200 own px: far', { width: 1024, height: 1024, faces: 2, boxes: [box(400, 450, 100), box(520, 450, 100)], scale: 2.56 }, no('far')],
+  ['couple, small source (scale 2.56): both faces under 100 own px: one-small', { width: 1024, height: 1024, faces: 2, boxes: [box(400, 450, 100), box(520, 450, 100)], scale: 2.56 }, no('one-small')],
   ['width 100 gives side 200: zoom', { boxes: [box(450, 450, 100)] }, zoom(400, 390, 200)],
   ['width 99 gives side 198: far', { boxes: [box(450, 450, 99)] }, no('far')],
   ['a box taller than the zoom square is cut', { boxes: [box(450, 300, 100, 300)] }, no('cut')],
@@ -56,7 +56,7 @@ const rows: Row[] = [
   ['couple, zoom keeps each at exactly 0.25: zoom', { width: 2000, height: 2000, faces: 2, boxes: [box(400, 400, 200), box(840, 400, 200)] }, zoom(320, 100, 800)],
   ['couple, zoom leaves one at 0.249: one-small', { width: 2000, height: 2000, faces: 2, boxes: [box(400, 400, 200), box(840, 400, 199)] }, no('one-small')],
   ['couple, one tiny face far away: one-small', { faces: 2, boxes: [box(100, 100, 400), box(700, 700, 90)] }, no('one-small')],
-  ['couple, both tiny: far', { faces: 2, boxes: [box(400, 400, 40), box(460, 400, 40)] }, no('far')],
+  ['couple, both tiny: one-small', { faces: 2, boxes: [box(400, 400, 40), box(460, 400, 40)] }, no('one-small')],
   ['couple, two meshes but one box: one-small', { faces: 2, boxes: [box(300, 300, 400)], meshCount: 2 }, no('one-small')],
   ['couple, an oval off the picture: cut', { faces: 2, boxes: [box(200, 300, 250), box(550, 300, 250)], outside: 0.03 }, no('cut')],
   // 1px of slack on the zoom fit (s1)

@@ -134,7 +134,7 @@ describe('the move box', () => {
   it('checks the crop with the strict rules, scaled to the photo\u2019s own pixels', async () => {
     mount();
     await toPreview();
-    expect(h.frame).toHaveBeenCalledWith(crop, { faces: 1, strict: true, scale: 1 }); // 1043 own pixels: not enlarged
+    expect(h.frame).toHaveBeenCalledWith(crop, { faces: 1, scale: 1 }); // 1043 own pixels: not enlarged
     await tap('face-move');
     fireEvent.change(screen.getByTestId('face-zoom'), { target: { value: '4' } });
     await tap('face-next');

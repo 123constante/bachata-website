@@ -5,7 +5,7 @@ import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { cached, detector, draw, LANDMARKER_MODEL, OVAL, vision, type Box } from '@/lib/facePhoto';
 
 /** turned: not looking at the camera. drawn: a drawing or AI picture (no check answers this yet).
- * Both only with `strict` (the shared uploader). */
+ */
 export type FrameRefusal = 'none' | 'many' | 'cut' | 'far' | 'one-small' | 'too-many' | 'turned' | 'drawn';
 /** Pixels of the upright original. */
 export type Square = { x: number; y: number; side: number };
@@ -25,8 +25,8 @@ const LIFT = 0.05; // zoom centre moves up by this x side (room for hair, less c
 const PAIR_WIDTH = 0.25; // couple: each box width / square side
 const PAIR_PAD = 0.4; // couple: union box grows by this x the larger face width, each side
 const MIN_SIDE = 200; // a zoom square under this many pixels of the person's own picture is too blurry: far
-const MIN_FACE = 100; // strict: a face under this many of the person's own pixels is blurry however it is zoomed
-const MAX_YAW = 35; // strict: degrees a head may turn left or right
+const MIN_FACE = 100; // a face under this many of the person's own pixels is blurry however it is zoomed
+const MAX_YAW = 35; // degrees a head may turn left or right
 const TURN_CROP = 2; // the turn is measured on a square this x the face box, not on the whole picture
 const FIND_MS = 1500; // the move box waits this long for findFace, then opens without it
 const SQUARE_MAX = 1000;
@@ -51,8 +51,8 @@ function place(cx: number, cy: number, side: number, W: number, H: number): Squa
 /** The pure decision. Boxes are in pixels of the judged picture; outside is a fraction of its short side.
  * scale: pixels of the judged picture per pixel of the person's own picture (default 1), so "far"
  * is measured on their own pixels even when the judged picture was resized first.
- * strict: the shared uploader's blur rules, for a photo the person may have zoomed by hand. */
-export function judgeFrame(input: { width: number; height: number; boxes: Box[]; meshCount: number; outside: number | null; faces: 1 | 2; scale?: number; strict?: boolean }): FrameJudgement {
+ * The blur rules are for a photo the person may have zoomed by hand. */
+export function judgeFrame(input: { width: number; height: number; boxes: Box[]; meshCount: number; outside: number | null; faces: 1 | 2; scale?: number }): FrameJudgement {
   const { width: W, height: H, boxes, meshCount, outside, faces } = input;
   // never under 1: the zoom square is saved as cut, so it is never under MIN_SIDE of the judged picture
   const minSide = MIN_SIDE * Math.max(1, input.scale ?? 1);
@@ -66,9 +66,9 @@ export function judgeFrame(input: { width: number; height: number; boxes: Box[];
   const s = Math.min(W, H);
   const cx0 = (W - s) / 2;
   const cy0 = (H - s) / 2;
-  const blurry = (b: Box) => input.strict === true && b.width < MIN_FACE * Math.max(1, input.scale ?? 1);
+  const blurry = (b: Box) => b.width < MIN_FACE * Math.max(1, input.scale ?? 1);
   // "As is" sends the whole centre square, so a hand-zoomed one needs as many own pixels as our own zoom does.
-  const squareBlurry = input.strict === true && s < minSide;
+  const squareBlurry = s < minSide;
   const inCentre = (b: Box) => within(b, cx0, cy0, s, SLACK * s);
 
   if (people === 1) {
@@ -171,9 +171,9 @@ function boxesIn(face: Awaited<ReturnType<typeof detector.get>>, bmp: ImageBitma
   );
 }
 
-type FrameRules = { faces: 1 | 2; scale: number; strict: boolean };
+type FrameRules = { faces: 1 | 2; scale: number };
 
-async function frameFile(file: Blob, { faces, scale, strict }: FrameRules): Promise<FrameResult> {
+async function frameFile(file: Blob, { faces, scale }: FrameRules): Promise<FrameResult> {
   const face = await detector.get();
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
@@ -199,9 +199,9 @@ async function frameFile(file: Blob, { faces, scale, strict }: FrameRules): Prom
         if (o !== null) outside = Math.max(outside ?? 0, o);
       }
     }
-    const v = judgeFrame({ width: W, height: H, boxes, meshCount, outside, faces, scale, strict });
+    const v = judgeFrame({ width: W, height: H, boxes, meshCount, outside, faces, scale });
     // A couple act is exempt from the turn rule.
-    if (strict && faces === 1 && v.kind !== 'refused' && isTurnedAway(lookAt(await meshes.get(), bmp, boxes[0]))) {
+    if (faces === 1 && v.kind !== 'refused' && isTurnedAway(lookAt(await meshes.get(), bmp, boxes[0]))) {
       return { kind: 'refused', reason: 'turned' };
     }
     if (v.kind !== 'zoom') return v;
@@ -237,10 +237,9 @@ async function measure(file: Blob, rules: FrameRules): Promise<FrameResult> {
 }
 
 /** Never throws. faces: 2 for a couple act. scale: pixels of `file` per pixel of the person's own
- * picture, when `file` is a resized crop of it (default 1: `file` is their own picture).
- * strict: also the shared uploader's rules (looking at the camera, no blurry face after a hand zoom). */
-export async function frameFacePhoto(file: Blob, opts?: { faces?: 1 | 2; scale?: number; strict?: boolean }): Promise<FrameResult> {
-  const r = await measure(file, { faces: opts?.faces ?? 1, scale: opts?.scale ?? 1, strict: opts?.strict ?? false });
+ * picture, when `file` is a resized crop of it (default 1: `file` is their own picture). */
+export async function frameFacePhoto(file: Blob, opts?: { faces?: 1 | 2; scale?: number }): Promise<FrameResult> {
+  const r = await measure(file, { faces: opts?.faces ?? 1, scale: opts?.scale ?? 1 });
   // Fixed tag only: never a file name, user id, message or photo.
   if (r.kind === 'refused') reportClientErrorLazy(new Error(`face_photo2:${r.reason}`), 'error');
   if (r.kind === 'unchecked') reportClientErrorLazy(new Error('face_photo2:unchecked'), 'error');
