@@ -111,6 +111,9 @@ async function loadSegmenter() {
   function make(delegate) {
     return mp.ImageSegmenter.createFromOptions(files, {
       baseOptions: { modelAssetPath: MODEL, delegate: delegate },
+      // Ours, not MediaPipe's pick: for Chrome on an iPhone and Safari before 17 it asks `document` for one,
+      // which a worker does not have.
+      canvas: new OffscreenCanvas(1, 1),
       runningMode: 'IMAGE',
       outputConfidenceMasks: true,
       outputCategoryMask: false,

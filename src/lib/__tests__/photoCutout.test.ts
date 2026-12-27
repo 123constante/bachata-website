@@ -143,10 +143,10 @@ type Rules = {
   dropSpecks(alpha: Uint8ClampedArray, w: number, h: number): number;
 };
 type Reply = { type: string; photo?: unknown };
-const workerFile = (extra: object = {}) => {
+const workerFile = (extra: object = {}, change = (src: string) => src) => {
   const self: { onmessage?: (e: object) => Promise<void>; postMessage: (m: Reply) => void } = { postMessage: vi.fn() };
   const ctx = vm.createContext({ self, ...extra });
-  vm.runInContext(readFileSync('public/photo-cutout/worker.js', 'utf8'), ctx);
+  vm.runInContext(change(readFileSync('public/photo-cutout/worker.js', 'utf8')), ctx);
   return { rules: ctx as unknown as Rules, self };
 };
 /** One digit per pixel: 9 solid, 1-4 soft, 0 clear. */
@@ -198,6 +198,17 @@ describe('the worker', () => {
   it('a bundle that does not load says failed', async () => {
     const { self } = workerFile({ OffscreenCanvas: class {} }); // import() is not available in this context: it rejects
     await self.onmessage?.({ data: { photo } });
+    expect(self.postMessage).toHaveBeenCalledWith({ type: 'failed' });
+  });
+
+  it('tries the CPU, then the GPU, each with its own canvas (Chrome on an iPhone gets none from MediaPipe in a worker)', async () => {
+    class OffscreenCanvas {}
+    const make = vi.fn(async (_files: unknown, _options: { canvas: unknown; baseOptions: { delegate: string } }): Promise<unknown> => { throw new Error('no'); });
+    const bundle = { FilesetResolver: { forVisionTasks: async () => ({}) }, ImageSegmenter: { createFromOptions: make } };
+    const { self } = workerFile({ OffscreenCanvas, fakeImport: async () => bundle }, (src) => src.replace('import(BUNDLE)', 'fakeImport(BUNDLE)'));
+    await self.onmessage?.({ data: { photo } });
+    expect(make.mock.calls.map(([, o]) => o.baseOptions.delegate)).toEqual(['CPU', 'GPU']);
+    for (const [, o] of make.mock.calls) expect(o.canvas).toBeInstanceOf(OffscreenCanvas);
     expect(self.postMessage).toHaveBeenCalledWith({ type: 'failed' });
   });
 
