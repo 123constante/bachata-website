@@ -12,6 +12,7 @@ export const MAX_DATES = 30;
 const WEEKS_SHOWN = 8;
 const MONTH_DATES_SHOWN = 6;
 const NTH_WORDS = ['first', 'second', 'third', 'fourth', 'last'];
+const NTH_SHORT = ['1st', '2nd', '3rd', '4th', 'last'];
 /** The sheet's week chips (0 = 1st .. 3 = 4th, 4 = Last) as the rule stores them. */
 const NTH_STORED = [1, 2, 3, 4, -1];
 
@@ -54,7 +55,7 @@ export const shortLabel = (iso: string): string => {
 /** Lists inside the sheet use the day and month only: "16 Jan". */
 export const dayLabel = (iso: string): string => shortLabel(iso).slice(4);
 export const listJoin = (a: readonly string[]): string => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-export const nthWords = (nths: readonly number[]): string => listJoin([...nths].sort((a, b) => a - b).map((i) => NTH_WORDS[i]));
+export const nthWords = (nths: readonly number[], words = NTH_WORDS): string => listJoin([...nths].sort((a, b) => a - b).map((i) => words[i]));
 export const nextWeekday = (from: string, wd: number): string => addDaysToKey(from, (wd - weekdayOfKey(from) + 7) % 7);
 export const monthOf = (iso: string): [number, number] => [Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1];
 
@@ -151,6 +152,28 @@ export function factsOf(ws: EventWorkspace, today: string): WhenFacts {
     startDate: s.default_start_date ?? null,
     first: answer === 'week' ? firstOff ?? firstOn ?? natural : natural,
   };
+}
+
+/** A plain weekly rule that only adds a last date: the screens keep their weekly "ends after" words. */
+const endsWeekly = (rule: unknown): boolean => {
+  const d = draftOfRule(rule);
+  return d?.freq === 'weekly' && d.interval === 1 && d.weekdays.length === 1 && d.end === 'until_date';
+};
+
+/**
+ * How a series says it repeats, as a heading and as a Repeats value. null = keep the weekday words: a weekly series, a course, a one-off,
+ * a festival, and an ended series with no stored rule.
+ */
+export function dateWords(ws: EventWorkspace, today: string): { heading: string; value: string } | null {
+  const s = ws.series;
+  if (s.format === 'course' || s.format === 'one_off' || s.format === 'festival' || (s.recurrence_rule == null && s.lifecycle_status === 'ended')) return null;
+  const f = factsOf(ws, today);
+  if (f.answer === 'week' || endsWeekly(s.recurrence_rule)) return null;
+  if (f.answer === 'pick') return { heading: 'All dates', value: 'Dates you pick' };
+  if (f.answer === null) return { heading: 'All dates', value: f.unusual as string };
+  const days = `${nthWords(f.nths, NTH_SHORT)} ${WEEKDAY_NAMES[f.wd]}`;
+  const heading = days.charAt(0).toUpperCase() + days.slice(1);
+  return { heading, value: `${heading} of the month` };
 }
 
 export const startChoices = (f: WhenFacts): WhenChoices => ({

@@ -146,7 +146,8 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
   const [ty, tm] = monthOf(today);
   const canGoBack = viewer === 'admin' || y * 12 + m > ty * 12 + tm;
   const livePicked = pickedDates(facts, choices);
-  const isFull = livePicked.filter((x) => x >= today).length >= MAX_DATES;
+  const toCome = livePicked.filter((x) => x >= today).length;
+  const isFull = toCome >= MAX_DATES;
   const showFirst = fresh || wd !== facts.wd || first !== facts.first || facts.answer !== 'week';
   const noWeek = ans === 'month' && nths.length === 0;
   const dirty = !readonly && isDirty(facts, choices, today);
@@ -293,6 +294,18 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
       </>
     );
   };
+  // Dates added by hand stay whatever the rule says: the server never takes them off on a change of rule.
+  const alsoOn = (dates: string[]) => {
+    const extra = live.filter((x) => x.byHand && !dates.includes(x.date)).map((x) => x.date);
+    if (!extra.length) return null;
+    return (
+      <>
+        <p className="vf-help">These dates you picked also stay on:</p>
+        <div className="vf-dates vf-dates-day">{extra.map((d) => <span key={d} className="nb-chip vf-date">{WD[weekdayOfKey(d)]} {dayLabel(d)}</span>)}</div>
+        {!readonly && <p className="vf-help">To take one off, choose &ldquo;I pick the dates&rdquo;.</p>}
+      </>
+    );
+  };
   const skipHelp = (dates: string[]) => {
     if (readonly) return null;
     const list = dates.filter((d) => off.includes(d) && !cancelledDates.includes(d)).map(dayLabel);
@@ -367,8 +380,8 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
             </>
           )}
 
-          {readonly && ans === 'week' && (<><p className="vf-sum vf-result">Every {WEEKDAY_NAMES[wd]}</p>{dateGrid(weekDates, 'Carries on every ' + WEEKDAY_NAMES[wd] + ' after that.')}</>)}
-          {readonly && ans === 'month' && (<><p className="vf-sum vf-result">The {nthWords(nths)} {WEEKDAY_NAMES[wd]} of every month</p>{dateGrid(monthDates, 'Carries on every month after that.')}</>)}
+          {readonly && ans === 'week' && (<><p className="vf-sum vf-result">Every {WEEKDAY_NAMES[wd]}</p>{dateGrid(weekDates, 'Carries on every ' + WEEKDAY_NAMES[wd] + ' after that.')}{alsoOn(weekDates)}</>)}
+          {readonly && ans === 'month' && (<><p className="vf-sum vf-result">The {nthWords(nths)} {WEEKDAY_NAMES[wd]} of every month</p>{dateGrid(monthDates, 'Carries on every month after that.')}{alsoOn(monthDates)}</>)}
           {readonly && ans === 'pick' && pickedChips(`Your dates (${livePicked.length})`)}
 
           {!readonly && ans === 'week' && (
@@ -387,6 +400,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
               <p className="vf-sum vf-result">Every {WEEKDAY_NAMES[wd]}{showFirst ? ` from ${dayLabel(first)}` : ''}</p>
               {skipHelp(weekDates)}
               {dateGrid(weekDates, `Carries on every ${WEEKDAY_NAMES[wd]} after that.`)}
+              {alsoOn(weekDates)}
             </>
           )}
 
@@ -404,6 +418,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
                   <p className="vf-sum vf-result">The {nthWords(nths)} {WEEKDAY_NAMES[wd]} of every month</p>
                   {skipHelp(monthDates)}
                   {dateGrid(monthDates, 'Carries on every month after that.')}
+                  {alsoOn(monthDates)}
                 </>
               )}
             </>
@@ -411,8 +426,9 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
 
           {!readonly && ans === 'pick' && (
             <>
-              <p className="vf-help">
-                {isFull ? 'You can have 30 dates to come at most.'
+              <p className={toCome > MAX_DATES ? 'vf-err' : 'vf-help'}>
+                {toCome > MAX_DATES ? `You have ${toCome} dates. You can add more only under 30.`
+                  : isFull ? 'You can have 30 dates to come at most.'
                   : livePicked.length === 0 ? 'Tap the dates of your nights. You can add more any time.'
                   : 'Tap a day to add it. Taking off a saved date asks you why.'}
               </p>

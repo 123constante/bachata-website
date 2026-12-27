@@ -29,7 +29,7 @@ const date = (id: string, d: string, extra: Record<string, unknown> = {}) => ({
   id, occurrence_date: d, lifecycle_status: 'scheduled', has_override: false, override_keys: [], session_overrides_count: 0, added_sessions_count: 0, ...extra,
 });
 const ws = (format: string, dates: unknown[], series: Record<string, unknown> = {}) =>
-  ({ series: { id: 's1', format, name: 'Fridays', lifecycle_status: 'live', slug: 'fridays', ...series }, dates }) as unknown as EventWorkspace;
+  ({ series: { id: 's1', format, name: 'Fridays', lifecycle_status: 'live', slug: 'fridays', recurrence_rule: { mode: 'weekly', weekdays: [5], end: { kind: 'none' } }, ...series }, dates }) as unknown as EventWorkspace;
 const weekly = [date('a', '2026-12-04'), date('b', '2026-12-11'), date('c', '2026-12-18', { lifecycle_status: 'cancelled' })];
 function Where() { const l = useLocation(); return <output data-testid="where">{l.search}</output>; }
 import { EventShell } from '../EventShell';
