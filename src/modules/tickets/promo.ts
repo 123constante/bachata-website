@@ -56,6 +56,9 @@ export const PROMO_REASON_COPY: Readonly<Record<string, string>> = {
   timeout: 'Checking the code took too long. Tap Apply again.',
   not_found: 'This ticket is no longer available, so the code could not be checked. Pick another ticket.',
   invalid_quantity: 'Choose between 1 and 20 tickets, then tap Apply again.',
+  sold_out: 'Not enough tickets left for your choice. Pick fewer or a different ticket.',
+  not_on_sale: 'A ticket you picked is not on sale right now. Pick another ticket.',
+  organiser_not_onboarded: 'The organiser cannot take payments yet. Contact the organiser for tickets.',
   // B1 picker basket: nothing picked that a code can take money off (free tickets only, or none).
   no_paid_lines: 'Codes only take money off paid tickets. Pick one, or remove the code.',
 };

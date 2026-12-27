@@ -34,10 +34,14 @@ type ShareArgs = {
   source: string;
 };
 
-/** This page's address, opening `night` when one is given. */
+/**
+ * This page's address, opening `night` when one is given. '' = the link names no night (a paused
+ * series); null / not passed = not known yet, so the address is kept as it is.
+ */
 export function nightUrl(night?: string | null): string {
   const link = new URL(window.location.href);
   if (night) link.searchParams.set('occurrenceId', night);
+  else if (night === '') link.searchParams.delete('occurrenceId');
   return link.toString();
 }
 
