@@ -257,6 +257,7 @@ export default function RaffleDoor() {
   }, [token]);
 
   // Each check and admit takes a number; only the latest may set the view.
+  // The exception: a confirmed admit happened on the server, so it always shows.
   const latest = useRef(0);
 
   const check = useCallback(async () => {
@@ -275,7 +276,8 @@ export default function RaffleDoor() {
     setBusy(true);
     const result = await call('raffle_door_admit_v1');
     setBusy(false);
-    if (mine !== latest.current) return;
+    if (result?.status === 'admitted') latest.current += 1; // drops any check still in flight
+    else if (mine !== latest.current) return;
     if (!result) { setView({ kind: 'error' }); return; }
     setView({ kind: 'result', result, admittedByUs: result.status === 'valid' || result.status === 'admitted' });
   }, [call]);

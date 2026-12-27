@@ -285,7 +285,22 @@ describe('RaffleDoor status -> screen', () => {
     expect(screen.getByText('Admitted')).toBeTruthy();
   });
 
-  it('sign-in change during Admit: the old account\u2019s admit reply does not replace the new check', async () => {
+  it.each(['before', 'after'])('sign-in change during Admit: Admitted stays when the new check lands %s it', async (order) => {
+    const answer = holdReplies();
+    const { rerender } = render(tree());
+    await answer(0, reply('valid'));
+    fireEvent.click(screen.getByText('Admit'));
+    setTestUser({ id: 'other' });
+    rerender(tree());
+    const check = () => answer(2, reply('already_admitted'));
+    if (order === 'before') await check();
+    await answer(1, admittedReply());
+    if (order === 'after') await check();
+    expect(screen.getByText('Admitted')).toBeTruthy();
+    expect(screen.queryByText('Already admitted')).toBeNull();
+  });
+
+  it('sign-in change during Admit: a failed admit does not replace the new check', async () => {
     const answer = holdReplies();
     const { rerender } = render(tree());
     await answer(0, reply('valid'));
@@ -293,9 +308,9 @@ describe('RaffleDoor status -> screen', () => {
     setTestUser({ id: 'other' });
     rerender(tree());
     await answer(2, reply('valid', { viewer_can_admit: false }));
-    await answer(1, admittedReply());
+    await answer(1, { data: null, error: { message: 'x' } });
     expect(screen.getByTestId('door-show-organiser')).toBeTruthy();
-    expect(screen.queryByText('Admitted')).toBeNull();
+    expect(screen.queryByText('Could not check')).toBeNull();
   });
 
   it('network error offers Retry', async () => {
