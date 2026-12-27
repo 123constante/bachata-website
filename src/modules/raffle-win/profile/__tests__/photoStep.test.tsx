@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({ upload: vi.fn(), report: vi.fn(), frame: vi.fn(), 
 vi.mock('@/lib/uploadToR2', async (orig) => ({ ...(await orig<typeof import('@/lib/uploadToR2')>()), uploadToR2: m.upload }));
 vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: m.report }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: m.frame, findFace: async () => null, warmFaceFinder: () => undefined }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => null }));
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }) }, functions: { invoke: m.ai } }) }));
 
 import { crop, flush, input, jpg, pick, stubFaceBrowser, tap } from '@/components/profile/__tests__/faceUploaderHarness';
