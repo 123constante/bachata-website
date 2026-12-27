@@ -1,0 +1,35 @@
+/* "Price and joining": a full page (typing screens are never a bottom sheet). Everything under .cb-page. */
+.ev2-sheet.cb-page { background: #fff; font-family: "Inter Variable", Inter, system-ui, sans-serif; }
+.ev2-sheet.cb-page .ev2-sheet-panel { top: 0; max-height: none; border-radius: 0; padding: 10px 16px 0; gap: 0; animation: none; }
+.ev2-sheet.cb-page .ev2-sheet-panel > * { flex-shrink: 0; }
+.ev2-sheet.cb-page .ev2-sheet-head { position: relative; height: 44px; justify-content: center; }
+.ev2-sheet.cb-page .ev2-sheet-back { position: absolute; left: 0; top: 0; height: 44px; min-width: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; color: #b9481a; font: 600 15px/20px "Inter Variable", Inter, system-ui, sans-serif; }
+.ev2-sheet.cb-page .ev2-sheet-title { font: 700 16px/22px "Inter Variable", Inter, system-ui, sans-serif; color: #1d0a03; margin: 0; }
+.ev2-sheet.cb-page .ev2-sheet-body { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+
+.cb-page .cb-sec { display: flex; flex-direction: column; gap: 10px; padding: 18px 0; border-top: 1px solid #e8e2dc; min-width: 0; }
+.cb-page .cb-sec:first-of-type { border-top: 0; padding-top: 10px; }
+.cb-page .cb-h { margin: 0; font-size: 19px; line-height: 24px; font-weight: 700; color: #1d0a03; }
+.cb-page .cb-field { display: flex; flex-direction: column; gap: 6px; }
+.cb-page .cb-money { position: relative; }
+.cb-page .cb-money > span { position: absolute; left: 14px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 17px; font-weight: 600; color: #5f5248; pointer-events: none; }
+.cb-page .cb-money .fld { padding-left: 32px; font-size: 17px; font-weight: 600; }
+.cb-page .cb-money.cb-wrong .fld { border-color: #B42318; }
+.cb-page .hint { font-size: 14px; line-height: 19px; }
+.cb-page .cb-radios { display: flex; flex-direction: column; }
+.cb-page .radio { min-height: 52px; font-size: 16px; color: #1d0a03; cursor: pointer; }
+.cb-page .radio input { flex: none; }
+.cb-page .cb-upto { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px 32px; }
+.cb-page .cb-link { margin: 0; font-size: 16px; font-weight: 600; color: #1d0a03; overflow-wrap: anywhere; }
+
+/* The preview borrows the public page's colours, so it reads as "their page", not as part of this form. */
+.cb-page .cb-preview { --bento-accent: 38 39% 50%; --bento-fg: 41 38% 76%; --bento-fg-muted: 41 17% 56%; border-radius: 18px; overflow: hidden; background: #1a2e2a; font-family: Roboto, system-ui, sans-serif; }
+.cb-page .cb-preview-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 12px; }
+.cb-page .cb-none { margin: 0; text-align: center; font-size: 14px; color: #a59474; }
+.cb-page .cb-preview-bar { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 6px 8px; text-align: center; font-weight: 800; color: #2c1d02; }
+.cb-page .cb-go { background: #ffc21f; font-size: 14px; letter-spacing: 0.06em; }
+.cb-page .cb-words { background: #ff8200; font-size: 15px; line-height: 1.25; }
+
+/* Save lives in the bottom bar and stays on screen while the page scrolls. */
+.cb-page .cb-bar { position: sticky; bottom: 0; z-index: 2; margin: auto -16px 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; background: #fff; border-top: 1px solid #e4dbd2; }
+.cb-page .cb-bar .hint, .cb-page .cb-bar .err { text-align: center; }

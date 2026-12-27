@@ -6,6 +6,8 @@ import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { wallClockDateKey } from '@/lib/time/wallClock';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { courseLadderModel, type CourseLadderRow } from '@/modules/event-page/bento/blocks/courseLadderModel';
+import type { CourseBookingView } from './courseBooking';
+import { CourseBookingFacts } from './CourseBookingFacts';
 import {
   formatDateLabel,
   formatTime,
@@ -67,8 +69,8 @@ type WeeksLadderBlockProps = {
   sessions?: CourseSessionRow[];
   /** The server says the course is over. */
   courseFinished?: boolean;
-  /** Price and late-joining lines; absent = nothing typed. */
-  booking?: { price: string | null; late: string | null };
+  /** Prices and the joining line (courseBooking.ts decides them); absent = nothing typed. */
+  booking?: Pick<CourseBookingView, 'prices' | 'join'>;
   /** For profile-view tracking. */
   eventId?: string | null;
   /** Local dates (YYYY-MM-DD) of classes added to replace a cancelled one. */
@@ -241,7 +243,7 @@ export const WeeksLadderBlock = ({
         <div className="mb-3 flex flex-col gap-2 text-center">
           <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
           {sameEveryClass && <p className="text-[14px] font-extrabold" style={{ color: 'hsl(var(--bento-accent))' }}>{dayLine}</p>}
-          {booking?.price && !finished && <p className="text-[14px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{booking.price}</p>}
+          {!finished && booking && <CourseBookingFacts booking={booking} />}
         <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
           {[level && (level.charAt(0).toUpperCase() + level.slice(1)).replace('_', ' ')].filter(Boolean).join(' \u00b7 ')}
         </p>
@@ -279,9 +281,7 @@ export const WeeksLadderBlock = ({
               </div>
             </div>
           ))}
-          {booking?.late
-            ? !finished && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>{booking.late}</p>
-            : started && !finished && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>This course has started. Ask the organiser if you can still join.</p>}
+          {!booking?.join && started && !finished && <p className="text-[11px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>This course has started. Ask the organiser if you can still join.</p>}
         </div>
 
         {shownRows.length > 0 && (
