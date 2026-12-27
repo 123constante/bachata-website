@@ -10,6 +10,7 @@ import { ROLE_CHOICES } from './model';
 import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, POSTER_STEPS, ROLE_ROW_TEXT, PARTNER_ROLES_V3, PARTNER_YEARS_V3, type PartnerDraftV3 } from './modelV3';
 import { useLazy } from './useLazy';
 import { useBuyerFirstName } from './useBuyerFirstName';
+import { linkTarget } from './bioModel';
 import { readPosterDraft, writePosterDraft } from './posterDraft';
 import type { CardProps } from './steps';
 import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
@@ -107,6 +108,7 @@ type City = { id: string; name: string };
 type Search = { state: 'loading' } | { state: 'failed' } | { state: 'ok'; rows: City[] };
 
 const SEARCH_LIMIT = 5;
+const STYLES_WAIT_MS = 4000;
 const DEBOUNCE_MS = 300;
 
 /** search_cities_any_v1 rows -> {id, name}; anything malformed is dropped. */
@@ -116,7 +118,7 @@ const toCities = (data: unknown): City[] =>
 const addCityUrl = dancerMessageUsUrl(ADD_CITY_MESSAGE);
 
 /** Step 3: inline search, rows as drawn. Typing never clears the pick; a failed search is not "no match". */
-export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser }: PosterCardProps) => {
+export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser, notes }: PosterCardProps & { notes?: ReactNode }) => {
   // A kept draft (typed search and pick) wins over the saved city.
   const [draft] = useState(() => readPosterDraft(draftUser, 'city', profile.based_city_id));
   const [query, setQueryState] = useState(draft?.query ?? '');
@@ -148,6 +150,8 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser }:
   const rows = search.state === 'ok' ? search.rows : [];
   // A saved or earlier pick stays visible even when the first results do not carry it.
   const shown = pick && !rows.some((c) => c.id === pick.id) ? [pick, ...rows] : rows;
+  // An empty list with nothing typed is a list that did not load, not "no match".
+  const empty = search.state === 'ok' && rows.length === 0 && !query.trim();
   const submit = () => {
     if (pick && !busy) onSubmit({ based_city_id: pick.id });
   };
@@ -162,7 +166,7 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser }:
           </button>
         ))}
       </div>
-      {search.state === 'failed' ? (
+      {search.state === 'failed' || empty ? (
         <>
           <p className="poster-signup-err" role="alert" data-testid="poster-city-failed">
             The city search did not load. Check your connection and try again.
@@ -184,6 +188,7 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser }:
           Not listed? Message us and we add your city
         </a>
       ) : null}
+      {notes}
       <Foot error={error} plain={plain} busy={busy} disabled={!pick} why={search.state === 'ok' && rows.length === 0 ? null : 'Pick your city from the list to continue.'} onGo={submit} />
     </>
   );
@@ -227,7 +232,14 @@ type StepProps = { busy?: boolean; error?: string | null; plain?: boolean; onCon
 
 /** Step 5: pill chips from the live FAVORITE_STYLE_OPTIONS (lazy, as today's card), saved as favorite_styles. A stored style off the list stays shown. */
 export const PosterStyles = ({ picked, onToggle, busy, error, plain, onContinue }: StepProps & { picked: readonly string[]; onToggle: (s: string) => void }) => {
-  const list: readonly string[] = useLazy(() => import('@/components/profile/dancerConstants'))?.FAVORITE_STYLE_OPTIONS ?? [];
+  const [attempt, setAttempt] = useState(0);
+  const list: readonly string[] = useLazy(() => import('@/components/profile/dancerConstants'), attempt)?.FAVORITE_STYLE_OPTIONS ?? [];
+  const [lateAttempt, setLateAttempt] = useState(-1);
+  const late = lateAttempt === attempt;
+  useEffect(() => {
+    const t = setTimeout(() => setLateAttempt(attempt), STYLES_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [attempt]);
   const shown = list.length ? [...list, ...picked.filter((s) => !list.includes(s))] : [];
   return (
     <>
@@ -239,14 +251,34 @@ export const PosterStyles = ({ picked, onToggle, busy, error, plain, onContinue 
           </button>
         ))}
       </div>
+      {!list.length && !late ? (
+        <p className="poster-signup-q" aria-busy="true">
+          Loading&hellip;
+        </p>
+      ) : null}
+      {!list.length && late ? (
+        <>
+          <p className="poster-signup-err" role="alert" data-testid="poster-styles-failed">
+            The styles did not load. Check your connection and try again.
+          </p>
+          <button type="button" className="poster-signup-q" data-testid="poster-styles-retry" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </>
+      ) : null}
       <Foot error={error} plain={plain} busy={busy} disabled={picked.length === 0} why="Pick at least one style to continue." onGo={onContinue} />
     </>
   );
 };
 
+/** Step 6 rows: this many years back are one tap; earlier years are picked from one list. */
+const YEAR_ROWS = 11;
+
 /** Step 6: one row per year from @/lib/yearsDancing (the stored start year, as YearsLadder). A stored year starts picked and in view. */
 export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void }) => {
-  const rows = useMemo(() => ladderRows(), []);
+  const all = useMemo(() => ladderRows(), []);
+  const rows = all.slice(0, YEAR_ROWS);
+  const earlier = all.slice(YEAR_ROWS);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const list = box.current;
@@ -264,6 +296,14 @@ export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: St
           </button>
         ))}
       </div>
+      <select className="poster-signup-f" style={{ marginTop: 10 }} aria-label="Longer ago" data-testid="poster-year-earlier" value={earlier.some((r) => r.year === year) ? String(year) : ''} onChange={(e) => e.target.value && onPick(Number(e.target.value))}>
+        <option value="">Longer ago? Pick a year</option>
+        {earlier.map((r) => (
+          <option key={r.year} value={r.year}>
+            {r.year}
+          </option>
+        ))}
+      </select>
       <Foot error={error} plain={plain} busy={busy} disabled={year === null} why="Pick one to continue." onGo={onContinue} />
     </>
   );
@@ -415,7 +455,7 @@ const LINK_LABEL = 'Instagram or other link (optional)';
 /** The drawn Bad-link line: shown for every refusal of the link box (client rule or the server's invalid_handle). */
 const BAD_LINK_MESSAGE = 'That link does not look right. Paste the full address, starting with https://';
 
-/** Step 9 (spec Bio / Bad-link): today's two boxes and save; a refused link shows the drawn line and hides Skip. */
+/** Step 9 (spec Bio / Bad-link): today's two boxes and save. A refused web link shows the drawn line, a refused name the server's own words; Skip stays. */
 export const PosterBio = ({ bio, link, onBio, onLink, badLink, busy, error, plain, onContinue, onSkip }: StepProps & { bio: string; link: string; onBio: (v: string) => void; onLink: (v: string) => void; badLink: boolean; onSkip: () => void }) => (
   <>
     <Head title="Tell us about you" line="Optional. Skip any time." />
@@ -435,18 +475,16 @@ export const PosterBio = ({ bio, link, onBio, onLink, badLink, busy, error, plai
     />
     {/* Skip sits in the foot: centred on the pinned button's 354px width, as drawn (spec Bio). */}
     <Foot
-      error={badLink ? BAD_LINK_MESSAGE : error}
+      error={badLink && (!error || linkTarget(link) === 'website_url') ? BAD_LINK_MESSAGE : error}
       plain={badLink || plain}
       busy={busy}
       label="Finish"
       goId="onboarding-finish"
       onGo={onContinue}
       after={
-        badLink ? null : (
-          <button type="button" className="poster-signup-q" data-testid="onboarding-skip" disabled={busy} onClick={onSkip}>
-            Skip for now
-          </button>
-        )
+        <button type="button" className="poster-signup-q" data-testid="onboarding-skip" disabled={busy} onClick={onSkip}>
+          Skip for now
+        </button>
       }
     />
   </>

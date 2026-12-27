@@ -218,19 +218,14 @@ describe('every answer step survives a reload', () => {
     expect(screen.getAllByTestId('poster-year').find((b) => b.getAttribute('aria-checked') === 'true')?.textContent).toBe('3 years ago');
   });
 
-  it('partner: yes and the sheet fields', async () => {
+  // P777: the poster asks yes or no only, so there are no sheet fields to keep.
+  it('partner: yes', async () => {
     const r = open(at('later', { favorite_styles: ['Zouk'], dance_started_year: NOW - 3 }));
     await screen.findByTestId('onboarding-partner');
     fireEvent.click(screen.getByTestId('poster-partner-yes'));
-    fireEvent.click(go());
-    fireEvent.click(screen.getByTestId('partner-pill-Classes'));
-    fireEvent.change(screen.getByTestId('partner-details'), { target: { value: 'Saturdays' } });
     await reloadMidFlow(r.backend);
     await screen.findByTestId('onboarding-partner');
     expect(screen.getByTestId('poster-partner-yes').getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(go());
-    expect(screen.getByTestId('partner-pill-Classes').getAttribute('aria-pressed')).toBe('true');
-    expect((screen.getByTestId('partner-details') as HTMLInputElement).value).toBe('Saturdays');
   });
 });
 

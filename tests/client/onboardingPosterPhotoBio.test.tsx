@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PosterPartnerSheet } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 
 vi.hoisted(() => vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true'));
 const posterFlag = vi.hoisted(() => ({ on: true, resume: false }));
@@ -432,7 +434,7 @@ describe('bio (step 9)', () => {
     fireEvent.change(bioBox(), { target: { value: 'Kept' } });
     fireEvent.change(linkBox(), { target: { value: 'insta amara' } });
     fireEvent.click(finish());
-    expect(errLine()).toBe(BAD_LINK);
+    expect(errLine()).toBe(INSTAGRAM_PROBLEM_COPY.characters);
     fireEvent.click(screen.getByTestId('onboarding-back'));
     await screen.findByTestId('onboarding-photo');
     fireEvent.click(go());
@@ -445,39 +447,39 @@ describe('bio (step 9)', () => {
 });
 
 describe('bad link and errors', () => {
-  it('"insta amara" today gets the client rule\u2019s own line; on the poster it reaches the drawn line', async () => {
+  // P777: a refused name gets the name rule's words (a "paste the full address" line cannot fix it), and Skip stays.
+  it('"insta amara" gets the client rule\u2019s own line on the poster too', async () => {
     await toBio();
     fireEvent.change(linkBox(), { target: { value: 'insta amara' } });
     fireEvent.click(finish());
-    expect(errLine()).toBe(BAD_LINK);
-    expect(screen.queryByText(INSTAGRAM_PROBLEM_COPY.characters)).toBeNull();
+    expect(errLine()).toBe(INSTAGRAM_PROBLEM_COPY.characters);
+    expect(screen.queryByText(BAD_LINK)).toBeNull();
   });
 
-  it('"insta amara" (refused by today\u2019s client rule) shows the drawn line, hides Skip, sends nothing; editing clears it', async () => {
+  it('a refused name keeps Skip, sends nothing; editing clears it', async () => {
     const r = await toBio();
     fireEvent.change(bioBox(), { target: { value: 'I love social dancing' } });
     fireEvent.change(linkBox(), { target: { value: 'insta amara' } });
     fireEvent.click(finish());
-    expect(errLine()).toBe(BAD_LINK);
-    expect(screen.queryByTestId('onboarding-skip')).toBeNull();
+    expect(errLine()).toBe(INSTAGRAM_PROBLEM_COPY.characters);
+    expect(screen.getByTestId('onboarding-skip')).toBeTruthy();
     expect(linkBox().getAttribute('aria-invalid')).toBe('true');
     expect(saves(r)).toEqual([]);
     fireEvent.change(bioBox(), { target: { value: 'I love social dancing!' } });
     expect(errLine()).toBeNull();
-    expect(screen.getByTestId('onboarding-skip')).toBeTruthy();
     fireEvent.click(finish());
-    expect(errLine()).toBe(BAD_LINK);
+    expect(errLine()).toBe(INSTAGRAM_PROBLEM_COPY.characters);
     fireEvent.change(linkBox(), { target: { value: 'https://amara.dance' } });
     expect(errLine()).toBeNull();
   });
 
-  it('server invalid_handle shows the drawn line, no Skip', async () => {
+  it('server invalid_handle shows its own words, Skip kept', async () => {
     const r = await toBio();
     fireEvent.change(linkBox(), { target: { value: '@amara' } });
     r.backend.failNextWith('invalid_handle');
     fireEvent.click(finish());
-    await waitFor(() => expect(errLine()).toBe(BAD_LINK));
-    expect(screen.queryByTestId('onboarding-skip')).toBeNull();
+    await waitFor(() => expect(errLine()).toBe(copyFor('invalid_handle')));
+    expect(screen.getByTestId('onboarding-skip')).toBeTruthy();
     expect(screen.queryByTestId('onboarding-done')).toBeNull();
   });
 
@@ -530,22 +532,30 @@ describe('bio-only entry (?step=bio)', () => {
 });
 
 describe('partner sheet focus (S5b1 leftover)', () => {
-  it('opening moves focus to Close; closing returns it to Continue', async () => {
-    open(profileAt({ avatar_url: null, looking_for_partner: null }));
-    await screen.findByTestId('onboarding-partner');
-    fireEvent.click(screen.getByTestId('poster-partner-yes'));
-    fireEvent.click(go());
+  // The dancer sign-up no longer opens the sheet (P777); the teacher way in still does.
+  const sheet = () => {
+    const Host = () => {
+      const [on, setOn] = useState(true);
+      return (
+        <section>
+          <button type="button" data-testid="onboarding-continue">Continue</button>
+          {on ? <PosterPartnerSheet draft={{ answer: 'yes', kinds: [], role: null, years: null, details: '' }} onChange={() => {}} onClose={() => setOn(false)} onSave={() => {}} /> : null}
+        </section>
+      );
+    };
+    render(<Host />);
+  };
+
+  it('opening moves focus to Close; closing returns it to Continue', () => {
+    sheet();
     expect(document.activeElement).toBe(screen.getByTestId('partner-sheet-close'));
     fireEvent.click(screen.getByTestId('partner-sheet-close'));
     expect(screen.queryByTestId('partner-sheet')).toBeNull();
     expect(document.activeElement).toBe(go());
   });
 
-  it('Escape closes and returns focus to Continue too', async () => {
-    open(profileAt({ avatar_url: null, looking_for_partner: null }));
-    await screen.findByTestId('onboarding-partner');
-    fireEvent.click(screen.getByTestId('poster-partner-yes'));
-    fireEvent.click(go());
+  it('Escape closes and returns focus to Continue too', () => {
+    sheet();
     fireEvent.keyDown(screen.getByTestId('partner-sheet'), { key: 'Escape' });
     expect(document.activeElement).toBe(go());
   });

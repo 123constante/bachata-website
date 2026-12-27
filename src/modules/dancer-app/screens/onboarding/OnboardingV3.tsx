@@ -18,7 +18,7 @@ import { BeforeLeaving } from './BeforeLeaving';
 import { firstRequiredStage, type RequiredStage } from './model';
 import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, partnerPosterBase, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
-import { PosterBio, PosterCity, PosterDone, PosterLead, PosterBackAgain, PosterName, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterRoles, PosterStyles, PosterYears } from './PosterSteps';
+import { PosterBio, PosterCity, PosterDone, PosterLead, PosterBackAgain, PosterName, PosterPartner, PosterPhoto, PosterRoles, PosterStyles, PosterYears } from './PosterSteps';
 import { countPhoto } from '../photo/photoCount';
 import { useFaceSend } from '../photo/useFaceSend';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
@@ -57,6 +57,7 @@ import { CityNeon, NameNeon, RoleNeon } from './neon/NeonAuthSteps';
 import { boom } from './neon/neonConfetti';
 import { CONFETTI_DELAY_MS } from './neonMotion';
 import { clearPosterDraft, readPosterDraft, writePosterDraft } from './posterDraft';
+import { dropPhoneBack, usePhoneBack } from './usePhoneBack';
 
 /** Same 3 lines as OnboardingScreen's leaveFor (copied, not exported: the old file stays untouched). */
 const leaveFor = (qc: QueryClient, navigate: NavigateFunction, end: string) => {
@@ -179,6 +180,31 @@ const readHoldsSeat = async (): Promise<boolean | null> => {
     return holdsSeatFromOrganiserHome(result.data);
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
+
+/**
+ * P776: has this person answered the partner question? The profile reads a new account's default as "No"; the
+ * server's missing list tells the two apart. 'unknown' (failed, slow or malformed read) changes nothing.
+ */
+type PartnerMark = 'answered' | 'unanswered' | 'unknown';
+const readPartnerMark = async (): Promise<PartnerMark> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      rpcLoose('my_profile_missing_v2'),
+      new Promise<'timeout'>((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), ROLE_INTENT_TIMEOUT_MS);
+      }),
+    ]);
+    if (result === 'timeout' || result.error) return 'unknown';
+    const missing = (result.data as { missing?: unknown } | null)?.missing;
+    if (!Array.isArray(missing)) return 'unknown';
+    return missing.includes('partner') ? 'unanswered' : 'answered';
+  } catch {
+    return 'unknown';
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -334,13 +360,31 @@ const OnboardingV3 = () => {
   /** v8 phase flow: 'in' (2s moment) then 'peek'; null = no moment. Decided once with the starting step. */
   const [phase, setPhase] = useState<'in' | 'peek' | null>(null);
 
+  // Poster: read only when the profile says "No", which may be the default of a person never asked.
+  const [partnerMark, setPartnerMark] = useState<PartnerMark | null>(null);
+  const needsMark = poster && !bioOnly && profile?.looking_for_partner === false;
+  useEffect(() => {
+    if (!needsMark || partnerMark !== null) return;
+    let live = true;
+    void readPartnerMark().then((m) => {
+      if (live) setPartnerMark(m);
+    });
+    return () => {
+      live = false;
+    };
+  }, [needsMark, partnerMark]);
+  const partnerBaseOf = (p: MyDancerEdit) =>
+    !poster || (p.looking_for_partner === false && partnerMark === 'answered') ? partnerDraftFrom(p) : partnerPosterBase(p);
+
   const pre = profile && !poster ? PRE_STAGES.find((s) => s === firstRequiredStage(profile.strength.missing)) ?? null : null;
 
   // Decide the starting screen ONCE, from the first server shape with the sign-up questions answered.
-  if (profile && !pre && step === null && !leaving && !done) {
+  if (profile && !pre && step === null && !leaving && !done && !(needsMark && partnerMark === null)) {
     // Switch on: a finished profile (none of the six required items missing) is never asked the partner question.
     const finished = !poster && DANCER_RATE_ENABLED() && FINISHED_ITEMS.every((m) => !profile.strength.missing.includes(m));
-    const first: PosterStep | 'done' = bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(profile) : resumeStep(profile);
+    // P776: never answered and no photo yet (still signing up): the default "No" does not skip the question.
+    const unasked = partnerMark === 'unanswered' && profile.avatar_url === null;
+    const first: PosterStep | 'done' = bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(unasked ? { ...profile, looking_for_partner: null } : profile) : resumeStep(profile);
     // Poster, reload mid-flow: an unsaved bio draft under the in-flow mark resumes on the bio step, not photo or Done.
     const bioResume = poster && !bioOnly && (first === 'photo' || first === 'done') && inFlow('get', user?.id) && readPosterDraft(draftUser, 'bio', bioBase(profile)) !== null;
     const resumed: PosterStep | 'done' = bioResume ? 'bio' : first;
@@ -350,7 +394,7 @@ const OnboardingV3 = () => {
       setStep(start);
       if (poster && !bioOnly && !resuming && !flag('get') && inFlow('get', user?.id)) setBackAgain(true);
       if (!poster && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
-      const partnerBase = poster ? partnerPosterBase(profile) : partnerDraftFrom(profile);
+      const partnerBase = partnerBaseOf(profile);
       setPartner(readPosterDraft(draftUser, 'partner', partnerBase) ?? partnerBase);
       // Poster: saved buyer roles plus the stored intent (read in an effect); the sign-up's pending roles only when both are empty.
       if (poster) {
@@ -420,7 +464,7 @@ const OnboardingV3 = () => {
     flag('clear');
     if (!asked) return;
     if (poster) inFlow('clear', userId);
-    leaveFor(qc, navigate, landing ?? end);
+    dropPhoneBack(() => leaveFor(qc, navigate, landing ?? end));
   }, [leaving, asked, qc, navigate, end, landing, poster, userId]);
   // Question 8 with no photo yet counts as reached (coming back to it with a photo does not).
   const askingPhoto = step === 'photo' && Boolean(profile) && !profile?.avatar_url;
@@ -433,6 +477,16 @@ const OnboardingV3 = () => {
   useEffect(() => {
     if (onScreen) countQuestion(onScreen, 'shown');
   }, [onScreen, countQuestion]);
+
+  // P776: the phone's Back button, one question back; on the first question it stays where it is.
+  usePhoneBack(poster && !bioOnly && !done && !leaving && step !== null, () => {
+    const before = step ? POSTER_STEPS[POSTER_STEPS.indexOf(step) - 1] : undefined;
+    if (busy || face.working || backAgain || !before) return;
+    setError(null);
+    setBadLink(false);
+    if (before === 'photo' && flag('isSaved')) flag('set');
+    setStep(before);
+  });
 
   // Every ending: before the poster finished screen, or before leaving where there is none.
   if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} loading={poster ? <PosterLoading /> : undefined} />;
@@ -542,8 +596,10 @@ const OnboardingV3 = () => {
   const position = step ? Math.max(0, list.indexOf(step)) : 0;
   const prev = step && position > 0 && !bioOnly ? list[position - 1] : null;
   const nextAfter = (s: PosterStep): PosterStep | 'end' => {
-    const n = list[list.indexOf(s) + 1];
-    return n ?? 'end';
+    let i = list.indexOf(s) + 1;
+    // P776: answered "No" is not asked again.
+    if (list[i] === 'partner' && partnerMark === 'answered' && profile.looking_for_partner === false) i += 1;
+    return list[i] ?? 'end';
   };
   const toggleRole = (r: BuyerRole) => {
     const next = roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r];
@@ -557,7 +613,7 @@ const OnboardingV3 = () => {
   };
   const keepPartner = (d: PartnerDraftV3) => {
     setPartner(d);
-    writePosterDraft(draftUser, 'partner', d, poster ? partnerPosterBase(profile) : partnerDraftFrom(profile));
+    writePosterDraft(draftUser, 'partner', d, partnerBaseOf(profile));
   };
   const card = { busy, error, plain: plainError };
   // Poster step 1 (C13): the callback marked "no dancer match" and Teacher or DJ is ticked now.
@@ -580,7 +636,7 @@ const OnboardingV3 = () => {
   const notNow = () => {
     flag('clear');
     inFlow('clear', userId);
-    leaveFor(qc, navigate, resumeNotNow(rawReturnTo));
+    dropPhoneBack(() => leaveFor(qc, navigate, resumeNotNow(rawReturnTo)));
   };
   const shell = (kids: ReactNode) =>
     poster ? (
@@ -621,9 +677,12 @@ const OnboardingV3 = () => {
   };
   const saveDelta = (delta: DancerDelta) => save(diffDelta(profile, delta), profile);
   /** The answer itself always goes: a stored false is also the default of a person never asked, so "No" would look unchanged. */
-  const savePartner = () => {
-    const delta = partnerDelta(partner);
-    return save({ ...diffDelta(profile, delta), looking_for_partner: delta.looking_for_partner }, profile);
+  const savePartner = async () => {
+    // P777: the poster asks yes or no only, so partner details already stored are left alone.
+    const delta = poster ? { looking_for_partner: partner.answer === 'yes' } : partnerDelta(partner);
+    const next = await save({ ...diffDelta(profile, delta), looking_for_partner: delta.looking_for_partner }, profile);
+    setPartnerMark('answered');
+    return next;
   };
   const bioProps = {
     ...card,
@@ -698,7 +757,10 @@ const OnboardingV3 = () => {
           ) : null}
           {shell(<>
             {step === 'name' ? poster ? <PosterName {...posterProps('name')} /> : <NameCard {...posterProps('name')} /> : null}
-            {step === 'city' ? poster ? <PosterCity {...posterProps('city')} /> : <CityCard {...posterProps('city')} /> : null}
+            {step === 'city' ? poster ? <PosterCity {...posterProps('city')} notes={<>
+              <p className="poster-signup-q">Town not in the list? Pick the nearest city for now. You can change it later.</p>
+              {profile.avatar_url === null ? <p className="poster-signup-q">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null}
+            </>} /> : <CityCard {...posterProps('city')} /> : null}
             {step === 'lead' ? poster ? <PosterLead {...posterProps('lead')} /> : <RoleCard {...posterProps('lead')} /> : null}
             {step === 'roles' ? (
               <Roles
@@ -753,7 +815,7 @@ const OnboardingV3 = () => {
                 {...card}
                 answer={partner.answer}
                 onAnswer={(a) => keepPartner({ ...partner, answer: a })}
-                onContinue={() => (partner.answer === 'yes' ? setSheet(true) : void run(savePartner, 'partner', nextAfter('partner')))}
+                onContinue={() => void run(savePartner, 'partner', nextAfter('partner'))}
               />
             ) : null}
             {step === 'styles' && !poster ? (
@@ -853,19 +915,6 @@ const OnboardingV3 = () => {
               ) : (
                 <BioLinksCardV3 {...bioProps} />
               )
-            ) : null}
-            {step === 'partner' && sheet && poster ? (
-              <PosterPartnerSheet
-                draft={partner}
-                busy={busy}
-                onChange={keepPartner}
-                onClose={() => setSheet(false)}
-                onSave={() => {
-                  // A failed save shows on the partner screen with the draft kept; Continue reopens the sheet filled in.
-                  setSheet(false);
-                  void run(savePartner, 'partner', nextAfter('partner'));
-                }}
-              />
             ) : null}
           </>)}
           {step === 'partner' && sheet && !neonStep && !poster ? <PartnerSheetV3 draft={partner} onChange={setPartner} onClose={() => setSheet(false)} /> : null}
