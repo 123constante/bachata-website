@@ -73,7 +73,7 @@ index 576d80441..30cb839d1 100644
 - Off or not loaded: flags.rafflesPage off redirects home; loading shows the loading line.
 
 ## What main lacks
-- changes: the dark hero on /raffles -- grep: rd-embers
+- changes: the dark hero on /raffles -- grep: EMBERS.map
 
 ## Files
 - src/components/raffles/RaffleRedesignA.tsx
