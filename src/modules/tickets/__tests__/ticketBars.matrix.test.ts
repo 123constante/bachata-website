@@ -48,8 +48,11 @@ describe('closed by date wording (owner 2026-12-18: bare "Closed" reads as event
     expect(quietBar(closed, NOW, { door: true })).toEqual({ title: 'Tickets available at the door', sub: 'Online tickets have closed', button: '' });
   });
   it('no door: Online sales closed, no promise', () => {
-    expect(quietBar(closed, NOW, { door: false })).toEqual({ title: 'Online sales closed', sub: 'Ticket sales for this night have ended.', button: '' });
+    expect(quietBar(closed, NOW, { door: false })).toEqual({ title: 'Online sales closed', sub: 'Ticket sales for this date have ended.', button: '' });
     expect(quietBar(closed, NOW)?.title).toBe('Online sales closed');
+  });
+  it('sold out: true for a festival day ticket too', () => {
+    expect(quietBar([mk({ soldOut: true })], NOW)?.sub).toBe('Every ticket for this date has gone.');
   });
   it('never the single word Closed', () => {
     for (const door of [true, false]) {

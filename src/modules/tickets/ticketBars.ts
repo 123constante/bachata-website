@@ -19,12 +19,12 @@ export function quietBar(list: readonly PublicTicketType[], now: Date, opts?: { 
   if (kinds.every((k) => k === 'sold_out')) {
     // Pay at the door is ticked: sold out ONLINE only (flag waysInV2 decides at the call site).
     if (opts?.soldOutDoor ?? opts?.door) return { title: 'Sold out online', sub: 'Pay at the door.', button: 'Sold out online' };
-    return { title: 'Sold out', sub: 'Every ticket for this night has gone.', button: 'Sold out' };
+    return { title: 'Sold out', sub: 'Every ticket for this date has gone.', button: 'Sold out' };
   }
   // Closed by date. Never the bare word "Closed": dancers read it as "event off" (owner 2026-12-18).
   // Door follows the night's own door setting; no button, the event page keeps Directions.
   if (opts?.door) return { title: 'Tickets available at the door', sub: 'Online tickets have closed', button: '' };
-  return { title: 'Online sales closed', sub: 'Ticket sales for this night have ended.', button: '' };
+  return { title: 'Online sales closed', sub: 'Ticket sales for this date have ended.', button: '' };
 }
 
 /** Sticky-bar word for a closed night (the bar has one line). Same door rule as quietBar. */

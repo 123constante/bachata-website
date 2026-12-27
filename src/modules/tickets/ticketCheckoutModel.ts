@@ -398,7 +398,7 @@ export const REASON_COPY: Readonly<Record<string, ReasonCopy>> = {
   wrong_night: { text: 'This ticket is not for the night you picked. You have not been charged. See the other nights below.', way: 'pick_night' },
   night_required: { text: 'This ticket is sold night by night. You have not been charged. See the nights below.', way: 'pick_night' },
   night_cancelled: { text: 'This night has been cancelled, so no tickets are sold for it. You have not been charged. See the other nights below.', way: 'pick_night' },
-  night_ended: { text: 'Ticket sales for this night have ended. You have not been charged. See the other nights below.', way: 'pick_night' },
+  night_ended: { text: 'Ticket sales for this date have ended. You have not been charged. See the other nights below.', way: 'pick_night' },
   not_course_night: { text: 'This course ticket does not cover the night you picked. You have not been charged. See the other nights below.', way: 'pick_night' },
 };
 
