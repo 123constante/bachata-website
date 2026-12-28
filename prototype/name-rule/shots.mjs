@@ -1,7 +1,9 @@
-// node build.mjs out && node shots.mjs out: every case at 390 and 320 wide, printed for the machine that asked.
+// node shots.mjs <outDir>: builds, then every case at 390 and 320 wide, printed for the machine that asked.
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
+execFileSync('node', [path.join(import.meta.dirname, 'build.mjs'), process.argv[2]], { stdio: 'inherit' });
 const page_ = pathToFileURL(path.resolve(process.argv[2], 'page.html')).href;
 const browser = await chromium.launch();
 for (const width of [390, 320]) {
