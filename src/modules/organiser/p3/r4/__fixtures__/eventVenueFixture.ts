@@ -3,7 +3,7 @@ import { eventWorkspaceQueryKey } from '../../../shared/runCommands';
 import { dateDetailQueryKey } from '../../../shared/selfServeApi';
 import { parseEventWorkspace, type EventWorkspace } from '../../../events/eventModel';
 import { venueOptionsQueryKey, type VenueOption } from '../../../shared/publicVenues';
-import { clearDraft } from '../../../shared/venueAdd';
+import { keepDraft, newVenueDraft } from '../../../shared/venueLookup';
 import type { AboutCtx } from './eventAboutFixture';
 
 /**
@@ -11,10 +11,10 @@ import type { AboutCtx } from './eventAboutFixture';
  * docs/briefs/ev-venue-desc-fixtures-c1-frames.md). Each case starts on the Bachata Fridays night page (Fri 11 Dec), or its Every tab for ev-v-venue-findby-every;
  * the taps in eventVenueTaps.json (real app controls) bring up the frame. The venue the night has now is The Vaults Bar, Soho (a saved venue in the venue list).
  * No case reaches a network: the venue-lookup edge function, the browser map search (Photon) and the map tiles are answered locally while a venue case is
- * mounted, and organiser_create_venue_v1 answers "nearby" (The Vaults Bar, 40 m) from eventFixture.tsx's stub (installVenueStubs / venueRpc here).
+ * mounted, and venue_save_v3 answers "nearby" (The Vaults Bar, 40 m) from eventFixture.tsx's stub (installVenueStubs / venueRpc here).
  * ev-v-venue-isthis and -nearby go through "Sample Dance Rooms" / "Vaults Basement" as the brief says.
- * Batch C2 adds the cases after "None of these": the add-a-venue form and its Photo / Website / For dancers panels, and the night page after a venue is picked.
- * ev-v-venue-saved creates "Sample Dance Rooms" (organiser_create_venue_v1 answers ok), then the night's venue-change command is answered here and written
+ * Batch C2 adds the cases after "None of these": the "Is this it?" card's own small boxes (name, website, photo, step-free), and the night page after a venue is picked.
+ * ev-v-venue-saved creates "Sample Dance Rooms" (venue_save_v3 answers ok), then the night's venue-change command is answered here and written
  * into the cache (the date owns a venue, so the page says "Live now" with the Undo link); resolve_city_id answers nothing found so no cities table is read.
  * ev-v-venue-existing-saved picks The Vaults Bar, the night's own venue: the sheet just closes and nothing is sent. The night starts owning a change Undo cannot reset
  * (its frame shows "Live now for Fri 11 Dec." and no Undo link).
@@ -63,12 +63,22 @@ export function seedVenue(qc: QueryClient, c: VenueCase, ctx: AboutCtx) {
 export function venueFunction(name: string, body: unknown): Promise<{ data: unknown; error: null }> {
   if (name !== 'venue-lookup') return new Promise(() => undefined);
   const mode = (body as { body?: { mode?: string } })?.body?.mode;
+  if (mode === 'find') {
+    const fact = (value: unknown, state = value === null ? 'not_found' : 'found') => ({ value, source: 'overture', state });
+    const row = (r: typeof SAMPLE, ref: string) => ({
+      kind: 'place', venue_id: null, place_ref: ref, match: 'maybe', photo_url: null, draft: false, closed: false,
+      facts: { name: fact(r.name), street: fact(`${r.housenumber} ${r.street}`), postcode: fact(r.postcode), city: fact(r.city), website: fact(null), phone: fact(null), pin: fact({ lat: r.lat, lng: r.lng }), station: fact(null), parking: fact(null), wheelchair: fact(null) },
+    });
+    const none = fact(null);
+    const ours = { kind: 'ours', venue_id: VAULTS_ID, place_ref: null, match: 'strong', photo_url: null, draft: false, closed: false, facts: { name: fact('The Vaults Bar'), street: fact('Soho'), postcode: none, city: fact('London'), website: none, phone: none, pin: none, station: none, parking: none, wheelchair: none } };
+    return Promise.resolve({ data: { ok: true, candidates_state: 'found', candidates: [ours, row(SAMPLE, 'fx:1'), row(BASEMENT, 'fx:2')] }, error: null });
+  }
   if (mode === 'search') return Promise.resolve({ data: { ok: true, results: [SAMPLE, BASEMENT] }, error: null });
   return Promise.resolve({ data: { ok: false, reason: 'not_found' }, error: null });
 }
 
 /**
- * Local answer to the venue calls: organiser_create_venue_v1 (a pin close to The Vaults Bar answers "nearby" (40 m); anything else is created),
+ * Local answer to the venue calls: venue_save_v3 (a pin close to The Vaults Bar answers "nearby" (40 m); anything else is created),
  * resolve_city_id (nothing found, so the cities table is never read) and the night's set_override command, which is written into the cache.
  */
 export function venueRpc(fn: string, args: unknown, qc?: QueryClient | null, ctx?: Pick<AboutCtx, 'BF'> & { userId?: string }): { data: unknown; error: null } | null {
@@ -84,19 +94,20 @@ export function venueRpc(fn: string, args: unknown, qc?: QueryClient | null, ctx
     }
     return { data: { ok: true, new_version: 8 }, error: null };
   }
-  if (fn !== 'organiser_create_venue_v1') return null;
-  const p = (args as { p?: { name?: string; confirm_new?: boolean } })?.p;
-  if (p?.name === BASEMENT.name && !p.confirm_new) {
+  if (fn !== 'venue_save_v3') return null;
+  const p = (args as { p?: { facts?: { name?: string }; different_place?: boolean } })?.p;
+  if (p?.facts?.name === BASEMENT.name && !p.different_place) {
     return { data: { ok: false, reason: 'nearby', venues: [{ id: VAULTS_ID, name: 'The Vaults Bar', address: 'Soho', postcode: null, city_name: 'London', distance_m: 40 }] }, error: null };
   }
-  return { data: { ok: true, id: NEW_ID, name: p?.name ?? '', city_name: 'London' }, error: null };
+  return { data: { ok: true, id: NEW_ID, version: 1, name: p?.facts?.name ?? '', city_name: 'London' }, error: null };
 }
 
+const clearDrafts = () => keepDraft(newVenueDraft(), null);
 const BLANK_TILE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 /** While a venue case is mounted: the browser map search (Photon) answers locally and the map draws blank tiles, so nothing reaches a network. Clears the add-a-venue draft too. Returns the undo. */
 export function installVenueStubs(): () => void {
   // The add-a-venue form keeps a draft in sessionStorage: a case must never open on the form the last case left.
-  clearDraft();
+  clearDrafts();
   const realFetch = globalThis.fetch;
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -115,5 +126,5 @@ export function installVenueStubs(): () => void {
     proto.getTileUrl = () => BLANK_TILE;
     undoTiles = () => { proto.getTileUrl = real; };
   });
-  return () => { gone = true; clearDraft(); globalThis.fetch = realFetch; undoTiles(); };
+  return () => { gone = true; clearDrafts(); globalThis.fetch = realFetch; undoTiles(); };
 }

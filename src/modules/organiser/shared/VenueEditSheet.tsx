@@ -3,13 +3,12 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { useKeyboardInset } from '../ui/useKeyboardInset';
 import { Sheet } from '../p3/screens/Sheet';
 import { cleanWebsite } from './venueAdd';
+import { FLYER_ACCEPT } from './flyerModel';
+import type { FactKey, FactSet, Pin } from './venueLookup';
 import './venueAddMatch.css';
 
 const VenueMiniMap = lazyWithRetry(() => import('./VenueMiniMap'));
 
-type FactKey = 'photo' | 'name' | 'street' | 'postcode' | 'city' | 'station' | 'stationType' | 'walk' | 'parking' | 'wheelchair' | 'website' | 'phone';
-/** `check`: found on the map, not confirmed. */
-type FactSet = Record<FactKey, { value: string; check?: boolean }>;
 /** One small box per row; website and phone share one, and so do the three station facts (as the live card's website box does). */
 type Box = 'photo' | 'name' | 'street' | 'postcode' | 'city' | 'station' | 'parking' | 'wheelchair' | 'web';
 
@@ -32,31 +31,45 @@ export function useAboveKeyboard() {
   return ref;
 }
 
+/** Who the lookup's data comes from (docs/plans/venue-ref-data.md): shown wherever its results are shown. */
+export const LookupCredit = () => (
+  <p className="vam-credit">Places: Overture Maps Foundation. Stations: Powered by TfL Open Data. Car parks and access: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, ODbL. Postcodes: contains OS data, Royal Mail data and National Statistics data &copy; Crown copyright and database right.</p>
+);
+
 export interface VenueFactsCardProps {
   /** isit: found by search. typed: typed by hand. fix: a saved venue, opened by the person who created it. */
   mode: 'isit' | 'typed' | 'fix';
-  facts: FactSet;
+  /** The parent holds the values, so closing a box, a failed save or a reload never loses what was typed. */
+  facts: FactSet; onEdit: (k: FactKey, value: string) => void;
+  /** null (typing it in, not placed yet): no map. */
+  pin: Pin | null; onPin: (lat: number, lng: number) => void;
+  /** One line about the pin, under the map. */
+  pinNote?: string | null;
+  onPhoto?: (file: File) => void; photoProblem?: string | null; photoBusy?: boolean;
   /** Codes near the pin: offered in the postcode box, never filled in without a tap. */
   postcodes?: string[];
   /** Another organiser uses this venue: name, address and pin are locked. */
   shared?: boolean;
   checkFailed?: boolean; saveFailed?: boolean; saving?: boolean; changed?: boolean;
+  /** Station, parking and postcodes are being looked up. */
+  checking?: boolean;
+  /** Why the lookup or the save said no, in plain words; absent: the standard line. */
+  checkText?: string | null; saveError?: string | null;
   /** Open on this fact's small box. */
   open?: FactKey;
   onSave: () => void; onClose: () => void; onReload?: () => void; onRetry?: () => void; onRestart?: () => void;
 }
 
 /** The live "Is this it?" card with every fact as a row. No inputs on the card: a row opens a small box above the keyboard. */
-export function VenueFactsCard({ mode, facts, postcodes = [], shared = false, checkFailed = false, saveFailed = false, saving = false, changed = false, open, onSave, onClose, onReload, onRetry, onRestart }: VenueFactsCardProps) {
-  // Typed text lives here, so closing a box, a failed save or a reload warning never loses it.
-  const [now, setNow] = useState(facts);
+export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinNote, onPhoto, photoProblem, photoBusy = false, postcodes = [], shared = false, checkFailed: noAnswer = false, saveFailed = false, saving = false, changed = false, checking = false, checkText, saveError, open, onSave, onClose, onReload, onRetry, onRestart }: VenueFactsCardProps) {
   const [at, setAt] = useState<FactKey | null>(open ?? null);
-  const [pin, setPin] = useState({ lat: 51.5, lng: -0.1 });
+  const file = useRef<HTMLInputElement>(null);
   const root = useAboveKeyboard();
   // After the sheet's own focus step (a parent effect runs after its child's).
   useEffect(() => { if (at) document.getElementById(fieldId(at))?.focus(); }, [at]);
   const v = (k: FactKey) => now[k].value.trim();
-  const set = (k: FactKey, value: string) => setNow((s) => ({ ...s, [k]: { value } }));
+  // P801: one source that could not be checked is enough to say so. Blank facts only: a typed value needs no lookup.
+  const checkFailed = noAnswer || Object.values(now).some((f) => f.failed && !f.value);
   const back = () => setAt(null);
   const box = at && boxOf(at);
 
@@ -115,7 +128,8 @@ export function VenueFactsCard({ mode, facts, postcodes = [], shared = false, ch
     photo: () => (
       <>
         {v('photo') && <img className="vam-pic" src={v('photo')} alt="The venue" loading="lazy" />}
-        <button type="button" className="vam-ghost" onClick={() => { if (v('photo')) set('photo', ''); }}>{v('photo') ? 'Remove' : 'Add a photo'}</button>
+        <button type="button" className="vam-ghost" disabled={photoBusy} onClick={() => { if (v('photo')) set('photo', ''); else file.current?.click(); }} data-testid="venue-fact-photo">{v('photo') ? 'Remove' : 'Add a photo'}</button>
+        {photoProblem && <p className="vam-red" role="alert">{photoProblem}</p>}
       </>
     ),
   };
@@ -127,15 +141,16 @@ export function VenueFactsCard({ mode, facts, postcodes = [], shared = false, ch
           {boxes[box]()}
           <button type="button" className="vam-main" onClick={back}>Done</button>
         </div>
+        {box === 'photo' && <input ref={file} type="file" accept={FLYER_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPhoto?.(f); }} data-testid="venue-fact-photo-input" />}
       </Sheet>
     );
   }
 
-  const blank = mode !== 'isit' ? 'Not added' : checkFailed ? 'Not checked' : 'Not found';
+  const blankOf = (k: FactKey) => (mode !== 'isit' ? 'Not added' : checking && !now[k].hand ? 'Checking\u2026' : noAnswer || now[k].failed ? 'Not checked' : 'Not found');
   const row = (label: string, k: FactKey, value: ReactNode, { lock = false, part = false, check = !!now[k].check } = {}) => (
     <button key={k} type="button" className="vam-row-d" disabled={lock || saving} onClick={() => setAt(k)} data-testid={`venue-fact-row-${k}`}>
       <span className="vam-row-l">{label}</span>
-      <span className={`vam-row-v${value ? '' : ' vam-blank'}${!value && !checkFailed && mode === 'isit' ? ' vam-missing' : ''}`}>{value || blank}</span>
+      <span className={`vam-row-v${value ? '' : ' vam-blank'}${!value && blankOf(k) === 'Not found' ? ' vam-missing' : ''}`}>{value || blankOf(k)}</span>
       {!lock && (!value || part ? <span className="vam-add">Add</span> : check && <span className="vam-chk">Check</span>)}
       {!lock && <span className="vam-chev" aria-hidden="true">&rsaquo;</span>}
     </button>
@@ -146,7 +161,7 @@ export function VenueFactsCard({ mode, facts, postcodes = [], shared = false, ch
   const lacking = [v('street'), v('city'), v('postcode'), station, v('parking'), v('wheelchair'), v('website'), v('phone'), v('photo')].filter((x) => !x).length;
   const them = lacking === 1 ? 'it' : 'them';
   const line = mode === 'fix' ? (shared ? 'Another organiser uses this venue too, so its name, address and pin are locked.' : null)
-    : checkFailed ? null : lacking ? `${lacking} not found. Add ${them} now if you know ${them}.` : 'Check these details are right, then save.';
+    : checkFailed || checking ? null : lacking ? `${lacking} not found. Add ${them} now if you know ${them}.` : 'Check these details are right, then save.';
   const save = mode === 'fix' ? 'Save' : saveFailed ? 'Try again' : mode === 'typed' ? 'Save venue' : 'Yes, save venue';
   return (
     <Sheet title={CARD_TITLE[mode]} onClose={onClose}>
@@ -159,14 +174,17 @@ export function VenueFactsCard({ mode, facts, postcodes = [], shared = false, ch
               {line && <p className="vam-why">{line}</p>}
             </div>
             {/* Above the rows: below them (as today) it would sit under the first screen, now the card is longer. */}
-            {checkFailed && <div className="vam-failed" role="status"><span>Could not check</span><button type="button" className="vam-link" onClick={onRetry}>Try again</button></div>}
-            <div className="vam-mapbox vam-mapbox-it">
-              <Suspense fallback={<div className="vam-map" aria-hidden="true" />}>
-                <VenueMiniMap lat={pin.lat} lng={pin.lng} busy={saving || shared} onMove={(lat, lng) => setPin({ lat, lng })} />
-              </Suspense>
-            </div>
+            {checkFailed && <div className="vam-failed" role="status"><span>{checkText ?? 'Could not check'}</span><button type="button" className="vam-link" onClick={onRetry}>Try again</button></div>}
           </>
         )}
+        {pin && (
+          <div className="vam-mapbox vam-mapbox-it">
+            <Suspense fallback={<div className="vam-map" aria-hidden="true" />}>
+              <VenueMiniMap lat={pin.lat} lng={pin.lng} busy={saving || shared} onMove={onPin} />
+            </Suspense>
+          </div>
+        )}
+        {pinNote && <p className="vam-why" role="status" data-testid="venue-pin-note">{pinNote}</p>}
         <div className="vam-rows">
           {mode === 'typed' && row('Name', 'name', v('name'))}
           {row('Street', 'street', v('street'), { lock: shared })}
@@ -182,22 +200,21 @@ export function VenueFactsCard({ mode, facts, postcodes = [], shared = false, ch
           <p className="vam-cap">Photo for dancers</p>
           {row('Photo', 'photo', v('photo') && <img className="vam-pic" src={v('photo')} alt="The venue" loading="lazy" />)}
         </div>
-        {mode === 'isit' && Object.values(now).some((f) => f.check) && <p className="vam-legend"><span className="vam-chk">Check</span> Found on OpenStreetMap, not confirmed by the venue. &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>}
+        {mode === 'isit' && Object.values(now).some((f) => f.check) && <p className="vam-legend"><span className="vam-chk">Check</span> Found in map data, not confirmed by the venue.</p>}
+        {mode === 'isit' && <LookupCredit />}
+        {webBad && <p className="vam-red">That website doesn&rsquo;t look right</p>}
         {!v('name') && <p className="vam-red" data-testid="venue-add-reason">Add the venue name to save.</p>}
-        {saveFailed && <p className="vam-red" role="alert">Couldn&rsquo;t save the venue. What you typed is kept. Try again.</p>}
+        {saveFailed && <p className="vam-red" role="alert" data-testid="venue-add-error">{saveError ?? <>Couldn&rsquo;t save the venue. What you typed is kept. Try again.</>}</p>}
         {changed && <p className="vam-red" role="alert">Changed since you opened. Reload; what you typed is kept.</p>}
-        {changed && <button type="button" className="vam-ghost" onClick={onReload}>Reload</button>}
-        <button type="button" className="vam-main" disabled={saving || changed || !v('name')} onClick={onSave}>{saving ? 'Saving\u2026' : save}</button>
+        {changed && <button type="button" className="vam-ghost" onClick={onReload} data-testid="venue-fix-reload">Reload</button>}
+        <button type="button" className="vam-main" disabled={saving || checking || changed || webBad || photoBusy || !v('name')} onClick={onSave} data-testid="venue-add-save">{saving ? 'Saving\u2026' : checking ? 'Checking\u2026' : save}</button>
         {!(mode === 'fix' && shared) && (
           <div className="vam-links">
             {mode !== 'typed' && <button type="button" className="vam-link" disabled={saving} onClick={() => setAt('name')}>Change the name</button>}
-            {mode !== 'fix' && <button type="button" className="vam-link vam-quiet" disabled={saving} onClick={onRestart}>{mode === 'isit' ? 'No, start again' : 'Start again'}</button>}
+            {mode !== 'fix' && <button type="button" className="vam-link vam-quiet" disabled={saving} onClick={onRestart} data-testid="venue-add-restart">{mode === 'isit' ? 'No, start again' : 'Start again'}</button>}
           </div>
         )}
       </div>
     </Sheet>
   );
 }
-
-/** "Fix venue details": only the person who created the venue is offered the button that opens this. */
-export const VenueEditSheet = (props: Omit<VenueFactsCardProps, 'mode'>) => <VenueFactsCard mode="fix" {...props} />;

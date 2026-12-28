@@ -1,4 +1,5 @@
 import { resolveTransportMode } from '@/lib/transportMode';
+import { WHEELCHAIR_WORDS, stationTypeOf } from '@/lib/venueFacts';
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { BLOCK_COLORS, BLOCK_TITLES } from '@/modules/event-page/bento/BentoGrid';
 import type { EventPageModel } from '@/modules/event-page/types';
@@ -20,12 +21,9 @@ type VenueBlockProps = {
   // occurrence-level filtering (only suppress the specific occurrence the user
   // came from, not the entire recurring series).
   occurrenceId?: string | null;
-  // Drawing only (docs/briefs/venue-lookup-draw.md): the proposed extra facts.
-  // A blank one draws no row, so an unknown never reads as "No parking".
-  facts?: { stationType?: string; parking?: string; wheelchair?: string };
 };
 
-export const VenueBlock = ({ location, showCityLine = false, eventId = null, occurrenceId = null, facts }: VenueBlockProps) => {
+export const VenueBlock = ({ location, showCityLine = false, eventId = null, occurrenceId = null }: VenueBlockProps) => {
   const hasVenueIdentity = Boolean(location.venueName || location.address);
   if (!hasVenueIdentity) return null;
 
@@ -34,7 +32,8 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
   const nearest = location.transportJson?.nearest_stations?.[0];
   const walkMinutes = nearest?.walking_distance_minutes;
   const hasWalkingLine =
-    Boolean(nearest?.station) && typeof walkMinutes === 'number' && Number.isFinite(walkMinutes);
+    Boolean(nearest?.station) && typeof walkMinutes === 'number' && walkMinutes > 0;
+  const stationType = stationTypeOf(nearest?.line_names, nearest?.mode);
   const transportMeta = resolveTransportMode(nearest?.mode, nearest?.line_names);
 
   const venueAdd = VENUE_ADD_ENABLED();
@@ -99,11 +98,12 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
           >
             {/* No transport icon: the round 2 mockup's walk line is plain text. */}
             <span className="leading-[1.35]">
-              {walkMinutes} min {transportMeta.isWalk ? 'walk from' : 'from'} {nearest?.station}{facts?.stationType && `, ${facts.stationType}`}
+              {walkMinutes} min {transportMeta.isWalk ? 'walk from' : 'from'} {nearest?.station}{stationType && `, ${stationType}`}
             </span>
           </div>
         )}
-        {[['Parking', facts?.parking], ['Wheelchair', facts?.wheelchair]].map(([label, value]) => value && (
+        {/* A blank fact draws no row, so an unknown never reads as "No parking". */}
+        {[['Parking', location.parking], ['Wheelchair', WHEELCHAIR_WORDS[location.wheelchair ?? '']]].map(([label, value]) => value && (
           <div key={label} className="break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]" style={{ color: '#a59474' }}>
             {label}: {value}
           </div>

@@ -1,13 +1,12 @@
 // Made up: venues, people and phone numbers. Numbers are from Ofcom's drama range.
 import type { ComponentProps } from 'react';
-import type { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
-import type { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
+import type { VenueDuplicate, VenueFinderProps } from '@/modules/organiser/shared/VenueFlow';
 import type { VenueFactsCardProps } from '@/modules/organiser/shared/VenueEditSheet';
 
-type Finder = NonNullable<ComponentProps<typeof VenueFind>['finder']>;
-type AddDraw = NonNullable<ComponentProps<typeof VenueAddSheet>['draw']>;
+type Finder = Pick<VenueFinderProps, 'phase' | 'text' | 'rows' | 'wider'>;
 type FactSet = VenueFactsCardProps['facts'];
-type Fix = Omit<VenueFactsCardProps, 'mode' | 'onSave' | 'onClose'>;
+type Fix = Omit<VenueFactsCardProps, 'mode' | 'onSave' | 'onClose' | 'onEdit' | 'pin' | 'onPin'>;
+type AddDraw = ({ step: 'facts'; mode: 'isit' | 'typed' } & Fix) | { step: 'duplicate'; matches: ComponentProps<typeof VenueDuplicate>['matches'] };
 
 const pic = (c: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${c}"/><circle cx="200" cy="120" r="55" fill="#fff" opacity=".35"/><rect x="60" y="210" width="280" height="40" fill="#fff" opacity=".25"/></svg>`)}`;
 
@@ -30,9 +29,8 @@ const saved = Object.fromEntries(Object.entries(all).map(([k, f]) => [k, { value
 const blankOut = (f: FactSet): FactSet => ({ ...f, photo: none, postcode: none, stationType: none, walk: none, parking: none, wheelchair: none, website: none, phone: none });
 const empty = Object.fromEntries(Object.keys(all).map((k) => [k, none])) as FactSet;
 const typed: FactSet = { ...empty, name: { value: 'Salon de Baile Luna' }, street: { value: 'Calle Inventada 7' }, city: { value: 'Valencia' }, postcode: { value: '46999' }, parking: { value: 'Small car park behind' } };
-export const fixFacts = saved;
 const postcodes = ['ZZ1 4AB', 'ZZ1 4AD', 'ZZ1 4AE', 'ZZ1 4AF', 'ZZ1 4AG'];
-const match = (r: (typeof rows)[number], i = 0) => ({ id: r.id, name: r.name, address: r.address, metres: 12 + i * 23 });
+const match = (r: (typeof rows)[number], i = 0) => ({ id: r.id, name: r.name, address: r.address, postcode: null, city_name: null, distance_m: 12 + i * 23 });
 /** A small box, opened from the "Is this it?" card. */
 const boxed = (label: string, open: Fix['open'], facts = all): Case => ({ label: `Box: ${label}`, kind: 'add', draw: { step: 'facts', mode: 'isit', facts, postcodes, open } });
 
@@ -97,9 +95,9 @@ export const liveAnswer = { ok: true, details: { venue: { postcode: 'ZZ1 4AB', w
 export const eventLocation = (full: boolean) => ({
   venueId: VENUE_ID, venueName: 'The Copper Room', address: '12 Lantern Street', postcode: full ? 'ZZ1 4AB' : null, cityName: 'London',
   venueImageUrl: full ? pic('#8a4a12') : null,
-  transportJson: full ? { nearest_stations: [{ station: 'Lantern Cross', walking_distance_minutes: 4, mode: 'metro' }] } : null,
+  transportJson: full ? { nearest_stations: [{ station: 'Lantern Cross', walking_distance_minutes: 4, mode: 'metro', line_names: ['Central'] }] } : null,
+  parking: full ? 'Street parking after 6.30pm' : null, wheelchair: full ? 'yes' : null,
 });
-export const eventFacts = (full: boolean) => (full ? { stationType: 'Underground', parking: 'Street parking after 6.30pm', wheelchair: 'Step-free' } : {});
 
 /** What get_public_venue_by_venues_id would send. */
 export const publicVenue = (full: boolean) => ({

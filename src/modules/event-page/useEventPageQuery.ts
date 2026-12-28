@@ -1,3 +1,4 @@
+import { parkingText } from '@/lib/venueFacts';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
@@ -391,7 +392,8 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
           facilities_new: asArray(v.facilities_new)
             .map((s) => asString(s))
             .filter((s): s is string => s !== null),
-          parking: asString(v.parking),
+          parking: parkingText(v.parking_json) ?? asString(v.parking),
+          wheelchair: asString(v.wheelchair),
           id_required: typeof v.id_required === 'boolean' ? v.id_required : null,
           cloakroom_available: typeof v.cloakroom_available === 'boolean' ? v.cloakroom_available : null,
           bar_available: typeof v.bar_available === 'boolean' ? v.bar_available : null,

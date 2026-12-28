@@ -1,4 +1,6 @@
 // DRAWING ONLY (never in the live build): the real components with made-up data. Nothing is sent to a server.
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@fontsource-variable/inter';
@@ -11,10 +13,13 @@ import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
 import { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
-import { VenueEditSheet } from '@/modules/organiser/shared/VenueEditSheet';
+import { VenueFactsCard, type VenueFactsCardProps } from '@/modules/organiser/shared/VenueEditSheet';
+import { VenueDuplicate, VenueFinder } from '@/modules/organiser/shared/VenueFlow';
+import { ownVenueKey } from '@/modules/organiser/shared/venueLookup';
+import { venueOptionsQueryKey } from '@/modules/organiser/shared/publicVenues';
 import { VenueBlock } from '@/modules/event-page/bento/blocks/VenueBlock';
 import VenueEntity from '@/pages/VenueEntity';
-import { CASES, VENUE_ID, eventFacts, eventLocation, fixFacts, liveAnswer, livePlace, publicVenue } from './data';
+import { CASES, VENUE_ID, eventLocation, liveAnswer, livePlace, publicVenue } from './data';
 
 const name = new URLSearchParams(location.search).get('case');
 const current = name ? CASES[name] : undefined;
@@ -27,6 +32,25 @@ window.fetch = async (input, init) => {
   const body = url.includes('/functions/v1/venue-lookup') ? liveAnswer : url.includes('get_public_venue_by_venues_id') && current?.kind === 'venue' ? publicVenue(current.full) : url.includes('/rpc/get_') ? null : [];
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
 };
+
+function Card({ facts: start, ...p }: Omit<VenueFactsCardProps, 'onEdit' | 'pin' | 'onPin' | 'onSave' | 'onClose'>) {
+  const [facts, setFacts] = useState(start);
+  return <VenueFactsCard {...p} facts={facts} onEdit={(k, value) => setFacts((f) => ({ ...f, [k]: { value } }))} pin={p.mode === 'typed' ? null : { lat: 51.5, lng: -0.1 }} onPin={noop} onSave={noop} onClose={noop} />;
+}
+type FinderCase = Extract<typeof current, { kind: 'find' }>;
+function Finder({ finder }: FinderCase) {
+  const [text, setText] = useState(finder.text);
+  // Typing again after a list or an error: the old answer no longer fits, so "Find it" comes back.
+  return <VenueFinder {...finder} phase={text === finder.text ? finder.phase : 'idle'} text={text} onText={setText} onClose={noop} />;
+}
+/** The live Where sheet; the button shows only when the venue read (seeded here) says this person created it. */
+function Where({ creator }: { creator: boolean }) {
+  const qc = useQueryClient();
+  qc.setQueryDefaults(ownVenueKey(VENUE_ID), { staleTime: Infinity });
+  qc.setQueryData(venueOptionsQueryKey, []);
+  qc.setQueryData([...ownVenueKey(VENUE_ID), ''], creator ? { id: VENUE_ID } : null);
+  return <VenueFind current={VENUE_ID} currentName="The Copper Room" mode="series" dateWords="" onSave={noop} onClose={noop} />;
+}
 
 function Screen() {
   if (!current) {
@@ -42,15 +66,15 @@ function Screen() {
     <GlobalLayout breadcrumbs={buildBreadcrumbs('event.detail', { entityName: 'Friday Bachata', eventType: 'social', isLoading: false })}>
       {current.kind === 'event' ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, padding: '96px 12px 12px', minHeight: 460 }}>
-          <VenueBlock location={eventLocation(current.full) as never} facts={eventFacts(current.full)} />
+          <VenueBlock location={eventLocation(current.full) as never} />
         </div>
       ) : (
         <div className="p3-theme">
-          {current.kind === 'find' && <VenueFind current={null} mode="series" dateWords="" onSave={noop} onClose={noop} finder={current.finder} />}
-          {current.kind === 'where' && <VenueFind current={VENUE_ID} currentName="The Copper Room" mode="series" dateWords="" onSave={noop} onClose={noop} fix={current.creator ? { facts: fixFacts, onSave: noop, onReload: noop } : undefined} />}
-          {current.kind === 'add' && <VenueAddSheet onPickListed={noop} onPickNew={noop} onPickNearby={noop} onClose={noop} draw={current.draw} />}
+          {current.kind === 'find' && <Finder {...current} />}
+          {current.kind === 'where' && <Where creator={current.creator} />}
+          {current.kind === 'add' && (current.draw.step === 'facts' ? <Card {...current.draw} /> : <VenueDuplicate matches={current.draw.matches} onClose={noop} />)}
           {current.kind === 'live' && <VenueAddSheet look="match" initialPlace={livePlace} onPickListed={noop} onPickNew={noop} onPickNearby={noop} onClose={noop} />}
-          {current.kind === 'edit' && <VenueEditSheet {...current.edit} onSave={noop} onClose={noop} />}
+          {current.kind === 'edit' && <Card mode="fix" {...current.edit} />}
         </div>
       )}
     </GlobalLayout>
