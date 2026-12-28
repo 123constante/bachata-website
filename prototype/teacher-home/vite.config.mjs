@@ -5,14 +5,17 @@ import path from 'node:path';
 
 const here = import.meta.dirname;
 const root = path.resolve(here, '../..');
+// The switches that are on for everyone on the live site, so the header and the bell match it.
+const on = ['NAV_V2', 'NAV_V3', 'MENU_V2', 'ORGANISER_SELF_SERVE', 'DASHBOARD_SWITCH_R4', 'SWITCH_PILL_V2', 'SWITCH_SHEET_V2', 'DANCER_LAYOUT_C', 'DANCER_BELL', 'SIGNIN_HINT'];
 export default defineConfig({
   root: here,
   envDir: here,
   publicDir: false,
   plugins: [react()],
-  resolve: { alias: { '@': path.join(root, 'src') } },
+  resolve: { alias: [{ find: /^@\/hooks\/useAuth$/, replacement: path.join(here, 'mockAuth.tsx') }, { find: '@', replacement: path.join(root, 'src') }] },
   css: { postcss: root },
   define: {
+    ...Object.fromEntries(on.map((k) => [`import.meta.env.VITE_ENABLE_${k}`, '"true"'])),
     'import.meta.env.VITE_SUPABASE_URL': '"https://mockup.invalid"',
     'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': '"mockup"',
   },

@@ -2,8 +2,8 @@
 // One job: fill in what people see. One orange button: Save. One form for the role
 // details and the public page (D3); the fields and their order come in as `sections`.
 import { useState } from 'react';
-import { Camera, Check, ChevronRight, Minus, Plus, X } from 'lucide-react';
-import { Face, Go, Masthead, Quiet, Skeleton, StateCard, Tag, BLOCKED } from '../parts';
+import { Camera, Check, ChevronLeft, ChevronRight, Minus, Plus, X } from 'lucide-react';
+import { Face, Go, Quiet, Skeleton, StateCard, Tag, BLOCKED } from '../parts';
 import { ITEM_MAX, LIST_MAX, NEEDED_WORDS, STYLE_GROUPS, WORDS, isFilled, type Draft, type Field, type Section, type TeachRole } from '../data';
 
 export interface TeacherDetailsProps {
@@ -122,9 +122,16 @@ function StyleTicks({ value, onChange, fromDancer }: { value: string[]; onChange
 
 export function TeacherDetails(p: TeacherDetailsProps) {
   const w = WORDS[p.role];
-  const area = p.role === 'dj' ? 'DJ area' : 'Teacher area';
-  const head = <Masthead back={p.back} onBack={p.onBack} backDisabled={p.uploading} eyebrow={area} title={w.detailsTitle} lead={p.state === 'ready' ? w.lead : undefined} />;
-  const wrap = (body: JSX.Element) => <div data-testid="teacher-details">{head}<div className="th-col th-body" style={{ paddingBottom: 0 }}>{body}</div></div>;
+  const head = (
+    <div className="th-col th-top">
+      <button type="button" className="th-top-back" onClick={p.onBack} disabled={p.uploading} data-testid="back" aria-label={`Back to ${p.back}`}><ChevronLeft size={24} aria-hidden="true" /></button>
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <h1>{w.detailsTitle}</h1>
+        {p.state === 'ready' ? <p className="th-row-sub" data-testid="measure">{p.measure.line} &middot; {p.measure.pageLive ? 'page live' : 'page hidden'}</p> : null}
+      </div>
+    </div>
+  );
+  const wrap = (body: JSX.Element) => <div data-testid="teacher-details">{head}<div className="th-col th-body" style={{ paddingTop: 8, paddingBottom: 0, gap: 16 }}>{body}</div></div>;
 
   if (p.state === 'signedOut') return wrap(<><StateCard {...BLOCKED.signedOut} onAction={p.onSignIn} testid="blocked" /><div /></>);
   if (p.state === 'noProfile') return wrap(<><StateCard {...BLOCKED.noProfile} onAction={p.onFinishDancer} testid="blocked" /><div /></>);
@@ -133,7 +140,6 @@ export function TeacherDetails(p: TeacherDetailsProps) {
 
   const d = p.draft;
   const set = (k: string) => (v: Draft[string]) => p.onChange(k, v);
-  const facts = [text(d.city), list(d[p.role === 'dj' ? 'genres' : 'teaching_styles']).slice(0, 2).join(', '), p.role === 'teacher' && text(d.years_teaching) ? `${text(d.years_teaching)} years teaching` : ''].filter(Boolean).join(' \u00b7 ');
   const shownName = p.role === 'dj' && text(d.dj_name).trim() ? text(d.dj_name).trim() : p.name;
 
   const control = (f: Field) => {
@@ -215,22 +221,6 @@ export function TeacherDetails(p: TeacherDetailsProps) {
 
   return wrap(
     <>
-      {/* What people see, changing as you type, with THE one measure */}
-      <section className="th-preview" data-testid="preview">
-        <div className="th-preview-top">
-          <Face photo={isFilled(d.photo) ? p.photo : undefined} name={shownName} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <small>What {w.people} see</small>
-            <p className="th-name">{shownName}</p>
-            <p className="th-preview-facts">{facts || 'Nothing added yet'}</p>
-          </div>
-        </div>
-        <div className="th-meter" style={{ marginTop: 12 }} data-testid="measure">
-          <p className="th-meter-line">{p.measure.line}<span>{p.measure.pageLive ? 'Your page is live' : 'Your page is hidden: add a photo and city'}</span></p>
-          <div className="th-segs" role="img" aria-label={p.measure.line}>{Array.from({ length: p.measure.total }, (_, i) => <i key={i} data-on={i < p.measure.filled} style={i < p.measure.filled ? undefined : { background: '#fff' }} />)}</div>
-        </div>
-      </section>
-
       {p.sections.map((s, i) => {
         const counted = s.fields.filter((f) => !f.uncounted);
         const done = counted.length > 0 && counted.every((f) => isFilled(d[f.key]));
@@ -239,7 +229,6 @@ export function TeacherDetails(p: TeacherDetailsProps) {
         return (
           <section key={s.title} className="th-card" data-testid={`section-${i + 1}`}>
             <div className="th-sec-head">
-              <span className="th-sec-num" data-done={done}>{done ? <Check size={16} aria-label="Added" /> : i + 1}</span>
               <h2>{s.title}</h2>
               {need ? <Tag tone={done ? 'ok' : 'warn'}>{done ? 'Added' : 'Needed'}</Tag> : null}
             </div>

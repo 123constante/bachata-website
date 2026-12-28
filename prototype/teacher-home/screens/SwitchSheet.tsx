@@ -1,6 +1,7 @@
 // The area bar, the Switch button and its sheet: shows only what it is given.
 // The idea: one account, separate areas. The button always says which area you are in;
 // the sheet says who each area is for, so "Dancer" and "Teacher" read as two places.
+import type { ReactNode } from 'react';
 import { ArrowLeftRight, ArrowUpRight, Calendar, CalendarDays, ChevronRight, GraduationCap, Headphones, Plus, User, X } from 'lucide-react';
 import { Face, Quiet, Sheet, Skeleton, Tag } from '../parts';
 import { AREAS, areaStatus, type AreaRow, type Role } from '../data';
@@ -37,6 +38,8 @@ export interface AreaBarProps extends SwitchButtonProps {
   hint?: { text: string; strong: string } | null;
   onHintClose?: () => void;
   signedOut?: boolean;
+  /** The alerts bell, where the live bar has one (the dancer area). The caller hands in the real part. */
+  bell?: ReactNode;
 }
 
 /** The white bar on top of every area screen: the way back to the calendar, and the Switch button. */
@@ -46,6 +49,7 @@ export function AreaBar(p: AreaBarProps) {
       <div className="th-bar-in">
         <button type="button" className="th-home" onClick={p.onSiteHome} aria-label="Bachata Calendar"><Calendar size={22} aria-hidden="true" /><ArrowUpRight size={14} aria-hidden="true" /></button>
         <span className="th-grow" />
+        {p.signedOut ? null : p.bell}
         {p.signedOut ? null : <SwitchButton {...p} />}
       </div>
       {p.hint && !p.signedOut ? (

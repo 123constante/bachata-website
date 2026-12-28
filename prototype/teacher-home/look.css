@@ -53,7 +53,7 @@
 .th-eyebrow i { width: 8px; height: 8px; border-radius: 99px; background: var(--role); flex: none; }
 .th-h1 { font-size: 30px; font-weight: 800; line-height: 36px; letter-spacing: -0.4px; margin-top: 4px !important; }
 .th-lead { font-size: 15px; color: var(--mut); margin-top: 6px !important; }
-.th-body { padding-top: 20px; padding-bottom: 28px; display: flex; flex-direction: column; gap: 28px; }
+.th-body { padding-top: 20px; padding-bottom: 28px; display: flex; flex-direction: column; gap: 24px; }
 
 /* Area switch button */
 .th-pill { display: flex; align-items: center; gap: 8px; height: 48px; min-width: 44px; padding: 0 12px 0 5px; border-radius: 999px; border: 1.5px solid var(--role); background: var(--role-tint); position: relative; flex: none; max-width: 100%; }
@@ -201,3 +201,12 @@ textarea.th-input { height: 112px; padding: 12px 14px; resize: vertical; }
 .th-toast { position: fixed; left: 0; right: 0; top: 112px; z-index: 950; display: flex; justify-content: center; pointer-events: none; }
 .th-toast span { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--ok); color: #fff; font-size: 15px; font-weight: 700; }
 .th-sharebox { border-radius: 14px; background: var(--soft); padding: 14px; font-size: 14px; white-space: pre-line; margin-bottom: 14px; }
+
+/* Simpler tops (owner, 2026-12-28) */
+.th-bell { display: flex; align-items: center; color: var(--ink); flex: none; }
+.th-top { display: flex; align-items: center; gap: 4px; padding-top: 10px; padding-bottom: 2px; }
+.th-top h1 { font-size: 22px; font-weight: 800; line-height: 26px; }
+.th-top-back { width: 44px; height: 44px; margin-left: -12px; flex: none; display: grid !important; place-items: center; color: var(--ink); border-radius: 12px; }
+.th-pagerow { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0 4px; }
+.th-face-s { width: 44px; height: 44px; }
+.th h1.th-hero-num { margin: 0; font-size: inherit; font-weight: inherit; }

@@ -7,12 +7,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import '@/index.css';
+import '@/modules/dancer-app/theme/dancer.css';
 import './look.css';
 import { GlobalHeader } from '@/components/GlobalHeader';
 import { GlobalFooter } from '@/components/layout/GlobalFooter';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
 import { AuthProvider } from '@/hooks/useAuth';
+import DancerBell from '@/modules/dancer-app/shell/DancerBell';
 import { Copy } from 'lucide-react';
 import { Go, Quiet, Sheet, StateCard, Toast, BLOCKED } from './parts';
 import { AREAS, DRAFTS, ERROR_FALLBACK, LESSON_SUMMARY, ME, SECTIONS, WORDS, areasFor, leftOf, makeGigs, measure, pageShareText, shareText, type Draft, type Gig, type Role, type TeachRole } from './data';
@@ -158,7 +160,7 @@ const App = () => {
   const bar = (
     <AreaBar current={current} name={current === 'dancer' ? ME.name : myName} photo={photo} dot={rows.some((r) => r.have === 'added' && r.role !== current && !!r.left)}
       onOpen={() => { setHint(false); setSwitchOpen(true); }} onSiteHome={() => guard(() => setNote('This goes back to the Bachata Calendar home page. It is not part of this drawing.'))}
-      signedOut={kase === 'signedOut'}
+      signedOut={kase === 'signedOut'} bell={current === 'dancer' ? <div data-profile="dancer" className="dancer-app th-bell"><DancerBell /></div> : undefined}
       hint={hint ? { text: 'You also have a', strong: 'Teacher area. Tap here to go there.' } : null} onHintClose={() => setHint(false)} />
   );
 
@@ -194,19 +196,17 @@ const App = () => {
         ) : (
           <>
             <div style={{ transform: 'translateZ(0)' }}><AuthProvider><CityProvider><SearchProvider>
-              <div style={{ paddingTop: 60 }}><GlobalHeader /></div>
+              <div style={{ paddingTop: 'var(--app-header-h, 60px)' }}><GlobalHeader /></div>
             </SearchProvider></CityProvider></AuthProvider></div>
             {bar}
             {screen === 'home' ? (
-              <TeacherHome role={role} state={homeState} back="Your areas" name={myName} photo={saved.photo ? photo : undefined}
+              <TeacherHome role={role} state={homeState} name={myName} photo={saved.photo ? photo : undefined}
                 pageLive={kase === 'detailsError' ? null : mSaved.pageLive} measure={mSaved} detailsFailed={kase === 'detailsError'}
                 gigs={gigs} gigsState={kase === 'slow' ? 'loading' : kase === 'lineupError' ? 'error' : 'ready'} dates={dates} showAll={showAll} main={homeMain}
-                onBack={() => { setCameFrom(role); show('areas', acctNow); }}
                 onMain={() => (homeMain === 'tell' ? setShare({ title: w.tell, text: shareText(gigs.find((g) => g.hasPage)!) }) : homeMain === 'page' ? setShare({ title: 'Share my page', text: pageShareText(myName, role) }) : show('details', kase === 'new' ? 'fromDancer' : 'most'))}
                 onTell={() => setShare({ title: w.tell, text: shareText(gigs.find((g) => g.hasPage)!) })}
                 onEdit={() => { const keep = saved; show('details', 'most'); setSaved(keep); setDraft(keep); }}
                 onSeePage={() => setNote(`This opens your public ${w.pageName}, as ${w.people} see it. It is not part of this drawing.`)}
-                onSharePage={() => setShare({ title: 'Share my page', text: pageShareText(myName, role) })}
                 onShareGig={(g) => setShare({ title: `Share ${g.event}`, text: shareText(g) })}
                 onOpenGig={(g) => setNote(`This opens the public page of ${g.event}. It is not part of this drawing.`)}
                 onShowAll={() => setShowAll(true)} onRetry={() => show('home', 'many')} onSignIn={signIn}

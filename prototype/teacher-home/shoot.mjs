@@ -42,6 +42,16 @@ for (const width of [390, 320]) {
     for (const kase of cases) {
       await pick(screen, kase);
       await snap(`${screen}-${kase}`);
+      if (screen === 'details' && kase === 'most') {
+        const box = await page.locator('[data-testid=photo]').boundingBox();
+        if (!box || box.y + box.height > 844) problems.push(`${width} first field is not on the first screen (bottom at ${box && Math.round(box.y + box.height)})`);
+        await page.screenshot({ path: path.join(outDir, `${width}-details-most-first-screen.jpg`), type: 'jpeg', quality: 60 });
+      }
+      if (screen === 'home' && kase === 'many') await page.screenshot({ path: path.join(outDir, `${width}-home-many-first-screen.jpg`), type: 'jpeg', quality: 60 });
+      if (screen === 'dancer' && kase === 'teacher') {
+        if (!(await page.locator('[data-testid=dancer-bell] button').count())) problems.push(`${width} the bell is missing on the dancer bar`);
+        else { await page.click('[data-testid=dancer-bell] button'); await snap('dancer-bell-open', false); await page.keyboard.press('Escape'); }
+      }
       if (screen === 'dancer' && ['dancerOnly', 'teacher', 'all4'].includes(kase)) { await page.click('[data-testid=switch]'); await snap(`${screen}-${kase}-sheet`, false); }
     }
   }
@@ -84,7 +94,7 @@ for (const width of [390, 320]) {
   await pick('details', 'signedOut'); await page.click('[data-testid=blocked] button'); await page.waitForSelector('[data-testid=savebar]'); await snap('j5-signed-in', false);
   // Journey 6: Your areas to the teacher area and back.
   await pick('areas', 'teacher'); await page.click('[data-testid=area-teacher]'); await page.waitForSelector('[data-testid=teacher-home]');
-  await page.click('[data-testid=back]'); await page.waitForSelector('[data-testid=your-areas]'); await snap('j6-areas-from-teacher');
+  await page.click('[data-testid=switch]'); await page.click('[data-testid=all-areas]'); await page.waitForSelector('[data-testid=your-areas]'); await snap('j6-areas-from-teacher');
   await page.click('[data-testid=area-dj]'); await snap('j6-do-you-dj', false);
   if (asked.length) problems.push(`${width} network: ${[...new Set(asked)].slice(0, 5).join(' ')}`);
   await ctx.close();
