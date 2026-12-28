@@ -5,8 +5,8 @@ import { Face, Go, Quiet, Ring, Skeleton, StateCard, Tag, BLOCKED } from '../loo
 import { WORDS, gigWhen, moreDates, type Gig, type Role as TeachRole } from '../look/words';
 
 export type HomeState = 'ready' | 'loading' | 'error' | 'signedOut' | 'noProfile' | 'notAdded' | 'saidNo';
-/** The one orange button: finish = page hidden; tell = share the next event; needed = a go-live detail is missing; page = share my page. */
-export type HomeMain = 'finish' | 'tell' | 'needed' | 'page';
+/** The one orange button: finish = page hidden; tell = share the next event; needed = a go-live detail is missing; page = share my page; wait = the line-ups are on their way, so not chosen yet. */
+export type HomeMain = 'finish' | 'tell' | 'needed' | 'page' | 'wait';
 
 /** Why the page is hidden: the photo or city is missing, the role was chosen but its details are not saved yet, or both. */
 export type HiddenWhy = 'photo' | 'role' | 'both';
@@ -82,6 +82,13 @@ export function TeacherHome(p: TeacherHomeProps) {
         {p.gigsState === 'loading' ? <div className="th-skel" role="status" aria-label="Loading your line-ups" style={{ height: 72, width: 160 }} /> : (
           <h1 className="th-hero-num"><b data-testid="count">{p.gigsState === 'error' ? '\u2013' : p.dates}</b><span>{p.dates === 1 ? w.one : w.many}</span></h1>
         )}
+        {p.main === 'wait' ? (
+          // The space of the line and the button, so nothing jumps when the line-ups arrive.
+          <div aria-hidden="true">
+            <div className="th-skel" style={{ height: 21, width: '70%', margin: '10px 0 18px' }} />
+            <div className="th-skel" style={{ height: 56, borderRadius: 999 }} data-testid="main-loading" />
+          </div>
+        ) : <>
         <p className="th-hero-line" data-testid={p.main === 'finish' ? 'hidden-line' : 'hero-line'}>
           {p.main === 'finish' ? <>Your page is hidden. {hiddenDo} so {w.people} can find you.</>
             : p.gigsState === 'error' ? 'Your line-ups did not load.'
@@ -90,6 +97,7 @@ export function TeacherHome(p: TeacherHomeProps) {
             : <>Next: <b>{next.event}</b>, {gigWhen(next)}</>}
         </p>
         <Go onClick={p.onMain} testid="main">{p.main === 'tell' || p.main === 'page' ? <Share2 size={20} aria-hidden="true" /> : null}{mainLabel}</Go>
+        </>}
         {(p.main === 'finish' || p.main === 'needed') && shareable ? <Quiet center onClick={p.onTell} testid="tell-quiet">{w.tell}</Quiet> : null}
       </section>
 
@@ -120,7 +128,7 @@ export function TeacherHome(p: TeacherHomeProps) {
         ) : p.gigs.length === 0 ? (
           <div className="th-card" data-testid="lineup-empty">
             <p style={{ fontSize: 17, fontWeight: 700 }}>{w.emptyHead}</p>
-            <p className="th-note">{w.emptyDo}</p>
+            <p className="th-note">{w.emptyDo}{p.main === 'page' ? ` ${w.emptySend}` : null}</p>
           </div>
         ) : (
           <>
@@ -141,7 +149,7 @@ export function TeacherHome(p: TeacherHomeProps) {
                     {g.hasPage ? <button type="button" className="th-row-main" onClick={() => p.onOpenGig(g)}>{inner}</button> : <div className="th-row-main">{inner}</div>}
                     {g.hasPage
                       ? <button type="button" className="th-icon-btn" aria-label={`Share ${g.event}`} onClick={() => p.onShareGig(g)} data-testid="gig-share"><Share2 size={20} aria-hidden="true" /></button>
-                      : <span className="th-icon-btn" aria-hidden="true" />}
+                      : <span style={{ width: 44, flex: 'none' }} aria-hidden="true" />}
                   </li>
                 );
               })}

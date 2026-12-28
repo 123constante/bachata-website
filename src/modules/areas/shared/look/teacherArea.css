@@ -46,6 +46,9 @@
 
 /* The gap above the site footer is page colour, not the site's dark background. */
 :root:has(.th[data-look]) .site-footer { margin-top: 0; }
+/* Below the footer on a short page: the footer's colour, not the site's dark body. Pages only: a sheet or a toast on another page does not count. */
+:root:has(.th[data-look]:not(.th-veil, .th-toast)) body,
+:root:has(.th[data-look]:not(.th-veil, .th-toast)) .gradient-bg { background: #e4e9e6; animation: none; }
 .th[data-look]:not(.th-veil, .th-toast) { padding-bottom: 4rem; }
 
 /* Area bar + masthead */
@@ -120,7 +123,8 @@
   :where(.th) .th-skel { animation: none; }
 }
 :where(.th) .th-inline-err { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--mut); }
-:where(.th) .th-alert { border-radius: 12px; background: var(--bad-tint); color: var(--bad); padding: 12px 14px; font-size: 14px; font-weight: 600; }
+.th p.th-alert, .th .th-alert { padding: 12px 14px; }
+:where(.th) .th-alert { border-radius: 12px; background: var(--bad-tint); color: var(--bad); font-size: 14px; font-weight: 600; }
 
 /* Details form */
 :where(.th) .th-preview { border-radius: 18px; background: var(--role-tint); padding: 16px; }
