@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 const fl = vi.hoisted(() => ({ organiserLookNight: true, organiserTicketing: false, organiserCancelRefund: false, refLinks: true }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false }) }));
 vi.mock('@/lib/featureFlags', () => ({ flags: fl }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 const hq = vi.hoisted(() => ({ v: {} as Record<string, unknown>, codePage: vi.fn() }));

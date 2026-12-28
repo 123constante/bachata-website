@@ -8,11 +8,13 @@ const h = vi.hoisted(() => ({
   flag: true,
   role: 'owner' as string,
   home: true,
+  admin: false,
   stripeState: 'started' as string | null,
   types: { isSuccess: true, data: [{ status: 'on_sale', pricePence: 1000 }] as unknown[] | undefined },
   stripeArgs: [] as unknown[],
   typesArgs: [] as unknown[],
 }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: h.admin, isPending: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = (await orig()) as { flags: Record<string, unknown> };
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserTicketing' ? h.flag : t[k as string]) }) };
@@ -29,11 +31,11 @@ vi.mock('../../tickets/data', () => ({
 import { StripeStrip } from '../StripeStrip';
 
 const night = (s = 'scheduled') => ({ id: 'n', occurrence_date: '2026-12-04', lifecycle_status: s });
-const ws = (lc = 'live', dates: unknown[] = [night()]) => ({ series: { id: 's1', lifecycle_status: lc }, dates }) as unknown as EventWorkspace;
+const ws = (lc = 'live', dates: unknown[] = [night()]) => ({ series: { id: 's1', lifecycle_status: lc }, organiserIds: ['o9'], dates }) as unknown as EventWorkspace;
 const show = (w = ws(), every = false) => render(<MemoryRouter><StripeStrip ws={w} every={every} /></MemoryRouter>);
 const shown = () => screen.queryByTestId('evs-stripe') !== null;
 
-beforeEach(() => { h.flag = true; h.role = 'owner'; h.home = true; h.stripeState = 'started'; h.types = { isSuccess: true, data: [{ status: 'on_sale', pricePence: 1000 }] }; h.stripeArgs = []; h.typesArgs = []; });
+beforeEach(() => { h.flag = true; h.role = 'owner'; h.home = true; h.admin = false; h.stripeState = 'started'; h.types = { isSuccess: true, data: [{ status: 'on_sale', pricePence: 1000 }] }; h.stripeArgs = []; h.typesArgs = []; });
 afterEach(cleanup);
 
 describe('StripeStrip: each rule flipped once', () => {
@@ -43,6 +45,7 @@ describe('StripeStrip: each rule flipped once', () => {
     ['none (no account) shows', () => { h.stripeState = 'none'; }, () => show(), true],
     ['paused series shows', () => undefined, () => show(ws('paused')), true],
     ['flag off hides', () => { h.flag = false; }, () => show(), false],
+    ['an admin who is a manager here shows', () => { h.role = 'manager'; h.admin = true; }, () => show(), true],
     ['manager hides', () => { h.role = 'manager'; }, () => show(), false],
     ['home not loaded hides', () => { h.home = false; }, () => show(), false],
     ['draft hides', () => undefined, () => show(ws('draft')), false],
@@ -79,4 +82,12 @@ describe('StripeStrip: reads and link', () => {
     const a = screen.getByText('Open Stripe').closest('a') as HTMLAnchorElement;
     expect(a.getAttribute('href')).toBe(`/account/p3/you/get-paid?o=o1&returnTo=${encodeURIComponent('/account/p3/events/s1')}`);
   });
+});
+
+it('an admin who does not run the event sees the warning for its page, with no link to their own Get paid', () => {
+  h.admin = true; h.home = false;
+  show();
+  expect(shown()).toBe(true);
+  expect(h.stripeArgs[0]).toBe('o9');
+  expect(screen.queryByTestId('evs-stripe-open')).toBeNull();
 });

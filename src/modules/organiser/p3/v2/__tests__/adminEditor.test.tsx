@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
 
-const h = vi.hoisted(() => ({ admin: true, pending: false, navigate: vi.fn(), code: vi.fn(), organisers: [] as unknown[], pauseUntil: false }));
+const h = vi.hoisted(() => ({ admin: true, pending: false, role: null as string | null, navigate: vi.fn(), code: vi.fn(), organisers: [] as unknown[], pauseUntil: false }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = (await orig()) as { flags: Record<string, unknown> };
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'refLinks' ? true : k === 'pauseUntil' ? h.pauseUntil : t[k as string]) }) };
@@ -15,13 +15,14 @@ vi.mock('react-router-dom', async (orig) => ({ ...((await orig()) as object), us
 vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: h.admin, isPending: h.pending, isError: false, signedIn: true, refetch: () => undefined }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-12-28' }));
 vi.mock('../../../events/eventsApi', () => ({ useOrganiserHome: () => ({ data: { organisers: h.organisers } }) }));
-vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async (ids: string[]) => ids.map((id) => ({ id, name: `Page ${id}`, avatarUrl: null })), useSeriesRole: () => ({ role: null, myPages: [], loading: false }) }));
+vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async (ids: string[]) => ids.map((id) => ({ id, name: `Page ${id}`, avatarUrl: null })), useSeriesRole: () => ({ role: h.role, myPages: [{ id: 'p2', name: 'Two', role: 'owner', lifecycle_status: 'live', series: [] }], loading: false }) }));
 vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: [], isError: false, refetch: () => undefined }) }));
 vi.mock('../../data/repeat', () => ({ previewRepeat: async () => ({}) }));
-vi.mock('../../data/useP3Data', () => ({ useP3ShareCode: (id?: string) => { h.code(id); return { data: id ? { code: 'abc', disabled: false } : undefined }; } }));
+vi.mock('../../data/useP3Data', () => ({ useP3ShareCode: (id?: string) => { h.code(id); return { data: id ? { code: 'abc123', disabled: false } : undefined }; } }));
 import { AdminBar, adminBarWords } from '../AdminBar';
 import { EventStatus } from '../useEventStatus';
 import { adminMoves } from '../EventStatusSheets';
+import { OrgSheet } from '../OrgSheet';
 import { effectiveRole } from '../../../shared/effectiveRole';
 import { useP3RefLink } from '../../data/useP3RefLink';
 
@@ -59,7 +60,7 @@ describe('useP3RefLink', () => {
   it('a member keeps the ref code', () => {
     h.admin = false;
     const { result } = renderHook(() => useP3RefLink('o1'));
-    expect(result.current(url)).toContain('ref=abc');
+    expect(result.current(url)).toContain('ref=abc123');
   });
 });
 
@@ -191,4 +192,12 @@ describe('who sees the status link', () => {
     expect(screen.queryByTestId('evs-link') !== null).toBe(want);
   });
   it('an admin who runs nothing sees it', () => { link(); expect(screen.getByTestId('evs-link')).toBeTruthy(); });
+});
+
+describe('who may change the organisers', () => {
+  it.each([[true, null, true], [false, 'owner', true], [false, 'manager', true], [false, null, false]] as const)('admin %s, role %s: %s', (admin, role, can) => {
+    h.admin = admin; h.role = role;
+    wrap(<OrgSheet stored={['p1']} names={{ p1: 'One' }} seriesId="s1" lifecycle="live" onSave={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.queryByRole('combobox') !== null).toBe(can);
+  });
 });

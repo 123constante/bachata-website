@@ -12,6 +12,7 @@ import { P3_PATHS } from '../../shell/paths';
 /* F-22, F-25: an archived event opens the Finished state; Remove leaves for Events with the words. */
 
 const wsQ = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-10-25' }));
 vi.mock('../../../shared/runCommands', () => ({
   useEventWorkspace: () => wsQ.value,

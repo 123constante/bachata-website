@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 
 const orders = vi.hoisted(() => ({ data: [] as unknown[] }));
 const home = vi.hoisted(() => ({ role: 'owner' as string | null, pending: false, error: false }));
+const viewer = vi.hoisted(() => ({ admin: false }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: viewer.admin, isPending: false }) }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: home.pending || home.error ? undefined : { role: home.role }, isPending: home.pending, isError: home.error, refetch: vi.fn() }) }));
 vi.mock('../../tickets/data', () => ({
@@ -57,6 +59,16 @@ describe('SoldSheet', () => {
     expect(screen.getByTestId('sold-scan')).toBeTruthy();
     expect(screen.getByTestId('sold-report')).toBeTruthy();
     expect(screen.queryByTestId('sold-nobuyer')).toBeNull();
+  });
+  it.each([null, 'manager'])('an admin whose own role is %s sees money and refunds like the owner', (role) => {
+    viewer.admin = true;
+    orders.data = [order('aaaa1111', 'Elena Cruz', 2)];
+    show(role, 2);
+    viewer.admin = false;
+    expect(screen.getByText('Money')).toBeTruthy();
+    expect(screen.getByText('Elena C.')).toBeTruthy();
+    expect(screen.getByTestId('sold-report')).toBeTruthy();
+    expect(screen.queryByText('Ticket counts only. The owner sees sales and refunds.')).toBeNull();
   });
   it('role not known yet: loading, never the team view', () => {
     orders.data = [order('aaaa1111', 'Elena Cruz', 2)];
