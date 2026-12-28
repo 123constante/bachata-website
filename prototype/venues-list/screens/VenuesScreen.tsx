@@ -154,14 +154,15 @@ function PinnedWeek(p: WeekProps) {
   const mark = useRef<HTMLDivElement | null>(null);
   const inFlow = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const node = mark.current;
-    if (!node || typeof IntersectionObserver === 'undefined') return;
-    // Pinned from the moment the strip's own bottom edge passes under the header.
-    const io = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting && entry.boundingClientRect.top < headerHeight() + 1), {
-      rootMargin: `-${headerHeight()}px 0px 0px 0px`, threshold: 0,
-    });
-    io.observe(node);
-    return () => io.disconnect();
+    // Pinned from the moment the strip's own bottom edge passes under the header. Read on scroll (once a frame):
+    // on a short phone the strip starts below the fold, and a jump straight past it must still pin.
+    let frame = 0;
+    const read = () => { frame = 0; if (mark.current) setPinned(mark.current.getBoundingClientRect().top < headerHeight()); };
+    const onMove = () => { if (!frame) frame = requestAnimationFrame(read); };
+    read();
+    window.addEventListener('scroll', onMove, { passive: true });
+    window.addEventListener('resize', onMove);
+    return () => { window.removeEventListener('scroll', onMove); window.removeEventListener('resize', onMove); if (frame) cancelAnimationFrame(frame); };
   }, []);
   useEffect(() => { if (inFlow.current) inFlow.current.inert = pinned; }, [pinned]);
   const pick = (i: number) => {

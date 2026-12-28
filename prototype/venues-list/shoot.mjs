@@ -18,7 +18,7 @@ const facts = (page) => page.evaluate(() => {
   // A footprint mark is "alone" when it sits lower than the last word it belongs to.
   const alone = [...document.querySelectorAll('.vl .wl')].filter((w) => { const a = w.getClientRects(); return a.length > 1 && Math.abs(a[0].top - a[a.length - 1].top) > 8; }).length;
   const small = [...document.querySelectorAll('.vl button, .vl a')].filter((b) => { const x = b.getBoundingClientRect(); return x.width > 0 && x.height < 43.5; }).map((b) => `${b.className || b.textContent}:${Math.round(b.getBoundingClientRect().height)}`);
-  return { spill: document.documentElement.scrollWidth - innerWidth, h1Top: r.getClientRects().length, h1Lines: lines(h1), h1Font: getComputedStyle(h1).fontSize, font: getComputedStyle(h1).fontFamily.slice(0, 30),
+  return { spill: document.documentElement.scrollWidth - innerWidth, h1Top: r.getClientRects().length, h1Lines: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)), h1Font: getComputedStyle(h1).fontSize, font: getComputedStyle(h1).fontFamily.slice(0, 30),
     cards: document.querySelectorAll('.vl-card').length, feet: document.querySelectorAll('.vl .ic').length, feetAlone: alone, small: small.slice(0, 8), header: getComputedStyle(document.documentElement).getPropertyValue('--app-header-h') };
 });
 for (const [w, h] of [[390, 844], [320, 640]]) {
