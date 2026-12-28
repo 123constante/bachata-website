@@ -4,11 +4,15 @@
  */
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { fetchProfileCompletion } from '@/hooks/useProfileCompletion';
-import { APP_WELCOME_PATH, REMINDER_PARAM, RETURN_TO_PARAM, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, resumeStart } from '@/lib/accountRouting';
-import { photoOnly } from '@/lib/authRouting';
+import { APP_WELCOME_PATH, REMINDER_PARAM, RETURN_TO_PARAM, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, resumeNotNow, resumeStart } from '@/lib/accountRouting';
+import { photoOnly, photoScreenHref } from '@/lib/authRouting';
 import { isDoorReturnTo } from '@/lib/doorLink';
+import type { ProfileCompletion } from '@/lib/profileCompletion';
+import { pageComesFirst, questionsHref } from '@/modules/setup-profile/questionOrder';
+import { moreLeft } from '@/modules/setup-profile/useMoreQuestions';
 
-export type ResumeKind = 'questions' | 'photo';
+/** 'more': the four basics are done, a must or an optional question is left. 'photo-more': the photo, then those. */
+export type ResumeKind = 'questions' | 'photo' | 'photo-more' | 'more';
 
 const pathOf = (target: string): string => target.split(/[?#]/, 1)[0].toLowerCase().replace(/\/+$/, '');
 const paramOf = (target: string, key: string): string | null => new URLSearchParams(target.split('#', 1)[0].split('?').slice(1).join('?')).get(key);
@@ -25,6 +29,13 @@ export const resumeSkips = (headedTo: string | null): boolean => {
   );
 };
 
+/** Tickets, raffle pages, organiser, teacher and DJ pages, admin. */
+const NEVER_ASKED = /^\/(app\/tickets|account\/(my-tickets|tickets|o|p3|new|series|team|t|dj|areas)|tickets|t|door|raffle|dashboard\/cant-come|start-organiser|teacher-claim|admin)(\/|$)/;
+
+/** A page nobody with the basics done is stopped on the way to, on top of resumeSkips. */
+export const askSkips = (target: string | null): boolean =>
+  resumeSkips(target) || pageComesFirst(target) || (target !== null && NEVER_ASKED.test(pathOf(target)));
+
 /** Heading to the setup itself with something to keep: the reminder's token, or one named step. It lands as it is. */
 export const isSetupTask = (target: string): boolean =>
   pathOf(target) === APP_WELCOME_PATH && (paramOf(target, REMINDER_PARAM) !== null || paramOf(target, 'step') !== null);
@@ -34,8 +45,15 @@ const beyondSetup = (target: string): string | null =>
   [APP_WELCOME_PATH, '/finish-profile'].includes(pathOf(target)) ? paramOf(target, RETURN_TO_PARAM) : target;
 
 /** Where a resumed sign-in lands instead of `target`. */
-export const resumeLanding = (kind: ResumeKind, target: string): string =>
-  isSetupTask(target) || (kind === 'photo' && pathOf(target) === '/app/me/photo') ? target : resumeStart(kind, beyondSetup(target));
+export const resumeLanding = (kind: ResumeKind, target: string): string => {
+  if (isSetupTask(target)) return target;
+  const beyond = beyondSetup(target);
+  const skips = askSkips(beyond);
+  if (kind === 'more') return skips ? target : questionsHref(beyond, 'signin');
+  if (kind === 'questions') return resumeStart(kind, beyond);
+  if (pathOf(target) === '/app/me/photo') return target;
+  return kind === 'photo' || skips ? resumeStart('photo', beyond) : photoScreenHref(questionsHref(beyond === '/' ? null : beyond, 'signin'), resumeNotNow(beyond));
+};
 
 const MARK = 'resume_asked_v1:';
 let lastAsked = ''; // blocked storage (in-app browsers): still once per page load
@@ -55,10 +73,22 @@ export const takeResume = (user: SignedIn): boolean => {
   return true;
 };
 
-/** What is left to ask, or null (finished, no profile, the dancer area closed to them). Throws when a read fails. */
-export const readResume = async (): Promise<ResumeKind | null> => {
-  const [completion, gate] = await Promise.all([fetchProfileCompletion(), rpcLoose('dancer_area_gate_v1')]);
-  if (gate.error || (gate.data as { allowed?: unknown } | null)?.allowed !== true) return null;
+/** /app/welcome is open to this person. */
+const areaOpen = async (): Promise<boolean> => {
+  const gate = await rpcLoose('dancer_area_gate_v1');
+  return !gate.error && (gate.data as { allowed?: unknown } | null)?.allowed === true;
+};
+
+/** The four basics are done and a must, or an optional question not skipped here, is left. Throws when a read fails. */
+export const askAtSignIn = async (userId: string, completion: Promise<ProfileCompletion>): Promise<boolean> => {
+  const more = moreLeft(userId);
+  return (await completion).status === 'complete' && (await more) && (await areaOpen());
+};
+
+/** Which basics are left to ask, or null (finished, no profile, the dancer area closed to them). Throws when a read fails. */
+export const readResume = async (read: Promise<ProfileCompletion> = fetchProfileCompletion()): Promise<'questions' | 'photo' | null> => {
+  const [completion, open] = await Promise.all([read, areaOpen()]);
+  if (!open) return null;
   if (completion.status !== 'incomplete') return null;
   return photoOnly(completion.missing) ? 'photo' : 'questions';
 };

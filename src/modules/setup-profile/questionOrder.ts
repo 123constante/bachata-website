@@ -28,6 +28,16 @@ export const MUST_TITLE: Record<MustKey, string> = {
   nationality: 'Where are your roots?', start_year: 'How long have you been dancing?', partner: 'Looking for a dance partner?', whatsapp: 'What is your WhatsApp?',
 };
 
+export const EXTRA_TITLE: Record<ExtraKey, string> = {
+  languages: 'Which languages do you speak?', styles: 'Which styles do you dance?', bio: 'Say a little about you', instagram: 'What is your Instagram?',
+  surname: 'What is your surname?', phone: 'What is your phone number?', display: 'What name goes on your page?', songs: 'Your favourite songs?',
+  achievements: 'Any achievements?', facebook: 'What is your Facebook?', website: 'Do you have a website?',
+};
+
+/** The heading of the question that opens first, or null when nothing is left. */
+export const firstTitle = (q: OrderedQuestions): string | null =>
+  [...q.basics.map((k) => BASIC_TITLE[k]), ...q.musts.map((k) => MUST_TITLE[k]), ...q.extras.map((k) => EXTRA_TITLE[k])][0] ?? null;
+
 /** "3 things left" and the next one's heading. Basics and musts only; null = none of them left. */
 export const thingsLeft = (q: Pick<OrderedQuestions, 'basics' | 'musts'>): { left: number; next: string } | null => {
   const titles = [...q.basics.map((k) => BASIC_TITLE[k]), ...q.musts.map((k) => MUST_TITLE[k])];
@@ -36,10 +46,12 @@ export const thingsLeft = (q: Pick<OrderedQuestions, 'basics' | 'musts'>): { lef
 
 /** On /app/welcome: a button asked for the questions, so only what is missing is asked, in the order above. */
 export const ASK_PARAM = 'ask';
+/** '1': the person pressed a button for them, so a failed read says so. 'signin': sent here at sign-in, so it carries on silently. */
+export type AskedBy = '1' | 'signin';
 /** The questions, and back to `returnTo` after them. */
-export const questionsHref = (returnTo: string): string => {
+export const questionsHref = (returnTo: string | null, by: AskedBy = '1'): string => {
   const href = appWelcomeHref(returnTo);
-  return `${href}${href.includes('?') ? '&' : '?'}${ASK_PARAM}=1`;
+  return `${href}${href.includes('?') ? '&' : '?'}${ASK_PARAM}=${by}`;
 };
 
 /** "Right after sign-up": the account is this new. */
@@ -59,6 +71,6 @@ export const pageComesFirst = (target: string | null | undefined): boolean => {
   return /^\/(account\/(o|p3)|start-organiser|invite)([/?#]|$)/i.test(target) || /[?&]claim=1([&#]|$)/.test(target);
 };
 
-/** /app/welcome asks only what is missing: opened from a button, or by a member past sign-up (/finish-profile sends them here). */
+/** /app/welcome asks only what is missing: opened from a button, at sign-in, or by a member past sign-up (/finish-profile sends them here). */
 export const asksWhatIsMissing = (ask: string | null, createdAt: string | undefined, returnTo: string | null): boolean =>
-  !pageComesFirst(returnTo) && (ask === '1' || accountAge(createdAt) === 'older');
+  !pageComesFirst(returnTo) && (ask === '1' || ask === 'signin' || accountAge(createdAt) === 'older');

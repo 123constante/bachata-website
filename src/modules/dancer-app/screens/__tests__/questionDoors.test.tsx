@@ -23,7 +23,7 @@ vi.mock('../../shell/bellFlag', () => ({ DANCER_BELL_ENABLED: false }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   const on = ['publicTicketing', 'dancerSignupPoster'];
-  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (on.includes(k as string) ? true : t[k as string]) }) };
+  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'resumeOnSignIn' ? resumeOn : on.includes(k as string) ? true : t[k as string]) }) };
 });
 
 import { clearPersonScopedStorage } from '@/lib/personScopedStorage';
@@ -46,6 +46,7 @@ const VALUES = { languages: ['English'], dance_styles: ['Sensual'], bio: 'x', in
 let missing: string[] = [];
 let values: Record<string, unknown> = {};
 let fail = false;
+let resumeOn = false;
 const answer = () => ({ data: { profile_id: 'p1', missing: [...missing], values, not_saved: [] }, error: null });
 const saves = () => rpc.mock.calls.filter((c) => c[0] === 'my_profile_finish_save_v2').map((c) => c[1].p_payload);
 
@@ -63,6 +64,7 @@ const at = (r: { location: () => string }, to: string) => waitFor(() => expect(r
 
 beforeEach(() => {
   fail = false;
+  resumeOn = false;
   window.history.replaceState(null, '');
   rpc.mockReset().mockImplementation(async (fn: string, args?: { p_payload: Record<string, unknown> }) => {
     if (fn === 'my_profile_missing_v2') return fail ? { data: null, error: { message: 'offline' } } : answer();
@@ -170,6 +172,97 @@ describe.each(DOORS)('%s', (door, path, open) => {
     if (door === 'Home') expect((await screen.findByText(/^Finish( profile)?$/)).closest('a')!.getAttribute('href')).toBe('/app/me');
     // Layout C has no Tickets tab: with nothing left the ticket is on Home, as today.
     expect(r.location()).toBe(door === 'tickets' && !fail ? '/app/home' : path);
+  });
+});
+
+describe('Home: the line beside "Finish" names the question it opens', () => {
+  const line = async () => (await screen.findByTestId('poster-plain-nudge-slim')).querySelector('p')!.textContent!;
+  it.each<[Kind, string]>([['basics', 'What do we call you?'], ['musts', 'How long have you been dancing?'], ['optional', 'Say a little about you']])('%s', async (kind, title) => {
+    start('/app/home', kind);
+    await waitFor(async () => expect(await line()).toContain(`Next: ${title}`));
+    await DOORS[2][2]();
+    expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+  });
+  it('read pending or failed: today\u2019s line', async () => {
+    fail = true;
+    start('/app/home', 'musts');
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('my_profile_missing_v2', undefined));
+    expect(await line()).not.toContain('How long have you been dancing?');
+    expect(await line()).toMatch(/^Add |^Pick |^Choose /);
+  });
+});
+
+describe('the questions cannot be read', () => {
+  const path = (ask: string) => `/app/welcome?returnTo=%2Faccount%2Fmy-tickets&ask=${ask}`;
+  it('opened from a button: says so; Try again asks them', async () => {
+    fail = true;
+    const r = start(path('1'), 'musts');
+    expect((await screen.findByRole('alert')).textContent).toContain('Check your connection and try again.');
+    expect(r.location()).toBe(path('1'));
+    fireEvent.click(screen.getByTestId('onboarding-questions-retry'));
+    await screen.findByRole('alert');
+    fail = false;
+    fireEvent.click(screen.getByTestId('onboarding-questions-retry'));
+    expect(await screen.findByText('How long have you been dancing?')).toBeTruthy();
+  });
+  it('opened from a button: the way back', async () => {
+    fail = true;
+    const r = start(path('1'), 'musts');
+    fireEvent.click(await screen.findByTestId('onboarding-questions-back'));
+    await at(r, '/account/my-tickets');
+  });
+  it('a read with no answer counts as failed', async () => {
+    rpc.mockImplementation(() => new Promise(() => {}));
+    const r = start(path('1'), 'musts');
+    expect(await screen.findByTestId('onboarding-questions-error')).toBeTruthy();
+    expect(r.location()).toBe(path('1'));
+  });
+  it('sent here at sign-in: on they go, without a word', async () => {
+    fail = true;
+    const r = start(path('signin'), 'musts');
+    await at(r, '/account/my-tickets');
+    expect(screen.queryByTestId('onboarding-questions-error')).toBeNull();
+  });
+});
+
+describe('sent here at sign-in', () => {
+  it('musts, then the ones to skip, then the page they were going to', async () => {
+    const r = start('/app/welcome?returnTo=%2Faccount%2Fmy-tickets&ask=signin', 'musts');
+    await musts('1 of 2');
+    expect(await screen.findByText('Extra 1 of 2')).toBeTruthy();
+    await tap('Skip the rest');
+    await at(r, '/account/my-tickets');
+  });
+  it('Back on the first one goes on to the page too', async () => {
+    const r = start('/app/welcome?returnTo=%2Faccount%2Fmy-tickets&ask=signin', 'optional');
+    await screen.findByText('Extra 1 of 2');
+    await tap('Back');
+    await at(r, '/account/my-tickets');
+  });
+  it('a failed save: the typed answer stays and it says so', async () => {
+    start('/app/welcome?returnTo=%2Faccount%2Fmy-tickets&ask=signin', 'optional');
+    fireEvent.change(await screen.findByLabelText('Say a little about you'), { target: { value: 'I love Sensual' } });
+    rpc.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    await tap('Continue');
+    expect((await screen.findByRole('alert')).textContent).toBe('We could not save that. Check your connection and try again.');
+    expect((screen.getByLabelText('Say a little about you') as HTMLTextAreaElement).value).toBe('I love Sensual');
+  });
+});
+
+describe('the bring-back (resume=1)', () => {
+  it.each([['older than a day', '2025-01-01T00:00:00Z'], ['age unknown', undefined]])('%s: the missing basic with "Not now", then the musts and the optional ones', async (_n, created_at) => {
+    resumeOn = true;
+    const r = start('/app/welcome?returnTo=%2Faccount%2Fmy-tickets&resume=1', 'musts', { avatar_url: 'https://x.test/a.jpg', dance_role: null, favorite_styles: ['Sensual'], dance_started_year: 2020, looking_for_partner: true, buyer_roles: ['dancer'] }, { created_at });
+    await screen.findByText('Lead, follow, or both?');
+    expect(screen.getByTestId('onboarding-not-now')).toBeTruthy();
+    if (!created_at) return;
+    fireEvent.click(screen.getByTestId('poster-lead-follower'));
+    await tap('Continue');
+    // Styles, years and the rest that are answered are not shown again.
+    await musts('2 of 3');
+    expect(await screen.findByText('Extra 1 of 2')).toBeTruthy();
+    await tap('Skip the rest');
+    await at(r, '/account/my-tickets');
   });
 });
 

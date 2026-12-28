@@ -25,7 +25,7 @@ import { useFaceSend } from '../photo/useFaceSend';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
-import { PrimaryButton, WRAP } from './ui';
+import { GhostButton, PrimaryButton, WRAP } from './ui';
 import { flags } from '@/lib/featureFlags';
 import { asksRequiredOnly, missingProfileFields, type ProfileField } from '@/lib/profileCompletion';
 import { useAuth } from '@/hooks/useAuth';
@@ -275,7 +275,9 @@ const OnboardingV3 = () => {
   const [params] = useSearchParams();
   // Poster only: a bare "/" is the app Home, like no returnTo at all (its finished screen says "Go to my Home").
   const rawParam = params.get(RETURN_TO_PARAM);
-  const rawReturnTo = flags.dancerSignupPoster ? posterReturnTo(rawParam) : rawParam;
+  // Asked for (ASK_PARAM): exactly where they were going, the calendar included.
+  const askedBy = params.get(ASK_PARAM);
+  const rawReturnTo = flags.dancerSignupPoster && askedBy === null ? posterReturnTo(rawParam) : rawParam;
   const end = onboardingEnd(rawReturnTo);
   /** ?step=bio (Home's "Add"): only the bio + links screen, even on a complete profile. */
   const bioOnly = params.get('step') === 'bio';
@@ -285,8 +287,8 @@ const OnboardingV3 = () => {
   const put = usePutMyDancerEdit();
   const { user } = useAuth();
   const requiredOnly = !bioOnly && !resuming && asksRequiredOnly(rawParam, user);
-  /** Opened from a "Start" or "Finish" button, or by a member past sign-up: the missing basics, then every other question left. */
-  const missingOnly = flags.dancerSignupPoster && !bioOnly && !resuming && !requiredOnly && asksWhatIsMissing(params.get(ASK_PARAM), user?.created_at, rawParam);
+  /** Opened from a "Start" or "Finish" button, at sign-in, or by a member past sign-up: the missing basics, then every other question left. */
+  const missingOnly = flags.dancerSignupPoster && !bioOnly && !requiredOnly && asksWhatIsMissing(askedBy, user?.created_at, rawParam);
   /** Only the screens of the missing basics, none of today's other sign-up steps. */
   const basicsOnly = requiredOnly || missingOnly;
   /** basicsOnly: the steps missing on arrival, kept so a saved one still counts as "before" the next. */
@@ -326,6 +328,9 @@ const OnboardingV3 = () => {
     setAsked(true);
     if (!finished) setLeaving(true);
   }, []);
+  /** Opened from "Start" or "Finish" and the questions could not be read: say so, never send them on without a word. */
+  const [readFailed, setReadFailed] = useState(false);
+  const onReadFailed = useCallback(() => setReadFailed(true), []);
   // Funnel counter: a finished setup (the last save or the bio skip) counts once per visit. An already-complete
   // profile (leaving set on arrival), the back button and a Home bio top-up (?step=bio) do not.
   const finishRecorded = useRef(false);
@@ -528,8 +533,25 @@ const OnboardingV3 = () => {
     setStep(before);
   });
 
+  if (readFailed && !asked) {
+    return (
+      <Card variant="padded" role="alert" testId="onboarding-questions-error" className="grid gap-[8px]">
+        <p className={`${WRAP} m-0`}>{toDancerError(null).message}</p>
+        <PrimaryButton
+          testId="onboarding-questions-retry"
+          onClick={() => {
+            qc.removeQueries({ queryKey: ['profile-finish-more'] });
+            setReadFailed(false);
+          }}
+        >
+          Try again
+        </PrimaryButton>
+        <GhostButton testId="onboarding-questions-back" onClick={() => askedOver(false)}>Back</GhostButton>
+      </Card>
+    );
+  }
   // Every ending: before the poster finished screen, or before leaving where there is none.
-  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} before={missingOnly ? requiredSteps.length : 0} everyExtra={missingOnly} loading={poster ? <PosterLoading /> : undefined} />;
+  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} before={missingOnly ? requiredSteps.length : 0} everyExtra={missingOnly || resuming} onFailed={missingOnly && !resuming && askedBy === '1' ? onReadFailed : undefined} loading={poster ? <PosterLoading /> : undefined} />;
   if (leaving) return null;
 
   // failedRefreshKeepsForm (P741 B62): only with no data held; a failed refresh keeps the form and its typed text.
@@ -700,7 +722,7 @@ const OnboardingV3 = () => {
   };
   const shell = (kids: ReactNode) =>
     poster ? (
-      <PosterFrame n={bioOnly || basicsOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev && !face.working ? goBack : missingOnly && !face.working ? () => { if (!busy) notNow(); } : undefined} onNotNow={(resuming || requiredOnly) && !face.working ? notNow : undefined}>
+      <PosterFrame n={bioOnly || basicsOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev && !face.working ? goBack : missingOnly && !resuming && !face.working ? () => { if (!busy) notNow(); } : undefined} onNotNow={(resuming || requiredOnly) && !face.working ? notNow : undefined}>
         {kids}
       </PosterFrame>
     ) : neonStep ? (

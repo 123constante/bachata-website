@@ -22,6 +22,8 @@ const h = vi.hoisted(() => ({
   hint: false,
   teacherDancer: false,
   terms: vi.fn(),
+  /** my_profile_missing_v2: the musts missing and the optional answers held; null = refused, 'hang' = never answers. */
+  more: null as { missing: string[]; values: Record<string, unknown> } | 'hang' | null,
 }));
 const getSession = vi.hoisted(() => vi.fn());
 const maybeSingle = vi.hoisted(() => vi.fn());
@@ -65,6 +67,8 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 
 import AuthCallback from '../AuthCallback';
 import { eventExit } from '@/lib/authRouting';
+import { clearPersonScopedStorage } from '@/lib/personScopedStorage';
+import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 
 const QUESTIONS = ['first_name', 'dance_role', 'avatar_url'];
 let n = 0;
@@ -88,14 +92,16 @@ const mount = (entry: string) =>
 const landed = async () => (await waitFor(() => screen.getByTestId('landed'))).textContent;
 
 beforeEach(() => {
-  h.poster = true; h.resume = true; h.bridge = true; h.allowed = true; h.missing = QUESTIONS; h.door = false; h.completion = 'incomplete'; h.restore = null; h.arm = false; h.hint = false; h.teacherDancer = false; h.terms.mockReset().mockResolvedValue(true);
+  h.poster = true; h.resume = true; h.bridge = true; h.allowed = true; h.missing = QUESTIONS; h.door = false; h.completion = 'incomplete'; h.restore = null; h.arm = false; h.hint = false; h.teacherDancer = false; h.terms.mockReset().mockResolvedValue(true); h.more = null;
   teach.due.mockReset().mockResolvedValue(null);
   n += 1;
   Object.assign(user, OLD_ACCOUNT, { id: `u${n}`, user_metadata: {} });
   localStorage.clear(); sessionStorage.clear();
   getSession.mockResolvedValue({ data: { session: { user } } });
   maybeSingle.mockResolvedValue({ data: COMPLETE_ROW, error: null });
-  rpcLoose.mockReset().mockImplementation(async (name: string) => name === 'dancer_area_gate_v1'
+  rpcLoose.mockReset().mockImplementation(async (name: string) => name === 'my_profile_missing_v2'
+    ? h.more === 'hang' ? new Promise(() => {}) : h.more ? { data: { profile_id: 'p1', not_saved: [], ...h.more }, error: null } : { data: null, error: { message: 'offline' } }
+    : name === 'dancer_area_gate_v1'
     ? h.allowed === 'fail' ? { data: null, error: { message: 'boom' } } : { data: { open: false, allowed: h.allowed }, error: null }
     : { data: { roles: [], declined: [], changed: true }, error: null });
 });
@@ -235,6 +241,138 @@ describe('resume at sign-in: door x account state x destination', () => {
     mount(cb(to));
     expect(await landed()).toBe(to);
     expect(teach.due).not.toHaveBeenCalled();
+  });
+
+  const ALL = { languages: ['English'], dance_styles: ['Sensual'], bio: 'x', instagram: 'x', surname: 'x', phone: 'x', display_name: 'x', favorite_songs: ['x'], achievements: ['x'], facebook: 'x', website_url: 'x' };
+  const MUSTS = () => { h.completion = 'complete'; h.more = { missing: ['nationality', 'whatsapp'], values: ALL }; };
+  const OPTIONAL = () => { h.completion = 'complete'; h.more = { missing: [], values: { ...ALL, bio: '', surname: '' } }; };
+  const NOTHING = () => { h.completion = 'complete'; h.more = { missing: [], values: ALL }; };
+  const FAILED = () => { h.completion = 'complete'; h.more = null; };
+  const SETS: Array<[string, () => void, boolean]> = [['musts only', MUSTS, true], ['optional only', OPTIONAL, true], ['nothing', NOTHING, false], ['failed read', FAILED, false]];
+  const more = (to: string | null) => `/app/welcome?${to ? `returnTo=${encodeURIComponent(to)}&` : ''}ask=signin`;
+  const T64 = 'a'.repeat(64);
+  /** Where they were going, where that lands by itself, and where the questions send them after. null = never interrupted. */
+  const PLACES: Array<[string, string, string, string | null, (() => void)?]> = [
+    ['a page', cb('/event/e1'), '/event/e1', '/event/e1'],
+    ['the calendar', cb('/'), '/', '/'],
+    ['nowhere', cb(null, '&mode=signin'), '/account/continue', '/account/continue'],
+    ['a festival page', cb('/festival/f1?day=2'), '/festival/f1?day=2', '/festival/f1?day=2'],
+    ['a stored page', cb(null), '/event/e9', '/event/e9', () => localStorage.setItem('auth_pending_return_to', '/event/e9')],
+    ['the setup, with a way back', cb('/finish-profile?returnTo=%2Fevent%2Fe1'), '/finish-profile?returnTo=%2Fevent%2Fe1', '/event/e1'],
+    ['a page of an organiser, to read', cb('/organisers/o1'), '/organisers/o1', '/organisers/o1'],
+    ['tickets', cb('/app/tickets?o=1'), '/app/tickets?o=1', null],
+    ['ticket checkout', cb('/app/home', '&mode=tickets'), '/app/home', null],
+    ['My tickets', cb('/account/my-tickets'), '/account/my-tickets', null],
+    ['a stored My tickets', cb(null), '/account/my-tickets', null, () => localStorage.setItem('auth_pending_return_to', '/account/my-tickets')],
+    ['a ticket link', cb(`/t/${T64}`), `/t/${T64}`, null],
+    ['a door', cb('/door/8b1f6f0e-3c59-4c57-9f0f-1a2b3c4d5e6f'), '/door/8b1f6f0e-3c59-4c57-9f0f-1a2b3c4d5e6f', null],
+    ['a door invite', cb(`/door/join/${T64}`), `/door/join/${T64}`, null],
+    ['a raffle door', cb(`/raffle/door/${T64}`), `/raffle/door/${T64}`, null],
+    ['a raffle win', cb('/raffle/win/tok?again=1'), '/raffle/win/tok?again=1', null],
+    ['a raffle winner who cannot come', cb('/dashboard/cant-come?w=1'), '/dashboard/cant-come?w=1', null],
+    ['a claim link', cb(CLAIM), CLAIM, null],
+    ['a teacher claim link', cb('/claim/teacher-link/abc'), '/claim/teacher-link/abc', null],
+    ['a page to claim', cb('/organisers/o1?claim=1'), '/organisers/o1?claim=1', null],
+    ['an organiser invite', cb('/invite?token=t1'), '/invite?token=t1', null],
+    ['a class invite', cb('/join/class/t1'), '/join/class/t1', null],
+    ['an ambassador link', cb('/join/a/c1'), '/join/a/c1', null],
+    ['the organiser door', cb('/add-events'), '/add-events', null],
+    ['the older organiser setup', cb('/start-organiser'), '/start-organiser', null],
+    ['organiser home', cb('/account/o'), '/account/o', null],
+    ['an organiser\'s own page', cb('/account/p3?o=o1'), '/account/p3?o=o1', null],
+    ['an organiser account, nowhere', cb(null, '&mode=signin'), '/account/continue', null, () => { user.user_metadata = { user_type: 'organiser' }; }],
+    ['the teacher area', cb('/account/t/classes'), '/account/t/classes', null],
+    ['the DJ area', cb('/account/dj'), '/account/dj', null],
+    ['the reminder email', cb('/app/welcome?r=tok'), '/app/welcome?r=tok', null],
+    ['a hidden account', cb('/event/e1'), '/account/restore', null, () => { h.restore = '/account/restore'; }],
+    ['the dancer area closed to them', cb('/event/e1'), '/event/e1', null, () => { h.allowed = false; }],
+  ];
+  const CELLS = PLACES.flatMap(([place, at, plain, then, prep]) => SETS.map(([name, set, left]) => [place, name, at, left && then ? more(then) : plain, () => { prep?.(); set(); }] as const));
+
+  it.each(CELLS)('the four basics done, heading to %s, %s', async (_p, _s, at, want, set) => {
+    set();
+    mount(at);
+    expect(await landed()).toBe(want);
+  });
+
+  it.each(CELLS.filter((c) => c[0] === 'a page' || c[0] === 'tickets'))('a first sign-in, the basics done, heading to %s, %s: the same', async (_p, _s, at, want, set) => {
+    first();
+    set();
+    mount(at);
+    expect(await landed()).toBe(want);
+  });
+
+  it('only the photo missing, then more: the photo screen first, then the rest, then the page', async () => {
+    photoOnly();
+    h.more = { missing: ['partner'], values: ALL };
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe(photo(more('/event/e1'), '/event/e1'));
+  });
+  it('only the photo missing, then more, heading to tickets or an organiser page: the photo alone, as before', async () => {
+    for (const to of ['/account/my-tickets', '/account/o?o=o1']) {
+      photoOnly();
+      h.more = { missing: ['partner'], values: ALL };
+      user.last_sign_in_at = `2026-12-20T09:00:0${to.length % 10}Z`;
+      mount(cb(to));
+      expect(await landed()).not.toContain('ask%3Dsignin');
+      cleanup();
+    }
+  });
+  it('the event\'s own address rides over the bridge', async () => {
+    h.hint = true;
+    MUSTS();
+    mount(cb(EVENT, '&mode=signin'));
+    expect(await landed()).toBe(more(BRIDGE));
+  });
+  it('a read slower than 6 seconds: where they were going, and a late answer moves nobody', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    h.completion = 'complete';
+    h.more = 'hang';
+    mount(cb('/event/e1'));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(screen.queryByTestId('landed')).toBeNull();
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(await landed()).toBe('/event/e1');
+  });
+  it('one sign-in asks once; the next one asks again', async () => {
+    MUSTS();
+    for (const [stamp, want] of [['a', more('/event/e1')], ['a', '/event/e1'], ['b', more('/event/e1')]]) {
+      user.last_sign_in_at = `2026-12-20T09:00:0${stamp === 'a' ? 1 : 2}Z`;
+      mount(cb('/event/e1'));
+      expect(await landed()).toBe(want);
+      cleanup();
+    }
+  });
+  it('"Skip the rest", signed out, signed in again on this device: no optional question returns; a must still does', async () => {
+    OPTIONAL();
+    rememberSkipped(user.id, 'bio', 'surname');
+    clearPersonScopedStorage();
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe('/event/e1');
+    cleanup();
+    h.more = { missing: ['partner'], values: { ...ALL, bio: '', surname: '' } };
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe(more('/event/e1'));
+  });
+  it('the bring-back switched off: still asked; the sign-up poster off: nothing is read', async () => {
+    h.resume = false;
+    MUSTS();
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe(more('/event/e1'));
+    cleanup();
+    h.poster = false;
+    rpcLoose.mockClear();
+    user.last_sign_in_at = '2026-12-21T09:00:00Z';
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe('/event/e1');
+    expect(rpcLoose).not.toHaveBeenCalledWith('my_profile_missing_v2', undefined);
+  });
+  it('a teacher with a compulsory blank: the teacher journey asks, not this', async () => {
+    h.teacherDancer = true;
+    teach.due.mockResolvedValue({ hasRole: true, missing: ['whatsapp'] });
+    MUSTS();
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe('/event/e1');
   });
 
   it('no storage (in-app browser): still asked, and only once', async () => {

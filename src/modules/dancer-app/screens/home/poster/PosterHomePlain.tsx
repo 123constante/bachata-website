@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { photoScreenHref } from '@/lib/authRouting';
 import type { MyDancerEdit } from '../../../api/types';
 import { DANCER_HOME, DANCER_TABS } from '../../../shell/routes';
-import { nextStepLine, progressCountEnabled } from '../../../api/nextStep';
+import { progressCountEnabled } from '../../../api/nextStep';
 import { ISO_DAY, dateParts, inDaysLabel, nightsPath } from '../../nights/nightsDates';
 import { nextNight } from '../../nights/nightsModel';
 import { PARTY_WEEK_ENABLED } from '../../nights/partyWeekApi';
@@ -21,7 +21,7 @@ import type { HeroNight } from '../homeParts';
 import { ticketQrShown } from '@/modules/tickets/ticketCardStatus';
 import { DANCER_RATE_ENABLED } from '../../nights/heldRatings';
 import RateInvite from '../RateInvite';
-import FinishLink from './FinishLink';
+import FinishLink, { FinishLine } from './FinishLink';
 import PosterStubs, { HOME_ONE_CARD_ENABLED, stubStatusAt } from './PosterStubs';
 import './posterHomePlain.css';
 
@@ -210,7 +210,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   ) : (
     <div className="nudge slim" data-testid="poster-plain-nudge-slim">
       <div className="pct">{pct}%</div>
-      <p>{nextStepLine(profile)}</p>
+      <FinishLine profile={profile} />
       <FinishLink profile={profile} otherwise={meLink}>Finish<svg className="ico" viewBox="0 0 24 24" style={{ width: 18, height: 18 }} aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></FinishLink>
     </div>
   );
