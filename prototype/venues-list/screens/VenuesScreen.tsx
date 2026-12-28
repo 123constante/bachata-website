@@ -145,6 +145,8 @@ function Week({ start, picked, onPick }: WeekProps) {
   );
 }
 
+/** Height of the compact pinned strip: it takes over while the strip in the page is still behind it, so the list head stays in view. */
+const PIN_H = 70;
 const headerHeight = () => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--app-header-h'), 10) || 60;
 
 /** Only the date strip stays at the top while the list scrolls. The page wrapper breaks "sticky", so once the strip
@@ -154,10 +156,10 @@ function PinnedWeek(p: WeekProps) {
   const mark = useRef<HTMLDivElement | null>(null);
   const inFlow = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    // Pinned from the moment the strip's own bottom edge passes under the header. Read on scroll (once a frame):
+    // Pinned from the moment the compact copy would cover the strip in the page. Read on scroll (once a frame):
     // on a short phone the strip starts below the fold, and a jump straight past it must still pin.
     let frame = 0;
-    const read = () => { frame = 0; if (mark.current) setPinned(mark.current.getBoundingClientRect().top < headerHeight()); };
+    const read = () => { frame = 0; if (mark.current) setPinned(mark.current.getBoundingClientRect().top < headerHeight() + PIN_H); };
     const onMove = () => { if (!frame) frame = requestAnimationFrame(read); };
     read();
     window.addEventListener('scroll', onMove, { passive: true });
@@ -168,7 +170,7 @@ function PinnedWeek(p: WeekProps) {
   const pick = (i: number) => {
     p.onPick(i);
     // A date tapped on the pinned strip: bring the top of the new list up under it.
-    if (pinned && mark.current) window.scrollBy(0, mark.current.getBoundingClientRect().top - headerHeight() + 1);
+    if (pinned && mark.current) window.scrollBy(0, mark.current.getBoundingClientRect().top - headerHeight() - PIN_H + 1);
   };
   return (
     <>
