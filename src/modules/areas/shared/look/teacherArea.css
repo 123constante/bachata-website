@@ -46,7 +46,7 @@
 
 /* The gap above the site footer is page colour, not the site's dark background. */
 :root:has(.th[data-look]) .site-footer { margin-top: 0; }
-.th[data-look] { padding-bottom: 4rem; }
+.th[data-look]:not(.th-veil, .th-toast) { padding-bottom: 4rem; }
 
 /* Area bar + masthead */
 :where(.th) .th-bar { background: #fff; border-bottom: 1px solid var(--line); }
