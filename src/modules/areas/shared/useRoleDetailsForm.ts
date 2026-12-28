@@ -172,8 +172,10 @@ export function useRoleDetailsForm(role: Role) {
       }
     }
     if (took.length > 0) {
-      // Home and Your areas read these again when they open.
-      void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid), refetchType: 'none' });
+      // Home and Your areas read these again when they open. A saved role also changes this page's own Live / hidden line,
+      // so that one is read again now.
+      const roleSaved = Object.keys(toRole).some((k) => took.includes(k));
+      void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid), refetchType: roleSaved ? 'active' : 'none' });
       void qc.invalidateQueries({ queryKey: ['my-profile-progress'], refetchType: 'none' });
     }
     inFlight.current = false;

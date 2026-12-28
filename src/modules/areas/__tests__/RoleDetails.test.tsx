@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /** The teacher and DJ details form: one Save over two stores, every way it can go wrong, and nothing typed is ever lost. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 type User = { id: string; email: string } | null;
 const h = vi.hoisted(() => ({ rpc: vi.fn(), user: { id: 'u1', email: 'me@x.example' } as { id: string; email: string } | null, authLoading: false }));
@@ -30,6 +31,7 @@ vi.mock('@/components/ui/city-picker', () => ({
 
 import TeacherProfilePage from '../teacher/TeacherProfilePage';
 import DjProfilePage from '../dj/DjProfilePage';
+import DjAreaPage from '../dj/DjAreaPage';
 import { flags } from '@/lib/featureFlags';
 import { ROLE_ERROR_COPY } from '../shared/errorCopy';
 import type { Role } from '../shared/fieldRegistry';
@@ -80,11 +82,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const Where = () => { const l = useLocation(); return <p data-testid="where">{l.pathname}{l.search}</p>; };
-const app = (role: Role, qc: QueryClient, at: string) => (
+const app = (role: Role, qc: QueryClient, at: string, home: ReactNode = null) => (
   <QueryClientProvider client={qc}>
     <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/details" element={role === 'dj' ? <DjProfilePage /> : <TeacherProfilePage />} />
+        <Route path="/account/dj" element={home} />
         <Route path="*" element={null} />
       </Routes>
       <Where />
@@ -238,7 +241,8 @@ describe('the six situations', () => {
     expect(card.textContent).toContain('You are signed out');
     expect(h.rpc.mock.calls.filter((c) => c[0] !== 'my_profile_progress_v1')).toEqual([]);
     fireEvent.click(within(card).getByRole('button', { name: 'Sign in' }));
-    expect(decodeURIComponent(decodeURIComponent(where()!))).toContain('/details?returnTo=');
+    const to = new URL(where()!, 'https://x.example');
+    expect([to.pathname, to.searchParams.get('returnTo')]).toEqual(['/auth', '/details?returnTo=%2Faccount%2Fo']);
   });
   it('signed out while saving: a plain message, the text is kept', async () => {
     answers.save_my_role_v1 = fail('not_signed_in');
@@ -340,6 +344,58 @@ describe('the six situations', () => {
     await waitFor(() => expect(sent('save_my_role_v1')).toEqual([{ pricing: 'From 100' }]));
     expect(h.rpc.mock.calls.filter((c) => c[0] === 'save_my_role_v1')[0][1].p_role).toBe('dj');
     expect(details.teacher).toEqual(DETAILS.teacher);
+  });
+});
+
+describe('after a save, and after leaving', () => {
+  it('the first save of a role chosen at sign-up: the header says live at once, and home reads everything again and says Live', async () => {
+    held = [];
+    answers.my_profile_progress_v1 = ok({ percent: 50, required_left: 0, publish_ready: true, declined: [], steps: [{ area: 'dj', field: 'x', required: false, done: false }] });
+    answers.my_lineup_appearances_v1 = ok([]);
+    // An answer already read counts as fresh, so only what the save marks is read again.
+    render(app('dj', new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } }), '/details', <DjAreaPage />));
+    await screen.findByTestId('save');
+    expect(screen.getByTestId('measure').textContent).toContain('page hidden');
+    const progressReads = () => h.rpc.mock.calls.filter((c) => c[0] === 'my_profile_progress_v1').length;
+    const before = progressReads();
+    type('pricing', 'From 100');
+    held = ['dj'];
+    press();
+    await waitFor(() => expect(screen.getByTestId('measure').textContent).toContain('page live'));
+    fireEvent.click(screen.getByTestId('back'));
+    expect(within(await screen.findByTestId('page-card')).getByText('Live')).toBeTruthy();
+    expect(screen.getByTestId('measure').textContent).toBe('5 of 7 details added');
+    await waitFor(() => expect(progressReads()).toBeGreaterThan(before));
+  });
+  it('a read that left before the save and answers after it never puts the old answers back', async () => {
+    const { qc } = await open('dj');
+    let late!: (r: Res) => void;
+    answers.my_role_details_v1 = new Promise<Res>((r) => { late = r; });
+    act(() => { void qc.refetchQueries({ queryKey: ['my-role-details'] }); });
+    type('pricing', 'From 100');
+    press();
+    await waitFor(() => expect(savedToast()).toBe(true));
+    await act(async () => { late(ok({ role: 'dj', person_id: 'p1', details: DETAILS.dj })); });
+    await settle();
+    expect(box('pricing').value).toBe('From 100');
+  });
+  it('answers thrown away with Discard stay thrown away when the page is opened again', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // The real address bar: that is how the form tells a choice to leave from an ended sign-in.
+    const visit = async () => {
+      window.history.pushState(null, '', '/details');
+      render(<QueryClientProvider client={qc}><BrowserRouter><Routes><Route path="/details" element={<TeacherProfilePage />} /><Route path="*" element={<Where />} /></Routes></BrowserRouter></QueryClientProvider>);
+      await screen.findByTestId('save');
+    };
+    await visit();
+    type('bio', 'Thrown away');
+    fireEvent.click(screen.getByTestId('back'));
+    fireEvent.click(await screen.findByTestId('discard-leave'));
+    await waitFor(() => expect(where()).toBe('/account/t'));
+    cleanup();
+    await visit();
+    expect(box('bio').value).toBe('I teach');
+    expect(screen.queryByTestId('save-error')).toBeNull();
   });
 });
 
