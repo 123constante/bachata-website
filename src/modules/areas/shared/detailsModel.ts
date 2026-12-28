@@ -3,6 +3,7 @@
 import { buildAboutDelta, buildPhotoCityDelta, publicUnconfirmed, type AboutForm, type FinishPerson } from '../teacher/finish/finishModel';
 import { SECTIONS, type Section, type Role } from './look/words';
 import { charLength, diffPatch, toDraft, withPendingDraft, type Details, type Draft, type DraftValue } from './roleModel';
+import { tidyStyles } from './teachingStyles';
 
 /** What the person changed and has not saved: only the keys they touched. */
 export type Edits = Record<string, DraftValue>;
@@ -16,8 +17,10 @@ const str = (v: DraftValue | undefined): string => (typeof v === 'string' ? v : 
 
 /** What both stores hold now, as the form shows it. */
 export function heldDraft(role: Role, details: Details, person: FinishPerson): Draft {
+  const own = toDraft(role, details);
   return {
-    ...toDraft(role, details),
+    ...own,
+    ...(Array.isArray(own.teaching_styles) ? { teaching_styles: tidyStyles(own.teaching_styles) } : {}),
     photo: person.avatar_url ?? '',
     city: person.based_city_id ?? '',
     bio: person.bio ?? '',

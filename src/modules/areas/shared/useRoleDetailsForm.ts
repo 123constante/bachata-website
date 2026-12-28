@@ -20,7 +20,7 @@ import { homeMeasure, homeName, pageLiveOf, readState } from './homeModel';
 import { useLeaveGuard } from './leaveGuard';
 import type { Draft, Role } from './look/words';
 import { validatePatch, withPendingDraft, type DraftValue } from './roleModel';
-import { stylesFromDancer } from './teachingStyles';
+import { stylesFromDancer, tidyStyles } from './teachingStyles';
 
 /**
  * Typed answers of a form that went away although nobody left the page: the sign-in ended, so the page was closed for
@@ -195,7 +195,9 @@ export function useRoleDetailsForm(role: Role) {
   const change = (key: string, value: DraftValue) => {
     // The surname choice is always yes or no: a second tap on the same answer keeps it.
     if (key === 'hide_surname' && value === null) return;
-    setEdits((e) => ({ ...e, [key]: value }));
+    // An older spelling of a listed style ticks that style, never a second one beside it.
+    const now = key === 'teaching_styles' && Array.isArray(value) ? tidyStyles(value) : value;
+    setEdits((e) => ({ ...e, [key]: now }));
     clearError(key.startsWith('whatsapp') ? 'whatsapp' : key);
   };
   /** A photo came back from the uploader. '' = Remove: the page needs a photo, so the stored one stays. */
