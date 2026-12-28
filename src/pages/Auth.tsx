@@ -73,7 +73,7 @@ import { SIGNUP_STEPS, getNextStep, getPreviousStep, getStepIndex, type SignupSt
 import { DanceRolePicker } from "@/components/profile/DanceRolePicker";
 import { CLAIM_ANYONE_ENABLED } from "@/modules/teacher-claim/claimAnyoneFlag";
 import { peekClaimLink } from "@/modules/teacher-claim/claimAnyoneApi";
-import { firstNameProblem } from "@/modules/dancer-app/firstNameRule";
+import { cleanFirstName, firstNameProblem } from "@/modules/dancer-app/firstNameRule";
 
 // Sign-in doors (flag): the one cream box. Lazy, so today's /auth never fetches it while the switch is off.
 const SignInDoor = lazyWithRetry(() => import("@/components/auth/SignInDoor"));
@@ -417,7 +417,7 @@ const AuthContent = () => {
       setManualStep("role");
       return "failed";
     }
-    if (!poster && !resend && mode === "signup" && (firstNameProblem(firstName, "x") || !cityId || !danceRole)) {
+    if (!poster && !resend && mode === "signup" && (firstNameProblem(firstName) || !cityId || !danceRole)) {
       setStep2Touched(true);
       setFieldErrors({});
       setManualStep("details");
@@ -467,7 +467,7 @@ const AuthContent = () => {
         // No metadata on a resend: the form may be empty after a reload, and GoTrue can rewrite an unconfirmed user's metadata from it.
         data: isCreateAccount && !poster && !resend ? {
           user_type: selectedRole,
-          first_name: firstName.trim(),
+          first_name: cleanFirstName(firstName),
           city_id: cityId,
           city: cityName, // Retain for debugging/analytics, but city_id is primary
           // The stored value (Leader / Follower / Lead and Follow); /auth/callback
@@ -572,7 +572,7 @@ const AuthContent = () => {
     try {
       const result = await createRandomDevAccount({
         userType: userTypeForAccount,
-        firstName: firstName.trim() || "Dev",
+        firstName: cleanFirstName(firstName) || "Dev",
         city: cityName || "London",
       });
       if (result.error) throw new Error(result.error.message);
@@ -1090,14 +1090,14 @@ const AuthContent = () => {
                           placeholder="Your first name"
                           className="h-[48px] min-h-[48px] rounded-[10px] pl-10 text-[16px] md:text-[16px] focus-visible:ring-[#ffa600]"
                           value={firstName}
-                          {...invalidProps("signup-firstname-error", step2Touched && firstNameProblem(firstName, "First name is required.") ? "x" : undefined)}
+                          {...invalidProps("signup-firstname-error", step2Touched && firstNameProblem(firstName) ? "x" : undefined)}
                           onChange={(e) => {
                             setFirstName(e.target.value);
                             if (step2Touched) setStep2Touched(false);
                           }}
                         />
                       </div>
-                      <FieldError id="signup-firstname-error" message={step2Touched ? firstNameProblem(firstName, "First name is required.") ?? undefined : undefined} />
+                      <FieldError id="signup-firstname-error" message={step2Touched ? (firstName.trim() ? firstNameProblem(firstName) ?? undefined : "First name is required.") : undefined} />
                     </div>
 
                     <div className="space-y-2">
@@ -1151,7 +1151,7 @@ const AuthContent = () => {
                         className="flex-1 min-h-[48px] rounded-full font-semibold bg-[#ffa600] text-black hover:bg-[#ffa600]/90"
                         onClick={() => {
                           setStep2Touched(true);
-                          if (!firstNameProblem(firstName, "x") && cityId && danceRole) {
+                          if (!firstNameProblem(firstName) && cityId && danceRole) {
                             setDetailsDone(true);
                             setManualStep(null);
                           }

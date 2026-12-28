@@ -114,7 +114,7 @@ describe('name step: Stripe buyer name pre-fill', () => {
     await flush();
     expect(box().value).toBe('');
     expect(title()).toBe(TODAY);
-    expect(go().disabled).toBe(true);
+    expect(go().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('a kept draft wins and the name is not read', async () => {
@@ -152,7 +152,7 @@ describe('name step: Stripe buyer name pre-fill', () => {
     expect(box().value).toBe('');
     expect(title()).toBe(TODAY);
     expect(line()).toBe('Your first name is enough.');
-    expect(go().disabled).toBe(true);
+    expect(go().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('a failed save keeps the pre-filled text', async () => {

@@ -13,7 +13,8 @@ import { useBuyerFirstName } from './useBuyerFirstName';
 import { linkTarget } from './bioModel';
 import { readPosterDraft, writePosterDraft } from './posterDraft';
 import type { CardProps } from './steps';
-import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
+import { cleanFirstName, firstNameProblem, firstNameState } from '@/modules/dancer-app/firstNameRule';
+import { FirstNameField } from '@/modules/dancer-app/FirstNameField';
 
 /*
  * Sign-up poster steps 2-7 and the finished screen (flags.dancerSignupPoster), spec cases Name, City,
@@ -37,7 +38,7 @@ export const SaveFailedHelp = () => (
  * A shown error is a SAVE error (spec Save-failed): WhatsApp button under it and the main button reads "Try again".
  * plain = a validation or bad-link line: its own look, no WhatsApp button, the label unchanged.
  */
-const Foot = ({ error, plain, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo, after }: { after?: ReactNode; error?: string | null; plain?: boolean; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
+const Foot = ({ error, plain, busy, disabled, why, label = 'Continue', id = 'onboarding', goId, onGo, after, soft }: { /** Looks off, but a tap still gets an answer by the box. */ soft?: boolean; after?: ReactNode; error?: string | null; plain?: boolean; busy?: boolean; disabled?: boolean; why?: string | null; label?: string; id?: string; goId?: string; onGo: () => void }) => (
   <>
     {error ? (
       <p className="poster-signup-err" role="alert" data-testid={`${id}-error`}>
@@ -46,11 +47,11 @@ const Foot = ({ error, plain, busy, disabled, why, label = 'Continue', id = 'onb
     ) : null}
     {error && !plain ? <SaveFailedHelp /> : null}
     <div className="poster-signup-foot">
-      <button type="button" className="poster-signup-go" data-testid={goId ?? `${id}-continue`} disabled={disabled || busy} aria-busy={busy || undefined} onClick={onGo}>
+      <button type="button" className="poster-signup-go" data-testid={goId ?? `${id}-continue`} disabled={(disabled && !soft) || busy} aria-disabled={(soft && disabled) || undefined} onMouseDown={soft ? (e) => e.preventDefault() : undefined} aria-busy={busy || undefined} onClick={onGo}>
         {busy ? 'Saving\u2026' : error && !plain ? 'Try again' : label}
       </button>
       <div className="poster-signup-why" data-testid={`${id}-why`}>
-        {disabled ? why : null}
+        {disabled && !soft ? why : null}
       </div>
       {after}
     </div>
@@ -82,24 +83,23 @@ export const PosterName = ({ profile, busy, error, plain, onSubmit, draftUser }:
   }, [buyer]);
   const setFirst = (v: string) => {
     typed.current = true;
+    setTried(false);
     setFirstState(v);
     writePosterDraft(draftUser, 'name', { first: v }, profile.first_name);
   };
-  const problem = firstNameProblem(first, 'Enter your first name to continue.');
-  const ready = problem === null;
+  const ready = firstNameProblem(first) === null;
+  const [tried, setTried] = useState(false);
+  const saved = cleanFirstName(profile.first_name ?? '');
+  const refused = firstNameState(saved).kind === 'short';
   const submit = () => {
-    if (ready && !busy) onSubmit({ first_name: first.trim() });
-  };
-  const onEnter = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    submit();
+    if (!ready) return setTried(true);
+    if (!busy) onSubmit({ first_name: cleanFirstName(first) });
   };
   return (
     <>
-      {prefilled ? <Head title="Is this your name?" line="From your payment. Change it if it is wrong." /> : <Head title="What do we call you?" line="Your first name is enough." />}
-      <input id="ob-first" className="poster-signup-f" aria-label="First name" placeholder="First name" autoComplete="given-name" enterKeyHint="next" value={first} onChange={(e) => setFirst(e.target.value)} onKeyDown={onEnter} />
-      <Foot error={error} plain={plain} busy={busy} disabled={!ready} why={problem} onGo={submit} />
+      {prefilled ? <Head title="Is this your name?" line="From your payment. Change it if it is wrong." /> : refused ? <Head title="Type your full first name" line={<>Your name is saved as <span className="nr-saved">&ldquo;{saved}&rdquo;</span>. Names now need 3 letters or more.</>} /> : <Head title="What do we call you?" line="Your first name is enough." />}
+      <FirstNameField id="ob-first" look="poster" value={first} tried={tried} onChange={setFirst} onEnter={submit} quietText="At least 3 letters." />
+      <Foot soft error={error} plain={plain} busy={busy} disabled={!ready} onGo={submit} />
     </>
   );
 };

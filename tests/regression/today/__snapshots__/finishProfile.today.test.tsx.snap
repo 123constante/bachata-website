@@ -124,6 +124,8 @@ exports[`/finish-profile at '390x844' > 'missing first_name' 1`] = `
 text "Still to add: first name. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 button "Save" [disabled]
 text "Fill in at least one field above to save."
 button "Skip for now"
@@ -135,6 +137,8 @@ exports[`/finish-profile at '390x844' > 'missing first_name+avatar_url' 1`] = `
 text "Still to add: first name, photo. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Photo"
 button "Upload photo"
 button "Save" [disabled]
@@ -148,6 +152,8 @@ exports[`/finish-profile at '390x844' > 'missing first_name+based_city_id' 1`] =
 text "Still to add: first name, city. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Your city"
 button "Pick city"
 button "Save" [disabled]
@@ -161,6 +167,8 @@ exports[`/finish-profile at '390x844' > 'missing first_name+based_city_id+avatâ€
 text "Still to add: first name, city, photo. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Your city"
 button "Pick city"
 text "Photo"
@@ -176,6 +184,8 @@ exports[`/finish-profile at '390x844' > 'missing first_name+based_city_id+dancâ€
 text "Still to add: first name, city, dance role. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Your city"
 button "Pick city"
 text "Dance role"
@@ -194,6 +204,8 @@ exports[`/finish-profile at '390x844' > 'missing first_name+based_city_id+dancâ€
 text "Still to add: first name, city, dance role, photo. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Your city"
 button "Pick city"
 text "Dance role"
@@ -214,6 +226,8 @@ exports[`/finish-profile at '390x844' > 'missing first_name+dance_role' 1`] = `
 text "Still to add: first name, dance role. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Dance role"
 radiogroup "Dance role"
   radio "Leader" [checked=false]
@@ -230,6 +244,8 @@ exports[`/finish-profile at '390x844' > 'missing first_name+dance_role+avatar_â€
 text "Still to add: first name, dance role, photo. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Dance role"
 radiogroup "Dance role"
   radio "Leader" [checked=false]
@@ -367,6 +383,8 @@ exports[`/finish-profile at 'desktop' > 'missing first_name' 1`] = `
 text "Still to add: first name. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 button "Save" [disabled]
 text "Fill in at least one field above to save."
 button "Skip for now"
@@ -378,6 +396,8 @@ exports[`/finish-profile at 'desktop' > 'missing first_name+avatar_url' 1`] = `
 text "Still to add: first name, photo. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Photo"
 button "Upload photo"
 button "Save" [disabled]
@@ -391,6 +411,8 @@ exports[`/finish-profile at 'desktop' > 'missing first_name+based_city_id' 1`] =
 text "Still to add: first name, city. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Your city"
 button "Pick city"
 button "Save" [disabled]
@@ -404,6 +426,8 @@ exports[`/finish-profile at 'desktop' > 'missing first_name+based_city_id+avatâ€
 text "Still to add: first name, city, photo. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Your city"
 button "Pick city"
 text "Photo"
@@ -419,6 +443,8 @@ exports[`/finish-profile at 'desktop' > 'missing first_name+based_city_id+dancâ€
 text "Still to add: first name, city, dance role. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Your city"
 button "Pick city"
 text "Dance role"
@@ -437,6 +463,8 @@ exports[`/finish-profile at 'desktop' > 'missing first_name+based_city_id+dancâ€
 text "Still to add: first name, city, dance role, photo. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Your city"
 button "Pick city"
 text "Dance role"
@@ -457,6 +485,8 @@ exports[`/finish-profile at 'desktop' > 'missing first_name+dance_role' 1`] = `
 text "Still to add: first name, dance role. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Dance role"
 radiogroup "Dance role"
   radio "Leader" [checked=false]
@@ -473,6 +503,8 @@ exports[`/finish-profile at 'desktop' > 'missing first_name+dance_role+avatar_â€
 text "Still to add: first name, dance role, photo. Everything else on the site works without it."
 text "First name"
 textbox "First name" value=""
+status
+  text "The name people call you. At least 3 letters."
 text "Dance role"
 radiogroup "Dance role"
   radio "Leader" [checked=false]

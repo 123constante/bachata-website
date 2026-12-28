@@ -189,7 +189,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
         // Something the page needs is not saved: ask what is missing, from the server's own answer.
         const { data } = await own.refetch();
         const rest = data ? planSteps(data, true).filter((s) => ['city', 'lead', 'face'].includes(s)) : [];
-        const missing: TeachQuestion[] = data && !data.first_name?.trim() ? ['name', ...rest] : rest;
+        const missing: TeachQuestion[] = data && firstNameProblem(data.first_name ?? '') ? ['name', ...rest] : rest;
         if (left()) return;
         if (!missing.length) throw new Error('unknown_answer');
         keep({ steps: missing, at: 0 });
@@ -310,9 +310,14 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     case 'name': {
       const typed = q.name ?? name;
       const onNext = () => {
-        const problem = firstNameProblem(typed, '');
+        const mine = fresh();
+        // A stored first name the rule refuses counts as missing, so the typed one is saved over it.
+        const delta = nameDelta(typed, { ...mine, first_name: firstNameProblem(mine.first_name ?? '') ? null : mine.first_name });
+        // Only a first name that will be saved is judged; a public name alone is not one. Otherwise the box must only not be empty.
+        const kept = delta.first_name ?? (typed.trim() ? null : '');
+        const problem = kept === null ? null : firstNameProblem(kept);
         if (problem) return setFault({ text: problem, plain: true });
-        void answer(nameDelta(typed, fresh()));
+        void answer(delta);
       };
       return <TeachName value={typed} busy={busy} extra={<Problem fault={fault} busy={busy} again={onNext} />} onChange={(v) => keep({ name: v, notMe: false })} onNext={onNext} onBack={back} />;
     }
