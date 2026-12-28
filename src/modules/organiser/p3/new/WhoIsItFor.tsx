@@ -44,7 +44,7 @@ export function WhoIsItFor({ state, onPick }: { state: WhoState; onPick: (id: st
                 <li key={p.id}>
                   <button type="button" className="p3-who-row" disabled={!p.live} onClick={() => onPick(p.id)} data-testid="p3-who-row" data-org={p.id}>
                     {p.photo
-                      ? <img className="p3-who-photo" src={p.photo} alt="" />
+                      ? <img className="p3-who-photo" src={p.photo} alt="" loading="lazy" decoding="async" />
                       : <span className="p3-who-photo p3-who-ini" aria-hidden="true">{initials(p.name)}</span>}
                     <span className="p3-who-text">
                       <span className="p3-who-name">{p.name}</span>
