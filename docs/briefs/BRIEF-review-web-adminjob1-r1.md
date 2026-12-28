@@ -2,7 +2,7 @@
 
 Design: none (db/docs/ci)
 
-Model: opus
+Model: sonnet
 
 Brief-version: 2
 Size: 1 files, 200 lines
