@@ -26,6 +26,7 @@ export default defineConfig({
     'import.meta.env.VITE_ENABLE_HOME_ONE_ROW': '"true"',
     'import.meta.env.VITE_ENABLE_HOME_FEED_LOOK': '"true"',
     'import.meta.env.VITE_ENABLE_HOME_POLISH': '"true"',
+    'import.meta.env.VITE_ENABLE_TEACHER_WAY_IN': '\"true\"',
   },
   build: { outDir: process.env.OUT, emptyOutDir: true, modulePreload: false, cssCodeSplit: false, assetsInlineLimit: 1e8, rollupOptions: { output: { inlineDynamicImports: true } } },
 });

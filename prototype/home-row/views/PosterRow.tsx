@@ -65,7 +65,7 @@ export function PosterRow({
         ? denialCopy(geo.reason ?? null, isIOSUserAgent(), isStandaloneDisplay())
         : geo.status === 'granted' && isRoughFix(geo.accuracy)
           ? 'Rough location, so distances are approximate.'
-          : loading && slow
+          : loading
             ? 'Still looking for you. Tap Near me again to cancel.'
             : null;
 

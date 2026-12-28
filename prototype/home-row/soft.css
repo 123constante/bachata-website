@@ -7,8 +7,6 @@
 .home-map-fill.hm-look .hm-look-thumb { border-radius: 16px; box-shadow: 3px 3px 8px #0e0f12, -2px -2px 5px #30323c; }
 /* Polish: one 12px side gutter, one 22px card corner, 14px between sections, one ground colour from top to bottom. */
 body:has(.home-map-fill.hm-look) { background: hsl(230 10% 11%); }
-[data-testid="join-ask"] { margin: 12px 12px 4px; border-radius: 22px; box-shadow: 6px 6px 13px #0e0f12, -4px -4px 10px #282a33, inset 1px 1px 2px #ffe3a0; }
-[data-testid="join-ask"] a { border-radius: 99px; padding: 0 18px; box-shadow: 0 5px 10px #00000055; }
 .home-map-fill.hm-look .hm-mapcard, .home-map-fill.hm-look.hm-one .hm-mapcard { border-radius: 22px; box-shadow: var(--hm-soft-up); }
 .home-map-fill.hm-look .hm-mapcard .hm-hook { background: linear-gradient(transparent, #000000d9 75%); padding: 22px 10px 8px; }
 .home-map-fill.hm-look .hm-poster-row { margin: 7px 2px 12px; }

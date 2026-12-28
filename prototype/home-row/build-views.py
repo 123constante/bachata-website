@@ -20,6 +20,8 @@ s = sub(s, "className={oneRow ? 'hm-poster-row is-six' : 'hm-poster-row'}", 'cla
 s = sub(s, "const next = nextPosterSel(sel, w.id);", "const next = w.id === 'date' ? 'date' : nextPosterSel(sel, w.id);")
 s = sub(s, "        ))}\n      </div>", '        ))}\n        <Link to="/festivals" className="hm-poster-word">Festivals</Link>\n      </div>')
 s = sub(s, "import { flags } from '@/lib/featureFlags';\n", "")
+# Near me: the cancel hint shows at once.
+s = sub(s, ": loading && slow", ": loading")
 open('views/PosterRow.tsx','w',encoding='utf-8').write(s)
 
 # 2. The list: picked day, no far section, counts named, no dead end.
