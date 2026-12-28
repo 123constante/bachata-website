@@ -28,12 +28,13 @@ export interface NationalityPickerProps {
   'aria-labelledby'?: string;
 }
 
-const FlagIcon = ({ country, className }: { country: Country; className?: string }) => {
+/** The flag picture (flagcdn, home nations included), or the emoji when the picture fails. style = explicit px size for a caller outside the picker. */
+export const FlagIcon = ({ country, className, style }: { country: Country; className?: string; style?: React.CSSProperties }) => {
   const [failed, setFailed] = React.useState(false);
 
   if (failed || !country.flagUrl) {
     return (
-      <span className={cn('text-lg leading-none', className)} aria-hidden>
+      <span className={cn('text-lg leading-none', className)} style={style} aria-hidden>
         {country.flag}
       </span>
     );
@@ -44,6 +45,7 @@ const FlagIcon = ({ country, className }: { country: Country; className?: string
       src={country.flagUrl}
       alt={`${country.name} flag`}
       className={cn('w-6 h-4 rounded-sm object-cover', className)}
+      style={style}
       loading='lazy'
       onError={() => setFailed(true)}
     />

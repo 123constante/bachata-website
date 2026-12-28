@@ -11,11 +11,13 @@
  * "chosen at sign-up, nothing saved" (intent only, B1) is a teacher / DJ one.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 const rpc = vi.hoisted(() => vi.fn());
+const openJourney = vi.hoisted(() => vi.fn());
+vi.mock('@/modules/teacher-way-in/journeyDoor', async (orig) => ({ ...((await orig()) as object), openJourney }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc, from: vi.fn() } }));
 vi.mock('@/hooks/useAuth', async (orig) => ({ ...((await orig()) as object), useAuth: () => ({ user: { id: 'u1' } }) }));
 
@@ -92,7 +94,7 @@ function mount(node: React.ReactNode) {
   return render(<QueryClientProvider client={qc}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
 }
 
-beforeEach(() => rpc.mockReset());
+beforeEach(() => { rpc.mockReset(); openJourney.mockReset().mockResolvedValue(null); });
 afterEach(cleanup);
 
 describe('one status mapping: Your areas row == Switch profile entry', () => {
@@ -183,6 +185,42 @@ describe('boundary parsers refuse an unexpected shape', () => {
   it('my_role_intent_v1: nulls read as empty; a wrong type throws', () => {
     expect(parseRoleIntent({ roles: null, declined: null })).toEqual({ roles: [], declined: [] });
     expect(() => parseRoleIntent({ roles: 'teacher', declined: [] })).toThrow();
+  });
+});
+
+describe('"Do you teach?" Yes opens the teacher journey', () => {
+  let go: (to: string) => void = () => undefined;
+  const Spot = () => { const nav = useNavigate(); go = (to) => nav(to); return <p data-testid="at">{useLocation().pathname}</p>; };
+  const at = () => screen.getByTestId('at').textContent;
+  const yes = async () => {
+    serve(serverFor('teacher', 'not-held'));
+    const w = { fetchIntent: vi.fn(async () => ({ roles: [], declined: [] })), setIntent: vi.fn(async () => undefined), setDeclined: vi.fn(async () => undefined) };
+    window.history.pushState(null, '', AREA_PATHS.areas);
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <BrowserRouter><Spot /><Routes><Route path={AREA_PATHS.areas} element={<YourAreasPage writers={w as unknown as RoleWriters} />} /><Route path="*" element={<p>another page</p>} /></Routes></BrowserRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('area-status-teacher').textContent).toBe(NOT_HELD_WORDS));
+    fireEvent.click(within(screen.getByTestId('area-row-teacher')).getByRole('button'));
+    fireEvent.click(await screen.findByTestId('do-you-teacher-yes'));
+    await waitFor(() => expect(openJourney).toHaveBeenCalledWith({ uid: 'u1', way: 'add', back: AREA_PATHS.areas }));
+  };
+  it('the questions, or the teacher area when there is nothing to ask', async () => {
+    openJourney.mockResolvedValue('/teach/questions');
+    await yes();
+    await waitFor(() => expect(at()).toBe('/teach/questions'));
+    cleanup(); openJourney.mockReset().mockResolvedValue(null);
+    await yes();
+    await waitFor(() => expect(at()).toBe(AREA_PATHS.teacher));
+  });
+  it('went elsewhere while it was read: not pulled back', async () => {
+    let answer: (v: string) => void = () => undefined;
+    openJourney.mockReturnValue(new Promise((r) => { answer = r; }));
+    await yes();
+    act(() => go('/account/my-tickets'));
+    await act(async () => { answer('/teach/questions'); await new Promise((r) => setTimeout(r, 30)); });
+    expect(at()).toBe('/account/my-tickets');
   });
 });
 

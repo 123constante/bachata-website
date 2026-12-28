@@ -2,6 +2,7 @@ import { cloneElement, useEffect, useMemo, useRef, useState, type KeyboardEvent,
 import { FaceUploader, type FaceStage } from '@/components/profile/FaceUploader';
 import './photoStep.css';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
+import { flags } from '@/lib/featureFlags';
 import { APP_HOME_PATH, onboardingEndLabel } from '@/lib/accountRouting';
 import { ladderRows } from '@/lib/yearsDancing';
 import { BUYER_ROLES, type BuyerRole, type DanceRole, type DancerDelta } from '../../api/types';
@@ -152,13 +153,22 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser, n
   const shown = pick && !rows.some((c) => c.id === pick.id) ? [pick, ...rows] : rows;
   // An empty list with nothing typed is a list that did not load, not "no match".
   const empty = search.state === 'ok' && rows.length === 0 && !query.trim();
+  // The line over the rows says what they are: a short list of big cities, or what the search found.
+  const typed = query.trim();
+  const clear = flags.teacherDancer; // the clearer city step; off = the words of today
+  const label = !clear ? null : rows.length === 0 ? (pick ? 'Your city' : null) : typed ? <>Cities matching &ldquo;{typed}&rdquo;</> : 'Big cities. Search above for more.';
   const submit = () => {
     if (pick && !busy) onSubmit({ based_city_id: pick.id });
   };
   return (
     <>
-      <Head title="Where do you dance?" line="Every city is open. Type to search." />
-      <input className="poster-signup-f" aria-label="Search for your city" placeholder="Search your city" data-testid="poster-city-search" autoComplete="off" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
+      <Head title="Where do you dance?" line={clear ? 'Search hundreds of cities, or tap one below.' : 'Every city is open. Type to search.'} />
+      <input className={clear ? 'poster-signup-f poster-signup-find' : 'poster-signup-f'} aria-label="Search for your city" placeholder={clear ? 'Type your city' : 'Search your city'} data-testid="poster-city-search" autoComplete="off" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
+      {label ? (
+        <p className="poster-signup-lbl" data-testid="poster-city-label">
+          {label}
+        </p>
+      ) : null}
       <div role="radiogroup" aria-label="Your city">
         {shown.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={pick?.id === c.id} className="poster-signup-o" data-testid="poster-city-row" onClick={() => setPick(c)}>
@@ -180,13 +190,24 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser, n
           Searching&hellip;
         </p>
       ) : search.state === 'ok' && rows.length === 0 ? (
-        <a className="poster-signup-o" data-testid="poster-city-nomatch" href={addCityUrl} target="_blank" rel="noopener noreferrer">
-          No match. Message us and we add your city
-        </a>
-      ) : search.state === 'ok' ? (
+        <>
+          <a className="poster-signup-o" data-testid="poster-city-nomatch" href={addCityUrl} target="_blank" rel="noopener noreferrer">
+            No match. Message us and we add your city
+          </a>
+          {clear ? <p className="poster-signup-help">Or search for the nearest city for now. You can change it later.</p> : null}
+        </>
+      ) : search.state === 'ok' && !clear ? (
         <a className="poster-signup-q" data-testid="poster-city-ask" href={addCityUrl} target="_blank" rel="noopener noreferrer">
           Not listed? Message us and we add your city
         </a>
+      ) : search.state === 'ok' ? (
+        <p className="poster-signup-help">
+          Can&rsquo;t find your city? Pick the nearest one for now, or{' '}
+          <a data-testid="poster-city-ask" href={addCityUrl} target="_blank" rel="noopener noreferrer">
+            message us on WhatsApp
+          </a>{' '}
+          and we add yours.
+        </p>
       ) : null}
       {notes}
       <Foot error={error} plain={plain} busy={busy} disabled={!pick} why={search.state === 'ok' && rows.length === 0 ? null : 'Pick your city from the list to continue.'} onGo={submit} />

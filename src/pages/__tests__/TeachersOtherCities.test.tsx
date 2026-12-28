@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** The public Teachers list on real-data shapes: Other cities, styles, order, search, Back. */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useEffect, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -388,6 +388,15 @@ describe('links to the teacher way in (flags.teacherWayIn)', () => {
   const set = (on: boolean) => { (flags as unknown as Record<string, boolean>).teacherWayIn = on; };
   afterEach(() => set(false));
   const answerLink = () => screen.getByRole('link', { name: 'Add your styles' }).getAttribute('href');
+  it.each([[true, '/teach/questions?add=1'], [false, '/teach']])('signed in, teacher and dancer switch on=%s: "Add your styles" opens %s', async (on, want) => {
+    set(true);
+    (flags as unknown as Record<string, boolean>).teacherDancer = on;
+    onTestFinished(() => { (flags as unknown as Record<string, boolean>).teacherDancer = false; });
+    h.signedIn = true;
+    renderAt('/city/london-gb/teachers');
+    await waitFor(() => expect(london().length).toBe(4));
+    expect(answerLink()).toBe(want);
+  });
   it.each([[true], [false]])('on=%s: the You? card, the answer and the foot button', async (on) => {
     set(on);
     renderAt('/city/london-gb/teachers');

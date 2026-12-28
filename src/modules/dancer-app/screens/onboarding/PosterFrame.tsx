@@ -5,8 +5,8 @@ import './posterSignup.css';
 const POSTER_TOTAL = 9;
 
 type Props = {
-  /** 1-based position; omitted = no counter (a Home bio top-up). */
-  n?: number;
+  /** 1-based position; omitted = no counter (a Home bio top-up). Text = shown as it is ("Extra 1 of 3"). */
+  n?: number | string;
   /** Back on every step after the first. */
   onBack?: () => void;
   /** Only on a resume at sign-in: leave the questions for now. */
@@ -24,8 +24,8 @@ export const PosterFrame = ({ n, onBack, onNotNow, children }: Props) => (
         </button>
       ) : null}
       {n ? (
-        <span className="poster-signup-n" data-testid="poster-step" aria-label={`Step ${n} of ${POSTER_TOTAL}`}>
-          {n} of {POSTER_TOTAL}
+        <span className="poster-signup-n" data-testid="poster-step" aria-label={typeof n === 'string' ? n : `Step ${n} of ${POSTER_TOTAL}`}>
+          {typeof n === 'string' ? n : <>{n} of {POSTER_TOTAL}</>}
         </span>
       ) : null}
       {onNotNow ? (

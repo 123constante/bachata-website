@@ -3,6 +3,8 @@
  * (in the browser) and app/routes/teachers.tsx (server render), under ['teacher-profile', id].
  */
 import { supabase } from '@/integrations/supabase/client';
+import { flags } from '@/lib/featureFlags';
+import { isFunctionMissing } from '@/lib/missingFunction';
 
 /** The message of a genuine miss: the page shows it, the loader turns it into a 404. */
 export const TEACHER_NOT_FOUND = 'Teacher not found';
@@ -40,13 +42,69 @@ export type TeacherRow = {
   city: { name: string } | null;
   /** dancer_profiles.bio (person template About me). Optional: only the template branch reads it. */
   bio?: string | null;
+  /** The v2 reader only (flags.teacherDancer). Absent = the answer came from v1. */
+  lessons?: TeacherLessons | null;
+  /** A teacher's WhatsApp is public (v2 reader only). */
+  whatsapp?: string | null;
+  ask_choice?: string | null;
 };
 
+/** get_public_teacher_detail_v2 `lessons`: the stored words, unchanged. */
+type TeacherLessons = {
+  kinds: string[];
+  places: string[];
+  lessons_area: string | null;
+  travel_miles: number | null;
+  from_price_gbp: number | null;
+  beginners_welcome: boolean | null;
+  no_partner_needed: boolean | null;
+  first_lesson_offer: string | null;
+  first_lesson_text: string | null;
+  teaches: string | null;
+};
+
+type Json = Record<string, unknown>;
+const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+const words = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
+const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+const bool = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
+const lessonsFrom = (v: unknown): TeacherLessons | null => (isObj(v) ? {
+  kinds: words(v.kinds),
+  places: words(v.places),
+  lessons_area: str(v.lessons_area),
+  travel_miles: num(v.travel_miles),
+  from_price_gbp: num(v.from_price_gbp),
+  beginners_welcome: bool(v.beginners_welcome),
+  no_partner_needed: bool(v.no_partner_needed),
+  first_lesson_offer: str(v.first_lesson_offer),
+  first_lesson_text: str(v.first_lesson_text),
+  teaches: str(v.teaches),
+} : null);
+
+type UntypedRpc = { rpc(fn: string, args: Json): PromiseLike<{ data: unknown; error: { message: string } | null }> };
+/** The v2 page as one object; null = no public page. 'absent' = the database does not have it yet: read v1 as today. */
+async function readV2(id: string): Promise<Json | null | 'absent'> {
+  const { data, error } = await (supabase as unknown as UntypedRpc).rpc('get_public_teacher_detail_v2', { p_profile_id: id });
+  if (error && isFunctionMissing(error.message, 'get_public_teacher_detail_v2')) return 'absent';
+  if (error) throw error;
+  return isObj(data) ? data : null;
+}
+
 export async function fetchTeacherProfile(id: string): Promise<TeacherRow> {
+  const v2 = flags.teacherDancer ? await readV2(id) : 'absent';
+  if (v2 !== 'absent') {
+    // The v1 keys are in the v2 answer; an email is never read from it.
+    return { ...teacherRowFrom(v2 ? [{ ...v2, email: null }] : []), lessons: lessonsFrom(v2?.lessons), whatsapp: str(v2?.whatsapp), ask_choice: str(v2?.ask_choice) };
+  }
   const { data, error } = await supabase.rpc('get_public_teacher_detail_v1', { p_entity_id: id });
 
   if (error) throw error;
-  const row = (data ?? [])[0] as unknown as
+  return teacherRowFrom(data ?? []);
+}
+
+function teacherRowFrom(rows: readonly unknown[]): TeacherRow {
+  const row = rows[0] as
     | {
         entity_id: string;
         display_name?: string | null;

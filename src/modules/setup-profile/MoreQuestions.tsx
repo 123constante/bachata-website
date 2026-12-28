@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import './setupProfile.css';
 
 // Who needs what: every question after the four, in the same poster look.
@@ -18,6 +18,8 @@ export interface MoreQuestionsProps {
   reason: string;
   kind: 'list' | 'chips' | 'text' | 'long' | 'lines';
   options?: readonly Choice[];
+  /** Something drawn before a choice's name, e.g. its flag. Not passed = the name alone, as before. */
+  mark?: (o: Choice) => ReactNode;
   /** A search box above the list; the text is its placeholder. */
   search?: string;
   /** Picked ids (list, chips) or added lines (lines). */
@@ -31,6 +33,8 @@ export interface MoreQuestionsProps {
   text?: string;
   onText?: (next: string) => void;
   input?: { type?: string; placeholder: string; autoComplete?: string };
+  /** Anything more under the answer, e.g. a second optional box. Not passed = nothing, as before. */
+  below?: ReactNode;
   /** An on/off row under the typed answer. */
   toggle?: { label: string; on: boolean; onToggle: () => void };
   onBack: () => void;
@@ -45,8 +49,8 @@ export interface MoreQuestionsProps {
 }
 
 export function MoreQuestions({
-  step, count, title, lead, reason, kind, options = [], search, picked = [], onPick, groups = [], groupPicked = {}, onGroupPick,
-  text = '', onText, input, toggle, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null,
+  step, count, title, lead, reason, kind, options = [], mark, search, picked = [], onPick, groups = [], groupPicked = {}, onGroupPick,
+  text = '', onText, input, toggle, below, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null,
 }: MoreQuestionsProps) {
   const [query, setQuery] = useState('');
   // A line typed but not yet added is the parent's text, so Back and return keep it.
@@ -65,7 +69,7 @@ export function MoreQuestions({
     onText?.('');
   };
   const choice = (o: Choice, on: boolean, tap: () => void) => (
-    <button key={o.id} type="button" className={on ? 'f sel' : 'f'} aria-pressed={on} onClick={tap}>{o.name}</button>
+    <button key={o.id} type="button" className={on ? 'f sel' : 'f'} aria-pressed={on} onClick={tap}>{mark?.(o)}{o.name}</button>
   );
 
   return (
@@ -117,6 +121,7 @@ export function MoreQuestions({
         {toggle && (
           <button type="button" role="switch" aria-checked={toggle.on} className={toggle.on ? 'f sel' : 'f'} onClick={toggle.onToggle}>{toggle.label}: {toggle.on ? 'On' : 'Off'}</button>
         )}
+        {below}
       </div>
       {error && <p role="alert" className="err">{error}</p>}
       <button type="submit" className={off ? 'go off' : 'go'} disabled={off}>{saving ? 'Saving\u2026' : 'Continue'}</button>

@@ -8,8 +8,9 @@ import { photoOnly } from '@/lib/authRouting';
 import { loadBringBackFonts } from '@/pages/bringBackFonts';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { firstRequiredStage } from './model';
-import { posterLeftWords } from './modelV3';
+import { posterLeftWords, teacherLeftWords } from './modelV3';
 import { PosterLoading } from './PosterFrame';
+import { journeyDue, journeyOn, markVisit, startJourney } from '@/modules/teacher-way-in/journeyDoor';
 import { WelcomeBack } from './WelcomeBack';
 import { WrongAccount } from './WrongAccount';
 
@@ -44,6 +45,10 @@ const FromReminder = ({ token }: { token: string }) => {
   const { user, signOut } = useAuth();
   const link = useQuery({ queryKey: ['reminder-link', user?.id ?? null, token], queryFn: () => readLink(token), enabled: Boolean(user?.id), retry: false, staleTime: Infinity });
   const { data: profile, isError: noProfile, isFetching: reading } = useMyDancerEdit({ refetchOnMount: 'always', retry: false });
+  // A teacher with a compulsory blank: the one teacher journey, not the dancer questions. Read once the link is known to be theirs.
+  const uid = user?.id;
+  const theirs = !!link.data && (!link.data.valid || link.data.match);
+  const teach = useQuery({ queryKey: ['reminder-teach', uid ?? null], queryFn: () => journeyDue(uid, 'link'), enabled: journeyOn() && theirs && !!uid, retry: false, networkMode: 'always', refetchOnMount: 'always' });
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const leaving = useRef(false);
@@ -81,6 +86,18 @@ const FromReminder = ({ token }: { token: string }) => {
   if (noProfile && !profile) return <Navigate to={resumeHref(null)} replace />;
   // Not a kept copy: an answer saved elsewhere must not show as left.
   if (!profile || reading) return <PosterLoading />;
+  if (journeyOn() && uid && !teach.isFetchedAfterMount) return <PosterLoading />;
+  if (teach.data && uid && link.data.valid) {
+    const due = teach.data;
+    return (
+      <WelcomeBack
+        firstName={(profile.first_name ?? '').trim()}
+        left={teacherLeftWords(due.missing)}
+        onStep={() => navigate(startJourney({ uid, way: 'visit', back: APP_HOME_PATH }, due), { replace: true })}
+        onNotNow={() => { markVisit(uid); navigate(APP_HOME_PATH, { replace: true }); }}
+      />
+    );
+  }
   if (firstRequiredStage(profile.strength.missing) === null) return <Navigate to={APP_HOME_PATH} replace />;
   const onlyPhoto = photoOnly(profile.strength.missing.filter((m) => m === 'first_name' || m === 'city' || m === 'role' || m === 'photo'));
   const start = resumeStart(onlyPhoto ? 'photo' : 'questions', null);

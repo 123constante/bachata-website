@@ -376,6 +376,8 @@ export const flags = {
   resumeOnSignIn:      import.meta.env.VITE_ENABLE_RESUME_ON_SIGNIN === 'true',
   // Teacher way in (docs/briefs/BRIEF-teacher-way-in-entry): /teach (find yourself, prove the email, own the page), the home popup, the claim box on teacher pages and the /teachers links to it. OFF = today exactly, no route. Turn on with VITE_ENABLE_TEACHER_WAY_IN=true (Vercel env). Remove by 2027-01-24.
   teacherWayIn:        import.meta.env.VITE_ENABLE_TEACHER_WAY_IN === 'true',
+  // Teacher + dancer profile: /teach/questions asks one journey (nine must-answer questions, then the extras) from the server's own missing list, and the public teacher reader is v2. OFF, or the new database functions absent = today exactly. Turn on with VITE_ENABLE_TEACHER_DANCER=true (Vercel env). Remove by 2027-01-11.
+  teacherDancer:       import.meta.env.VITE_ENABLE_TEACHER_DANCER === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the
