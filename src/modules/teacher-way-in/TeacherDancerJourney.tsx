@@ -394,7 +394,8 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
   const n = counterOf(step!, j);
   const card = { busy, error: fault?.text ?? null, plain: fault?.plain };
   /** For the teacher screens: a refused answer in their own error line, a failed save with "Try again". */
-  const shell = (again: () => void) => ({ n, busy, onBack: back, extra: <Problem fault={fault} busy={busy} again={again} /> });
+  const shell = { n, busy, onBack: back };
+  const failed = { fault, busy };
   const change = (p: Partial<JourneyAnswers>) => { if (fault) setFault(null); keep(p); };
   const again = fault && !fault.plain ? <button type="button" className="q" style={{ minHeight: 44, width: '100%' }} disabled={busy} onClick={() => go()}>Try again</button> : null;
   switch (step) {
@@ -410,7 +411,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
         if (wrong) return refuse(wrong);
         go({ dancer: delta });
       };
-      return <TeachName {...shell(onNext)} value={typed} onChange={(v) => { change({ name: v }); if (q.notMe) mark({ notMe: false }); }} onNext={onNext} />;
+      return <TeachName {...shell} extra={<Problem {...failed} again={onNext} />} value={typed} onChange={(v) => { change({ name: v }); if (q.notMe) mark({ notMe: false }); }} onNext={onNext} />;
     }
     case 'city':
       return (
@@ -421,7 +422,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
       );
     case 'styles': {
       const picked = j.styles ?? [];
-      return <TeachList {...shell(() => go())} title="What do you teach?" line="Tick everything you teach." options={STYLE_NAMES} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => change({ styles: flip(picked, v) })} onNext={() => go()} />;
+      return <TeachList {...shell} extra={<Problem {...failed} again={() => go()} />} title="What do you teach?" line="Tick everything you teach." options={STYLE_NAMES} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => change({ styles: flip(picked, v) })} onNext={() => go()} />;
     }
     case 'lead':
       return <Poster n={n} onBack={back}><PosterLead {...card} profile={profile} draftUser={uid} onSubmit={(d) => go({ dancer: d, done: () => clearPosterDraft(uid, 'lead') })} /></Poster>;
@@ -466,18 +467,18 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     case 'years': {
       const typed = j.years ?? savedYears(details);
       const onNext = () => (parseTeachYears(typed) === undefined ? refuse(YEARS_PROBLEM) : go());
-      return <TeachYears {...shell(onNext)} value={typed} onChange={(v) => change({ years: v })} onNext={onNext} onSkip={() => { keep({ years: undefined }); go({ skip: true }); }} />;
+      return <TeachYears {...shell} extra={<Problem {...failed} again={onNext} />} value={typed} onChange={(v) => change({ years: v })} onNext={onNext} onSkip={() => { keep({ years: undefined }); go({ skip: true }); }} />;
     }
     case 'private':
-      return <PrivateYesNo {...shell(() => go())} answer={lessonsAnswer(j, details)} onAnswer={(a) => change({ priv: a })} onNext={() => go()} onSkip={() => { keep({ priv: null }); go({ skip: true }); }} />;
+      return <PrivateYesNo {...shell} extra={<Problem {...failed} again={() => go()} />} answer={lessonsAnswer(j, details)} onAnswer={(a) => change({ priv: a })} onNext={() => go()} onSkip={() => { keep({ priv: null }); go({ skip: true }); }} />;
     case 'p1': {
       const f = lessonFields(j, details);
-      return <PrivateKinds {...shell(() => go())} kinds={f.kinds} places={f.places} facts={f.facts} teaches={f.teaches} onKind={(v) => change({ kinds: flip(f.kinds, v) })} onPlace={(v) => change({ places: flip(f.places, v) })} onFact={(v) => change({ facts: flip(f.facts, v) })} onTeach={(v) => change({ teaches: v })} onNext={() => go()} />;
+      return <PrivateKinds {...shell} extra={<Problem {...failed} again={() => go()} />} kinds={f.kinds} places={f.places} facts={f.facts} teaches={f.teaches} onKind={(v) => change({ kinds: flip(f.kinds, v) })} onPlace={(v) => change({ places: flip(f.places, v) })} onFact={(v) => change({ facts: flip(f.facts, v) })} onTeach={(v) => change({ teaches: v })} onNext={() => go()} />;
     }
     case 'p2': {
       const f = lessonFields(j, details);
       const onNext = () => { const wrong = areaProblem(j, details); if (wrong) refuse(wrong); else go(); };
-      return <PrivateArea {...shell(onNext)} places={f.places} area={f.area} miles={f.miles} price={f.price} first={f.first} plan={f.plan} onArea={(v) => change({ area: v.slice(0, AREA_MAX) })} onMiles={(v) => change({ miles: v })} onPrice={(v) => change({ price: v })} onFirst={(v) => change({ first: v })} onPlan={(v) => change({ firstPlan: v })} onNext={onNext} />;
+      return <PrivateArea {...shell} extra={<Problem {...failed} again={onNext} />} places={f.places} area={f.area} miles={f.miles} price={f.price} first={f.first} plan={f.plan} onArea={(v) => change({ area: v.slice(0, AREA_MAX) })} onMiles={(v) => change({ miles: v })} onPrice={(v) => change({ price: v })} onFirst={(v) => change({ first: v })} onPlan={(v) => change({ firstPlan: v })} onNext={onNext} />;
     }
     case 'p3': {
       const way = j.way ?? ASK_WAYS.find((a) => a.way === details.ask_choice)?.way ?? null;
@@ -488,11 +489,11 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
         if (!way || !typed || !askHref(way, typed)) return refuse(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.');
         go();
       };
-      return <PrivateAsk {...shell(onNext)} way={way} saved={saved} values={values} onWay={(w) => change({ way: w })} onValue={(w, v) => change({ ways: { ...values, [w]: v } })} onNext={onNext} />;
+      return <PrivateAsk {...shell} extra={<Problem {...failed} again={onNext} />} way={way} saved={saved} values={values} onWay={(w) => change({ way: w })} onValue={(w, v) => change({ ways: { ...values, [w]: v } })} onNext={onNext} />;
     }
     case 'psheet': {
       const partner = j.partner ?? partnerPosterBase(profile);
-      return <PartnerIdeal {...shell(() => go())} draft={partner} onChange={(d) => change({ partner: d })} onNext={() => go()} onSkip={() => go({ skip: true })} />;
+      return <PartnerIdeal {...shell} extra={<Problem {...failed} again={() => go()} />} draft={partner} onChange={(d) => change({ partner: d })} onNext={() => go()} onSkip={() => go({ skip: true })} />;
     }
     default:
       return (
