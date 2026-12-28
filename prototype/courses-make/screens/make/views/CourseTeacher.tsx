@@ -19,9 +19,8 @@ export function CourseTeacher({ value: v, onChange, ...step }: StepProps & { val
         </div>
         {!v.level && <p className="p3-note">You can leave this empty.</p>}
       </div>
-      <div>
-        <p className="wk-head">Who teaches?</p>
-        <PeopleGroup label="Teachers" role="teaching" look="match" people={v.teachers.map((t) => ({ ...t, canRemove: true }))} onIds={new Set(v.teachers.map((t) => t.id))}
+      <div className="cm-people">
+        <PeopleGroup label="Who teaches?" role="teaching" look="match" people={v.teachers.map((t) => ({ ...t, canRemove: true }))} onIds={new Set(v.teachers.map((t) => t.id))}
           onAdd={(t) => onChange({ teachers: [...v.teachers, t] })} onRemove={(id) => onChange({ teachers: v.teachers.filter((t) => t.id !== id) })} />
       </div>
     </CourseStep>

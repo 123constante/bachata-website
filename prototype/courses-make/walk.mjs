@@ -21,7 +21,7 @@ const cases = fs.readdirSync(groupsDir)
   .flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).map((c) => ({ ...c, file: path.relative(here, f) })));
 
 // A plain word is a visible text label; anything with a selector prefix or CSS syntax is passed through as is.
-const SELECTOR = /^(text=|css=|role=|xpath=|\[|#|\.)|^(button|a|input|select|div|span|label|li)(\[|\.|#|\s|$)|>>/;
+const SELECTOR = /^(text=|css=|role=|xpath=|\[|#|\.)|^(button|a|input|select|div|span|label|li)(\[|\.|#|:|\s|$)|>>/;
 const toSelector = (t) => (SELECTOR.test(t) ? t : `text=${t}`);
 
 const browser = await chromium.launch();
@@ -38,6 +38,9 @@ const shot = async (page, name) => {
 // The page and every open sheet: a sheet is fixed on top, so the page width alone does not see it.
 const spill = (page) => page.evaluate(() => Math.max(
   document.documentElement.scrollWidth - innerWidth,
+  ...[...document.querySelectorAll('.p3-frame, .p3-main, .ev2-page')].map((p) => p.scrollWidth - p.clientWidth),
+  // A row can be cut off without the page growing: no control may end past the edge.
+  ...[...document.querySelectorAll('.p3-frame button, .p3-frame input, .p3-frame select')].map((b) => Math.floor(b.getBoundingClientRect().right - innerWidth)),
   ...[...document.querySelectorAll('.ev2-sheet-panel')].map((p) => p.scrollWidth - p.clientWidth),
 ));
 
@@ -45,13 +48,14 @@ let pickerChecked = false;
 for (const [w, h] of [[390, 844], [320, 640]]) {
   for (const c of cases) {
     runs += 1;
-    const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: w < 900, hasTouch: w < 900 });
+    const page = await browser.newPage({ viewport: { width: w, height: h }, locale: 'en-GB', isMobile: w < 900, hasTouch: w < 900 });
     page.on('pageerror', (e) => fail(`page error ${w} ${c.id}: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') console.log(`CONSOLE ${w} ${c.id} ${m.text().slice(0, 300)}`); });
     try {
       // One page per case: the drawing reads the case from the hash once, when it loads.
       await page.goto(`${pathToFileURL(html).href}#${encodeURIComponent(c.id)}`);
-      await page.waitForTimeout(1500);
+      await page.addStyleTag({ content: 'select[aria-label="Which case to show"] { display: none !important }' });
+      await page.waitForTimeout(1200);
       if (!pickerChecked) {
         // The picker must list exactly the ids in the cases.json files, or a case is silently not walked.
         const picker = await page.$$eval('select[aria-label="Which case to show"] option', (os) => os.map((o) => o.value));
@@ -76,8 +80,12 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
       await page.waitForTimeout(1500);
       const sp = await spill(page);
       if (sp > 0) fail(`spill ${w} ${c.id}: ${sp}px sideways`);
-      console.log(`CASE ${w} ${c.as ?? c.id} [${c.file}] spill=${sp} height=${await page.evaluate(() => document.body.scrollHeight)}`);
-      const text = await page.evaluate(() => document.body.innerText);
+      console.log(`CASE ${w} ${c.as ?? c.id} [${c.file}] spill=${sp} `);
+      // A create screen lies over the whole site: read only that screen and the sheets on it.
+      const text = await page.evaluate(() => {
+        const over = [...document.querySelectorAll('.p3-frame, .p3-portal')];
+        return over.length ? over.map((el) => el.innerText).join('\n') : document.body.innerText;
+      });
       for (const word of c.shows ?? []) {
         const ok = text.includes(word);
         console.log(`SHOWS ${w} ${c.id} ${ok ? 'found' : 'MISSING'}: ${word}`);
@@ -90,9 +98,13 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
       }
       await shot(page, `${w}-${c.as ?? c.id}-top`);
       // The rest of a long page, one phone screen at a time (390 only: 320 is the sideways check).
-      const tall = await page.evaluate(() => document.body.scrollHeight);
-      for (let i = 1; w === 390 && i <= (c.pages ?? 1) && i * (h - 200) < tall - 260; i += 1) {
-        await page.evaluate((top) => scrollTo(0, top), i * (h - 200));
+      const tall = await page.evaluate(() => {
+        const box = [...document.querySelectorAll('.p3-frame, .p3-frame *')].find((el) => el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY));
+        window.__scroller = box ?? document.scrollingElement;
+        return document.querySelector('.p3-frame') && !box ? 0 : window.__scroller.scrollHeight;
+      });
+      for (let i = 1; w === 390 && i <= (c.pages ?? 1) && i * (h - 220) < tall - 220; i += 1) {
+        await page.evaluate((top) => window.__scroller.scrollTo(0, top), i * (h - 220));
         await page.waitForTimeout(400);
         await shot(page, `${w}-${c.as ?? c.id}-${i}`);
       }

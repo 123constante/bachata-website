@@ -22,6 +22,12 @@ const all = groups.flatMap((g) => g.cases.map((c) => ({ ...c, group: g.group }))
 const byId = new Map(all.map((c) => [c.id, c]));
 
 // Every /rpc/ call from the screens goes here. A screen registers its own answers via shared/rpc.ts.
+// The event page puts the picture store's address before a picture that has none: take it off a made-up picture.
+const setAttr = Element.prototype.setAttribute;
+HTMLImageElement.prototype.setAttribute = function (name: string, value: string) {
+  setAttr.call(this, name, name === 'src' ? String(value).replace(/^https:\/\/mockup\.invalid\/.*?(?=data:|blob:)/, '') : value);
+};
+
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
@@ -61,7 +67,7 @@ function Picker({ value }: { value: string }) {
       value={value}
       onChange={(e) => { location.hash = e.target.value; scrollTo(0, 0); }}
       aria-label="Which case to show"
-      style={{ display: 'block', margin: '2px auto', maxWidth: '100%', font: '12px sans-serif', padding: 4, background: '#fff', color: '#111', border: '2px solid #FFA600', borderRadius: 8 }}
+      style={{ position: 'fixed', top: 4, right: 4, zIndex: 9999, width: 108, font: '12px sans-serif', padding: 4, background: '#fff', color: '#111', border: '2px solid #FFA600', borderRadius: 8 }}
     >
       {groups.map((g) => (
         <optgroup key={g.group} label={g.group}>

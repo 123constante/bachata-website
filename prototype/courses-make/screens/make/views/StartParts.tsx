@@ -19,11 +19,13 @@ export interface StartProps {
 }
 
 /** Step 1's frame, Next and flyer button, the same in all three looks. */
-export function StartFrame({ course, ready, status, stop, onNext, onFlyer, onBack, children }: Omit<StartProps, 'value' | 'onChange'> & { course: boolean; ready: boolean; children: ReactNode }) {
+export function StartFrame({ course, asking = false, ready, status, stop, onNext, onFlyer, onBack, children }: Omit<StartProps, 'value' | 'onChange'> & { course: boolean;
+  /** Event or course is not picked yet. */
+  asking?: boolean; ready: boolean; children: ReactNode }) {
   const busy = status === 'saving';
   return (
     <main className="p3-main" data-testid="p3-new-kind">
-      <WeekShell back="Cancel" onBack={onBack} title={course ? 'Your course' : 'Your event'} small={course ? 'New course \u00b7 step 1 of 5' : 'New event \u00b7 step 1 of 4'}>
+      <WeekShell back="Cancel" onBack={onBack} title={asking ? 'Add something new' : course ? 'Your course' : 'Your event'} small={asking ? 'Step 1' : course ? 'New course \u00b7 step 1 of 5' : 'New event \u00b7 step 1 of 4'}>
         {status === 'offline' && <NoSignalBanner />}
         {children}
         {stop && (

@@ -50,6 +50,6 @@
   {"id": "start-1-tile", "as": "walk-whole", "taps": ["button:has-text(\"A course\")", "button:text-is(\"Next\")", {"type": ["#cm-name", "Example Bachata Course"]}, "button:text-is(\"Next\")", "button:has-text(\"Every week\")", {"type": ["#cm-first", "@FIRST"]}, {"type": ["#cm-start", "19:00"]}, {"type": ["#cm-end", "20:00"]}, "button:text-is(\"Next\")", "button:text-is(\"Beginner\")", "button:text-is(\"Next\")", "button:text-is(\"Cash\")", "button:text-is(\"Publish\")"], "shows": ["Before it can go live", "Add a venue", "Add a picture"], "gone": ["Pick how dancers pay"]},
   {"id": "price-filled", "as": "walk-publish", "taps": ["button:text-is(\"Publish\")", "button:text-is(\"See the page\")"], "shows": ["Bachata for Beginners"]},
   {"id": "name-empty", "as": "walk-venue", "taps": ["button:has-text(\"Add the venue\")"]},
-  {"id": "teacher-empty", "as": "walk-teacher", "taps": ["button[aria-label=\"Teachers add\"]"], "shows": ["Ana"]},
+  {"id": "teacher-empty", "as": "walk-teacher", "taps": ["button[aria-label=\"Who teaches? add\"]"], "shows": ["Ana"]},
   {"id": "dates-filled", "as": "walk-skip", "taps": ["button[aria-label^=\"Skip \"] >> nth=1"], "shows": ["No class", "Class 8"]}
 ]

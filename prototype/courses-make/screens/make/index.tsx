@@ -32,6 +32,9 @@ onRpc('get_organiser_venue_options_v1', () => VENUES);
 onRpc('get_public_teachers_list_v1', () => TEACHERS.map((t) => ({ entity_id: t.id, first_name: t.name.split(' ')[0], surname: t.name.split(' ')[1], hide_surname: false, photo_url: null })));
 onRpc('organiser_search_people_v1', (a) => TEACHERS.filter((t) => t.name.toLowerCase().includes(String((a as { p_query?: string })?.p_query ?? '').toLowerCase())).map((t) => ({ id: t.id, display_name: t.name })));
 onRpc('get_public_people_badges_v1', () => TEACHERS.map((t) => ({ id: t.id, name: t.name, roles: ['teacher'] })));
+onRpc('get_nights_going_people_v1', (a) => ((a as { p_occurrence_ids?: string[] })?.p_occurrence_ids ?? []).map((id) => ({ occurrence_id: id, going_count: 0, people: [] })));
+onRpc('get_nights_going_v1', (a) => ((a as { p_occurrence_ids?: string[] })?.p_occurrence_ids ?? []).map((id) => ({ occurrence_id: id, going_count: 0, people: [] })));
+onRpc('raffle_event_box_v1', () => ({ on: false }));
 onTable('dancer_profiles', () => []);
 onRpc('event_view_p5', (a) => {
   if (!page) return null;

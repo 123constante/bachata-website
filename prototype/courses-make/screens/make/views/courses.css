@@ -31,3 +31,7 @@
 .cm-saved { text-align: center; }
 .cm-links { display: flex; flex-direction: column; gap: 10px; }
 .cm-links button { width: 100%; }
+.wk .nb-root .cm-people .grp { margin: 0; padding: 0; border: 0; }
+.wk .nb-root .cm-people .flab { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #1d0a03; }
+.wk .nb-root .cm-people .pm-rows { padding: 0; }
+.cm-set:disabled ~ .p3-tray .p3-link { opacity: .5; }

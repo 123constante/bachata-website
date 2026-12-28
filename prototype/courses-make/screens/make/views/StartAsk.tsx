@@ -6,7 +6,7 @@ export function StartAsk(p: StartProps) {
   const { value: v, onChange } = p;
   const event = v.what === 'event';
   return (
-    <StartFrame {...p} course={v.what === 'course'} ready={v.what === 'course' || (event && !!v.how && (v.how !== 'repeats' || !!v.every))}>
+    <StartFrame {...p} asking={!v.what} course={v.what === 'course'} ready={v.what === 'course' || (event && !!v.how && (v.how !== 'repeats' || !!v.every))}>
       <section className="p3-ask">
         <h3>What are you making?</h3>
         <div className="cm-list">
