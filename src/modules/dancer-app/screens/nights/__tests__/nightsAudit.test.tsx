@@ -122,6 +122,21 @@ describe('Nights x every get_my_going_v1 shape (switch on)', () => {
     expect(nightLine('2099-01-02T23:30:00')).toBe('Friday 2 Jan \u00b7 11:30 PM');
   });
 
+  it("a night shows its own date's link, address and usual name; an old reply adds no empty lines", async () => {
+    const facts = { event_path: '/event/ev-a?occurrenceId=occ-a', venue_address: '14 Example Road, London', venue_postcode: 'E1 1AA', series_title: 'Friday Social' };
+    h.reply = { upcoming: [{ ...night('a', 'Alpha', 2), ...facts }, night('b', 'Beta', 9)], past: [] };
+    open();
+    await screen.findByTestId('nights-upcoming');
+    const [a, b] = rows('nights-upcoming');
+    // Still one link per row, no nested buttons.
+    expect(within(a).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/event/ev-a?occurrenceId=occ-a']);
+    expect(within(a).getByTestId('night-address').textContent).toBe('14 Example Road, London E1 1AA');
+    expect(within(a).getByTestId('night-series').textContent).toBe('Friday Social');
+    expect(within(b).getByRole('link').getAttribute('href')).toBe('/event/ev-b');
+    expect(within(b).queryByTestId('night-address')).toBeNull();
+    expect(within(b).queryByTestId('night-series')).toBeNull();
+  });
+
   it('a night with no public event has no link', async () => {
     h.reply = { upcoming: [night('n', 'Nolink', 3, { public_event_id: null })], past: [] };
     open();

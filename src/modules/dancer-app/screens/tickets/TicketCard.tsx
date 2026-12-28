@@ -41,7 +41,7 @@ function CardState({ view, retry, copy: CARD_COPY }: { view: Exclude<CardView, {
         <button type="button" className="dt-btn" onClick={retry} data-testid="tickets-card-retry">{CARD_COPY.retry}</button>
       )}
       {view.kind === 'failed' && view.eventId && (
-        <Link to={`/event/${encodeURIComponent(view.eventId)}`} className="dt-btn" data-testid="tickets-card-back-to-event">{CARD_COPY.failedLink}</Link>
+        <Link to={view.eventPath ?? `/event/${encodeURIComponent(view.eventId)}`} className="dt-btn" data-testid="tickets-card-back-to-event">{CARD_COPY.failedLink}</Link>
       )}
     </section>
   );
