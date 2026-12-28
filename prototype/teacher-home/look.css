@@ -233,3 +233,5 @@ textarea.th-input { height: 112px; padding: 12px 14px; resize: vertical; }
 .th-onbar .th-pill-face { width: 32px; height: 32px; }
 .th-onbar .th-pill-do { font-size: 13px; gap: 3px; }
 @media (max-width: 340px) { .th.th-onbar .th-pill { padding: 0 7px 0 3px; gap: 4px; } .th-onbar .th-pill-face { width: 30px; height: 30px; } .th-onbar .th-pill-do { font-size: 12px; } .th-onbar .th-pill-do svg { display: none; } }
+/* Owner 2026-12-28: at 320 wide the "Dancer" label hides so the logo shows whole. */
+@media (max-width: 340px) { .da-type-label { display: none !important; } }

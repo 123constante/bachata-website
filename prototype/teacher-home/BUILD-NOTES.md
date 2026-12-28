@@ -29,3 +29,7 @@ are no teacher alerts today (for example "an organiser added you to a line-up");
 list would need new stored data, which D4 rules out for this job. Tapping a rate or party alert
 opens a dancer-area screen, so the person leaves the teacher area. A person with no dancer nights
 always sees "No alerts right now".
+
+## Dancer bar at 320 wide (owner, 2026-12-28)
+Under 340px the "Dancer" label (`.da-type-label` in `DancerAppShell`) is hidden so the logo shows
+whole. Do the same in the real shell.
