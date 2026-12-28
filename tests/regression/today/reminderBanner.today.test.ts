@@ -17,7 +17,7 @@ const PATHS: [string, boolean][] = [
   ['/', true],
   ['/events', true],
   ['/event/e1', true],
-  ['/dancers', true],
+  ['/dancers', false], // the page's own "You are not on this page yet" card says it
   ['/dancers/abc', true],
   ['/festival/f1', true],
   ['/app/home', false], // W1 seam: hidden on the dancer area (was shown before the rebuild)

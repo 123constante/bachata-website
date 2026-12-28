@@ -7,7 +7,7 @@ import {
 } from "@/lib/authRouting";
 import { NO_PROFILE_MESSAGE, dancerMessageUsUrl } from "@/lib/contactLinks";
 import { isAccountPath } from "@/lib/accountRouting";
-import { firstNameProblem } from "@/modules/dancer-app/firstNameRule";
+import { firstNameProblem, firstNameState } from "@/modules/dancer-app/firstNameRule";
 
 /**
  * "Is this person's dancer profile finished?" -- the ONE client mapping of that
@@ -47,6 +47,9 @@ export const missingProfileFields = (row: ProfileRow | null | undefined): Profil
     return field === "first_name" && firstNameProblem(value) !== null;
   });
 };
+
+/** A first name is saved but has under 3 letters. */
+export const isSavedNameTooShort = (name: string | null | undefined): boolean => firstNameState(name ?? "").kind === "short";
 
 export type ProfileCompletionStatus =
   | "signed_out"
@@ -138,6 +141,28 @@ const backFromWww = (path: string): string => {
   return eventReturnBridgeHref(`${window.location.origin}${path}`) ?? path;
 };
 
+/** Who tapped the button on the Dancers page's "You are not on this page yet" card (this tab only). */
+const FIXING_FROM_CARD_KEY = "bc-not-listed-fixing";
+export const markFixingFromCard = (userId: string): void => {
+  try { window.sessionStorage.setItem(FIXING_FROM_CARD_KEY, userId); } catch { /* blocked storage: no "Saved" line */ }
+};
+export const isFixingFromCard = (userId: string | null | undefined): boolean => {
+  try { return Boolean(userId) && window.sessionStorage.getItem(FIXING_FROM_CARD_KEY) === userId; } catch { return false; }
+};
+export const clearFixingFromCard = (): void => {
+  try { window.sessionStorage.removeItem(FIXING_FROM_CARD_KEY); } catch { /* nothing was kept */ }
+};
+
+const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
+
+/** Finishing for the Dancers page: only the missing required answers, then back there. A brand-new account that did not
+ *  tap the card is still signing up (AuthCallback carries the page they came from), so it keeps every sign-up question. */
+export const asksRequiredOnly = (returnTo: string | null | undefined, user: { id: string; created_at?: string } | null | undefined): boolean => {
+  if (!user || !isDancersPath((returnTo ?? "").split(/[?#]/, 1)[0])) return false;
+  const madeAt = Date.parse(user.created_at ?? "");
+  return isFixingFromCard(user.id) || !(Date.now() - madeAt < NEW_ACCOUNT_MS);
+};
+
 export const finishProfileHref = (returnTo?: string | null): string => {
   const safe = sanitizeReturnTo(returnTo ?? null, { exclude: FINISH_PROFILE_PATH });
   return safe ? `${FINISH_PROFILE_PATH}?returnTo=${encodeURIComponent(backFromWww(safe))}` : FINISH_PROFILE_PATH;
@@ -201,7 +226,10 @@ export type BannerModel = {
 // The account pages state the fact themselves (the dancer home's line, the organiser
 // home's row) and the organiser frame covers the banner anyway: one copy per screen.
 // /app is the dancer area (modules/dancer-app): it has its own onboarding, so the reminder banner never draws over it.
+const isDancersPath = (pathname: string): boolean => /^\/dancers\/?$/i.test(pathname);
 const BANNER_HIDDEN_ON = (pathname: string) =>
+  // The Dancers page says it itself (community-page/ListedSlot). A dancer's own page (/dancers/x) keeps the banner.
+  isDancersPath(pathname) ||
   pathname === FINISH_PROFILE_PATH ||
   pathname === "/auth" ||
   pathname.startsWith("/auth/") ||

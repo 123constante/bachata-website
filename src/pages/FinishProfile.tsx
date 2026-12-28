@@ -19,6 +19,7 @@ import type { DanceRoleValue } from "@/lib/auth-otp-routing";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import {
   FINISH_PROFILE_PATH,
+  asksRequiredOnly,
   completenessFact,
   finishScreenNotice,
   stillToAddText,
@@ -137,7 +138,9 @@ export const FinishProfileScreen = () => {
 
   // The other must-answer questions, then (right after sign-up) the ones with "Not now", all after the gate's four. They
   // block no page: while they load nothing reads as unfinished, and a failed read counts as nothing to ask.
-  const more = useMoreQuestions(user?.id, Boolean(completion.profileId), returnTo);
+  // From the Dancers page: the missing required answers only, then straight back.
+  const requiredOnly = asksRequiredOnly(returnTo, user);
+  const more = useMoreQuestions(user?.id, Boolean(completion.profileId) && !requiredOnly, returnTo);
   const moreMissing = more.missing;
   const [fourDone, setFourDone] = useState(false);
   const [moreOver, setMoreOver] = useState(false);
@@ -171,9 +174,11 @@ export const FinishProfileScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leavingMore]);
   // The four were just saved and there is nothing more to ask: back to where they came from.
-  const leaveNow = fourDone && !marker && !moreOver && !more.loading && moreMissing.length + more.extras.length === 0;
+  const leaveNow = (requiredOnly ? allSaved : fourDone && !marker) && !moreOver && !more.loading && moreMissing.length + more.extras.length === 0;
   useEffect(() => {
-    if (leaveNow) goBack();
+    if (!leaveNow) return;
+    if (requiredOnly && marker && user?.id) clearSetupMarker(user.id);
+    goBack();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaveNow]);
 
