@@ -67,6 +67,8 @@
 .dt-seg button[aria-pressed="true"] { background: #1d0a03; border-color: #1d0a03; color: #fff; }
 .dt-days { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 600 15px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
 .dt-days input { width: 90px; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #e8e2dc; border-radius: 12px; background: #fff; font: 400 16px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.dt-days.dt-why { flex-direction: column; align-items: stretch; gap: 8px; }
+.dt-days.dt-why input { width: 100%; }
 .dt-moves { list-style: none; margin: 14px 0; padding: 0; }
 .dt-moves li { display: flex; gap: 8px; min-height: 28px; font: 400 15px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
 .evs-all { display: block; margin: 0 auto; min-height: 44px; padding: 0 16px; border: 0; background: none; font: 600 15px "Inter Variable", system-ui, sans-serif; color: #b9481a; }

@@ -22,7 +22,7 @@
  {"id":"admin-type","as":"type-once","shows":["Which date stays?","What changes"],"taps":["[data-testid=nb-fact-kind]","[data-testid=kind-once]","[data-testid=kind-keep] >> nth=0"]},
  {"id":"admin-type","as":"type-course","shows":["How many classes?"],"taps":["[data-testid=nb-fact-kind]","[data-testid=kind-course]"]},
  {"id":"admin-type","as":"stop-sheet","shows":["Ticked dates stay"],"taps":["[data-testid=evs-link]","[data-testid=evs-stop-repeating]"]},
- {"id":"admin-type","as":"stop-untick","shows":["have bookings","Why are you cancelling?"],"taps":["[data-testid=evs-link]","[data-testid=evs-stop-repeating]","[data-testid=stop-keep] >> nth=2","[data-testid=stop-keep] >> nth=3"]},
+ {"id":"admin-type","as":"stop-untick","shows":["has bookings","Why are you cancelling?"],"taps":["[data-testid=evs-link]","[data-testid=evs-stop-repeating]","[data-testid=stop-keep] >> nth=2","[data-testid=stop-keep] >> nth=3"]},
  {"id":"admin-course","as":"classes-sheet","shows":["How many classes?"],"taps":["[data-testid=nb-fact-classes]"]},
  {"id":"admin-course","as":"classes-more","shows":["added at the end"],"taps":["[data-testid=nb-fact-classes]",{"type":["[data-testid=classes-count]","8"]}]}
 ]

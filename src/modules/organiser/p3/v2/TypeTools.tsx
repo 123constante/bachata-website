@@ -97,7 +97,7 @@ export function KindSheet({ ws, today, onClose, onChange }: {
             <ul>{lost.map((l) => <li key={l}>{l}</li>)}</ul>
           </div>
           {pickNight && keep && goneBooked.length > 0 && (
-            <p className="cn1-note" data-testid="kind-booked">{people(goneBooked.reduce((n, d) => n + bookedOf(d), 0))} on {goneBooked.map((d) => shortLabel(d.occurrence_date)).join(', ')}. Their dates are cancelled.</p>
+            <p className="cn1-note" data-testid="kind-booked">{people(goneBooked.reduce((n, d) => n + bookedOf(d), 0))} on {goneBooked.map((d) => shortLabel(d.occurrence_date)).join(', ')}. {goneBooked.length === 1 ? 'That date is' : 'Those dates are'} cancelled.</p>
           )}
           {problem && <p className="cn1-err" role="alert">{problem}</p>}
           <button type="button" className="cn1-main" data-testid="kind-go" disabled={busy || (pickNight && !keep) || (to === 'course' && Number(classes) < 2)} onClick={() => void go()}>Change to {KIND_WORD[to]}</button>
@@ -157,7 +157,7 @@ export function StopRepeatSheet({ ws, today, onClose, onStop }: {
       {goneBooked.length > 0 && (
         <>
           <p className="cn1-note" data-testid="stop-booked">{goneBooked.map((d) => shortLabel(d.occurrence_date)).join(', ')} {goneBooked.length === 1 ? 'has' : 'have'} bookings. {goneBooked.length === 1 ? 'It is' : 'They are'} cancelled, not removed.</p>
-          <label className="dt-days">Why are you cancelling?
+          <label className="dt-days dt-why">Why are you cancelling?
             <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="stop-reason" />
           </label>
         </>
