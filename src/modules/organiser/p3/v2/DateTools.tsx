@@ -124,7 +124,7 @@ export function DateTools({ ws, dates, today, onPick, onCancel, onMove }: {
           <ul className="dt-moves">
             {picked.map((d) => <li key={d.id}><span>{shortLabel(d.occurrence_date)}</span><span>to</span><b>{shortLabel(addDaysToKey(d.occurrence_date, shift))}</b></li>)}
           </ul>
-          {bookedPeople > 0 && <p className="cn1-note" data-testid="dates-move-booked">{people(bookedPeople)} on {bookedNights.map((d) => shortLabel(d.occurrence_date)).join(', ')}. They are not told automatically.</p>}
+          {bookedPeople > 0 && <p className="cn1-note" data-testid="dates-move-booked">{people(bookedPeople)} on {bookedNights.map((d) => shortLabel(d.occurrence_date)).join(', ')}. {bookedPeople === 1 ? 'This person gets' : 'They get'} an email with the new date.</p>}
           {past && <p className="cn1-err" role="alert">A date cannot move into the past.</p>}
           {problem && <p className="cn1-err" role="alert">{problem}</p>}
           <button type="button" className="cn1-main" data-testid="dates-move-go" disabled={!shift || past} onClick={() => void move()}>Move {dateCount(picked.length)}</button>

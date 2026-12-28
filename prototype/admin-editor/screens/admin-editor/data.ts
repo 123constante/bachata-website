@@ -2,7 +2,7 @@
 // Dates are YYYY-MM-DD London dates. Screen files only show these values; the rpc answers in answers.ts read them.
 import { TODAY, addDays, saturdaysFrom } from '../../shared/dates';
 
-export type SceneDate = { date: string; cancelled?: boolean; byHand?: boolean; changed?: boolean; booked?: number };
+export type SceneDate = { date: string; cancelled?: boolean; byHand?: boolean; changed?: boolean; booked?: number; guest?: number; raffle?: number; changes?: { label: string; now: string; was: string }[] };
 export type Scene = {
   id: string;
   label: string;
@@ -22,6 +22,13 @@ const nights = (n: number, from = TODAY): SceneDate[] => saturdaysFrom(from, n).
 const past = (n: number): SceneDate[] => Array.from({ length: n }, (_, i) => ({ date: addDays(TODAY, -7 * (n - i)) }));
 
 const weekly = { ans: 'week', wd: 6, nths: [] as number[], off: [] as string[], added: [] as string[], first: TODAY, every: 1, also: [] as number[], day: null, count: null };
+const CHANGES = [{ label: 'Start time', now: '21:00', was: '20:00' }, { label: 'Venue', now: 'The Demo Loft', was: 'Demo Hall' }];
+/** One date open at once: the second of four, with whatever makes it special. */
+const dateScene = (id: string, label: string, extra: Partial<SceneDate>, course = false): Scene => {
+  const dates = nights(4).map((d, i) => (i === 1 ? { ...d, ...extra } : d));
+  return { id, label, seriesId: id.replace('admin-', 'admin-series-'), name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates, night: dates[1].date, ...(course ? { course: true } : {}) };
+};
+
 const whenScene = (id: string, label: string, when: Record<string, unknown>): Scene =>
   ({ id, label, seriesId: id.replace('admin-', 'admin-series-'), name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(8), when });
 
@@ -29,6 +36,10 @@ const stateScene = (status: Scene['status'], label: string, dates: SceneDate[]):
   ({ id: `admin-state-${status}`, label, seriesId: `admin-series-state-${status}`, name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status, dates });
 
 export const SCENES: Scene[] = [
+  dateScene('admin-date-changed', 'One date: changed, with people booked', { changed: true, booked: 4, guest: 7, raffle: 12, changes: CHANGES }),
+  dateScene('admin-date-off', 'One date: cancelled', { cancelled: true }),
+  dateScene('admin-date-hand', 'One date: added by hand', { byHand: true }),
+  dateScene('admin-date-course', 'One date: a course class', {}, true),
   stateScene('draft', 'Draft event', nights(4)),
   stateScene('paused', 'Paused event', nights(4)),
   stateScene('ended', 'Ended event (bring it back)', past(5)),
@@ -79,7 +90,7 @@ export function workspaceRaw(s: Scene): unknown {
     removable: true,
     tickets_sold: d.booked ?? 0,
     going: 0,
-    guest_list: 0,
+    guest_list: d.guest ?? 0,
     block_no: null,
   }));
   return {
