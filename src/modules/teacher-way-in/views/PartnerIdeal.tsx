@@ -19,7 +19,7 @@ const Pills = ({ label, first, opts, on, pick }: { label: string; first?: boolea
 );
 
 /** Every answer is optional; a second tap on a picked pill takes it off. Skip goes on with "yes" alone. */
-export const PartnerIdeal = ({ n, draft, busy, extra, error, onChange, onNext, onSkip, onBack }: { n?: number; draft: PartnerDraftV3; busy?: boolean; extra?: ReactNode; error?: string | null; onChange: (d: PartnerDraftV3) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
+export const PartnerIdeal = ({ n, draft, busy, extra, error, onChange, onNext, onSkip, onBack }: { n?: number | string; draft: PartnerDraftV3; busy?: boolean; extra?: ReactNode; error?: string | null; onChange: (d: PartnerDraftV3) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
   <Shell n={n} onBack={onBack} title="Your ideal partner" line="This shows on your page. Answer what you like.">
     <Pills first label="What for? Tick all that fit." opts={PARTNER_KINDS_V3} on={(v) => draft.kinds.includes(v)} pick={(v) => onChange({ ...draft, kinds: draft.kinds.includes(v) ? draft.kinds.filter((x) => x !== v) : [...draft.kinds, v] })} />
     <Pills label="Their role" opts={PARTNER_ROLES_V3} on={(v) => draft.role === v} pick={(v) => onChange({ ...draft, role: draft.role === v ? null : v })} />

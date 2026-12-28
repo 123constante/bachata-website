@@ -16,6 +16,8 @@ import type { PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/mod
 import { Finished, TeachList, TeachName, TeachYears } from '@/modules/teacher-way-in/views/Journey';
 import { PrivateArea, PrivateAsk, PrivateKinds, PrivateYesNo } from '@/modules/teacher-way-in/views/PrivateLessons';
 import { PartnerIdeal } from '@/modules/teacher-way-in/views/PartnerIdeal';
+import { MoreQuestions } from '@/modules/setup-profile/MoreQuestions';
+import { WORDS } from '@/modules/setup-profile/moreQuestionData';
 import { ASK_WAYS, AT_HOME, areaNeeded, askHref, priceOf, type AskWay } from '@/modules/teacher-way-in/privateAsk';
 import { ALSO_CALLED, STYLE_NAMES, styleGroups } from '@/modules/areas/shared/teachingStyles';
 import { Header } from '@/modules/person-page/restore/Header';
@@ -26,16 +28,20 @@ import photo from './face.jpg';
 
 /** The app's real style list, in its groups. Dominican and Traditional are one choice. */
 const STYLE_GROUPS = styleGroups([]);
+/** Made-up short list for the roots question; the app loads every country. */
+const COUNTRIES = [['GB', 'United Kingdom'], ['ES', 'Spain'], ['IT', 'Italy'], ['FR', 'France'], ['PL', 'Poland'], ['PT', 'Portugal'], ['BR', 'Brazil'], ['CO', 'Colombia'], ['DO', 'Dominican Republic']].map(([id, name]) => ({ id, name }));
 /**
- * Compulsory first (1 to 5), then the ones that can be skipped. The third value is the question number on the
- * counter: the screens that only come after a "yes" keep their question's number, so "n of 9" stays true.
+ * One rule: the nine compulsory questions first (1 to 9 of 9, no skip), then the ones that can be skipped. The third
+ * value is the counter: a number = "n of 9"; x1..x3 = "Extra n of N", where N counts only the extras this person
+ * gets (partner details only come after "yes" at question 8). Screens after a "yes" keep their question's counter.
  */
 const STEPS = [
   ['name', '1. Name', 1], ['city', '2. City', 2], ['styles', '3. Styles', 3], ['lead', '4. Lead or follow', 4], ['face', '5. Face photo', 5],
-  ['years', '6. Years teaching (skip)', 6],
-  ['private', '7. Private lessons (skip)', 7], ['p1', '7. After yes, 1 of 3: who and where', 7], ['p2', '7. After yes, 2 of 3: area and price', 7], ['p3', '7. After yes, 3 of 3: ask button', 7],
-  ['dyears', '8. Years dancing (skip)', 8],
-  ['partner', '9. Partner (skip)', 9], ['psheet', '9. After yes: your ideal partner', 9],
+  ['nation', '6. Roots (country)', 6], ['dyears', '7. Years dancing', 7], ['partner', '8. Dance partner, yes or no', 8], ['wa', '9. WhatsApp', 9],
+  ['years', 'Extra 1. Years teaching (skip)', 'x1'],
+  ['private', 'Extra 2. Private lessons (skip)', 'x2'], ['p1', 'Extra 2. After yes, 1 of 3: who and where', 'x2'], ['p2', 'Extra 2. After yes, 2 of 3: area and price', 'x2'],
+  ['p3', 'Extra 2. After yes, 3 of 3: ask button, saved contacts', 'x2'], ['p3b', 'Extra 2. After yes, 3 of 3: ask button, nothing saved', 'x2'],
+  ['psheet', 'Extra 3. Partner details (skip; only after yes at 8)', 'x3'],
   ['done', 'Finished page', 0],
   ['page', 'Teacher page: private lessons, with price', 0], ['pageask', 'Teacher page: private lessons, Ask for price', 0],
 ] as const;
@@ -65,23 +71,32 @@ const App = () => {
   const [way, setWay] = useState<AskWay | null>(null);
   const [values, setValues] = useState<Record<AskWay, string>>({ whatsapp: '', instagram: '', email: '' });
   const [err, setErr] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [nation, setNation] = useState<string | null>(null);
+  const [wa, setWa] = useState('');
+  const [showWa, setShowWa] = useState(false);
   // Dance partner: the app's own draft shape.
   const [pd, setPd] = useState<PartnerDraftV3>({ answer: null, kinds: [], role: null, years: null, details: '' });
 
   const i = STEPS.findIndex(([s]) => s === step);
-  const n = STEPS[i][2];
+  const tag = STEPS[i][2];
+  const n = typeof tag === 'string' ? `Extra ${tag.slice(1)} of ${pd.answer === 'yes' ? 3 : 2}` : tag;
+  /** Saved contacts the ask-button screen may reuse: the WhatsApp from question 9 and a saved Instagram. Never the sign-in email or phone. */
+  const savedContacts = step === 'p3b' ? {} : { whatsapp: wa.trim() || '+44 7700 900123', instagram: '@carlosmendes' };
+  const afterPrivate = () => at(pd.answer === 'yes' ? 'psheet' : 'done');
   const go = (at: number) => { window.scrollTo(0, 0); setCopied(false); setErr(null); setStep(STEPS[Math.max(0, Math.min(at, STEPS.length - 1))][0]); };
   const at = (k: Step) => go(STEPS.findIndex(([s]) => s === k));
   /** The picker opens any screen on its own, so an "after yes" screen gets the answers that lead to it. */
   const jump = (k: Step) => {
-    if (k === 'p1' || k === 'p2' || k === 'p3') setPriv('yes');
+    if (k === 'p1' || k === 'p2' || k === 'p3' || k === 'p3b') setPriv('yes');
+    if (k === 'p3' || k === 'p3b') { setWay(null); setAgreed(false); }
     if (k === 'p2' && !places.length) { setKinds((x) => (x.length ? x : ['One-to-one'])); setPlaces(['My studio', AT_HOME]); }
     if (k === 'psheet') setPd((d) => ({ ...d, answer: 'yes' }));
     at(k);
   };
   const next = () => go(i + 1);
-  // "No" and Skip jump over the screens that only come after a "yes", so Back jumps over them too.
-  const back = () => (step === 'dyears' && priv !== 'yes' ? at('private') : step === 'done' ? at('partner') : go(i - 1));
+  // Back steps over the screens this person never saw.
+  const back = () => (step === 'psheet' ? at(priv === 'yes' ? 'p3' : 'private') : step === 'p3b' ? at('p2') : step === 'done' ? at(pd.answer === 'yes' ? 'psheet' : 'private') : go(i - 1));
   const flip = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const poster = (child: ReactNode) => (
     <div className="dancer-app" data-look="poster"><PosterFrame n={n || undefined} onBack={i ? back : undefined}>{child}</PosterFrame></div>
@@ -89,7 +104,8 @@ const App = () => {
   const facts = [years && `Teaching ${years} years`, styles.join(', '), priv === 'yes' && 'Private lessons'].filter(Boolean) as string[];
 
   const typedPrice = priceOf(price);
-  const typedAsk = way ? askHref(way, values[way]) : null;
+  const askValue = way ? (savedContacts as Partial<Record<AskWay, string>>)[way]?.trim() || values[way] : '';
+  const typedAsk = way ? askHref(way, askValue) : null;
   const answered = priv === 'yes' && kinds.length > 0 && places.length > 0;
   const lessons = (withPrice: boolean): PrivateLessons => {
     const mine: PrivateLessons = answered
@@ -102,7 +118,7 @@ const App = () => {
     return withPrice ? mine : { ...mine, fromPounds: null };
   };
   const partnerScreen = () => poster(
-    <PosterPartner answer={pd.answer} onAnswer={(a) => setPd({ ...pd, answer: a })} plain onContinue={() => (pd.answer === 'yes' ? at('psheet') : at('done'))} onSkip={() => { setPd({ ...pd, answer: null }); at('done'); }} />,
+    <PosterPartner answer={pd.answer} onAnswer={(a) => setPd({ ...pd, answer: a })} plain onContinue={() => at('wa')} />,
   );
   const teacherPage = (withPrice: boolean) => (
     <MemoryRouter>
@@ -139,11 +155,13 @@ const App = () => {
         {step === 'lead' && poster(<PosterLead profile={{ dance_role: null } as never} plain onSubmit={next} />)}
         {step === 'face' && poster(<PosterPhoto photoUrl={null} send={async () => {}} onSignIn={() => {}} onStage={() => {}} plain onContinue={next} />)}
         {step === 'years' && <TeachYears n={n} value={years} onChange={setYears} onNext={next} onSkip={() => { setYears(''); next(); }} onBack={back} />}
-        {step === 'private' && <PrivateYesNo n={n} answer={priv} onAnswer={setPriv} onNext={() => (priv === 'yes' ? at('p1') : at('dyears'))} onSkip={() => { setPriv(null); at('dyears'); }} onBack={back} />}
+        {step === 'private' && <PrivateYesNo n={n} answer={priv} onAnswer={setPriv} onNext={() => (priv === 'yes' ? at('p1') : afterPrivate())} onSkip={() => { setPriv(null); afterPrivate(); }} onBack={back} />}
         {step === 'p1' && <PrivateKinds n={n} kinds={kinds} places={places} onKind={(v) => setKinds(flip(kinds, v))} onPlace={(v) => setPlaces(flip(places, v))} onNext={next} onBack={back} />}
         {step === 'p2' && <PrivateArea n={n} places={places} area={area} miles={miles} price={price} error={err} onArea={setArea} onMiles={setMiles} onPrice={(v) => { setErr(null); setPrice(v); }} onNext={() => (typedPrice === 'bad' ? setErr('Type the price as a whole number, like 40. Or leave it empty.') : next())} onBack={back} />}
-        {step === 'p3' && <PrivateAsk n={n} way={way} values={values} error={err} onWay={(w) => { setErr(null); setWay(w); }} onValue={(w, v) => { setErr(null); setValues({ ...values, [w]: v }); }} onNext={() => (typedAsk ? next() : setErr(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.'))} onBack={back} />}
-        {step === 'dyears' && poster(<PosterYears year={dyear} onPick={setDyear} plain onContinue={next} onSkip={() => { setDyear(null); next(); }} />)}
+        {(step === 'p3' || step === 'p3b') && <PrivateAsk n={n} way={way} saved={savedContacts} values={values} agreed={agreed} error={err} onWay={(w) => { setErr(null); setAgreed(false); setWay(w); }} onValue={(w, v) => { setErr(null); setValues({ ...values, [w]: v }); }} onAgree={setAgreed} onNext={() => (typedAsk ? afterPrivate() : setErr(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.'))} onBack={back} />}
+        {step === 'nation' && <MoreQuestions step="nationality" {...WORDS.nationality} count={`${n} of 9`} options={COUNTRIES} picked={nation ? [nation] : []} onPick={setNation} onBack={back} onContinue={next} />}
+        {step === 'dyears' && poster(<PosterYears year={dyear} onPick={setDyear} plain onContinue={next} />)}
+        {step === 'wa' && <MoreQuestions step="whatsapp" {...WORDS.whatsapp} count={`${n} of 9`} text={wa} onText={(v) => { setErr(null); setWa(v); }} toggle={{ label: 'Show my WhatsApp on my page', on: showWa, onToggle: () => setShowWa(!showWa) }} error={err} onBack={back} onContinue={() => (askHref('whatsapp', wa) ? next() : setErr('Type the number with its country code, like +44 7700 900123.'))} />}
         {step === 'partner' && partnerScreen()}
         {step === 'psheet' && <PartnerIdeal n={n} draft={pd} onChange={setPd} onNext={() => at('done')} onSkip={() => at('done')} onBack={back} />}
         {step === 'done' && <Finished name={name} city={city ?? 'London'} photo={photo} facts={facts} fresh={false} copied={copied} onShare={() => setCopied(true)} onSee={() => at('page')} onNotMe={() => {}} onMessage={() => {}} />}

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Box, Go, Note, Quiet, Shell } from './Journey';
 import { ASK_WAYS, AT_HOME, LESSON_KINDS, LESSON_PLACES, TRAVEL_MILES, areaNeeded, type AskWay } from '../privateAsk';
 
-type Common = { n?: number; busy?: boolean; extra?: ReactNode; error?: string | null; onNext: () => void; onBack: () => void };
+type Common = { n?: number | string; busy?: boolean; extra?: ReactNode; error?: string | null; onNext: () => void; onBack: () => void };
 
 const pill = { width: 'auto', maxWidth: '100%', minHeight: 44, padding: '6px 14px', fontSize: 15, textAlign: 'left' } as const;
 const row = { display: 'block', width: '100%', textAlign: 'left', minHeight: 52 } as const;
@@ -83,27 +83,39 @@ export const PrivateArea = ({ n, places, area, miles, price, busy, extra, error,
   );
 };
 
-/** Part 3 of 3: the one way students ask, and the public value for it. Each way keeps its own typed text. */
-export const PrivateAsk = ({ n, way, values, busy, extra, error, onWay, onValue, onNext, onBack }: Common & { way: AskWay | null; values: Readonly<Record<AskWay, string>>; onWay: (w: AskWay) => void; onValue: (w: AskWay, v: string) => void }) => {
+/**
+ * Part 3 of 3: the one way students ask. saved = contacts already on the profile (the WhatsApp asked earlier, a saved
+ * Instagram): shown as they are, with no box. A box only when the picked way has nothing saved; each way keeps its own
+ * typed text. The sign-in email or phone is never passed in as saved. Continue needs the "everyone can see it" tick.
+ */
+export const PrivateAsk = ({ n, way, saved, values, agreed, busy, extra, error, onWay, onValue, onAgree, onNext, onBack }: Common & { way: AskWay | null; saved: Readonly<Partial<Record<AskWay, string>>>; values: Readonly<Record<AskWay, string>>; agreed: boolean; onWay: (w: AskWay) => void; onValue: (w: AskWay, v: string) => void; onAgree: (on: boolean) => void }) => {
   const chosen = ASK_WAYS.find((a) => a.way === way) ?? null;
-  const ready = chosen !== null && values[chosen.way].trim() !== '';
+  const kept = (w: AskWay) => saved[w]?.trim() || '';
+  const filled = chosen !== null && (kept(chosen.way) !== '' || values[chosen.way].trim() !== '');
+  const ready = filled && agreed;
   return (
     <Shell n={n} onBack={onBack} title="How do students ask?" line={<>Private lessons, part 3 of 3. Your page gets an &ldquo;Ask about lessons&rdquo; button. Pick one way.</>}>
       <div role="radiogroup" aria-label="How do students ask?" style={{ marginBottom: 12 }}>
         {ASK_WAYS.map((a) => (
-          <button key={a.way} type="button" role="radio" aria-checked={way === a.way} className="poster-signup-o" data-testid={`ask-${a.way}`} onClick={() => onWay(a.way)} style={row}>{a.name}</button>
+          <button key={a.way} type="button" role="radio" aria-checked={way === a.way} className="poster-signup-o" data-testid={`ask-${a.way}`} onClick={() => onWay(a.way)} style={row}>
+            <span style={{ display: 'block' }}>{a.name}</span>
+            <span data-testid={`ask-${a.way}-value`} style={{ display: 'block', fontSize: 13, lineHeight: '18px', fontWeight: 400, color: '#6b645b', overflowWrap: 'anywhere' }}>{kept(a.way) || 'Not added yet'}</span>
+          </button>
         ))}
       </div>
+      {chosen && !kept(chosen.way) ? (
+        <Box label={chosen.label} value={values[chosen.way]} onChange={(v) => onValue(chosen.way, v)} placeholder={chosen.placeholder} inputMode={chosen.way === 'email' ? 'email' : undefined} />
+      ) : null}
       {chosen ? (
-        <>
-          <Box label={chosen.label} value={values[chosen.way]} onChange={(v) => onValue(chosen.way, v)} placeholder={chosen.placeholder} inputMode={chosen.way === 'email' ? 'email' : undefined} />
-          <Small>Everyone can see this on your page. We never use the email you signed in with, so type the one students may use.</Small>
-        </>
+        <button type="button" role="checkbox" aria-checked={agreed} className="poster-signup-o" data-testid="ask-agree" onClick={() => onAgree(!agreed)} style={{ ...row, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, border: '2px solid #151311', background: agreed ? '#e23a24' : '#fffaf0', color: '#fffaf0', display: 'grid', placeItems: 'center', fontSize: 15, lineHeight: '15px' }}>{agreed ? '\u2713' : ''}</span>
+          <span>Everyone can see my {chosen.name === 'Email' ? 'email' : chosen.name} on my page</span>
+        </button>
       ) : null}
       {error ? <Note>{error}</Note> : null}
       {extra}
       <Go onClick={onNext} disabled={busy || !ready}>Continue</Go>
-      {ready ? null : <p className="poster-signup-why">{chosen ? 'Type it to continue.' : 'Pick one to continue.'}</p>}
+      {ready ? null : <p className="poster-signup-why">{!chosen ? 'Pick one to continue.' : !filled ? 'Type it to continue.' : 'Tick the box to continue.'}</p>}
     </Shell>
   );
 };

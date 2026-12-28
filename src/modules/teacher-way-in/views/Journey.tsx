@@ -6,7 +6,7 @@ import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame
 
 export type Found = { id: string; name: string; city: string; photo?: string };
 
-export const Shell = ({ n, onBack, title, line, children }: { n?: number; onBack?: () => void; title: string; line?: ReactNode; children: ReactNode }) => (
+export const Shell = ({ n, onBack, title, line, children }: { n?: number | string; onBack?: () => void; title: string; line?: ReactNode; children: ReactNode }) => (
   <div className="dancer-app" data-look="poster" style={{ minHeight: '100%' }}>
     <PosterFrame n={n} onBack={onBack}>
       <h1>{title}</h1>
@@ -100,7 +100,7 @@ export const EmailCode = ({ sent, email, onEmail, code, onCode, error, busy, ext
 );
 
 /** Not listed: the name goes on the page and on the dancer profile. */
-export const TeachName = ({ n, value, busy, extra, onChange, onNext, onBack }: { n?: number; value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
+export const TeachName = ({ n, value, busy, extra, onChange, onNext, onBack }: { n?: number | string; value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
   <Shell n={n} onBack={onBack} title="What&rsquo;s your name?" line="The name your students know. It goes on your page.">
     <Box label="Your name" value={value} onChange={onChange} />
     {extra}
@@ -109,7 +109,7 @@ export const TeachName = ({ n, value, busy, extra, onChange, onNext, onBack }: {
 );
 
 /** S5 */
-export const TeachYears = ({ n, value, busy, extra, onChange, onNext, onSkip, onBack }: { n?: number; value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
+export const TeachYears = ({ n, value, busy, extra, onChange, onNext, onSkip, onBack }: { n?: number | string; value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
   <Shell n={n} onBack={onBack} title="How long have you taught?" line="Students see this on your page.">
     <Box label="Years teaching" value={value} onChange={onChange} inputMode="numeric" />
     {extra}
@@ -123,7 +123,7 @@ export const TeachYears = ({ n, value, busy, extra, onChange, onNext, onSkip, on
  * the options as pills that wrap, so a long list stays short on a phone. also = the other name of an option,
  * shown in brackets on its pill and never sent to onToggle.
  */
-export const TeachList = ({ n, title, line, options, groups, also, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { n?: number; title: string; line: string; options: readonly string[]; groups?: readonly { name: string; options: readonly string[] }[]; also?: Readonly<Record<string, string>>; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
+export const TeachList = ({ n, title, line, options, groups, also, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { n?: number | string; title: string; line: string; options: readonly string[]; groups?: readonly { name: string; options: readonly string[] }[]; also?: Readonly<Record<string, string>>; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
   <Shell n={n} onBack={onBack} title={title} line={line}>
     {groups ? (
       <div role="group" aria-label={title}>
