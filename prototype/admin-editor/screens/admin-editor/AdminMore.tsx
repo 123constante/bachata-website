@@ -96,11 +96,12 @@ export function AdminMore(p: Props) {
 }
 
 /** Admin's part of the one raffle box: the lock, and clearing a date set by hand. */
-export function AdminRaffle(p: { locked: boolean; byHand?: Differ; onLocked: () => void; onClearNight: (id: string) => void }) {
+export function AdminRaffle(p: { locked: boolean; byHand?: Differ; priority?: boolean; onPriority?: () => void; onLocked: () => void; onClearNight: (id: string) => void }) {
   return (
     <section className="am-admin" data-testid="am-raffle">
       <h3 className="am-sub">Admin only</h3>
       <Toggle id="am-lock" label="Lock the raffle" hint="The organiser cannot change it" on={p.locked} onTap={p.onLocked} />
+      {p.onPriority && <Toggle id="am-priority" label="Priority" hint="Shows first, labelled Featured, in every winner's pick list" on={p.priority === true} onTap={p.onPriority} />}
       {p.byHand && (
         <div className="am-row">
           <span><strong>Set by hand for this date</strong><em>It does not follow the default for every event</em></span>

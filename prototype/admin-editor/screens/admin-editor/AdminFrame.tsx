@@ -4,6 +4,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { raffleNightsQueryKey } from '@/modules/organiser/p3/events/raffle/raffleApi';
 import { useEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { londonTodayKey } from '@/lib/londonDate';
 import { AdminBar } from './AdminBar';
@@ -24,6 +26,8 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
   const seriesId = /\/events\/([^/?]+)/.exec(pathname)?.[1];
   const ws = useEventWorkspace(seriesId);
   const scene = sceneOf(caseId);
+  const qc = useQueryClient();
+  const [priority, setPriority] = useState<string[]>([]);
   const rows = ws.data ? upcomingRows(ws.data.dates ?? [], londonTodayKey()) : [];
   const selected = new URLSearchParams(search).get('night');
   // ?night= carries a date (a shared link) or a date's id (a tap in the panel).
@@ -77,7 +81,14 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
   const raffleAdmin = raffleBox && createPortal(
     <AdminRaffle
       locked={extra.locked} byHand={differ.find((x) => x.label === selectedRow?.label)}
-      onLocked={() => setExtra((x) => ({ ...x, locked: !x.locked }))}
+      priority={selectedRow ? priority.includes(selectedRow.id) : false}
+      onPriority={selectedRow ? () => setPriority((l) => (l.includes(selectedRow.id) ? l.filter((x) => x !== selectedRow.id) : [...l, selectedRow.id])) : undefined}
+      onLocked={() => {
+        // The fake server reads the scene's lock, so the box shows it at once.
+        if (scene) scene.raffle = { ...scene.raffle, locked: !extra.locked };
+        setExtra((x) => ({ ...x, locked: !x.locked }));
+        if (seriesId) void qc.invalidateQueries({ queryKey: raffleNightsQueryKey(seriesId) });
+      }}
       onClearNight={(id) => setDiffer((l) => l.filter((x) => x.id !== id))}
     />,
     raffleBox,

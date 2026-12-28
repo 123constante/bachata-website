@@ -6,7 +6,7 @@ import { flags } from '@/lib/featureFlags';
 import { raffleNightsQueryKey, setRaffleAudience, setRaffleNight, setRaffleNightRole, setRaffleNightWinners, type ChoiceResult } from './raffleApi';
 import { FINAL_REFUSALS, TRACK, confirmOf, drawnLine, gate, refusedLine, stepOf, story, type RaffleNight, type RaffleRead } from './raffleModel';
 import { dayFull } from '../../r4/R4RaffleV2';
-import { MessageUs, Track, rowFor, useRaffleNights } from './RaffleParts';
+import { MessageUs, SeriesSwitchCard, Track, rowFor, useRaffleNights } from './RaffleParts';
 import '../../r4/raffleTimeline.css';
 
 const TAP = { minHeight: 44, minWidth: 44 } as const;
@@ -16,11 +16,19 @@ type Phase = { kind: 'view' } | { kind: 'confirm'; action: 'open' | 'close' } | 
 /**
  * The Raffle sheet of one night (Option B): the 4-step track, the status story, the facts, and the ONE button.
  * direct: opened from the Raffle screen's own button, so it starts at the question and closes when answered.
+ * whole: opened from the whole-event page; the series switch and who can win, no night.
  */
-export function RaffleSheet({ night, onClose, direct = false }: { night: Night; onClose: () => void; direct?: boolean }) {
+export function RaffleSheet({ night, onClose, direct = false, whole = false }: { night: Night; onClose: () => void; direct?: boolean; whole?: boolean }) {
   const q = useRaffleNights(night.seriesId);
   // The date is always written in full ("Friday 18 December"), never a short day or month.
   const title = `Raffle, ${night.date ? dayFull(night.date) : night.dayLabel}`;
+  if (whole && !q.isPending && !q.isError && q.data.kind !== 'refused') {
+    return (
+      <Sheet title="Raffle, whole event" onClose={onClose}>
+        <div className="rtl-o" style={{ minHeight: 0, padding: 0 }} data-testid="raffle-sheet"><SeriesSwitchCard seriesId={night.seriesId} /></div>
+      </Sheet>
+    );
+  }
   if (q.isPending) return <Sheet title={title} onClose={onClose}><p className="p3-note" data-testid="raffle-sheet-loading">Loading the raffle&hellip;</p></Sheet>;
   if (q.isError || q.data.kind === 'refused') {
     return (
@@ -239,6 +247,7 @@ function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: 
           Raffle: Off<i style={{ width: 48, height: 28, borderRadius: 99, background: 'rgb(139, 129, 122)', display: 'block' }} />
         </button>
         <p className="p3-note" data-testid="raffle-off-why" style={{ fontSize: 13, color: MUTE }}>Switched off by Bachata Calendar. Message us to change this.</p>
+        <MessageUs topic="Change the raffle" />
       </div>
     );
   }

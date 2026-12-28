@@ -51,5 +51,9 @@
 {"id": "admin-date-raffle", "as": "am-clear", "gone": ["Set by hand for this date"], "taps": ["[data-testid=hub-raffle]", "[data-testid=am-clear-n1]"]},
 {"id": "admin-more-new", "shows": ["No posts yet"], "taps": ["[data-testid=am-chan-other]"]},
  {"id": "admin-music", "shows": ["Zouk"], "taps": ["text=Music >> nth=0", {"type": ["[data-testid=music-other]", "Zouk"]}, "[data-testid=music-add]"]},
- {"id": "admin-night", "as": "raffle-one-date", "shows": ["First time or everyone"], "taps": ["[data-testid=hub-raffle]"]}
+ {"id": "admin-night", "as": "raffle-one-date", "shows": ["First time or everyone"], "taps": ["[data-testid=hub-raffle]"]},
+{"id": "admin-raffle-whole", "as": "rw-on", "shows": ["Raffle, whole event", "New people only", "Anyone can win, including regulars.", "Lock the raffle"], "taps": ["[data-testid=nb-fact-raffle]"]},
+{"id": "admin-raffle-off", "as": "rw-turn-on", "shows": ["Raffle, whole event", "New people only"], "taps": ["[data-testid=nb-fact-raffle]", "[data-testid=raffle-series-switch] button >> nth=0"]},
+{"id": "admin-raffle-locked", "as": "rw-locked", "shows": ["Bachata Calendar has locked this raffle"], "taps": ["[data-testid=nb-fact-raffle]"]},
+{"id": "admin-raffle-audience", "as": "rw-aud", "shows": ["SET BY BACHATA CALENDAR", "New people only"], "taps": ["[data-testid=nb-fact-raffle]"]}
 ]

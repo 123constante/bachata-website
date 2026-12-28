@@ -1,3 +1,6 @@
+import { RaffleSheet } from '@/modules/organiser/p3/events/raffle/RaffleSheet';
+import { useRaffleNights } from '@/modules/organiser/p3/events/raffle/RaffleParts';
+import type { Night } from '@/modules/organiser/p3/events/eventsModel';
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -115,7 +118,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const uid = useAuth().user?.id;
   const s = ws.series;
   const inRouter = useInRouterContext();
-  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | 'video' | 'kind' | 'classes' | null>(null);
+  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | 'video' | 'kind' | 'classes' | 'raffle' | null>(null);
   const [editing, setEditing] = useState<{ row: DraftSession | null } | null>(null);
   const progBusy = useRef(false);
   const [progProblem, setProgProblem] = useState<string | null>(null);
@@ -126,6 +129,8 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   // Cancelling the event cancels every coming night, so the buyer warning counts every type of the event (same reads as EditorV2).
   const soldTypes = useSeriesTypes(orgIds[0], s.id, true);
   const soldSummary = useSummary(orgIds[0], true);
+  const raffleQ = useRaffleNights(s.id);
+  const raffleRead = raffleQ.data && raffleQ.data.kind !== 'refused' ? raffleQ.data.read : null;
   const waysPrice = flags.waysInV2 ? waysInLabel({ onSaleTypes: (soldTypes.data ?? []).filter((t) => t.status === 'on_sale'), paymentMethods: s.payment_methods ?? null, link: s.default_ticket_url ?? null }) : null;
   const soldRefused = soldSummary.isSuccess && !soldSummary.data.ok;
   const soldState: 'loading' | 'error' | 'ready' = !orgIds[0] || soldTypes.isError || soldSummary.isError || soldRefused ? 'error'
@@ -425,6 +430,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
             { id: 'name', label: E.name, value: name, onOpen: () => setSheet('name') },
             ...(coursePrice && onOpenPrice ? [{ id: 'price', label: V2.price, value: [coursePrice.m, coursePrice.s].filter(Boolean).join(' \u00b7 '), onOpen: onOpenPrice }] : []),
             { id: 'music', label: E.music, value: music, onOpen: () => setSheet('music') },
+            ...(flags.organiserRaffleLive && raffleRead ? [{ id: 'raffle', label: V2.raffle, value: raffleRead.seriesEnabled ? V2.raffleOn : V2.raffleOff, onOpen: () => setSheet('raffle') }] : []),
             oneOff ? { id: 'date', label: 'Date', value: V2.addADate, onOpen: () => openFix('dates') }
               : { id: 'repeats', label: E.repeats, value: words?.value ?? repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
             { id: 'organisers', label: E.organisers, value: orgs, onOpen: () => setSheet('orgs') },
@@ -491,6 +497,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       {sheet === 'about' && <AboutSheet mode="usual" dateWords={day} current={s.default_description ?? ''} usual={s.default_description} onSave={saveAbout} onClose={() => setSheet(null)}
         facts={{ name, day, venue: venue?.name, music: ws.musicStyles ?? [], sessions: sortedRows.map((r) => [r.title || r.type, [r.start.slice(0, 5), r.end.slice(0, 5)].filter(Boolean).join('-')].filter(Boolean).join(' ')) }} />}
       {sheet === 'name' && <NameSheet current={name} day={oneOff ? '' : day} onSave={saveName} onClose={() => setSheet(null)} />}
+      {sheet === 'raffle' && <RaffleSheet whole night={{ seriesId: s.id, date: londonTodayKey(), dayLabel: '' } as unknown as Night} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
       {sheet === 'kind' && <KindSheet ws={ws} today={londonTodayKey()} onClose={() => setSheet(null)} />}
