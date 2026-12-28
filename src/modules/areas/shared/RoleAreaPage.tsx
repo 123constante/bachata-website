@@ -70,7 +70,7 @@ function CompletenessMeter({ role, filled, total, percent, complete }: { role: R
  * The area page of a role the person has not added (or said no to): the SAME status words and the SAME action Your
  * areas offers (areaStatus / areaAction), never a details count or Edit (F1). A direct link lands somewhere that works.
  */
-function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'; status: ReturnType<typeof areaStatus>; writers: RoleWriters }) {
+export function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'; status: ReturnType<typeof areaStatus>; writers: RoleWriters }) {
   const uid = useAuth().user?.id;
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);

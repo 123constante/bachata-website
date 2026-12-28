@@ -57,6 +57,8 @@ vi.mock('@/hooks/useProfileCompletion', () => ({
   },
 }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true, get dancerSignupPoster() { return h.poster; }, signinDoors: false, get resumeOnSignIn() { return h.resume; }, get eventSignupQuestions() { return h.bridge; }, get organiserDoor() { return h.door; }, get signinHint() { return h.hint; } } }));
+const teach = vi.hoisted(() => ({ due: vi.fn() }));
+vi.mock('@/modules/teacher-way-in/journeyDoor', () => ({ journeyDue: teach.due }));
 vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ CLAIM_ANYONE_ENABLED: false }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 
@@ -86,6 +88,7 @@ const landed = async () => (await waitFor(() => screen.getByTestId('landed'))).t
 
 beforeEach(() => {
   h.poster = true; h.resume = true; h.bridge = true; h.allowed = true; h.missing = QUESTIONS; h.door = false; h.completion = 'incomplete'; h.restore = null; h.arm = false; h.hint = false; h.terms.mockReset().mockResolvedValue(true);
+  teach.due.mockReset().mockResolvedValue(null);
   n += 1;
   Object.assign(user, OLD_ACCOUNT, { id: `u${n}`, user_metadata: {} });
   localStorage.clear(); sessionStorage.clear();
@@ -191,6 +194,12 @@ describe('resume at sign-in: door x account state x destination', () => {
     user.last_sign_in_at = '2026-12-20T09:00:00Z';
     mount(cb('/event/e1'));
     expect(await landed()).toBe(ask('/event/e1'));
+  });
+
+  it('a teacher with a compulsory blank is left to the teacher journey: straight to where they were going', async () => {
+    teach.due.mockResolvedValue({ hasRole: true, missing: ['whatsapp'] });
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe('/event/e1');
   });
 
   it('no storage (in-app browser): still asked, and only once', async () => {
