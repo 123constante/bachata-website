@@ -25,5 +25,12 @@
  {"id":"admin-type","as":"stop-sheet","shows":["Ticked dates stay"],"taps":["[data-testid=evs-link]","[data-testid=evs-stop-repeating]"]},
  {"id":"admin-type","as":"stop-untick","shows":["has bookings","Why are you cancelling?"],"taps":["[data-testid=evs-link]","[data-testid=evs-stop-repeating]","[data-testid=stop-keep] >> nth=2","[data-testid=stop-keep] >> nth=3"]},
  {"id":"admin-course","as":"classes-sheet","shows":["How many classes?"],"taps":["[data-testid=nb-fact-classes]"]},
- {"id":"admin-course","as":"classes-more","shows":["added at the end"],"taps":["[data-testid=nb-fact-classes]",{"type":["[data-testid=classes-count]","8"]}]}
+ {"id":"admin-course","as":"classes-more","shows":["added at the end"],"taps":["[data-testid=nb-fact-classes]",{"type":["[data-testid=classes-count]","8"]}]},
+ {"id":"admin-many","as":"st-live","shows":["Back to draft","Take it off the site"],"taps":["[data-testid=ap-status]"]},
+ {"id":"admin-many","as":"st-off","shows":["has people booked"],"taps":["[data-testid=ap-status]","[data-testid=as-off]","[data-testid=as-keep]"]},
+ {"id":"admin-state-draft","as":"st-draft","shows":["Put live anyway","Delete for ever"],"taps":["[data-testid=ap-status]"]},
+ {"id":"admin-state-draft","as":"st-delete","shows":["Type \"Example Saturday Social\" to delete"],"taps":["[data-testid=ap-status]","[data-testid=as-delete]"]},
+ {"id":"admin-state-ended","as":"st-ended","shows":["This event has ended","Bring it back"],"taps":[]},
+ {"id":"admin-state-archived","as":"st-archived","shows":["Did tonight happen?"],"taps":[]},
+ {"id":"admin-state-paused","as":"st-paused","shows":["Put it live"],"taps":["[data-testid=ap-status]"]}
 ]

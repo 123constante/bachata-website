@@ -9,7 +9,7 @@ export type Scene = {
   seriesId: string;
   name: string;
   organisers: string[];        // names the ADMIN bar shows (made-up; the real name source is verified at build)
-  status: 'live' | 'archived';
+  status: 'live' | 'draft' | 'paused' | 'ended' | 'archived';
   dates: SceneDate[];
   course?: boolean;
   every?: boolean;
@@ -25,7 +25,14 @@ const weekly = { ans: 'week', wd: 6, nths: [] as number[], off: [] as string[], 
 const whenScene = (id: string, label: string, when: Record<string, unknown>): Scene =>
   ({ id, label, seriesId: id.replace('admin-', 'admin-series-'), name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(8), when });
 
+const stateScene = (status: Scene['status'], label: string, dates: SceneDate[]): Scene =>
+  ({ id: `admin-state-${status}`, label, seriesId: `admin-series-state-${status}`, name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status, dates });
+
 export const SCENES: Scene[] = [
+  stateScene('draft', 'Draft event', nights(4)),
+  stateScene('paused', 'Paused event', nights(4)),
+  stateScene('ended', 'Ended event (bring it back)', past(5)),
+  stateScene('archived', 'Off the site (bring it back)', past(5)),
   { id: 'admin-dates', label: 'Dates: find, cancel, move (picked dates)', seriesId: 'admin-series-dates', name: 'Example Picked Nights', organisers: ['Sam Demo Crew'], status: 'live', picked: true, dates: [...past(12), ...nights(6).map((d, i) => (i === 1 ? { ...d, booked: 4 } : i === 3 ? { ...d, cancelled: true } : d))] },
   { id: 'admin-dates-low', label: 'Dates: running out (weekly)', seriesId: 'admin-series-low', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: [...past(30), ...nights(2)] },
   whenScene('admin-when', 'When is it? (weekly)', weekly),
@@ -81,7 +88,7 @@ export function workspaceRaw(s: Scene): unknown {
         id: s.seriesId,
         name: s.name,
         format: s.course ? 'course' : 'recurring',
-        lifecycle_status: s.status === 'archived' ? 'archived' : 'live',
+        lifecycle_status: s.status,
         version: 1,
         default_start_date: s.dates[0]?.date ?? TODAY,
         default_local_start_time: '20:00',

@@ -1,11 +1,12 @@
 // MOCKUP ONLY. The frame around the REAL R4Shell (and through it the REAL EditorV2). It adds the NEW parts only:
 // the ADMIN bar above, and the dates panel on the left of a 560px column (900px and wider; a chip strip above it on a phone). Nothing inside the real
 // screens is copied or changed. Tapping a date opens the real night screen by setting ?night= on the same address.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { londonTodayKey } from '@/lib/londonDate';
 import { AdminBar } from './AdminBar';
+import { BringBackCard, DeleteSheet, STATE_WORD, StatusSheet, TakeOffSheet, type LifeState, type Move } from './AdminStatus';
 import { DatesPanel } from './DatesPanel';
 import { adminBarWords, upcomingRows } from './adminModel';
 import { sceneOf } from './data';
@@ -25,16 +26,35 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
     navigate(pathname);
     setTimeout(() => document.querySelector<HTMLElement>('[data-testid=evs-all-dates]')?.click(), 100);
   };
+  const [sheet, setSheet] = useState<'status' | 'off' | 'delete' | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [state, setState] = useState<LifeState>(scene?.status ?? 'live');
+  const bookedRow = rows.find((r) => r.booked > 0);
+  const finish = (next: LifeState, words: string) => { setState(next); setDone(words); setSheet(null); };
+  const move = (m: Move) => {
+    if (m === 'off') return setSheet('off');
+    if (m === 'delete') return setSheet('delete');
+    if (m === 'live' || m === 'live-anyway') return finish('live', 'It is live. Dancers can see it.');
+    if (m === 'draft') return finish('draft', 'Back to draft. Dancers no longer see it.');
+    // Pause, end and stop repeating use the organiser's own sheets.
+    setSheet(null);
+    document.querySelector<HTMLElement>('[data-testid=evs-link]')?.click();
+  };
   return (
     <div className="ap-admin" data-testid="ap-admin">
-      <AdminBar words={adminBarWords(scene?.organisers ?? [])} backHref="/admin" />
+      <AdminBar words={adminBarWords(scene?.organisers ?? [])} backHref="/admin" status={STATE_WORD[state]} onStatus={() => setSheet('status')} />
       <div className="ap-cols">
         <DatesPanel rows={rows} selectedId={selected} onPick={(id) => navigate(id ? `${pathname}?night=${encodeURIComponent(id)}` : pathname)} onAll={all} />
         <div className="ap-column">
           {selectedRow && <p className="ap-scope" role="status" data-testid="ap-scope">Only {selectedRow.label}. Other dates stay the same.</p>}
+          {done && <p className="as-done" role="status">{done}</p>}
+          {(state === 'ended' || state === 'archived') && !done && <BringBackCard state={state} onBack={(to) => finish(to, to === 'live' ? 'It is back on.' : to === 'draft' ? 'Back as a draft. Set its dates, then put it live.' : 'It shows as finished.')} />}
           {children}
         </div>
       </div>
+      {sheet === 'status' && <StatusSheet state={state} repeats={!scene?.picked} onMove={move} onClose={() => setSheet(null)} />}
+      {sheet === 'off' && <TakeOffSheet ended={state === 'ended'} booked={bookedRow?.label ?? null} onDone={() => finish('archived', 'It is off the site.')} onClose={() => setSheet(null)} />}
+      {sheet === 'delete' && <DeleteSheet name={scene?.name ?? ''} booked={bookedRow?.label ?? null} onDone={() => finish('archived', 'Deleted.')} onClose={() => setSheet(null)} />}
     </div>
   );
 }
