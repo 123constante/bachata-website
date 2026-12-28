@@ -60,6 +60,12 @@ const Home = ({ events, city, feed, onRetry }: { events: MapEvent[]; city: strin
 };
 const show = (at = '/', props: Partial<Parameters<typeof Home>[0]> = {}) =>
   render(<MemoryRouter initialEntries={[at]}><Home events={rows} city="london-gb" {...props} /></MemoryRouter>);
+/** The day in the address is applied one tick after the first paint. */
+const showDay = async (...a: Parameters<typeof show>) => {
+  const r = show(...a);
+  await act(async () => {});
+  return r;
+};
 const sheet = () => screen.queryByRole('dialog', { name: 'Pick a date' });
 const at = () => screen.getByTestId('at').textContent;
 const pick = async (name: string) => {
@@ -137,8 +143,8 @@ describe('Pick date', () => {
 });
 
 describe('the address', () => {
-  it('a day in it opens on that day', () => {
-    show('/?day=2026-12-30');
+  it('a day in it opens on that day', async () => {
+    await showDay('/?day=2026-12-30');
     expect(screen.queryByText('Monday Social')).toBeNull();
   });
   it.each(['2026-12-27', '2026-02-31', 'x'])('%s means All', (d) => {
@@ -157,13 +163,13 @@ describe('the address', () => {
 
 describe('nothing to show', () => {
   it('a day with nothing: says so, and Show all dates clears it', async () => {
-    show('/?day=2027-01-05');
+    await showDay('/?day=2027-01-05');
     expect(screen.getByText('Nothing on Tue 5 Jan')).toBeTruthy();
     fireEvent.click(screen.getByText('Show all dates'));
     await screen.findByText('Monday Social');
   });
   it('B1: a search with a day picked is not a dead end', async () => {
-    show('/?day=2026-12-30');
+    await showDay('/?day=2026-12-30');
     act(() => state.setQ('Monday'));
     expect(screen.getByText('No events match your search.')).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Filter and sort events' })).toBeTruthy();
