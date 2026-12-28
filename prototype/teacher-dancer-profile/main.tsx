@@ -12,9 +12,11 @@ import '@/modules/teacher-way-in/teachWayIn.css';
 import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 import { PosterCity, PosterLead, PosterPartner, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 import { Finished, TeachList, TeachName, TeachYears } from '@/modules/teacher-way-in/views/Journey';
+import { ALSO_CALLED, STYLE_NAMES, styleGroups } from '@/modules/areas/shared/teachingStyles';
 import photo from './face.jpg';
 
-const STYLES = ['Sensual', 'Dominican', 'Moderna', 'Fusion', 'Traditional'];
+/** The app's real style list, in its groups. Dominican and Traditional are one choice. */
+const STYLE_GROUPS = styleGroups([]);
 const PRIVATE = ['Yes, one person', 'Yes, couples', 'Yes, small groups'];
 /** Compulsory first (1 to 5), then the ones that can be skipped. */
 const STEPS = [
@@ -57,7 +59,7 @@ const App = () => {
         {step === 'city' && poster(<><PosterCity profile={{ based_city_id: city, city_name: city } as never} busy={false} error={null} onSubmit={(d) => { setCity(String(d.based_city_id)); next(); }} notes={undefined} />
 
           <p className="teach-note">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p></>)}
-        {step === 'styles' && <TeachList n={n} title="What do you teach?" line="Tick everything you teach." options={STYLES} picked={styles} onToggle={(v) => setStyles(flip(styles, v))} onNext={next} onBack={back} />}
+        {step === 'styles' && <TeachList n={n} title="What do you teach?" line="Tick everything you teach." options={STYLE_NAMES} groups={STYLE_GROUPS} also={ALSO_CALLED} picked={styles} onToggle={(v) => setStyles(flip(styles, v))} onNext={next} onBack={back} />}
         {step === 'lead' && poster(<PosterLead profile={{ dance_role: null } as never} plain onSubmit={next} />)}
         {step === 'face' && poster(<PosterPhoto photoUrl={null} send={async () => {}} onSignIn={() => {}} onStage={() => {}} plain onContinue={next} />)}
         {step === 'years' && <TeachYears n={n} value={years} onChange={setYears} onNext={next} onSkip={() => { setYears(''); next(); }} onBack={back} />}

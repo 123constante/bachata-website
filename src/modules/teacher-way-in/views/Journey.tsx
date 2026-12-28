@@ -118,13 +118,35 @@ export const TeachYears = ({ n, value, busy, extra, onChange, onNext, onSkip, on
   </Shell>
 );
 
-export const TeachList = ({ n, title, line, options, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { n?: number; title: string; line: string; options: readonly string[]; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
+/**
+ * A tick list. Plain: one full row per option. With groups (the teaching styles): a small heading per group and
+ * the options as pills that wrap, so a long list stays short on a phone. also = the other name of an option,
+ * shown in brackets on its pill and never sent to onToggle.
+ */
+export const TeachList = ({ n, title, line, options, groups, also, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { n?: number; title: string; line: string; options: readonly string[]; groups?: readonly { name: string; options: readonly string[] }[]; also?: Readonly<Record<string, string>>; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
   <Shell n={n} onBack={onBack} title={title} line={line}>
-    <div role="group" aria-label={title}>
-      {options.map((o) => (
-        <button key={o} type="button" role="checkbox" aria-checked={picked.includes(o)} className="poster-signup-o" onClick={() => onToggle(o)} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 52 }}>{o}</button>
-      ))}
-    </div>
+    {groups ? (
+      <div role="group" aria-label={title}>
+        {groups.map((g, i) => (
+          <div key={g.name} role="group" aria-label={g.name}>
+            <p style={{ margin: i ? '16px 0 8px' : '0 0 8px', fontSize: 13, lineHeight: '18px', fontWeight: 700, color: '#151311' }}>{g.name}</p>
+            <div className="poster-signup-chips" style={{ gap: 8 }}>
+              {g.options.map((o) => (
+                <button key={o} type="button" role="checkbox" aria-checked={picked.includes(o)} className="poster-signup-o" onClick={() => onToggle(o)} style={{ width: 'auto', maxWidth: '100%', minHeight: 44, padding: '6px 14px', fontSize: 15, textAlign: 'left' }}>
+                  {also?.[o] ? `${o} (${also[o]})` : o}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div role="group" aria-label={title}>
+        {options.map((o) => (
+          <button key={o} type="button" role="checkbox" aria-checked={picked.includes(o)} className="poster-signup-o" onClick={() => onToggle(o)} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 52 }}>{o}</button>
+        ))}
+      </div>
+    )}
     {extra}
     <Go onClick={onNext} disabled={busy || (!onSkip && picked.length === 0)}>Continue</Go>
     {!onSkip && picked.length === 0 ? <p className="poster-signup-why">Pick at least one to continue.</p> : null}
