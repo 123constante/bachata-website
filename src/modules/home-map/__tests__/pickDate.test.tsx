@@ -147,8 +147,8 @@ describe('the address', () => {
     await showDay('/?day=2026-12-30');
     expect(screen.queryByText('Monday Social')).toBeNull();
   });
-  it.each(['2026-12-27', '2026-02-31', 'x'])('%s means All', (d) => {
-    show(`/?day=${d}`);
+  it.each(['2026-12-27', '2026-02-31', 'x'])('%s means All', async (d) => {
+    await showDay(`/?day=${d}`);
     expect(screen.getByText('Monday Social')).toBeTruthy();
     expect(screen.getByText('All').getAttribute('aria-pressed')).toBe('true');
   });
