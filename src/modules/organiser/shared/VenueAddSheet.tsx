@@ -8,7 +8,7 @@ import {
 } from './venueAdd';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { setVenuePhoto, uploadVenuePhoto } from './venuePhotoApi';
-import { VenueFactsForm, type FactSet } from './VenueEditSheet';
+import { VenueFactsCard, type VenueFactsCardProps } from './VenueEditSheet';
 import './venueAddMatch.css';
 
 const VenueMiniMap = lazy(() => import('./VenueMiniMap'));
@@ -32,40 +32,26 @@ interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedV
   /** Drawing only (docs/briefs/venue-lookup-draw.md): shows one proposed screen from made-up data. The app never passes it. */
   draw?: AddDraw }
 
-type Nearby = { id: string; name: string; address: string; photo?: string };
 type AddDraw =
-  | { step: 'isit'; facts: FactSet; postcodes?: string[]; checkFailed?: boolean }
-  | { step: 'typed'; facts: FactSet; saveFailed?: boolean; saving?: boolean }
-  | { step: 'duplicate'; matches: Nearby[] };
+  | ({ step: 'facts' } & Omit<VenueFactsCardProps, 'onSave' | 'onClose'>)
+  | { step: 'duplicate'; matches: { id: string; name: string; address: string; metres: number }[] };
 
 function DrawnAdd({ draw, onClose }: { draw: AddDraw; onClose: () => void }) {
-  const one = draw.step === 'duplicate' && draw.matches.length === 1 ? draw.matches[0] : null;
-  const title = draw.step === 'isit' ? 'Is this it?' : draw.step === 'typed' ? 'Type it in' : one ? `Is it ${one.name}?` : 'Is it one of these?';
+  if (draw.step === 'facts') return <VenueFactsCard {...draw} onSave={() => {}} onClose={onClose} />;
+  const one = draw.matches.length === 1;
   return (
-    <Sheet title={title} onClose={onClose}>
-      {draw.step === 'duplicate' ? (
-        <div className="vam" data-testid="venue-add-nearby">
-          <p className="vam-why">{one ? 'We already have this venue close by.' : 'We already have venues close by.'}</p>
-          {draw.matches.map((m) => (
-            <div key={m.id} className="vam-match">
-              {m.photo ? <img className="vam-thumb" src={m.photo} alt="" loading="lazy" /> : <span className="vam-thumb" aria-hidden="true">No photo</span>}
-              <span className="vam-row-v"><b>{m.name}</b><small>{m.address}</small></span>
-              <button type="button" className="vam-ghost">{one ? 'Yes, use that one' : 'Use this one'}</button>
-            </div>
-          ))}
-          <button type="button" className="vam-ghost">No, it is a different place</button>
-        </div>
-      ) : (
-        <div className="vam">
-          {draw.step === 'isit' && draw.checkFailed && (
-            <div className="vam-failed" role="status"><span>Could not check</span><button type="button" className="vam-link">Try again</button></div>
-          )}
-          {draw.step === 'typed' && <p className="vam-why">For venues the search cannot find, including outside London or abroad.</p>}
-          <VenueFactsForm facts={draw.facts} postcodes={draw.step === 'isit' ? draw.postcodes : undefined} plain={draw.step === 'typed'} />
-          {draw.step === 'typed' && draw.saveFailed && <p className="vam-red" role="alert">Couldn&rsquo;t save the venue. What you typed is kept. Try again.</p>}
-          <button type="button" className="vam-main" disabled={draw.step === 'typed' && draw.saving}>{draw.step === 'typed' && draw.saveFailed ? 'Try again' : 'Save venue'}</button>
-        </div>
-      )}
+    <Sheet title="Add a venue" onClose={onClose}>
+      <span className="vam-fresh" aria-hidden="true" />
+      <div className="vam vam-stack" role="alert" data-testid="venue-add-nearby">
+        <strong>{one ? `Is it ${draw.matches[0].name}?` : 'Is it one of these?'}</strong>
+        {draw.matches.map((m) => (
+          <div key={m.id} className="p3-stack-s">
+            <p className="vam-why">We already have a venue {m.metres} m away: {m.name}, {m.address}.</p>
+            <button type="button" className="vam-main">{one ? 'Yes, use that one' : 'Yes, use this one'}</button>
+          </div>
+        ))}
+        <button type="button" className="vam-ghost">No, it is a different place</button>
+      </div>
     </Sheet>
   );
 }

@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentProps } from 'react';
-import { VenueEditSheet } from '@/modules/organiser/shared/VenueEditSheet';
+import { useAboveKeyboard, VenueEditSheet } from '@/modules/organiser/shared/VenueEditSheet';
 import { useVenueOptions, type VenueOption } from '@/modules/organiser/shared/publicVenues';
 import { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
 import { clearDraft, lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, venueAddEnabled, venueSaveInFlight, type MapResult, type Place } from '@/modules/organiser/shared/venueAdd';
@@ -35,30 +35,30 @@ type Finder = {
   rows?: { id: string; name: string; address: string; photo?: string; ours?: boolean }[];
 };
 
+const NO_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><path fill="#f7f4f1" d="M0 0h44v44H0z"/><path fill="none" stroke="#b9ada2" stroke-width="2" d="M12 15h20v15H12zM12 27l6-5 5 4 4-3 5 4"/></svg>')}`;
+
 function DrawnFinder({ finder, onClose }: { finder: Finder; onClose: () => void }) {
   const [text, setText] = useState(finder.text);
+  const root = useAboveKeyboard();
   const busy = finder.phase === 'loading' || finder.phase === 'slow';
+  // Typing again after a list or an error: the old answer no longer fits, so "Find it" comes back.
+  const phase = text === finder.text || busy ? finder.phase : 'idle';
   return (
-    <V2Sheet open title={finder.phase === 'list' ? 'Which one?' : 'Find the venue'} closeWord={FIND.close} onClose={onClose} className="vf-sheet vf-look">
-      <div data-testid="venue-find">
+    <V2Sheet open title={phase === 'list' ? 'Which one?' : 'Find the venue'} closeWord={FIND.close} onClose={onClose} className="vf-sheet vf-look">
+      <div ref={root} className="vf-kb" data-testid="venue-find">
         <input className="vf-in vf-in-link" aria-label="Venue name, postcode or Google Maps link" placeholder="Name, postcode or Google Maps link" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
-        {finder.phase === 'idle' && <p className="vf-why">In Google Maps, tap Share, then Copy link, and paste it here.</p>}
-        {(finder.phase === 'idle' || busy) && <button type="button" className="vf-main" disabled={busy}>{busy ? 'Looking\u2026' : FIND.go}</button>}
-        {finder.phase === 'slow' && <p className="vf-why" role="status">This is taking longer than usual. Keep waiting, or type the venue in.</p>}
-        {finder.phase === 'slow' && <button type="button" className="vf-ghost">Type it in</button>}
-        {finder.phase === 'error' && (
+        {phase === 'error' && <p className="vf-red" role="alert">Could not check</p>}
+        {phase !== 'list' && <button type="button" className="vf-main" disabled={busy}>{busy ? 'Looking\u2026' : phase === 'error' ? 'Try again' : FIND.go}</button>}
+        {phase === 'idle' && <p className="vf-why">In Google Maps, tap Share, then Copy link, and paste it here.</p>}
+        {phase === 'slow' && <p className="vf-why" role="status">This is taking longer than usual. Keep waiting, or type the venue in.</p>}
+        {phase === 'slow' && <button type="button" className="vf-ghost">Type it in</button>}
+        {phase === 'list' && (
           <>
-            <p className="vf-red" role="alert">Could not check</p>
-            <button type="button" className="vf-main">Try again</button>
-          </>
-        )}
-        {finder.phase === 'list' && (
-          <>
-            <div className="vf-pics" data-testid="vf-results">
+            <div className="vf-ways" data-testid="vf-results">
               {(finder.rows ?? []).map((r) => (
                 <button key={r.id} type="button">
-                  {r.photo ? <img src={r.photo} alt="" loading="lazy" /> : <i aria-hidden="true">No photo</i>}
-                  <span><b>{r.name}</b><small>{r.address}</small>{r.ours && <em>{FIND.listed}</em>}</span>
+                  <img src={r.photo ?? NO_PHOTO} alt="" width={44} height={44} style={{ flex: 'none', width: 44, height: 44, objectFit: 'cover', borderRadius: 10 }} loading="lazy" />
+                  <span>{r.name}<small>{r.address}{r.ours && `${DOT}${FIND.listed}`}</small></span><i aria-hidden="true">&rsaquo;</i>
                 </button>
               ))}
             </div>

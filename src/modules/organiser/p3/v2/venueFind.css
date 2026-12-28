@@ -27,10 +27,5 @@
 .vf-sheet .vf-in.vf-in-link { min-height: 52px; font: 600 16px/22px 'Inter Variable', sans-serif; text-align: left; }
 .ev2-sheet.vf-sheet .vf-in.vf-in-link::placeholder { font: 400 16px/22px 'Inter Variable', sans-serif; color: #a2968c; text-align: left; opacity: 1; }
 .vf-sheet .vf-link { min-height: 44px; }
-.vf-sheet .vf-pics { display: flex; flex-direction: column; gap: 8px; }
-.vf-sheet .vf-pics button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 8px; color: #1d0a03; text-align: left; background: #fff; border: 1px solid #e8e2dc; border-radius: 14px; cursor: pointer; }
-.vf-sheet .vf-pics img, .vf-sheet .vf-pics i { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: #f7f4f1; font: 400 9px/48px 'Inter Variable', sans-serif; color: #6b5f57; text-align: center; }
-.vf-sheet .vf-pics span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.vf-sheet .vf-pics b { font: 700 15px/20px 'Inter Variable', sans-serif; }
-.vf-sheet .vf-pics small { font: 400 13px/17px 'Inter Variable', sans-serif; color: #6b5f57; }
-.vf-sheet .vf-pics em { font: 600 12px/16px 'Inter Variable', sans-serif; font-style: normal; color: #7a3d0c; }
+/* Venue lookup: the find box stays above the phone keyboard (values from useAboveKeyboard). */
+.ev2-sheet.vf-sheet:has(.vf-kb) .ev2-sheet-panel { bottom: var(--kb-inset, 0px); max-height: min(94%, calc(var(--kb-height, 100vh) - 12px)); }

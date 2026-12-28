@@ -92,14 +92,6 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
             />
           </div>
         )}
-        {facts && !location.venueImageUrl && (
-          <div className="flex min-h-[40px] w-full flex-1 items-center justify-center rounded-[10px] border border-dashed text-[10px]" style={{ borderColor: '#a59474', color: '#a59474' }}>
-            No photo yet
-          </div>
-        )}
-        {facts?.stationType && hasWalkingLine && (
-          <div className="text-[9px] font-bold uppercase tracking-[0.08em]" style={{ color: '#eadfc4' }}>{facts.stationType}</div>
-        )}
         {hasWalkingLine && (
           <div
             className="mt-auto text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]"
@@ -107,13 +99,13 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
           >
             {/* No transport icon: the round 2 mockup's walk line is plain text. */}
             <span className="leading-[1.35]">
-              {walkMinutes} min {transportMeta.isWalk ? 'walk from' : 'from'} {nearest?.station}
+              {walkMinutes} min {transportMeta.isWalk ? 'walk from' : 'from'} {nearest?.station}{facts?.stationType && `, ${facts.stationType}`}
             </span>
           </div>
         )}
         {[['Parking', facts?.parking], ['Wheelchair', facts?.wheelchair]].map(([label, value]) => value && (
-          <div key={label} className="break-words text-[11px] leading-[1.35]" style={{ color: '#a59474' }}>
-            <b style={{ color: '#eadfc4' }}>{label}:</b> {value}
+          <div key={label} className="break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]" style={{ color: '#a59474' }}>
+            {label}: {value}
           </div>
         ))}
       </div>

@@ -14,7 +14,7 @@ import { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
 import { VenueEditSheet } from '@/modules/organiser/shared/VenueEditSheet';
 import { VenueBlock } from '@/modules/event-page/bento/blocks/VenueBlock';
 import VenueEntity from '@/pages/VenueEntity';
-import { CASES, VENUE_ID, eventFacts, eventLocation, fixFacts, publicVenue } from './data';
+import { CASES, VENUE_ID, eventFacts, eventLocation, fixFacts, liveAnswer, livePlace, publicVenue } from './data';
 
 const name = new URLSearchParams(location.search).get('case');
 const current = name ? CASES[name] : undefined;
@@ -24,7 +24,7 @@ const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   if (!url.includes('mockup.invalid')) return realFetch(input, init);
-  const body = url.includes('get_public_venue_by_venues_id') && current?.kind === 'venue' ? publicVenue(current.full) : url.includes('/rpc/get_') ? null : [];
+  const body = url.includes('/functions/v1/venue-lookup') ? liveAnswer : url.includes('get_public_venue_by_venues_id') && current?.kind === 'venue' ? publicVenue(current.full) : url.includes('/rpc/get_') ? null : [];
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
 };
 
@@ -49,7 +49,8 @@ function Screen() {
           {current.kind === 'find' && <VenueFind current={null} mode="series" dateWords="" onSave={noop} onClose={noop} finder={current.finder} />}
           {current.kind === 'where' && <VenueFind current={VENUE_ID} currentName="The Copper Room" mode="series" dateWords="" onSave={noop} onClose={noop} fix={current.creator ? { facts: fixFacts, onSave: noop, onReload: noop } : undefined} />}
           {current.kind === 'add' && <VenueAddSheet onPickListed={noop} onPickNew={noop} onPickNearby={noop} onClose={noop} draw={current.draw} />}
-          {current.kind === 'edit' && <VenueEditSheet facts={current.edit.facts!} shared={current.edit.shared} saving={current.edit.saving} changed={current.edit.changed} onSave={noop} onReload={noop} onClose={noop} />}
+          {current.kind === 'live' && <VenueAddSheet look="match" initialPlace={livePlace} onPickListed={noop} onPickNew={noop} onPickNearby={noop} onClose={noop} />}
+          {current.kind === 'edit' && <VenueEditSheet {...current.edit} onSave={noop} onClose={noop} />}
         </div>
       )}
     </GlobalLayout>
