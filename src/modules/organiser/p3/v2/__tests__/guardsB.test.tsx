@@ -14,6 +14,7 @@ const role = vi.hoisted(() => ({
 }));
 const OWN_P1 = { id: 'p1', name: 'Mine', avatar_url: null, lifecycle_status: 'live', role: 'owner', series: [{ id: 's1', name: 'Friday Social' }] };
 const RUN_P2 = { id: 'p2', name: 'Other', avatar_url: null, lifecycle_status: 'live', role: 'manager', series: [] };
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false }) }));
 vi.mock('../../../events/programmeSeriesApi', () => ({ useSeriesRole: () => ({ role: 'owner', loading: false, myPages: role.myPages }) }));
 vi.mock('../V2Sheet', () => ({ V2Sheet: ({ children, closeWord, onClose }: { children: React.ReactNode; closeWord?: string; onClose: () => void }) => <div>{closeWord && <button onClick={onClose}>{closeWord}</button>}{children}</div> }));
 vi.mock('../PeopleGroup', () => ({

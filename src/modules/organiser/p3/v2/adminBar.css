@@ -1,0 +1,30 @@
+/* The admin bar on top of the organiser editor, and the one status sheet it opens (drawn: prototype/admin-editor, 1165d4c8b).
+   px sizes only: the phone html font-size is about 13.5px. */
+.ap-admin-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; margin: -24px -16px 12px; padding: 8px 14px; background: #1B1B1F; color: #FFFFFF; font: 600 13px/1.2 Inter, system-ui, sans-serif; }
+.ap-admin-tag { background: #FFA600; color: #111111; border-radius: 4px; padding: 2px 6px; font-size: 11px; letter-spacing: .06em; }
+.ap-admin-words { min-width: 0; overflow-wrap: anywhere; }
+.ap-admin-status { min-height: 44px; margin-left: auto; padding: 0 12px; border-radius: 99px; border: 1px solid #FFFFFF; background: transparent; color: #FFFFFF; font: inherit; white-space: nowrap; }
+.ap-admin-back { flex: 0 0 auto; color: #FFFFFF; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+/* A narrow phone: the words take a line of their own instead of breaking letter by letter. */
+@media (max-width: 420px) {
+  .ap-admin-bar { flex-wrap: wrap; row-gap: 0; }
+  .ap-admin-words { order: 3; flex: 1 0 100%; padding-bottom: 4px; }
+}
+/* An admin came from the admin list, so "My events" leads nowhere useful. */
+.ev2-page:has(> .ap-admin-bar) .evs-back { display: none; }
+
+.as-move { display: block; width: 100%; min-height: 44px; margin: 0 0 8px; padding: 10px 12px; text-align: left; border: 1px solid #E9E9E9; border-radius: 10px; background: #FFFFFF; color: #111111; font: 500 14px/1.35 Inter, system-ui, sans-serif; }
+.as-move strong { display: block; font-size: 16px; }
+.as-move span { color: #696969; }
+.as-move[aria-pressed="true"] { border: 2px solid #030303; }
+.as-ask { margin: 0 0 10px; font: 600 15px/1.4 Inter, system-ui, sans-serif; color: #111111; }
+.as-note { margin: 4px 0 10px; padding: 10px 12px; border-radius: 8px; background: #FDE2E2; color: #8A1C1C; font: 500 14px/1.4 Inter, system-ui, sans-serif; }
+.as-go { width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: #111111; color: #FFFFFF; font: 700 16px Inter, system-ui, sans-serif; }
+.as-go:disabled { opacity: .4; }
+
+.stop-sheet .stop-note { width: 100%; margin: 0; font-size: 13px; line-height: 18px; color: #6b5f57; }
+.stop-sheet .stop-checks { margin: 8px 0; }
+.stop-sheet .stop-check { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid #f0ebe6; font: 500 15px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.stop-sheet .stop-check input { width: 22px; height: 22px; flex: none; accent-color: #1d0a03; }
+.stop-sheet .stop-check span { flex: 1; min-width: 0; }
+.stop-sheet .stop-check em { font-style: normal; font-size: 13px; color: #8a4b00; }

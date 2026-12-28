@@ -8,6 +8,9 @@ import { isAccessRefusal } from '../../shared/selfServeErrors';
 import type { EventWorkspace } from '../../events/eventModel';
 import { useP3Home } from '../data/useP3Data';
 import { useP3RefLink } from '../data/useP3RefLink';
+import { useAuth } from '@/hooks/useAuth';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { ADMIN_HREF } from '../../shared/effectiveRole';
 import { STATUS_COPY, SHARE_SUB, eventPageOf, publicPageOf, shareOf, type EventPageView } from '../data/eventPage';
 import { L, addDateWhy, peopleText, archivedStatus, sessionKindLabel, sessionTitle, timeWord, monthFailure } from '../model';
 import { repeatShapeOf, seriesFactsOf, tagClass } from '../data/dates';
@@ -389,6 +392,30 @@ export function NotYoursCard() {
   );
 }
 
+/** An archived event. An admin gets a card with the way to the old editor (never My events, which they may not have); anyone else what they had. */
+function ArchivedEvent() {
+  const { isAdmin, isPending } = useIsAdmin();
+  const { user } = useAuth();
+  if (user && isPending) return <StateCard title="Loading the event&hellip;" testId="p3-event-loading">This takes a second.</StateCard>;
+  if (isAdmin) {
+    return (
+      <StateCard title="This event has finished" testId="p3-event-archived-admin">
+        <p>{STATUS_COPY.archivedWhy}</p>
+        {/* The admin list: this repo knows no address for one event in the old editor. */}
+        <a className="p3-link" href={ADMIN_HREF} data-testid="p3-old-editor">Open the old editor</a>
+      </StateCard>
+    );
+  }
+  if (flags.organiserMatchFinishedPopup) return <FinishedPopup />;
+  return (
+    <StateCard title="This event has finished" testId="p3-event-archived">
+      <p><span className={`p3-tag p3-tag-${archivedStatus().key}`} data-testid="p3-status">{archivedStatus().label}</span></p>
+      <p>{STATUS_COPY.archivedWhy}</p>
+      <Link className="p3-link" to={P3_PATHS.events}>See your events</Link>
+    </StateCard>
+  );
+}
+
 /** The workspace read with its loading, not-yours, not-found and error states (event page and All dates). */
 export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, place: string | null) => ReactNode }) {
   const { seriesId } = useParams<{ seriesId: string }>();
@@ -431,16 +458,7 @@ export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, pla
       </StateCard>
     );
   }
-  if (ws.data.series.lifecycle_status === 'archived') {
-    if (flags.organiserMatchFinishedPopup) return <FinishedPopup />;
-    return (
-      <StateCard title="This event has finished" testId="p3-event-archived">
-        <p><span className={`p3-tag p3-tag-${archivedStatus().key}`} data-testid="p3-status">{archivedStatus().label}</span></p>
-        <p>{STATUS_COPY.archivedWhy}</p>
-        <Link className="p3-link" to={P3_PATHS.events}>See your events</Link>
-      </StateCard>
-    );
-  }
+  if (ws.data.series.lifecycle_status === 'archived') return <ArchivedEvent />;
   const row = home.data?.organisers.flatMap((o) => o.series).find((s) => s.id === ws.data.series.id) as { default_venue_name?: string | null } | undefined;
   return <>{children(ws.data, row?.default_venue_name ?? null)}</>;
 }

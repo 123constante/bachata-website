@@ -8,6 +8,7 @@ import { withRefCode, nightLinkOf, pageLinkOf } from '../shareLinks';
 
 const fetchShareCode = vi.fn();
 const flagState = { refLinks: false };
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false }) }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/featureFlags', () => ({ flags: new Proxy({}, { get: (_t, k) => (k === 'refLinks' ? flagState.refLinks : false) }) }));
 vi.mock('../../data/analyticsV2', async (orig) => ({ ...(await orig<object>()), fetchShareCode: (...a: unknown[]) => fetchShareCode(...a) }));

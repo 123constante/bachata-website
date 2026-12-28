@@ -94,10 +94,12 @@ export interface EventShellProps {
   onPick: (id: string) => void;
   /** Link the Share sheet shows when there is one (may carry ?ref=). */
   sheetLink: string | null;
+  /** Opens the Dates page; only for a repeating event. */
+  onAllDates?: () => void;
 }
 
 /** New event page frame (flag organiserMatchEventPage): top row, date row, fixed bottom buttons. */
-export function EventShell({ ws, weekly, every, picked, coming, day, onPick, sheetLink }: EventShellProps) {
+export function EventShell({ ws, weekly, every, picked, coming, day, onPick, sheetLink, onAllDates }: EventShellProps) {
   const [shareOpen, setShareOpen] = useState(false);
   const night = !every;
   // Every tab: all coming nights cancelled reads Cancelled, the same fact the night page shows.
@@ -144,6 +146,7 @@ export function EventShell({ ws, weekly, every, picked, coming, day, onPick, she
           <button type="button" className="evs-arrow" aria-label="Later date" data-testid="evs-next" disabled={!next} onClick={() => next && onPick(next.id)}>&rsaquo;</button>
         )}
       </div>
+      {onAllDates && <button type="button" className="evs-all" data-testid="evs-all-dates" onClick={onAllDates}>All dates</button>}
       {leftDate && <button type="button" className="left-box" data-testid="evs-left-date" data-left="dates" onClick={() => fix?.('dates')}>{leftDate}</button>}
       <div className="evs-foot" data-testid="evs-foot">
         <div className="evs-btns">

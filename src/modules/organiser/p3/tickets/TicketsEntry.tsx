@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type ComponentProps } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { londonTodayKey } from '@/lib/londonDate';
 import { ticketKeys } from '../../tickets/ticketsApi';
@@ -73,6 +73,9 @@ import { useGatedCopy } from '../onboarding/gate';
 import { flags } from '@/lib/featureFlags';
 import { RequestsBlock } from './RequestsBlock';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { effectiveRole } from '../../shared/effectiveRole';
+import { useEventWorkspace } from '../../shared/runCommands';
+import { fetchOrganiserPages } from '../../events/programmeSeriesApi';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 
 // Promo codes ride in their own chunk: nothing added to the Tickets sheet's first load.
@@ -93,7 +96,10 @@ const SalesReport = lazyWithRetry(() => import('./SalesReport').then((m) => ({ d
 export function TicketsEntry({ seriesId, startOn, onOrdersClose }: { seriesId: string; startOn?: 'orders'; onOrdersClose?: () => void }) {
   const home = useP3Home();
   const found = organiserOfSeries(home.data, seriesId);
-  if (home.isPending) {
+  const { isAdmin, isPending: adminPending } = useIsAdmin();
+  // An admin counts as owner; on an event they do not run, the page and event come from the event itself.
+  const lent = useAdminEntry(isAdmin && !home.isPending && !found ? seriesId : undefined);
+  if (home.isPending || lent.loading || (!found && !!home.data && adminPending)) {
     return (
       <div className="p3-card p3-status-row" data-testid="tix-row-loading">
         <span className="p3-grow"><span className="p3-row-t">Tickets</span><span className="p3-row-s"> &middot; Loading&hellip;</span></span>
@@ -101,8 +107,32 @@ export function TicketsEntry({ seriesId, startOn, onOrdersClose }: { seriesId: s
     );
   }
   // Not one of the person's pages (home_v1 lists owner / manager pages): no ticket entry to offer.
-  if (!found) return null;
-  return <Entry org={found.org} series={found.series} startOn={startOn} onOrdersClose={onOrdersClose} />;
+  const entry = found ?? lent.entry;
+  if (!entry) return null;
+  const role = effectiveRole({ isAdmin }, found?.org.role);
+  return <Entry org={role ? { ...entry.org, role } : entry.org} realRole={found?.org.role ?? null} series={entry.series} startOn={startOn} onOrdersClose={onOrdersClose} />;
+}
+
+/** The ticket screen's page and event for an admin who does not run the event (organiser_home_v1 lists only the caller's own). */
+function useAdminEntry(seriesId: string | undefined): { loading: boolean; entry: { org: HomeOrganiser; series: HomeSeriesFull } | null } {
+  const ws = useEventWorkspace(seriesId);
+  const orgIds = ws.data?.organiserIds ?? [];
+  const pages = useQuery({ queryKey: ['org-organiser-pages', ...orgIds], queryFn: () => fetchOrganiserPages(orgIds), enabled: !!seriesId && orgIds.length > 0 });
+  if (!seriesId) return { loading: false, entry: null };
+  if (ws.isPending || (orgIds.length > 0 && pages.isPending)) return { loading: true, entry: null };
+  if (!ws.data || !orgIds[0]) return { loading: false, entry: null };
+  const s = ws.data.series;
+  const today = londonTodayKey();
+  const coming = ws.data.dates.filter((d) => d.occurrence_date >= today).sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date));
+  const on = coming.filter((d) => d.lifecycle_status !== 'cancelled');
+  const series: HomeSeriesFull = {
+    id: s.id, name: s.name ?? '', slug: s.slug ?? null, format: s.format, category: null, lifecycle_status: s.lifecycle_status,
+    default_local_start_time: null, default_cover_image_url: s.default_cover_image_url ?? null, created_at: s.created_at ?? '',
+    upcoming_count: on.length, cancelled_upcoming_count: coming.length - on.length,
+    next_dates: on.slice(0, 3).map((d) => ({ occurrence_id: d.id, occurrence_date: d.occurrence_date, lifecycle_status: d.lifecycle_status, materialised_start_utc: d.materialised_start_utc ?? null, has_own_changes: d.has_override })),
+    latest_decision: null,
+  };
+  return { loading: false, entry: { series, org: { id: orgIds[0], name: pages.data?.find((o) => o.id === orgIds[0])?.name ?? '', slug: null, avatar_url: null, city_id: null, lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [series] } } };
 }
 
 type View = 'list' | 'orders';
@@ -113,7 +143,7 @@ export { CONNECT_RETURN_EVERY_MS, CONNECT_RETURN_FOR_MS };
 /** Slice 2 B3: the orders view shows this many, then Load more (client side; the read returns every order). */
 const ORDER_PAGE = 50;
 
-function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; series: HomeSeriesFull; startOn?: 'orders'; onOrdersClose?: () => void }) {
+function Entry({ org, realRole, series, startOn, onOrdersClose }: { org: HomeOrganiser; /** The viewer's own role on the page, null for an admin who holds none: the Refund sheet then says it is done as admin. */ realRole: string | null; series: HomeSeriesFull; startOn?: 'orders'; onOrdersClose?: () => void }) {
   const queryClient = useQueryClient();
   const today = londonTodayKey();
   // Option A: the page is inline, so the editor and Refund sheets are always allowed to open.
@@ -199,7 +229,7 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
   const navigate = useNavigate();
   // Flag stripeNudgeV2: every Connect press lands on the Get paid hub first; the hub's one button goes to Stripe.
   const toHub = async () => { navigate(P3_TICKET_PATHS.getPaid(org.id)); };
-  const onboard = canSetUpPayouts(org.role) ? (stripeNudgeV2On() ? { ...onboardRaw, go: toHub } : onboardRaw) : { ...onboardRaw, go: async () => {} };
+  const onboard = canSetUpPayouts(org.role) ? (stripeNudgeV2On() && realRole ? { ...onboardRaw, go: toHub } : onboardRaw) : { ...onboardRaw, go: async () => {} };
   // On arrival (`tickets=1`, and `stripe=return|refresh` from Stripe): open the sheet, refetch the Stripe
   // state after a return, and drop the params so a reload or a Back does not do it again.
   const [params, setParams] = useSearchParams();
@@ -635,7 +665,7 @@ function Entry({ org, series, startOn, onOrdersClose }: { org: HomeOrganiser; se
         };
         if (!ordersV2) return <RefundSheet {...sheet} />;
         const asked = requests.data?.find((r) => r.orderId === refunding.id);
-        return <RefundSheetV2 {...sheet} request={asked ? { askedAt: asked.askedAt } : null} orgRole={org.role} orgName={org.name} />;
+        return <RefundSheetV2 {...sheet} request={asked ? { askedAt: asked.askedAt } : null} orgRole={realRole} orgName={org.name} />;
       })()}
       {/*
         Rendered after the sheets, outside their aria-modal dialogs (review r2 R6, kept): the
