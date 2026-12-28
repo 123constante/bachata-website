@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the search_public_v5 upcoming-filter proof.
+ * Pure helpers for the live site search's (LIVE_SEARCH_FN) upcoming-filter proof.
  *
  * Split out of check-search-public-v5.mjs so the predicate that decides
  * "this row breaks the upcoming filter" can be driven over fixtures by
@@ -12,7 +12,7 @@
  * can only be proven on fixtures.
  *
  * WHY THE is_ended SPLIT EXISTS. Arc P2 changed the contract deliberately:
- * search_public_v5 now EXEMPTS a series whose lifecycle_status is 'ended'
+ * search now EXEMPTS a series whose lifecycle_status is 'ended'
  * from `materialised_end_utc > now() - 6h`, anchors it on its LAST night
  * (necessarily in the past) and returns it with is_ended true, so the
  * public page can render a tombstone instead of the silence that used to
@@ -22,7 +22,7 @@
  */
 
 /**
- * Every event row search_public_v5 returns carries is_ended (the RPC builds
+ * Every event row site search returns carries is_ended (the RPC builds
  * the section with to_jsonb() over a projection that selects it). Refuse a
  * payload that does not, rather than reading a missing key as "not ended":
  * that reading would be fail-closed today, but it would report a leaked
@@ -34,7 +34,7 @@ export function assertEndedFlagPresent(events, label) {
     if (typeof ev.is_ended !== 'boolean') {
       throw new Error(
         `${label}: event ${ev.id} (${ev.name}) carries no boolean is_ended ` +
-          `(got ${JSON.stringify(ev.is_ended)}). search_public_v5 has returned ` +
+          `(got ${JSON.stringify(ev.is_ended)}). Site search has returned ` +
           'is_ended on every event row since arc P2, and the upcoming-filter ' +
           'proof reads it to tell a deliberately surfaced ended series from a ' +
           'leaked live one. Without it the two are indistinguishable, so this ' +

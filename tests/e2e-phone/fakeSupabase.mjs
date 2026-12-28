@@ -346,7 +346,8 @@ export const RPCS = {
     lineup: { teachers: lineupOf(FLAG_FESTIVAL_HEADLINERS), djs: lineupOf(coded(3)), performers: [], mcs: [], photographers: [], videographers: [] },
     schedule: [], passes: [], venues: [], hotels: [], competitions: [], promo_codes: [], publish: {},
   } : null),
-  search_public_v4: (args) => {
+  // What the app calls in this build: playwright.phone.config.ts leaves searchV7 off (production has it on).
+  search_public_v6: (args) => {
     const q = String(args.p_query ?? '').toLowerCase();
     const rows = FLAG_PEOPLE.filter((p) => fullName(p).toLowerCase().includes(q)).slice(0, Number(args.p_section_limit) || 12)
       .map((p) => ({ id: p.id, first_name: p.first_name, surname: p.surname, display_name: null, photo_url: p.photo_url, avatar_url: null, slug: null, nationality_code: p.nationality_code }));

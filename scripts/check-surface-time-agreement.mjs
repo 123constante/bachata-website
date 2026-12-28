@@ -2,7 +2,8 @@
 /**
  * CI contract check: the event page and search echo the STORED occurrence start.
  *
- * event_view_p5(snapshot_compat) and search_public_v5 both READ
+ * event_view_p5(snapshot_compat) and site search (LIVE_SEARCH_FN, today
+ * search_public_v7) both READ
  * event_occurrence_p5.materialised_start_utc -- a naive London wall clock stamped
  * +00. In 2026-07 both silently diverged +1h in BST by re-casting it through the
  * series tz (double AT TIME ZONE); nothing compared their output to the stored
@@ -26,6 +27,7 @@
 import fs from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { rpcWithRetry, exitTransient } from './lib/rpc-retry.mjs';
+import { LIVE_SEARCH_FN } from './lib/live-search.mjs';
 
 const SAMPLE = 40;
 
@@ -108,7 +110,7 @@ for (const row of sample || []) {
   // Search: its anchor is this same next-upcoming occurrence.
   let searchStart = null;
   try {
-    const s = await rpc('search_public_v5', {
+    const s = await rpc(LIVE_SEARCH_FN, {
       p_query: row.series_name, p_city_slug: null, p_section_limit: 12, p_include_past: false,
       p_event_type: null, p_styles: null, p_date_from: null, p_date_to: null, p_format: null, p_category: null,
     });
@@ -143,8 +145,14 @@ if (mismatches.length) {
 }
 
 if (compared === 0) {
-  console.warn('\nWARN: no upcoming occurrences to compare (empty sample) -- nothing asserted.');
-  process.exit(0);
+  console.error('\nFAIL: no upcoming occurrences to compare (empty sample) -- nothing was asserted.');
+  process.exit(1);
+}
+
+// A name search that never returns its own series leaves the search half unasserted.
+if (searchMatched === 0) {
+  console.error(`\nFAIL: ${LIVE_SEARCH_FN} returned none of the ${compared} sampled series by name -- the search half compared nothing.`);
+  process.exit(1);
 }
 
 console.log(`\nOK: ${compared} occurrence(s) -- event page + search both echo canonical materialised_start_utc (search matched ${searchMatched}).`);

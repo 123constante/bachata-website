@@ -16,8 +16,8 @@
  * their sitemap URLs orphan. Silently.
  *
  * Every existing guard would have stayed green:
- *   - check-search-public-v5.mjs probes search_public_v5 while production runs
- *     search_public_v4 (VITE_ENABLE_SEARCH_V5 is unset), and asserts SHAPE only:
+ *   - check-search-public-v5.mjs probed a search production did not run, and
+ *     asserted SHAPE only:
  *     that the section keys exist and are arrays. It never asserts that any
  *     specific person comes back.
  *   - check_dancer_profiles_legacy_col_drift_v1 was wired into nothing, was
@@ -45,9 +45,11 @@
  *      sidecar from ROW EXISTENCE — so 70 of 111 rows were one round-trip save
  *      away from silent deletion. Fixed in admin migration 20260718110000.
  *   5. SEARCH_RECALL         — a person whose ONLY match route is favorite_styles
- *      must still come back from search_public_v4, the LIVE search path. The
- *      probe is self-discovering, so editing any one profile cannot make it
- *      spuriously red.
+ *      must still come back from the LIVE search. Asserted by THIS script, as
+ *      anon, against LIVE_SEARCH_FN (the RPC's own copy of this assertion names
+ *      an older search until the admin repo re-points it). Probes are
+ *      self-discovering listed teachers, never dancer-only people: search hides
+ *      an unfinished dancer. At least one probe must be provable.
  *   6. VACUOUS_CHECK         — every assertion above passes on an empty set, so
  *      the RPC fails if a surface returns nothing or no search probe exists.
  *
@@ -64,6 +66,7 @@
 import fs from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { rpcWithRetry, exitTransient } from './lib/rpc-retry.mjs';
+import { LIVE_SEARCH_FN, SEARCH_SECTION_CAP, buildRecallProbes, classifyRecall } from './lib/live-search.mjs';
 
 function loadEnv() {
   const env = { ...process.env };
@@ -139,6 +142,41 @@ if (data.measured_as !== 'anon') {
   );
   process.exit(1);
 }
+
+// SEARCH_RECALL on the live search. Three provable styles are enough; a style whose
+// section comes back full proves nothing, so it is skipped, never counted as a pass.
+const PROVABLE_WANTED = 3;
+const recalled = [];
+try {
+  const teachers = await rpcWithRetry(supabase, 'get_public_teachers_list_v1', { p_city_slug: null, p_limit: 10000, p_offset: 0 });
+  const { data: details, error } = await supabase
+    .from('dancing_role_details')
+    .select('person_id, favorite_styles')
+    .in('person_id', teachers.map((t) => t.entity_id));
+  if (error) throw Object.assign(new Error(`dancing_role_details: ${error.message}`), { code: error.code });
+  for (const { style, ids } of buildRecallProbes(teachers, details)) {
+    if (recalled.length >= PROVABLE_WANTED) break;
+    const found = await rpcWithRetry(supabase, LIVE_SEARCH_FN, { p_query: style, p_section_limit: SEARCH_SECTION_CAP });
+    const verdict = classifyRecall(found.people, ids);
+    if (verdict === 'missing') {
+      console.error(
+        `\nPEOPLE PUBLIC-READ GUARD FAIL: search_recall -- ${LIVE_SEARCH_FN}("${style}") no longer returns ` +
+        `every listed teacher with that favourite style (expected ${ids.join(', ')}; got ${found.people.length} people).`,
+      );
+      process.exit(1);
+    }
+    if (verdict === 'found') recalled.push(style);
+  }
+} catch (e) {
+  exitTransient(e, 'people public-read contract (live search recall)');
+  console.error('live search recall failed:', e.message);
+  process.exit(2);
+}
+if (recalled.length === 0) {
+  console.error('\nPEOPLE PUBLIC-READ GUARD FAIL: no teacher favourite style could be proven against live search -- recall was not tested.');
+  process.exit(1);
+}
+console.log(`\nLive search recall: ${LIVE_SEARCH_FN} found every probe teacher for ${recalled.map((s) => `"${s}"`).join(', ')}.`);
 
 console.log(
   `\nPeople public-read guard: ok as ${data.measured_as} (teachers ${s.teachers_list}, ` +
