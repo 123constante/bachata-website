@@ -7,7 +7,7 @@ import { rulePayload, type RepeatDraft } from '../../model/repeat';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import {
   COMING_SOON, COPY, DATES_MAX, KINDS, addChosenDate, afterKind, backOf, blankCreate, buildableKind, chosenDates, createPayload, draftBlock,
-  firstDateFits, isUntouched, liveBlock, missingForLive, monthDayWarning, notSavedLine, parseAt, parseStoredDraft, removeChosenDate, rowProblems,
+  firstDateFits, isUntouched, kindAtSave, liveBlock, missingForLive, monthDayWarning, notSavedLine, parseAt, parseStoredDraft, removeChosenDate, rowProblems,
   savePlan, stepsFor, togglePay, venueMatches, withFirstDate, type CreateDraft, type CreateKind,
 } from '../model';
 
@@ -52,6 +52,51 @@ describe('the kind picker', () => {
     const d = blankCreate(kind as CreateKind);
     expect(d.sessions.map((s) => s.type)).toEqual(types);
     for (const s of d.sessions) { expect(s.title).not.toBe(''); expect([s.start, s.end]).toEqual(['', '']); }
+  });
+});
+
+describe('step 1 as "How often?"', () => {
+  const s = (type: 'class' | 'party', i = 0) => ({ ...blankCreate('one_date').sessions[0], type, title: type, start: `${18 + i}:00`, end: `${19 + i}:00` });
+  it.each([
+    ['class only', [s('class')], 'workshop'], ['class and party', [s('class'), s('party', 1)], 'class_party'],
+    ['party only', [s('party')], 'one_date'], ['nothing yet', [], 'one_date'],
+  ] as const)('one day, %s: saved as %s', (_n, sessions, kind) => {
+    const d = { ...ready('one_date'), sessions: [...sessions] };
+    expect(kindAtSave(d)).toBe(kind);
+    const create = plan(d)[0].command!;
+    expect(create.payload).toMatchObject({ format: 'one_off', [PAGE_KEY]: [ORG] });
+  });
+  it.each(['weekly', 'monthly', 'other_dates'] as const)('%s keeps its kind whatever its sessions are', (kind) => {
+    expect(kindAtSave({ ...ready(kind), sessions: [s('class')] })).toBe(kind);
+  });
+  it('one day with no class or party cannot go live, and says why', () => {
+    const d = { ...ready('one_date'), sessions: [] };
+    expect(liveBlock(d, TODAY, true, true)).toContain('a session with its times');
+    expect(kinds(d, { goLive: true, hasCover: true })).toEqual([]);
+  });
+  it('every 2 weeks: the typed date sets the weekday, and the rule saves with 2', () => {
+    const start = blankCreate('weekly', 'ser-1');
+    const two = withFirstDate({ ...start, name: 'Friday Bachata', sessions: [], repeat: { ...start.repeat, interval: 2 } }, '2026-11-04');
+    expect(two.repeat).toMatchObject({ weekdays: [3], interval: 2 });
+    expect(rowProblems(two, TODAY).when).toBeNull();
+    const rule = plan(two).find((x) => x.key === 'repeat')!.command!;
+    expect(JSON.stringify(rule.payload)).toContain('"interval":2');
+    expect(withFirstDate(two, '2026-11-05').repeat.weekdays).toEqual([4]);
+  });
+  it('a weekday set by hand stays when the date changes', () => {
+    const d = ready('weekly');
+    const byHand = { ...d, repeat: { ...d.repeat, interval: 2, weekdays: [1, 5] } };
+    expect(withFirstDate(byHand, '2026-11-09').repeat.weekdays).toEqual([1, 5]);
+  });
+  it('step 1 alone is not typing: nothing to ask on the way out', () => {
+    const w = blankCreate('weekly');
+    expect(isUntouched({ ...w, sessions: [], repeat: { ...w.repeat, interval: 2 } })).toBe(true);
+    expect(isUntouched({ ...w, sessions: [], name: 'x' })).toBe(false);
+  });
+  it('the organiser stays on a stored draft; a draft without one still reads', () => {
+    const d = blankCreate('one_date', 's9');
+    expect(parseStoredDraft(JSON.stringify({ ...d, organiserId: 'o1' }))?.organiserId).toBe('o1');
+    expect(parseStoredDraft(JSON.stringify(d))).toEqual(d);
   });
 });
 

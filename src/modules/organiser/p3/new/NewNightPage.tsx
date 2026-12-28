@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
@@ -11,7 +11,8 @@ import { P3Link, RetryButton, StateCard } from '../screens/parts';
 import { P3_PATHS, p3StartReview } from '../shell/paths';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
 import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, draftBlock, kindInfo, leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, type CreateDraft, type CreateKind, type KindInfo } from './model';
-import { LANDED_PARAM, forgetStoredDraft, useCreateSave } from './useCreateSave';
+import { LANDED_PARAM, ROUTE_STORE_KEY as ROUTE_KEY, forgetStoredDraft, useCreateSave } from './useCreateSave';
+import { ForContext, useSaySending } from './forStore';
 import { bootDraft } from './CreateStepsV2';
 import { pushLeaveGuard, storedDraft } from './CreateStepsV2.parts';
 import { NewNightSheets } from './newNightSheets';
@@ -99,8 +100,7 @@ const doneChip = (id: SheetId, d: CreateDraft, hasCover: boolean): boolean => {
   }
 };
 
-/** The route kind this page opened a draft under, kept only when the When sheet changed the draft's kind (so a reload finds it). */
-const ROUTE_KEY = `${DRAFT_STORE_KEY}:route`;
+/** ROUTE_KEY: the route kind this page opened a draft under, kept only when the When sheet changed the draft's kind (so a reload finds it). */
 const routeKindOf = (seriesId: string): string | null => {
   try { const r = JSON.parse(window.sessionStorage.getItem(ROUTE_KEY) ?? 'null') as { seriesId?: string; kind?: string } | null; return r?.seriesId === seriesId ? r.kind ?? null : null; } catch { return null; }
 };
@@ -126,6 +126,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const [editIndex, setEditIndex] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   const cover = heldCover(live.seriesId);
+  const forPage = useContext(ForContext);
   const [, redraw] = useState(0);
   useKeptFlyer({ seriesId: live.seriesId, cover, off: !!boot.open, setCover: (f) => { setHeldCover(f, live.seriesId); redraw((x) => x + 1); } });
   const flyerOn = flags.organiserMatchCreate && flags.organiserFlyerReader;
@@ -140,22 +141,23 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     return () => { try { URL.revokeObjectURL(u); } catch { /* ignore */ } };
   }, [flyerOn, cover]);
   const save = useCreateSave({
-    draft: live, cover, organiser, today, earlyOn: flags.organiserMatchCreate, resume: boot.resume,
+    draft: live, cover, organiser, today, earlyOn: flags.organiserMatchCreate, resume: boot.resume, admin: forPage,
     onCreated: () => {
       if (handoff) { recordFlyerSave(handoff, liveRef.current); forgetFlyerHandoff(); }
       setLive((x) => ({ ...x, created: true }));
     },
   });
   const busy = save.state.s === 'busy';
+  useSaySending(save.sending || (save.state.s !== 'idle' && save.state.s !== 'failed'));
   // While a save runs nothing can open a sheet, and an open one closes: what is typed now would be dropped by the running save.
   useEffect(() => { if (busy) { setSheet(null); setEditIndex(null); } }, [busy]);
   useEffect(() => {
     if (boot.open) return;
     try {
-      window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(live));
+      window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...live, organiserId: organiser.id }));
       if (live.kind !== kind.kind) window.sessionStorage.setItem(ROUTE_KEY, JSON.stringify({ seriesId: live.seriesId, kind: kind.kind }));
     } catch { /* storage off */ }
-  }, [live, boot.open, kind.kind]);
+  }, [live, boot.open, kind.kind, organiser.id]);
 
   // Once the early save has made the server row, the link carries its sid (REPLACE, no new history entry), so a reload keeps the name.
   const heldSid = flags.organiserMatchCreate && live.created && !boot.open ? live.seriesId : null;
@@ -225,6 +227,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           {saved && <span className="nn-saved" data-testid="nn-saved"><span aria-hidden="true">&#10003;</span> Saved</span>}
           <span className="nn-tag">Draft</span>
         </div>
+        {forPage?.line}
         {handoff && <p className="nn-flyer-line" data-testid="nn-flyer-line">Read from your flyer. Please check.</p>}
         <div className="nn-head">
           <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} disabled={busy} data-testid="nn-date">{headDate(live, dates, today)}</button>
@@ -252,7 +255,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           <div data-testid="nn-golive-failed" className="nn-refused" role="alert">
             <StateCard title={failed ? RESULT_COPY.nothingSaved : RESULT_COPY.partTitle} testId="nn-golive-error">
               {partial && <p data-testid="nn-golive-left">{notSavedLine(partial.left, today)}</p>}
-              <p data-testid="nn-golive-text">{(failed ?? partial)?.message}{failed ? ' What you typed is still here.' : ''}</p>
+              <p data-testid="nn-golive-text">{(failed ?? partial)?.message}{failed ? ' Not saved. Your choices are still here.' : ''}</p>
               {partial && <p>{RESULT_COPY.partBody}</p>}
               <RetryButton onClick={() => void save.retry()} />
             </StateCard>

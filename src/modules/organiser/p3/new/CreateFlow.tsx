@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { useOrganiserChoice } from '../../switch/useOrganiserChoice';
 import { createBlock } from '../../shared/createModel';
 import { checkFlyerFile, FLYER_PROBLEM_COPY } from '../../shared/flyerModel';
-import type { HomeOrganiser } from '../../shared/selfServeApi';
+import { ORGANISER_HOME_KEY, type HomeOrganiser } from '../../shared/selfServeApi';
 import { needsPagePick, PAGE_SET_PARAM } from './pageModel';
 import { P3PushedShell } from '../you/surface';
 import { P3Link, RetryButton, StateCard } from '../screens/parts';
@@ -14,26 +15,28 @@ import { P3_TICKET_PATHS } from '../tickets/paths';
 import { useStripe } from '../tickets/data';
 import { canSetUpPayouts } from '../../tickets/ticketModel';
 import {
-  COPY, KINDS, RESULT_COPY, addChosenDate, afterKind, backOf, blankCreate, buildableKind, chosenDates, descriptionLine, draftBlock, isUntouched,
+  COPY, RESULT_COPY, addChosenDate, backOf, blankCreate, buildableKind, chosenDates, descriptionLine, draftBlock, isUntouched,
   leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, parseAt, parseStoredDraft, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate,
   DRAFT_STORE_KEY, NAME_MAX, type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
-import { LANDED_PARAM, claimStoredDraft, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from './useCreateSave';
+import { LANDED_PARAM, changeSeriesOrganiser, claimDraftFor, claimStoredDraft, forgetStoredDraft, moveDraftTo, readEarlyResume, settleLeftCreate, useCreateSave, type EarlyResume } from './useCreateSave';
 import { SessionsSheetLook } from './SessionsSheetLook';
 import { latestTeachers } from './lastTeachers';
 import { rowsOf } from '../data/home';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DescriptionSheet, PriceSheet, RepeatSheetNew, SessionsSheet, VenueSheet } from './sheets';
 import { Sheet } from '../screens/Sheet';
 import { OnBody } from '../screens/OnBody';
 import { flags } from '@/lib/featureFlags';
 import { fullDate } from '../../shared/dateWords';
 import { useKeptFlyer } from './flyerStore';
-import { FlyerStart } from './FlyerStart';
+import { ForContext, useSaySending } from './forStore';
+import { ForLine, WhoIsItFor, type WhoState } from './WhoIsItFor';
+import { adminPickerKey, fetchPickerRows, pickedOrganiser, stillForLine, whoPages } from './adminPicker';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
-import { fieldSig, flyerHandoffFor, flyerReaderOn, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
-import { CreateStepsV2, KindTilesStep } from './CreateStepsV2';
-import { keepForKind, pushLeaveGuard } from './CreateStepsV2.parts';
+import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
+import { CreateStepsV2, HowOftenStep } from './CreateStepsV2';
+import { keepForKind, pushLeaveGuard, storedDraft } from './CreateStepsV2.parts';
 import { NewNightPage } from './NewNightPage';
 import { KitLoading, KitScreen, NoSignalBanner, StateBlock } from '../../ui/StateKit';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
@@ -57,53 +60,8 @@ function LookCard({ label, testId, children }: { label: string; testId: string; 
 function Frame({ title, back, end, children, testId }: { title: string; back: { to: string; label: string }; end?: ReactNode; children: ReactNode; testId: string }) {
   return (
     <P3PushedShell title={title} back={back} topBarEnd={end} testId={testId}>
-      <div className="p3-stack p3-new-flow">{children}</div>
+      <div className="p3-stack p3-new-flow">{useContext(ForContext)?.line}{children}</div>
     </P3PushedShell>
-  );
-}
-
-// ---- C1 pick what it is -------------------------------------------------------------------
-
-function KindStep({ organiserId, pageCount, forName, back }: { organiserId: string | null; pageCount: number; forName?: string; back?: { to: string; label: string } }) {
-  const navigate = useNavigate();
-  const today = useLondonToday();
-  const [flyerOpen, setFlyerOpen] = useState(false);
-  const flyerOn = flyerReaderOn();
-  const pick = (k: KindInfo) => {
-    if (k.deferred) return;
-    forgetFlyerHandoff();
-    // review 1 F5: Back to the kinds and a kind again keeps what was typed; another kind too (B80, keepForKind).
-    // review 2 R2-2: a draft whose create landed is never picked up again from here.
-    const kept = storedDraft();
-    if (!kept || kept.created) forgetStoredDraft();
-    navigate(afterKind(k.kind, organiserId, pageCount));
-  };
-  return (
-    <Frame title={TITLE} back={back ?? backOf('kind', '', organiserId, pageCount)} testId="p3-new-kind">
-      {flyerOn && flyerOpen ? (
-        <FlyerStart today={today} organiserId={organiserId} pageCount={pageCount} onBlank={() => setFlyerOpen(false)} />
-      ) : (<>
-      <h2 className="p3-h2">{COPY.kindTitle}</h2>
-      {forName && <p className="p3-new-for" data-testid="p3-new-for">For {forName}</p>}
-      <div className="p3-new-kinds" data-testid="p3-new-kinds">
-        {KINDS.map((k) => (
-          <button key={k.kind} type="button" className="p3-new-kind" disabled={!!k.deferred} aria-describedby={k.deferred ? `p3-new-why-${k.kind}` : undefined}
-            onClick={() => pick(k)} data-testid={`p3-new-kind-${k.kind}`}>
-            <span className="p3-new-kind-t">{k.label}</span>
-            <span className="p3-new-kind-s">{k.hint}</span>
-            {k.deferred && <span className="p3-tag p3-tag-hidden" id={`p3-new-why-${k.kind}`}>{k.deferred}</span>}
-          </button>
-        ))}
-      </div>
-      {flyerOn && (
-        <button type="button" className="p3-new-flyer" onClick={() => setFlyerOpen(true)} data-testid="p3-new-flyer">
-          <span className="p3-new-kind-t">Start from a flyer</span>
-          <span className="p3-new-kind-s">Pick a photo of your flyer and we fill in what it says</span>
-        </button>
-      )}
-      <p className="p3-note">{COPY.kindNote}</p>
-      </>)}
-    </Frame>
   );
 }
 
@@ -123,20 +81,12 @@ function PageStep({ kind, organisers, selectedId }: { kind: KindInfo; organisers
           </button>
         ))}
       </div>
-      <button type="button" className="p3-btn" disabled={!chosen} onClick={() => chosen && navigate(P3_PATHS.createStep('form', kind.kind, chosen))} data-testid="p3-new-page-continue">Continue</button>
+      <button type="button" className="p3-btn" disabled={!chosen} onClick={() => { if (!chosen) return; moveDraftTo(chosen); navigate(P3_PATHS.createStep('form', kind.kind, chosen)); }} data-testid="p3-new-page-continue">Continue</button>
     </Frame>
   );
 }
 
 // ---- C3.. the form ------------------------------------------------------------------------
-
-function storedDraft(): CreateDraft | null {
-  try {
-    return parseStoredDraft(window.sessionStorage.getItem(DRAFT_STORE_KEY));
-  } catch {
-    return null; // storage off: start blank
-  }
-}
 
 /**
  * The draft a form opens with. One whose create landed opens its event page ONLY when this URL
@@ -193,7 +143,10 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   const [guard, setGuard] = useState(0);
   const guardOn = useRef(false);
   const [addDate, setAddDate] = useState('');
-  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2, resume: boot.resume, onCreated: () => {
+  // an admin creating for someone: null for everyone else
+  const forPage = useContext(ForContext);
+  const ownPage = !forPage || forPage.own;
+  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2, resume: boot.resume, admin: forPage, onCreated: () => {
     if (flyer) { recordFlyerSave(flyer, dNow.current); forgetFlyerHandoff(); }
     setD((x) => ({ ...x, created: true }));
   } });
@@ -212,8 +165,8 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   // review 2 R2-1: `created` lives in d, so a write after the create keeps it
   useEffect(() => {
     if (boot.open) return;
-    try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(d)); } catch { /* storage off */ }
-  }, [d, boot.open]);
+    try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...d, organiserId: organiser.id })); } catch { /* storage off */ }
+  }, [d, boot.open, organiser.id]);
   // review 1 F8: while a sheet is open the page behind it does not scroll
   useEffect(() => {
     const main = sheet || leaving ? document.querySelector<HTMLElement>('main[data-testid="p3-new-form"]') : null;
@@ -230,6 +183,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   const draftWhy = draftBlock(d, today);
   const liveWhy = liveBlock(d, today, hasCover);
   const busy = save.state.s === 'busy';
+  useSaySending(save.sending || (stateNow !== 'idle' && stateNow !== 'failed'));
   const failedRef = useRef<HTMLDivElement>(null);
   const isFailed = save.state.s === 'failed';
   useEffect(() => {
@@ -243,9 +197,9 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
     queryKey: ['teach-prefill', organiser.id],
     queryFn: () => latestTeachers(homeNow ? rowsOf(homeNow, organiser.id) : []),
     staleTime: 5 * 60 * 1000,
-    enabled: flags.teachPrefill && teachersOn && CREATE_LOOK && !!organiser.id && !!homeNow,
+    enabled: flags.teachPrefill && teachersOn && CREATE_LOOK && !!organiser.id && !!homeNow && ownPage,
   }).data ?? null;
-  const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK ? organiser.id : undefined).state;
+  const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK && ownPage ? organiser.id : undefined).state;
   const back = backOf('form', kind.kind, organiser.id, pageCount);
   const cancel = () => {
     // A draft already on the server: Cancel saves all of it (dates, sessions, flyer) and leaves; nothing is lost, so no warning (B82).
@@ -361,7 +315,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       {failed && (
         <div ref={failedRef} tabIndex={-1} data-testid="p3-new-failed-wrap" style={{ outline: 'none' }}>
           <StateCard title={RESULT_COPY.nothingSaved} testId="p3-new-failed-error">
-            <p>{failed.message} What you typed is still here.</p>
+            <p>{failed.message} Not saved. Your choices are still here.</p>
             <RetryButton onClick={() => void save.retry()} />
           </StateCard>
         </div>
@@ -607,19 +561,124 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
 
 // ---- the route target ---------------------------------------------------------------------
 
+/** The form for a picked kind and page, in the look the switches ask for. */
+function formFor(kind: KindInfo, organiser: HomeOrganiser, pageCount: number): ReactNode {
+  const key = `${kind.kind}|${organiser.id}`;
+  if (flags.organiserMatchCreate) return <NewNightPage key={key} kind={kind} organiser={organiser} pageCount={pageCount} />;
+  if (flags.organiserLookCreate) return <CreateStepsV2 key={key} kind={kind} organiser={organiser} pageCount={pageCount} />;
+  return <FormStep key={key} kind={kind} organiser={organiser} pageCount={pageCount} />;
+}
+
+const NO_PAGE_DRAFT = 'Your earlier draft has no page. Start again.';
+
+/**
+ * New event for an admin: "Who is it for?" first, then the same steps with "For X". The organiser is only ever the picker's row
+ * named by `?o=`, never the admin's own page instead.
+ */
+function AdminCreate({ mine, mineLoading }: { mine: HomeOrganiser[]; mineLoading: boolean }) {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const rows = useQuery({ queryKey: adminPickerKey, queryFn: fetchPickerRows, staleTime: 5 * 60 * 1000 });
+  const [changing, setChanging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const pages = useMemo(() => whoPages(rows.data ?? [], mine), [rows.data, mine]);
+  const page = mineLoading ? null : pages.find((p) => p.id === params.get('o') && p.live) ?? null;
+  const pageId = page?.id ?? null;
+  // in render, before any step below reads the stored draft
+  const claimed = useMemo(() => claimDraftFor(pageId, true), [pageId]);
+
+  if (!page) {
+    // Change, and Back from step 1, say where they came from: a pick returns there with the new organiser and the same draft.
+    const from = (location.state as { from?: string } | null)?.from ?? null;
+    const pick = async (id: string) => {
+      setError(null);
+      if (from === null) { navigate(P3_PATHS.createFor(id)); return; }
+      const back = new URLSearchParams(from);
+      const was = back.get('o');
+      const goTo = (o: string) => { back.set('o', o); navigate(`${P3_PATHS.create}?${back.toString()}`, { replace: true }); };
+      // Back may have left a form whose early create is still out: its row is not known until the reply
+      const out = storedDraft()?.seriesId;
+      const waiting = out ? settleLeftCreate(out) : null;
+      if (waiting) setChanging(true);
+      const left = waiting ? await waiting : null;
+      if (waiting) setChanging(false);
+      if (left === 'late') { setError(stillForLine(pages.find((p) => p.id === was)?.name ?? 'the first organiser')); goTo(was ?? id); return; }
+      const held = storedDraft();
+      // the link was read before that create landed: it gains the sid, so the form keeps the typing
+      if (left === 'settled' && held?.created) back.set(LANDED_PARAM, held.seriesId);
+      if (id === was) { goTo(id); return; }
+      if (held?.created && held.seriesId === back.get(LANDED_PARAM)) {
+        setChanging(true);
+        try {
+          await changeSeriesOrganiser(held.seriesId, id);
+        } catch {
+          setError(stillForLine(pages.find((p) => p.id === was)?.name ?? 'the first organiser'));
+          goTo(was ?? id);
+          return;
+        } finally {
+          setChanging(false);
+        }
+        void queryClient.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
+      }
+      moveDraftTo(id);
+      goTo(id);
+    };
+    const failed = !rows.data && (rows.isError || rows.isPaused);
+    const state: WhoState = failed ? { s: 'error', onRetry: () => void rows.refetch() }
+      : !rows.data || mineLoading || changing ? { s: 'loading' }
+      : { s: 'ready', pages };
+    return <WhoIsItFor state={state} onPick={(id) => void pick(id)} />;
+  }
+
+  const organiser = pickedOrganiser(rows.data!.find((r) => r.id === page.id)!, mine);
+  const at = parseAt(params.get('at'));
+  const kind = at === 'kind' ? null : buildableKind(params.get('kind'));
+  const line = (
+    <ForLine forPage={{
+      name: page.name, changeOff: sending, error: error ?? (claimed && !kind ? NO_PAGE_DRAFT : null),
+      onChange: () => navigate(P3_PATHS.create, { state: { from: location.search } }),
+    }} />
+  );
+  return (
+    <ForContext.Provider value={{ name: page.name, line, from: location.search, own: page.mine, nameOf: (id) => pages.find((p) => p.id === id)?.name ?? null, setSending }}>
+      {kind ? formFor(kind, organiser, 1) : <HowOftenStep key={page.id} organiserId={page.id} pageCount={1} />}
+    </ForContext.Provider>
+  );
+}
+
 /** New event in P3 (route `create`): `?at=` names the step, `kind` the kind, `o` the page. */
 export default function CreateFlow() {
   const [params] = useSearchParams();
   const userId = useAuth().user?.id ?? null;
   // in render, before any step below reads the stored draft
   useMemo(() => claimStoredDraft(userId), [userId]);
+  const admin = useIsAdmin();
   const { home, organisers, selected } = useOrganiserChoice();
   const navigate = useNavigate();
+  const asked = params.get('o');
+  const formPage = organisers.find((x) => x.id === asked)?.id ?? (organisers.length === 1 ? organisers[0].id : null);
+  const claimFor = admin.isPending || admin.isAdmin ? null : formPage;
+  useMemo(() => claimDraftFor(claimFor, false), [claimFor]);
   const at = parseAt(params.get('at'));
   const kindParam = params.get('kind');
   const o = params.get('o');
   const kitBack = { label: 'My events', onClick: () => navigate(P3_PATHS.events) };
   const kitRetry = () => void home.refetch();
+  // Never the organiser path or the picker before the answer is known
+  if (admin.isPending) {
+    return <Frame title={TITLE} back={EVENTS} testId="p3-new-admin-check"><StateCard title="Checking your access" testId="p3-new-admin-check-card">This takes a second.</StateCard></Frame>;
+  }
+  if (admin.isError && !admin.isAdmin) {
+    return (
+      <Frame title={TITLE} back={EVENTS} testId="p3-new-admin-error">
+        <StateCard title="We could not check your access." testId="p3-new-admin-error-card"><RetryButton onClick={() => void admin.refetch()} /></StateCard>
+      </Frame>
+    );
+  }
+  if (admin.isAdmin) return <AdminCreate mine={organisers} mineLoading={home.isPending && !home.isPaused} />;
   if (flags.organiserMatchStates && home.isPending && !home.isPaused) return <KitLoading layout="form" back={kitBack} onRetry={kitRetry} testId="p3-new-loading" />;
   if (flags.organiserMatchStates && !home.data) return <KitScreen back={kitBack} testId="p3-new-home-error"><StateBlock kind="error" onRetry={kitRetry} /></KitScreen>;
 
@@ -651,14 +710,11 @@ export default function CreateFlow() {
   }
   const pageCount = organisers.length;
   const organiserId = o && organisers.some((x) => x.id === o) ? o : null;
-  if (at === 'kind' && flags.organiserLookCreate) return <KindTilesStep organiserId={organiserId} pageCount={pageCount} current={null} />;
-  // switch ON, 2+ pages: the kind step names the page picked, and its Back returns to the picker
-  const picked = gate?.s === 'go' && pageCount >= 2 ? gate.page.name : undefined;
-  if (at === 'kind') return <KindStep organiserId={organiserId} pageCount={pageCount} forName={picked} back={picked ? { to: P3_PATHS.create, label: 'Back' } : undefined} />;
+  if (at === 'kind') return <HowOftenStep key={organiserId ?? ''} organiserId={organiserId} pageCount={pageCount} />;
   const kind = buildableKind(kindParam);
   if (!kind) return <Navigate to={P3_PATHS.createFor(organiserId)} replace />;
   if (at === 'page') {
-    if (picked) return <Navigate to={P3_PATHS.createFor(organiserId)} replace />; // switch ON: the old page question is gone
+    if (gate?.s === 'go' && pageCount >= 2) return <Navigate to={P3_PATHS.createFor(organiserId)} replace />; // switch ON: the old page question is gone
     if (pageCount < 2) return <Navigate to={P3_PATHS.createStep('form', kind.kind, organiserId ?? selected.id)} replace />;
     return <PageStep kind={kind} organisers={organisers} selectedId={organiserId ?? selected.id} />;
   }
@@ -678,8 +734,5 @@ export default function CreateFlow() {
       </Frame>
     );
   }
-  if (flags.organiserMatchCreate) return <NewNightPage key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
-  if (flags.organiserLookCreate) return <CreateStepsV2 key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
-  return <FormStep key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={pageCount} />;
+  return formFor(kind, organiser, pageCount);
 }
-
