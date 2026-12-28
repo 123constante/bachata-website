@@ -12,8 +12,9 @@
 // /assets/). This reads the live manifest from --from, downloads each file the
 // new build lacks that was live within the last 7 days into <dir>/assets (24 at a
 // time; a network error, 429 or 5xx is tried 3 times), and writes the new
-// manifest into <dir>. A missing manifest (404, first run) is
-// fine; any other download or parse failure exits non-zero.
+// manifest into <dir>. Newest first, and never more than MAX_ASSETS in all
+// (Cloudflare refuses a version with over 100,000 files). A missing manifest
+// (404, first run) is fine; any other download or parse failure exits non-zero.
 //
 // Exit codes: 0 done, 1 a download / manifest failed, 2 bad arguments or no build.
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,9 @@ import { isEntryPoint } from './lib/entry-point.mjs';
 
 export const MANIFEST = 'cf-assets.json';
 export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// New + carried. Cloudflare's limit is 100,000 files per version, and public/
+// and prerendered files count too, so this stays well under it.
+export const MAX_ASSETS = 60_000;
 // 30,000 files one at a time took 20 minutes of a 30 minute job.
 export const CONCURRENCY = 24;
 const TRIES = 3;
@@ -55,11 +59,14 @@ export function parseManifest(text) {
   return files;
 }
 
-/** Which old files to carry: not in the new build, live within MAX_AGE_MS. */
+/** Which old files to carry: not in the new build, live within MAX_AGE_MS,
+ *  the most recently live first, up to MAX_ASSETS with the new build. */
 export function planCarry(oldFiles, newNames, now) {
   const have = new Set(newNames);
   return Object.entries(oldFiles)
     .filter(([name, at]) => !have.has(name) && now - Date.parse(at) < MAX_AGE_MS)
+    .sort(([, a], [, b]) => Date.parse(b) - Date.parse(a))
+    .slice(0, Math.max(0, MAX_ASSETS - newNames.length))
     .map(([name]) => name)
     .sort();
 }

@@ -17,7 +17,7 @@ import {
 import { assetMiss, revalidateBoth as revalidateBothReal } from '../workers/gateway';
 import { deploymentId } from '../app/routes/api.version';
 // @ts-expect-error plain .mjs script, no types
-import { main as carryMain, parseManifest, planCarry, safeName, MAX_AGE_MS, CONCURRENCY } from '../scripts/cf-carry-assets.mjs';
+import { main as carryMain, parseManifest, planCarry, safeName, MAX_AGE_MS, MAX_ASSETS, CONCURRENCY } from '../scripts/cf-carry-assets.mjs';
 
 // Cloudflare stage B (docs/briefs/cf-website-b.md): /_vercel/image on the
 // Worker, old open tabs (asset carry + origin fallback), purging both copies.
@@ -269,6 +269,14 @@ describe('scripts/cf-carry-assets.mjs', () => {
     const plan = planCarry({ 'old.js': iso(1), 'stale.js': iso(8), 'same.js': iso(0) }, ['same.js'], NOW);
     expect(plan).toEqual(['old.js']);
     expect(MAX_AGE_MS).toBe(7 * 86400000);
+  });
+  it('never carries past the Cloudflare file limit: the oldest go first', () => {
+    const old: Record<string, string> = { 'oldest.js': iso(3) };
+    for (let i = 0; i < MAX_ASSETS; i++) old[`f${i}.js`] = iso(1);
+    const plan = planCarry(old, ['new.js'], NOW);
+    expect(plan).toHaveLength(MAX_ASSETS - 1);
+    expect(plan).not.toContain('oldest.js');
+    expect(MAX_ASSETS).toBeLessThan(100_000);
   });
   it('first run (no manifest): ok, manifest written', async () => {
     const dir = build(['a.js']);
