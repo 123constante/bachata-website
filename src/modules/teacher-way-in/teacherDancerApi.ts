@@ -22,6 +22,18 @@ export async function readMissingList(): Promise<string[] | null> {
   return null;
 }
 
+/**
+ * The same list for the teacher + dancer journey, which needs v3 (v2 knows no teaching styles). 'absent' = the database is
+ * not there yet: the page asks today's questions. Throws when there was no answer.
+ */
+export async function readMissingV3(): Promise<string[] | 'absent'> {
+  const { data, error } = await rpcLoose('my_profile_missing_v3');
+  if (error && isMissingFunction(error.message)) return 'absent';
+  if (error) throw new Error(error.message);
+  if (!Array.isArray(data)) throw new Error('unknown_answer');
+  return data.filter((k): k is string => typeof k === 'string');
+}
+
 /** Touched keys only: a key absent from the patch is left alone; null clears a scalar. Throws on any error (typed text stays with the caller). */
 export async function saveTeacherLessons(patch: Record<string, unknown>): Promise<{ ok: true; changed_keys: string[] }> {
   const { data, error } = await rpcLoose('my_teacher_lessons_save_v1', { p_patch: patch });

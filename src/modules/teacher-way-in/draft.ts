@@ -11,7 +11,46 @@ export type TeachDraft = {
   uid?: string;
   /** The answers on /teach/questions, so a reload or an error loses nothing. */
   q?: TeachAnswers;
+  /** The answers of the teacher + dancer journey (flags.teacherDancer). `q` then only carries dup, notMe, done and from. */
+  j?: JourneyAnswers;
 };
+
+export type JourneyStep = 'name' | 'city' | 'styles' | 'lead' | 'face' | 'nation' | 'dyears' | 'partner' | 'wa' | 'years' | 'private' | 'p1' | 'p2' | 'p3' | 'psheet';
+/** Absent = not touched: the saved answer shows and nothing is sent. null = the person took a pick off. */
+export type JourneyAnswers = {
+  /** The questions of this journey, from the server's list. Decided once; the end may add one the server still misses. */
+  plan?: JourneyStep[];
+  /** The furthest question reached. */
+  far?: JourneyStep;
+  /** Asked again at the end because the server still listed them: never a third time. */
+  again?: JourneyStep[];
+  /** "I teach" is saved. */
+  intent?: boolean;
+  /** The teaching role is on. */
+  role?: boolean;
+  name?: string;
+  styles?: string[];
+  nation?: string;
+  dyear?: number | null;
+  partner?: TeachAnswers['partner'];
+  wa?: string;
+  insta?: string;
+  years?: string;
+  priv?: 'yes' | 'no' | null;
+  kinds?: string[];
+  places?: string[];
+  facts?: string[];
+  teaches?: string | null;
+  area?: string;
+  miles?: number | null;
+  price?: string;
+  first?: string | null;
+  firstPlan?: string;
+  way?: 'whatsapp' | 'instagram';
+  ways?: { whatsapp: string; instagram: string };
+};
+/** The typed answers alone, for another page than the one they were typed for. The name stays with the old page. */
+export const typedOnly = ({ plan: _p, far: _f, again: _a, intent: _i, role: _r, name: _n, ...typed }: JourneyAnswers): JourneyAnswers => typed;
 
 export type TeachQuestion = 'name' | 'city' | 'years' | 'styles' | 'private' | 'lead' | 'dyears' | 'partner' | 'face';
 /** null = not touched: nothing is sent for it. */
