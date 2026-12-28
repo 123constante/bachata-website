@@ -154,6 +154,8 @@ const ROWS: Row[] = [
   ['class invite', 'unfinished', 'a class invite', cb('/join/class/t1'), '/join/class/t1'],
   ['ambassador link', 'unfinished', 'an ambassador link', cb('/join/a/c1'), '/join/a/c1'],
   ['ticket checkout', 'unfinished', 'their tickets', cb('/app/tickets', '&mode=tickets'), '/app/tickets'],
+  ['ticket box sign-in', 'musts left', 'the event they are buying for', cb('/event/e1?buying=1', '&mode=signin'), '/event/e1?buying=1', complete],
+  ['teacher way in', 'musts left', '/teach', cb('/teach', '&mode=signin'), '/teach', complete],
 ];
 
 describe('resume at sign-in: door x account state x destination', () => {
@@ -168,12 +170,20 @@ describe('resume at sign-in: door x account state x destination', () => {
     set?.();
     const leave = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
     mount(at);
-    if (at.includes(encodeURIComponent(EVENT))) await waitFor(() => expect(leave).toHaveBeenCalledWith(EVENT));
+    if (at.includes(encodeURIComponent(EVENT))) await waitFor(() => expect(leave).toHaveBeenCalledWith(expect.stringContaining(EVENT)));
     else expect(await landed()).not.toContain('resume=1');
     expect(rpcLoose).not.toHaveBeenCalledWith('dancer_area_gate_v1');
     leave.mockRestore();
   });
 
+  it('ticket box sign-in on an event subdomain: straight back to buying, no question', async () => {
+    h.hint = true;
+    complete();
+    const leave = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
+    mount(cb(`${EVENT}?buying=1`, '&mode=signin'));
+    await waitFor(() => expect(leave).toHaveBeenCalledWith(`${EVENT}?buying=1`));
+    leave.mockRestore();
+  });
   it('the bridge switched off: the event itself, never lost', async () => {
     h.hint = true;
     h.bridge = false;

@@ -5,7 +5,7 @@
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { fetchProfileCompletion } from '@/hooks/useProfileCompletion';
 import { APP_WELCOME_PATH, REMINDER_PARAM, RETURN_TO_PARAM, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, resumeNotNow, resumeStart } from '@/lib/accountRouting';
-import { photoOnly, photoScreenHref } from '@/lib/authRouting';
+import { BUYING_PARAM, photoOnly, photoScreenHref } from '@/lib/authRouting';
 import { isDoorReturnTo } from '@/lib/doorLink';
 import type { ProfileCompletion } from '@/lib/profileCompletion';
 import { pageComesFirst, questionsHref } from '@/modules/setup-profile/questionOrder';
@@ -30,11 +30,11 @@ export const resumeSkips = (headedTo: string | null): boolean => {
 };
 
 /** Tickets, raffle pages, organiser, teacher and DJ pages, admin. */
-const NEVER_ASKED = /^\/(app\/tickets|account\/(my-tickets|tickets|o|p3|new|series|team|t|dj|areas)|tickets|t|door|raffle|dashboard\/cant-come|start-organiser|teacher-claim|admin)(\/|$)/;
+const NEVER_ASKED = /^\/(app\/tickets|account\/(my-tickets|tickets|o|p3|new|series|team|t|dj|areas)|tickets|t|door|raffle|dashboard\/cant-come|start-organiser|teacher-claim|teach|admin)(\/|$)/;
 
 /** A page nobody with the basics done is stopped on the way to, on top of resumeSkips. */
 export const askSkips = (target: string | null): boolean =>
-  resumeSkips(target) || pageComesFirst(target) || (target !== null && NEVER_ASKED.test(pathOf(target)));
+  resumeSkips(target) || pageComesFirst(target) || (target !== null && (NEVER_ASKED.test(pathOf(target)) || paramOf(target, BUYING_PARAM) !== null));
 
 /** Heading to the setup itself with something to keep: the reminder's token, or one named step. It lands as it is. */
 export const isSetupTask = (target: string): boolean =>

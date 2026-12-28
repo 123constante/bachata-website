@@ -429,7 +429,7 @@ const AuthCallback = () => {
         } catch { /* today's landing */ }
       }
       // The four basics are done (a first sign-in included): the musts and the optional questions still left, then on.
-      if (flags.dancerSignupPoster && !landed.current && mayAsk && !posterWelcome.current && !resume.current && !askSkips(headedTo)) {
+      if (flags.dancerSignupPoster && !landed.current && mayAsk && !posterWelcome.current && !resume.current && !askSkips(headedTo ?? eventReturn)) {
         try {
           const left = (await withTimeout(askAtSignIn(user.id, readCompletion()), ASK_READ_TIMEOUT_MS)) === true;
           if (left && !(await teacherJourneyAsks()) && !landed.current && takeResume(user)) resume.current = "more";
