@@ -187,9 +187,10 @@ describe('P777: small breakages', () => {
 
 describe('P773 and P774: the city step', () => {
   it('gives a plain way past an unlisted town and says what is coming', async () => {
+    state.cities = [{ city_id: CITY_LONDON.id, city_name: 'London' }];
     open({ based_city_id: null, avatar_url: null, dance_started_year: null });
     await screen.findByTestId('onboarding-city', undefined, { timeout: 3000 });
-    expect(screen.getByText('Town not in the list? Pick the nearest city for now. You can change it later.')).toBeTruthy();
+    expect((await screen.findByTestId('poster-city-ask')).parentElement?.textContent).toBe('Can\u2019t find your city? Pick the nearest one for now, or message us on WhatsApp and we add yours.');
     expect(screen.getByText('Next: a few questions and a photo of your face. Everyone can see your name, city and photo.')).toBeTruthy();
   });
 });

@@ -133,3 +133,14 @@
 .dancer-app[data-look="poster"] .poster-signup-foot > .poster-signup-q { font-family: "Bricolage Grotesque", system-ui, sans-serif; }
 /* The sheet's Close is "Bricolage Grotesque", system-ui as drawn; the frame's "Bricolage Poster" face made it 2px wider (spec Partner-sheet). */
 .dancer-app[data-look="poster"] .poster-signup-close { font-family: "Bricolage Grotesque", system-ui, sans-serif; }
+
+/* City step: the search box carries a magnifier so it does not read as one more city row; a small line names the rows under it; one help line under the rows. */
+.dancer-app[data-look="poster"] .poster-signup .poster-signup-find {
+  padding-left: 46px;
+  background: #fffaf0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23151311' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") 16px center / 20px 20px no-repeat;
+}
+.dancer-app[data-look="poster"] .poster-signup-mid > p.poster-signup-lbl { margin: 6px 0 8px; font-size: 13px; line-height: 18px; font-weight: 700; color: #151311; overflow-wrap: anywhere; }
+.dancer-app[data-look="poster"] .poster-signup-mid > p.poster-signup-help { margin: 4px 0 6px; font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #6b645b; text-align: center; }
+.dancer-app[data-look="poster"] .poster-signup-help > a { position: relative; color: #151311; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+/* A 44px tap area that does not move the line. */
+.dancer-app[data-look="poster"] .poster-signup-help > a::before { content: ""; position: absolute; inset: -12px -4px; }

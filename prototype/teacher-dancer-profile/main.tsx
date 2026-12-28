@@ -55,7 +55,7 @@ const App = () => {
       <div id="stage" key={step}><div className="teach-way">
         {step === 'name' && <TeachName n={n} value={name} onChange={setName} onNext={next} onBack={back} />}
         {step === 'city' && poster(<><PosterCity profile={{ based_city_id: city, city_name: city } as never} busy={false} error={null} onSubmit={(d) => { setCity(String(d.based_city_id)); next(); }} notes={undefined} />
-          <p className="teach-note">Town not in the list? Pick the nearest city for now. You can change it later.</p>
+
           <p className="teach-note">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p></>)}
         {step === 'styles' && <TeachList n={n} title="What do you teach?" line="Tick everything you teach." options={STYLES} picked={styles} onToggle={(v) => setStyles(flip(styles, v))} onNext={next} onBack={back} />}
         {step === 'lead' && poster(<PosterLead profile={{ dance_role: null } as never} plain onSubmit={next} />)}
