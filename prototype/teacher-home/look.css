@@ -204,7 +204,6 @@ textarea.th-input { height: 112px; padding: 12px 14px; resize: vertical; }
 
 /* Simpler tops (owner, 2026-12-28) */
 .th .th-bell { display: flex; align-items: center; flex: none; height: 44px; min-height: 0 !important; background: transparent !important; color: var(--ink) !important; --card: #fff; --fg: #14110f; --mut: #5f6368; }
-.th-sitehead { color: #fff; }
 .th-top { display: flex; align-items: center; gap: 4px; padding-top: 10px; padding-bottom: 2px; }
 .th-top h1 { font-size: 22px; font-weight: 800; line-height: 26px; }
 .th-top-back { width: 44px; height: 44px; margin-left: -12px; flex: none; display: grid !important; place-items: center; color: var(--ink); border-radius: 12px; }

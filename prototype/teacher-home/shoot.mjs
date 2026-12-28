@@ -48,9 +48,10 @@ for (const width of [390, 320]) {
         await page.screenshot({ path: path.join(outDir, `${width}-details-most-first-screen.jpg`), type: 'jpeg', quality: 60 });
       }
       if (screen === 'home' && kase === 'many') await page.screenshot({ path: path.join(outDir, `${width}-home-many-first-screen.jpg`), type: 'jpeg', quality: 60 });
-      if (screen === 'dancer' && kase === 'teacher') {
-        if (!(await page.locator('[data-testid=dancer-bell] button').count())) problems.push(`${width} the bell is missing on the dancer bar`);
-        else { await page.click('[data-testid=switch-hint] button').catch(() => {}); await page.click('[data-testid=dancer-bell] button'); await snap('dancer-bell-open', false); await page.keyboard.press('Escape'); }
+      if (kase !== 'signedOut' && !(await page.locator('[data-testid=area-bar] [data-testid=dancer-bell] button').count())) problems.push(`${width} the bell is missing on ${screen}-${kase}`);
+      if (await page.locator('header, [data-testid=nav-v3]').filter({ hasText: 'Raffles' }).count()) problems.push(`${width} the site header shows on ${screen}-${kase}`);
+      if ((screen === 'dancer' || screen === 'home') && (kase === 'teacher' || kase === 'many')) {
+        { await page.click('[data-testid=switch-hint] button', { timeout: 500 }).catch(() => {}); await page.click('[data-testid=dancer-bell] button'); await snap(`${screen}-bell-open`, false); await page.keyboard.press('Escape'); }
       }
       if (screen === 'dancer' && ['dancerOnly', 'teacher', 'all4'].includes(kase)) { await page.click('[data-testid=switch]'); await snap(`${screen}-${kase}-sheet`, false); }
     }

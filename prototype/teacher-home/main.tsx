@@ -9,11 +9,7 @@ import '@fontsource-variable/inter';
 import '@/index.css';
 import '@/modules/dancer-app/theme/dancer.css';
 import './look.css';
-import { GlobalHeader } from '@/components/GlobalHeader';
 import { GlobalFooter } from '@/components/layout/GlobalFooter';
-import { CityProvider } from '@/contexts/CityContext';
-import { SearchProvider } from '@/components/search/SearchProvider';
-import { AuthProvider } from '@/hooks/useAuth';
 import DancerBell from '@/modules/dancer-app/shell/DancerBell';
 import { Copy } from 'lucide-react';
 import { Go, Quiet, Sheet, StateCard, Toast, BLOCKED } from './parts';
@@ -160,7 +156,7 @@ const App = () => {
   const bar = (
     <AreaBar current={current} name={current === 'dancer' ? ME.name : myName} photo={photo} dot={rows.some((r) => r.have === 'added' && r.role !== current && !!r.left)}
       onOpen={() => { setHint(false); setSwitchOpen(true); }} onSiteHome={() => guard(() => setNote('This goes back to the Bachata Calendar home page. It is not part of this drawing.'))}
-      signedOut={kase === 'signedOut'} bell={current === 'dancer' ? <div data-profile="dancer" className="dancer-app th-bell"><DancerBell /></div> : undefined}
+      signedOut={kase === 'signedOut'} bell={<div data-profile="dancer" className="dancer-app th-bell"><DancerBell /></div>}
       hint={hint ? { text: 'You also have a', strong: 'Teacher area. Tap here to go there.' } : null} onHintClose={() => setHint(false)} />
   );
 
@@ -195,9 +191,6 @@ const App = () => {
           </>
         ) : (
           <>
-            <div style={{ transform: 'translateZ(0)' }}><AuthProvider><CityProvider><SearchProvider>
-              <div className="th-sitehead" style={{ paddingTop: 'var(--app-header-h, 60px)' }}><GlobalHeader /></div>
-            </SearchProvider></CityProvider></AuthProvider></div>
             {bar}
             {screen === 'home' ? (
               <TeacherHome role={role} state={homeState} name={myName} photo={saved.photo ? photo : undefined}

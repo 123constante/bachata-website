@@ -38,7 +38,7 @@ export interface AreaBarProps extends SwitchButtonProps {
   hint?: { text: string; strong: string } | null;
   onHintClose?: () => void;
   signedOut?: boolean;
-  /** The alerts bell, where the live bar has one (the dancer area). The caller hands in the real part. */
+  /** The alerts bell, on every area bar (owner, 2026-12-28). The caller hands in the real part. */
   bell?: ReactNode;
 }
 
