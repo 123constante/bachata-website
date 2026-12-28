@@ -80,7 +80,7 @@ export const sceneBySeries = (seriesId: string | undefined): Scene => SCENES.fin
 /** The address the real router starts on: the event page, with ?night= when the case opens one night. */
 export function entryOf(caseId: string): string {
   const s = sceneOf(caseId) ?? SCENES[0];
-  return `/account/p3/events/${s.seriesId}${s.every ? '?tab=every' : s.night ? `?night=${encodeURIComponent(s.night)}` : ''}`;
+  return `/account/p3/events/${s.seriesId}${s.every ? '?tab=every' : s.night ? `?night=${encodeURIComponent(`occ-${s.night}`)}` : ''}`;
 }
 
 /** The wire shape admin_event_workspace_p5 returns (read by parseWorkspace / parseEventWorkspace). */

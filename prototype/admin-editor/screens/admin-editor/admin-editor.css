@@ -61,6 +61,8 @@
 /* Sheets attach to the page body, so they are narrowed to the column from outside (panel 220 + gap 16 + column 560). */
 @media (min-width: 900px) {
   body:has(.ap-admin) :is(.ev2-sheet, .md-scrim, .adf, .adp-scrim, .p3-scrim, .nb-fail) { left: calc(50% - 162px); right: calc(50% - 398px); }
+  /* A sheet drawn inside the column's frame is already as narrow as the column. */
+  body:has(.ap-admin) .ap-column .p3-theme.p3-frame :is(.ev2-sheet, .md-scrim, .adf, .adp-scrim, .p3-scrim, .nb-fail) { left: 0; right: 0; }
 }
 
 /* Status sheet, take-off, delete and bring-back. */
