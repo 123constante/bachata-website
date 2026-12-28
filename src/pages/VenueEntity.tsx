@@ -46,6 +46,7 @@ import VenueVideoEmbed from '@/components/venue/VenueVideoEmbed';
 import { stationLine, transportNotes, venueStations } from '@/components/venue/venueStations';
 import { venueGoldInvertTheme } from '@/components/venue/venuePageTheme';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
+import { ReportProblemLink } from '@/lib/contactLinks';
 
 // ============================================================
 // Types & helpers
@@ -796,6 +797,7 @@ const VenueEntity = () => {
             .va-bento-hours       { grid-column: 1 / span 12; grid-row: 3; }
           }
         `}</style>
+        <ReportProblemLink />
       </div>
 
       <VenueStickyBar

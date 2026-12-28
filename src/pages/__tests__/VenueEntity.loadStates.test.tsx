@@ -83,6 +83,31 @@ describe('venue read', () => {
   });
 });
 
+describe('report problem link', () => {
+  const link = () => screen.queryByTestId('report-problem');
+
+  it('found venue: shows it, pointing at WhatsApp with the page address', async () => {
+    show();
+    await screen.findByRole('heading', { level: 1, name: /Salle Test/ });
+    const href = link()?.getAttribute('href') ?? '';
+    expect(href).toContain('https://wa.me/');
+    expect(decodeURIComponent(href)).toContain(window.location.href);
+  });
+
+  it('not found: no link', async () => {
+    h.venue = ok(null);
+    show();
+    await screen.findByText('Venue not found');
+    expect(link()).toBeNull();
+  });
+
+  it('loading: no link', () => {
+    h.venue = () => new Promise<Reply>(() => {});
+    show();
+    expect(link()).toBeNull();
+  });
+});
+
 describe('events read', () => {
   it('failed: no false sentence, Try again; the tap loads the rows', async () => {
     h.events = boom;
