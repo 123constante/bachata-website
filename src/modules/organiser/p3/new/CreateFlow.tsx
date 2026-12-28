@@ -19,7 +19,7 @@ import {
   leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, parseAt, parseStoredDraft, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate,
   DRAFT_STORE_KEY, NAME_MAX, type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
-import { LANDED_PARAM, changeSeriesOrganiser, claimDraftFor, claimStoredDraft, forgetStoredDraft, moveDraftTo, readEarlyResume, useCreateSave, type EarlyResume } from './useCreateSave';
+import { LANDED_PARAM, changeSeriesOrganiser, claimDraftFor, claimStoredDraft, forgetStoredDraft, moveDraftTo, readEarlyResume, settleLeftCreate, useCreateSave, type EarlyResume } from './useCreateSave';
 import { SessionsSheetLook } from './SessionsSheetLook';
 import { latestTeachers } from './lastTeachers';
 import { rowsOf } from '../data/home';
@@ -599,8 +599,16 @@ function AdminCreate({ mine, mineLoading }: { mine: HomeOrganiser[]; mineLoading
       const back = new URLSearchParams(from);
       const was = back.get('o');
       const goTo = (o: string) => { back.set('o', o); navigate(`${P3_PATHS.create}?${back.toString()}`, { replace: true }); };
-      if (id === was) { goTo(id); return; }
+      // Back may have left a form whose early create is still out: its row is not known until the reply
+      const out = storedDraft()?.seriesId;
+      setChanging(true);
+      const left = out ? await settleLeftCreate(out) : 'none';
+      setChanging(false);
+      if (left === 'late') { setError(stillForLine(pages.find((p) => p.id === was)?.name ?? 'the first organiser')); goTo(was ?? id); return; }
       const held = storedDraft();
+      // the link was read before that create landed: it gains the sid, so the form keeps the typing
+      if (left === 'settled' && held?.created) back.set(LANDED_PARAM, held.seriesId);
+      if (id === was) { goTo(id); return; }
       if (held?.created && held.seriesId === back.get(LANDED_PARAM)) {
         setChanging(true);
         try {

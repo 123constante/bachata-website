@@ -125,6 +125,18 @@ const isRolledBack = (e: unknown) => (e as { code?: unknown } | null | undefined
 const leavingSends = new Map<string, { form: object; sent: Promise<void> }>();
 /** The longest the new form waits: a send whose reply never comes must not hold every later save. */
 const LEAVING_WAIT_MS = 10_000;
+/** A form left while its early create was still out, by series id: the admin picker waits for it before it moves the event. */
+const leftCreates = new Map<string, Promise<void>>();
+
+/** 'none' = no such create; 'settled' = its reply came (stored `created` says whether a row exists); 'late' = still no reply. */
+export async function settleLeftCreate(seriesId: string): Promise<'none' | 'settled' | 'late'> {
+  const left = leftCreates.get(seriesId);
+  if (!left) return 'none';
+  const done = await Promise.race([left.then(() => true), new Promise<false>((r) => { setTimeout(() => r(false), LEAVING_WAIT_MS); })]);
+  if (!done) return 'late';
+  leftCreates.delete(seriesId);
+  return 'settled';
+}
 
 function writeSentKeys(seriesId: string, keys: string[]) {
   try {
@@ -1040,6 +1052,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
       void flush();
+      if (!closed && earlyPending.current) leftCreates.set(seriesId, earlyPending.current);
       if (closed || !syncing.current) return;
       const entry = { form: syncing, sent: (async () => { while (syncing.current) await syncing.current; })() };
       leavingSends.set(seriesId, entry);

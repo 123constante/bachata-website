@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   admin: { isAdmin: true, isPending: false, isError: false, refetch: vi.fn() },
   sw: { draft: true, look: true, night: false } as Record<string, boolean>,
   rpc: vi.fn(), tables: [] as string[], rows: [] as unknown[], rowsError: null as null | { message: string }, hang: false,
-  home: [] as unknown[], sent: [] as unknown[], linked: null as string[] | null, version: 0, refuse: null as null | string, stripe: vi.fn(),
+  home: [] as unknown[], sent: [] as unknown[], linked: null as string[] | null, version: 0, refuse: null as null | string, held: null as null | Promise<void>, stripe: vi.fn(),
 }));
 vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => h.admin }));
 vi.mock('@/lib/featureFlags', async (orig) => {
@@ -59,7 +59,7 @@ beforeEach(() => {
   window.sessionStorage.clear(); window.localStorage.clear();
   Object.assign(h.admin, { isAdmin: true, isPending: false, isError: false });
   Object.assign(h.sw, { draft: true, look: true, night: false });
-  Object.assign(h, { tables: [], rowsError: null, hang: false, sent: [], linked: null, version: 0, refuse: null });
+  Object.assign(h, { tables: [], rowsError: null, hang: false, sent: [], linked: null, version: 0, refuse: null, held: null });
   h.rows = [org('b', 'Bachata Lab'), org('m', 'My Own Socials'), org('a', 'Amber Dance'), org('d', 'Draft Studio', { lifecycle_status: 'draft' }), org('p', 'Paused Nights', { is_active: false }), org('z', 'Gone Club', { lifecycle_status: 'archived' })];
   h.home = [mine('m', 'My Own Socials')];
   h.stripe.mockClear();
@@ -70,6 +70,7 @@ beforeEach(() => {
     if (fn !== 'series_command_p5') return { data: [], error: null };
     const e = args.p_envelope!;
     h.sent.push(e);
+    if (h.held && e.command.kind === 'series.upsert') await h.held;
     if (h.refuse === e.command.kind) return { data: null, error: { code: 'P0001', message: 'permission_denied: nope' } };
     if (KEY in e.command.payload) h.linked = e.command.payload[KEY] as string[];
     return { data: { ok: true, new_version: (h.version += 1) }, error: null };
@@ -333,6 +334,26 @@ describe('saving', () => {
     expect(cmd[0].command.payload[KEY]).toEqual(['a']);
     expect((await nameBox()).value).toBe('Friday Bachata');
     await act(() => new Promise((r) => { setTimeout(r, 1000); }));
+    expect(creates()).toHaveLength(1);
+    expect(new Set(sent().map((e) => e.target_id)).size).toBe(1);
+  });
+
+  it.each([['another organiser', 'Amber Dance', 'a'], ['the same one', 'Bachata Lab', 'b']])('Back to the picker while the early create is still out, pick %s: one row, the typing kept', async (_n, name, o) => {
+    let reply = () => undefined as void;
+    h.held = new Promise<void>((r) => { reply = r; });
+    at(step(2));
+    fireEvent.change(await nameBox(), { target: { value: 'Friday Bachata' } });
+    await waitFor(() => expect(creates()).toHaveLength(1), FLUSH);
+    fireEvent.click(screen.getByTestId('org-back'));
+    await screen.findByTestId('p3-ask-next');
+    fireEvent.click(screen.getByTestId('org-back'));
+    await pick(name);
+    expect(screen.queryByTestId('p3-new-for-line')).toBeNull();
+    await act(async () => { reply(); });
+    expect(await forLine()).toContain(name);
+    expect(where()).toContain('sid=');
+    expect(slot()).toMatchObject({ name: 'Friday Bachata', organiserId: o, created: true });
+    expect(sent().filter((e) => e.command.kind === 'series.set_organisers').map((e) => e.command.payload[KEY])).toEqual(o === 'b' ? [] : [[o]]);
     expect(creates()).toHaveLength(1);
     expect(new Set(sent().map((e) => e.target_id)).size).toBe(1);
   });
