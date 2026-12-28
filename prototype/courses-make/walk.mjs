@@ -45,18 +45,22 @@ const spill = (page) => page.evaluate(() => Math.max(
 ));
 
 let pickerChecked = false;
-for (const [w, h] of [[390, 844], [320, 640]]) {
-  for (const c of cases) {
+const jobs = [[390, 844], [320, 640]].flatMap(([w, h]) => cases.map((c) => ({ w, h, c })));
+// Four pages at a time: one by one the walk is longer than the build machine allows.
+await Promise.all([0, 1, 2, 3].map(async () => {
+  while (jobs.length) {
+    const { w, h, c } = jobs.shift();
     runs += 1;
     const page = await browser.newPage({ viewport: { width: w, height: h }, locale: 'en-GB', isMobile: w < 900, hasTouch: w < 900 });
-    page.on('pageerror', (e) => fail(`page error ${w} ${c.id}: ${e.message}`));
-    page.on('console', (m) => { if (m.type() === 'error') console.log(`CONSOLE ${w} ${c.id} ${m.text().slice(0, 300)}`); });
+    page.on('pageerror', (e) => fail(`page error ${w} ${c.as ?? c.id}: ${e.message}`));
+    page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket/.test(m.text())) console.log(`CONSOLE ${w} ${c.as ?? c.id} ${m.text().slice(0, 300)}`); });
     try {
       // One page per case: the drawing reads the case from the hash once, when it loads.
       await page.goto(`${pathToFileURL(html).href}#${encodeURIComponent(c.id)}`);
       await page.addStyleTag({ content: 'select[aria-label="Which case to show"] { display: none !important }' });
       await page.waitForTimeout(1200);
       if (!pickerChecked) {
+        pickerChecked = true;
         // The picker must list exactly the ids in the cases.json files, or a case is silently not walked.
         const picker = await page.$$eval('select[aria-label="Which case to show"] option', (os) => os.map((o) => o.value));
         const want = [...new Set(cases.map((x) => x.id))];
@@ -64,22 +68,21 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
         const missing = want.filter((id) => !picker.includes(id));
         console.log(`PICKER ${picker.length} options, ${want.length} cases; extra=[${extra}] missing=[${missing}]`);
         if (extra.length || missing.length) fail('picker ids do not match cases.json');
-        pickerChecked = true;
       }
       for (const step of c.taps ?? []) {
         if (step && typeof step === 'object' && step.type) {
           const sel = step.type[0];
           // '@FIRST' = a day 20 days from now, so the walk never types an old date.
           const text = step.type[1] === '@FIRST' ? new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10) : step.type[1];
-          try { await page.fill(toSelector(sel), text, { timeout: 3000 }); await page.waitForTimeout(300); } catch (e) { fail(`TYPE ${w} ${c.id} ${sel}: ${e.message.split('\n')[0]}`); }
+          try { await page.fill(toSelector(sel), text, { timeout: 3000 }); await page.waitForTimeout(300); } catch (e) { fail(`TYPE ${w} ${c.as ?? c.id} ${sel}: ${e.message.split('\n')[0]}`); }
           continue;
         }
         const sel = toSelector(step);
-        try { await page.click(sel, { timeout: 3000 }); await page.waitForTimeout(900); } catch (e) { fail(`TAP ${w} ${c.id} ${step}: ${e.message.split('\n')[0]}`); }
+        try { await page.click(sel, { timeout: 3000 }); await page.waitForTimeout(900); } catch (e) { fail(`TAP ${w} ${c.as ?? c.id} ${step}: ${e.message.split('\n')[0]}`); }
       }
       await page.waitForTimeout(1500);
       const sp = await spill(page);
-      if (sp > 0) fail(`spill ${w} ${c.id}: ${sp}px sideways`);
+      if (sp > 0) fail(`spill ${w} ${c.as ?? c.id}: ${sp}px sideways`);
       console.log(`CASE ${w} ${c.as ?? c.id} [${c.file}] spill=${sp} `);
       // A create screen lies over the whole site: read only that screen and the sheets on it.
       const text = await page.evaluate(() => {
@@ -88,13 +91,13 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
       });
       for (const word of c.shows ?? []) {
         const ok = text.includes(word);
-        console.log(`SHOWS ${w} ${c.id} ${ok ? 'found' : 'MISSING'}: ${word}`);
-        if (!ok) fail(`missing ${w} ${c.id}: ${word}`);
+        console.log(`SHOWS ${w} ${c.as ?? c.id} ${ok ? 'found' : 'MISSING'}: ${word}`);
+        if (!ok) fail(`missing ${w} ${c.as ?? c.id}: ${word}`);
       }
       for (const word of c.gone ?? []) {
         const there = text.includes(word);
-        console.log(`GONE ${w} ${c.id} ${there ? 'PRESENT' : 'absent'}: ${word}`);
-        if (there) fail(`still shown ${w} ${c.id}: ${word}`);
+        console.log(`GONE ${w} ${c.as ?? c.id} ${there ? 'PRESENT' : 'absent'}: ${word}`);
+        if (there) fail(`still shown ${w} ${c.as ?? c.id}: ${word}`);
       }
       await shot(page, `${w}-${c.as ?? c.id}-top`);
       // The rest of a long page, one phone screen at a time (390 only: 320 is the sideways check).
@@ -109,11 +112,11 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
         await shot(page, `${w}-${c.as ?? c.id}-${i}`);
       }
     } catch (e) {
-      fail(`case crashed ${w} ${c.id}: ${e.message.split('\n')[0]}`);
+      fail(`case crashed ${w} ${c.as ?? c.id}: ${e.message.split('\n')[0]}`);
     } finally {
       await page.close();
     }
   }
-}
+}));
 await browser.close();
 console.log(`WALK DONE cases=${runs} failed=${failed}`);

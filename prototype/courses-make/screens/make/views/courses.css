@@ -40,6 +40,8 @@
 .wk .nb-root .cm-set .cm-wide + .p3-field { margin-top: 12px; }
 .wk .nb-root .cm-words { white-space: pre-line; overflow-wrap: anywhere; }
 .wk .nb-root .cm-set .p3-note.cm-moved { margin: 10px 0 4px; font-weight: 600; color: #1d0a03; }
-.cm-carry { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.wk .nb-root .nnt-block.cm-carry { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; padding: 12px; }
+.wk .nb-root .p3-tray-row .p3-link:disabled { opacity: .45; cursor: default; }
+.wk .nb-root .nb-add.cm-gap { margin-top: 10px; }
 .cm-carry b, .cm-carry small { display: block; overflow-wrap: anywhere; }
 .cm-carry .p3-start-main { width: 100%; }

@@ -130,7 +130,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'price-no-signal', label: '4 Price: no signal', screen: 'price', course: full, status: 'offline' },
 
   { id: 'done-live', label: 'Result: live', screen: 'done', course: full },
-  { id: 'done-draft', label: 'Result: saved as a draft', screen: 'done', course: { ...named, ...DATES }, result: 'draft' },
+  { id: 'done-draft', label: 'Result: saved as a draft', screen: 'done', course: { ...named, ...DATES, venue: null }, result: 'draft' },
   { id: 'done-phone', label: 'Result: only on this phone', screen: 'done', course: { ...blank, name: NAME.name }, result: 'phone' },
   { id: 'resume-new', label: 'Back in New event: carry on', screen: 'start', look: 'tile', course: blank, left: { course: named, at: 'dates', server: false } },
   { id: 'resume-drafts', label: 'Back in My events: Drafts', screen: 'drafts', course: blank, left: { course: taught, at: 'teacher', server: true } },

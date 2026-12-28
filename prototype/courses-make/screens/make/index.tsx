@@ -191,7 +191,7 @@ function Drafts() {
   const rows = mine.filter((l) => l.server).map((l) => ({ id: l.key, name: leftName(l), lifecycle: 'draft', next: classDates(l.course)[0] ? { date: classDates(l.course)[0] } : null }));
   const phone = mine.filter((l) => !l.server);
   return (
-    <main className="p3-main wk"><div className="nb-root" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <main className="p3-main wk"><div className="nb-root" style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 16px' }}>
       <h2 className="p3-start-title">My events</h2>
       <DraftsBox rows={rows} home={{ organisers: [{ role: 'owner', series: rows.map((r) => ({ id: r.id, name: r.name })) }] }} today={TODAY} pageId={null} onDeleted={(id) => { drop(id); setMine(lefts); }} />
       {phone.length > 0 && <section><p className="wk-head">Not finished yet</p>{phone.map((l) => <CarryOn key={l.key} name={leftName(l)} line={leftLine(l)} onOpen={() => navigate(P3_PATHS.event(l.key))} />)}</section>}
@@ -209,7 +209,7 @@ function Resume({ scene }: { scene: Scene }) {
 
 function PublicPage() {
   const id = useLocation().pathname.split('/')[2];
-  return <BentoPage key={id} eventId={id} />;
+  return <BentoPage key={id} eventId={id} occurrenceId={null} />;
 }
 
 function Elsewhere() {

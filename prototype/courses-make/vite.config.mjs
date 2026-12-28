@@ -41,11 +41,17 @@ const PAGE_CHANGES = {
 `, ''],
     // SD11: how to pay shows with or without a price.
     ['{!finished && booking && <CourseBookingFacts booking={booking} />}', `{!finished && booking && <CourseBookingFacts booking={booking} />}
-          {!finished && booking?.pay && <p className="text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>How to pay: {booking.pay}</p>}`],
+          {!finished && booking?.pay && <p className="text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>{booking.pay === 'Free' ? 'Free' : 'How to pay: ' + booking.pay}</p>}`],
     // D6: every class cancelled is not "finished".
     ["const headline = finished || !next\n", "const headline = !going.length ? 'This course is cancelled' : finished || !next\n"],
   ],
+  // SD9: a course has classes, not nights. In the build this is a course line of its own; other events keep "night".
+  'src/modules/going/goingCopy.ts': [
+    ["cancelled: 'The organiser cancelled this night.',", "cancelled: 'The organiser cancelled this class.',"],
+  ],
   'src/modules/event-page/bento/BentoPage.tsx': [
+    // V2: a finished course shows its last class, not "No date announced yet".
+    ['            noDate={noDate}\n            isEnded={isEnded}\n', '            noDate={noDate && !courseView}\n            isEnded={isEnded || snapshot?.course?.finished === true}\n'],
     ["import { parsePayment, payBarWords } from '@/lib/paymentMethods';", "import { parsePayment, payBarWords, paymentText } from '@/lib/paymentMethods';"],
     ['booking={courseView ?? undefined}', 'booking={courseView ? { ...courseView, pay: nightLive ? paymentText(parsePayment(pageModel.eventInfo.paymentMethods)) : null } : undefined}'],
   ],
