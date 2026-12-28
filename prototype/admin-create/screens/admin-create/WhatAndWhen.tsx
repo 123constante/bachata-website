@@ -46,8 +46,9 @@ export function WhatAndWhen({ onNext }: { onNext: (kind: CreateKind, weeksApart:
       </section>
       <section className="p3-ask">
         <h3>How often?</h3>
+        {what.includes('class') && <p>A course over several weeks? Tap Repeats or Dates I pick.</p>}
         <div className="p3-ask-row">
-          <Choice on={how === 'once'} label="Once" onClick={() => setHow('once')} />
+          <Choice on={how === 'once'} label="One day only" onClick={() => setHow('once')} />
           <Choice on={how === 'repeats'} label="Repeats" onClick={() => setHow('repeats')} />
           <Choice on={how === 'dates'} label="Dates I pick" onClick={() => setHow('dates')} />
         </div>
