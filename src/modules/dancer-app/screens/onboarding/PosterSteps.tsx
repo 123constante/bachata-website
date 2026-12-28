@@ -380,7 +380,7 @@ const Pills = ({ label, opts, on, pick, multi }: { label: string; opts: readonly
 const YEAR_PILLS = PARTNER_YEARS_V3.map((y) => ({ label: y.label, value: y.id }));
 
 /** The partner sheet (spec Partner-sheet). Close keeps the draft and saves nothing; Save is the only save. */
-export const PosterPartnerSheet = ({ draft, busy, onChange, onClose, onSave }: { draft: PartnerDraftV3; busy?: boolean; onChange: (d: PartnerDraftV3) => void; onClose: () => void; onSave: () => void }) => {
+export const PosterPartnerSheet = ({ draft, busy, onChange, onClose, onSave, onSkip }: { draft: PartnerDraftV3; busy?: boolean; onChange: (d: PartnerDraftV3) => void; onClose: () => void; onSave: () => void; /** Drawing: go on with "yes" alone. Not passed = the sheet as it is live. */ onSkip?: () => void }) => {
   const ready = draft.kinds.length > 0 && draft.role !== null && draft.years !== null;
   const closeBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => closeBtn.current?.focus(), []);
@@ -403,7 +403,7 @@ export const PosterPartnerSheet = ({ draft, busy, onChange, onClose, onSave }: {
         <h3>Message</h3>
         <input className="poster-signup-f" aria-label="A line to potential partners" placeholder="A line to potential partners" data-testid="partner-details" maxLength={PARTNER_DETAILS_MAX} value={draft.details} onChange={(e) => onChange({ ...draft, details: e.target.value })} />
       </div>
-      <Foot id="partner-sheet" label="Save" busy={busy} disabled={!ready} why="Pick a kind, their role and years dancing to save." onGo={onSave} />
+      <Foot id="partner-sheet" label="Save" busy={busy} disabled={!ready} why="Pick a kind, their role and years dancing to save." onGo={onSave} after={onSkip ? <button type="button" className="poster-signup-q" data-testid="partner-sheet-skip" disabled={busy} onClick={onSkip}>Skip these for now</button> : null} />
     </div>
   );
 };

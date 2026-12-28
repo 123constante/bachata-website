@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import type { PersonTemplateModel, RoleCard } from '../template/model';
@@ -77,7 +78,7 @@ const leadNumber = (headline: string | null): string | null => (headline ? /^\d+
  * Teacher (Years teaching), Styles (own box, grouped like the dancer page: every bachata style under Bachata),
  * About me, Next classes, Details (S14). Nothing filled in: the one Teacher box line.
  */
-export function TeacherCards({ card, about, state }: { card: Teacher; about: About; state: ClassesState }) {
+export function TeacherCards({ card, about, state, lessons = null }: { card: Teacher; about: About; state: ClassesState; /** The Private lessons box (PrivateLessonsBox.tsx), after Styles. Not passed = the page as before. */ lessons?: ReactNode }) {
   const empty = !!card.emptyNote && state === 'loaded';
   const years = leadNumber(card.headline);
   return (
@@ -90,6 +91,7 @@ export function TeacherCards({ card, about, state }: { card: Teacher; about: Abo
           <StylesBox styles={card.styles} />
         </>
       )}
+      {lessons}
       <AboutBox about={about} />
       {empty ? null : <Card title="Next classes"><NextList next={card.next} state={state} failed="Classes could not load." none={card.noClassesNote} /></Card>}
       <DetailsBox about={about} />

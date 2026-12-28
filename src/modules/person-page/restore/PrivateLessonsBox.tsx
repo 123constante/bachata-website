@@ -1,0 +1,50 @@
+import { Card, Row } from './Card';
+import { rt } from './tokens';
+
+// The Private lessons box of the restored teacher page, with the "Ask about lessons" button. Shows things only.
+export type PrivateLessons = {
+  kinds: readonly string[];
+  /** As the teacher ticked them: My studio, Your home, Online. */
+  places: readonly string[];
+  area: string | null;
+  /** Only with "Your home". */
+  miles: number | null;
+  /** Whole pounds an hour. null = "Ask for price". */
+  fromPounds: number | null;
+  /** The teacher's chosen public contact, already checked. null = no button. */
+  ask: { href: string; opens: string } | null;
+};
+
+/** The teacher ticked "My studio"; a student reads "At the teacher's studio". */
+const placeText = (place: string, miles: number | null): string => {
+  if (place === 'My studio') return 'At the teacher\u2019s studio';
+  if (place === 'Your home') return miles ? `Comes to you, within ${miles} miles` : 'Comes to you';
+  return place;
+};
+
+export function PrivateLessonsBox({ lessons }: { lessons: PrivateLessons | null }) {
+  if (!lessons) return null;
+  const { ask } = lessons;
+  return (
+    <Card title="Private lessons">
+      <Row label="For" value={lessons.kinds.join(', ')} />
+      <Row label="Where" value={lessons.places.length ? <>{lessons.places.map((p) => <span key={p} style={{ display: 'block' }}>{placeText(p, lessons.miles)}</span>)}</> : null} />
+      <Row label="Area" value={lessons.area} />
+      <Row label="Price" value={lessons.fromPounds ? `From \u00A3${lessons.fromPounds} an hour` : 'Ask for price'} />
+      {ask ? (
+        <div style={{ padding: '8px 0 12px' }}>
+          <a
+            data-testid="ask-lessons"
+            href={ask.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: 12, background: rt.accent, color: rt.onAccent, fontFamily: rt.fonts.body, fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
+          >
+            Ask about lessons
+          </a>
+          <p style={{ margin: '6px 0 0', textAlign: 'center', fontSize: 12, lineHeight: '17.4px', color: rt.mute }}>{ask.opens}</p>
+        </div>
+      ) : null}
+    </Card>
+  );
+}

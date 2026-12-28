@@ -6,7 +6,7 @@ import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame
 
 export type Found = { id: string; name: string; city: string; photo?: string };
 
-const Shell = ({ n, onBack, title, line, children }: { n?: number; onBack?: () => void; title: string; line?: ReactNode; children: ReactNode }) => (
+export const Shell = ({ n, onBack, title, line, children }: { n?: number; onBack?: () => void; title: string; line?: ReactNode; children: ReactNode }) => (
   <div className="dancer-app" data-look="poster" style={{ minHeight: '100%' }}>
     <PosterFrame n={n} onBack={onBack}>
       <h1>{title}</h1>
@@ -16,19 +16,19 @@ const Shell = ({ n, onBack, title, line, children }: { n?: number; onBack?: () =
   </div>
 );
 
-const Go = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
+export const Go = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-go" disabled={disabled} onClick={onClick} style={{ marginTop: 14 }}>{children}</button>
 );
-const Quiet = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
+export const Quiet = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-q" disabled={disabled} onClick={onClick}>{children}</button>
 );
-const Box = ({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; inputMode?: 'numeric' | 'email'; autoComplete?: string }) => (
+export const Box = ({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; inputMode?: 'numeric' | 'email'; autoComplete?: string }) => (
   <label style={{ display: 'block', marginBottom: 12 }}>
     <span style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>{label}</span>
     <input className="poster-signup-f" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
   </label>
 );
-const Note = ({ children }: { children: ReactNode }) => <p className="poster-signup-err" role="alert">{children}</p>;
+export const Note = ({ children }: { children: ReactNode }) => <p className="poster-signup-err" role="alert">{children}</p>;
 
 const Thumb = ({ f, size }: { f: Found; size: number }) => f.photo
   ? <img src={f.photo} alt="" loading="lazy" style={{ width: size, height: size, borderRadius: 12, objectFit: 'cover', flex: 'none' }} />
