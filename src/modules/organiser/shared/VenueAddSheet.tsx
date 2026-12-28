@@ -8,6 +8,8 @@ import {
 } from './venueAdd';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { setVenuePhoto, uploadVenuePhoto } from './venuePhotoApi';
+import { flags } from '@/lib/featureFlags';
+import { VenueFlow } from './VenueFlow';
 import './venueAddMatch.css';
 
 const VenueMiniMap = lazy(() => import('./VenueMiniMap'));
@@ -33,7 +35,15 @@ interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedV
 const WEB_BAD = 'That website doesn\u2019t look right';
 const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
 
-export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart, hold }: Props) {
+/** Where the event page look is on, adding a venue is the new finder and card (VenueFlow). Sign-up (`hold`) keeps its own card: nothing is saved there. */
+export function VenueAddSheet(props: Props) {
+  if (flags.organiserMatchEventPage && !props.hold && !props.look) {
+    return <VenueFlow initialText={props.initialQuery} onPickListed={props.onPickListed} onPickNew={props.onPickNew} onPickNearby={props.onPickNearby} onClose={props.onClose} onRestart={props.onRestart} />;
+  }
+  return <PlaceSheet {...props} />;
+}
+
+function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart, hold }: Props) {
   const match = look === 'match';
   // Match look: no focus ring while the sheet opens; the first key press (keyboard use) brings the ring back.
   const [fresh, setFresh] = useState(true);
@@ -248,8 +258,8 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const webBad = !!ex.touched?.includes('website') && cleanWebsite(ex.website ?? '') === null;
   // What OpenStreetMap could and could not give. "Not checked" (no answer) is not the same as "Not found" (a real, empty answer).
   const checking = loadingDetails;
-  // A degraded answer is still an answer: OpenStreetMap being down says nothing about these fields.
-  const failed = detailsKey !== null && !checking && !details;
+  // P801: a degraded answer means a source could not be checked, so a blank is never "Not found".
+  const failed = detailsKey !== null && !checking && (!details || details.degraded);
   const blankOf = (value: string): 'ok' | 'wait' | 'fail' | 'none' => (value ? 'ok' : checking ? 'wait' : failed ? 'fail' : 'none');
   const BLANK = { wait: 'Checking\u2026', fail: 'Not checked', none: 'Not found' } as const;
   const osmAddr = (k: AddressKey) => !!place?.osmFilled?.includes(k);
@@ -274,7 +284,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   const legend = anyOsm && <p className="vam-legend" data-testid="venue-add-legend"><span className="vam-chk">Check</span> Found on OpenStreetMap, not confirmed by the venue. &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>;
   const checkFailed = failed && (
     <div className="vam-failed" role="status" data-testid="venue-add-check-failed">
-      <span>Couldn&rsquo;t look up this place&rsquo;s details. Add them yourself, or try again.</span>
+      <span>Could not check all of this place&rsquo;s details. Add them yourself, or try again.</span>
       <button type="button" className="vam-link" onClick={() => setAttempt((n) => n + 1)} data-testid="venue-add-check-again">Try again</button>
     </div>
   );
@@ -325,6 +335,7 @@ export function VenueAddSheet({ onPickListed, onPickNew, onPickNearby, onClose, 
   );
   const word = failed ? 'not checked' : 'not found';
   const webLack = webBad ? WEB_BAD : checking || (web && phone) ? '' : !web && !phone ? `Website and phone ${word}` : !web ? `Website ${word}` : `Phone ${word}`;
+
   return (
     <Sheet title={match ? matchTitle : 'Add a venue'} onClose={closeSheet}>
       {match && fresh && <span className="vam-fresh" aria-hidden="true" />}

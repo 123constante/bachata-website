@@ -235,6 +235,7 @@ export type EventPageSnapshot = {
       floor_type: string | null;
       facilities_new: string[];
       parking: string | null;
+      wheelchair?: string | null;
       id_required: boolean | null;
       cloakroom_available: boolean | null;
       bar_available: boolean | null;
@@ -348,6 +349,7 @@ export type EventPageModel = {
     floorType: string | null;
     facilitiesNew: string[];
     parking: string | null;
+    wheelchair?: string | null;
     idRequired: boolean | null;
     cloakroomAvailable: boolean | null;
     barAvailable: boolean | null;

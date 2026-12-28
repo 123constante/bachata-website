@@ -17,9 +17,11 @@ vi.mock('../../../shared/publicVenues', async (orig) => ({
   useVenueOptions: () => (net.pending ? { data: undefined, isPending: true, isError: false }
     : net.error ? { data: undefined, isPending: false, isError: true } : { data: VENUES, isPending: false, isError: false }),
 }));
-// The add sheet itself is covered by its own tests; here a stub records its props and fires each pick.
-vi.mock('../../../shared/VenueAddSheet', () => ({
-  VenueAddSheet: (p: Record<string, (v: unknown) => void> & { initialQuery?: string }) => {
+// The add sheet and the night page's finder (VenueFlow) are covered by their own tests; here one stub records the props and fires each pick.
+const stub = vi.hoisted(() => ({ Add: null as unknown as (p: never) => JSX.Element }));
+vi.mock('../../../shared/VenueFlow', () => ({ VenueFix: () => null, VenueFlow: (p: never) => stub.Add(p) }));
+vi.mock('../../../shared/VenueAddSheet', () => ({ VenueAddSheet: (p: never) => stub.Add(p) }));
+stub.Add = ((p: Record<string, (v: unknown) => void> & { initialQuery?: string }) => {
     net.addProps = p;
     return (
       <div data-testid="venue-add-stub" data-q={p.initialQuery}>
@@ -31,8 +33,7 @@ vi.mock('../../../shared/VenueAddSheet', () => ({
         <button type="button" onClick={() => p.onPickNew({ id: 'v1', name: 'Club Uno', city_name: 'London' })}>same</button>
       </div>
     );
-  },
-}));
+}) as unknown as typeof stub.Add;
 vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async ({ venueCityName }: { venueCityName: string }) => `city-${venueCityName}` }));
 vi.mock('../../../shared/selfServeApi', () => ({ dateDetailQueryKey: (id: string) => ['d', id], fetchDateDetail: (id: string) => net.detail(id), fetchCancellationReasons: async () => [], occurrenceProgrammeQueryKey: (id: string) => ['p', id], fetchOccurrenceProgramme: () => new Promise(() => undefined) }));
 vi.mock('../../tickets/data', async (orig) => ({ ...((await orig()) as object), useSeriesTypes: () => ({ data: [] }) }));
@@ -185,11 +186,6 @@ describe('callers send the picked city, never a silent null', () => {
     fireEvent.click(screen.getByTestId('nb-chip-venue'));
     fireEvent.click(screen.getByTestId('vf-how-name'));
   };
-  const find = async (text: string) => {
-    fireEvent.change(screen.getByTestId('vf-input'), { target: { value: text } });
-    fireEvent.click(screen.getByTestId('vf-go'));
-    return screen.findAllByTestId('vf-row');
-  };
   afterEach(() => { shell.on = false; });
 
   // B1: nearby rows come with no city. In the cache: the cached city. Not in the cache: no city from the pick (null = inherit).
@@ -201,7 +197,6 @@ describe('callers send the picked city, never a silent null', () => {
     flag(true); net.nearbyId = nearbyId;
     const onSave = vi.fn(async () => ({ ok: true, error: null }));
     await night(onSave);
-    fireEvent.click((await find('zzz'))[0]); // a map result opens the add sheet
     fireEvent.click(screen.getByText(btn));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const steps = (onSave.mock.calls[0] as unknown as [Step[]])[0];
@@ -211,7 +206,7 @@ describe('callers send the picked city, never a silent null', () => {
     flag(true);
     const onSave = vi.fn(async () => ({ ok: true, error: null }));
     await night(onSave);
-    fireEvent.click((await find('neill'))[0]);
+    fireEvent.click(screen.getByText('listed'));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect((onSave.mock.calls[0] as unknown as [Step[]])[0][0].command.payload).toEqual({ venue_id: 'v2', city_id: null });
   });

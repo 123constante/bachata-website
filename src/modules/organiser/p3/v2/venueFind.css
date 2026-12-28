@@ -27,3 +27,5 @@
 .vf-sheet .vf-in.vf-in-link { min-height: 52px; font: 600 16px/22px 'Inter Variable', sans-serif; text-align: left; }
 .ev2-sheet.vf-sheet .vf-in.vf-in-link::placeholder { font: 400 16px/22px 'Inter Variable', sans-serif; color: #a2968c; text-align: left; opacity: 1; }
 .vf-sheet .vf-link { min-height: 44px; }
+/* Venue lookup: the find box stays above the phone keyboard (values from useAboveKeyboard). */
+.ev2-sheet.vf-sheet:has(.vf-kb) .ev2-sheet-panel { bottom: var(--kb-inset, 0px); max-height: min(94%, calc(var(--kb-height, 100vh) - 12px)); }

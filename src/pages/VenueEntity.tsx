@@ -1,4 +1,5 @@
 import { VENUE_ADD_ENABLED, formatVenueAddress } from '@/lib/formatVenueAddress';
+import { parkingText } from '@/lib/venueFacts';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useLocation } from 'react-router-dom';
@@ -59,11 +60,6 @@ type TransportJson = {
         mode?: string | null;
       }[]
     | null;
-};
-
-type ParkingJson = {
-  parking_available?: boolean | null;
-  nearby_parking_notes?: string | null;
 };
 
 const DAY_ORDER = [
@@ -202,15 +198,9 @@ function extractNearestStation(venue: PublicVenue): {
 }
 
 function extractParkingNote(venue: PublicVenue): string | null {
-  const tjParking =
-    venue.parking_json &&
-    typeof venue.parking_json === 'object' &&
-    !Array.isArray(venue.parking_json)
-      ? (venue.parking_json as ParkingJson)
-      : null;
   const parts: string[] = [];
-  if (tjParking?.nearby_parking_notes)
-    parts.push(tjParking.nearby_parking_notes.trim());
+  const saved = parkingText(venue.parking_json);
+  if (saved) parts.push(saved);
   if (venue.parking_cost_notes) parts.push(venue.parking_cost_notes.trim());
   if (parts.length === 0 && venue.parking && venue.parking.trim())
     parts.push(venue.parking.trim());

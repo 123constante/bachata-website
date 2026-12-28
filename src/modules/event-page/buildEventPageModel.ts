@@ -215,6 +215,7 @@ const buildReadyPageModel = (snapshot: EventPageSnapshot, canEdit: boolean): Eve
       floorType: snapshot.locationDefault.venue?.floor_type ?? null,
       facilitiesNew: snapshot.locationDefault.venue?.facilities_new ?? [],
       parking: snapshot.locationDefault.venue?.parking ?? null,
+      wheelchair: snapshot.locationDefault.venue?.wheelchair ?? null,
       idRequired: snapshot.locationDefault.venue?.id_required ?? null,
       cloakroomAvailable: snapshot.locationDefault.venue?.cloakroom_available ?? null,
       barAvailable: snapshot.locationDefault.venue?.bar_available ?? null,

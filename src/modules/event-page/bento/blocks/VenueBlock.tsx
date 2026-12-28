@@ -1,4 +1,5 @@
 import { resolveTransportMode } from '@/lib/transportMode';
+import { WHEELCHAIR_WORDS, stationTypeOf } from '@/lib/venueFacts';
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { BLOCK_COLORS, BLOCK_TITLES } from '@/modules/event-page/bento/BentoGrid';
 import type { EventPageModel } from '@/modules/event-page/types';
@@ -31,7 +32,8 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
   const nearest = location.transportJson?.nearest_stations?.[0];
   const walkMinutes = nearest?.walking_distance_minutes;
   const hasWalkingLine =
-    Boolean(nearest?.station) && typeof walkMinutes === 'number' && Number.isFinite(walkMinutes);
+    Boolean(nearest?.station) && typeof walkMinutes === 'number' && walkMinutes > 0;
+  const stationType = stationTypeOf(nearest?.line_names, nearest?.mode);
   const transportMeta = resolveTransportMode(nearest?.mode, nearest?.line_names);
 
   const venueAdd = VENUE_ADD_ENABLED();
@@ -96,10 +98,16 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
           >
             {/* No transport icon: the round 2 mockup's walk line is plain text. */}
             <span className="leading-[1.35]">
-              {walkMinutes} min {transportMeta.isWalk ? 'walk from' : 'from'} {nearest?.station}
+              {walkMinutes} min {transportMeta.isWalk ? 'walk from' : 'from'} {nearest?.station}{stationType && `, ${stationType}`}
             </span>
           </div>
         )}
+        {/* A blank fact draws no row, so an unknown never reads as "No parking". */}
+        {[['Parking', location.parking], ['Wheelchair', WHEELCHAIR_WORDS[location.wheelchair ?? '']]].map(([label, value]) => value && (
+          <div key={label} className="break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]" style={{ color: '#a59474' }}>
+            {label}: {value}
+          </div>
+        ))}
       </div>
     </BentoTile>
   );
