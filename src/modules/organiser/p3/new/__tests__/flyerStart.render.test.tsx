@@ -17,6 +17,7 @@ const invoke = vi.hoisted(() => vi.fn());
 const getSession = vi.hoisted(() => vi.fn());
 const upload = vi.hoisted(() => vi.fn());
 const reencode = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: vi.fn(), storage: { from: vi.fn() }, auth: { getSession }, functions: { invoke } } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-11-08' }));

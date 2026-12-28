@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { checkFlyerFile, FLYER_PROBLEM_COPY } from '@/modules/organiser/shared/flyerModel';
@@ -29,10 +29,11 @@ import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from '@/modules/organiser/p3/new/flyerToDraft';
 import { useKeptFlyer } from '@/modules/organiser/p3/new/flyerStore';
 import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from '@/modules/organiser/p3/new/useFlyerRead';
-import { Field, KindTilesStep, Shell, keepForKind, pushLeaveGuard, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
+import { Field, HowOftenStep, Shell, keepForKind, pushLeaveGuard, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
+import { ForContext, useSaySending } from '@/modules/organiser/p3/new/forStore';
 import '@/modules/organiser/p3/new/create.css';
 
-export { KindTilesStep };
+export { HowOftenStep };
 
 type SheetName = 'venue' | 'repeat' | 'sessions' | 'price' | 'description' | null;
 const TOTAL = 4;
@@ -53,7 +54,7 @@ export function bootDraft(kind: CreateKind, landedId: string | null, earlyOn: bo
   return { draft: stored && stored.kind === kind ? stored : blankCreate(kind), open: null };
 }
 
-/** The 4-step create (flag organiserLookCreate): step 1 kind, 2 details, 3 tickets, 4 go live. Same draft, same save as FormStep. */
+/** The 4-step create (flag organiserLookCreate): step 1 how often, 2 details, 3 tickets, 4 go live. Same draft, same save as FormStep. */
 export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; organiser: HomeOrganiser; pageCount: number }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -79,8 +80,11 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const [guard, setGuard] = useState(0);
   const guardOn = useRef(false);
   const CREATE_LOOK = createLookOn();
+  // an admin creating for someone: null for everyone else
+  const forPage = useContext(ForContext);
+  const ownPage = !forPage || forPage.own;
   const [addDate, setAddDate] = useState('');
-  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2 && !oldKind, resume: boot.resume, onCreated: () => {
+  const save = useCreateSave({ draft: d, cover, organiser, today, earlyOn: flags.organiserDraftV2 && !oldKind, resume: boot.resume, admin: forPage, onCreated: () => {
     if (flyer) { recordFlyerSave(flyer, dNow.current); forgetFlyerHandoff(); }
     setD((x) => ({ ...x, created: true }));
   } });
@@ -103,8 +107,8 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   useEffect(() => {
     if (boot.open) return;
-    try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(d)); } catch { /* storage off */ }
-  }, [d, boot.open]);
+    try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...d, organiserId: organiser.id })); } catch { /* storage off */ }
+  }, [d, boot.open, organiser.id]);
 
   // while a sheet is open the page behind it does not scroll
   useEffect(() => {
@@ -122,6 +126,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const draftWhy = draftBlock(d, today);
   const liveWhy = liveBlock(d, today, hasCover);
   const busy = save.state.s === 'busy';
+  useSaySending(save.sending || (stateNow !== 'idle' && stateNow !== 'failed'));
   const failedRef = useRef<HTMLDivElement>(null);
   const isFailed = save.state.s === 'failed';
   useEffect(() => {
@@ -135,12 +140,12 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     queryKey: ['teach-prefill', organiser.id],
     queryFn: () => latestTeachers(homeNow ? rowsOf(homeNow, organiser.id) : []),
     staleTime: 5 * 60 * 1000,
-    enabled: flags.teachPrefill && teachersOn && CREATE_LOOK && !!organiser.id && !!homeNow,
+    enabled: flags.teachPrefill && teachersOn && CREATE_LOOK && !!organiser.id && !!homeNow && ownPage,
   }).data ?? null;
-  const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK ? organiser.id : undefined).state;
+  const stripeState = useStripe(flags.stripeNudgeV2 && CREATE_LOOK && ownPage ? organiser.id : undefined).state;
   // S2.12 F1: Back (link and phone back) keeps the query as it is, `sid` included, the way goStep does
   const stepUrl = (n: number) => { const q = new URLSearchParams(params); q.set('step', String(n)); return `${pathname}?${q.toString()}`; };
-  const title = step === 1 ? 'What kind of night?' : step === 2 ? 'Name and date' : step === 3 ? 'Tickets' : 'Ready to go live?';
+  const title = step === 1 ? 'Your event' : step === 2 ? 'Name and date' : step === 3 ? 'Tickets' : 'Ready to go live?';
   const small = `New event \u00b7 step ${step} of ${TOTAL}`;
   const back = step === 1 ? { to: P3_PATHS.events, label: 'Back' } : { to: stepUrl(step - 1), label: 'Back' };
   const goStep = (n: number) => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; });
@@ -166,7 +171,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement | null)?.closest?.('[data-testid="org-back"]');
       if (a && asksOnBack) { e.preventDefault(); e.stopPropagation(); setLeaveTo(P3_PATHS.events); setLeaving(true); return; }
-      if (!a || step > 1) return; // between steps Back just goes to the previous step
+      if (!a || step > 1 || forPage) return; // between steps Back just goes to the previous step; an admin's step 1 goes to "Who is it for?"
       e.preventDefault();
       e.stopPropagation();
       if (savesOnBack) { cancelNow.current(); return; }
@@ -178,6 +183,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       guardOn.current = false;
       if (asksOnBack) { setLeaveTo(P3_PATHS.events); setLeaving(true); setGuard((g) => g + 1); return; } // the guard goes back on: Back again must not leave unasked
       if (step > 1) { navigate(backTo); return; } // phone back between steps: previous step, no sheet
+      if (forPage) { navigate(P3_PATHS.create, { state: { from: forPage.from } }); return; }
       if (savesOnBack) { cancelNow.current(); return; }
       setLeaveTo(backTo);
       setLeaving(true);
@@ -192,7 +198,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       window.removeEventListener('popstate', onPop);
       window.removeEventListener('beforeunload', onUnload);
     };
-  }, [guardNow, guard, backTo, step, savesOnBack, savedDraftHeld, asksOnBack]);
+  }, [guardNow, guard, backTo, step, savesOnBack, savedDraftHeld, asksOnBack, forPage]);
   const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
   const leaveSheet = (<>
@@ -223,7 +229,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   if (boot.open) return <Navigate to={P3_PATHS.event(boot.open)} replace />;
   if (oldKind) { const q = new URLSearchParams(params); q.set('kind', boot.draft.kind); return <Navigate to={`${pathname}?${q.toString()}`} replace />; }
   // a save from step 1 that stopped half way shows its card (below), never a silent stay on the kinds
-  if (step === 1 && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed')) return <><KindTilesStep organiserId={organiser.id} pageCount={pageCount} current={kind.kind} busy={busy || save.sending} />{leaveSheet}</>;
+  if (step === 1 && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed')) return <><HowOftenStep organiserId={organiser.id} pageCount={pageCount} current={d} busy={busy || save.sending} onDraft={setD} />{leaveSheet}</>;
 
   const pickCover = (file: File | undefined) => {
     if (!file) return;
@@ -289,7 +295,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   const failedCard = failed && (
     <div ref={failedRef} tabIndex={-1} data-testid="p3-new-failed-wrap" style={{ outline: 'none' }}>
       <StateCard title={RESULT_COPY.nothingSaved} testId="p3-new-failed-error">
-        <p>{failed.message} What you typed is still here.</p>
+        <p>{failed.message} Not saved. Your choices are still here.</p>
         <RetryButton onClick={() => void save.retry()} />
       </StateCard>
     </div>

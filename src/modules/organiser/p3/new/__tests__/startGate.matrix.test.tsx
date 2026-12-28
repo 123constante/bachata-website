@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const sw = vi.hoisted(() => ({ on: true }));
 const homeState = vi.hoisted(() => ({ pending: false, paused: false, failed: false, pages: [] as Array<{ id: string; name: string; lifecycle_status: string }> }));
 const refetch = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   return { flags: new Proxy(real.flags, { get: (t, k) => (k === 'organiserDraftV2' ? sw.on : t[k as string]) }) };

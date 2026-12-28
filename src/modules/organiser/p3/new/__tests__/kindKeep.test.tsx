@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // B80: another kind of night keeps what was typed and the same server draft. P761: Back on a saved draft saves it all, as Cancel does.
 const rpc = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   return { flags: new Proxy(real.flags, { get: (t, k) => (k === 'organiserDraftV2' || k === 'organiserLookCreate' ? true : k === 'organiserMatchCreate' ? false : t[k as string]) }) };

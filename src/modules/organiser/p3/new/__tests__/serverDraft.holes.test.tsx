@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // S2.7 (review 2974-r1 A1, A2, N1, N3): the holes left in the early draft sync and in Save's own create, on the real CreateFlow.
 const rpc = vi.hoisted(() => vi.fn());
 const sw = vi.hoisted(() => ({ on: true }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   return { flags: new Proxy(real.flags, { get: (t, k) => (k === 'organiserDraftV2' ? sw.on : t[k as string]) }) };

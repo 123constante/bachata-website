@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { supabase } from '@/integrations/supabase/client';
 import { addDaysToKey } from '@/lib/londonDate';
-import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, createSeriesCommand, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
+import { DATE_COMMANDS_MAX, ORGANISER_HOME_KEY, createSeriesCommand, setOrganisersCommand, type CommandResponse, type HomeOrganiser } from '../../shared/selfServeApi';
 import * as api from '../../shared/selfServeApi';
 import { PHOTO_TIMEOUT_MS, SAVE_TIMEOUT_MS, withTimeout } from '../../shared/venueAdd';
 import { addDateCommand, envelope, moveDateCommand, newIdempotencyKey, uncancelCommand, upsertCommand, type OwnerCommand } from '../../shared/seriesCommands';
@@ -19,6 +19,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useGatedCopy } from '../onboarding/gate';
 import { DRAFT_STORE_KEY, RESULT_COPY, buildableKind, coverCommand, createPayload, dateStays, draftBlock, kindInfo, parseStoredDraft, pastEnd, savePlan, type CreateDraft, type CreateKind, type StepKey } from './model';
 import { dropFlyer, flyerJobsDone, flyerLoading, isFlyerKept, noteUploaded, storedSeriesId, uploadedUrl } from './flyerStore';
+import { isOnlyFor, readSeriesOrganisers, stillForLine } from './adminPicker';
 import { EARLY_CREATE_DEBOUNCE_MS, isOffline, quotaMessage, shouldCreateNow, type QuotaMessage } from './serverDraft';
 
 /**
@@ -38,6 +39,7 @@ const runOccurrenceCommand = limited((...a: Parameters<typeof api.runOccurrenceC
 const runDateCommands = limited((...a: Parameters<typeof api.runDateCommands>) => api.runDateCommands(...a), PHOTO_TIMEOUT_MS);
 const collapseToOneDate = limited((...a: Parameters<typeof api.collapseToOneDate>) => api.collapseToOneDate(...a));
 const fetchSeriesWorkspace = limited((...a: Parameters<typeof api.fetchSeriesWorkspace>) => api.fetchSeriesWorkspace(...a));
+const readOrganisers = limited((...a: Parameters<typeof readSeriesOrganisers>) => readSeriesOrganisers(...a));
 const resolveCreateCityId = limited((...a: Parameters<typeof city.resolveCreateCityId>) => city.resolveCreateCityId(...a));
 const setRaffleSeries = limited((...a: Parameters<typeof raffle.setRaffleSeries>) => raffle.setRaffleSeries(...a));
 const profileQuestionsLeft = limited((...a: Parameters<typeof profile.profileQuestionsLeft>) => profile.profileQuestionsLeft(...a));
@@ -69,6 +71,11 @@ export type SaveState =
 /** S2.2b: the early create landed in this tab (keys it carried, last fields sent), so a reload keeps the form (B2). */
 export const EARLY_STORE_KEY = `${DRAFT_STORE_KEY}:early`;
 const OWNER_STORE_KEY = `${DRAFT_STORE_KEY}:owner`;
+/** The route kind a one-page draft was opened under (NewNightPage). */
+export const ROUTE_STORE_KEY = `${DRAFT_STORE_KEY}:route`;
+/** Another organiser's draft waits here, under that organiser's id, with everything kept beside it. */
+const PARKED = `${DRAFT_STORE_KEY}@`;
+const NO_PAGE = 'no-page';
 export interface EarlyResume {
   seriesId: string; keys: string[]; sent: string | null;
   /** Save was running with a stored flyer still to upload: the steps that landed (and what each sent). A reload reopens the form to finish it. */
@@ -136,23 +143,99 @@ export function forgetStoredDraft(only?: string) {
   } catch { /* storage off: nothing kept */ }
 }
 
+const besideDraft = () => [DRAFT_STORE_KEY, EARLY_STORE_KEY, SENT_STORE_KEY, ROUTE_STORE_KEY];
+
+/** Puts the draft in hand away under a name; it can come back whole. */
+function park(name: string) {
+  const s = window.sessionStorage;
+  s.setItem(`${PARKED}${name}`, JSON.stringify(besideDraft().map((k) => s.getItem(k))));
+  besideDraft().forEach((k) => s.removeItem(k));
+}
+
+/**
+ * A draft belongs to one organiser. Before a create screen for `organiserId` reads the draft in hand, one kept for another
+ * organiser is put away under its own id, and this organiser's own (if any) comes back.
+ * An admin's draft with no organiser on it is put away and not used: 'no-page'. An organiser's own older draft is used as before.
+ */
+export function claimDraftFor(organiserId: string | null, admin: boolean): 'no-page' | null {
+  if (!organiserId) return null;
+  try {
+    const s = window.sessionStorage;
+    const raw = s.getItem(DRAFT_STORE_KEY);
+    const held = parseStoredDraft(raw);
+    let left: 'no-page' | null = null;
+    if (held && held.organiserId !== organiserId) {
+      if (held.organiserId) park(held.organiserId);
+      else if (admin) { park(NO_PAGE); left = 'no-page'; }
+      else return null;
+    } else if (raw) return null;
+    const mine = s.getItem(`${PARKED}${organiserId}`);
+    if (mine) {
+      const was = JSON.parse(mine) as (string | null)[];
+      besideDraft().forEach((k, i) => { if (typeof was[i] === 'string') s.setItem(k, was[i]); });
+      s.removeItem(`${PARKED}${organiserId}`);
+    }
+    return left;
+  } catch { return null; /* storage off: nothing kept */ }
+}
+
+/** The person chose another organiser for the draft in hand: it goes on under that one, with all that was typed. */
+export function moveDraftTo(organiserId: string) {
+  try {
+    const kept = parseStoredDraft(window.sessionStorage.getItem(DRAFT_STORE_KEY));
+    if (kept) window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...kept, organiserId }));
+  } catch { /* storage off */ }
+}
+
+/**
+ * Admin: the event already has its row on the server, so its organiser changes there first. Waits for the form's last send,
+ * then sends the complete list. A lost reply is read back. Throws when the event is not (known to be) for that organiser now.
+ */
+export async function changeSeriesOrganiser(seriesId: string, organiserId: string): Promise<void> {
+  const last = leavingSends.get(seriesId);
+  if (last) await Promise.race([last.sent, new Promise<void>((r) => { setTimeout(r, LEAVING_WAIT_MS); })]);
+  if (isOnlyFor(await readOrganisers(seriesId), organiserId)) return;
+  const ws = await fetchSeriesWorkspace(seriesId);
+  if (ws?.series?.id !== seriesId) throw new Error('series not found');
+  try {
+    await runSeriesCommand(envelope(seriesId, ws.series.version, setOrganisersCommand([organiserId]), newIdempotencyKey()));
+  } catch (e) {
+    if (isRolledBack(e) || !isOnlyFor(await readOrganisers(seriesId), organiserId)) throw e;
+  }
+}
+
+/** Go live was stopped: the saved event is not (only) for the organiser on screen. */
+class OrganiserMismatch extends Error {}
+
 /** The typed draft in this tab is one person's: after an expired session, someone else signing in here never gets it, nor its flyer. */
 export function claimStoredDraft(userId: string | null) {
   if (!userId) return;
   try {
     const was = window.sessionStorage.getItem(OWNER_STORE_KEY);
     if (was === userId) return;
-    if (was) forgetStoredDraft();
+    if (was) {
+      forgetStoredDraft();
+      Object.keys(window.sessionStorage).filter((k) => k.startsWith(PARKED)).forEach((k) => window.sessionStorage.removeItem(k));
+    }
     window.sessionStorage.setItem(OWNER_STORE_KEY, userId);
   } catch { /* storage off: nothing kept */ }
 }
 
 /** Review 1 F1: once the create lands, the kept draft says so, so a remount opens that draft instead of creating it again. */
-function rememberCreated(draft: CreateDraft) {
+function rememberCreated(draft: CreateDraft, organiserId?: string) {
   try {
     // B80: the kind may have changed while the create was going: the stored copy of this same draft is the newer one
     const kept = parseStoredDraft(window.sessionStorage.getItem(DRAFT_STORE_KEY));
-    window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...(kept?.seriesId === draft.seriesId ? kept : draft), created: true }));
+    const same = kept?.seriesId === draft.seriesId;
+    // the person went on to another organiser meanwhile: this one is put away, so it is marked there
+    const away = !same && kept?.organiserId && organiserId && kept.organiserId !== organiserId ? `${PARKED}${organiserId}` : null;
+    if (away) {
+      const was = JSON.parse(window.sessionStorage.getItem(away) ?? '[]') as (string | null)[];
+      const mine = parseStoredDraft(was[0] ?? null);
+      if (mine?.seriesId === draft.seriesId) window.sessionStorage.setItem(away, JSON.stringify([JSON.stringify({ ...mine, created: true }), ...was.slice(1)]));
+      return;
+    }
+    window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...(organiserId ? { organiserId } : {}), ...(same ? kept : draft), created: true }));
   } catch { /* storage off */ }
 }
 
@@ -191,12 +274,14 @@ export const heldFormat = (d: { seriesId: string; kind: CreateKind }): string | 
 
 const isResendable = (k: string) => k === 'sessions' || k === 'repeat' || k.startsWith('date:');
 
-export function useCreateSave({ draft, cover, organiser, today, onCreated, earlyOn = false, resume = null }: {
+export function useCreateSave({ draft, cover, organiser, today, onCreated, earlyOn = false, resume = null, admin = null }: {
   draft: CreateDraft; cover: File | null; organiser: HomeOrganiser | null; today: string;
   /** S2.2: the switch organiserDraftV2. OFF = nothing is sent before Save. */
   earlyOn?: boolean;
   /** S2.2b: the form reopened after its early create landed (a reload): the create is done, the fields sync. */
   resume?: EarlyResume | null;
+  /** An admin creating for a picked organiser: early drafts need no role, and going live checks whose event it is first. */
+  admin?: { nameOf: (organiserId: string) => string | null } | null;
   /** The create landed: the screen keeps `created` in its draft (review 2 R2-1). */
   onCreated?: () => void;
 }) {
@@ -344,7 +429,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
   /** The create landed: mark it in storage, in the screen's draft and in this screen's URL (a reload opens the draft, R2-2). */
   const landed = () => {
     done.current.add('create');
-    rememberCreated(draft);
+    rememberCreated(draft, organiser?.id);
     if (!mounted.current) return;
     onCreated?.();
     const loc = locNow.current;
@@ -703,6 +788,10 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
           earlyLanded.current = true; fieldsSent.current = null;
           throw new TypeError('Failed to fetch');
         }
+        if (step.key === 'live' && admin) {
+          const ids = await readOrganisers(seriesId);
+          if (!isOnlyFor(ids, organiser.id)) throw new OrganiserMismatch(stillForLine(ids.map((id) => admin.nameOf(id) ?? 'another organiser').join(' and ') || 'nobody'));
+        }
         if (step.key === 'live' && (await profileQuestionsLeft(seriesId))) {
           refresh();
           setState({ s: 'details' });
@@ -758,7 +847,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
       go(to ?? P3_PATHS.event(seriesId), { replace: true, state: { p3Toast: raffleFailed ? RESULT_COPY.raffleFailed : goLive ? RESULT_COPY.live : RESULT_COPY.savedDraft } });
     } catch (e) {
       const refused = isOnboardingRefusal(e);
-      const words = at === 'cover' && !refused ? (e instanceof Error ? e.message : commandErrorMessage(e)) : at === 'repeat' ? repeatFailure(e) : commandErrorMessage(e);
+      const words = e instanceof OrganiserMismatch ? e.message : at === 'cover' && !refused ? (e instanceof Error ? e.message : commandErrorMessage(e)) : at === 'repeat' ? repeatFailure(e) : commandErrorMessage(e);
       const message = gated(e, () => words) ?? '';
       // Review 3073 r2 A1: the reply may be lost with the server holding this content, so the next send always goes
       if (isResendable(at)) landedCmd.current.delete(at);
@@ -870,7 +959,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     // the change just committed is in the next render, and so is the sync that carries it
     await new Promise((r) => { setTimeout(r, 0); });
     if (earlyPending.current) await earlyPending.current;
-    if (!created() && !shouldCreateNow(draftRef.current, organiser, earlyOn)) return true;
+    if (!created() && !shouldCreateNow(draftRef.current, organiser, earlyOn, !!admin)) return true;
     earlyBlocked.current = false;
     if (!created()) await earlyCreate();
     if (!created()) return false;
@@ -880,7 +969,7 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     return !syncFailed.current;
   };
 
-  const wantEarly = shouldCreateNow(draft, organiser, earlyOn);
+  const wantEarly = shouldCreateNow(draft, organiser, earlyOn, !!admin);
   useEffect(() => {
     if (!wantEarly || earlyBlocked.current || created()) return;
     const id = setTimeout(() => { void earlyCreate(); }, EARLY_CREATE_DEBOUNCE_MS);

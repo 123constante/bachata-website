@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // more routes (R1 re-tap the same kind at step 1, R2 the second phone back at step 2).
 const rpc = vi.hoisted(() => vi.fn());
 const sw = vi.hoisted(() => ({ on: true, expIn: 3600 }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   return { flags: new Proxy(real.flags, { get: (t, k) => (k === 'organiserDraftV2' ? sw.on : k === 'organiserLookCreate' ? true : t[k as string]) }) };

@@ -22,12 +22,13 @@ export const CAN_CREATE_ROLES: readonly string[] = ['owner', 'manager'];
  * True when the early create should run now: switch ON, a name that is not blank, a chosen live page the
  * person owns or manages, and the create not landed. The draft's seriesId is minted in the browser
  * (blankCreate), so "no seriesId yet" is the same fact as "not created": `created` is the one checked.
+ * `isAdmin`: an admin making an event for a picked live page needs no role on it (the server lets them).
  */
-export function shouldCreateNow(draft: Pick<CreateDraft, 'name' | 'created'>, organiser: DraftOrganiser | null, flagOn: boolean): boolean {
+export function shouldCreateNow(draft: Pick<CreateDraft, 'name' | 'created'>, organiser: DraftOrganiser | null, flagOn: boolean, isAdmin = false): boolean {
   if (!flagOn || !organiser) return false;
   if (!draft.name.trim()) return false;
   if (organiser.lifecycle_status !== 'live') return false;
-  if (!CAN_CREATE_ROLES.includes(organiser.role)) return false;
+  if (!isAdmin && !CAN_CREATE_ROLES.includes(organiser.role)) return false;
   return draft.created !== true;
 }
 
