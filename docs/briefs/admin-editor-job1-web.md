@@ -21,13 +21,15 @@ BRANCH: feat/admin-editor-1, started from origin/main. One PR. No switch (owner 
 5. AdminBar: copy markup and CSS from prototype/admin-editor/screens/admin-editor/AdminBar.tsx and its css at 1165d4c8b into src/; never import the prototype folder. Words from the organiser list; "Back to admin" goes to /admin; the status pill opens the status sheet.
 6. EventShell.tsx, EventStatusSheets.tsx, useEventStatus.tsx: take the drawn changes from 1165d4c8b (apply the diff onto origin/main). EditorV2.tsx: origin/main plus only the AdminBar mount.
 7. One status sheet. Each move calls its real command once through saveNow with noUndo, using the existing Website wrapper. Add no new command.
-   - Put it live: series.set_lifecycle to='live'. No typed field. A refusal shows the server message in plain words and the sheet stays open. Trace which layer refuses an admin putting a not-ready draft live and write it in the PR.
-   - Pause: series.set_lifecycle to='paused'.
-   - End: series.end_run.
-   - Stop repeating: series.stop_repeating with payload { keep_occurrence_ids } only (stopRepeatingCommand, src/modules/organiser/events/eventModel.ts). Show the booked-night count first. The server takes no reason: remove the reason box. In TypeTools.tsx make onStop REQUIRED in StopRepeatSheet, delete its "Not saved" fallback, pass a real onStop from useEventStatus.tsx. Before showing this row, check read-only that migration 20270328100022 is applied on prod; if you cannot check, say so in the PR.
-   - Take it off: "Keep past nights" = series.remove (booked count first, refusal shown). "Hide everything" = series.set_lifecycle to='archived'.
-   - Bring back from ended: series.set_lifecycle to='live'.
-   - End and Keep past nights: when tonightDate(ws, today) is not null, first ask the tonight question (ran / not running) and send it as today_session through endRunCommand / seriesRemoveCommand (eventModel.ts, seriesCommands.ts). Otherwise send an empty payload.
+
+   Move "Put it live": series.set_lifecycle to='live'. No typed field. A refusal shows the server message in plain words and the sheet stays open. Trace which layer refuses an admin putting a not-ready draft live and write it in the PR.
+   Move "Pause": series.set_lifecycle to='paused'.
+   Move "End": series.end_run.
+   Move "Stop repeating": series.stop_repeating with payload { keep_occurrence_ids } only (stopRepeatingCommand, src/modules/organiser/events/eventModel.ts). Show the booked-night count first. The server takes no reason: remove the reason box. In TypeTools.tsx make onStop REQUIRED in StopRepeatSheet, delete its "Not saved" fallback, pass a real onStop from useEventStatus.tsx. Before showing this row, check read-only that migration 20270328100022 is applied on prod; if you cannot check, say so in the PR.
+   Move "Take it off": "Keep past nights" = series.remove (booked count first, refusal shown). "Hide everything" = series.set_lifecycle to='archived'.
+   Move "Bring back from ended": series.set_lifecycle to='live'.
+   On "End" and "Keep past nights": when tonightDate(ws, today) is not null, first ask the tonight question (ran / not running) and send it as today_session through endRunCommand / seriesRemoveCommand (eventModel.ts, seriesCommands.ts). Otherwise send an empty payload.
+
 8. TypeTools.tsx on your branch holds ONLY StopRepeatSheet (no KindSheet, no ClassCountSheet, no "Not saved" stub). Nothing may open change-kind or class-count. Add a test that fails if a rendered control in this job answers "Not saved" for want of a save.
 
 Do not take any other drawn file. DatesSheet, DateTools, WhenIsItSheet, whenModel.ts, datesSheet.css, whenIsIt.css, RaffleSheet, RaffleParts, EveryBody, OneOffBody and MusicSheet stay exactly as origin/main (jobs 2 and 3 take them later).
