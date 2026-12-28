@@ -44,11 +44,11 @@ afterEach(() => { cleanup(); });
 const S = 'ser 1';
 describe('route matrix: each screen renders inside P3, one top bar, Back stays in P3', () => {
   it.each([
-    // p3-create: P3's own New event (loading its page, so the frame and its way out are there)
-    ['New event: kind', P3_PATHS.create, 'p3-new-loading', P3_PATHS.events],
-    ['New event: kind for a page', P3_PATHS.createFor('org 1'), 'p3-new-loading', P3_PATHS.events],
-    ['New event: page step', P3_PATHS.createStep('page', 'weekly', 'org 1'), 'p3-new-loading', P3_PATHS.events],
-    ['New event: form step', P3_PATHS.createStep('form', 'monthly', 'org 1'), 'p3-new-loading', P3_PATHS.events],
+    // p3-create: P3's own New event (asking whether this is an admin first, so the frame and its way out are there)
+    ['New event: kind', P3_PATHS.create, 'p3-new-admin-check', P3_PATHS.events],
+    ['New event: kind for a page', P3_PATHS.createFor('org 1'), 'p3-new-admin-check', P3_PATHS.events],
+    ['New event: page step', P3_PATHS.createStep('page', 'weekly', 'org 1'), 'p3-new-admin-check', P3_PATHS.events],
+    ['New event: form step', P3_PATHS.createStep('form', 'monthly', 'org 1'), 'p3-new-admin-check', P3_PATHS.events],
     ['Account', P3_PATHS.youAccount, 'org-page-more', P3_PATHS.you],
     ['Help', P3_PATHS.youHelp, 'org-page-help', P3_PATHS.youAccount],
     ['an event’s Organisers', P3_PATHS.eventOrganisers(S), 'org-page-organisers', P3_PATHS.event(S)],
