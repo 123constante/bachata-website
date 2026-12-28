@@ -46,6 +46,7 @@ import {
   RetryNotice,
 } from './cards/cards';
 import { AllEventsList } from './cards/AllEventsList';
+import { feedGroups } from './pickedDay';
 import { NearMeSweep } from './NearMeSweep';
 import { LocateControl } from './cards/LocateControl';
 import { FooterLinks } from '@/components/layout/FooterLinks';
@@ -146,7 +147,11 @@ const KW = { class: CATEGORY_COLORS.class, party: CATEGORY_COLORS.party, fest: C
  *  by DESIGN (mobile filters through the header omnibox and the fullscreen map's
  *  own field) -- hidden in CSS, never branched in JS, so the server can render
  *  one tree. */
-function AllBody({ state }: { state: UseMapListResult }) {
+function AllBody({ state, feed = null, onRetry }: { state: UseMapListResult; feed?: 'loading' | 'error' | null; onRetry?: () => void }) {
+  // The rows the list below really shows (a festival is one row, not one per day).
+  const matches = state.q && !feed
+    ? feedGroups(state.listEvents, { citySlug: state.citySlug ?? null, everywhere: true, today: state.today }).reduce((n, g) => n + g.items.length, 0)
+    : null;
   return (
     <>
       {/* NOT wrapped in a space-y-* parent: the field is display:none on mobile but is
@@ -159,10 +164,10 @@ function AllBody({ state }: { state: UseMapListResult }) {
           filter
           placeholder="Filter by name or venue"
           ariaLabel="Filter events"
-          matchCount={state.q ? state.listEvents.length : null}
+          matchCount={matches}
         />
       </div>
-      <AllEventsList state={state} stickyHeaders showSearchEmpty />
+      <AllEventsList state={state} stickyHeaders showSearchEmpty feed={feed} onRetry={onRetry} />
     </>
   );
 }
@@ -282,6 +287,16 @@ export default function HomeMapShell({
     recordHomeTap('open');
     return rootRef.current ? listenHomeTaps(rootRef.current) : undefined;
   }, []);
+  // The menu sheet sits outside this root. Capture: its link closes the sheet and leaves the page.
+  useEffect(() => {
+    const onClick = (ev: MouseEvent) => {
+      const link = ev.target instanceof Element ? ev.target.closest('[role="dialog"][aria-label="Menu"] a') : null;
+      if (link?.getAttribute('href') === '/parties') recordHomeTap('menu_parties');
+      if (link?.getAttribute('href') === '/classes') recordHomeTap('menu_classes');
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 
   // FULLSCREEN IS GONE, along with the `inert` layout effect that guarded the
   // covered feed and the body.hm-immersive header/nav hiding. The teaser is not
@@ -304,7 +319,7 @@ export default function HomeMapShell({
   // /city/:citySlug/map, and a card that cannot say where it goes should not be
   // on screen. No city, no card -- the still and the dark box below still render.
   // homeOneRow (site structure S2d-1): no folder tabs; home is always the list with the ONE filter row
-  // (Today / Weekend live in that row now). A /calendar or ?tab deep link lands on the list too.
+  // (All, Pick date, Near me, Festivals). A /calendar or ?tab deep link lands on the list too.
   const oneRow = flags.homeOneRow;
   const tab = oneRow ? 'all' : state.tab;
   const showMapCard = !!citySlug && (tab === 'all' || tab === 'tonight');
@@ -518,7 +533,10 @@ export default function HomeMapShell({
           className="hm-feed relative min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary md:px-4 md:pb-8"
         >
           <h2 className="sr-only">Events near you</h2>
-          {loading ? (
+          {oneRow ? (
+            // The row stays while the feed loads or fails, so Pick date can say so.
+            <AllBody state={state} feed={loading ? 'loading' : error ? 'error' : null} onRetry={onRetry} />
+          ) : loading ? (
             <div className="pt-1">
               <ListSkeleton />
             </div>

@@ -468,7 +468,7 @@
   position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center;
   padding: 0 2px; overflow: hidden; border: 0; font: 700 13px/1 Roboto, system-ui, sans-serif; white-space: nowrap;
   color: hsl(var(--hm-look-ink, 285 40% 95%)); background: hsl(288 30% 20%); border-radius: 4px 14px 14px 4px;
-  transform-origin: 20% 100%;
+  transform-origin: 20% 100%; text-decoration: none;
   transition: transform .45s cubic-bezier(.34,1.56,.64,1), box-shadow .3s, background .25s, color .25s;
 }
 .hm-look .hm-poster-word[aria-pressed="true"] {
@@ -492,9 +492,6 @@
 @keyframes hm-sweep-b { 0% { left: -60%; opacity: 1 } 99% { opacity: 1 } 100% { left: 130%; opacity: 0 } }
 @keyframes hm-wig { 0%,86%,100% { transform: translateY(-5px) rotate(-4deg) } 90% { transform: translateY(-5px) rotate(-6.5deg) } 94% { transform: translateY(-6px) rotate(-2deg) } 97% { transform: translateY(-5px) rotate(-5deg) } }
 .hm-look .hm-poster-status { font-size: 13px; line-height: 1.3; color: hsl(var(--hm-look-dim)); }
-/* homeOneRow: six words (Today .. Festival) share 390px, so each is ~57px: 12px type keeps WEEKEND and FESTIVAL whole. */
-.hm-look .hm-poster-row.is-six { gap: 3px; }
-.hm-look .hm-poster-row.is-six .hm-poster-word { font-size: 12px; padding: 0 1px; }
 /* Feed rows (option C). */
 .hm-look .hm-look-row { background: hsl(var(--hm-look-card)); border-radius: 14px; }
 .hm-look .hm-look-row .hm-look-thumb { width: 68px; height: 68px; border-radius: 10px; flex: 0 0 68px; }
@@ -526,7 +523,7 @@
 .hm-look .hm-stamp-num { font-size: 28px; font-weight: 800; line-height: 1; margin-top: 12px; font-variant-numeric: tabular-nums; color: #e6dcec; }
 .hm-look .hm-stamp-away { margin-top: 3px; font-size: 11px; color: hsl(var(--hm-look-dim)); white-space: nowrap; }
 /* Shuffle: rows out (~0.2s) then in (0.42s, 70ms stagger). */
-@keyframes hm-row-in { from { transform: translateX(34px) scale(.97); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes hm-row-in { from { transform: translateX(34px) scale(.97); opacity: 0 } to { transform: none } } /* no end opacity: a cancelled row keeps its own fade */
 @keyframes hm-row-out { to { transform: translateX(-34px) scale(.97); opacity: 0 } }
 .hm-look .hm-shuffle .hm-look-row { animation: hm-row-in .42s cubic-bezier(.2,.8,.2,1) both; }
 .hm-look .hm-shuffle.is-leaving .hm-look-row { animation: hm-row-out .2s ease-in both; }

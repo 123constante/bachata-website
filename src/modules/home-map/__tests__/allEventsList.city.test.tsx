@@ -2,8 +2,9 @@
 /**
  * Home feed per city (Bristol polish): a city with nothing of its own shows
  * the empty-city note with "Tell us"; London and Budapest festivals that the
- * city query returns go under "Festivals elsewhere", never in "What's on".
- * London keeps "Festivals further afield" and its own empty copy.
+ * city query returns are never in "What's on" (the "Festivals elsewhere" and
+ * "further afield" sections went with the home-row-draw brief, owner 2026-12-28:
+ * they show for a picked day or a search). London keeps its own empty copy.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -50,8 +51,8 @@ const londonSocial = ev({ occurrence_id: 's2', event_id: 's2', name: 'London Soc
 describe('home feed x city x shape', () => {
   it.each([
     { label: 'Bristol, 0 rows', city: 'bristol-gb', rows: [], note: true, heading: null },
-    { label: 'Bristol, festivals elsewhere only', city: 'bristol-gb', rows: [londonFest, budaFest], note: true, heading: 'Festivals elsewhere' },
-    { label: 'Bristol, 1 local + festivals', city: 'bristol-gb', rows: [bristolSocial, londonFest, budaFest], note: false, heading: 'Festivals elsewhere' },
+    { label: 'Bristol, festivals elsewhere only', city: 'bristol-gb', rows: [londonFest, budaFest], note: true, heading: null },
+    { label: 'Bristol, 1 local + festivals', city: 'bristol-gb', rows: [bristolSocial, londonFest, budaFest], note: false, heading: null },
     { label: 'London, 0 rows', city: 'london-gb', rows: [], note: false, heading: null },
     { label: 'London, many', city: 'london-gb', rows: [londonSocial, londonFest, budaFest], note: false, heading: null },
     { label: 'no city, many', city: null, rows: [londonSocial, londonFest], note: false, heading: null },
@@ -63,8 +64,9 @@ describe('home feed x city x shape', () => {
       expect(n.textContent).toContain('Nothing listed in Bristol yet');
       expect(screen.getByRole('button', { name: 'Tell us' })).toBeTruthy();
     }
-    if (heading) expect(screen.getByRole('heading', { name: heading })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Festivals elsewhere' }) !== null).toBe(heading === 'Festivals elsewhere');
+    expect(screen.queryByRole('heading', { name: /Festivals (elsewhere|further afield)/ })).toBe(heading);
+    if (city) expect(screen.queryByText('Budapest Fest')).toBeNull();
+    expect(screen.queryByText('Bristol Social') !== null).toBe(rows.includes(bristolSocial));
     if (city === 'london-gb' && rows.length === 0) expect(screen.getByText('Nothing on right now.')).toBeTruthy();
   });
 });
