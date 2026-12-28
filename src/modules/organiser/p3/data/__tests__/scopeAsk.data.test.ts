@@ -18,7 +18,7 @@ describe('buildScopedEnvelope: exactly the documented envelope', () => {
   });
   it('this_date carries the occurrence and its version; no version = no key', () => {
     expect(buildScopedEnvelope({ scope: 'this_date', seriesId: 's1', occurrenceId: 'o1', changes: { venue_id: 'v', city_id: 'c' }, expectedVersion: 3 }, 'k')).toEqual({
-      series_id: 's1', scope: 'this_date', occurrence_id: 'o1', changes: { venue_id: 'v', city_id: 'c' }, idempotency_key: 'k', expected_version: 3,
+      series_id: 's1', scope: 'this_date', occurrence_id: 'o1', changes: { venue_id: 'v', city_id: 'c' }, acknowledge_people: true, idempotency_key: 'k', expected_version: 3,
     });
     expect('expected_version' in buildScopedEnvelope({ scope: 'this_date', seriesId: 's1', occurrenceId: 'o1', changes: { gallery: [] }, expectedVersion: null }, 'k')).toBe(false);
   });

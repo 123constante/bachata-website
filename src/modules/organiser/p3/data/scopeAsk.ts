@@ -53,6 +53,8 @@ export function buildScopedEnvelope(r: ScopedRequest, key: string): Record<strin
     scope: r.scope,
     ...(r.scope === 'this_date' ? { occurrence_id: r.occurrenceId } : {}),
     changes: r.changes,
+    // beside `changes`, whose keys the server checks: the screen asked who holds a place (useFormVenue)
+    ...('venue_id' in r.changes ? { acknowledge_people: true } : {}),
     idempotency_key: key,
     ...(typeof r.expectedVersion === 'number' && r.expectedVersion > 0 ? { expected_version: r.expectedVersion } : {}),
   };

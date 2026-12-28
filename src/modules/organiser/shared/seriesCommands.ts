@@ -143,6 +143,8 @@ type OwnerOverrideKey = (typeof OWNER_OVERRIDE_KEYS)[number];
 export interface OwnerCommand {
   kind: OwnerCommandKind;
   payload: Record<string, unknown>;
+  /** Beside the payload, never in it: the organiser saw who holds a place (withVenueAck). */
+  acknowledge_people?: true;
 }
 
 export interface CommandEnvelope {
@@ -158,12 +160,29 @@ export const newIdempotencyKey = (): string =>
     ? crypto.randomUUID()
     : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
 
+/** Does this command change where an event or a date is? A set_override with no payload takes every own value off, the venue too. */
+function changesVenue({ kind, payload }: { kind: string; payload: Record<string, unknown> | null }): boolean {
+  switch (kind) {
+    case 'series.upsert': return !!payload && 'default_venue_id' in payload;
+    case 'occurrence.set_override': return !payload || 'venue_id' in payload;
+    case 'occurrence.save_date': return 'venue_id' in ((payload?.override as object | null | undefined) ?? {});
+    case 'series.apply_forward_from': return true;
+    default: return false;
+  }
+}
+/**
+ * The ONE place a venue change says "the organiser saw who holds a place" (acknowledge_people, admin #3824): every
+ * command goes out through `envelope`, Undo included. The screen asks first, with useVenueChange. The one other door
+ * is series_scoped_change_p5, which has its own envelope (p3/data/scopeAsk). A move keeps its own flag (moveDateCommand).
+ */
+const withVenueAck = (command: OwnerCommand): OwnerCommand => (changesVenue(command) ? { ...command, acknowledge_people: true } : command);
+
 export function envelope(targetId: string, version: number | null | undefined, command: OwnerCommand, key = newIdempotencyKey()): CommandEnvelope {
   return {
     target_id: targetId,
     ...(typeof version === 'number' && version > 0 ? { expected_version: version } : {}),
     idempotency_key: key,
-    command,
+    command: withVenueAck(command),
   };
 }
 

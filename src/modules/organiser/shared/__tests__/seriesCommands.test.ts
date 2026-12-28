@@ -225,3 +225,24 @@ describe('series.remove (keep past dates)', () => {
     expect(setBackOnCommand(null)).toEqual({ kind: 'series.set_back_on', payload: { back_on: null } });
   });
 });
+
+describe('acknowledge_people: on every command that changes a venue, beside the payload', () => {
+  const sent = (kind: string, payload: unknown) => envelope('t', 1, { kind, payload } as never).command;
+  it.each([
+    ['the event', 'series.upsert', { name: 'x', default_venue_id: 'v2' }],
+    ['the event, venue taken off', 'series.upsert', { name: 'x', default_venue_id: null }],
+    ['one date', 'occurrence.set_override', { venue_id: 'v2', city_id: 'c' }],
+    ['one date, back to usual', 'occurrence.set_override', { venue_id: null, city_id: null }],
+    ['one date, everything back to usual', 'occurrence.set_override', null],
+    ['save date', 'occurrence.save_date', { override: { venue_id: 'v2' } }],
+    ['from this date on', 'series.apply_forward_from', {}],
+  ])('%s', (_n, kind, payload) => expect(sent(kind, payload)).toEqual({ kind, payload, acknowledge_people: true }));
+  it.each([
+    ['series.upsert', { name: 'x', default_description: 'y' }],
+    ['occurrence.set_override', { description: null }],
+    ['occurrence.save_date', { override: null }],
+    ['occurrence.save_date', { override: { title: 'x' } }],
+    ['occurrence.move_date', { to_date: '2026-11-20' }],
+    ['series.add_date', { date: '2026-11-20' }],
+  ])('%s without a venue goes unchanged', (kind, payload) => expect(sent(kind, payload)).toEqual({ kind, payload }));
+});
