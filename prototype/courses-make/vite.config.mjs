@@ -24,10 +24,52 @@ const on = [
   'GOING', // live since 14 Dec; only counts when VITE_VERCEL_ENV is production (below)
 ];
 
+// The live course page is not edited by a drawing. These are the exact lines the build changes later (src/ keeps its own until then);
+// a line that is not found stops the build, so the list can never go stale.
+const PAGE_CHANGES = {
+  'src/modules/event-page/bento/blocks/WeeksLadderBlock.tsx': [
+    // SD9: a course has classes.
+    ["{today ? 'Today' : 'Next session'}", "{today ? 'Today' : 'Next class'}"],
+    // SD12: three lines nobody typed and no screen asks for.
+    [`        {!finished && (
+          <ul className="mt-3 flex text-center flex-col gap-1 text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>
+            <li>No partner needed, you&rsquo;ll swap partners</li>
+            <li>Most people come alone</li>
+            <li>First class: come 10 minutes early</li>
+          </ul>
+        )}
+`, ''],
+    // SD11: how to pay shows with or without a price.
+    ['{!finished && booking && <CourseBookingFacts booking={booking} />}', `{!finished && booking && <CourseBookingFacts booking={booking} />}
+          {!finished && booking?.pay && <p className="text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>How to pay: {booking.pay}</p>}`],
+    // D6: every class cancelled is not "finished".
+    ["const headline = finished || !next\n", "const headline = !going.length ? 'This course is cancelled' : finished || !next\n"],
+  ],
+  'src/modules/event-page/bento/BentoPage.tsx': [
+    ["import { parsePayment, payBarWords } from '@/lib/paymentMethods';", "import { parsePayment, payBarWords, paymentText } from '@/lib/paymentMethods';"],
+    ['booking={courseView ?? undefined}', 'booking={courseView ? { ...courseView, pay: nightLive ? paymentText(parsePayment(pageModel.eventInfo.paymentMethods)) : null } : undefined}'],
+  ],
+};
+const pageChanges = () => ({
+  name: 'course-page-changes',
+  enforce: 'pre',
+  transform(code, id) {
+    const file = path.relative(root, id.split('?')[0]).split(path.sep).join('/');
+    const list = PAGE_CHANGES[file];
+    if (!list) return null;
+    let out = code.replace(/\r\n/g, '\n');
+    for (const [from, to] of list) {
+      if (out.split(from).length !== 2) throw new Error(`course page change not found once in ${file}: ${from.slice(0, 80)}`);
+      out = out.replace(from, () => to);
+    }
+    return { code: out, map: null };
+  },
+});
+
 export default defineConfig({
   root: here,
   envDir: here,
-  plugins: [react()],
+  plugins: [pageChanges(), react()],
   resolve: { alias: [
     { find: '@', replacement: path.join(root, 'src') },
   ] },

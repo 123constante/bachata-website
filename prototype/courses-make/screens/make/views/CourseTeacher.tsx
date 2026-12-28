@@ -2,7 +2,7 @@ import { LEVEL_KEYS, LEVEL_LABEL } from '@/modules/organiser/shared/programmeMod
 import { PeopleGroup } from '@/modules/organiser/p3/v2/PeopleGroup';
 import '@/modules/organiser/p3/v2/people.css';
 import type { CourseMake } from '../courseMake';
-import { CourseStep, type StepProps } from './parts';
+import { CourseStep, Picks, type StepProps } from './parts';
 
 type Value = Pick<CourseMake, 'level' | 'teachers'>;
 
@@ -12,11 +12,7 @@ export function CourseTeacher({ value: v, onChange, ...step }: StepProps & { val
     <CourseStep {...step} step={4} title="Level and teacher">
       <div>
         <p className="wk-head">What level is it?</p>
-        <div className="p3-chips cm-chips">
-          {LEVEL_KEYS.map((k) => (
-            <button type="button" key={k} aria-pressed={v.level === k} onClick={() => onChange({ level: v.level === k ? null : k })}>{k === 'open_level' ? 'All levels' : LEVEL_LABEL[k]}</button>
-          ))}
-        </div>
+        <Picks label="What level is it?" items={LEVEL_KEYS.map((key) => ({ key, label: key === 'open_level' ? 'All levels' : LEVEL_LABEL[key] }))} on={v.level ? [v.level] : []} onPick={(k) => onChange({ level: v.level === k ? null : k })} />
         {!v.level && <p className="p3-note">You can leave this empty.</p>}
       </div>
       <div className="cm-people">

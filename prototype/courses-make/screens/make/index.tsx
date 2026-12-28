@@ -8,8 +8,12 @@ import { AppChrome } from '@/components/AppChrome';
 import { BentoPage } from '@/modules/event-page/bento/BentoPage';
 import { R4Shell } from '@/modules/organiser/p3/r4/R4Shell';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
-import { classDates, COUNT_MAX, COUNT_MIN, linkBad, missingFor, priceBad, type CourseMake, type Status, type Step } from './courseMake';
-import { SCENES, TEACHERS, TODAY, VENUES, pageAnswer, programmeAnswer, sceneOf, type Scene, type Screen } from './data';
+import { DraftsBox } from '@/modules/organiser/p3/r4/DraftsBox';
+import { StartScreen } from '@/modules/organiser/p3/new/StartGate';
+import { QUOTA_COPY } from '@/modules/organiser/p3/new/serverDraft';
+import { canBeDraft, classDates, classesWord, COUNT_MAX, COUNT_MIN, firstMissing, isBlank, missingFor, switchPattern, withAdding, WORDS, wrongOn, type CourseMake, type Status, type Step } from './courseMake';
+import { ORG, blank, SCENES, TEACHERS, TODAY, VENUES, pageAnswer, programmeAnswer, sceneOf, type Left, type Scene, type Screen } from './data';
+import { CarryOn } from './views/parts';
 import { StartTile } from './views/StartTile';
 import { StartAsk } from './views/StartAsk';
 import { StartAfter } from './views/StartAfter';
@@ -18,7 +22,7 @@ import { CourseName } from './views/CourseName';
 import { CourseDates } from './views/CourseDates';
 import { CourseTeacher } from './views/CourseTeacher';
 import { CoursePrice } from './views/CoursePrice';
-import { CourseDone } from './views/CourseDone';
+import { CourseDone, type Result } from './views/CourseDone';
 
 // ---- made-up answers -------------------------------------------------------------------------
 let page: { id: string; course: CourseMake; state?: Scene['page'] } | null = null;
@@ -41,64 +45,119 @@ onRpc('event_view_p5', (a) => {
   if ((a as { p_viewer?: { shape?: string } })?.p_viewer?.shape === 'legacy_compat') return programmeAnswer(page.course);
   if (page.state === 'loading') return new Promise(() => undefined);
   if (page.state === 'error') throw new Error('made-up failure');
-  return page.state === 'gone' ? null : pageAnswer(page.id, page.course);
+  return page.state === 'gone' ? null : pageAnswer(page.id, page.course, page.state);
 });
+
+/** Courses left unfinished: on this phone, or drafts on the site. Filled by Finish later, Save as draft and Cancel; read by My events and New event. */
+type Kept = Left & { key: string };
+let lefts: Kept[] = [];
+let keys = 0;
+const newKey = () => { keys += 1; return `00000000-0000-4000-9400-${String(keys).padStart(12, '0')}`; };
+const keep = (k: Kept) => { lefts = [k, ...lefts.filter((l) => l.key !== k.key)]; };
+const drop = (key: string) => { lefts = lefts.filter((l) => l.key !== key); };
+const leftLine = (l: Left) => { const n = classDates(l.course).length; return `${l.server ? 'Not live yet' : 'Only on this phone'} \u00b7 ${n ? classesWord(n) : 'No dates yet'}`; };
+const leftName = (l: Left) => l.course.name.trim() || 'No name yet';
 
 // ---- the journey -----------------------------------------------------------------------------
 const ORDER: Step[] = ['name', 'dates', 'teacher', 'price'];
 const STOPS = {
-  limit: { title: 'You have 25 open events. Delete a draft to start a new one.', button: 'See my events' },
-  nopage: { title: 'Set up your page first', line: 'Dancers see it on every course you make.', button: 'Set up my page' },
+  limit: { title: QUOTA_COPY.open, button: QUOTA_COPY.deleteLink },
+  daily: { title: QUOTA_COPY.daily, button: 'See my events' },
+  helper: { title: `You cannot add events to ${ORG}.`, line: 'Ask its owner to make you a manager.', button: 'See my events' },
 };
 
-function Make({ scene }: { scene: Scene }) {
+function Make({ scene, open }: { scene: Scene;
+  /** Opened from the Drafts box. */
+  open?: Kept }) {
   const navigate = useNavigate();
-  const [screen, setScreen] = useState<Screen>(scene.screen);
-  const [course, setCourse] = useState(scene.course);
+  // Coming back to New event: step 1 again, with the unfinished course on top of it.
+  const [again] = useState<Kept[]>(() => (open ? [] : lefts));
+  const back = again.length > 0;
+  const [key, setKey] = useState(() => open?.key ?? newKey());
+  const [screen, setScreen] = useState<Screen>(open ? open.at : back ? 'start' : scene.screen);
+  const [course, setCourse] = useState(open?.course ?? (back ? blank : scene.course));
   const [status, setStatus] = useState<Status>(scene.status ?? 'idle');
-  const [start, setStart] = useState<StartAnswers>(scene.start ?? {});
+  const [start, setStart] = useState<StartAnswers>(back ? {} : scene.start ?? {});
   const [tried, setTried] = useState(!!scene.tried);
-  const [badPicture, setBadPicture] = useState<string | null>(scene.badPicture ? 'That picture is over 10 MB. Pick a smaller one. JPEG, PNG or WebP.' : null);
-  const [draft, setDraft] = useState(!!scene.draft);
-  const change = (p: Partial<CourseMake>) => setCourse((c) => ({ ...c, ...p }));
-  const go = (s: Screen) => { setScreen(s); setTried(false); setStatus('idle'); scrollTo(0, 0); };
+  const [badPicture, setBadPicture] = useState<string | null>(scene.badPicture ? 'That photo is over 10 MB. Pick a smaller one. JPEG, PNG or WebP.' : null);
+  const [result, setResult] = useState<Result>(scene.result ?? 'live');
+  /** A draft on the site, not only on this phone (SD1). */
+  const [server, setServer] = useState(open ? open.server : !back && (scene.screen === 'teacher' || scene.screen === 'price') && canBeDraft(scene.course));
+  /** Typed since the last save to the site. */
+  const [typed, setTyped] = useState(false);
+  const [refused, setRefused] = useState<'draft' | 'publish' | null>(scene.refused ?? null);
+  const [backIn, setBackIn] = useState(false);
+  const [asked, setAsked] = useState(!!scene.asked);
+  /** What the made-up site answers to the next save. */
+  const [reply, setReply] = useState(scene.reply);
+  const [at0, setAt0] = useState<Step>('name');
+  const change = (p: Partial<CourseMake>) => { setTyped(true); setCourse((c) => ({ ...c, ...p })); };
+  const stuck = status === 'offline' || status === 'signedout';
+  const go = (s: Screen) => { setScreen(s); setTried(false); setBackIn(false); setRefused(null); if (!stuck) setStatus('idle'); scrollTo(0, 0); };
   const at = ORDER.indexOf(screen as Step);
 
-  const stopsHere = (): boolean => {
-    if (screen === 'name') return !course.name.trim();
+  const stopsHere = (c: CourseMake): boolean => {
+    if (screen === 'name') return !c.name.trim();
     if (screen === 'dates') {
-      const d = classDates(course);
-      return !course.pattern || d.length < COUNT_MIN || d.length > COUNT_MAX || d[0] < TODAY;
+      const n = classDates(c).length;
+      return !c.pattern || n < COUNT_MIN || n > COUNT_MAX || !c.start || !c.end || wrongOn('dates', c, TODAY);
     }
-    if (screen === 'price') return priceBad(course.price) || priceBad(course.onePrice) || linkBad(course.link);
-    return false;
+    return screen === 'price' && wrongOn('price', c, TODAY);
   };
-  const save = (then: () => void) => { setStatus('saving'); setTimeout(then, 500); };
+  const save = (then: () => void) => {
+    setStatus('saving'); setRefused(null); setBackIn(false);
+    setTimeout(() => {
+      if (reply) { setStatus(reply); setReply(undefined); return; }
+      setStatus('idle'); then();
+    }, 500);
+  };
   const next = () => {
-    if (stopsHere()) { setTried(true); return; }
-    if (screen !== 'price') { save(() => go(ORDER[at + 1])); return; }
-    if (missingFor(course, TODAY).length) { setTried(true); scrollTo(0, 0); return; }
-    save(() => { setDraft(false); go('done'); });
+    const c = withAdding(course, TODAY);
+    setCourse(c);
+    if (stopsHere(c)) { setTried(true); return; }
+    if (screen !== 'price') {
+      // Before it can be a draft, and with no signal, it is kept on this phone: nothing to wait for.
+      if (status === 'offline' || !canBeDraft(c)) { go(ORDER[at + 1]); return; }
+      save(() => { setServer(true); setTyped(false); go(ORDER[at + 1]); });
+      return;
+    }
+    if (missingFor(c, TODAY).length) { setTried(true); scrollTo(0, 0); return; }
+    if (status === 'offline') { setRefused('publish'); return; }
+    save(() => { drop(key); setResult('live'); go('done'); });
   };
+  const leave = (c: CourseMake, onSite: boolean) => { setAt0(screen as Step); keep({ key, course: c, at: screen as Step, server: onSite || server }); if (onSite) { setServer(true); setTyped(false); } setResult(onSite ? 'draft' : 'phone'); go('done'); };
   const later = () => {
-    if (screen === 'price' && stopsHere()) { setTried(true); return; }
-    save(() => { setDraft(true); go('done'); });
+    const c = withAdding(course, TODAY);
+    setCourse(c);
+    if (wrongOn(screen as Step, c, TODAY)) { setTried(true); return; }
+    // Not enough for a draft on the site yet, so "saved" can only mean this phone.
+    if (!canBeDraft(c)) { leave(c, false); return; }
+    if (status === 'offline') { if (refused) leave(c, false); else setRefused('draft'); return; }
+    save(() => leave(c, true));
   };
   const step = {
-    status, kept: !!course.name, onNext: next, onLater: later, onSignIn: () => setStatus('idle'),
+    status, refused, backIn, saved: isBlank(course) ? null : server && !typed ? WORDS.asDraft : WORDS.onPhone, onNext: next, onLater: later,
+    onSignIn: () => { setStatus('idle'); setBackIn(true); },
     onBack: () => go(at > 0 ? ORDER[at - 1] : 'start'),
   };
 
+  if (screen === 'start' && scene.gate) {
+    // The app's own first screens: no organiser page yet, or one whose setup is not finished.
+    const org = { id: 'made-up', name: ORG, lifecycle_status: 'draft' };
+    return <StartScreen gate={scene.gate === 'none' ? { s: 'none' } : { s: 'blocked', page: org }} organisers={scene.gate === 'none' ? [] : [org]} kind={null} />;
+  }
   if (screen === 'start') {
     const isCourse = start.how === 'course' || start.what === 'course';
     const props = {
-      value: start, status, onChange: setStart, onFlyer: () => undefined, onBack: () => navigate(P3_PATHS.events),
+      value: start, status, onChange: setStart, onFlyer: () => undefined, onSignIn: () => setStatus('idle'),
+      onBack: () => { if (!isBlank(course)) keep({ key, course, at: at0, server }); navigate(P3_PATHS.events); },
+      left: again.filter((l) => l.key !== key).map((l) => ({ key: l.key, name: leftName(l), line: leftLine(l), onOpen: () => { setKey(l.key); setCourse(l.course); setServer(l.server); go(l.at); } })),
       stop: scene.stop ? { ...STOPS[scene.stop], onTap: () => navigate(P3_PATHS.events) } : undefined,
       onNext: () => {
         if (!isCourse) { navigate('/drawn-elsewhere'); return; }
-        // Look 3 already asked how often, so the dates screen opens with it.
-        if (start.how === 'repeats' && start.every) change({ pattern: start.every });
-        if (start.how === 'dates') change({ pattern: 'picked' });
+        // Look 3 already asked how often, so the dates screen shows the answer and does not ask again.
+        if (start.how === 'repeats' && start.every) { change(switchPattern(course, start.every)); setAsked(true); }
+        if (start.how === 'dates') { change(switchPattern(course, 'picked')); setAsked(true); }
         go('name');
       },
     };
@@ -110,19 +169,42 @@ function Make({ scene }: { scene: Scene }) {
     return (
       <CourseName {...step} value={course} onChange={change} tried={tried} badPicture={badPicture}
         onPicture={(f) => {
-          if (f.size > 10 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(f.type)) { setBadPicture('That picture did not work. Pick a JPEG, PNG or WebP under 10 MB.'); return; }
+          if (f.size > 10 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(f.type)) { setBadPicture('That photo did not work. Pick a JPEG, PNG or WebP under 10 MB.'); return; }
           setBadPicture(null); change({ cover: URL.createObjectURL(f) });
         }} />
     );
   }
-  if (screen === 'dates') return <CourseDates {...step} course={course} today={TODAY} tried={tried} typedDate={scene.typedDate} onChange={change} />;
+  if (screen === 'dates') return <CourseDates {...step} course={course} today={TODAY} tried={tried} asked={asked} onChange={change} />;
   if (screen === 'teacher') return <CourseTeacher {...step} value={course} onChange={change} />;
   if (screen === 'price') return <CoursePrice {...step} course={course} onChange={change} tried={tried} missing={missingFor(course, TODAY)} onFix={go} />;
   return (
-    <CourseDone course={course} draft={draft} onEvents={() => navigate(P3_PATHS.events)} onEdit={() => go('price')}
+    <CourseDone course={course} result={result} onEvents={() => navigate(P3_PATHS.events)} onEdit={() => go(firstMissing(course, TODAY))}
       onShare={() => { void navigator.share?.({ title: course.name }).catch(() => undefined); }}
       onSee={() => navigate(`/event/${openPage(course)}`)} />
   );
+}
+
+/** My events, cut down to what is new on it: the unfinished course. The Drafts box is the app's own. */
+function Drafts() {
+  const navigate = useNavigate();
+  const [mine, setMine] = useState(lefts);
+  const rows = mine.filter((l) => l.server).map((l) => ({ id: l.key, name: leftName(l), lifecycle: 'draft', next: classDates(l.course)[0] ? { date: classDates(l.course)[0] } : null }));
+  const phone = mine.filter((l) => !l.server);
+  return (
+    <main className="p3-main wk"><div className="nb-root" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <h2 className="p3-start-title">My events</h2>
+      <DraftsBox rows={rows} home={{ organisers: [{ role: 'owner', series: rows.map((r) => ({ id: r.id, name: r.name })) }] }} today={TODAY} pageId={null} onDeleted={(id) => { drop(id); setMine(lefts); }} />
+      {phone.length > 0 && <section><p className="wk-head">Not finished yet</p>{phone.map((l) => <CarryOn key={l.key} name={leftName(l)} line={leftLine(l)} onOpen={() => navigate(P3_PATHS.event(l.key))} />)}</section>}
+      <button type="button" className="p3-start-main" onClick={() => navigate(P3_PATHS.create)}>New event</button>
+    </div></main>
+  );
+}
+
+/** A draft opened from My events: the screen it was left on. */
+function Resume({ scene }: { scene: Scene }) {
+  const id = useLocation().pathname.split('/').pop();
+  const l = lefts.find((x) => x.key === id);
+  return l ? <Make key={l.key} scene={scene} open={l} /> : <Elsewhere />;
 }
 
 function PublicPage() {
@@ -138,6 +220,8 @@ export const cases = SCENES.map((s) => ({ id: s.id, label: s.label }));
 
 export function entry(caseId: string): string {
   const s = sceneOf(caseId);
+  lefts = s?.left ? [{ ...s.left, key: newKey() }] : [];
+  if (s?.screen === 'drafts') return P3_PATHS.events;
   return s?.screen === 'public' ? `/event/${openPage(s.course, s.page)}` : P3_PATHS.create;
 }
 
@@ -147,7 +231,9 @@ export function render(caseId: string): ReactNode {
   return (
     <Routes>
       <Route path="/account/p3" element={<SiteFrame><R4Shell /></SiteFrame>}>
-        <Route path="create" element={<Make scene={scene} />} />
+        <Route path="create" element={<Make key="new" scene={scene} />} />
+        <Route path="events" element={<Drafts />} />
+        <Route path="events/:id" element={<Resume scene={scene} />} />
         <Route path="*" element={<Elsewhere />} />
       </Route>
       <Route path="/event/:id" element={<AppChrome><PublicPage /></AppChrome>} />

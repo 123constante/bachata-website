@@ -6,7 +6,7 @@ export function StartAfter(p: StartProps) {
   const { value: v, onChange } = p;
   const asks = (v.how === 'repeats' && !!v.every) || v.how === 'dates';
   return (
-    <StartFrame {...p} course={v.what === 'course'} ready={v.how === 'once' || (asks && !!v.what)}>
+    <StartFrame {...p} ready={v.how === 'once' || (asks && !!v.what)}>
       <section className="p3-ask">
         <h3>How often?</h3>
         <div className="p3-ask-row">

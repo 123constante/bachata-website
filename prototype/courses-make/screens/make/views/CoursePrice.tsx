@@ -1,18 +1,20 @@
 import { Field } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
-import { PAYMENT_LABEL, PAYMENT_METHODS, togglePayment } from '@/modules/organiser/events/paymentModel';
-import { WORDS, classDates, classesWord, dayWords, linkBad, priceBad, type CourseMake, type Late, type Missing, type Step } from '../courseMake';
-import { Choice, CourseStep, Problem, type StepProps } from './parts';
+import { PAYMENT_LABEL, PAYMENT_METHODS } from '@/modules/organiser/events/paymentModel';
+import { togglePay } from '@/modules/organiser/p3/new/model';
+import { WORDS, classDates, classesWord, dayWords, isFree, linkBad, priceBad, ticketLinkMissing, type CourseMake, type Late, type Missing, type Step } from '../courseMake';
+import { CourseStep, Picks, Problem, type StepProps } from './parts';
 
 type Value = Pick<CourseMake, 'price' | 'onePrice' | 'late' | 'upTo' | 'pay' | 'link'>;
 
-/** Course screen 4: price (can be skipped), how to pay, booking link, then Publish or Save as draft. */
+/** Course screen 4: how to pay, price (can be skipped), booking link, then Publish or Save as draft. */
 export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...step }: StepProps & {
   course: CourseMake; onChange: (p: Partial<Value>) => void; tried: boolean;
   /** What stops Publish, shown once it was tapped. */
   missing: Missing[]; onFix: (s: Step) => void;
 }) {
   const dates = classDates(c);
-  const priced = c.price.trim() !== '';
+  const free = isFree(c);
+  const priced = !free && c.price.trim() !== '';
   const money = (key: 'price' | 'onePrice', label: string, note: string) => {
     const bad = tried && priceBad(c[key]);
     return (
@@ -27,8 +29,9 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...ste
       </div>
     );
   };
-  const late = (k: Late, label: string) => <Choice on={c.late === k} label={label} onClick={() => onChange({ late: k })} />;
-  const badLink = tried && linkBad(c.link);
+  const lates: { key: Late; label: string }[] = [{ key: 'any', label: 'Yes, any time' }, ...(dates.length > 2 ? [{ key: 'upto' as const, label: 'Yes, for the first few classes' }] : []), { key: 'no', label: 'No, from the first class only' }];
+  const noTicketLink = tried && ticketLinkMissing(c);
+  const badLink = noTicketLink || (tried && linkBad(c.link));
   return (
     <CourseStep {...step} step={5} title="Price" next="Publish" later="Save as draft" busyWord={'Publishing\u2026'} failed={WORDS.notLive}>
       {tried && missing.length > 0 && (
@@ -37,15 +40,18 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...ste
           {missing.map((m) => <button type="button" key={m.words} onClick={() => onFix(m.step)}><span>{m.words}</span><span aria-hidden="true">&rsaquo;</span></button>)}
         </div>
       )}
-      {money('price', 'Whole course', c.price ? `One price for all ${classesWord(dates.length)}.` : 'You can skip this and add a price later.')}
+      <div>
+        <p className="wk-head">How do dancers pay?</p>
+        <Picks label="How do dancers pay?" items={PAYMENT_METHODS.map((key) => ({ key, label: PAYMENT_LABEL[key] }))} on={c.pay} onPick={(m) => onChange({ pay: togglePay(c.pay, m) })} />
+        <p className="p3-note">{free ? (c.price.trim() ? 'Shows as Free. The price you typed comes back if you take Free off.' : 'Shows as Free on the course.') : 'Pick every way that works. Free stands on its own.'}</p>
+      </div>
+      {!free && money('price', 'Whole course', c.price ? `One price for all ${classesWord(dates.length)}.` : 'You can skip this and add a price later.')}
       {priced && (
         <>
           {money('onePrice', 'One class', 'Only if people can pay for a single class. Leave empty if not.')}
           <div>
             <p className="wk-head">Can people join after the first class?</p>
-            <div className="cm-list" style={{ marginTop: 0 }}>
-              {late('any', 'Yes, any time')}
-              {dates.length > 2 && late('upto', 'Yes, for the first few classes')}
+            <Picks wide label="Can people join after the first class?" items={lates} on={[c.late]} onPick={(late) => onChange({ late })} />
               {c.late === 'upto' && dates.length > 2 && (
                 <Field label="Last class they can join at" htmlFor="cm-upto">
                   <select id="cm-upto" className="p3-in" value={c.upTo} onChange={(e) => onChange({ upTo: Number(e.target.value) })}>
@@ -53,23 +59,15 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...ste
                   </select>
                 </Field>
               )}
-              {late('no', 'No, from the first class only')}
-            </div>
             {c.late !== 'no' && <p className="p3-note">Late joiners pay the full course price.</p>}
           </div>
         </>
       )}
-      <div>
-        <p className="wk-head">How do dancers pay?</p>
-        <div className="p3-chips cm-chips">
-          {PAYMENT_METHODS.map((m) => <button type="button" key={m} aria-pressed={c.pay.includes(m)} onClick={() => onChange({ pay: togglePayment(c.pay, m) })}>{PAYMENT_LABEL[m]}</button>)}
-        </div>
-      </div>
       <div className={badLink ? 'cm-bad' : undefined}>
-        <Field label="Booking link, if you have one" htmlFor="cm-link">
+        <Field label={c.pay.includes('ticket_link') ? 'Ticket link' : 'Booking link, if you have one'} htmlFor="cm-link">
           <input id="cm-link" className="p3-in" type="url" inputMode="url" autoComplete="off" placeholder="https://" value={c.link} aria-invalid={badLink} onChange={(e) => onChange({ link: e.target.value })} />
         </Field>
-        {badLink ? <Problem>{WORDS.link}</Problem> : !c.link && <p className="p3-note">{'With no link, your page says \u201cBook with the organiser first.\u201d'}</p>}
+        {badLink ? <Problem>{noTicketLink ? WORDS.ticketLink : WORDS.link}</Problem> : !c.link && <p className="p3-note">{'With no link, your page says \u201cBook with the organiser first.\u201d'}</p>}
       </div>
     </CourseStep>
   );

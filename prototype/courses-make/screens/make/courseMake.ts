@@ -10,21 +10,24 @@ export type Status = 'idle' | 'saving' | 'error' | 'offline' | 'signedout';
 export interface Teacher { id: string; name: string }
 
 export interface CourseMake {
-  name: string; venue: CreateVenue | null; cover: string | null;
+  name: string; venue: CreateVenue | null; cover: string | null; description: string;
   pattern: Pattern | null; first: string; count: number; start: string; end: string;
-  /** Dates the course does not run on. The number of classes stays, the end moves. */
+  /** Dates the course does not run on. The number of classes stays, the end moves. Never cleared: one that fits no class is just not used. */
   skipped: string[];
   /** Only for "Dates I pick". */
   picked: string[];
+  /** Dates I pick: chosen in the date box, not on the list yet. */
+  adding: string;
   level: LevelKey | null; teachers: Teacher[];
   price: string; onePrice: string; late: Late; upTo: number; pay: PaymentMethod[]; link: string;
 }
 
 export const COUNT_MIN = 2;
 export const COUNT_MAX = 16;
+export const PRICE_MAX = 999;
 
 export const blankCourse = (): CourseMake => ({
-  name: '', venue: null, cover: null, pattern: null, first: '', count: 8, start: '', end: '', skipped: [], picked: [],
+  name: '', venue: null, cover: null, description: '', pattern: null, first: '', count: 8, start: '', end: '', skipped: [], picked: [], adding: '',
   level: null, teachers: [], price: '', onePrice: '', late: 'any', upTo: 2, pay: [], link: '',
 });
 
@@ -32,12 +35,19 @@ export const WORDS = {
   count: 'Pick between 2 and 16 classes.',
   passed: 'That date has passed.',
   twice: 'You already have a class on that date.',
-  price: 'Type a price like 80 or 80.50.',
+  price: 'Type a price from 0 to 999, like 80 or 80.50.',
+  noTimes: 'Add the start and end time.',
+  badTimes: 'The end time must be after the start time.',
+  ticketLink: 'Add your ticket link, or take Ticket link off.',
   link: 'Type a full link, like https://example.com/book',
   notSaved: 'Could not save. Your course is still here.',
   notLive: 'Your course is not live. Nothing was lost.',
   onPhone: 'Saved on this phone',
+  asDraft: 'Saved as a draft',
   offline: 'Not saved yet',
+  offlineDraft: 'No signal, so it is not saved as a draft yet. It is safe on this phone.',
+  offlineLive: 'No signal, so your course is not live yet. It is safe on this phone.',
+  backIn: 'You are signed in again. Nothing was lost.',
 };
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -79,7 +89,8 @@ export function classRows(c: CourseMake): ClassRow[] {
   const rows: ClassRow[] = [];
   for (let i = 0, n = 0; n < c.count && i < 200; i += 1) {
     const date = c.pattern === 'month' ? monthlyDate(c.first, i) : addDaysToKey(c.first, i * (c.pattern === 'week' ? 7 : 14));
-    if (c.skipped.includes(date)) rows.push({ date, n: null });
+    // The first class always runs: to move it, change the first date.
+    if (i > 0 && c.skipped.includes(date)) rows.push({ date, n: null });
     else { n += 1; rows.push({ date, n }); }
   }
   return rows;
@@ -96,9 +107,55 @@ export function patternWords(c: CourseMake): string | null {
   return null;
 }
 
-export const isPrice = (t: string): boolean => /^\d{1,5}([.]\d{1,2})?$/.test(t.trim());
+/** Skipped dates the course no longer lands on (the first class or the pattern changed). */
+export function unusedSkips(c: CourseMake): string[] {
+  if (c.pattern === 'picked') return [];
+  const rows = classRows(c);
+  return rows.length ? c.skipped.filter((d) => !rows.some((r) => r.n === null && r.date === d)).sort() : [];
+}
+
+/** What tapping a pattern changes: the dates already made come along, so nothing is typed twice. */
+export function switchPattern(c: CourseMake, pattern: Pattern): Partial<CourseMake> {
+  if (pattern === 'picked') return { pattern, picked: c.picked.length ? c.picked : classDates(c) };
+  return { pattern, first: c.first || [...c.picked].sort()[0] || '' };
+}
+
+export function addingBad(c: CourseMake, today: string): string | null {
+  if (c.pattern !== 'picked' || !c.adding) return null;
+  if (!isRealDateKey(c.adding) || c.adding < today) return WORDS.passed;
+  if (c.picked.includes(c.adding)) return WORDS.twice;
+  return c.picked.length >= COUNT_MAX ? WORDS.count : null;
+}
+
+/** A date chosen in the box counts even when "+ Add this date" was not tapped; one that cannot be added stays in the box. */
+export const withAdding = (c: CourseMake, today: string): CourseMake =>
+  c.pattern === 'picked' && c.adding && !addingBad(c, today) ? { ...c, picked: [...c.picked, c.adding].sort(), adding: '' } : c;
+
+export const timesBad = (c: CourseMake): boolean => !!c.start && !!c.end && c.end <= c.start;
+
+export const isPrice = (t: string): boolean => /^\d{1,3}([.]\d{1,2})?$/.test(t.trim()) && Number(t) <= PRICE_MAX;
 export const priceBad = (t: string): boolean => t.trim() !== '' && !isPrice(t);
 export const linkBad = (t: string): boolean => t.trim() !== '' && !/^https?:\/\/[^\s/]+[.][^\s]+$/i.test(t.trim());
+
+/** Free stands on its own: typed prices are kept but not used. */
+export const isFree = (c: CourseMake): boolean => c.pay.includes('free');
+export const priceOf = (c: CourseMake): string => (isFree(c) ? '' : c.price.trim());
+export const ticketLinkMissing = (c: CourseMake): boolean => c.pay.includes('ticket_link') && !c.link.trim();
+
+/** Something typed that cannot be saved as it is, on the screen that shows it. Empty fields are fine for a draft. */
+export function wrongOn(step: Step, c: CourseMake, today: string): boolean {
+  if (step === 'dates') return timesBad(c) || !!addingBad(c, today) || classDates(c).some((d) => d < today);
+  if (step === 'price') return linkBad(c.link) || (!isFree(c) && (priceBad(c.price) || (!!priceOf(c) && priceBad(c.onePrice))));
+  return false;
+}
+
+/** Name, first date and number of classes: from here the course can be a draft on the site. Before it, it is only on this phone. */
+export const canBeDraft = (c: CourseMake): boolean => {
+  const n = classDates(c).length;
+  return !!c.name.trim() && n >= COUNT_MIN && n <= COUNT_MAX;
+};
+export const isBlank = (c: CourseMake): boolean =>
+  !c.name.trim() && !c.venue && !c.cover && !c.description.trim() && !c.first && !c.picked.length && !c.adding && !c.teachers.length && !c.price;
 
 export type Step = 'name' | 'dates' | 'teacher' | 'price';
 export interface Missing { words: string; step: Step }
@@ -109,11 +166,16 @@ export function missingFor(c: CourseMake, today: string): Missing[] {
   const out: Missing[] = [];
   if (!c.name.trim()) out.push({ words: 'Add a name', step: 'name' });
   if (!c.venue) out.push({ words: 'Add a venue', step: 'name' });
-  if (!c.cover) out.push({ words: 'Add a picture', step: 'name' });
+  if (!c.cover) out.push({ words: 'Add a photo', step: 'name' });
   if (dates.length === 0) out.push({ words: 'Add the dates', step: 'dates' });
   else if (dates[0] < today) out.push({ words: 'The first date has passed. Pick a new one', step: 'dates' });
   else if (dates.length < COUNT_MIN || dates.length > COUNT_MAX) out.push({ words: WORDS.count.slice(0, -1), step: 'dates' });
-  if (!c.start || !c.end) out.push({ words: 'Add the start and end time', step: 'dates' });
+  if (!c.start || !c.end) out.push({ words: WORDS.noTimes.slice(0, -1), step: 'dates' });
+  else if (timesBad(c)) out.push({ words: 'Fix the end time', step: 'dates' });
   if (c.pay.length === 0) out.push({ words: 'Pick how dancers pay', step: 'price' });
+  if (ticketLinkMissing(c)) out.push({ words: WORDS.ticketLink.slice(0, -1), step: 'price' });
   return out;
 }
+
+/** Where "Finish it" opens: the first screen with something missing, else the last one. */
+export const firstMissing = (c: CourseMake, today: string): Step => missingFor(c, today)[0]?.step ?? 'price';

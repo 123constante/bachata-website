@@ -1,25 +1,36 @@
 import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
-import { classDates, classesWord, clock, dayWords, isPrice, patternWords, type CourseMake } from '../courseMake';
+import { canBeDraft, classDates, classesWord, clock, dayWords, isFree, isPrice, patternWords, priceOf, type CourseMake } from '../courseMake';
 import './courses.css';
 
-/** After Publish or Save as draft: what was saved, and the next step. */
-export function CourseDone({ course: c, draft, onSee, onShare, onEdit, onEvents }: { course: CourseMake; draft: boolean; onSee: () => void; onShare: () => void; onEdit: () => void; onEvents: () => void }) {
+export type Result = 'live' | 'draft' | 'phone';
+const TITLE: Record<Result, [string, string]> = {
+  live: ['Your course is live', 'Dancers can find it now'],
+  draft: ['Saved as a draft', 'Nobody else can see it yet'],
+  phone: ['Saved on this phone', 'Nobody else can see it yet'],
+};
+
+/** After Publish, Save as draft or Finish later: what was saved and where, and the next step. */
+export function CourseDone({ course: c, result, onSee, onShare, onEdit, onEvents }: { course: CourseMake; result: Result; onSee: () => void; onShare: () => void; onEdit: () => void; onEvents: () => void }) {
   const dates = classDates(c);
-  const when = dates.length ? `${classesWord(dates.length)} \u00b7 ${dayWords(dates[0])} to ${dayWords(dates[dates.length - 1])}` : 'No dates yet';
+  const when = dates.length > 1 ? `${classesWord(dates.length)} \u00b7 ${dayWords(dates[0])} to ${dayWords(dates[dates.length - 1])}` : dates.length ? `${classesWord(1)} \u00b7 ${dayWords(dates[0])}` : 'No dates yet';
+  const [title, small] = TITLE[result];
+  const price = priceOf(c);
   return (
     <main className="p3-main" data-testid="course-done">
-      <WeekShell back="My events" onBack={onEvents} title={draft ? 'Saved as a draft' : 'Your course is live'} small={draft ? 'Nobody else can see it yet' : 'Dancers can find it now'}>
+      <WeekShell back="My events" onBack={onEvents} title={title} small={small}>
         {c.cover && <img className="p3-cover" style={{ maxHeight: 260, objectFit: 'cover' }} src={c.cover} alt="" />}
         <div className="nnt-block wk-block">
-          <b>{c.name}</b>
+          <b>{c.name.trim() || 'No name yet'}</b>
           <small>{when}</small>
           <small>{[patternWords(c), c.start && c.end ? `${clock(c.start)} to ${clock(c.end)}` : null].filter(Boolean).join(', ')}</small>
-          {isPrice(c.price) && <small>{`\u00a3${c.price} for the whole course`}</small>}
+          {isFree(c) ? <small>Free</small> : isPrice(price) && <small>{`\u00a3${price} for the whole course`}</small>}
         </div>
+        {result === 'draft' && <p className="p3-note">Find it in Drafts on My events, on any phone.</p>}
+        {result === 'phone' && <p className="p3-note">{canBeDraft(c) ? 'Only this phone has it. Tap New event here when you have signal to save it as a draft.' : 'Only this phone has it. Tap New event here to carry on. It becomes a draft you can open anywhere once it has a name and its dates.'}</p>}
         <div className="cm-links">
-          {draft
-            ? <button type="button" className="p3-start-main" onClick={onEdit}>Finish it</button>
-            : <><button type="button" className="p3-start-main" onClick={onShare}>Share it</button><button type="button" className="p3-start-second" onClick={onSee}>See the page</button></>}
+          {result === 'live'
+            ? <><button type="button" className="p3-start-main" onClick={onShare}>Share it</button><button type="button" className="p3-start-second" onClick={onSee}>See the page</button></>
+            : <button type="button" className="p3-start-main" onClick={onEdit}>{result === 'draft' ? 'Finish it' : 'Carry on'}</button>}
         </div>
       </WeekShell>
     </main>

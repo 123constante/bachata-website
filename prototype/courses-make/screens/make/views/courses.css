@@ -36,3 +36,10 @@
 .wk .nb-root .cm-people .pm-rows { padding: 0; }
 .cm-set:disabled ~ .p3-tray .p3-link { opacity: .5; }
 .cm-dates button:disabled { opacity: .5; }
+.wk .nb-root .cm-set .cm-wide button { flex: 1 1 100%; }
+.wk .nb-root .cm-set .cm-wide + .p3-field { margin-top: 12px; }
+.wk .nb-root .cm-words { white-space: pre-line; overflow-wrap: anywhere; }
+.wk .nb-root .cm-set .p3-note.cm-moved { margin: 10px 0 4px; font-weight: 600; color: #1d0a03; }
+.cm-carry { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.cm-carry b, .cm-carry small { display: block; overflow-wrap: anywhere; }
+.cm-carry .p3-start-main { width: 100%; }
