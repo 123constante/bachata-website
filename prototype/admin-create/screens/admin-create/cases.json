@@ -1,0 +1,21 @@
+[
+ {"id":"admin-who","shows":["Who is it for?","Your page","Demo Dance Co","Not live yet"]},
+ {"id":"admin-who","as":"who-search","shows":["Demo Dance Co"],"gone":["Example Admin Socials"],"taps":[{"type":["[data-testid=p3-new-who] input","demo"]}]},
+ {"id":"admin-who","as":"who-none","shows":["No organiser matches"],"taps":[{"type":["[data-testid=p3-new-who] input","zzz"]}]},
+ {"id":"admin-who","as":"who-picked","shows":["What kind of night?","For","Demo Dance Co"],"taps":["[data-testid=p3-who-row] >> nth=1"]},
+ {"id":"admin-who-no-own","shows":["Who is it for?"],"gone":["Your page"]},
+ {"id":"admin-who-one","shows":["Example Admin Socials"]},
+ {"id":"admin-who-loading","shows":["Who is it for?"]},
+ {"id":"admin-who-error","shows":["We could not load the organisers.","Try again"]},
+ {"id":"admin-who-bad-link","shows":["Who is it for?"]},
+ {"id":"admin-kind","shows":["What kind of night?","Demo Dance Co","Change"]},
+ {"id":"admin-name","shows":["Demo Dance Co","Change"]},
+ {"id":"admin-name","as":"name-change","shows":["Who is it for?"],"taps":["[data-testid=p3-new-for-line] button"]},
+ {"id":"admin-name","as":"name-changed","shows":["Amber Bachata","Change"],"taps":["[data-testid=p3-new-for-line] button","text=Amber Bachata >> nth=0"]},
+ {"id":"admin-tickets","shows":["Demo Dance Co","Paid tickets"]},
+ {"id":"admin-live","shows":["Demo Dance Co","Go live"]},
+ {"id":"admin-change-failed","shows":["Could not change the organiser."]},
+ {"id":"admin-list","shows":["Organiser access","Unfinished drafts","Add event"]},
+ {"id":"admin-list","as":"list-add","shows":["What kind of night?","Demo Dance Co"],"taps":["[data-testid=admin-add-event] >> nth=1"]},
+ {"id":"admin-list-no-drafts","shows":["Add event"],"gone":["Unfinished drafts"]}
+]

@@ -1,0 +1,17 @@
+/* Admin "Who is it for?" and the "For X" line. Same colours and shapes as the which-page picker (create.css). */
+.p3-theme .p3-who-search { box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; margin: 0 0 10px; border: 2px solid #e8e2dc; border-radius: 16px; font: inherit; font-size: 16px; color: #1d0a03; background: #fff; }
+.p3-theme .p3-who-list { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.p3-theme .p3-who-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px; border: 2px solid #e8e2dc; border-radius: 18px; background: #fff; color: #1d0a03; text-align: left; font: inherit; cursor: pointer; }
+.p3-theme .p3-who-row:disabled { color: #6b5f57; background: #faf8f6; cursor: default; }
+.p3-theme .p3-who-row:focus-visible, .p3-theme .p3-who-search:focus-visible, .p3-theme .p3-for-change:focus-visible { outline: 2px solid var(--gold-fg); outline-offset: 2px; }
+.p3-theme .p3-who-photo { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.p3-theme .p3-who-row:disabled .p3-who-photo { opacity: 0.5; }
+.p3-theme .p3-who-ini { display: flex; align-items: center; justify-content: center; background: #0f766e; color: #fff; font-size: 14px; font-weight: 700; }
+.p3-theme .p3-who-text { display: flex; flex-direction: column; min-width: 0; }
+.p3-theme .p3-who-name { font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.p3-theme .p3-who-sub { font-size: 13px; color: #6b5f57; }
+.p3-theme .p3-who-bone { height: 64px; border-radius: 18px; background: #f1ece7; }
+.p3-for { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 10px; margin: 0 0 12px; padding: 4px 14px; border-radius: 16px; background: #fbeadf; color: #1d0a03; font-size: 15px; }
+.p3-for-name { min-width: 0; overflow-wrap: anywhere; min-height: 36px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.p3-for-change { min-height: 40px; border: 0; background: none; color: #b9481a; font: inherit; font-weight: 700; cursor: pointer; }
+.p3-for-error { width: 100%; margin: 0 0 6px; font-size: 13px; color: #a1260d; }
