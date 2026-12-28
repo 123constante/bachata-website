@@ -92,7 +92,7 @@ export function workspaceRaw(s: Scene): unknown {
       program: null,
     },
     occurrences,
-    extra_coming: occurrences.length,
+    extra_coming: s.dates.filter((d) => d.byHand).length,
     extra_cap: 10,
     meta: { has_more: false, total: occurrences.length, class_count: occurrences.length, last_class_date: s.dates[s.dates.length - 1]?.date ?? null },
   };
