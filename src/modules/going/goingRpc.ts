@@ -85,6 +85,12 @@ export type MyGoingNight = {
   event_lifecycle: string | null;
   night_lifecycle: string | null;
   is_cancelled: boolean;
+  venue_address?: string;
+  venue_postcode?: string;
+  /** This date's own page on this site; absent on an old reply or an unsafe value. */
+  event_path?: string;
+  /** The usual event's name, only when this date has its own title. */
+  series_title?: string;
 };
 
 export type MyGoing = { upcoming: MyGoingNight[]; past: MyGoingNight[] };
@@ -95,6 +101,8 @@ export type GoingNextNight = {
   event_title: string | null;
   occurrence_date: string | null;
   starts_at_local: string | null;
+  event_path?: string;
+  series_title?: string;
 };
 
 export class GoingRpcError extends Error {
@@ -121,6 +129,18 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
 const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter(isRecord) : []);
+
+/** A path on this site only: never a full or protocol-relative address, never one with spaces or backslashes. */
+const SITE_PATH = /^\/(?!\/)[^\s\\]*$/;
+/** The date's own page and the usual event's name. A missing or odd value is left out: the screen shows what it did before. */
+const dateFacts = (v: Record<string, unknown>): Pick<MyGoingNight, 'event_path' | 'series_title'> => {
+  const path = str(v.event_path)?.trim();
+  const series = str(v.series_title)?.trim();
+  return {
+    event_path: path && SITE_PATH.test(path) ? path : undefined,
+    series_title: series && series !== str(v.event_title)?.trim() ? series : undefined,
+  };
+};
 
 const parsePerson = (v: Record<string, unknown>): GoingPerson | null => {
   const first = str(v.first_name)?.trim();
@@ -150,6 +170,9 @@ const parseMyNight = (v: Record<string, unknown>): MyGoingNight | null => {
     event_lifecycle: str(v.event_lifecycle),
     night_lifecycle: str(v.night_lifecycle),
     is_cancelled: v.is_cancelled === true,
+    venue_address: str(v.venue_address)?.trim() || undefined,
+    venue_postcode: str(v.venue_postcode)?.trim() || undefined,
+    ...dateFacts(v),
   };
 };
 
@@ -172,6 +195,7 @@ export const parseGoingNext = (extras: unknown): GoingNextNight[] => {
         event_title: str(v.event_title),
         occurrence_date: str(v.occurrence_date),
         starts_at_local: str(v.starts_at_local),
+        ...dateFacts(v),
       };
     })
     .filter((n): n is GoingNextNight => n !== null);

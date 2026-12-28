@@ -20,11 +20,15 @@ export type Night = {
   /** London-calendar YYYY-MM-DD, or null when the night has no date. */
   date: string | null;
   venue: string | null;
+  /** "14 Example Road, London E1 1AA"; absent when there is no venue or no address. */
+  address?: string;
+  /** The usual event's name, only when this date has its own title. */
+  seriesName?: string;
   /** "Thursday 29 Oct \u00B7 9 PM" from starts_at_local as stored; null when unreadable. */
   when: string | null;
   /** live / ended / cancelled / not_live (the module's night status). */
   status: GoingNightStatus;
-  /** Where "See event" goes (leaves the app); null = no public event. */
+  /** Where "See event" goes (leaves the app): the event opened on THIS date; null = no public event. */
   href: string | null;
   past: boolean;
   /** The event (series) is live: only a listed night is the hero, nudged or voted on. */
@@ -47,9 +51,11 @@ const mapMyNight = (n: MyGoingNight, past: boolean): Night => {
     name: n.event_title?.trim() || 'Untitled event',
     date: n.occurrence_date && DATE_KEY.test(n.occurrence_date) ? n.occurrence_date.slice(0, 10) : null,
     venue: n.venue_name?.trim() || null,
+    address: (n.venue_name?.trim() && [n.venue_address, n.venue_postcode].filter(Boolean).join(' ')) || undefined,
+    seriesName: n.series_title,
     when: nightLine(n.starts_at_local),
     status,
-    href: n.public_event_id ? `/event/${n.public_event_id}` : null,
+    href: n.event_path ?? (n.public_event_id ? `/event/${n.public_event_id}` : null),
     past,
     listed,
   };

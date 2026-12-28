@@ -23,7 +23,7 @@ export type CardView =
   | { kind: 'pending'; free: boolean }
   | { kind: 'processing' }
   | { kind: 'paid_email' }
-  | { kind: 'failed'; eventId: string | null; free: boolean }
+  | { kind: 'failed'; eventId: string | null; free: boolean; eventPath?: string }
   | { kind: 'qr_error' }
   | { kind: 'none' }
   | { kind: 'tickets'; tickets: CardTicket[] };
@@ -64,9 +64,9 @@ export function homeTicketNote(view: CardView): { text: string; failed: boolean 
 }
 
 /** The order states the thank-you page already reads (ThanksOrderState), mapped onto the card; paid goes on to the QR read. */
-export function orderCardView(state: ThanksOrderState, eventId: string | null, free = false): CardView | 'read_qr' {
+export function orderCardView(state: ThanksOrderState, eventId: string | null, free = false, eventPath?: string): CardView | 'read_qr' {
   if (state === 'paid') return 'read_qr';
-  if (state === 'failed') return { kind: 'failed', eventId, free };
+  if (state === 'failed') return { kind: 'failed', eventId, free, ...(eventPath ? { eventPath } : {}) };
   if (state === 'processing') return { kind: 'processing' };
   if (state === 'none') return { kind: 'none' };
   return { kind: 'pending', free };
