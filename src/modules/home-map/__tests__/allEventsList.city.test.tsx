@@ -58,6 +58,8 @@ describe('home feed x city x shape', () => {
     { label: 'no city, many', city: null, rows: [londonSocial, londonFest], note: false, heading: null },
   ])('$label', async ({ city, rows, note, heading }) => {
     await show(city, rows);
+    // The first lazy load can outlast the wait in show(): wait for the note itself.
+    if (note) await screen.findByTestId('empty-city-note', {}, { timeout: 4000 });
     const n = screen.queryByTestId('empty-city-note');
     expect(!!n).toBe(note);
     if (n) {
