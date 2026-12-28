@@ -1,6 +1,8 @@
-// The All dates list with its tools: the running-out warning, "running since", find a date, and Select to cancel one or several.
+// The All dates list with its tools: the running-out warning, "running since", find a date, and Select to cancel or move one or several.
 import { useEffect, useState } from 'react';
 import { buildSignInHref, stashPendingReturnTo } from '@/lib/authRouting';
+import { addDaysToKey } from '@/lib/londonDate';
+import { shiftRefusal } from '../../flows/change/changeModel';
 import { fullDate } from '../../shared/dateWords';
 import type { SeriesWorkspace, WorkspaceDate } from '../../shared/seriesModel';
 import { OneOffCancelSheet } from './CancelNight';
@@ -13,8 +15,30 @@ import './datesSheet.css';
 
 const LOW = 3;
 const PAGE = 20;
+const MAX_DAYS = 365;
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'} booked`;
 const dateCount = (n: number) => `${n} ${n === 1 ? 'date' : 'dates'}`;
+
+/** Who a move emails, from the reply. `noAddress` already counts the guest list. null: the server said nothing about email. */
+type MoveNotices = { people: number; noAddress: number } | null;
+export type MoveDates = (dates: readonly WorkspaceDate[], days: number) => Promise<
+  { ok: true; count: number; notices: MoveNotices } | { ok: false; error: string | null; signedOut?: true }>;
+
+function movedWords(asked: number, count: number, notices: MoveNotices): string {
+  const missed = asked - count;
+  return [
+    `${dateCount(count)} moved.`,
+    missed > 0 ? `${dateCount(missed)} did not move: already cancelled or passed.` : '',
+    notices && notices.people > 0 ? `${notices.people} ${notices.people === 1 ? 'person' : 'people'} will be emailed.` : '',
+    notices && notices.noAddress > 0 ? `${notices.noAddress} could not be emailed, so you may want to tell them yourself.` : '',
+  ].filter(Boolean).join(' ');
+}
+
+// The typed number of days survives the sign-in trip, next to the ticked dates.
+const daysKey = (seriesId: string) => `ev2-dates-days:${seriesId}`;
+const keepDays = (seriesId: string, v: string) => { try { sessionStorage.setItem(daysKey(seriesId), v); } catch { /* storage blocked */ } };
+const readDays = (seriesId: string) => { try { return sessionStorage.getItem(daysKey(seriesId)); } catch { return null; } };
+const dropDays = (seriesId: string) => { try { sessionStorage.removeItem(daysKey(seriesId)); } catch { /* storage blocked */ } };
 
 function warningOf(left: number, status: string): string | null {
   if (left > LOW || !['live', 'paused', 'draft'].includes(status)) return null;
@@ -23,19 +47,28 @@ function warningOf(left: number, status: string): string | null {
   return left === 0 ? 'No dates left. Dancers see "No date announced yet".' : `Only ${dateCount(left)} left. After that dancers see "No date announced yet".`;
 }
 
-export function DateTools({ ws, dates, today, status, onPick, onCancel, goSignIn }: {
+export function DateTools({ ws, dates, today, status, onPick, onCancel, onMove, goSignIn }: {
   ws?: SeriesWorkspace & { hasMore?: boolean }; dates: readonly WorkspaceDate[]; today: string; status: string; onPick: (id: string) => void;
   onCancel?: CancelDates;
+  /** Moves the ticked dates. Shown only on picked dates: a weekly or monthly rule would put them straight back. */
+  onMove?: MoveDates;
   /** Sign-in path; tests replace it. */
   goSignIn?: (href: string) => void;
 }) {
   const seriesId = ws?.series.id ?? '';
   const [kept] = useState(() => (onCancel ? readKeptDates(seriesId) : null));
-  useEffect(() => { if (kept) dropKeptDates(seriesId); }, [kept, seriesId]);
+  useEffect(() => { if (kept) { dropKeptDates(seriesId); dropDays(seriesId); } }, [kept, seriesId]);
   const [find, setFind] = useState(kept?.find ?? '');
   const [selecting, setSelecting] = useState(!!kept);
   const [ticked, setTicked] = useState<string[]>(kept?.ticked ?? []);
   const [asking, setAsking] = useState(false);
+  const [keptDays] = useState(() => (kept ? readDays(seriesId) : null));
+  const [moving, setMoving] = useState(false);
+  const [days, setDays] = useState(keptDays?.replace('-', '') ?? '7');
+  const [earlier, setEarlier] = useState(!!keptDays?.startsWith('-'));
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [moved, setMoved] = useState<string | null>(null);
   const [signedOut, setSignedOut] = useState(false);
   const [shown, setShown] = useState(PAGE);
 
@@ -56,11 +89,33 @@ export function DateTools({ ws, dates, today, status, onPick, onCancel, goSignIn
   const bookedPeople = bookedNights.reduce((n, d) => n + bookedOf(d), 0);
   const bookedLine = bookedPeople > 0 ? `${people(bookedPeople)} on ${listJoin(bookedNights.map((d) => shortLabel(d.occurrence_date)))}.` : null;
   const one = picked.length === 1;
+  const canMove = !!onMove && !!ws && shiftRefusal(ws.series.recurrence_rule) === null;
+  const typed = Number(days);
+  const shift = Number.isInteger(typed) && typed >= 1 && typed <= MAX_DAYS ? typed * (earlier ? -1 : 1) : 0;
+  const past = picked.some((d) => addDaysToKey(d.occurrence_date, shift) < today);
+  // The server sent no numbers for a date: never shown as nobody booked.
+  const unknown = picked.some((d) => d.tickets_sold === undefined && d.going === undefined && d.guest_list === undefined);
+  const placesLine = [
+    bookedPeople > 0 ? `${bookedPeople} ${bookedPeople === 1 ? 'place' : 'places'} booked on ${listJoin(bookedNights.map((d) => shortLabel(d.occurrence_date)))}.` : unknown ? '' : 'Nobody is booked on ' + (one ? 'this date.' : 'these dates.'),
+    unknown ? 'We could not count everyone booked.' : '',
+    bookedPeople > 0 || unknown ? 'Booked people get an email with the new date.' : '',
+  ].filter(Boolean).join(' ');
 
-  const stop = () => { setSelecting(false); setTicked([]); setAsking(false); };
+  const stop = () => { setSelecting(false); setTicked([]); setAsking(false); setMoving(false); setProblem(null); };
+  const move = async () => {
+    if (!onMove || sending || !shift || past) return;
+    setSending(true); setProblem(null);
+    try {
+      const r = await onMove(picked, shift);
+      if (r.ok === true) { setMoved(movedWords(picked.length, r.count, r.notices)); stop(); return; }
+      setProblem(r.error);
+      if (r.signedOut) setSignedOut(true);
+    } finally { setSending(false); }
+  };
   const signIn = () => {
     const back = `${window.location.pathname}${window.location.search}`;
     keepDates(seriesId, { ticked, find });
+    keepDays(seriesId, `${earlier ? '-' : ''}${days}`);
     stashPendingReturnTo(back);
     const href = buildSignInHref(back);
     if (goSignIn) goSignIn(href); else window.location.assign(href);
@@ -70,10 +125,11 @@ export function DateTools({ ws, dates, today, status, onPick, onCancel, goSignIn
     <>
       {warning && <p className="dt-warn" role="status" data-testid="dates-low">{warning}</p>}
       {run > 0 && since && <p className="dt-since" data-testid="dates-since">Running since {fullDate(since)} &middot; {run}{ws?.hasMore ? '+' : ''} {run === 1 ? 'night' : 'nights'} so far</p>}
+      {moved && <p className="dt-warn" role="status" data-testid="dates-moved">{moved}</p>}
       {sorted.length > 0 && (
         <div className="dt-bar">
           <input type="search" className="dt-find" aria-label="Find a date" placeholder="Find a date, e.g. 12 Mar" value={find} onChange={(e) => { setFind(e.target.value); setShown(PAGE); }} data-testid="dates-find" />
-          {onCancel && <button type="button" className="dt-select" data-testid="dates-select" onClick={() => (selecting ? stop() : setSelecting(true))}>{selecting ? 'Done' : 'Select'}</button>}
+          {onCancel && <button type="button" className="dt-select" data-testid="dates-select" onClick={() => { setMoved(null); if (selecting) stop(); else setSelecting(true); }}>{selecting ? 'Done' : 'Select'}</button>}
         </div>
       )}
       {q && found.length === 0 && <p className="dt-since" role="status" data-testid="dates-none">No date found.</p>}
@@ -104,6 +160,7 @@ export function DateTools({ ws, dates, today, status, onPick, onCancel, goSignIn
           <button type="button" className="dt-link" data-testid="dates-all" disabled={tickable.length === 0}
             onClick={() => setTicked((t) => (allOn ? t.filter((id) => !tickable.some((d) => d.id === id)) : [...new Set([...t, ...tickable.map((d) => d.id)])]))}>{allOn ? 'Clear all' : 'Select all'}</button>
           <button type="button" className="dt-btn" data-testid="dates-cancel" disabled={picked.length === 0} onClick={() => setAsking(true)}>Cancel {picked.length || ''}</button>
+          {canMove && <button type="button" className="dt-btn dt-move" data-testid="dates-move" disabled={picked.length === 0} onClick={() => { setProblem(null); setMoving(true); }}>Move {picked.length || ''}</button>}
           {ws?.series.format === 'course' && <p className="dt-note">A cancelled class gets a new one added at the end.</p>}
         </div>
       )}
@@ -119,6 +176,27 @@ export function DateTools({ ws, dates, today, status, onPick, onCancel, goSignIn
             if (r.ok) stop(); else if (r.signedOut) setSignedOut(true);
             return r;
           }} />
+      )}
+      {moving && picked.length > 0 && (
+        <V2Sheet open title={`Move ${dateCount(picked.length)}`} onClose={() => { if (!sending) setMoving(false); }} closeWord="Close" className="cn1">
+          <div className="dt-seg" role="group" aria-label="Which way">
+            <button type="button" aria-pressed={!earlier} disabled={sending} onClick={() => setEarlier(false)} data-testid="dates-later">Later</button>
+            <button type="button" aria-pressed={earlier} disabled={sending} onClick={() => setEarlier(true)} data-testid="dates-earlier">Earlier</button>
+          </div>
+          <label className="dt-days">By how many days?
+            <input type="number" inputMode="numeric" min={1} max={MAX_DAYS} step={1} value={days} disabled={sending} onChange={(e) => setDays(e.target.value)} data-testid="dates-days" />
+          </label>
+          {shift !== 0 && (
+            <ul className="dt-moves" data-testid="dates-moves">
+              {picked.map((d) => <li key={d.id}><span>{shortLabel(d.occurrence_date)}</span><span>to</span><b>{shortLabel(addDaysToKey(d.occurrence_date, shift))}</b></li>)}
+            </ul>
+          )}
+          <p className="cn1-note" data-testid="dates-move-booked">{placesLine}</p>
+          {shift === 0 && <p className="cn1-err" role="alert">Type a whole number from 1 to {MAX_DAYS}.</p>}
+          {shift !== 0 && past && <p className="cn1-err" role="alert" data-testid="dates-move-past">A date cannot move into the past.</p>}
+          {problem && <p className="cn1-err" role="alert" data-testid="dates-move-error">{problem}</p>}
+          <button type="button" className="cn1-main" data-testid="dates-move-go" disabled={sending || !shift || past} onClick={() => void move()}>{sending ? <>Moving&hellip;</> : `Move ${dateCount(picked.length)}`}</button>
+        </V2Sheet>
       )}
       {signedOut && (
         <V2Sheet open title="Sign in to finish" onClose={() => setSignedOut(false)} closeWord="Close" className="cn1">

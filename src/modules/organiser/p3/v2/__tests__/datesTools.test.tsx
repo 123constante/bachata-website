@@ -169,6 +169,124 @@ describe('cancelling dates', () => {
   });
 });
 
+describe('moving several dates', () => {
+  const custom = { recurrence_rule: { mode: 'custom' } };
+  const booked = () => [day(0, { tickets_sold: 2, going: 1, guest_list: 1 }), day(1, { tickets_sold: 0, going: 0, guest_list: 0 }), day(2, { going: 1 })];
+  const reply = (data: object) => async () => ({ data: { ok: true, data }, error: null });
+  const toMove = async (...ticks: number[]) => { await tap('evs-all-dates'); await tap('dates-select'); for (const i of ticks) await tap('dates-row', i); await tap('dates-move'); };
+  const type = (v: string) => fireEvent.change(screen.getByTestId('dates-days'), { target: { value: v } });
+  const send = () => screen.getByTestId('dates-move-go') as HTMLButtonElement;
+  const text = (id: string) => screen.getByTestId(id).textContent;
+
+  it.each([['organiser', false], ['admin', true]])('%s: the exact dates and days, once, on the event at its version', async (_n, admin) => {
+    h.admin = admin;
+    h.answer = reply({ shift_days: 14, affected_count: 2, notices: { queued: 6, people: 5, no_address: 1, guest_list_unreached: 1 } });
+    editor(wsOf(booked(), custom));
+    await toMove(0, 2); type('14');
+    expect(h.sent).toEqual([]);
+    fireEvent.click(send()); await tick();
+    expect(h.sent).toHaveLength(1);
+    expect(h.sent[0].fn).toBe('admin_bulk_occurrence_command_p5');
+    expect(h.sent[0].env).toMatchObject({ target_id: 's1', expected_version: 7 });
+    expect(h.sent[0].env.command).toEqual({ kind: 'occurrence.bulk_shift', payload: { occurrence_ids: ['d0', 'd2'], shift_days: 14 } });
+    expect(text('dates-moved')).toBe('2 dates moved. 5 people will be emailed. 1 could not be emailed, so you may want to tell them yourself.');
+    expect(screen.queryByTestId('dates-move-go')).toBeNull();
+  });
+  it('before anything is sent: how many dates, the booked places, and the email', async () => {
+    editor(wsOf(booked(), custom)); await toMove(0, 1, 2);
+    expect(send().textContent).toBe('Move 3 dates');
+    expect(text('dates-move-booked')).toMatch(/^5 places booked on .* and .*\. Booked people get an email with the new date\.$/);
+    expect(h.sent).toEqual([]);
+  });
+  it('nobody booked says so; numbers the server did not send are not claimed to be nobody', async () => {
+    editor(wsOf(booked(), custom)); await toMove(1);
+    expect(text('dates-move-booked')).toBe('Nobody is booked on this date.');
+    cleanup(); window.history.replaceState(null, '', '/event/s1');
+    editor(wsOf(many(2), custom)); await toMove(0);
+    expect(text('dates-move-booked')).toBe('We could not count everyone booked. Booked people get an email with the new date.');
+  });
+  it.each([
+    ['no notices: nothing about email', { affected_count: 2 }, '2 dates moved.'],
+    ['nobody to email', { affected_count: 2, notices: { queued: 0, people: 0, no_address: 0 } }, '2 dates moved.'],
+    ['one person', { affected_count: 2, notices: { queued: 2, people: 1, no_address: 0 } }, '2 dates moved. 1 person will be emailed.'],
+    ['one date left out', { affected_count: 1 }, '1 date moved. 1 date did not move: already cancelled or passed.'],
+  ])('after: %s', async (_n, data, words) => {
+    h.answer = reply(data);
+    editor(wsOf(booked(), custom)); await toMove(0, 1); fireEvent.click(send()); await tick();
+    expect(text('dates-moved')).toBe(words);
+  });
+  it('the server moved none: never shown as moved', async () => {
+    h.answer = reply({ note: 'no eligible occurrences', affected_count: 0 });
+    editor(wsOf(booked(), custom)); await toMove(0); fireEvent.click(send()); await tick();
+    expect(text('dates-move-error')).toContain('Nothing was moved');
+    expect(screen.queryByTestId('dates-moved')).toBeNull();
+  });
+  it('a second tap while it sends does nothing', async () => {
+    h.answer = () => new Promise(() => undefined);
+    editor(wsOf(booked(), custom)); await toMove(0, 1);
+    fireEvent.click(send()); fireEvent.click(send()); await tick();
+    expect(send().disabled).toBe(true);
+    expect(h.sent).toHaveLength(1);
+  });
+  it('Earlier sends minus days; into the past, or not a whole number of days, cannot be sent', async () => {
+    editor(wsOf(booked(), custom)); await toMove(1);
+    await tap('dates-earlier'); type('9');
+    expect(screen.getByTestId('dates-move-past')).toBeTruthy(); expect(send().disabled).toBe(true);
+    for (const v of ['', '0', '1.5', '366']) { type(v); expect(send().disabled).toBe(true); }
+    type('3'); fireEvent.click(send()); await tick();
+    expect(h.sent[0].env.command).toMatchObject({ payload: { occurrence_ids: ['d1'], shift_days: -3 } });
+  });
+  it('no signal: not saved, everything stays, and the retry is the same write even when the event was read again', async () => {
+    h.answer = async () => ({ data: null, error: { message: 'TypeError: Failed to fetch' } });
+    const qc = new QueryClient();
+    const el = (version: number) => { const ws = wsOf(booked(), { ...custom, version }); return <QueryClientProvider client={qc}><DatesSheet open dates={ws.dates} seriesStatus="live" onPick={vi.fn()} onClose={vi.fn()} ws={ws} onCancel={vi.fn()} /></QueryClientProvider>; };
+    const r = render(el(7));
+    await tap('dates-select'); await tap('dates-row', 0); await tap('dates-move'); type('5');
+    fireEvent.click(send()); await tick();
+    expect(text('dates-move-error')).toBe('Not saved. Your choices are still here.');
+    expect((screen.getByTestId('dates-days') as HTMLInputElement).value).toBe('5');
+    expect(screen.queryByTestId('dates-moved')).toBeNull();
+    r.rerender(el(8));
+    fireEvent.click(send()); await tick();
+    expect(h.sent[1].env).toEqual(h.sent[0].env);
+    // Closing the list and doing it again is still that write: the dates can never move twice.
+    r.unmount(); render(el(9));
+    await tap('dates-select'); await tap('dates-row', 0); await tap('dates-move'); type('5');
+    fireEvent.click(send()); await tick();
+    expect(h.sent[2].env).toEqual(h.sent[0].env);
+  });
+  it.each([
+    ['a taken day', 'contract_violation: shift would collide with an existing date', /already has a date/],
+    ['not a member', 'permission_denied: cannot edit this series', /^[^_]{10,}$/],
+  ])('refused (%s): plain words, the ticks and the days stay', async (_n, message, words) => {
+    h.answer = async () => ({ data: null, error: { message, code: 'P0001' } });
+    editor(wsOf(booked(), custom)); await toMove(0, 1); type('5'); fireEvent.click(send()); await tick();
+    expect(text('dates-move-error')).toMatch(words);
+    expect((screen.getByTestId('dates-days') as HTMLInputElement).value).toBe('5');
+    await tap('v2-sheet-close', 1);
+    expect(screen.getAllByTestId('dates-row').map((x) => x.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'false']);
+    expect(h.sent).toHaveLength(1);
+  });
+  it('signed out: a sign-in prompt, nothing sent, and the ticks and the days survive the trip', async () => {
+    h.user = null;
+    const goSignIn = vi.fn();
+    const ws = wsOf(booked(), custom);
+    editor(ws); await toMove(0); fireEvent.click(send()); await tick();
+    expect(screen.getByTestId('dates-signin')).toBeTruthy(); expect(h.sent).toEqual([]);
+    cleanup(); window.history.replaceState(null, '', '/event/s1');
+    render(<DateTools ws={ws} dates={ws.dates} today={today} status="live" onPick={vi.fn()} goSignIn={goSignIn} onCancel={vi.fn()} onMove={async () => ({ ok: false, error: 'x', signedOut: true })} />);
+    await tap('dates-select'); await tap('dates-row', 1); await tap('dates-move'); await tap('dates-earlier'); type('4');
+    fireEvent.click(send()); await tick(); fireEvent.click(screen.getByTestId('dates-signin'));
+    expect(goSignIn).toHaveBeenCalledTimes(1);
+    cleanup(); editor(ws); await tick();
+    expect(screen.getAllByTestId('dates-row')[1].getAttribute('aria-pressed')).toBe('true');
+    await tap('dates-move');
+    expect((screen.getByTestId('dates-days') as HTMLInputElement).value).toBe('4');
+    expect(screen.getByTestId('dates-earlier').getAttribute('aria-pressed')).toBe('true');
+    expect(h.sent).toEqual([]);
+  });
+});
+
 describe('the list', () => {
   const list = (dates: WorkspaceDate[], ws = wsOf(dates), over: object = {}) =>
     render(<QueryClientProvider client={new QueryClient()}><DatesSheet open dates={dates} seriesStatus={ws.series.lifecycle_status} onPick={vi.fn()} onClose={vi.fn()} ws={ws} onCancel={vi.fn()} {...over} /></QueryClientProvider>);
@@ -208,10 +326,12 @@ describe('the list', () => {
     list(d, wsOf([day(-3), day(-2, { lifecycle_status: 'cancelled' }), day(-1), ...d]));
     expect(screen.getByTestId('dates-since').textContent).toContain('2 nights so far');
   });
-  it('no Move and no Put all back', async () => {
-    list(many(5), wsOf(many(5), { recurrence_rule: { mode: 'custom' } }));
+  it.each([['weekly', { mode: 'weekly' }, false], ['monthly', { mode: 'monthly' }, false], ['picked dates', { mode: 'custom' }, true], ['no rule', null, true]])('%s: Move shown %s, and never Put all back', async (_n, recurrence_rule, on) => {
+    list(many(5), wsOf(many(5), { recurrence_rule }));
     await tap('dates-select'); await tap('dates-row');
-    expect(screen.getByTestId('v2-sheet').textContent).not.toMatch(/\bMove\b|Put all back/);
+    expect(!!screen.queryByTestId('dates-move')).toBe(on);
+    expect(screen.getByTestId('v2-sheet').textContent).not.toMatch(/Put all back/);
+    if (!on) expect(screen.getByTestId('v2-sheet').textContent).not.toMatch(/\bMove\b/);
   });
   it('not loaded: a loading line, never "no dates", and nothing to press', () => {
     list([], wsOf([]), { loading: true, onAddDate: vi.fn() });

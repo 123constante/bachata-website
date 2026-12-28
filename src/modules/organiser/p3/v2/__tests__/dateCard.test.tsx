@@ -190,7 +190,36 @@ describe('Copy from a date', () => {
     h.people.b = [{ series_item_id: 'i1', people: [{ profile_id: 'ana', display_name: 'Ana', role: 'teaching' }] }];
     h.prices = { a: price(null), b: price(1500) };
   });
-  const copy = async () => { await tap('dc-copy'); await tap('dc-from'); };
+  const choose = async () => { await tap('dc-copy'); await tap('dc-from'); };
+  const copy = async () => { await choose(); await tap('dc-copy-go'); };
+  const nothingSent = (m: { onSave: unknown }) => { expect(m.onSave).not.toHaveBeenCalled(); expect(h.setPrices).not.toHaveBeenCalled(); };
+  const words = () => screen.getAllByTestId('dc-words').flatMap((u) => [...u.querySelectorAll('li')].map((l) => l.textContent));
+  it('picking a date only reads: it lists what will change and sends nothing; Back returns to the dates', async () => {
+    const m = mount(); await choose(); await screen.findByTestId('dc-copy-go');
+    expect(words()).toEqual(['Ticket prices', 'Venue', 'Price', 'Flyer', 'Description', 'Ticket link', 'Classes and times']);
+    nothingSent(m);
+    fireEvent.click(screen.getByTestId('dc-copy-back'));
+    expect(screen.getByTestId('dc-from')).toBeTruthy(); expect(screen.queryByTestId('dc-copy-go')).toBeNull();
+    nothingSent(m);
+  });
+  it('the other date changed since: the new list is shown and nothing is sent until it is confirmed', async () => {
+    const m = mount(); await choose(); await screen.findByTestId('dc-copy-go');
+    h.detail.b = { descriptionOverride: 'Special' }; h.prices = {};
+    await tap('dc-copy-go');
+    expect((await screen.findByTestId('dc-copy-problem')).textContent).toContain('different now');
+    expect(words()).toEqual(['Description', 'Classes and times']);
+    nothingSent(m);
+    await tap('dc-copy-go');
+    await waitFor(() => expect(m.onSave).toHaveBeenCalledTimes(1));
+    expect(stepsOf(m)[0].command?.payload).toEqual({ description: 'Special' });
+  });
+  it('the dates became the same meanwhile: says so, with no copy button', async () => {
+    const m = mount(); await choose(); await screen.findByTestId('dc-copy-go');
+    Object.assign(h, { detail: {}, sessions: {}, people: {}, prices: {} });
+    await tap('dc-copy-go');
+    expect((await screen.findByTestId('dc-copy-problem')).textContent).toContain('already the same');
+    expect(screen.queryByTestId('dc-copy-go')).toBeNull(); nothingSent(m);
+  });
   it('sends every field the sheet promises', async () => {
     const m = mount(); await copy();
     await waitFor(() => expect(m.onSave).toHaveBeenCalledTimes(1));
@@ -207,14 +236,14 @@ describe('Copy from a date', () => {
   it('a part-done copy says what was and was not copied, and the sheet stays', async () => {
     mount(row(), [{ ...OFFLINE, landed: 1 }]); await copy();
     expect((await screen.findByTestId('dc-copy-problem')).textContent).toBe(`Copied: ticket prices, venue, price, flyer, description, ticket link. Not copied: classes and times. ${NOT_SENT}`);
-    expect(screen.getByTestId('dc-from')).toBeTruthy();
+    expect(screen.getByTestId('dc-copy-go')).toBeTruthy();
   });
   it('a refusal before anything landed shows the plain words only', async () => {
     h.prices = {}; mount(row(), [{ ok: false, error: 'Plain refusal.', landed: 0 }]); await copy();
     expect((await screen.findByTestId('dc-copy-problem')).textContent).toBe('Plain refusal.');
   });
   it('ticket prices this person cannot change: nothing at all is sent', async () => {
-    h.prices.a = price(null, false); const m = mount(); await copy();
+    h.prices.a = price(null, false); const m = mount(); await choose();
     expect((await screen.findByTestId('dc-copy-problem')).textContent).toContain('Only the owner');
     expect(m.onSave).not.toHaveBeenCalled(); expect(h.setPrices).not.toHaveBeenCalled();
   });
@@ -226,24 +255,25 @@ describe('Copy from a date', () => {
     expect(stepsOf(m)[0].command?.payload).toEqual({ venue_id: null, city_id: null, description: null, cover_image_url: null, ticket_url: null, passes: null });
   });
   it('a venue that is not in the list stops the copy before anything is sent (its city would be lost)', async () => {
-    h.detail.b = { venueOverride: 'gone' }; const m = mount(); await copy();
+    h.detail.b = { venueOverride: 'gone' }; const m = mount(); await choose();
     expect((await screen.findByTestId('dc-copy-problem')).textContent).toContain('Could not read the venue');
     expect(m.onSave).not.toHaveBeenCalled(); expect(h.setPrices).not.toHaveBeenCalled();
   });
   it('two dates that are already the same send nothing', async () => {
     h.detail = {}; h.sessions = {}; h.people = {}; h.prices = {};
-    const m = mount(); await copy();
+    const m = mount(); await choose();
     expect((await screen.findByTestId('dc-copy-problem')).textContent).toContain('already the same');
+    expect(screen.queryByTestId('dc-copy-go')).toBeNull();
     expect(m.onSave).not.toHaveBeenCalled();
   });
   it.each([['no signal', new TypeError('Failed to fetch'), NOT_SENT], ['signed out', { message: 'permission_denied: authentication_required', code: 'P0001' }, /sign in/i]])('%s while reading the two dates: the words show, nothing is sent', async (_n, e, words) => {
-    h.readError = e; const m = mount(); await copy();
+    h.readError = e; const m = mount(); await choose();
     expect((await screen.findByTestId('dc-copy-problem')).textContent).toMatch(words);
     expect(m.onSave).not.toHaveBeenCalled(); expect(h.setPrices).not.toHaveBeenCalled();
   });
   it('a second tap while it sends does nothing', async () => {
-    const m = mount(); await tap('dc-copy');
-    const b = screen.getByTestId('dc-from'); fireEvent.click(b); fireEvent.click(b);
+    const m = mount(); await choose();
+    const b = await screen.findByTestId('dc-copy-go'); await waitFor(() => expect((b as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(b); fireEvent.click(b);
     await screen.findByTestId('dc-note');
     expect(m.onSave).toHaveBeenCalledTimes(1);
   });

@@ -14,7 +14,7 @@ import { setNightPrices } from '../../tickets/ticketsBatch';
 import { copySources } from '../../flows/change/changeModel';
 import { commandErrorMessage, isNetworkFailure } from '../../shared/selfServeErrors';
 import { peopleCountsOf } from '../model';
-import { DateCard, type DateChange } from './DateCard';
+import { DateCard, type CopyReply, type DateChange } from './DateCard';
 import { factsToCopy, pricesToCopy, rowsLike } from './copyDate';
 import { MoveDateSheet, isPeopleRefusal, type MoveReply } from './MoveDateSheet';
 import type { WorkspaceDate } from '../../shared/seriesModel';
@@ -578,34 +578,37 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     if (fact === 'where') offerFlyer();
   }, undefined);
 
-  /** Makes this date the same as another one. Both are read fresh, so a second try after a part-done copy sends only what is left. */
-  const copyFrom = (fromId: string): Promise<string | null> => cardSave(async () => {
+  /** Makes this date the same as another one. `shown` null: only reads, and says what would change. Both are read fresh each time, and
+   *  a list other than the one shown asks again; so a second try after a part-done copy asks for, and sends, only what is left. */
+  const copyFrom = (fromId: string, shown: string[] | null): Promise<CopyReply> => cardSave(async (): Promise<CopyReply> => {
+    const stop = (text: string): CopyReply => ({ is: 'problem', text });
     const done: string[] = [];
-    const failed = (left2: string[], why: string) => (done.length ? `Copied: ${done.join(', ')}. Not copied: ${left2.join(', ')}. ${why}` : why);
+    const failed = (left2: string[], why: string): CopyReply => ({ is: 'problem', text: done.length ? `Copied: ${done.join(', ')}. Not copied: ${left2.join(', ')}. ${why}` : why, again: true });
     let left2: string[] = [];
     try {
       const read = (id: string) => Promise.all([fetchDateDetail(id, viewerRole), fetchOccurrenceProgramme(id), fetchNightPrices(id)]);
       const [[src, srcProg, srcPrices], [to, toProg, toPrices]] = await Promise.all([read(fromId), read(date.id)]);
-      if (!toProg.editable) return notEditableCopy(toProg.notEditableReason);
+      if (!toProg.editable) return stop(notEditableCopy(toProg.notEditableReason));
       // "not_allowed" is also the answer for an event with no ticket types: nothing to copy there.
-      if ([srcPrices, toPrices].some((p) => !p.ok && p.reason !== 'not_allowed')) return NOT_SENT;
+      if ([srcPrices, toPrices].some((p) => !p.ok && p.reason !== 'not_allowed')) return failed([], NOT_SENT);
       const facts = factsToCopy(src, to);
       const prices = pricesToCopy(srcPrices, toPrices);
       const was = buildPayload(draftsOf(toProg));
       const rowsNow = rowsLike(draftsOf(srcProg), draftsOf(toProg));
       const classes = JSON.stringify(buildPayload(rowsNow)) !== JSON.stringify(was);
       left2 = [...(prices.changes.length ? ['ticket prices'] : []), ...facts.words, ...(classes ? ['classes and times'] : [])];
-      if (!left2.length) return 'This date is already the same as that one.';
-      if (prices.locked) return 'Only the owner can change ticket prices, so nothing was copied.';
+      if (!left2.length) return stop('This date is already the same as that one.');
+      if (prices.locked) return stop('Only the owner can change ticket prices, so nothing was copied.');
       const check = classes ? validateProgramme(rowsNow) : null;
       const bad = check?.rows[0]?.message ?? check?.programme[0];
-      if (bad) return bad;
+      if (bad) return stop(bad);
       const venueMoves = 'venue_id' in facts.payload;
+      // Without the venue's own row its city is not known, and the date would lose it.
+      if (venueMoves && src.venueOverride && !venues.data?.some((v) => v.id === src.venueOverride)) return stop('Could not read the venue of that date. Nothing was copied. Try again.');
+      if (!shown || shown.join() !== left2.join()) return { is: 'ask', words: left2 };
       if (venueMoves) {
-        // Without the venue's own row its city is not known, and the date would lose it.
-        if (src.venueOverride && !venues.data?.some((v) => v.id === src.venueOverride)) return 'Could not read the venue of that date. Nothing was copied. Try again.';
         const a = await askVenue(src.venueOverride ?? s.default_venue_id, undefined, false);
-        if (a.go === false) return a.error;
+        if (a.go === false) return a.error ? failed(left2, a.error) : { is: 'done' };
         Object.assign(facts.payload, await venueOverridePatch(src.venueOverride, venues.data));
       }
       if (prices.changes.length) {
@@ -626,9 +629,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       }
       setCopied(`Copied from ${shortDay(src.date)}: ${[...done, ...left2].join(', ')}.`);
       if (venueMoves) offerFlyer();
-      return null;
+      return { is: 'done' };
     } catch (e) { return failed(left2, isNetworkFailure(e) ? NOT_SENT : commandErrorMessage(e)); }
-  }, NOT_SAVED_TEXT);
+  }, { is: 'problem', text: NOT_SAVED_TEXT, again: true });
 
   const ready = known && (!!prog.data || !!why);
   const cancelArea = <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />;

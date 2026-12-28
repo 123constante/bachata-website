@@ -6,6 +6,8 @@ import './adminBar.css';
 import './v2.css';
 
 export type DateChange = { label: string; now: string; was: string };
+/** `ask`: what a copy would change, nothing sent. `problem`: words to show; `again` when Copy may be tapped once more. */
+export type CopyReply = { is: 'done' } | { is: 'ask'; words: string[] } | { is: 'problem'; text: string; again?: true };
 
 export function DateCard({ label, numbers, canChange, disabled, line, note, changes, others, onMove, onBack, onCopy, children }: {
   label: string;
@@ -19,19 +21,23 @@ export function DateCard({ label, numbers, canChange, disabled, line, note, chan
   note: string | null;
   changes: DateChange[]; others: { id: string; label: string }[];
   onMove: () => void; onBack: (what: string) => void;
-  /** Resolves to the words to show in the sheet, or null to close it. */
-  onCopy: (from: string) => Promise<string | null>;
+  /** `shown` null: only reads. A list: copies, if the changes are still exactly those. */
+  onCopy: (from: string, shown: string[] | null) => Promise<CopyReply>;
   children?: ReactNode;
 }) {
   const [copy, setCopy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const pick = async (id: string) => {
+  const [ask, setAsk] = useState<{ id: string; label: string; words: string[] } | null>(null);
+  const run = async (from: { id: string; label: string }, shown: string[] | null) => {
     if (sending) return;
     setSending(true); setProblem(null);
     try {
-      const p = await onCopy(id);
-      if (p === null) setCopy(false); else setProblem(p);
+      const r = await onCopy(from.id, shown);
+      if (r.is === 'done') { setCopy(false); setAsk(null); return; }
+      if (r.is === 'ask') { setAsk({ id: from.id, label: from.label, words: r.words }); if (shown) setProblem('The changes are different now. Check them again.'); return; }
+      setProblem(r.text);
+      if (!r.again) setAsk(null);
     } finally { setSending(false); }
   };
   return (
@@ -43,7 +49,7 @@ export function DateCard({ label, numbers, canChange, disabled, line, note, chan
       {canChange && (
         <div className="dc-moves">
           <button type="button" className="dc-btn" disabled={disabled} onClick={onMove} data-testid="dc-move">Move</button>
-          <button type="button" className="dc-btn" disabled={disabled} onClick={() => { setProblem(null); setCopy(true); }} data-testid="dc-copy">Copy from a date</button>
+          <button type="button" className="dc-btn" disabled={disabled} onClick={() => { setProblem(null); setAsk(null); setCopy(true); }} data-testid="dc-copy">Copy from a date</button>
         </div>
       )}
       {canChange && changes.length > 0 && (
@@ -59,11 +65,18 @@ export function DateCard({ label, numbers, canChange, disabled, line, note, chan
       {children}
       {copy && (
         <V2Sheet open title={`Copy to ${label}`} onClose={() => { if (!sending) setCopy(false); }} closeWord="Close" className="as-sheet">
-          <p className="as-ask">{others.length ? 'Which date should this one look like?' : 'There is no other date to copy from yet. Add a date first.'}</p>
+          <p className="as-ask">{ask ? `Copying from ${ask.label} changes:` : others.length ? 'Which date should this one look like?' : 'There is no other date to copy from yet. Add a date first.'}</p>
           {problem && <p className="dc-err" role="alert" data-testid="dc-copy-problem">{problem}</p>}
-          {sending && <p role="status" data-testid="dc-copying">Copying&hellip;</p>}
-          {others.map((o) => (
-            <button type="button" key={o.id} className="as-move" disabled={sending || disabled} onClick={() => void pick(o.id)} data-testid="dc-from">
+          {sending && <p role="status" data-testid="dc-copying">{ask ? <>Copying&hellip;</> : <>Reading both dates&hellip;</>}</p>}
+          {ask && (
+            <>
+              <ul className="dc-words" data-testid="dc-words">{ask.words.map((w) => <li key={w}>{w[0].toUpperCase() + w.slice(1)}</li>)}</ul>
+              <button type="button" className="dc-go" disabled={sending || disabled} onClick={() => void run(ask, ask.words)} data-testid="dc-copy-go">Copy to this date</button>
+              <button type="button" className="dc-again" disabled={sending} onClick={() => { setAsk(null); setProblem(null); }} data-testid="dc-copy-back">Back to the dates</button>
+            </>
+          )}
+          {!ask && others.map((o) => (
+            <button type="button" key={o.id} className="as-move" disabled={sending || disabled} onClick={() => void run(o, null)} data-testid="dc-from">
               <strong>{o.label}</strong><span>Its venue, times, classes, price, flyer, description and ticket link.</span>
             </button>
           ))}
