@@ -190,6 +190,10 @@
       "reason": "Several emails C2: the signed-in person removes one of their OWN added sign-in emails (Account settings); scoped to the caller inside the RPC, not an event write."
     },
     {
+      "name": "my_teacher_lessons_save_v1",
+      "reason": "The signed-in teacher's own teaching and private lesson answers. No event is written."
+    },
+    {
       "name": "save_my_role_v1",
       "reason": "Account role choice."
     },
