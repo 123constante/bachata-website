@@ -208,7 +208,8 @@ describe('the questions cannot be read', () => {
   it('opened from a button: the way back', async () => {
     fail = true;
     const r = start(path('1'), 'musts');
-    fireEvent.click(await screen.findByTestId('onboarding-questions-back'));
+    await screen.findByTestId('onboarding-questions-error');
+    await tap('Back');
     await at(r, '/account/my-tickets');
   });
   it('a read with no answer counts as failed', async () => {

@@ -25,7 +25,7 @@ import { useFaceSend } from '../photo/useFaceSend';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
 import { bioLinkResult, linkPrefill } from './bioModel';
 import { BioLinksCardV3, PartnerCardV3, PartnerSheetV3, PhotoCardV3, RolesCardV3, StylesCardV3, YearsCardV3 } from './stepsV3';
-import { GhostButton, PrimaryButton, WRAP } from './ui';
+import { PrimaryButton, WRAP } from './ui';
 import { flags } from '@/lib/featureFlags';
 import { asksRequiredOnly, missingProfileFields, type ProfileField } from '@/lib/profileCompletion';
 import { useAuth } from '@/hooks/useAuth';
@@ -535,19 +535,24 @@ const OnboardingV3 = () => {
 
   if (readFailed && !asked) {
     return (
-      <Card variant="padded" role="alert" testId="onboarding-questions-error" className="grid gap-[8px]">
-        <p className={`${WRAP} m-0`}>{toDancerError(null).message}</p>
-        <PrimaryButton
-          testId="onboarding-questions-retry"
-          onClick={() => {
-            qc.removeQueries({ queryKey: ['profile-finish-more'] });
-            setReadFailed(false);
-          }}
-        >
-          Try again
-        </PrimaryButton>
-        <GhostButton testId="onboarding-questions-back" onClick={() => askedOver(false)}>Back</GhostButton>
-      </Card>
+      <section data-testid="onboarding-questions-error" className={`${WRAP} mx-auto max-w-[520px]`}>
+        <PosterFrame onBack={() => askedOver(false)}>
+          <p className="poster-signup-err" role="alert">{toDancerError(null).message}</p>
+          <div className="poster-signup-foot">
+            <button
+              type="button"
+              className="poster-signup-go"
+              data-testid="onboarding-questions-retry"
+              onClick={() => {
+                qc.removeQueries({ queryKey: ['profile-finish-more'] });
+                setReadFailed(false);
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        </PosterFrame>
+      </section>
     );
   }
   // Every ending: before the poster finished screen, or before leaving where there is none.
