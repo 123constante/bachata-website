@@ -107,3 +107,6 @@ html[data-look] .th-toast span { background: var(--ok); color: var(--bg); box-sh
 /* The ring fills with the one measure; a glow only on the filled part */
 html[data-look] .th-ring-track { stroke: var(--track); }
 html[data-look] .th-ring-fill { stroke: var(--ring); filter: drop-shadow(0 0 4px var(--glow)); }
+html[data-look] .th.th-veil { background: rgba(0, 0, 0, 0.55); }
+html[data-look] .th.th-toast { background: transparent; }
+html[data-look] .th-icon-btn:disabled { box-shadow: none; border: 1.5px dashed var(--edge) !important; color: var(--disfg); opacity: 1; }

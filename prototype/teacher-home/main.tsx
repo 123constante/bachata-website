@@ -165,7 +165,7 @@ const App = () => {
 
   return (
     <>
-      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{width:44px;flex:none;border-radius:8px;border:1px solid #666;background:#222;color:#fff}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh;background:#fff}body{margin:0;background:#fff}'}</style>
+      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{width:44px;flex:none;border-radius:8px;border:1px solid #666;background:#222;color:#fff}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh}body{margin:0;background:#fff}'}</style>
       <div id="bar">
         <select aria-label="Screen" data-testid="screen" value={screen} onChange={(e) => show(e.target.value as Screen, CASES[e.target.value as Screen][0][0], role, true)}>
           {SCREENS.map(([k, l], i) => <option key={k} value={k}>{i + 1}. {l}</option>)}

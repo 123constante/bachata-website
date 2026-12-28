@@ -118,6 +118,7 @@ for (const width of [390, 320]) {
   await page.click('[data-testid=switch]'); await page.click('[data-testid=all-areas]'); await page.waitForSelector('[data-testid=your-areas]'); await snap('j6-areas-from-teacher');
   await page.click('[data-testid=area-dj]'); await snap('j6-do-you-dj', false);
   // The dark look: the same screens again, same checks (spill, console, contrast).
+  await page.waitForTimeout(3200);
   lookNow = 'dark';
   await page.selectOption('[data-testid=look]', 'dark');
   for (const [screen, kase, words] of [['dancer', 'teacher'], ['home', 'many'], ['home', 'hidden'], ['home', 'new'], ['home', 'empty'], ['home', 'error'], ['home', 'notAdded'], ['details', 'most'], ['details', 'none'], ['details', 'saveFail'], ['areas', 'teacher'], ['areas', 'all4'], ['home', 'many', 'dj'], ['details', 'most', 'dj']]) {
