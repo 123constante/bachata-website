@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { SiteFrame } from '../../shared/Frame';
+import { AppChrome } from '@/components/AppChrome';
 import { R4Shell } from '@/modules/organiser/p3/r4/R4Shell';
 import AdminOrganisersPage from '@/modules/admin-organisers/AdminOrganisersPage';
 import { DRAFT_STORE_KEY, blankCreate } from '@/modules/organiser/p3/new/model';
@@ -60,15 +61,13 @@ export function render(caseId: string): ReactNode {
   if (!scene) return <p style={{ padding: 24 }}>No such case: {caseId}</p>;
   seed(scene);
   return (
-    <SiteFrame>
-      <Routes>
-        <Route path="/account/p3" element={<R4Shell />}>
-          <Route path="create" element={<CreateRoute scene={scene} />} />
-        </Route>
-        <Route path="/admin/organisers" element={<AdminList scene={scene} />} />
-        <Route path="*" element={<Where />} />
-      </Routes>
-    </SiteFrame>
+    <Routes>
+      <Route path="/account/p3" element={<SiteFrame><R4Shell /></SiteFrame>}>
+        <Route path="create" element={<CreateRoute scene={scene} />} />
+      </Route>
+      <Route path="/admin/organisers" element={<AppChrome><AdminList scene={scene} /></AppChrome>} />
+      <Route path="*" element={<SiteFrame><Where /></SiteFrame>} />
+    </Routes>
   );
 }
 
