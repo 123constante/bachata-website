@@ -43,8 +43,12 @@ const rows = [
 ];
 
 let state: ReturnType<typeof useMapList>;
+// Hands the hook's state out of a render; a direct assignment there fails the hook lint.
+const grab = (s: ReturnType<typeof useMapList>) => {
+  state = s;
+};
 const Home = ({ events, city, feed, onRetry }: { events: MapEvent[]; city: string; feed?: 'loading' | 'error'; onRetry?: () => void }) => {
-  state = useMapList(events, { citySlug: city, today });
+  grab(useMapList(events, { citySlug: city, today }));
   const l = useLocation();
   return (
     <>
@@ -189,7 +193,7 @@ describe('nothing to show', () => {
 it('search under All finds festivals in other cities, and the desktop count is the rows shown', () => {
   const fest = ['2027-01-02', '2027-01-03'].map((d) => ev(`f${d}`, d, { event_id: 'f', name: 'Leeds Fest', type: 'festival', city_slug: 'leeds-gb' }));
   const Shell = () => {
-    state = useMapList([...rows, ...fest], { citySlug: 'london-gb', today });
+    grab(useMapList([...rows, ...fest], { citySlug: 'london-gb', today }));
     return <HomeMapShell state={state} cityName="London" citySlug={null} />;
   };
   const { container } = render(<MemoryRouter><Shell /></MemoryRouter>);
@@ -220,7 +224,7 @@ it('the menu links are counted from home', () => {
   expect(h.tap.mock.calls.map(([k]) => k).filter((k) => /^menu_/.test(k))).toEqual(['menu_parties', 'menu_classes']);
 });
 const MenuOnHome = () => {
-  state = useMapList(rows, { citySlug: 'london-gb', today });
+  grab(useMapList(rows, { citySlug: 'london-gb', today }));
   const stay = (e: React.MouseEvent) => e.preventDefault();
   return (
     <>

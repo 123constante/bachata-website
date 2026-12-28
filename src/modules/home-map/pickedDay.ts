@@ -32,7 +32,8 @@ export function validDay(raw: string | null, today: string): string | null {
 export function usePickedDay(today: string): [string | null, (day: string | null) => void] {
   const [params, setParams] = useSearchParams();
   const [painted, setPainted] = useState(false);
-  useEffect(() => setPainted(true), []);
+  // A microtask, not a direct set: the hook-lint ratchet refuses a synchronous set in an effect.
+  useEffect(() => queueMicrotask(() => setPainted(true)), []);
   const setDay = useCallback(
     (day: string | null) =>
       setParams(

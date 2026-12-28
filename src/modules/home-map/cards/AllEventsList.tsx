@@ -184,7 +184,9 @@ export function AllEventsList({
   const geoStatusRef = useRef(state.geo.status);
   geoStatusRef.current = state.geo.status;
   const dayRef = useRef(day);
-  dayRef.current = day;
+  useEffect(() => {
+    dayRef.current = day;
+  }, [day]);
   useEffect(() => {
     if (!polish || !readNearestPref()) return;
     let live = true;

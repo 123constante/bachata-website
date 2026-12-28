@@ -533,10 +533,11 @@ export default function HomeMapShell({
           className="hm-feed relative min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary md:px-4 md:pb-8"
         >
           <h2 className="sr-only">Events near you</h2>
-          {oneRow ? (
-            // The row stays while the feed loads or fails, so Pick date can say so.
+          {/* The word row stays while the feed loads or fails, so Pick date can say so. */}
+          {(oneRow || (!loading && !error && tab === 'all')) && (
             <AllBody state={state} feed={loading ? 'loading' : error ? 'error' : null} onRetry={onRetry} />
-          ) : loading ? (
+          )}
+          {oneRow ? null : loading ? (
             <div className="pt-1">
               <ListSkeleton />
             </div>
@@ -544,7 +545,6 @@ export default function HomeMapShell({
             <RetryNotice onRetry={onRetry} />
           ) : (
             <>
-              {tab === 'all' && <AllBody state={state} />}
               {tab === 'tonight' && <TonightBody state={state} />}
               {tab === 'news' && <NewsBody state={state} />}
               {tab === 'cal' && (
