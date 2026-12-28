@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { saveWizardDancer, type RawSaveError } from '@/modules/organiser/wizard/dancerApi';
-import { toFinishPerson } from '../FinishYourPage';
 
 const rpcMock = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: rpcMock } }));
 import { flags } from '@/lib/featureFlags';
 import {
-  PUBLIC_NOW_LINE, buildAboutDelta, buildPhotoCityDelta, needsFinish, pageLine, publicUnconfirmed, refusalFor, showContactBlocker, suggestedWhatsapp,
+  buildAboutDelta, buildPhotoCityDelta, publicUnconfirmed, refusalFor, suggestedWhatsapp, toFinishPerson,
   type AboutForm, type FinishPerson,
 } from '../finishModel';
 
@@ -15,15 +14,6 @@ const form: AboutForm = { bio: '', instagram: '', website: '', whatsapp: '', wha
 
 describe('teacher finish model', () => {
   it('flag ships off', () => { expect(flags.teacherAdminClaim).toBe(false); });
-  it('banner when bio, photo or city missing', () => {
-    expect(needsFinish(cur)).toBe(true);
-    expect(needsFinish({ bio: 'x', avatar_url: 'https://a/b.jpg', based_city_id: 'c' })).toBe(false);
-    expect(needsFinish({ bio: 'x', avatar_url: 'https://a/b.jpg', based_city_id: null })).toBe(true);
-  });
-  it('page line says live only with photo and city', () => {
-    expect(pageLine({ avatar_url: 'u', based_city_id: 'c' })).toBe('Your page is live');
-    expect(pageLine({ avatar_url: 'u', based_city_id: null })).toBe('Your page is hidden: add a photo and city');
-  });
   it('contact autofill offers only the profile\'s own stored number', () => {
     expect(suggestedWhatsapp(' +44 7700 900123 ')).toBe('+44 7700 900123');
     expect(suggestedWhatsapp('  ')).toBeNull();
@@ -37,9 +27,6 @@ describe('teacher finish model', () => {
   it('stored number, switch ticked, no confirm: nothing public is sent', () => {
     const stored = { ...cur, whatsapp: '+44 7700 900123' };
     expect(buildAboutDelta({ ...form, showContact: true }, stored)).toEqual({});
-    expect(showContactBlocker('+44 7700 900123', 'none', '')).toBe('Confirm your number first');
-    expect(showContactBlocker(null, 'none', '')).toBe('Add your WhatsApp number first');
-    expect(showContactBlocker('+44 7700 900123', 'confirmed', '+44 7700 900123')).toBeNull();
     expect(buildAboutDelta({ ...form, whatsapp: '+44 7700 900123', whatsappChoice: 'confirmed', showContact: true }, stored))
       .toEqual({ show_whatsapp_publicly: true });
   });
@@ -78,7 +65,6 @@ describe('teacher finish model', () => {
     const priv = { ...cur, whatsapp: '+44 7700 900123' };
     expect(publicUnconfirmed(priv, 'none')).toBe(false);
     expect(buildAboutDelta({ ...form, unpublish: true }, priv)).toEqual({});
-    expect(PUBLIC_NOW_LINE).toBe('This number is on your public page now.');
   });
   it('untouched form sends nothing', () => { expect(buildAboutDelta(form, cur)).toEqual({}); });
   it('whatsapp is never sent unless confirmed or typed', () => {

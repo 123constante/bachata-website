@@ -8,6 +8,9 @@ import type { ReactElement } from 'react';
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc, from: vi.fn() } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'me@x.example' }, authStatus: 'ready', isLoading: false }) }));
+vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
+vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 
 import YourAreasPage from '../home/YourAreasPage';
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
@@ -21,13 +24,17 @@ const ROWS = [
   { role: 'dancer', active: true, complete: true }, { role: 'organiser', active: false, complete: false },
   { role: 'teacher', active: true, complete: true }, { role: 'dj', active: false, complete: false },
 ];
+/** The DJ rows of the home-link table need the DJ role added; the ask-sheet case needs it not added. */
+let djAdded = false;
 const details = { years_teaching: 6, teaching_styles: [], offers_private: null, private_lesson_types: [], private_lesson_locations: [], private_travel_distance: null, partner_role: null };
 
 beforeEach(() => {
+  djAdded = false;
   rpc.mockReset().mockImplementation(async (fn: string, args?: Record<string, unknown>) => {
-    if (fn === 'my_roles_v1') return { data: ROWS, error: null };
+    if (fn === 'my_roles_v1') return { data: djAdded ? ROWS.map((r) => ({ ...r, active: true })) : ROWS, error: null };
     if (fn === 'my_profile_progress_v1') return { data: { percent: 50, required_left: 0, publish_ready: true, steps: [], declined: [] }, error: null };
     if (fn === 'my_role_details_v1') return { data: { role: args?.p_role, person_id: 'p', details }, error: null };
+    if (fn === 'my_dancer_edit_v1') return { data: { profile_id: 'p', first_name: 'Ana', avatar_url: null, based_city_id: null, favorite_styles: [] }, error: null };
     if (fn === 'my_lineup_appearances_v1') return { data: [], error: null };
     if (fn === 'save_my_role_v1') return { data: { role: 'teacher', person_id: 'p', changed: true, changed_keys: ['years_teaching'], details: { ...details, years_teaching: 9 } }, error: null };
     return { data: null, error: { message: `unexpected ${fn}` } };
@@ -53,8 +60,6 @@ function mount(ui: ReactElement, at = '/here') {
 describe('D120: every person-area route shows the "Bachata Calendar" home link', () => {
   it.each([
     ['/account/areas', () => <YourAreasPage />],
-    ['/account/t/details', () => <TeacherProfilePage />],
-    ['/account/dj/details', () => <DjProfilePage />],
   ] as [string, () => ReactElement][])('%s', async (_path, page) => {
     mount(page());
     const link = await screen.findByTestId('site-home-link');
@@ -66,7 +71,10 @@ describe('D120: every person-area route shows the "Bachata Calendar" home link',
   it.each([
     ['/account/t', () => <TeacherAreaPage />],
     ['/account/dj', () => <DjAreaPage />],
+    ['/account/t/details', () => <TeacherProfilePage />],
+    ['/account/dj/details', () => <DjProfilePage />],
   ] as [string, () => ReactElement][])('%s', async (_path, page) => {
+    djAdded = true;
     mount(page());
     const link = await screen.findByRole('link', { name: 'Bachata Calendar' });
     expect(link.getAttribute('href')).toBe('/');
@@ -80,11 +88,10 @@ describe('D120: every person-area route shows the "Bachata Calendar" home link',
 
 describe('Teacher details: Saved toast and Discard changes?', () => {
   const years = () => screen.findByLabelText(/years/i);
-  it('a save shows the green Saved toast (and the screen-reader line stays)', async () => {
+  it('a save shows the Saved toast, read out too', async () => {
     mount(<TeacherProfilePage />);
     fireEvent.change(await years(), { target: { value: '9' } });
-    fireEvent.click(screen.getByTestId('save-details'));
-    expect((await screen.findByTestId('saved-toast')).textContent).toBe('Saved');
+    fireEvent.click(screen.getByTestId('save'));
     await waitFor(() => expect(screen.getAllByRole('status').some((r) => r.textContent === 'Saved')).toBe(true));
   });
   it('leaving with edits asks first: Keep editing stays, Discard leaves', async () => {

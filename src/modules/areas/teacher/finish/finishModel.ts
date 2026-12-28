@@ -1,5 +1,5 @@
-// Pure model for a claimed teacher's "Tell students about you" + "photo and city" steps.
-// Teachers save with save_my_dancer_profile_v2 (keys verified on prod: bio, instagram, website_url, whatsapp,
+// The dancer profile part of the teacher and DJ details form: what differs from what is stored, and the server's refusals.
+// Both save with save_my_dancer_profile_v2 (keys verified on prod: bio, instagram, website_url, whatsapp,
 // show_whatsapp_publicly, hide_surname_publicly, avatar_url, based_city_id). NOT save_my_about_you_v1 (organisers only).
 
 export interface FinishPerson {
@@ -21,16 +21,8 @@ export const toFinishPerson = (d: Readonly<Record<string, unknown>>): FinishPers
   avatar_url: s(d.avatar_url), based_city_id: s(d.based_city_id),
 });
 
-/** Banner shows when any of bio, photo or city is missing. */
-export const needsFinish = (p: Pick<FinishPerson, 'bio' | 'avatar_url' | 'based_city_id'>): boolean =>
-  !p.bio?.trim() || !p.avatar_url || !p.based_city_id;
-
 /** The public page stays hidden until BOTH photo and city exist (server rule; we only say why). */
 export const pageIsLive = (p: Pick<FinishPerson, 'avatar_url' | 'based_city_id'>): boolean => Boolean(p.avatar_url && p.based_city_id);
-
-const PAGE_LIVE_LINE = 'Your page is live';
-const PAGE_HIDDEN_LINE = 'Your page is hidden: add a photo and city';
-export const pageLine = (p: Pick<FinishPerson, 'avatar_url' | 'based_city_id'>): string => (pageIsLive(p) ? PAGE_LIVE_LINE : PAGE_HIDDEN_LINE);
 
 /**
  * The number to offer as "your WhatsApp?": the profile's own stored whatsapp, nothing else
@@ -41,12 +33,6 @@ export const suggestedWhatsapp = (stored: string | null | undefined): string | n
   const t = typeof stored === 'string' ? stored.trim() : '';
   return t || null;
 };
-
-/** Why the show-publicly switch cannot be used yet, or null when it can. */
-export function showContactBlocker(found: string | null, choice: WhatsappChoice, typed: string): string | null {
-  if (choice === 'confirmed' || (choice === 'typed' && typed.trim() !== '')) return null;
-  return found !== null ? 'Confirm your number first' : 'Add your WhatsApp number first';
-}
 
 export type WhatsappChoice = 'none' | 'confirmed' | 'typed';
 
@@ -59,7 +45,6 @@ export interface AboutForm {
   unpublish?: boolean;
 }
 
-export const PUBLIC_NOW_LINE = 'This number is on your public page now.';
 /** A stored number that is already public and has not been confirmed or replaced this session. */
 export const publicUnconfirmed = (p: Pick<FinishPerson, 'whatsapp' | 'show_whatsapp_publicly'>, choice: WhatsappChoice): boolean =>
   choice === 'none' && p.show_whatsapp_publicly && Boolean(p.whatsapp?.trim());
@@ -108,7 +93,6 @@ const MSG: Record<string, { field: 'bio' | 'instagram' | 'website' | 'whatsapp' 
 const NETWORK_MESSAGE = 'We could not reach the server. Check your connection and try again. Everything you typed is kept.';
 const GENERIC_MESSAGE = 'That did not save. Try again. Everything you typed is kept.';
 
-export const PHOTO_CITY_NEEDED = 'Please pick your city and add a photo';
 const PHOTO_URL_REFUSED = { field: 'photo' as const, text: 'That photo could not be used. Pick it again. Everything you typed is kept.' };
 
 /** `details` is the server DETAIL: invalid_url names the key (website_url or avatar_url). */

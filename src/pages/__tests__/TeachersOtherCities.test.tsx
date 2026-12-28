@@ -68,6 +68,7 @@ vi.mock('@/integrations/supabase/client', () => {
         h.calls.push(name);
         const role = { role: 'teacher', person_id: 'l2', details: { years_teaching: 6, teaching_styles: [] } };
         if (name === 'my_role_details_v1') return { data: role, error: null };
+        if (name === 'my_dancer_edit_v1') return { data: { profile_id: 'l2', first_name: 'Ana', avatar_url: null, based_city_id: null, favorite_styles: [] }, error: null };
         if (name === 'my_roles_v1') return { data: [{ role: 'teacher', active: true, complete: false }], error: null };
         if (name === 'save_my_role_v1') return { data: { ...role, changed: true, changed_keys: ['teaching_styles'] }, error: null };
         if (name === 'get_public_teachers_list_v1') return { data: LONDON, error: null };
@@ -79,6 +80,9 @@ vi.mock('@/integrations/supabase/client', () => {
     },
   };
 });
+
+vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
+vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 
 import Teachers from '@/pages/Teachers';
 import { flags } from '@/lib/featureFlags';
@@ -337,7 +341,7 @@ describe('nothing typed or saved is lost', () => {
     first.unmount();
     const edit = render(<QueryClientProvider client={qc}><MemoryRouter><TeacherProfilePage /></MemoryRouter></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Urban' }));
-    fireEvent.click(screen.getByTestId('save-details'));
+    fireEvent.click(screen.getByTestId('save'));
     await waitFor(() => expect(h.calls).toContain('save_my_role_v1'));
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     edit.unmount();

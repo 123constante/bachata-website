@@ -84,7 +84,8 @@ export function useRoleDetailsForm(role: Role) {
   const latest = useRef<Edits | null>(null);
   latest.current = own ? { ...edits, ...onlyPending(role, draft, pending) } : null;
   useEffect(() => {
-    kept.delete(qc);
+    // The signed-out screen in between must not throw them away: only the person's own form takes them back.
+    if (uid) kept.delete(qc);
     const at = window.location.pathname;
     return () => {
       if (uid && latest.current && window.location.pathname === at) kept.set(qc, { uid, role, edits: latest.current });

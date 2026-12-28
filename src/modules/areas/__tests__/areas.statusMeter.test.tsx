@@ -18,7 +18,6 @@ import { AccountAreasRow } from '../home/AccountAreasRow';
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
 import DjAreaPage from '../dj/DjAreaPage';
 import { OPEN_OR_ADD_WORDS, OPEN_YOUR_AREAS_WORDS } from '../home/areaStatus';
-import { SavedToast } from '../shared/SavedToast';
 import { roleDetailsQueryKey } from '../shared/areaApi';
 import { ROLE_FIELDS, type Role } from '../shared/fieldRegistry';
 
@@ -145,15 +144,5 @@ describe.each([['teacher', TeacherAreaPage], ['dj', DjAreaPage]] as const)('%s: 
     const acct = screen.getByTestId('account-areas-row');
     expect(acct.textContent).toContain(OPEN_YOUR_AREAS_WORDS);
     expect(acct.textContent).not.toContain(OPEN_OR_ADD_WORDS);
-  });
-});
-
-describe('B3: the Saved toast is a solid pill', () => {
-  it('a solid token ground with dark text, no translucent ok-bg and no blur', () => {
-    render(<SavedToast show onDone={() => undefined} />);
-    const pill = screen.getByTestId('saved-toast').firstElementChild as HTMLElement;
-    expect(pill.className).toContain('bg-[var(--ok-fg)]');
-    expect(pill.className).toContain('text-[var(--btnfg)]');
-    expect(pill.className).not.toMatch(/ok-bg|backdrop-blur|bg-opacity|\/\d+\]?\b/);
   });
 });

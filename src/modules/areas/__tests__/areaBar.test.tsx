@@ -131,7 +131,7 @@ describe('area bar', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(screen.getByTestId('area-role-word').textContent).toBe(role === 'dj' ? 'DJ' : 'Teacher');
+    expect(screen.getByTestId(`${role}-profile`).getAttribute('data-role')).toBe(role);
   });
 
   it('pill tap opens the sheet with Teacher current', async () => {

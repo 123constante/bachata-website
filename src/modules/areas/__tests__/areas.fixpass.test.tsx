@@ -8,6 +8,9 @@ import type { ReactElement } from 'react';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'me@x.example' }, authStatus: 'ready', isLoading: false }) }));
+vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
+vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
 import TeacherProfilePage from '../teacher/TeacherProfilePage';
@@ -37,6 +40,7 @@ beforeEach(() => {
     if (a) return Promise.resolve(a);
     if (fn === 'my_role_details_v1') return Promise.resolve(ok({ role: args.p_role, person_id: 'p1', details: DETAILS[args.p_role] }));
     if (fn === 'my_lineup_appearances_v1') return Promise.resolve(ok([]));
+    if (fn === 'my_dancer_edit_v1') return Promise.resolve(ok({ profile_id: 'p1', display_name: 'Ana', avatar_url: 'https://x.example/a.jpg', based_city_id: 'c1' }));
     if (fn === 'my_roles_v1') return Promise.resolve(ok(['dancer', 'organiser', 'teacher', 'dj'].map((role) => ({ role, active: true, complete: false }))));
     if (fn === 'my_profile_progress_v1') return Promise.resolve(ok({ percent: 50, required_left: 0, publish_ready: true, steps: [], declined: [] }));
     return Promise.resolve(fail(`Could not find the function public.${fn}`));
@@ -125,7 +129,7 @@ describe('finding 2 (D27): a typed list item that was not added is kept', () => 
     answers.save_my_role_v1 = ok({ role: 'teacher', person_id: 'p1', changed: true, changed_keys: ['teaching_styles'], details: { ...DETAILS.teacher, teaching_styles: ['Sensual', 'Moderna'] } });
     mount(<TeacherProfilePage />);
     fireEvent.change(await screen.findByLabelText('Add your own style'), { target: { value: '  Moderna ' } });
-    const save = screen.getByTestId('save-details') as HTMLButtonElement;
+    const save = screen.getByTestId('save') as HTMLButtonElement;
     expect(save.disabled).toBe(false);
     expect(screen.queryByTestId('save-reason')).toBeNull();
     fireEvent.click(save);
@@ -135,7 +139,7 @@ describe('finding 2 (D27): a typed list item that was not added is kept', () => 
   it('profile: a typed duplicate is de-duplicated, so nothing changes', async () => {
     mount(<TeacherProfilePage />);
     fireEvent.change(await screen.findByLabelText('Add your own style'), { target: { value: 'sensual' } });
-    expect((screen.getByTestId('save-details') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('save') as HTMLButtonElement).disabled).toBe(true);
   });
   it('wizard: Continue sends the typed term', () => {
     const step = teacherWizardSteps.find((s) => s.field === 'teaching_styles')!;
@@ -176,25 +180,26 @@ describe.each(signedOutOrNoProfile)('finding 3: %s with no dancer profile', (_na
     answers.my_role_details_v1 = fail('no_profile');
     answers.my_lineup_appearances_v1 = fail('no_profile');
     mount(<Page />);
-    const state = await screen.findByTestId('blocked-state');
+    const state = await screen.findByTestId('blocked');
     expect(state.textContent).toContain(ROLE_ERROR_COPY.no_profile);
-    const action = screen.getByTestId('blocked-action');
-    expect(action.textContent).toBe('Finish your dancer profile');
-    expect(action.getAttribute('href')).toBe('/finish-profile');
+    expect(within(state).getAllByRole('button').map((b) => b.textContent)).toEqual(['Finish your dancer profile']);
     expect(screen.queryByText('Try again')).toBeNull();
     expect(screen.queryByText(/Check your connection/)).toBeNull();
     expect(screen.queryByTestId('lineup-error')).toBeNull();
     expect(screen.queryByLabelText("Where you're on the line-up")).toBeNull();
-    expect(screen.getAllByTestId('blocked-state')).toHaveLength(1);
+    expect(screen.queryByTestId('save')).toBeNull();
+    fireEvent.click(within(state).getByRole('button'));
+    expect(screen.getByTestId('where').textContent).toBe('/finish-profile');
   });
   it('signed out: one Sign in action, no retry', async () => {
     answers.my_role_details_v1 = fail('not_signed_in');
     answers.my_lineup_appearances_v1 = fail('not_signed_in');
     mount(<Page />);
-    await screen.findByTestId('blocked-state');
-    expect(screen.getByTestId('blocked-action').textContent).toBe('Sign in');
-    expect(screen.getByTestId('blocked-action').getAttribute('href')).toBe('/auth');
+    const state = await screen.findByTestId('blocked');
+    expect(within(state).getAllByRole('button').map((b) => b.textContent)).toEqual(['Sign in']);
     expect(screen.queryByText('Try again')).toBeNull();
+    fireEvent.click(within(state).getByRole('button'));
+    expect(screen.getByTestId('where').textContent).toBe('/auth');
   });
 });
 it('finding 3: the dancer profile path is a prop', async () => {

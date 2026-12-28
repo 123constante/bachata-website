@@ -10,6 +10,9 @@ import { Link, Outlet, RouterProvider, createMemoryRouter, useLocation } from 'r
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc, from: vi.fn() } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'me@x.example' }, authStatus: 'ready', isLoading: false }) }));
+vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
+vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 
 import TeacherProfilePage from '../teacher/TeacherProfilePage';
 import { SwitcherAreas } from '../home/SwitcherAreas';
@@ -25,6 +28,7 @@ beforeEach(() => {
     if (fn === 'my_roles_v1') return { data: ROWS, error: null };
     if (fn === 'my_profile_progress_v1') return { data: { percent: 50, required_left: 0, publish_ready: true, steps: [], declined: [] }, error: null };
     if (fn === 'my_role_details_v1') return { data: { role: args?.p_role, person_id: 'p', details }, error: null };
+    if (fn === 'my_dancer_edit_v1') return { data: { profile_id: 'p', first_name: 'Ana', avatar_url: null, based_city_id: null, favorite_styles: [] }, error: null };
     return { data: null, error: { message: `unexpected ${fn}` } };
   });
 });
@@ -60,7 +64,7 @@ function mount() {
 
 type Leave = (router: ReturnType<typeof mount>) => void | Promise<void>;
 const PATHS: [string, Leave, string][] = [
-  ['back link', () => { fireEvent.click(screen.getByTestId('area-back')); }, '/account/t'],
+  ['back', () => { fireEvent.click(screen.getByTestId('back')); }, '/account/t'],
   ['home link', () => { fireEvent.click(screen.getByTestId('site-home-link')); }, '/'],
   ['switcher teacher', () => { fireEvent.click(screen.getByTestId('profile-switcher-area-dj')); }, '/account/dj'],
   ['switcher dancer', () => { fireEvent.click(screen.getByTestId('switcher-dancer')); }, '/account/dancer'],

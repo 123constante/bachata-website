@@ -9,16 +9,10 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'nameFixes' ? state.on : (t as never)[k]) }) };
 });
 
-import { DancersSeeLine } from '../shared/DancersSeeLine';
 import { NAME_BOX_WIDE_PX, PersonChip } from '@/modules/event-page/bento/blocks/schedule/PersonChip';
 
 afterEach(cleanup);
 
-it('flag off: nothing rendered', () => {
-  state.on = false;
-  const { container } = render(<DancersSeeLine ownName="A" typedDjName="B" />);
-  expect(container.innerHTML).toBe('');
-});
 it('wide box is 96px', () => expect(NAME_BOX_WIDE_PX).toBe(96));
 
 describe('stacked PersonChip name box', () => {

@@ -9,6 +9,9 @@ import type { ReactElement } from 'react';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'me@x.example' }, authStatus: 'ready', isLoading: false }) }));
+vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
+vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
 import TeacherProfilePage from '../teacher/TeacherProfilePage';
@@ -19,7 +22,6 @@ import { doYouDjStep } from '../dj/wizardSteps';
 import { submitRoleWizardStep } from '../shared/roleWizard';
 import { ROLE_ERROR_COPY } from '../shared/errorCopy';
 import { WORDS } from '../shared/look/words';
-import { NOTHING_CHANGED } from '../shared/RoleProfilePage';
 import type { Role } from '../shared/fieldRegistry';
 
 const DETAILS: Record<Role, Record<string, unknown>> = {
@@ -65,8 +67,8 @@ const AREAS: [Role, () => ReactElement, string][] = [
   ['dj', () => <DjAreaPage />, '3 of 7 details added'],
 ];
 const PROFILES: [Role, () => ReactElement, string, string][] = [
-  ['teacher', () => <TeacherProfilePage />, 'Role you dance when teaching (optional)', 'partner_role'],
-  ['dj', () => <DjProfilePage />, 'Pricing (optional)', 'pricing'],
+  ['teacher', () => <TeacherProfilePage />, 'Role you dance when teaching', 'partner_role'],
+  ['dj', () => <DjProfilePage />, 'Pricing', 'pricing'],
 ];
 
 describe.each(AREAS)('%s dashboard', (role, Page, line) => {
@@ -126,31 +128,31 @@ describe.each(AREAS)('%s dashboard', (role, Page, line) => {
 describe.each(PROFILES)('%s profile edit', (role, Page, label, key) => {
   it('every field but the go-live ones is marked optional; untouched Save is disabled with a visible reason and sends nothing', async () => {
     mount(<Page />);
-    const save = await screen.findByTestId('save-details');
+    const save = await screen.findByTestId('save');
     // W2 walk fix 3: teacher styles, DJ name + music are needed to go live, never "(optional)".
-    expect(screen.getAllByText(/\(optional\)$/).length).toBe(role === 'teacher' ? 6 : 3);
+    // The rest: the role details, the bio, the ways to reach the person and the surname choice.
+    expect(screen.getAllByText(/^\s*\(optional\)$/).length).toBe(role === 'teacher' ? 12 : 8);
     expect(screen.getAllByText(/Needed before your events can go live\./).length).toBe(role === 'teacher' ? 1 : 2);
     expect((save) as HTMLButtonElement).toHaveProperty('disabled', true);
-    expect((screen.getByTestId('save-reason')).textContent).toContain(NOTHING_CHANGED);
-    expect(NOTHING_CHANGED).toBe('Nothing changed yet'); // D109: the short reason, pinned as a literal
-    fireEvent.submit(save.closest('form')!);
+    expect((screen.getByTestId('save-reason')).textContent).toBe('Nothing changed yet'); // D109: the short reason, pinned as a literal
+    fireEvent.click(save);
     expect(calls('save_my_role_v1')).toHaveLength(0);
   });
   it('one changed key sends exactly that key', async () => {
     answers.save_my_role_v1 = ok({ role, person_id: 'p1', changed: true, changed_keys: [key], details: { ...DETAILS[role], [key]: 'Both' } });
     mount(<Page />);
     fireEvent.change(await screen.findByLabelText(label), { target: { value: 'Both' } });
-    fireEvent.click(screen.getByTestId('save-details'));
+    fireEvent.click(screen.getByTestId('save'));
     await waitFor(() => expect(calls('save_my_role_v1')).toHaveLength(1));
     expect(calls('save_my_role_v1')[0][1]).toEqual({ p_role: role, p_patch: { [key]: 'Both' } });
     // The form restarts from the saved details: untouched again.
-    await waitFor(() => expect((screen.getByTestId('save-details')) as HTMLButtonElement).toHaveProperty('disabled', true));
+    await waitFor(() => expect((screen.getByTestId('save')) as HTMLButtonElement).toHaveProperty('disabled', true));
   });
   it.each(['rate_limited', 'invalid_text', 'not_signed_in'] as const)('server refusal %s shows its sentence', async (code) => {
     answers.save_my_role_v1 = fail(code);
     mount(<Page />);
     fireEvent.change(await screen.findByLabelText(label), { target: { value: 'Both' } });
-    fireEvent.click(screen.getByTestId('save-details'));
+    fireEvent.click(screen.getByTestId('save'));
     expect((await screen.findByTestId('save-error')).textContent).toContain(ROLE_ERROR_COPY[code]);
   });
   // A Go live gap link carries ?returnTo= (the event): Back goes there, never to the area page; an off-site one is dropped.
@@ -158,41 +160,39 @@ describe.each(PROFILES)('%s profile edit', (role, Page, label, key) => {
     ['/account/o/events/s1', '/account/o/events/s1', 'Back'],
     ['//evil.example', null, null],
     [null, null, null],
-  ])('returnTo %s -> Back to %s', async (rt, to, label) => {
+  ])('returnTo %s -> Back to %s', async (rt, to, name) => {
     mount(<Page />, rt ? `/x?returnTo=${encodeURIComponent(rt)}` : '/x');
-    await screen.findByTestId('save-details');
-    const back = screen.getByTestId('area-back');
-    if (to) {
-      expect(back.getAttribute('href')).toBe(to);
-      expect(back.textContent).toContain(label);
-    } else {
-      expect(back.getAttribute('href')).not.toContain('evil');
-      expect(back.getAttribute('href')).not.toBe('/x');
-    }
+    await screen.findByTestId('save');
+    const back = screen.getByTestId('back');
+    expect(back.getAttribute('aria-label')).toBe(name ?? (role === 'dj' ? 'Back to DJ' : 'Back to Teacher'));
+    fireEvent.click(back);
+    expect(screen.getByTestId('where').textContent).toBe(to ?? (role === 'dj' ? '/account/dj' : '/account/t'));
   });
 });
 
 it('a value over the limit is refused on the phone, and nothing is sent', async () => {
   mount(<DjProfilePage />);
-  fireEvent.change(await screen.findByLabelText('SoundCloud link (optional)'), { target: { value: 'https://a b' } });
-  fireEvent.click(screen.getByTestId('save-details'));
+  fireEvent.change(await screen.findByLabelText('SoundCloud'), { target: { value: 'https://a b' } });
+  fireEvent.click(screen.getByTestId('save'));
   expect(await screen.findByText(ROLE_ERROR_COPY.invalid_link)).toBeTruthy();
   expect(calls('save_my_role_v1')).toHaveLength(0);
 });
 
 it('list input: add, refuse a duplicate with a reason, remove', async () => {
   mount(<TeacherProfilePage />);
-  const input = await screen.findByLabelText('Kinds of private lesson (optional)', { selector: 'input' });
+  const input = await screen.findByLabelText('Kinds of private lesson', { selector: 'input' });
+  const items = () => screen.queryAllByRole('button', { name: /^Remove / }).map((b) => b.getAttribute('aria-label'));
   fireEvent.change(input, { target: { value: 'Couples' } });
   fireEvent.keyDown(input, { key: 'Enter' });
   fireEvent.change(input, { target: { value: 'couples' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
   expect(screen.getByText('couples is already in the list.')).toBeTruthy();
-  expect((screen.getByRole('button', { name: 'Add to Kinds of private lesson' })) as HTMLButtonElement).toHaveProperty('disabled', true);
+  expect(items()).toEqual(['Remove Couples']);
   fireEvent.change(input, { target: { value: 'Solo' } });
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(within(screen.getByRole('list', { name: 'Kinds of private lesson' })).getAllByRole('listitem')).toHaveLength(2);
+  expect(items()).toEqual(['Remove Couples', 'Remove Solo']);
   fireEvent.click(screen.getByRole('button', { name: 'Remove Couples' }));
-  expect(within(screen.getByRole('list', { name: 'Kinds of private lesson' })).getAllByRole('listitem')).toHaveLength(1);
+  expect(items()).toEqual(['Remove Solo']);
 });
 
 it('styles tick list: add your own, refuse a duplicate with a reason, untick', async () => {
@@ -200,8 +200,9 @@ it('styles tick list: add your own, refuse a duplicate with a reason, untick', a
   const input = await screen.findByLabelText('Add your own style');
   const pressed = () => screen.getByRole('group', { name: 'Styles you teach' }).querySelectorAll('[aria-pressed="true"]');
   fireEvent.change(input, { target: { value: 'bachata sensual' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
   expect(screen.getByText('bachata sensual is already ticked.')).toBeTruthy();
-  expect((screen.getByRole('button', { name: 'Add to Styles you teach' })) as HTMLButtonElement).toHaveProperty('disabled', true);
+  expect(pressed()).toHaveLength(1);
   fireEvent.change(input, { target: { value: 'Dominican' } });
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(pressed()).toHaveLength(2);
