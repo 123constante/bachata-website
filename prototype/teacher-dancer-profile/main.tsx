@@ -51,7 +51,7 @@ type Step = (typeof STEPS)[number][0];
 
 /** Made-up lessons for the teacher page when the questions were not answered in this visit. */
 const MADE_UP: PrivateLessons = {
-  kinds: ['One-to-one', 'Couple', 'Wedding dance'], places: ['My studio', 'Your home'], area: 'North London', miles: 5, fromPounds: 60, facts: ['Complete beginners welcome', 'No partner needed'], firstLesson: 'Discounted', teaches: 'Both',
+  kinds: ['One-to-one', 'Couple', 'Wedding dance'], places: ['My studio', 'Your home'], area: 'North London', miles: 5, fromPounds: 60, facts: ['Complete beginners welcome', 'No partner needed'], firstLesson: 'Discounted', teaches: 'Both', firstPlan: 'We chat about your goals, I watch you dance, then we fix one thing. (Made-up text.)',
   ask: { href: askHref('whatsapp', '+44 7700 900123') as string, opens: ASK_WAYS[0].opens },
 };
 
@@ -69,6 +69,7 @@ const App = () => {
   const [lfacts, setLfacts] = useState<string[]>([]);
   const [teaches, setTeaches] = useState<string | null>(null);
   const [first, setFirst] = useState<string | null>(null);
+  const [plan, setPlan] = useState('');
   const [places, setPlaces] = useState<string[]>([]);
   const [area, setArea] = useState('');
   const [miles, setMiles] = useState<number | null>(null);
@@ -124,7 +125,7 @@ const App = () => {
   const lessons = (withPrice: boolean): PrivateLessons => {
     const mine: PrivateLessons = answered
       ? {
-          kinds, places, facts: lfacts, firstLesson: first, teaches, area: areaNeeded(places) ? area.trim() || null : null, miles: places.includes(AT_HOME) ? miles : null,
+          kinds, places, facts: lfacts, firstLesson: first, teaches, firstPlan: plan, area: areaNeeded(places) ? area.trim() || null : null, miles: places.includes(AT_HOME) ? miles : null,
           fromPounds: typeof typedPrice === 'number' ? typedPrice : MADE_UP.fromPounds,
           ask: way && typedAsk ? { href: typedAsk, opens: ASK_WAYS.find((a) => a.way === way)!.opens } : MADE_UP.ask,
         }
@@ -175,7 +176,7 @@ const App = () => {
         {step === 'years' && <TeachYears n={n} value={years} onChange={setYears} onNext={next} onSkip={() => { setYears(''); next(); }} onBack={back} />}
         {step === 'private' && <PrivateYesNo n={n} answer={priv} onAnswer={setPriv} onNext={() => (priv === 'yes' ? at('p1') : afterPrivate())} onSkip={() => { setPriv(null); afterPrivate(); }} onBack={back} />}
         {step === 'p1' && <PrivateKinds n={n} kinds={kinds} places={places} facts={lfacts} teaches={teaches} onFact={(v) => setLfacts(flip(lfacts, v))} onTeach={setTeaches} onKind={(v) => setKinds(flip(kinds, v))} onPlace={(v) => setPlaces(flip(places, v))} onNext={next} onBack={back} />}
-        {step === 'p2' && <PrivateArea n={n} places={places} area={area} miles={miles} price={price} first={first} onFirst={setFirst} error={err} onArea={setArea} onMiles={setMiles} onPrice={(v) => { setErr(null); setPrice(v); }} onNext={() => (typedPrice === 'bad' ? setErr('Type the price as a whole number, like 60. Or leave it empty.') : next())} onBack={back} />}
+        {step === 'p2' && <PrivateArea n={n} places={places} area={area} miles={miles} price={price} first={first} onFirst={setFirst} plan={plan} onPlan={setPlan} error={err} onArea={setArea} onMiles={setMiles} onPrice={(v) => { setErr(null); setPrice(v); }} onNext={() => (typedPrice === 'bad' ? setErr('Type the price as a whole number, like 60. Or leave it empty.') : next())} onBack={back} />}
         {(step === 'p3' || step === 'p3b') && <PrivateAsk n={n} way={way} saved={savedContacts} values={values} error={err} onWay={(w) => { setErr(null); setWay(w); }} onValue={(w, v) => { setErr(null); setValues({ ...values, [w]: v }); }} onNext={() => (typedAsk ? afterPrivate() : setErr(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.'))} onBack={back} />}
         {step === 'nation' && <MoreQuestions step="nationality" {...WORDS.nationality} count={`${n} of 9`} options={countries?.options ?? []} loading={!countries} mark={flagOf} picked={nation ? [nation] : []} onPick={setNation} onBack={back} onContinue={next} />}
         {step === 'dyears' && poster(<PosterYears year={dyear} onPick={setDyear} plain onContinue={next} />)}

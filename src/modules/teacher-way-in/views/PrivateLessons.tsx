@@ -2,7 +2,7 @@
 // Props only, like Journey.tsx: nothing here saves. Typed text lives with the caller, so an error never clears it.
 import type { ReactNode } from 'react';
 import { Box, Go, Note, Quiet, Shell } from './Journey';
-import { ASK_WAYS, AT_HOME, FIRST_LESSON, LESSON_FACTS, LESSON_KINDS, LESSON_PLACES, TEACH_ROLES, TRAVEL_MILES, areaNeeded, type AskWay } from '../privateAsk';
+import { ASK_WAYS, AT_HOME, FIRST_LESSON, FIRST_PLAN_MAX, LESSON_FACTS, LESSON_KINDS, LESSON_PLACES, TEACH_ROLES, TRAVEL_MILES, areaNeeded, type AskWay } from '../privateAsk';
 
 type Common = { n?: number | string; busy?: boolean; extra?: ReactNode; error?: string | null; onNext: () => void; onBack: () => void };
 
@@ -72,7 +72,7 @@ export const PrivateKinds = ({ n, kinds, places, facts, teaches, busy, extra, er
 };
 
 /** Part 2 of 3: the area (not asked when every lesson is online), how far (only with "Your home"), an optional price and first lesson. */
-export const PrivateArea = ({ n, places, area, miles, price, first, busy, extra, error, onArea, onMiles, onPrice, onFirst, onNext, onBack }: Common & { places: readonly string[]; area: string; miles: number | null; price: string; first: string | null; onArea: (v: string) => void; onMiles: (m: number | null) => void; onPrice: (v: string) => void; onFirst: (v: string | null) => void }) => {
+export const PrivateArea = ({ n, places, area, miles, price, first, plan, busy, extra, error, onArea, onMiles, onPrice, onFirst, onPlan, onNext, onBack }: Common & { places: readonly string[]; area: string; miles: number | null; price: string; first: string | null; /** Optional, kept by the caller so Back and errors never clear it. */ plan: string; onPlan: (v: string) => void; onArea: (v: string) => void; onMiles: (m: number | null) => void; onPrice: (v: string) => void; onFirst: (v: string | null) => void }) => {
   const needArea = areaNeeded(places);
   const ready = !needArea || area.trim() !== '';
   return (
@@ -92,6 +92,8 @@ export const PrivateArea = ({ n, places, area, miles, price, first, busy, extra,
       <Small>Leave it empty and your page says &ldquo;Ask for price&rdquo;.</Small>
       <One label="First lesson (optional)" options={FIRST_LESSON} picked={first} onPick={onFirst} />
       <div style={{ height: 14 }} />
+      <Box label="What happens in your first lesson? (optional)" value={plan} onChange={(v) => onPlan(v.slice(0, FIRST_PLAN_MAX))} placeholder="We chat, I watch you dance, we fix one thing" />
+      <Small>{plan.length} of {FIRST_PLAN_MAX} letters. Students see it on your page.</Small>
       {error ? <Note>{error}</Note> : null}
       {extra}
       <Go onClick={onNext} disabled={busy || !ready}>Continue</Go>

@@ -11,6 +11,8 @@ export const TRAVEL_MILES = [3, 5, 10, 20] as const;
 export const LESSON_FACTS = ['Complete beginners welcome', 'No partner needed'] as const;
 export const FIRST_LESSON = ['Free', 'Discounted', 'Normal price'] as const;
 export const TEACH_ROLES = ['Lead', 'Follow', 'Both'] as const;
+/** "What happens in your first lesson?": one short line. */
+export const FIRST_PLAN_MAX = 140;
 
 export type AskWay = 'whatsapp' | 'instagram' | 'email';
 

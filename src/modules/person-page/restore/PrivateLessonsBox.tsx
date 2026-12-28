@@ -17,6 +17,8 @@ export type PrivateLessons = {
   firstLesson?: string | null;
   /** Lead, Follow or Both. */
   teaches?: string | null;
+  /** The teacher's own short line on what happens in a first lesson; shown only when filled. */
+  firstPlan?: string | null;
   /** The teacher's chosen public contact, already checked. null = no button. */
   ask: { href: string; opens: string } | null;
 };
@@ -40,6 +42,12 @@ export function PrivateLessonsBox({ lessons }: { lessons: PrivateLessons | null 
       <Row label="First lesson" value={lessons.firstLesson ?? null} />
       <Row label="Teaches" value={lessons.teaches === 'Both' ? 'Lead and follow' : lessons.teaches ?? null} />
       <Row label="Good to know" value={lessons.facts?.length ? <>{lessons.facts.map((x) => <span key={x} style={{ display: 'block' }}>{x}</span>)}</> : null} />
+      {lessons.firstPlan?.trim() ? (
+        <div data-testid="first-lesson-plan" style={{ padding: '10px 0 12px', borderTop: '1px solid rgba(255, 255, 255, 0.07)' }}>
+          <p style={{ margin: '0 0 2px', fontSize: 12, lineHeight: '17.4px', color: rt.mute }}>In your first lesson</p>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: '22px', color: rt.ink, overflowWrap: 'anywhere' }}>{lessons.firstPlan.trim()}</p>
+        </div>
+      ) : null}
       {ask ? (
         <div style={{ padding: '8px 0 12px' }}>
           <a
