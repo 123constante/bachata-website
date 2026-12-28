@@ -332,7 +332,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     }
     case 'styles': {
       const picked = q.styles ?? savedStyles(details);
-      return <TeachList title="What do you teach?" line="Tick everything you teach." options={styleOptions(details)} groups={styleGroups(styleOptions(details))} also={ALSO_CALLED} picked={picked} busy={busy} extra={<Problem fault={fault} busy={busy} again={() => teach()} />} onToggle={(v) => keep({ styles: flip(picked, v) })} onNext={() => teach()} onSkip={() => teach({ styles: null })} onBack={back} />;
+      return <TeachList title="What do you teach?" line="Tick everything you teach." options={styleOptions(details)} groups={flags.teacherDancer ? styleGroups(styleOptions(details)) : undefined} also={flags.teacherDancer ? ALSO_CALLED : undefined} picked={picked} busy={busy} extra={<Problem fault={fault} busy={busy} again={() => teach()} />} onToggle={(v) => keep({ styles: flip(picked, v) })} onNext={() => teach()} onSkip={() => teach({ styles: null })} onBack={back} />;
     }
     case 'private': {
       const picked = q.priv ?? savedPrivate(details);

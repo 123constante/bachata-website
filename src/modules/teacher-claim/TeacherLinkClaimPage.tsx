@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
@@ -65,6 +65,10 @@ function TeacherOnlyClaimPage() {
     else navigate('/account/t');
   }, [uid, navigate]);
 
+  // False once they press Back: a slow read must not pull them on.
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+
   // A signed-in owner tapping their own used link: the database answers already_linked + ok, so send them on.
   const link = peek && linkState(peek.status, !signedOut);
   const usedByMe = link === 'check_owner';
@@ -79,7 +83,7 @@ function TeacherOnlyClaimPage() {
     setBusy(true); setError(null);
     try {
       const r = await redeemTeacherAdminClaim(token);
-      if (r.status === 'redeemed' || (r.status === 'already_linked' && r.ok)) await goArea();
+      if (r.status === 'redeemed' || (r.status === 'already_linked' && r.ok)) await goArea(() => mounted.current);
       else setOutcome(r.status);
     } catch { setError('Something went wrong. Try again.'); } finally { setBusy(false); }
   };
