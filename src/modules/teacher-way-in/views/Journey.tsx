@@ -6,9 +6,9 @@ import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame
 
 export type Found = { id: string; name: string; city: string; photo?: string };
 
-const Shell = ({ onBack, title, line, children }: { onBack?: () => void; title: string; line?: ReactNode; children: ReactNode }) => (
+const Shell = ({ n, onBack, title, line, children }: { n?: number; onBack?: () => void; title: string; line?: ReactNode; children: ReactNode }) => (
   <div className="dancer-app" data-look="poster" style={{ minHeight: '100%' }}>
-    <PosterFrame onBack={onBack}>
+    <PosterFrame n={n} onBack={onBack}>
       <h1>{title}</h1>
       {line ? <p>{line}</p> : null}
       {children}
@@ -100,8 +100,8 @@ export const EmailCode = ({ sent, email, onEmail, code, onCode, error, busy, ext
 );
 
 /** Not listed: the name goes on the page and on the dancer profile. */
-export const TeachName = ({ value, busy, extra, onChange, onNext, onBack }: { value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
-  <Shell onBack={onBack} title="What&rsquo;s your name?" line="The name your students know. It goes on your page.">
+export const TeachName = ({ n, value, busy, extra, onChange, onNext, onBack }: { n?: number; value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
+  <Shell n={n} onBack={onBack} title="What&rsquo;s your name?" line="The name your students know. It goes on your page.">
     <Box label="Your name" value={value} onChange={onChange} />
     {extra}
     <Go onClick={onNext} disabled={busy || !value.trim()}>Continue</Go>
@@ -109,8 +109,8 @@ export const TeachName = ({ value, busy, extra, onChange, onNext, onBack }: { va
 );
 
 /** S5 */
-export const TeachYears = ({ value, busy, extra, onChange, onNext, onSkip, onBack }: { value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
-  <Shell onBack={onBack} title="How long have you taught?" line="Students see this on your page.">
+export const TeachYears = ({ n, value, busy, extra, onChange, onNext, onSkip, onBack }: { n?: number; value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
+  <Shell n={n} onBack={onBack} title="How long have you taught?" line="Students see this on your page.">
     <Box label="Years teaching" value={value} onChange={onChange} inputMode="numeric" />
     {extra}
     <Go onClick={onNext} disabled={busy}>Continue</Go>
@@ -118,15 +118,16 @@ export const TeachYears = ({ value, busy, extra, onChange, onNext, onSkip, onBac
   </Shell>
 );
 
-export const TeachList = ({ title, line, options, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { title: string; line: string; options: readonly string[]; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
-  <Shell onBack={onBack} title={title} line={line}>
+export const TeachList = ({ n, title, line, options, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { n?: number; title: string; line: string; options: readonly string[]; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
+  <Shell n={n} onBack={onBack} title={title} line={line}>
     <div role="group" aria-label={title}>
       {options.map((o) => (
         <button key={o} type="button" role="checkbox" aria-checked={picked.includes(o)} className="poster-signup-o" onClick={() => onToggle(o)} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 52 }}>{o}</button>
       ))}
     </div>
     {extra}
-    <Go onClick={onNext} disabled={busy}>Continue</Go>
+    <Go onClick={onNext} disabled={busy || (!onSkip && picked.length === 0)}>Continue</Go>
+    {!onSkip && picked.length === 0 ? <p className="poster-signup-why">Pick at least one to continue.</p> : null}
     {onSkip ? <Quiet onClick={onSkip} disabled={busy}>Skip for now</Quiet> : null}
   </Shell>
 );

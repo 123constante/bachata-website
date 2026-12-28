@@ -8,6 +8,7 @@ import '@/modules/dancer-app/theme/dancer.css';
 import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import '@/modules/dancer-app/screens/onboarding/posterFonts.css';
+import '@/modules/teacher-way-in/teachWayIn.css';
 import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 import { PosterCity, PosterLead, PosterPartner, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 import { Finished, TeachList, TeachName, TeachYears } from '@/modules/teacher-way-in/views/Journey';
@@ -44,16 +45,18 @@ const App = () => {
   const facts = [years && `Teaching ${years} years`, styles.join(', ')].filter(Boolean) as string[];
   return (
     <>
-      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{width:44px;flex:none;border-radius:8px;border:1px solid #666;background:#222;color:#fff}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh;display:flex;flex-direction:column}#stage>.dancer-app{flex:1;padding:8px 16px}.dancer-app[data-look=poster] .poster-signup button.poster-signup-q{display:block;width:100%;text-align:center;min-height:48px}.dancer-app[data-look=poster] .poster-signup button.poster-signup-o{width:100%}'}</style>
+      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{width:44px;flex:none;border-radius:8px;border:1px solid #666;background:#222;color:#fff}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh;display:flex;flex-direction:column}#stage>.teach-way{flex:1;min-height:calc(100dvh - 44px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-mid>.poster-signup-foot){min-height:calc(100dvh - 62px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-rows){height:calc(100dvh - 62px);min-height:0}'}</style>
       <div id="bar">
         <select aria-label="Screen" data-testid="screen" value={step} onChange={(e) => go(STEPS.findIndex(([s]) => s === e.target.value))}>
           {STEPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
         <button type="button" aria-label="Next screen" data-testid="next" onClick={() => go((i + 1) % STEPS.length)}>&rsaquo;</button>
       </div>
-      <div id="stage" key={step}>
+      <div id="stage" key={step}><div className="teach-way">
         {step === 'name' && <TeachName n={n} value={name} onChange={setName} onNext={next} onBack={back} />}
-        {step === 'city' && poster(<PosterCity profile={{ based_city_id: city, city_name: city } as never} busy={false} error={null} onSubmit={(d) => { setCity(String(d.based_city_id)); next(); }} />)}
+        {step === 'city' && poster(<><PosterCity profile={{ based_city_id: city, city_name: city } as never} busy={false} error={null} onSubmit={(d) => { setCity(String(d.based_city_id)); next(); }} notes={undefined} />
+          <p className="teach-note">Town not in the list? Pick the nearest city for now. You can change it later.</p>
+          <p className="teach-note">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p></>)}
         {step === 'styles' && <TeachList n={n} title="What do you teach?" line="Tick everything you teach." options={STYLES} picked={styles} onToggle={(v) => setStyles(flip(styles, v))} onNext={next} onBack={back} />}
         {step === 'lead' && poster(<PosterLead profile={{ dance_role: null } as never} plain onSubmit={next} />)}
         {step === 'face' && poster(<PosterPhoto photoUrl={null} send={async () => {}} onSignIn={() => {}} onStage={() => {}} plain onContinue={next} />)}
@@ -62,7 +65,7 @@ const App = () => {
         {step === 'dyears' && poster(<PosterYears year={dyear} onPick={setDyear} plain onContinue={next} onSkip={() => { setDyear(null); next(); }} />)}
         {step === 'partner' && poster(<PosterPartner answer={partner} onAnswer={setPartner} plain onContinue={next} onSkip={() => { setPartner(null); next(); }} />)}
         {step === 'done' && <Finished name={name} city={city ?? 'London'} photo={photo} facts={facts} fresh={false} copied={copied} onShare={() => setCopied(true)} onSee={() => {}} onNotMe={() => {}} onMessage={() => {}} />}
-      </div>
+      </div></div>
     </>
   );
 };
