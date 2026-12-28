@@ -1,6 +1,6 @@
 // MOCKUP ONLY, and a NEW part that moves into src unchanged once built. Presentational: state comes in as props.
 // End of the whole-event page: "More" (copy, history, group chat, old editor) and the "Admin only" group
-// (featured, advertising email, posts, raffle lock). Organisers never see the Admin only group.
+// (featured, advertising email, posts, posts). Organisers never see the Admin only group.
 import { useState } from 'react';
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 
@@ -9,8 +9,8 @@ export type Differ = { id: string; label: string; on: boolean };
 const CHANNELS = ['WhatsApp', 'Instagram', 'Story', 'Facebook', 'Newsletter', 'Other'];
 
 type Props = {
-  featured: boolean; stopped: boolean; locked: boolean; raffleOn: boolean; differ: Differ[]; posts: Post[]; wanted: number; chat: string;
-  onFeatured: () => void; onStopped: () => void; onLocked: () => void; onClearNight: (id: string) => void;
+  featured: boolean; stopped: boolean; posts: Post[]; wanted: number; chat: string;
+  onFeatured: () => void; onStopped: () => void;
   onLog: (channel: string, note: string) => void; onUndo: () => void; onWanted: (n: number) => void;
   onCopy: () => void; onHistory: () => void; onChat: (link: string) => void; onOld: () => void;
 };
@@ -50,13 +50,6 @@ export function AdminMore(p: Props) {
         <h2 className="am-head am-head-admin">Admin only</h2>
         <Toggle id="am-featured" label="Featured" hint="Shows this event higher up" on={p.featured} onTap={p.onFeatured} />
         <Toggle id="am-stop" label="Stop advertising" hint="Takes it off your daily advertising email" on={p.stopped} onTap={p.onStopped} />
-        <Toggle id="am-lock" label="Lock the raffle switch" hint={`Raffle is ${p.raffleOn ? 'on' : 'off'}. Locked means the organiser cannot change it.`} on={p.locked} onTap={p.onLocked} />
-        {p.differ.map((n) => (
-          <div key={n.id} className="am-row">
-            <span><strong>{n.label}</strong><em>Raffle is {n.on ? 'on' : 'off'} for this date only</em></span>
-            <button type="button" className="am-small" data-testid={`am-clear-${n.id}`} onClick={() => p.onClearNight(n.id)}>Clear</button>
-          </div>
-        ))}
 
         <h3 className="am-sub">Posts about this event</h3>
         <div className="am-wanted">
@@ -99,5 +92,21 @@ export function AdminMore(p: Props) {
         </V2Sheet>
       )}
     </div>
+  );
+}
+
+/** Admin's part of the one raffle box: the lock, and clearing a date set by hand. */
+export function AdminRaffle(p: { locked: boolean; byHand?: Differ; onLocked: () => void; onClearNight: (id: string) => void }) {
+  return (
+    <section className="am-admin" data-testid="am-raffle">
+      <h3 className="am-sub">Admin only</h3>
+      <Toggle id="am-lock" label="Lock the raffle" hint="The organiser cannot change it" on={p.locked} onTap={p.onLocked} />
+      {p.byHand && (
+        <div className="am-row">
+          <span><strong>Set by hand for this date</strong><em>It does not follow the weekly setting</em></span>
+          <button type="button" className="am-small" data-testid={`am-clear-${p.byHand.id}`} onClick={() => p.onClearNight(p.byHand!.id)}>Clear</button>
+        </div>
+      )}
+    </section>
   );
 }

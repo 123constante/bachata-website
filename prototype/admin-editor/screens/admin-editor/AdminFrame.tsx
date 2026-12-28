@@ -7,7 +7,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { londonTodayKey } from '@/lib/londonDate';
 import { AdminBar } from './AdminBar';
-import { AdminMore, type Post } from './AdminMore';
+import { AdminMore, AdminRaffle, type Post } from './AdminMore';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { BringBackCard, DeleteSheet, STATE_WORD, StatusSheet, TakeOffSheet, type LifeState, type Move } from './AdminStatus';
 import { DatesPanel } from './DatesPanel';
@@ -29,9 +29,13 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
   // ?night= carries a date (a shared link) or a date's id (a tap in the panel).
   const selectedRow = rows.find((r) => r.id === selected || r.date === selected);
   const all = () => {
-    navigate(pathname);
-    setTimeout(() => document.querySelector<HTMLElement>('[data-testid=evs-all-dates]')?.click(), 100);
+    navigate(`${pathname}?tab=every`);
   };
+  // "Whole event" is highlighted whenever no date is picked, so the page must show the whole event too.
+  useEffect(() => {
+    const q = new URLSearchParams(search);
+    if (rows.length > 1 && !q.get('night') && !q.get('tab')) navigate(`${pathname}?tab=every`, { replace: true });
+  }, [rows.length, search, pathname, navigate]);
   const [sheet, setSheet] = useState<'status' | 'off' | 'delete' | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [state, setState] = useState<LifeState>(scene?.status ?? 'live');
@@ -55,8 +59,12 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
   };
   // The end of the whole-event page: inside the real editor's own scroller, so it scrolls with the page.
   const [tail, setTail] = useState<Element | null>(null);
+  const [raffleBox, setRaffleBox] = useState<Element | null>(null);
   useEffect(() => {
-    const find = () => setTail(document.querySelector('.ap-column [data-testid=ev2-page]'));
+    const find = () => {
+      setTail(document.querySelector('.ap-column [data-testid=ev2-page]'));
+      setRaffleBox(document.querySelector('[data-testid=raffle-sheet]'));
+    };
     find();
     const watch = new MutationObserver(find);
     watch.observe(document.body, { childList: true, subtree: true });
@@ -65,13 +73,19 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
   const [extra, setExtra] = useState({ featured: false, stopped: false, locked: false, wanted: 3, chat: '' });
   const [posts, setPosts] = useState<Post[]>(scene?.posts ?? []);
   const [differ, setDiffer] = useState(scene?.differ ?? []);
+  const raffleAdmin = raffleBox && createPortal(
+    <AdminRaffle
+      locked={extra.locked} byHand={differ.find((x) => x.label === selectedRow?.label)}
+      onLocked={() => setExtra((x) => ({ ...x, locked: !x.locked }))}
+      onClearNight={(id) => setDiffer((l) => l.filter((x) => x.id !== id))}
+    />,
+    raffleBox,
+  );
   const more = tail && seriesId && !selectedRow && createPortal(
     <AdminMore
-      {...extra} raffleOn posts={posts} differ={differ}
+      {...extra} posts={posts}
       onFeatured={() => setExtra((x) => ({ ...x, featured: !x.featured }))}
       onStopped={() => setExtra((x) => ({ ...x, stopped: !x.stopped }))}
-      onLocked={() => setExtra((x) => ({ ...x, locked: !x.locked }))}
-      onClearNight={(id) => setDiffer((l) => l.filter((n) => n.id !== id))}
       onLog={(channel, note) => setPosts((l) => [{ id: String(l.length + 1), channel, note, when: 'Today' }, ...l])}
       onUndo={() => setPosts((l) => l.slice(1))}
       onWanted={(wanted) => setExtra((x) => ({ ...x, wanted }))}
@@ -118,6 +132,7 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
           onSend={async () => { setMoving(false); setDone('Date moved.'); return { ok: true, text: 'Date moved.' }; }} onClose={() => setMoving(false)} />
       )}
       {more}
+      {raffleAdmin}
       {sheet === 'status' && <StatusSheet state={state} repeats={!scene?.picked} onMove={move} onClose={() => setSheet(null)} />}
       {sheet === 'off' && <TakeOffSheet ended={state === 'ended'} booked={bookedRow?.label ?? null} onDone={() => finish('archived', 'It is off the site.')} onClose={() => setSheet(null)} />}
       {sheet === 'delete' && <DeleteSheet name={scene?.name ?? ''} booked={bookedRow?.label ?? null} onDone={() => finish('archived', 'Deleted.')} onClose={() => setSheet(null)} />}

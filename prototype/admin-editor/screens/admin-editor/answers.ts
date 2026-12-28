@@ -15,16 +15,34 @@ onRpc('admin_event_workspace_p5', (args) => {
 // The organiser home: empty for an admin (today's behaviour, the gap in the spec: admin has no pages of their own).
 onRpc('organiser_home_v1', () => ({ today: '', organisers: [] }));
 
-// Raffle: every upcoming date open to set, raffle off.
+// Raffle: on for every upcoming date; the choices in the raffle box are kept, so tapping them works.
+let raffleAudience = 'new_only';
+type Night = { on?: boolean; role?: string | null; winners?: number };
+type RaffleArgs = { p_series_id?: string; p_occurrence_id: string; p_enabled: boolean; p_role: string | null; p_count: number; p_audience: string };
+const raffleNights: Record<string, Night> = {};
+const setNight = (id: string, patch: Night) => { raffleNights[id] = { ...raffleNights[id], ...patch }; return { ok: true }; };
 onRpc('organiser_raffle_nights_v1', (args) => {
-  const s = sceneBySeries((args as { p_series_id?: string } | undefined)?.p_series_id);
+  const s = sceneBySeries((args as RaffleArgs | undefined)?.p_series_id);
   return {
     ok: true,
     series_id: s.seriesId,
     can_edit: true,
-    nights: s.dates.map((d) => ({ occurrence_id: `occ-${d.date}`, date: d.date, chip: d.cancelled ? 'cancelled' : 'open', raffle_on: false, can_set: !d.cancelled })),
+    series_raffle_enabled: true,
+    series_raffle_audience: raffleAudience,
+    nights: s.dates.map((d) => {
+      const set = raffleNights[`occ-${d.date}`] ?? {};
+      const on = !d.cancelled && (set.on ?? true);
+      return {
+        occurrence_id: `occ-${d.date}`, date: d.date, chip: d.cancelled ? 'cancelled' : on ? 'open' : 'off', raffle_on: on, can_set: !d.cancelled,
+        entries_count: d.raffle ?? 0, winner_role: set.role ?? null, winners_count: set.winners ?? 1,
+      };
+    }),
   };
 });
+onRpc('organiser_raffle_night_set_v1', (a) => setNight((a as RaffleArgs).p_occurrence_id, { on: (a as RaffleArgs).p_enabled }));
+onRpc('organiser_raffle_night_role_set_v1', (a) => setNight((a as RaffleArgs).p_occurrence_id, { role: (a as RaffleArgs).p_role }));
+onRpc('organiser_raffle_night_winners_set_v1', (a) => setNight((a as RaffleArgs).p_occurrence_id, { winners: (a as RaffleArgs).p_count }));
+onRpc('organiser_raffle_audience_set_v1', (a) => { raffleAudience = (a as RaffleArgs).p_audience; return { ok: true }; });
 
 // One date's classes and parties: none yet.
 onRpc('organiser_get_occurrence_programme_v1', (args) => {
