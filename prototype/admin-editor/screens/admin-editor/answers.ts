@@ -33,3 +33,8 @@ onRpc('organiser_get_occurrence_programme_v1', (args) => {
   const s = SCENES.find((x) => x.dates.some((d) => d.date === date));
   return { occurrence_id: id, series_id: s?.seriesId ?? null, occurrence_date: date, version: 1, editable: true, sessions: [], session_people: [] };
 });
+
+// "When is it?" asks what a change of rule would take off (and would save): nothing comes off in the drawing.
+onRpc('event_command_batch_p5', (args) => ({
+  results: ((args as { p_items?: unknown[] } | undefined)?.p_items ?? []).map(() => ({ data: { will_remove: [], will_cancel_booked: [] } })),
+}));

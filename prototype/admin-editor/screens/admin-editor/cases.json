@@ -7,5 +7,8 @@
  { "id": "admin-cancelled", "shows": ["ADMIN"] },
  { "id": "admin-night", "shows": ["ADMIN"] },
  { "id": "admin-sheet-add", "shows": ["ADMIN"], "taps": ["[data-testid=nb-add]"] },
- { "id": "admin-sheet-venue", "shows": ["ADMIN"], "taps": ["[data-testid=nb-chip-venue]"] }
+ { "id": "admin-sheet-venue", "shows": ["ADMIN"], "taps": ["[data-testid=nb-chip-venue]"] },
+ { "id": "admin-when", "shows": ["When is it?", "More options"] },
+ { "id": "admin-when-more", "shows": ["Other days too", "After 8 nights"] },
+ { "id": "admin-when-date", "shows": ["Day 31 of the month", "Months without day 31 are missed."] }
 ]

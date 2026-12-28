@@ -5,15 +5,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildSignInHref, stashPendingReturnTo } from '@/lib/authRouting';
 import { addDaysToKey, weekdayOfKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
-import { REPEAT_COPY } from '@/modules/organiser/p3/model/repeat';
+import { REPEAT_COPY, REPEAT_MAX } from '@/modules/organiser/p3/model/repeat';
 import { WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
 import { CancelReason } from './CancelReason';
 import { BringBackSheet, type CancelResult } from './CancelNight';
 import { V2Sheet } from './V2Sheet';
 import { useAllComing, useWhenDates, type WhenFail } from './useWhenDates';
 import {
-  comingOff, complete, dayLabel, factsOf, isDirty, listJoin, MAX_DATES, monthDays, monthOf, nextWeekday, nthWords, pickedDates, ruleDates,
-  shortLabel, startChoices, type Answer, type WhenChoices,
+  comingOff, complete, dayLabel, factsOf, hasMore, isDirty, listJoin, MAX_DATES, monthDays, monthOf, moreWords, NO_MORE, nextWeekday, nthWords,
+  pickedDates, ruleDates, shortLabel, startChoices, type Answer, type WhenChoices,
 } from './whenModel';
 import './v2.css';
 import './look.css';
@@ -48,7 +48,7 @@ function readKept(seriesId: string): Kept | null {
     const days = (x: unknown) => Array.isArray(x) && x.every((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d));
     const ok = !!c && [null, 'week', 'month', 'pick'].includes(c.ans) && Number.isInteger(c.wd) && c.wd >= 0 && c.wd <= 6
       && Array.isArray(c.nths) && c.nths.every((n) => [0, 1, 2, 3, 4].includes(n)) && days(c.off) && days(c.added) && days([c.first]);
-    return ok ? { choices: c, signIn: v.signIn === true } : null;
+    return ok ? { choices: { ...NO_MORE, ...c }, signIn: v.signIn === true } : null;
   } catch { return null; }
 }
 const keep = (seriesId: string, v: Kept) => { try { sessionStorage.setItem(keptKey(seriesId), JSON.stringify(v)); } catch { /* storage blocked: the choices do not survive the trip */ } };
@@ -121,7 +121,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
   const { preview } = d;
   const [fail, setFail] = useState<WhenFail | null>(null);
   const change = (patch: Partial<WhenChoices>) => { setFail((f) => (f?.kind === 'signedOut' ? f : null)); setChoices((c) => ({ ...c, ...patch })); };
-  const { ans, wd, nths, off, first } = choices;
+  const { ans, wd, nths, off, first, every, also, day, count } = choices;
 
   const cancelledDates = facts.coming.filter((x) => x.cancelled).map((x) => x.date);
   const live = facts.coming.filter((x) => !x.cancelled);
@@ -133,6 +133,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
   const [bring, setBring] = useState<string | null>(null);
   /** The nights the reason sheet asks about. `saves`: the cancel is part of a Save. */
   const [ask, setAsk] = useState<{ dates: string[]; saves: boolean } | null>(null);
+  const [more, setMore] = useState(() => hasMore(choices));
   const [buyersOf, setBuyersOf] = useState<string | null>(null);
 
   const fresh = live.length === 0;
@@ -149,7 +150,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
   const toCome = livePicked.filter((x) => x >= today).length;
   const isFull = toCome >= MAX_DATES;
   const showFirst = fresh || wd !== facts.wd || first !== facts.first || facts.answer !== 'week';
-  const noWeek = ans === 'month' && nths.length === 0;
+  const noWeek = ans === 'month' && day === null && nths.length === 0;
   const dirty = !readonly && isDirty(facts, choices, today);
   const problem = fail ?? preview.fail;
   const needsSignIn = problem?.kind === 'signedOut';
@@ -172,7 +173,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
   };
   // An event that has not started yet keeps its start: a new weekday begins there, not today.
   const from = facts.startDate && facts.startDate > today ? facts.startDate : today;
-  const pickWeekday = (i: number) => change({ wd: i, first: i === facts.wd ? facts.first : nextWeekday(from, i) });
+  const pickWeekday = (i: number) => change({ wd: i, also: also.filter((x) => x !== i), first: i === facts.wd ? facts.first : nextWeekday(from, i) });
 
   // ---- leaving: Reload, Back and Close all warn while something is not saved ----
   const now = useRef({ dirty, sending, layer: false, closeLayer: () => {}, onClose });
@@ -319,6 +320,50 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
       </div>
     </>
   );
+  // The less common choices. Closed unless one of them is in use.
+  const stepper = (label: string, value: number, min: number, max: number, set: (n: number) => void, words: string) => (
+    <div className="vf-step">
+      {value > min ? <button type="button" className="vf-arrow" aria-label={`${label}: less`} onClick={() => set(value - 1)}>&lsaquo;</button> : <span />}
+      <span>{words}</span>
+      {value < max ? <button type="button" className="vf-arrow" aria-label={`${label}: more`} onClick={() => set(value + 1)}>&rsaquo;</button> : <span />}
+    </div>
+  );
+  const moreOptions = () => {
+    const unit = ans === 'week' ? 'week' : 'month';
+    return (
+      <>
+        <button type="button" className="vf-more" aria-expanded={more} data-testid="vf-more-options" onClick={() => setMore((x) => !x)}>
+          {more ? 'Fewer options' : 'More options'}
+        </button>
+        {more && (
+          <>
+            <p className="vf-label">Repeat every</p>
+            <div className="vf-row vf-4">
+              {[1, 2, 3, 4].map((n) => <Chip key={n} className="vf-pick" on={every === n} onClick={() => change({ every: n })}>{n === 1 ? unit : `${n} ${unit}s`}</Chip>)}
+            </div>
+            {ans === 'week' && (
+              <>
+                <p className="vf-label">Other days too</p>
+                <div className="vf-row vf-7">
+                  {WEEK_ORDER.map((i) => (
+                    <Chip key={i} className="vf-pick" on={also.includes(i)} disabled={i === wd} label={`Also ${WEEKDAY_NAMES[i]}`}
+                      onClick={() => change({ also: also.includes(i) ? also.filter((x) => x !== i) : [...also, i] })}>{WD[i]}</Chip>
+                  ))}
+                </div>
+              </>
+            )}
+            <p className="vf-label">When it stops</p>
+            <div className="vf-row vf-2">
+              <Chip className="vf-pick" on={count === null} onClick={() => change({ count: null })}>Keeps going</Chip>
+              <Chip className="vf-pick" on={count !== null} onClick={() => change({ count: count ?? 8 })}>After some nights</Chip>
+            </div>
+            {count !== null && stepper('Nights', count, 1, REPEAT_MAX.count, (n) => change({ count: n }), count === 1 ? 'After 1 night' : `After ${count} nights`)}
+          </>
+        )}
+      </>
+    );
+  };
+  const carriesOn = (plain: string) => (count !== null ? `Stops after ${count === 1 ? '1 night' : `${count} nights`}.` : every > 1 || also.length ? '' : plain);
   const pickedChips = (label: string) => (
     <>
       <p className="vf-label">{label}</p>
@@ -380,8 +425,8 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
             </>
           )}
 
-          {readonly && ans === 'week' && (<><p className="vf-sum vf-result">Every {WEEKDAY_NAMES[wd]}</p>{dateGrid(weekDates, 'Carries on every ' + WEEKDAY_NAMES[wd] + ' after that.')}{alsoOn(weekDates)}</>)}
-          {readonly && ans === 'month' && (<><p className="vf-sum vf-result">The {nthWords(nths)} {WEEKDAY_NAMES[wd]} of every month</p>{dateGrid(monthDates, 'Carries on every month after that.')}{alsoOn(monthDates)}</>)}
+          {readonly && ans === 'week' && (<><p className="vf-sum vf-result">{moreWords(choices, today) ?? `Every ${WEEKDAY_NAMES[wd]}`}</p>{dateGrid(weekDates, carriesOn(`Carries on every ${WEEKDAY_NAMES[wd]} after that.`))}{alsoOn(weekDates)}</>)}
+          {readonly && ans === 'month' && (<><p className="vf-sum vf-result">{moreWords(choices, today) ?? `The ${nthWords(nths)} ${WEEKDAY_NAMES[wd]} of every month`}</p>{dateGrid(monthDates, carriesOn('Carries on every month after that.'))}{alsoOn(monthDates)}</>)}
           {readonly && ans === 'pick' && pickedChips(`Your dates (${livePicked.length})`)}
 
           {!readonly && ans === 'week' && (
@@ -397,15 +442,22 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
                   </div>
                 </>
               )}
-              <p className="vf-sum vf-result">Every {WEEKDAY_NAMES[wd]}{showFirst ? ` from ${dayLabel(first)}` : ''}</p>
+              <p className="vf-sum vf-result">{moreWords(choices, today) ?? `Every ${WEEKDAY_NAMES[wd]}`}{showFirst ? ` from ${dayLabel(first)}` : ''}</p>
               {skipHelp(weekDates)}
-              {dateGrid(weekDates, `Carries on every ${WEEKDAY_NAMES[wd]} after that.`)}
+              {dateGrid(weekDates, carriesOn(`Carries on every ${WEEKDAY_NAMES[wd]} after that.`))}
               {alsoOn(weekDates)}
+              {moreOptions()}
             </>
           )}
 
           {!readonly && ans === 'month' && (
             <>
+              <div className="vf-row vf-2">
+                <Chip className="vf-pick" on={day === null} onClick={() => change({ day: null })}>On a weekday</Chip>
+                <Chip className="vf-pick" on={day !== null} onClick={() => change({ day: day ?? Number(today.slice(8)) })}>On a date</Chip>
+              </div>
+              {day !== null && stepper('Day of the month', day, 1, 31, (n) => change({ day: n }), `Day ${day} of the month`)}
+              {day === null && (<>
               {weekdays(pickWeekday)}
               <p className="vf-label">Week of the month <span>one or more</span></p>
               <div className="vf-row vf-5">
@@ -413,14 +465,17 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
                   <Chip key={t} className="vf-pick" on={nths.includes(i)} onClick={() => change({ nths: nths.includes(i) ? nths.filter((x) => x !== i) : [...nths, i] })}>{t}</Chip>
                 ))}
               </div>
+              </>)}
               {noWeek ? <p className="vf-err">Pick at least one.</p> : (
                 <>
-                  <p className="vf-sum vf-result">The {nthWords(nths)} {WEEKDAY_NAMES[wd]} of every month</p>
+                  <p className="vf-sum vf-result">{moreWords(choices, today) ?? `The ${nthWords(nths)} ${WEEKDAY_NAMES[wd]} of every month`}</p>
+                  {day !== null && day > 28 && <p className="vf-help">Months without day {day} are missed.</p>}
                   {skipHelp(monthDates)}
                   {dateGrid(monthDates, 'Carries on every month after that.')}
                   {alsoOn(monthDates)}
                 </>
               )}
+              {moreOptions()}
             </>
           )}
 

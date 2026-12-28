@@ -20,7 +20,10 @@ export function entry(caseId: string): string {
 }
 
 export function render(caseId: string): ReactNode {
-  if (!sceneOf(caseId)) return <p style={{ padding: 24 }}>No such case: {caseId}</p>;
+  const scene = sceneOf(caseId);
+  if (!scene) return <p style={{ padding: 24 }}>No such case: {caseId}</p>;
+  // The editor reopens the sheet from choices kept over a sign-in trip: the drawing uses that to open it.
+  if (scene.when) sessionStorage.setItem(`whenIsIt:${scene.seriesId}`, JSON.stringify({ choices: scene.when, signIn: false }));
   return (
     <SiteFrame>
       <Routes>

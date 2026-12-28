@@ -19,6 +19,11 @@ const NTH_STORED = [1, 2, 3, 4, -1];
 export interface ComingDate { id: string; date: string; version: number; cancelled: boolean; sold: number; booked: boolean; byHand: boolean }
 export interface Suggestion { kind: 'week' | 'month'; wd: number; nths: number[]; count: number }
 
+/** The less common choices, under "More options". `day`: monthly on a date number (null = on a weekday). `count`: stop after. */
+export interface MoreChoices { every: number; also: number[]; day: number | null; count: number | null }
+export const NO_MORE: MoreChoices = { every: 1, also: [], day: null, count: null };
+export const hasMore = (m: MoreChoices): boolean => m.every !== 1 || m.also.length > 0 || m.day !== null || m.count !== null;
+
 /** What the server holds now, in the sheet's own terms. */
 export interface WhenFacts {
   seriesId: string;
@@ -30,6 +35,7 @@ export interface WhenFacts {
   unusual: string | null;
   wd: number;
   nths: number[];
+  more: MoreChoices;
   /** Dates from today on, cancelled ones too, soonest first. */
   coming: ComingDate[];
   /** Past nights that were on, oldest first. */
@@ -43,7 +49,7 @@ export interface WhenFacts {
 }
 
 /** What is chosen on the sheet. `added`: picked dates the event does not have yet. */
-export interface WhenChoices { ans: Answer | null; wd: number; nths: number[]; off: string[]; added: string[]; first: string }
+export interface WhenChoices extends MoreChoices { ans: Answer | null; wd: number; nths: number[]; off: string[]; added: string[]; first: string }
 
 // ---- words and date maths -------------------------------------------------------------
 
@@ -71,21 +77,35 @@ function monthRuleDates(y: number, m: number, wd: number, nths: readonly number[
 
 /** The dates the sheet lists for its choices: 8 weeks, or the next 6 of a month rule. */
 export function ruleDates(c: WhenChoices, facts: Pick<WhenFacts, 'startDate'>, today: string): string[] {
-  if (c.ans === 'week') return Array.from({ length: WEEKS_SHOWN }, (_, i) => addDaysToKey(c.first, i * 7));
-  if (c.ans !== 'month' || !c.nths.length) return [];
+  if (c.ans === 'week') {
+    const days = [c.wd, ...c.also];
+    const want = Math.min(WEEKS_SHOWN, c.count ?? WEEKS_SHOWN);
+    const weekly: string[] = [];
+    for (let i = 0; weekly.length < want && i < 400; i += 1) {
+      const d = addDaysToKey(c.first, i);
+      if (days.includes(weekdayOfKey(d)) && Math.floor(i / 7) % c.every === 0) weekly.push(d);
+    }
+    return weekly;
+  }
+  if (c.ans !== 'month' || (c.day === null && !c.nths.length)) return [];
   // A draft can start later than today; the server makes nothing before its start.
   const from = facts.startDate && facts.startDate > today ? facts.startDate : today;
   const [y, m] = monthOf(from);
   const out: string[] = [];
-  for (let i = 0; out.length < MONTH_DATES_SHOWN && i < 24; i += 1) {
-    out.push(...monthRuleDates(y + Math.floor((m + i) / 12), (m + i) % 12, c.wd, c.nths).filter((d) => d >= from));
+  const want = Math.min(MONTH_DATES_SHOWN, c.count ?? MONTH_DATES_SHOWN);
+  for (let i = 0; out.length < want && i < 48; i += c.every) {
+    const yy = y + Math.floor((m + i) / 12);
+    const mm = (m + i) % 12;
+    // A month without the date number (30 February) has no night.
+    const found = c.day === null ? monthRuleDates(yy, mm, c.wd, c.nths) : monthDays(yy, mm).slice(c.day - 1, c.day);
+    out.push(...found.filter((d) => d >= from));
   }
-  return out.slice(0, MONTH_DATES_SHOWN);
+  return out.slice(0, want);
 }
 
 // ---- what the event has now -----------------------------------------------------------
 
-const isPlain = (d: RepeatDraft) => d.interval === 1 && d.end === 'none';
+const isPlain = (d: RepeatDraft) => d.interval === 1 && d.end === 'none' && (d.freq === 'weekly' ? d.weekdays.length === 1 : d.monthBy === 'nth');
 
 function unusualWords(rule: unknown, d: RepeatDraft | null, today: string): string {
   if (!d) {
@@ -126,8 +146,9 @@ export function factsOf(ws: EventWorkspace, today: string): WhenFacts {
   // A stored list of dates ("custom") reads as picked dates; saving it takes the list off first (it is still a rule to the server).
   const picked = !hasRule || raw.mode === 'custom';
   const d = picked ? null : draftOfRule(raw);
-  const week = !!d && d.freq === 'weekly' && d.weekdays.length === 1 && isPlain(d);
-  const month = !!d && d.freq === 'monthly' && d.monthBy === 'nth' && isPlain(d) && d.nths.every((n) => NTH_STORED.includes(n));
+  // A stored last date has no button here: it stays in words.
+  const week = !!d && d.freq === 'weekly' && d.end !== 'until_date';
+  const month = !!d && d.freq === 'monthly' && d.end !== 'until_date' && (d.monthBy === 'day' || d.nths.every((n) => NTH_STORED.includes(n)));
   const answer: Answer | null = picked ? 'pick' : week ? 'week' : month ? 'month' : null;
   const rows = [...ws.dates].sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date));
   const coming = rows.filter((r) => r.occurrence_date >= today).map((r): ComingDate => ({
@@ -147,7 +168,13 @@ export function factsOf(ws: EventWorkspace, today: string): WhenFacts {
   const firstOff = firstOn ? skipped.find((x) => onDay(x) && x < firstOn && x > addDaysToKey(firstOn, -7 * WEEKS_SHOWN)) : undefined;
   return {
     seriesId: s.id, name: s.name, version: s.version, hasRule, answer, wd, coming, last, skipped, suggest,
-    unusual: answer === null ? unusualWords(raw, d, today) : null,
+    unusual: answer === null || (d && !isPlain(d)) ? unusualWords(raw, d, today) : null,
+    more: !d || answer === null ? NO_MORE : {
+      every: d.interval,
+      also: week ? d.weekdays.filter((x) => x !== wd) : [],
+      day: month && d.monthBy === 'day' ? d.day : null,
+      count: d.end === 'after_count' ? d.count : null,
+    },
     nths: suggest ? suggest.nths : month ? d.nths.map((n) => NTH_STORED.indexOf(n)) : [],
     startDate: s.default_start_date ?? null,
     first: answer === 'week' ? firstOff ?? firstOn ?? natural : natural,
@@ -168,16 +195,16 @@ export function dateWords(ws: EventWorkspace, today: string): { heading: string;
   const s = ws.series;
   if (s.format === 'course' || s.format === 'one_off' || s.format === 'festival' || (s.recurrence_rule == null && s.lifecycle_status === 'ended')) return null;
   const f = factsOf(ws, today);
-  if (f.answer === 'week' || endsWeekly(s.recurrence_rule)) return null;
+  if ((f.answer === 'week' && !f.unusual) || endsWeekly(s.recurrence_rule)) return null;
   if (f.answer === 'pick') return { heading: 'All dates', value: 'Dates you pick' };
-  if (f.answer === null) return { heading: 'All dates', value: f.unusual as string };
+  if (f.unusual) return { heading: 'All dates', value: f.unusual };
   const days = `${nthWords(f.nths, NTH_SHORT)} ${WEEKDAY_NAMES[f.wd]}`;
   const heading = days.charAt(0).toUpperCase() + days.slice(1);
   return { heading, value: `${heading} of the month` };
 }
 
 export const startChoices = (f: WhenFacts): WhenChoices => ({
-  ans: f.suggest ? null : f.answer, wd: f.wd, nths: f.nths, off: f.skipped, added: [], first: f.first,
+  ans: f.suggest ? null : f.answer, wd: f.wd, nths: f.nths, off: f.skipped, added: [], first: f.first, ...f.more,
 });
 
 /** The picked list: every date that is on, plus the ones added on the sheet. */
@@ -194,16 +221,29 @@ export type Step =
   | { target: 'series'; command: OwnerCommand; /** This command changes the rule: it is previewed, and carries `shown`. */ rule?: true }
   | { target: 'occurrence'; id: string; version: number; command: OwnerCommand };
 
-function ruleOf(c: WhenChoices): Record<string, unknown> {
-  const d = blankDraft(c.wd);
-  return rulePayload(c.ans === 'week' ? { ...d, weekdays: [c.wd] } : { ...d, freq: 'monthly', nths: c.nths.map((i) => NTH_STORED[i]) });
+function draftOfChoices(c: WhenChoices): RepeatDraft {
+  const d: RepeatDraft = { ...blankDraft(c.wd), interval: c.every, ...(c.count === null ? {} : { end: 'after_count' as const, count: c.count }) };
+  if (c.ans === 'week') return { ...d, weekdays: [c.wd, ...c.also].sort((a, b) => a - b) };
+  return { ...d, freq: 'monthly', ...(c.day === null ? { nths: c.nths.map((i) => NTH_STORED[i]) } : { monthBy: 'day' as const, day: c.day }) };
 }
+const ruleOf = (c: WhenChoices): Record<string, unknown> => rulePayload(draftOfChoices(c));
+
+/** The chosen rule in words, when it uses anything under "More options"; null = the sheet's plain sentence. */
+export const moreWords = (c: WhenChoices, today: string): string | null => {
+  if (!hasMore(c)) return null;
+  const d = draftOfChoices(c);
+  const words = d.freq === 'weekly' && d.interval === 2 && d.weekdays.length === 1 ? `Every other ${WEEKDAY_NAMES[d.weekdays[0]]}` : patternWords(d);
+  return d.end === 'none' ? words : `${words}, ${endWords(d, today)}`;
+};
+
+const sameMore = (a: MoreChoices, b: MoreChoices) =>
+  a.every === b.every && a.day === b.day && a.count === b.count && sameNths(a.also, b.also);
 
 const sameNths = (a: readonly number[], b: readonly number[]) => [...a].sort().join() === [...b].sort().join();
 
 /** Is there enough chosen to save? */
 export const complete = (f: WhenFacts, c: WhenChoices): boolean =>
-  c.ans !== null && (c.ans !== 'month' || c.nths.length > 0) && (c.ans !== 'pick' || pickedDates(f, c).length > 0);
+  c.ans !== null && (c.ans !== 'month' || c.day !== null || c.nths.length > 0) && (c.ans !== 'pick' || pickedDates(f, c).length > 0);
 
 /** Does the save change how the event repeats? */
 function switches(f: WhenFacts, c: WhenChoices): boolean {
@@ -212,7 +252,7 @@ function switches(f: WhenFacts, c: WhenChoices): boolean {
   if (c.ans === 'pick') return f.hasRule && (f.answer !== 'pick' || c.added.length > 0);
   // A draft's first night moved before its start date: the rule makes nothing earlier until the start moves too.
   const earlier = c.ans === 'week' && (f.startDate ?? '') > c.first;
-  return c.ans !== f.answer || c.wd !== f.wd || earlier || (c.ans === 'month' && !sameNths(c.nths, f.nths));
+  return c.ans !== f.answer || c.wd !== f.wd || earlier || (c.ans === 'month' && !sameNths(c.nths, f.nths)) || !sameMore(c, f.more);
 }
 
 /** The change of rule on its own: the steps a preview runs, and a save starts with. */
@@ -231,7 +271,7 @@ export function switchSteps(f: WhenFacts, c: WhenChoices, today: string): Step[]
 /** Repeating nights already on the list before the chosen first night: a save takes them off. */
 function earlySaved(f: WhenFacts, c: WhenChoices): ComingDate[] {
   if (c.ans !== 'week' || !f.hasRule || f.answer === 'pick') return [];
-  return f.coming.filter((x) => !x.cancelled && !x.byHand && x.date < c.first && weekdayOfKey(x.date) === c.wd);
+  return f.coming.filter((x) => !x.cancelled && !x.byHand && x.date < c.first && [c.wd, ...c.also].includes(weekdayOfKey(x.date)));
 }
 
 export interface WhenPlan {

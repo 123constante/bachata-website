@@ -12,12 +12,20 @@ export type Scene = {
   status: 'live' | 'archived';
   dates: SceneDate[];
   night?: string;              // a date to open at once: the real night screen (?night=<date>)
+  when?: Record<string, unknown>; // opens the "When is it?" sheet at once, with these choices
 };
 
 const nights = (n: number, from = TODAY): SceneDate[] => saturdaysFrom(from, n).map((date) => ({ date }));
 const past = (n: number): SceneDate[] => Array.from({ length: n }, (_, i) => ({ date: addDays(TODAY, -7 * (n - i)) }));
 
+const weekly = { ans: 'week', wd: 6, nths: [] as number[], off: [] as string[], added: [] as string[], first: TODAY, every: 1, also: [] as number[], day: null, count: null };
+const whenScene = (id: string, label: string, when: Record<string, unknown>): Scene =>
+  ({ id, label, seriesId: id.replace('admin-', 'admin-series-'), name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(8), when });
+
 export const SCENES: Scene[] = [
+  whenScene('admin-when', 'When is it? (weekly)', weekly),
+  whenScene('admin-when-more', 'When is it? Every 2 weeks, two days, stops after 8', { ...weekly, every: 2, also: [5], count: 8 }),
+  whenScene('admin-when-date', 'When is it? Monthly on a date number', { ...weekly, ans: 'month', day: 31 }),
   { id: 'admin-one', label: 'One upcoming date', seriesId: 'admin-series-one', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(1) },
   { id: 'admin-many', label: 'Many dates (53, scrolls)', seriesId: 'admin-series-many', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(53).map((d, i) => (i === 3 ? { ...d, cancelled: true } : i === 7 ? { ...d, changed: true, booked: 4 } : d)) },
   { id: 'admin-no-organiser', label: 'No organiser on the event', seriesId: 'admin-series-none', name: 'Example Orphan Night', organisers: [], status: 'live', dates: nights(2) },
