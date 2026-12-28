@@ -78,7 +78,7 @@ export function useRoleHome(role: Role, paths: { profile: string; blocked: Block
   const photo = dancer.data?.avatar_url;
   const series = lineup.data ? groupLineup(lineup.data) : [];
   const gigs = toGigs(series);
-  const main = homeMain({ pageLive, gigs, detailsLoaded: !!mine, liveMissing: measured.liveMissing });
+  const main = homeMain({ pageLive, gigs, gigsState: readState(lineup), detailsLoaded: !!mine, liveMissing: measured.liveMissing });
 
   const retry = () => {
     for (const q of [roles, progress, details, dancer, lineup]) if (readState(q) === 'error') void q.refetch();

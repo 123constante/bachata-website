@@ -106,9 +106,10 @@ export function toGigs(series: readonly LineupSeries[]): Gig[] {
 /** The big number: every date, not every event. */
 export const countDates = (gigs: readonly Gig[]): number => gigs.reduce((n, g) => n + 1 + g.more, 0);
 
-/** The one orange button. A page we could not check is never called hidden; a detail we could not read is never called missing. */
-export function homeMain(i: { pageLive: boolean | null; gigs: readonly Gig[]; detailsLoaded: boolean; liveMissing: readonly string[] }): HomeMain {
+/** The one orange button. A page we could not check is never called hidden; a detail we could not read is never called missing. Line-ups on their way: only "finish" does not need them. */
+export function homeMain(i: { pageLive: boolean | null; gigs: readonly Gig[]; gigsState: ReadState; detailsLoaded: boolean; liveMissing: readonly string[] }): HomeMain {
   if (i.pageLive === false) return 'finish';
+  if (i.gigsState === 'loading') return 'wait';
   if (i.gigs.some((g) => g.hasPage)) return 'tell';
   return i.detailsLoaded && i.liveMissing.length > 0 ? 'needed' : 'page';
 }

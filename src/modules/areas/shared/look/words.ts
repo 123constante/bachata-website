@@ -24,12 +24,15 @@ export const moreDates = (n: number) => (n <= 0 ? '' : n === 1 ? 'and 1 more dat
 // ---- Words that change between Teacher and DJ (same look, DJ words) ----
 export const WORDS: Record<Role, {
   homeTitle: string; one: string; many: string; listHead: string; tell: string; emptyHead: string; emptyDo: string;
+  /** Said after emptyDo, only while the Share my page button is on the screen. */
+  emptySend: string;
   detailsTitle: string; save: string; pageName: string; people: string; soonTitle: string; soonLine: string;
   doYou: string; doYouLine: string; lead: string; neededFirst: string;
 }> = {
   teacher: {
     homeTitle: 'Your teaching', one: 'class coming up', many: 'classes coming up', listHead: 'Where you\u2019re on the line-up', tell: 'Tell my students',
-    emptyHead: 'No line-ups yet', emptyDo: 'When an organiser adds you to a line-up, it shows here. Send your page to the organisers you work with, so they can add you.',
+    emptyHead: 'No line-ups yet', emptyDo: 'When an organiser adds you to a line-up, it shows here.',
+    emptySend: 'Send your page to the organisers you work with, so they can add you.',
     detailsTitle: 'Teacher details', save: 'Save teacher details', pageName: 'teacher page', people: 'students',
     soonTitle: 'Your own classes', soonLine: 'Coming later: add a class you run yourself. For now, organisers add you to their line-ups.',
     doYou: 'Do you teach bachata?', doYouLine: 'Yes lets you add your teaching details next. Only the styles you teach are needed before your events can go live.',
@@ -37,7 +40,8 @@ export const WORDS: Record<Role, {
   },
   dj: {
     homeTitle: 'Your gigs', one: 'gig coming up', many: 'gigs coming up', listHead: 'Where you\u2019re on the line-up', tell: 'Tell my dancers',
-    emptyHead: 'No line-ups yet', emptyDo: 'When an organiser adds you to a line-up, it shows here. Send your page to the organisers you play for, so they can add you.',
+    emptyHead: 'No line-ups yet', emptyDo: 'When an organiser adds you to a line-up, it shows here.',
+    emptySend: 'Send your page to the organisers you play for, so they can add you.',
     detailsTitle: 'DJ details', save: 'Save DJ details', pageName: 'DJ page', people: 'dancers',
     soonTitle: 'Your own nights', soonLine: 'Coming later: add a night you play yourself. For now, organisers add you to their line-ups.',
     doYou: 'Do you DJ?', doYouLine: 'Yes lets you add your DJ details next. Only your DJ name and the music you play are needed before your events can go live.',
@@ -80,10 +84,11 @@ function detail(role: Role, key: string, shown: Pick<Field, 'kind'> & Partial<Fi
   };
 }
 
-const FIND_YOU: Section = { title: 'So people find you', fields: [
-  { key: 'photo', label: 'Your photo', kind: 'photo', needed: 'page' },
-  { key: 'city', label: 'Your city', kind: 'text', needed: 'page', placeholder: 'Start typing your city' },
-] };
+/** The teacher page opens only with a photo and a city; the DJ page opens without them (pageLiveOf), so there they are optional. */
+const findYou = (needed?: 'page'): Section => ({ title: 'So people find you', fields: [
+  { key: 'photo', label: 'Your photo', kind: 'photo', needed },
+  { key: 'city', label: 'Your city', kind: 'text', needed, placeholder: 'Start typing your city' },
+] });
 const REACH: Field[] = [
   { key: 'instagram', label: 'Instagram', kind: 'text', placeholder: '@yourname', uncounted: true },
   { key: 'website', label: 'Website', kind: 'text', placeholder: 'https://', uncounted: true },
@@ -93,7 +98,7 @@ const REACH: Field[] = [
 
 export const SECTIONS: Record<Role, { withPicker: Section[]; oldBoxes: Section[] }> = (() => {
   const teachTop: Section[] = [
-    FIND_YOU,
+    findYou('page'),
     { title: 'Styles you teach', fields: [detail('teacher', 'teaching_styles', { kind: 'styles' })] },
     { title: 'About your teaching', fields: [
       { key: 'bio', label: 'Short bio', kind: 'longtext', help: 'Up to 280 characters. New lines are fine.', max: 280, uncounted: true },
@@ -103,7 +108,7 @@ export const SECTIONS: Record<Role, { withPicker: Section[]; oldBoxes: Section[]
     { title: 'How students reach you', fields: REACH },
   ];
   const djTop: Section[] = [
-    FIND_YOU,
+    findYou(),
     { title: 'Your DJ name and music', fields: [
       detail('dj', 'dj_name', { kind: 'text' }),
       detail('dj', 'genres', { kind: 'list', picks: ['Bachata', 'Kizomba', 'Salsa'] }),
