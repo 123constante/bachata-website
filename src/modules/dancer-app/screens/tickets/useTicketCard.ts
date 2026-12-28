@@ -64,7 +64,7 @@ export function useTicketCard(): { view: CardView; retry: () => void } {
           : 'checking';
   // free=1 is only believed alongside a real order id in the URL (as on the thank-you page).
   const free = urlOk && params.get('free') === '1';
-  const step: CardView | 'read_qr' = orderId && !reading ? { kind: 'loading' } : orderCardView(state, reading?.eventId ?? null, free);
+  const step: CardView | 'read_qr' = orderId && !reading ? { kind: 'loading' } : orderCardView(state, reading?.eventId ?? null, free, reading?.eventPath);
   const needsRead = step === 'read_qr' || step.kind === 'none';
 
   const [attempt, setAttempt] = useState(0);
