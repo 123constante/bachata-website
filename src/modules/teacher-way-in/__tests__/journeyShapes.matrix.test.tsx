@@ -16,7 +16,7 @@ const h = vi.hoisted(() => ({
   details: {} as Record<string, unknown>,
 }));
 const PID = 'b1000000-0000-4000-8000-000000000001';
-const LEEDS = 'c2000000-0000-4000-8000-000000000002';
+const MADRID = 'c1000000-0000-4000-8000-000000000002'; // fixtures: CITY_MADRID
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready', retryAuth: vi.fn(), signOut: vi.fn() }) }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({
   rpcLoose: async (fn: string) => {
@@ -25,7 +25,7 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({
     const answers: Record<string, unknown> = {
       my_teacher_lessons_save_v1: { ok: true, changed_keys: [] },
       my_profile_finish_save_v2: { profile_id: PID, missing: [], values: {} },
-      search_cities_any_v1: [{ city_id: LEEDS, city_name: 'Leeds' }],
+      search_cities_any_v1: [{ city_id: MADRID, city_name: 'Madrid' }],
     };
     return { data: answers[fn] ?? [], error: null };
   },
@@ -67,7 +67,7 @@ const YES = { answer: 'yes' as const, kinds: [], role: null, years: null, detail
 const LESSONS = { offers_private: true, private_lesson_types: ['Couple'], private_lesson_locations: ['Your home'] };
 const CASES: Case[] = [
   { step: 'name', title: 'What\u2019s your name?', plan: ['name', 'years'], profile: { first_name: null, surname: null }, answer: () => type('Your name', 'Marina Vale'), shown: () => expect(box('Your name').value).toBe('Marina Vale') },
-  { step: 'city', title: 'Where do you dance?', plan: ['city', 'years'], answer: async () => fireEvent.click(await screen.findByRole('radio', { name: 'Leeds' })), shown: () => on(screen.getByRole('radio', { name: 'Leeds' })) },
+  { step: 'city', title: 'Where do you dance?', plan: ['city', 'years'], answer: async () => fireEvent.click(await screen.findByRole('radio', { name: 'Madrid' })), shown: () => on(screen.getByRole('radio', { name: 'Madrid' })) },
   { step: 'styles', title: 'What do you teach?', plan: ['styles', 'years'], answer: () => fireEvent.click(screen.getByRole('checkbox', { name: 'Salsa' })), shown: () => on(screen.getByRole('checkbox', { name: 'Salsa' })) },
   { step: 'lead', title: 'Lead, follow, or both?', plan: ['lead', 'years'], answer: () => pick('poster-lead-both'), shown: () => on(screen.getByTestId('poster-lead-both')) },
   { step: 'nation', title: 'Where are your roots?', plan: ['nation', 'years'], answer: async () => fireEvent.click(await screen.findByText('Spain')), shown: () => expect(kept().j.nation).toBe('ES') },
@@ -122,14 +122,15 @@ const failOnce = async (c: Case) => {
 };
 
 describe.each(CASES)('$step: $title', (c) => {
-  it('no signal: the answer stays, Try again saves it once; a second Continue sends nothing', async () => {
+  it('no signal: the answer stays, Try again saves it once; a second Continue sends nothing new', async () => {
     await failOnce(c);
     act(() => { tap('Try again'); });
     await gone(c.title);
     expect(h.saves).toHaveLength(1);
     if (c.step === 'psheet') return; // the last question: the finished page is next
     await goBack(); await heading(c.title); tap('Continue'); await gone(c.title);
-    expect(h.saves).toHaveLength(1);
+    // The partner answer always goes: a stored "no" is also the default of a person never asked. The same answer, twice, is safe.
+    expect(h.saves).toHaveLength(c.step === 'partner' ? 2 : 1);
   });
   it('no signal, then the tab is loaded again: same question, same answer', async () => {
     await failOnce(c);
