@@ -86,16 +86,22 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
     // saved undefined = the host read nothing: whatever was typed is still written (null = still reading).
     const newName = saved === null ? '' : newTypedName;
     const newPhoto = saved !== null && photoEdit !== null && photoEdit !== saved?.avatarUrl ? photoEdit : '';
-    if (newName || newPhoto) {
+    const writeOwn = async (): Promise<boolean> => {
+      if (!newName && !newPhoto) return true;
       try {
         await saveMyDancerProfile({ ...(newName && { first_name: newName }), ...(newPhoto && { avatar_url: newPhoto }) });
+        return true;
       } catch {
         setSaving(false);
         setFailed(true);
-        return;
+        return false;
       }
-    }
+    };
+    // saved undefined: the account may have no dancer row yet (the profile write then raises no_canonical_person),
+    // so save_my_about_you_v1, which makes the row, goes first.
+    if (saved !== undefined && !(await writeOwn())) return;
     const res = await saveAboutYou(buildAboutYouArgs(form));
+    if (saved === undefined && res.kind === 'saved' && !(await writeOwn())) return;
     setSaving(false);
     if (res.kind === 'saved') { if (later) leave(); else onSaved(); return; }
     if (res.kind === 'refused') {

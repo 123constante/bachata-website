@@ -141,6 +141,17 @@ describe('a short name already stored', () => {
     await click(screen.getByTestId('photo'));
     await click(screen.getByTestId('about-you-save'));
     expect(h.save).toHaveBeenCalledWith({ first_name: 'Joanna', avatar_url: 'https://x/new.jpg' });
+    // The row is made first: the profile write raises for an account that has none.
+    expect(h.about.mock.invocationCallOrder[0]).toBeLessThan(h.save.mock.invocationCallOrder[0]);
+  });
+  it('claim: the host read nothing and the claim save is refused, so no profile write runs', async () => {
+    h.about.mockResolvedValue({ kind: 'failed' });
+    wrap(about());
+    fireEvent.change(screen.getByTestId('about-you-name'), { target: { value: 'Joanna' } });
+    await click(screen.getByTestId('photo'));
+    await click(screen.getByTestId('about-you-save'));
+    expect(h.about).toHaveBeenCalled();
+    expect(h.save).not.toHaveBeenCalled();
   });
   it('profile editor: other fields still save, a calm hint shows, only a changed name is refused', () => {
     const p = { ...DANCER_SHAPES.fourFieldComplete.profile!, first_name: 'Jo' };
