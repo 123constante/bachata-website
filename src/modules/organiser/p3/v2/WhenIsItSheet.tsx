@@ -78,6 +78,8 @@ export interface WhenIsItProps {
   /** An old link to this past night: shown as happened, locked. */
   pastLink?: string | null;
   onClose: () => void;
+  /** Opens the Dates page (find, cancel or move several). */
+  onAllDates?: () => void;
   /** The buyers of one night, on top of the sheet. Absent: "See buyers" is left out. */
   buyers?: (date: string, close: () => void) => ReactNode;
   /** Sign-in path; tests replace it. */
@@ -380,6 +382,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
     <>
       <V2Sheet open title={title} onClose={close} closeWord="Close" className="cn1 vf">
         <div className="nb-root vf-body">
+          {p.onAllDates && !isDirty(facts, choices, today) && <button type="button" className="wi-all" data-testid="when-all-dates" onClick={p.onAllDates}>All dates: find, cancel or move</button>}
           {fresh && facts.last.length > 0 && <p className="vf-help">Your last night was {shortLabel(facts.last[facts.last.length - 1])}.</p>}
           {pastLink && <p className="vf-help">{shortLabel(pastLink)} has happened and cannot be changed.</p>}
           {kept?.signIn && !needsSignIn && dirty && <p className="vf-help">You are signed in. Your choices are still here.</p>}

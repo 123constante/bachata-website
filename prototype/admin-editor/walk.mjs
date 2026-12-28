@@ -85,7 +85,7 @@ for (const [w, h] of [[1280, 800], [390, 844], [320, 640]]) {
         console.log(`GONE ${w} ${c.id} ${there ? 'PRESENT' : 'absent'}: ${word}`);
         if (there) fail(`still shown ${w} ${c.id}: ${word}`);
       }
-      await shot(page, `${w}-${c.id}-top`);
+      await shot(page, `${w}-${c.as ?? c.id}-top`);
       for (const [i, y] of [[1, h - 120], [2, 2 * (h - 120)]]) {
         // With a sheet open, scroll the top sheet (the page behind does not move it).
         await page.evaluate((top) => {
@@ -93,7 +93,7 @@ for (const [w, h] of [[1280, 800], [390, 844], [320, 640]]) {
           if (sheet) sheet.scrollTop = top; else scrollTo(0, top);
         }, y);
         await page.waitForTimeout(500);
-        await shot(page, `${w}-${c.id}-${i}`);
+        await shot(page, `${w}-${c.as ?? c.id}-${i}`);
       }
     } catch (e) {
       fail(`case crashed ${w} ${c.id}: ${e.message.split('\n')[0]}`);

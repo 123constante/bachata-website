@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { fullDate } from '../../shared/dateWords';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { V2 } from './copy';
 import { DATE_TAG_WORD, dateTagOf } from './editorModel';
 import { V2Sheet } from './V2Sheet';
+import { DateTools } from './DateTools';
 import { flags } from '@/lib/featureFlags';
 import { londonTodayKey } from '@/lib/londonDate';
 import { addDateButton } from '../../shared/addDate';
@@ -11,7 +12,6 @@ import type { SeriesWorkspace } from '../../shared/seriesModel';
 import './datesSheet.css';
 
 const DATES_SHEET_ROWS = 12;
-const EXTRA_PAGE = 20;
 
 /** Sheet "All dates": the first 12 coming nights (the read holds at most the newest 100). */
 export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, minDate, ws, onAddDate }: {
@@ -21,8 +21,6 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
   /** Flag organiserExtraDate: the event, and the opener of the same add form as the floating button. */
   ws?: SeriesWorkspace; onAddDate?: () => void;
 }) {
-  const [shown, setShown] = useState(EXTRA_PAGE);
-  useEffect(() => { if (!open) setShown(EXTRA_PAGE); }, [open]);
   const [val, setVal] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const empty = dates.length === 0;
@@ -34,9 +32,6 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
   if (flags.organiserExtraDate) {
     const today = londonTodayKey();
     const b = ws && onAddDate ? addDateButton(ws) : { show: false as const };
-    const sorted = [...dates].sort((a, c) => a.occurrence_date.localeCompare(c.occurrence_date));
-    const rows = sorted.slice(0, shown);
-    const left = sorted.length - rows.length;
     return (
       <V2Sheet page className="ds-page" open={open} title={V2.allDates} onClose={onClose}>
         {empty ? <p className="hint" data-testid="dates-empty">{V2.noUpcomingDates}</p> : <p className="hint">{V2.allDatesHint}</p>}
@@ -54,25 +49,7 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
             {problem && <p className="err" role="alert" data-testid="dates-add-problem">{problem}</p>}
           </div>
         )}
-        {!empty && (
-          <div className="ds-list">
-            {rows.map((d) => {
-              const tag = dateTagOf(d, seriesStatus);
-              const word = tag === 'cancelled' || tag === 'changed' ? DATE_TAG_WORD[tag] : '';
-              return (
-                <button key={d.id} type="button" className="row" data-testid="dates-row" onClick={() => onPick(d.id)}>
-                  <span>
-                    <b>{fullDate(d.occurrence_date, today)}</b>
-                    {d.added_by_hand === true && <>{' '}<span className="x-pill" data-testid="extra-pill">Extra</span></>}
-                    {word && <>{' '}<small className="ds-tag">{word}</small></>}
-                  </span>
-                  <span className="chev">&rsaquo;</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {left > 0 && <button type="button" className="ds-more" data-testid="dates-more" onClick={() => setShown((n) => n + EXTRA_PAGE)}>Show {left} more {left === 1 ? 'date' : 'dates'}</button>}
+        <DateTools ws={ws} dates={dates} today={today} onPick={onPick} />
       </V2Sheet>
     );
   }

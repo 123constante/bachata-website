@@ -11,6 +11,7 @@ export type Scene = {
   organisers: string[];        // names the ADMIN bar shows (made-up; the real name source is verified at build)
   status: 'live' | 'archived';
   dates: SceneDate[];
+  picked?: boolean;            // dates were picked one by one (no weekly or monthly rule)
   night?: string;              // a date to open at once: the real night screen (?night=<date>)
   when?: Record<string, unknown>; // opens the "When is it?" sheet at once, with these choices
 };
@@ -23,6 +24,8 @@ const whenScene = (id: string, label: string, when: Record<string, unknown>): Sc
   ({ id, label, seriesId: id.replace('admin-', 'admin-series-'), name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(8), when });
 
 export const SCENES: Scene[] = [
+  { id: 'admin-dates', label: 'Dates: find, cancel, move (picked dates)', seriesId: 'admin-series-dates', name: 'Example Picked Nights', organisers: ['Sam Demo Crew'], status: 'live', picked: true, dates: [...past(12), ...nights(6).map((d, i) => (i === 1 ? { ...d, booked: 4 } : i === 3 ? { ...d, cancelled: true } : d))] },
+  { id: 'admin-dates-low', label: 'Dates: running out (weekly)', seriesId: 'admin-series-low', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: [...past(30), ...nights(2)] },
   whenScene('admin-when', 'When is it? (weekly)', weekly),
   whenScene('admin-when-more', 'When is it? Every 2 weeks, two days, stops after 8', { ...weekly, every: 2, also: [5], count: 8 }),
   whenScene('admin-when-date', 'When is it? Monthly on a date number', { ...weekly, ans: 'month', day: 31 }),
@@ -79,7 +82,7 @@ export function workspaceRaw(s: Scene): unknown {
         default_start_date: s.dates[0]?.date ?? TODAY,
         default_local_start_time: '20:00',
         default_description: 'A made-up event for the drawing.',
-        recurrence_rule: { mode: 'weekly', interval: 1, weekdays: [6], end: { kind: 'none' } },
+        recurrence_rule: s.picked ? null : { mode: 'weekly', interval: 1, weekdays: [6], end: { kind: 'none' } },
         removed_dates: [],
         organiser_ids: s.organisers.map((_, i) => `org-${s.id}-${i}`),
         default_music_styles: ['Bachata'],

@@ -56,3 +56,4 @@
 /* Team member: no date controls, and the line that says why. */
 .when-team :is([data-testid="every-link-add-date"], [data-testid="every-all-dates"], [data-testid="adf-fab"], [data-testid="adf-blocked"], [data-testid="cancel-open"], [data-testid="bring-open"]) { display: none; }
 .when-team-why { margin: 0; padding: 12px 16px; background: #fff; color: #1d0a03; font-weight: 700; text-align: center; }
+.wi-all { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin: 0 0 12px; border: 1px solid #e8e2dc; border-radius: 14px; background: #fff; font: 600 15px "Inter Variable", system-ui, sans-serif; color: #b9481a; }
