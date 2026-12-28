@@ -31,11 +31,11 @@ Inventory first: before editing, write docs/design/night-facts-3c1/INVENTORY.md 
 - tests for the above, docs/design/night-facts-3c1/INVENTORY.md
 
 ## What to build
-1. In shared/seriesCommands.ts, one place that adds acknowledge_people: true to any command that changes a venue: set_override (override has venue_id), set_override with null payload (reset all / match to rule: send it envelope level, `command.acknowledge_people`), series.upsert with default_venue_id, series.apply_forward_from, occurrence.save_date with override.venue_id, series_scoped_change_p5 with a venue in changes, and Undo (editorModel inverseOf). Follow exactly the shape the server takes: read the admin migration named *night_ack_writers* (admin PR from brief night-facts-3c1-admin) and 20270328100535.
+1. In shared/seriesCommands.ts, one place that adds `acknowledge_people: true` to any command that changes a venue. Put it ON THE COMMAND (`command.acknowledge_people`), never in the payload: set_override (with venue_id, or null payload = reset all / match to rule), series.upsert with default_venue_id, series.apply_forward_from, occurrence.save_date with override.venue_id. series_scoped_change_p5 takes it beside `changes`. Undo (editorModel inverseOf) sends it too; organiser_undo_last_change_v1 is handled server side. Server side is admin PR #3824 (migration 20270328100601); leave move_date as it is.
 2. Each writer that can change the effective venue asks first with useVenueChange (ask, then offerFlyer), unless it already does: EveryBody, NightBody (series, date, revert), NightChanged reset, NightCard where step, DateSheet, details/useFormVenue (DetailsScreen, r4/R4EditNight), scopeAsk, events/eventModel venueCommand (trace its users). Count fails: nothing saved.
 3. A test per writer: the sent command carries the ack; holders > 0 shows the sheet; Keep sends nothing.
 Probably no holders, leave: AddDateForm, p3/new drafts, shared/addDate.ts.
-Base on main at or after 2c5b4b9e8 (website#3837 changed NightBody and selfServeApi). MUST NOT merge before the admin PR's migration is live: say so in the PR body.
+Base on main at or after 2c5b4b9e8 (website#3837 changed NightBody and selfServeApi). Merges after admin PR #3824 is applied: say so in the PR body.
 
 ## Six situations (build and test each line that is not n/a; the reviewer ticks each)
 - Signed out: server refuses; existing error words, typed fields kept.
