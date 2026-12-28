@@ -83,8 +83,9 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
     setFieldError(null);
     setSaving(true);
     // save_my_about_you_v1 only fills a blank name or photo: a changed one goes through the profile's own write.
-    const newName = saved ? newTypedName : '';
-    const newPhoto = saved && photoEdit !== null && photoEdit !== saved.avatarUrl ? photoEdit : '';
+    // saved undefined = the host read nothing: whatever was typed is still written (null = still reading).
+    const newName = saved === null ? '' : newTypedName;
+    const newPhoto = saved !== null && photoEdit !== null && photoEdit !== saved?.avatarUrl ? photoEdit : '';
     if (newName || newPhoto) {
       try {
         await saveMyDancerProfile({ ...(newName && { first_name: newName }), ...(newPhoto && { avatar_url: newPhoto }) });

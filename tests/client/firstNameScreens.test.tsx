@@ -135,6 +135,13 @@ describe('a short name already stored', () => {
     expect(h.save).toHaveBeenCalledWith({ avatar_url: 'https://x/new.jpg' });
     expect(h.about.mock.calls[0][0].p_first_name).toBeNull();
   });
+  it('claim: the host read nothing, so a typed name and photo are still written', async () => {
+    wrap(about());
+    fireEvent.change(screen.getByTestId('about-you-name'), { target: { value: 'Joanna' } });
+    await click(screen.getByTestId('photo'));
+    await click(screen.getByTestId('about-you-save'));
+    expect(h.save).toHaveBeenCalledWith({ first_name: 'Joanna', avatar_url: 'https://x/new.jpg' });
+  });
   it('profile editor: other fields still save, a calm hint shows, only a changed name is refused', () => {
     const p = { ...DANCER_SHAPES.fourFieldComplete.profile!, first_name: 'Jo' };
     const d = { ...draftFromProfile(p), bio: 'Hi' };
