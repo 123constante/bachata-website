@@ -147,6 +147,7 @@ const GoingCard = ({ e }: { e: GoingNextEvent }) => {
     <>
       <div className="text-[12px] font-extrabold uppercase tracking-[.5px]" style={{ color: TEAL.amber }}>{e.date}</div>
       <div className="mt-1 text-[15px] font-bold leading-tight break-words">{e.name}</div>
+      {e.seriesName && <div className="mt-0.5 text-[12px] leading-tight break-words" style={{ color: TEAL.muted }} data-testid="dancer-going-series">{e.seriesName}</div>}
     </>
   );
   const box = { background: TEAL.card, border: `1px solid ${TEAL.border}`, color: TEAL.text } as const;

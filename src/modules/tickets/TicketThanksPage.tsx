@@ -97,6 +97,16 @@ export function ThanksFallback() {
         >
           <h1 className="mb-2 text-[17px] font-semibold" style={{ color: 'hsl(var(--bento-accent))' }}>{copy.title}</h1>
           <p className="mb-2">{copy.body}</p>
+          {state === 'paid' && reading?.venue && (
+            <p className="mb-2 break-words" data-testid="thanks-venue">
+              <span className="block font-semibold">{reading.venue.venue}</span>
+              {(reading.venue.address || reading.venue.postcode) && (
+                <span className="block text-[13px]" style={{ color: 'hsl(var(--bento-fg-muted))' }} data-testid="thanks-address">
+                  {[reading.venue.address, reading.venue.postcode].filter(Boolean).join(' ')}
+                </span>
+              )}
+            </p>
+          )}
           {orderId && (
             <p className="mb-2 text-[12px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
               Order reference: <span className="font-mono">{orderId.slice(0, 8)}</span>
@@ -113,7 +123,7 @@ export function ThanksFallback() {
             </Link>
           )}
           {reading?.eventId && (state === 'paid' || state === 'failed' || state === 'processing') && (
-            <Link to={`/event/${encodeURIComponent(reading.eventId)}`} className="flex min-h-[44px] items-center underline" data-testid="thanks-back-to-event">
+            <Link to={reading.eventPath ?? `/event/${encodeURIComponent(reading.eventId)}`} className="flex min-h-[44px] items-center underline" data-testid="thanks-back-to-event">
               {state === 'failed' ? 'Back to the event to try again' : 'Back to the event'}
             </Link>
           )}

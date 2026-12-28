@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
@@ -38,6 +38,7 @@ import { useViewOnly } from '@/modules/dancer-app/gate/viewOnly';
 import { requiredDone } from '@/modules/dancer-app/shell/focusChrome';
 import { profileIncomplete } from '@/modules/dancer-app/screens/tickets/profileIncomplete';
 import { photoNudgeDue } from '@/modules/dancer-app/screens/photo/photoNudge';
+import { NightFacts } from '@/modules/dancer-app/screens/home/NightFacts';
 import { ProfileBox } from '@/modules/dancer-app/screens/tickets/TicketsScreen';
 import '@/modules/dancer-app/screens/tickets/tickets.css';
 
@@ -55,6 +56,8 @@ const surface = {
   border: '1px solid var(--bento-hairline)',
 } as const;
 const muted = { color: 'hsl(var(--bento-fg-muted))' } as const;
+/** The venue block reads these two names; here they are this page's own colours. */
+const factsColours = { '--muted': 'hsl(var(--bento-fg-muted))', '--ink': 'hsl(var(--bento-fg))' } as CSSProperties;
 
 /** The one status call for a My tickets row (flag OFF: always valid, exactly as before). */
 const statusOf = (t: MyTicket): TicketStatus =>
@@ -84,6 +87,10 @@ function TicketCard({ t, position, today, defaultOpen }: { t: MyTicket; position
         )}
       </div>
       <p className="mt-1 text-[13px]" data-testid="my-ticket-when">{whenLine(t, today)}</p>
+      {t.venue && (
+        // No event link in the block: the card's own "Event page" link below is that link.
+        <div className="mb-2" style={factsColours}><NightFacts facts={{ ...t.venue, eventUrl: null }} /></div>
+      )}
       <p className="text-[12px]" style={muted}>
         {[t.typeName, position, `Order ${orderRef(t.orderId)}`].filter(Boolean).join(' \u00b7 ')}
       </p>
@@ -141,8 +148,8 @@ function TicketCard({ t, position, today, defaultOpen }: { t: MyTicket; position
           </>
         )}
       </div>
-      {t.seriesId && (
-        <Link to={`/event/${t.seriesId}`} className="inline-flex min-h-[44px] items-center text-[13px] underline">
+      {(t.eventPath || t.seriesId) && (
+        <Link to={t.eventPath ?? `/event/${t.seriesId}`} className="inline-flex min-h-[44px] items-center text-[13px] underline">
           Event page
         </Link>
       )}

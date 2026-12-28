@@ -212,7 +212,7 @@ const websiteContact = (website: string, links: { instagram: string | null; face
 };
 
 /** One "Going next" card: one NIGHT (an occurrence). `href` null = no public event, no link. */
-export type GoingNextEvent = { id: string; date: string; name: string; href: string | null };
+export type GoingNextEvent = { id: string; date: string; name: string; seriesName?: string; href: string | null };
 /**
  * F13 layout: 1 night = one full-width card, 2 = side by side, 3 = the first two plus
  * "See all 3", which opens the rest IN PLACE (the RPC sends at most 3, so the page
@@ -248,7 +248,8 @@ const goingNextCard = (n: GoingNextNight): GoingNextEvent => ({
   // line wraps, and a plain space let "PM" fall onto a line of its own.
   date: nightLine(n.starts_at_local)?.replace(/ (AM|PM)$/, '\u00a0$1') ?? nightLine(n.occurrence_date) ?? 'Date to be confirmed',
   name: n.event_title?.trim() || 'Untitled event',
-  href: n.public_event_id ? `/event/${n.public_event_id}` : null,
+  seriesName: n.series_title,
+  href: n.event_path ?? (n.public_event_id ? `/event/${n.public_event_id}` : null),
 });
 
 /**
