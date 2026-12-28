@@ -104,7 +104,7 @@ export function WhenIsItSheet(p: WhenIsItProps) {
   );
 }
 
-function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenIsItProps) {
+function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn, onAllDates }: WhenIsItProps) {
   const seriesId = ws.series.id;
   const team = viewer === 'team';
   const readonly = team || ws.series.lifecycle_status === 'paused';
@@ -382,7 +382,7 @@ function Sheet({ ws, today, viewer, pastLink, onClose, buyers, goSignIn }: WhenI
     <>
       <V2Sheet open title={title} onClose={close} closeWord="Close" className="cn1 vf">
         <div className="nb-root vf-body">
-          {p.onAllDates && !isDirty(facts, choices, today) && <button type="button" className="wi-all" data-testid="when-all-dates" onClick={p.onAllDates}>All dates: find, cancel or move</button>}
+          {onAllDates && !isDirty(facts, choices, today) && <button type="button" className="wi-all" data-testid="when-all-dates" onClick={onAllDates}>All dates: find, cancel or move</button>}
           {fresh && facts.last.length > 0 && <p className="vf-help">Your last night was {shortLabel(facts.last[facts.last.length - 1])}.</p>}
           {pastLink && <p className="vf-help">{shortLabel(pastLink)} has happened and cannot be changed.</p>}
           {kept?.signIn && !needsSignIn && dirty && <p className="vf-help">You are signed in. Your choices are still here.</p>}
