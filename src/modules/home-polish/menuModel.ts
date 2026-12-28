@@ -51,6 +51,8 @@ export function menuRows(i: MenuInput): { account: MenuRow[]; browse: MenuRow[] 
     account.push({ id: 'sell', label: 'Sell tickets', emoji: '\u{1F39F}\u{FE0F}', href: i.sellTicketsHref, bob: '1.9s' });
   }
   const browse: MenuRow[] = [
+    { id: 'parties', label: 'London parties', emoji: '\u{1F57A}', href: '/parties', bob: '1.5s' },
+    { id: 'classes', label: 'London classes', emoji: '\u{1F4DA}', href: '/classes', bob: '1.7s' },
     { id: 'dancers', label: 'Dancers', emoji: '\u{1F483}', href: '/dancers', bob: '1.4s' },
     { id: 'teachers', label: 'Teachers', emoji: '\u{1F393}', href: '/teachers', bob: '1.6s' },
     { id: 'djs', label: 'DJs', emoji: '\u{1F3A7}', href: '/djs', bob: '1.8s' },

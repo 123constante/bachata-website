@@ -20,7 +20,7 @@ import { menuV2On } from '@/components/GlobalHeader';
 
 afterEach(() => { cleanup(); fl.navV3 = false; st.user = null; st.organisers = 0; st.status = 'ready'; });
 
-const EXPLORE = ['Dancers', 'Teachers', 'DJs', 'Organisers', 'Venues', 'For organisers', 'Festivals', 'City: London', 'Community'];
+const EXPLORE = ['London parties', 'London classes', 'Dancers', 'Teachers', 'DJs', 'Organisers', 'Venues', 'For organisers', 'Festivals', 'City: London', 'Community'];
 const txt = (a: Element) => a.querySelector('span:last-child')?.textContent;
 const cases = [
   { name: 'signed out', user: null, org: 0, account: ['Sign in'] },
@@ -48,8 +48,8 @@ describe('MenuSheetV2 role x rows', () => {
       const grid = screen.getByRole('navigation', { name: 'Explore' });
       const tiles = Array.from(grid.querySelectorAll('a'));
       expect(tiles.map(txt)).toEqual(EXPLORE);
-      expect(tiles).toHaveLength(9);
-      expect(tiles[8].getAttribute('target')).toBe('_blank');
+      expect(tiles).toHaveLength(11);
+      expect(tiles[10].getAttribute('target')).toBe('_blank');
       expect(tiles.slice(0, 8).some((a) => a.getAttribute('target') === '_blank')).toBe(false);
     });
   }
@@ -130,7 +130,7 @@ describe('MenuSheetV2 emoji motion and WhatsApp logo', () => {
     mount();
     await screen.findByText('Sell tickets');
     const rows = Array.from(document.querySelectorAll('[data-testid^="menu-row-"]'));
-    expect(rows).toHaveLength(12);
+    expect(rows).toHaveLength(14);
     for (const r of rows) {
       const icon = r.querySelector('.msv2-emoji') as HTMLElement;
       expect(icon.classList.contains('chrome-bob-sm')).toBe(true);

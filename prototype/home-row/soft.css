@@ -1,0 +1,17 @@
+/* Soft depth on the whole home feed (trial drawing, not yet approved). Raised = tappable. Pressed in = information. */
+.home-map-fill.hm-look { --hm-soft-up: 6px 6px 13px #0e0f12, -4px -4px 10px #282a33; --hm-soft-in: inset 3px 3px 7px #0e0f12, inset -2px -2px 6px #2a2c35; }
+.home-map-fill.hm-look .hm-mapcard, .home-map-fill.hm-look.hm-one .hm-mapcard { border: 7px solid hsl(var(--hm-look-card)); border-radius: 26px; margin: 12px 12px 0; box-shadow: var(--hm-soft-up); }
+.home-map-fill.hm-look .hm-mapcard .hm-hook a { box-shadow: 4px 4px 10px #00000090, 0 0 14px #f5b73155, inset 1px 1px 2px #ffe3a0; }
+.home-map-fill.hm-look .hm-look-row { width: calc(100% - 4px); margin: 0 2px 10px; border-radius: 22px; background: linear-gradient(145deg, #262831, #1f2027); box-shadow: var(--hm-soft-up); }
+.home-map-fill.hm-look .hm-look-row:active { box-shadow: var(--hm-soft-in); transform: scale(.99); }
+.home-map-fill.hm-look .hm-look-thumb { border-radius: 16px; box-shadow: 3px 3px 8px #0e0f12, -2px -2px 5px #30323c; }
+/* Polish: one 12px side gutter, one 22px card corner, 14px between sections, one ground colour from top to bottom. */
+body:has(.home-map-fill.hm-look) { background: hsl(230 10% 11%); }
+.home-map-fill.hm-look .hm-mapcard, .home-map-fill.hm-look.hm-one .hm-mapcard { border-radius: 22px; box-shadow: var(--hm-soft-up); }
+.home-map-fill.hm-look .hm-mapcard .hm-hook { background: linear-gradient(transparent, #000000d9 75%); padding: 22px 10px 8px; }
+.home-map-fill.hm-look .hm-poster-row { margin: 7px 2px 12px; }
+.home-map-fill.hm-look header:has(.hm-look-day) { padding-left: 8px; padding-right: 8px; }
+/* Critique gaps: list bottom fade on the new ground, selected card keeps its amber outline, no lilac numbers. */
+.home-map-fill.hm-look .hm-side::after { background: linear-gradient(to top, hsl(var(--hm-look-ground)), transparent); }
+.home-map-fill.hm-look .hm-look-row.ring-1 { box-shadow: var(--hm-soft-up), 0 0 0 1px hsl(var(--hm-look-amber) / .6); }
+.home-map-fill.hm-look .hm-look-num, .home-map-fill.hm-look .hm-stamp-num { color: #e4e5ea; }

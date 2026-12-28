@@ -1,6 +1,6 @@
 // City map screen: only shows things. Data and map logic live beside it.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { focusRing } from '@/modules/home-map/cards/controls';
 
@@ -46,6 +46,10 @@ export function CityMapScreen(p: CityMapScreenProps) {
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     cardRef.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }, [openVenue]);
+
+  // Home's Open map for a day past these ten lands on today (pickedDay.bigMapHref): say why.
+  const [params] = useSearchParams();
+  const tooFar = params.get('from') === 'later' && p.dayKey === p.days[0]?.key;
 
   if (p.emptyTown) {
     return (
@@ -96,6 +100,7 @@ export function CityMapScreen(p: CityMapScreenProps) {
       </div>
 
       <p className="px-[12px] py-[9px] text-[13px] leading-[17px] text-[#c9cbd3]" aria-live="polite">
+        {tooFar && <b className="block text-white">The map shows the next 10 days</b>}
         {p.status}
       </p>
 
