@@ -22,11 +22,17 @@ const rpc = vi.hoisted(() => ({
   calls: [] as { limit: number; offset: number }[],
   totalRows: 0,
   neverExhausts: false,
+  venue: null as null | { id: string; name: string; address: string; postcode: string },
+  venueError: false,
 }));
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
-    rpc: async (_name: string, args: Record<string, unknown>) => {
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      if (name === 'get_public_venues_list_v4') {
+        if (rpc.venueError) return { data: null, error: { message: 'down' } };
+        return { data: rpc.venue ? [rpc.venue] : [], error: null };
+      }
       const limit = args.p_limit as number;
       const offset = args.p_offset as number;
       rpc.calls.push({ limit, offset });
@@ -60,9 +66,9 @@ function makeRows(count: number, offset: number) {
     organiser_name: null,
     starts_at: '2026-09-10T19:30:00+00:00',
     type: 'party',
-    venue_address: null,
-    venue_id: null,
-    venue_name: null,
+    venue_address: rpc.venue?.address ?? null,
+    venue_id: rpc.venue?.id ?? null,
+    venue_name: rpc.venue?.name ?? null,
   }));
 }
 
@@ -160,5 +166,36 @@ describe('/api/ics/calendar X-WR-CALNAME and X-WR-TIMEZONE', () => {
 
     expect(body).toContain('X-WR-TIMEZONE:UTC');
     expect(body).not.toContain('X-WR-TIMEZONE:Europe/London');
+  });
+});
+
+describe('/api/ics/calendar LOCATION', () => {
+  const venue = { id: 'v1', name: 'Club', address: '11 Rutland Grove', postcode: 'W6 9DH' };
+  const feed = async () => {
+    rpc.calls = [];
+    rpc.totalRows = 1;
+    rpc.neverExhausts = false;
+    const res = await runLoader('https://example.test/api/ics/calendar');
+    return (await res.text()).replace(/\r\n /g, '');
+  };
+
+  it('carries the town and postcode', async () => {
+    rpc.venue = venue;
+    rpc.venueError = false;
+    expect(await feed()).toContain('LOCATION:Club\\, 11 Rutland Grove\\, London\\, W6 9DH');
+  });
+
+  it('does not repeat what the address already says', async () => {
+    rpc.venue = { ...venue, address: '11 Rutland Grove, London W69DH' };
+    rpc.venueError = false;
+    expect(await feed()).toMatch(/LOCATION:Club\\, 11 Rutland Grove\\, London W69DH\r\n/);
+  });
+
+  it('keeps the feed when the venue list fails', async () => {
+    rpc.venue = venue;
+    rpc.venueError = true;
+    expect(await feed()).toContain('LOCATION:Club\\, 11 Rutland Grove\\, London');
+    rpc.venue = null;
+    rpc.venueError = false;
   });
 });
