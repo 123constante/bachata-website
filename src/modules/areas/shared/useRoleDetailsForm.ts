@@ -82,7 +82,7 @@ export function useRoleDetailsForm(role: Role) {
 
   // Gone while still on the same address = the sign-in ended, not a choice to leave: keep what was typed.
   const latest = useRef<Edits | null>(null);
-  latest.current = own ? { ...edits, ...onlyPending(role, draft, pending) } : null;
+  useEffect(() => { latest.current = own ? { ...edits, ...onlyPending(role, draft, pending) } : null; });
   useEffect(() => {
     // The signed-out screen in between must not throw them away: only the person's own form takes them back.
     if (uid) kept.delete(qc);
