@@ -13,6 +13,7 @@ export default defineConfig({
   publicDir: false,
   plugins: [react()],
   resolve: { alias: [
+    { find: /^\.\/HomeMapCard$/, replacement: path.join(here, 'views/HomeMapCard.tsx') },
     { find: /^\.\/cards\/AllEventsList$/, replacement: path.join(here, 'views/AllEventsList.tsx') },
     { find: /^(\.|@\/modules\/home-map)\/useMapList$/, replacement: path.join(here, 'useMapList.ts') },
     { find: /^(\.|@\/modules\/home-polish)\/menuModel$/, replacement: path.join(here, 'views/menuModel.ts') },

@@ -83,9 +83,9 @@ function GroupHeader({
         {isToday ? (
           <span className="hm-look-day shrink-0 text-[34px] tracking-[.03em] text-[hsl(var(--hm-look-amber))]">Today</span>
         ) : isTomorrow ? (
-          <span className="hm-look-day shrink-0 text-[26px] tracking-[.03em] text-[hsl(var(--hm-look-dim))]">Tomorrow</span>
+          <span className="hm-look-day shrink-0 text-[min(26px,7vw)] tracking-[.03em] text-[hsl(var(--hm-look-dim))]">Tomorrow</span>
         ) : null}
-        <span className="truncate text-[13px] font-bold text-[hsl(var(--hm-look-dim))]">{label}</span>
+        <span className="truncate text-[13px] font-bold text-[hsl(var(--hm-look-dim))]">{isToday || isTomorrow ? label.replace(/^(\w{3})\w*(,? \d+ \w{3})\w*/, '$1$2') : label}</span>
         <span className="ml-auto shrink-0 text-[13px] font-extrabold tabular-nums text-[hsl(var(--hm-look-amber))]">{count} {count === 1 ? 'event' : 'events'}</span>
       </header>
     );

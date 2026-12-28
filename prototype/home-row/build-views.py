@@ -69,6 +69,9 @@ s = s[:j] + "</EmptyState>\n      </div>" + s[j+len("</EmptyState>"):]
 s = sub(s, "count={g.items.length}", "count={g.items.filter((i) => !i.e.is_cancelled).length}")
 s = sub(s, "          {count}\n", "          {count} {count === 1 ? 'event' : 'events'}\n") if "          {count}\n" in s else re.sub(r"\{count\}(?=\s*</span>)", "{count} {count === 1 ? 'event' : 'events'}", s)
 assert "'event' : 'events'" in s
+# Today and Tomorrow headers: short date, so the big word and the count never cut it.
+s = sub(s, 'text-[hsl(var(--hm-look-dim))]">{label}</span>', "text-[hsl(var(--hm-look-dim))]\">{isToday || isTomorrow ? label.replace(/^(\\w{3})\\w*(,? \\d+ \\w{3})\\w*/, '$1$2') : label}</span>")
+s = sub(s, 'hm-look-day shrink-0 text-[26px]', 'hm-look-day shrink-0 text-[min(26px,7vw)]')
 open('views/AllEventsList.tsx','w',encoding='utf-8').write(s)
 
 # 3. Menu: two new links.
@@ -76,3 +79,11 @@ s = load('modules/home-polish/menuModel.ts')
 s = sub(s, "    { id: 'dancers',", "    { id: 'parties', label: 'London parties', emoji: '\\u{1F57A}', href: '/parties', bob: '1.5s' },\n    { id: 'classes', label: 'London classes', emoji: '\\u{1F4DA}', href: '/classes', bob: '1.7s' },\n    { id: 'dancers',")
 s = re.sub(r"from '\./", "from '@/modules/home-polish/", s)
 open('views/menuModel.ts','w',encoding='utf-8').write(s)
+
+# 4. Map card: a picked day is named in the chip (not "today"); cancelled nights not counted.
+s = load('modules/home-map/HomeMapCard.tsx')
+s = re.sub(r"from '\./([\w/]+)'", r"from '@/modules/home-map/\1'", s)
+s = sub(s, "import { flags } from '@/lib/featureFlags';", "import { flags } from '@/lib/featureFlags';\nimport { dayWord } from './DateSheet';\nimport { usePickedDay } from '../day';")
+s = sub(s, "  const mapHref =", "  const [day] = usePickedDay();\n  const onDay = state.listEvents.filter((e) => !e.is_cancelled).length;\n  const mapHref =")
+s = sub(s, "{state.stats.tonight > 0 ?", "{day ? `${onDay} on ${dayWord(day)} in ${cityName}` : state.stats.tonight > 0 ?")
+open('views/HomeMapCard.tsx','w',encoding='utf-8').write(s)
