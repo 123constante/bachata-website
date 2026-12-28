@@ -271,6 +271,9 @@ export async function fetchSeriesWorkspace(seriesId: string): Promise<SeriesWork
   return parseWorkspace(data);
 }
 
+/** The server refused the stated viewer role: an admin reading an event they do not run. */
+const isRoleRefusal = (e: unknown): boolean => JSON.stringify([(e as { message?: unknown } | null)?.message, e]).includes('viewer_role_mismatch');
+
 /** One date as it stands, overrides included (event_view_p5, organiser viewer role). */
 /** `role`: an admin reads as 'admin'; the server refuses 'organiser' from anyone who does not run the event. */
 export async function fetchDateDetail(occurrenceId: string, role: 'organiser' | 'admin' = 'organiser'): Promise<DateDetail> {
@@ -278,6 +281,8 @@ export async function fetchDateDetail(occurrenceId: string, role: 'organiser' | 
     p_target: { occurrence_id: occurrenceId },
     p_viewer: { role },
   });
+  // Asked again as admin: the server gives that only to an admin, so anyone else is refused twice.
+  if (error && role === 'organiser' && isRoleRefusal(error)) return fetchDateDetail(occurrenceId, 'admin');
   if (error) throw error;
   return parseDateDetail(data);
 }
@@ -287,7 +292,12 @@ const loadOrganiserEventView = batchLoader<{ occurrence_id: string }>(100, (targ
 
 /** fetchDateDetail for a list of dates: asked together, one call. */
 export async function fetchDateDetailBatched(occurrenceId: string): Promise<DateDetail> {
-  return parseDateDetail(await loadOrganiserEventView({ occurrence_id: occurrenceId }));
+  try {
+    return parseDateDetail(await loadOrganiserEventView({ occurrence_id: occurrenceId }));
+  } catch (e) {
+    if (!isRoleRefusal(e)) throw e;
+    return fetchDateDetail(occurrenceId, 'admin');
+  }
 }
 
 /** Ways in: hide (or show again) "Pay at the door" for one night. */
