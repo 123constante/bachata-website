@@ -20,9 +20,12 @@ type VenueBlockProps = {
   // occurrence-level filtering (only suppress the specific occurrence the user
   // came from, not the entire recurring series).
   occurrenceId?: string | null;
+  // Drawing only (docs/briefs/venue-lookup-draw.md): the proposed extra facts.
+  // A blank one draws no row, so an unknown never reads as "No parking".
+  facts?: { stationType?: string; parking?: string; wheelchair?: string };
 };
 
-export const VenueBlock = ({ location, showCityLine = false, eventId = null, occurrenceId = null }: VenueBlockProps) => {
+export const VenueBlock = ({ location, showCityLine = false, eventId = null, occurrenceId = null, facts }: VenueBlockProps) => {
   const hasVenueIdentity = Boolean(location.venueName || location.address);
   if (!hasVenueIdentity) return null;
 
@@ -89,6 +92,14 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
             />
           </div>
         )}
+        {facts && !location.venueImageUrl && (
+          <div className="flex min-h-[40px] w-full flex-1 items-center justify-center rounded-[10px] border border-dashed text-[10px]" style={{ borderColor: '#a59474', color: '#a59474' }}>
+            No photo yet
+          </div>
+        )}
+        {facts?.stationType && hasWalkingLine && (
+          <div className="text-[9px] font-bold uppercase tracking-[0.08em]" style={{ color: '#eadfc4' }}>{facts.stationType}</div>
+        )}
         {hasWalkingLine && (
           <div
             className="mt-auto text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]"
@@ -100,6 +111,11 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
             </span>
           </div>
         )}
+        {[['Parking', facts?.parking], ['Wheelchair', facts?.wheelchair]].map(([label, value]) => value && (
+          <div key={label} className="break-words text-[11px] leading-[1.35]" style={{ color: '#a59474' }}>
+            <b style={{ color: '#eadfc4' }}>{label}:</b> {value}
+          </div>
+        ))}
       </div>
     </BentoTile>
   );

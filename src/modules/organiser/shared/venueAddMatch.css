@@ -95,3 +95,14 @@
 .p3-sheet .vam-chips { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 6px; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; }
 .p3-sheet .vam-chips::-webkit-scrollbar { display: none; }
 .p3-sheet .vam-chip { flex: none; min-height: 44px; padding: 0 12px; font: 600 14px/19px 'Inter Variable', sans-serif; color: #1d0a03; white-space: nowrap; background: #fff; border: 1px solid #e8e2dc; border-radius: 99px; cursor: pointer; }
+
+/* Venue lookup drawing: facts form, thumbnails, duplicate rows. */
+.vam-facts { display: flex; flex-direction: column; gap: 10px; }
+.vam .vam-in:disabled { color: #6b5f57; background: #f7f4f1; border-color: #e8e2dc; }
+.vam .vam-thumb { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; object-fit: cover; background: #f7f4f1; border-radius: 10px; font: 400 10px/12px 'Inter Variable', sans-serif; color: #6b5f57; text-align: center; }
+.vam .vam-thumb-lg { width: 96px; height: 72px; }
+.vam .vam-photo { display: flex; align-items: center; gap: 10px; }
+.vam .vam-photo .vam-ghost { padding: 0 14px; }
+.vam .vam-match { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid #e8e2dc; border-radius: 14px; }
+.vam .vam-match .vam-row-v { flex: 1 1 0; }
+.vam .vam-match .vam-ghost { flex: 1 0 100%; }

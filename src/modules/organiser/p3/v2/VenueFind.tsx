@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
+import { VenueEditSheet } from '@/modules/organiser/shared/VenueEditSheet';
 import { useVenueOptions, type VenueOption } from '@/modules/organiser/shared/publicVenues';
 import { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
 import { clearDraft, lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, venueAddEnabled, venueSaveInFlight, type MapResult, type Place } from '@/modules/organiser/shared/venueAdd';
@@ -29,11 +30,57 @@ type Row = { key: string; name: string; sub: string; listed?: VenueOption; map?:
 const failedSave = (r: unknown): { error: string | null } | null =>
   r && typeof r === 'object' && (r as { ok?: unknown }).ok === false ? { error: (r as { error?: string | null }).error ?? null } : null;
 
+type Finder = {
+  phase: 'idle' | 'loading' | 'slow' | 'error' | 'list'; text: string; wider?: boolean;
+  rows?: { id: string; name: string; address: string; photo?: string; ours?: boolean }[];
+};
+
+function DrawnFinder({ finder, onClose }: { finder: Finder; onClose: () => void }) {
+  const [text, setText] = useState(finder.text);
+  const busy = finder.phase === 'loading' || finder.phase === 'slow';
+  return (
+    <V2Sheet open title={finder.phase === 'list' ? 'Which one?' : 'Find the venue'} closeWord={FIND.close} onClose={onClose} className="vf-sheet vf-look">
+      <div data-testid="venue-find">
+        <input className="vf-in vf-in-link" aria-label="Venue name, postcode or Google Maps link" placeholder="Name, postcode or Google Maps link" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
+        {finder.phase === 'idle' && <p className="vf-why">In Google Maps, tap Share, then Copy link, and paste it here.</p>}
+        {(finder.phase === 'idle' || busy) && <button type="button" className="vf-main" disabled={busy}>{busy ? 'Looking\u2026' : FIND.go}</button>}
+        {finder.phase === 'slow' && <p className="vf-why" role="status">This is taking longer than usual. Keep waiting, or type the venue in.</p>}
+        {finder.phase === 'slow' && <button type="button" className="vf-ghost">Type it in</button>}
+        {finder.phase === 'error' && (
+          <>
+            <p className="vf-red" role="alert">Could not check</p>
+            <button type="button" className="vf-main">Try again</button>
+          </>
+        )}
+        {finder.phase === 'list' && (
+          <>
+            <div className="vf-pics" data-testid="vf-results">
+              {(finder.rows ?? []).map((r) => (
+                <button key={r.id} type="button">
+                  {r.photo ? <img src={r.photo} alt="" /> : <i aria-hidden="true">No photo</i>}
+                  <span><b>{r.name}</b><small>{r.address}</small>{r.ours && <em>{FIND.listed}</em>}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="vf-ghost">{FIND.none}</button>
+            {!finder.wider && <button type="button" className="vf-link">Search wider</button>}
+          </>
+        )}
+      </div>
+    </V2Sheet>
+  );
+}
+
 /** SH-WHERE new look (ev-b3 v1): "Find it by" chooser, the typed input, "Which one is it?". New venues go to VenueAddSheet. */
-export function VenueFind({ current, currentName, mode, dateWords, changed, extra, onSave, onBack, onClose }: {
+export function VenueFind({ current, currentName, mode, dateWords, changed, extra, onSave, onBack, onClose, fix, finder }: {
   current: string | null; currentName?: string | null; mode: SheetMode; dateWords: string; changed?: boolean; extra?: React.ReactNode;
   onSave: (venueId: string, picked?: PickedCity & { name?: string }) => void | Promise<unknown>; onBack?: () => void | Promise<unknown>; onClose: () => void;
+  /** Passed only for the person who created the picked venue; absent: no "Fix venue details" button. */
+  fix?: Pick<ComponentProps<typeof VenueEditSheet>, 'facts' | 'shared' | 'onSave' | 'onReload'>;
+  /** Drawing only (docs/briefs/venue-lookup-draw.md): the proposed one-box finder from made-up data. The app never passes it. */
+  finder?: Finder;
 }) {
+  const [fixing, setFixing] = useState(false);
   const venues = useVenueOptions();
   const [how, setHow] = useState<How | null>(null);
   // One text per way, kept across Back and errors.
@@ -73,6 +120,10 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
       return false;
     } finally { setSaving(false); }
   };
+
+  if (finder) return <DrawnFinder finder={finder} onClose={onClose} />;
+
+  if (fix && fixing) return <VenueEditSheet {...fix} onClose={() => setFixing(false)} />;
 
   if (adding !== null) {
     const pickNew = async (v: { id: string; name: string; city_name: string | null }) => {
@@ -155,6 +206,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
         {!how && (
           <>
             {now && <p className="vf-why" data-testid="vf-now">Now: {now}</p>}
+            {now && fix && <button type="button" className="vf-ghost" data-testid="vf-fix" onClick={() => setFixing(true)}>Fix venue details</button>}
             {mode === 'night' && <p className="vf-why">This changes {look ? dateWords.replace(/([A-Za-z]{3})[A-Za-z]*/g, '$1') : dateWords} only.</p>}
             <div className="vf-ways">
               {HOW.filter((h) => addOn || h.id !== 'link').map((h) => (
