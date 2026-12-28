@@ -45,7 +45,7 @@ const PartyQuietRow = ({ day, days, tonight, more, busy, away, err, onJoin, onLe
   const showCityPick = day.state === 'none' && !!cityPick;
 
   return (
-    <section className="pq" aria-label="Group chat for a night" data-testid="party-poster-card" data-state={day.state}>
+    <section className="pq-card" aria-label="Group chat for a night" data-testid="party-poster-card" data-state={day.state}>
       <div className="pq-row">
         <div className="pq-text">
           <h4>{title}</h4>

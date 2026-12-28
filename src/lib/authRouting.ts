@@ -148,6 +148,9 @@ const fullOnEventHost = (path: string): string => {
 
 // The shared "sign in (or up), then come back here" URL. An unsafe returnTo
 // (off-site, or an auth page itself) is dropped, leaving plain /auth?mode=...
+/** On a return address: the person is in the middle of buying tickets, so sign-in asks them no optional or must question. */
+export const BUYING_PARAM = "buying";
+
 export const buildSignInHref = (returnTo: string | null, mode: "signin" | "signup" = "signin"): string => {
   const safe = sanitizeReturnTo(returnTo);
   return `/auth?mode=${mode}${safe ? `&returnTo=${encodeURIComponent(fullOnEventHost(safe))}` : ""}`;

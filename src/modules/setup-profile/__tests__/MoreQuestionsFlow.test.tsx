@@ -14,7 +14,9 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 import { MoreQuestionsFlow } from '../MoreQuestionsFlow';
 import { payloadFor } from '../moreQuestionData';
 import { PHONE_TAKEN, readProfileFinish, type ExtraKey, type MoreKey, type MustKey } from '../profileFinishApi';
+import { orderedQuestions } from '../questionOrder';
 import { readSkipped } from '../skippedQuestions';
+import { clearPersonScopedStorage } from '@/lib/personScopedStorage';
 
 const reply = (over: Record<string, unknown> = {}) => ({ data: { profile_id: 'p1', missing: [], finished: true, values: {}, not_saved: [], ...over }, error: null });
 const saves = () => rpc.mock.calls.filter((c) => c[0] === 'my_profile_finish_save_v2').map((c) => c[1].p_payload);
@@ -37,6 +39,7 @@ const off = () => (screen.getByRole('button', { name: 'Continue' }) as HTMLButto
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   track.mockReset();
   rpc.mockReset().mockResolvedValue(reply());
   countries.mockReset().mockResolvedValue([{ code: 'AF', name: 'Afghanistan' }, { code: 'GB', name: 'United Kingdom' }]);
@@ -57,22 +60,22 @@ describe('a remembered Going tap', () => {
 });
 
 describe('must-answer questions', () => {
-  it('asked in order, common first, each saved on its own, never a Not now', async () => {
+  it('asked in order, common first, each saved on its own, never a Skip', async () => {
     const { onDone } = mount();
     expect(await screen.findByText('5 of 8')).toBeTruthy();
     await tap('United Kingdom');
     const rows = screen.getAllByRole('button').map((b) => b.textContent);
     expect(rows.indexOf('United Kingdom')).toBeLessThan(rows.indexOf('Afghanistan'));
-    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     await tap('Continue');
     await tap('I don\u2019t dance yet');
-    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     await tap('Continue');
     await tap('No');
-    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     await tap('Continue');
     expect(await screen.findByText('8 of 8')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     type('What is your WhatsApp?', ' +44 7700 900123 ');
     await tap('Continue');
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
@@ -189,11 +192,11 @@ describe('saving', () => {
 
   it('a song typed but not added is still there after Back and return', async () => {
     mount([], ['bio', 'songs']);
-    await tap('Not now');
+    await tap('Skip');
     type('Your favourite songs?', 'Half');
     await tap('Back');
     await screen.findByLabelText('Say a little about you');
-    await tap('Not now');
+    await tap('Skip');
     expect(((await screen.findByLabelText('Your favourite songs?')) as HTMLInputElement).value).toBe('Half');
   });
 
@@ -207,13 +210,13 @@ describe('saving', () => {
     expect(saves()).toEqual([{ favorite_songs: ['One', 'Two'] }]);
   });
 
-  it('a phone number another account holds: said, kept on screen, and Not now still leaves', async () => {
+  it('a phone number another account holds: said, kept on screen, and Skip still leaves', async () => {
     rpc.mockResolvedValue(reply({ not_saved: ['phone'] }));
     const { onDone } = mount([], ['phone']);
     type('What is your phone number?', '07700 900123');
     await tap('Continue');
     expect((await screen.findByRole('alert')).textContent).toBe(PHONE_TAKEN);
-    await tap('Not now');
+    await tap('Skip');
     expect(onDone).toHaveBeenCalled();
   });
 
@@ -235,12 +238,12 @@ describe('saving', () => {
 });
 
 describe('questions that can be skipped', () => {
-  it('all eleven, in order, each with Not now, which sends nothing and is remembered', async () => {
+  it('all eleven, in order, each with Skip, which sends nothing and is remembered', async () => {
     const { onDone } = mount([], EXTRAS);
     for (let i = 0; i < EXTRAS.length; i += 1) {
       await screen.findByText(`Extra ${i + 1} of 11`);
       expect(screen.getByTestId('poster-questions').getAttribute('data-step')).toBe(EXTRAS[i]);
-      await tap('Not now');
+      await tap('Skip');
     }
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(rpc).not.toHaveBeenCalled();
@@ -266,9 +269,89 @@ it('counts each screen once: shown, then ok or skipped, Back included', async ()
   await screen.findByText('1 of 1');
   await tap('Continue');
   await screen.findByText('Extra 1 of 2');
-  await tap('Not now');
+  await tap('Skip');
   await screen.findByText('Extra 2 of 2');
   expect(track.mock.calls.map(([c]) => `${c.step}:${c.outcome}`)).toEqual(['q_partner:shown', 'q_partner:ok', 'q_bio:shown', 'q_bio:skipped', 'q_surname:shown']);
+});
+
+describe('Skip the rest', () => {
+  it('only on questions that can be skipped; remembers every one left and ends, sending nothing', async () => {
+    const { onDone } = mount(['partner'], ['languages', 'styles', 'bio'], 0);
+    await tap('No');
+    expect(screen.queryByRole('button', { name: 'Skip the rest' })).toBeNull();
+    await tap('Continue');
+    await screen.findByText('Extra 1 of 3');
+    await tap('Skip');
+    await screen.findByText('Extra 2 of 3');
+    await tap('Skip the rest');
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(readSkipped('u1')).toEqual(['languages', 'styles', 'bio']);
+    expect(saves()).toHaveLength(1);
+  });
+
+  it('sign out and in again on this device: none of them comes back', async () => {
+    mount([], EXTRAS);
+    await tap('Skip the rest');
+    clearPersonScopedStorage();
+    expect(orderedQuestions({ basics: [], musts: [], extras: EXTRAS }, readSkipped('u1')).extras).toEqual([]);
+    expect(orderedQuestions({ basics: [], musts: [], extras: EXTRAS }, readSkipped('someone-else')).extras).toEqual(EXTRAS);
+  });
+
+  it('Continue, Skip and Skip the rest are all locked while saving', async () => {
+    rpc.mockReturnValue(new Promise(() => {}));
+    const { onDone } = mount([], ['bio', 'surname']);
+    type('Say a little about you', 'Hello');
+    await tap('Continue');
+    for (const name of ['Saving\u2026', 'Skip', 'Skip the rest']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(readSkipped('u1')).toEqual([]);
+  });
+});
+
+describe('a typed answer', () => {
+  it('survives a failed save and a reload, and is dropped once saved', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    mount([], ['bio']);
+    type('Say a little about you', 'I dance');
+    await tap('Continue');
+    expect((await screen.findByRole('alert')).textContent).toContain('could not save');
+    cleanup();
+    rpc.mockResolvedValue(reply());
+    const { onDone } = mount([], ['bio']);
+    expect((screen.getByLabelText('Say a little about you') as HTMLTextAreaElement).value).toBe('I dance');
+    await tap('Continue');
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    cleanup();
+    mount([], ['bio']);
+    expect((screen.getByLabelText('Say a little about you') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('picks, the partner choices and the WhatsApp switch come back too; sign-out clears them', async () => {
+    mount(['partner'], [], 0);
+    await tap('Yes');
+    await tap('Classes');
+    cleanup();
+    mount(['partner'], [], 0);
+    expect((await screen.findByRole('button', { name: 'Yes' })).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Classes' }).getAttribute('aria-pressed')).toBe('true');
+    cleanup();
+    mount(['whatsapp'], [], 0);
+    fireEvent.click(screen.getByRole('switch'));
+    cleanup();
+    mount(['whatsapp'], [], 0);
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
+    cleanup();
+    clearPersonScopedStorage();
+    mount(['partner'], [], 0);
+    expect((await screen.findByRole('button', { name: 'Yes' })).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('another account, or a broken store: starts empty', () => {
+    sessionStorage.setItem('da-poster-draft:more:u2:bio', JSON.stringify({ text: 'theirs' }));
+    sessionStorage.setItem('da-poster-draft:more:u1:bio', '{"text":5}');
+    mount([], ['bio']);
+    expect((screen.getByLabelText('Say a little about you') as HTMLTextAreaElement).value).toBe('');
+  });
 });
 
 describe('readProfileFinish', () => {

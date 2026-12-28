@@ -6,6 +6,7 @@ import { loadLanguageNames } from '@/modules/raffle-win/profile/LanguagesStep';
 import { STYLE_OPTIONS, YEAR_BANDS, yearForBand } from '@/modules/raffle-win/profile/extraFields';
 import type { Choice, ChoiceGroup, MoreQuestionsProps } from './MoreQuestions';
 import type { MoreKey } from './profileFinishApi';
+import { MUST_TITLE } from './questionOrder';
 
 const COMMON_COUNTRIES = ['GB', 'ES', 'IT', 'FR', 'PL', 'PT', 'BR', 'CO'];
 const COMMON_LANGUAGES = ['English', 'Spanish', 'Portuguese', 'French', 'Italian', 'Polish'];
@@ -13,10 +14,10 @@ const NOT_DANCING = 'none';
 
 type Words = Pick<MoreQuestionsProps, 'title' | 'lead' | 'reason' | 'kind' | 'search' | 'input'>;
 export const WORDS: Record<MoreKey, Words> = {
-  nationality: { kind: 'list', title: 'Where are your roots?', lead: 'Pick one country. Type to search.', reason: 'Pick a country to continue.', search: 'Search countries' },
-  start_year: { kind: 'list', title: 'How long have you been dancing?', lead: 'A rough answer is fine.', reason: 'Pick one to continue.' },
-  partner: { kind: 'list', title: 'Looking for a dance partner?', lead: 'Only shown on your profile if you say yes.', reason: 'Answer to continue.' },
-  whatsapp: { kind: 'text', title: 'What is your WhatsApp?', lead: 'So students and partners can reach you.', reason: 'Enter your number to continue.', input: { type: 'tel', placeholder: '+44 7700 900123', autoComplete: 'tel' } },
+  nationality: { kind: 'list', title: MUST_TITLE.nationality, lead: 'Pick one country. Type to search.', reason: 'Pick a country to continue.', search: 'Search countries' },
+  start_year: { kind: 'list', title: MUST_TITLE.start_year, lead: 'A rough answer is fine.', reason: 'Pick one to continue.' },
+  partner: { kind: 'list', title: MUST_TITLE.partner, lead: 'Only shown on your profile if you say yes.', reason: 'Answer to continue.' },
+  whatsapp: { kind: 'text', title: MUST_TITLE.whatsapp, lead: 'So students and partners can reach you.', reason: 'Enter your number to continue.', input: { type: 'tel', placeholder: '+44 7700 900123', autoComplete: 'tel' } },
   languages: { kind: 'list', title: 'Which languages do you speak?', lead: 'Pick every one that applies.', reason: '', search: 'Search languages' },
   styles: { kind: 'chips', title: 'Which styles do you dance?', lead: 'Pick as many as you like.', reason: '' },
   bio: { kind: 'long', title: 'Say a little about you', lead: 'Others see this on your profile.', reason: '', input: { placeholder: 'One or two lines' } },
