@@ -26,6 +26,7 @@
 }
 .th *, .th *::before, .th *::after { box-sizing: border-box; }
 .th p, .th h1, .th h2, .th h3, .th ul { margin: 0; padding: 0; }
+.th h1, .th h2, .th h3 { color: var(--ink) !important; letter-spacing: -0.01em; }
 .th ul { list-style: none; }
 .th button, .th input, .th textarea { font: inherit; color: inherit; }
 .th button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
@@ -197,6 +198,6 @@ textarea.th-input { height: 112px; padding: 12px 14px; resize: vertical; }
 .th-area-left i { width: 10px; height: 10px; border-radius: 99px; background: #c9931a; flex: none; }
 .th-area-act { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 700; color: var(--role); }
 .th-area-act[data-kind="add"] { border: 1.5px solid var(--role); border-radius: 999px; padding: 6px 14px; }
-.th-toast { position: fixed; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 950; display: flex; justify-content: center; pointer-events: none; }
+.th-toast { position: fixed; left: 0; right: 0; top: 112px; z-index: 950; display: flex; justify-content: center; pointer-events: none; }
 .th-toast span { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--ok); color: #fff; font-size: 15px; font-weight: 700; }
 .th-sharebox { border-radius: 14px; background: var(--soft); padding: 14px; font-size: 14px; white-space: pre-line; margin-bottom: 14px; }
