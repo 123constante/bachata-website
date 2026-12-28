@@ -188,7 +188,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
             <button type="button" aria-pressed={!on} disabled={disabled} onClick={() => { if (on) void flip(); }}>Off</button>
           </div>
           {s.saving ? <p className="savl" role="status"><i />Saving&hellip;</p>
-            : !lock && <p className="hint" data-testid="raffle-series-hint">Default for every event. Events you set by hand stay as they are.</p>}
+            : !lock && <p className="hint" data-testid="raffle-series-hint">Default for every date. Dates you set by hand stay as they are.</p>}
           {on && (
             <div className="who" data-testid="raffle-audience">
               <p className="lbl" data-testid="raffle-audience-label">Who can win{read.audienceAdminSet ? ' (set by Bachata Calendar)' : ''}</p>

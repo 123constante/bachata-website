@@ -6,7 +6,7 @@
 
 .ap-admin-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1B1B1F; color: #FFFFFF; font: 600 13px/1.2 Inter, system-ui, sans-serif; }
 .ap-admin-tag { background: #FFA600; color: #111111; border-radius: 4px; padding: 2px 6px; font-size: 11px; letter-spacing: .06em; }
-.ap-admin-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-admin-words { min-width: 0; overflow-wrap: anywhere; }
 .ap-admin-back { margin-left: auto; color: #FFFFFF; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
 
 .ap-cols { display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
@@ -63,6 +63,13 @@
   body:has(.ap-admin) :is(.ev2-sheet, .md-scrim, .adf, .adp-scrim, .p3-scrim, .nb-fail) { left: calc(50% - 162px); right: calc(50% - 398px); }
   /* A sheet drawn inside the column's frame is already as narrow as the column. */
   body:has(.ap-admin) .ap-column .p3-theme.p3-frame :is(.ev2-sheet, .md-scrim, .adf, .adp-scrim, .p3-scrim, .nb-fail) { left: 0; right: 0; }
+}
+
+/* A sheet is never taller than the space it sits in (its title and Close were cut off). On a phone it covers the
+   whole screen, as in the organiser editor: the frame stops trapping it while it is open. */
+.ap-column .p3-theme.p3-frame .p3-sheet { max-height: 100%; box-sizing: border-box; }
+@media (max-width: 899px) {
+  .ap-column .p3-theme.p3-frame:has(.ev2-sheet, .md-scrim, .adf, .adp-scrim, .p3-scrim, .nb-fail) { transform: none; overflow: visible; }
 }
 
 /* Status sheet, take-off, delete and bring-back. */

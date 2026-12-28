@@ -61,7 +61,7 @@ function Picker({ value }: { value: string }) {
       value={value}
       onChange={(e) => { location.hash = e.target.value; scrollTo(0, 0); }}
       aria-label="Which case to show"
-      style={{ position: 'fixed', top: 2, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, maxWidth: 'calc(100vw - 110px)', font: '12px sans-serif', padding: 4, background: '#fff', color: '#111', border: '2px solid #FFA600', borderRadius: 8 }}
+      style={{ display: 'block', margin: '2px auto', maxWidth: '100%', font: '12px sans-serif', padding: 4, background: '#fff', color: '#111', border: '2px solid #FFA600', borderRadius: 8 }}
     >
       {groups.map((g) => (
         <optgroup key={g.group} label={g.group}>
