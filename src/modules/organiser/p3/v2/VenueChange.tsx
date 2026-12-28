@@ -39,7 +39,8 @@ interface VenueAsk {
   undo?: boolean;
 }
 /** `move`: the dates with their own venue that move too ([] = they keep it). */
-export type VenueAnswer = { go: false; error: string | null } | { go: true; move: OwnVenueDate[] };
+/** `kept`: the person answered "Keep {old venue}", as against a failed check. */
+export type VenueAnswer = { go: false; error: string | null; kept?: true } | { go: true; move: OwnVenueDate[] };
 interface FlyerAsk {
   target: VenueTarget; fromId: string | null;
   /** Open the screen's own flyer picker. */
@@ -93,7 +94,7 @@ export function useVenueChange() {
     if (settle.current) return Promise.resolve({ go: false, error: null });
     return new Promise((resolve) => { settle.current = resolve; setMoveThem(false); void count(q); });
   };
-  const keep = () => answer({ go: false, error: null });
+  const keep = () => answer({ go: false, error: null, kept: true });
   const change = async (q: VenueAsk, own: number) => {
     if (!q.every || !moveThem) { answer({ go: true, move: [] }); return; }
     if (reading.current) return;
@@ -204,8 +205,10 @@ export async function ownVenueSteps(dates: readonly OwnVenueDate[], part: string
  * The same questions for the two one-form screens (Edit night, Details), whose venue is saved with the other fields:
  * by the plain save, or through "Which dates?". `every`: the event has more than one date.
  */
-export function useFormVenue({ ws, venueId, changed, coverChanged, picked, plan, version, every }: {
+export function useFormVenue({ ws, venueId, changed, coverChanged, picked, plan, version, every, onKeep }: {
   ws: EventWorkspace; venueId: string | null; changed: boolean; coverChanged: boolean; picked?: PickedVenue; plan: readonly OwnerCommand[]; version: number | null; every: boolean;
+  /** "Keep {old venue}": the screen closes what it has open and puts its venue field back. */
+  onKeep?: () => void;
 }) {
   const venue = useVenueChange();
   const qc = useQueryClient();
@@ -216,8 +219,12 @@ export function useFormVenue({ ws, venueId, changed, coverChanged, picked, plan,
   const [sending, setSending] = useState(false);
   const inFlight = useRef(false);
   const fromId = ws.series.default_venue_id;
-  const askFor = (target: VenueTarget, dateWords: string, all: boolean): Promise<VenueAnswer> =>
-    (changed ? venue.ask({ target, venueId, fromId, picked, dateWords, every: all ? ws : undefined }) : Promise.resolve({ go: true, move: [] }));
+  const askFor = async (target: VenueTarget, dateWords: string, all: boolean): Promise<VenueAnswer> => {
+    if (!changed) return { go: true, move: [] };
+    const a = await venue.ask({ target, venueId, fromId, picked, dateWords, every: all ? ws : undefined });
+    if (a.go === false && a.kept) onKeep?.();
+    return a;
+  };
   const askAll = () => askFor({ seriesId }, every ? 'every date' : 'this event', every);
   /** The whole form plus the dates that move with it: all or nothing. A retry of the same save carries the same keys. */
   const sendMoved = async (move: readonly OwnVenueDate[]): Promise<{ ok: true; version: number | null } | { ok: false; error: string | null; gated: boolean }> => {

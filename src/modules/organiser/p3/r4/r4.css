@@ -75,6 +75,8 @@
 .r4-in-wrap { position: relative; }
 .r4-in-icon { position: absolute; right: 12px; top: 12px; }
 .r4-grid-32 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
+/* Narrow phones: side by side clips "Saturday 2 January 2027". */
+@media (max-width: 389px) { .r4-grid-32 { grid-template-columns: minmax(0, 1fr); } }
 .r4-hint { margin: 0; font-size: 13px; color: #696969; }
 .r4-center { text-align: center; }
 .r4-err { margin: 0; font-size: 13px; color: #B42318; }
