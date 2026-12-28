@@ -31,6 +31,9 @@ const dateScene = (id: string, label: string, extra: Partial<SceneDate>, course 
   return { id, label, seriesId: id.replace('admin-', 'admin-series-'), name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates, night: dates[1].date, ...(course ? { course: true } : {}) };
 };
 
+/** The date page's own label for a date, e.g. "Sat 16 Jan". */
+const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
+
 const whenScene = (id: string, label: string, when: Record<string, unknown>): Scene =>
   ({ id, label, seriesId: id.replace('admin-', 'admin-series-'), name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(8), when });
 
@@ -38,6 +41,7 @@ const stateScene = (status: Scene['status'], label: string, dates: SceneDate[]):
   ({ id: `admin-state-${status}`, label, seriesId: `admin-series-state-${status}`, name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status, dates });
 
 export const SCENES: Scene[] = [
+  { ...dateScene('admin-date-raffle', 'One date: raffle set by hand', { raffle: 12 }), differ: [{ id: 'n1', label: dayLabel(nights(4)[1].date), on: false }] },
   dateScene('admin-date-changed', 'One date: changed, with people booked', { changed: true, booked: 4, guest: 7, raffle: 12, changes: CHANGES }),
   dateScene('admin-date-off', 'One date: cancelled', { cancelled: true }),
   dateScene('admin-date-hand', 'One date: added by hand', { byHand: true }),

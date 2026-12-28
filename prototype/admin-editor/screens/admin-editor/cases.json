@@ -41,13 +41,14 @@
  {"id":"admin-state-ended","as":"st-ended","shows":["This event has ended","Bring it back"],"taps":[]},
  {"id":"admin-state-archived","as":"st-archived","shows":["Did tonight happen?"],"taps":[]},
  {"id":"admin-state-paused","as":"st-paused","shows":["Put it live"],"taps":["[data-testid=ap-status]"]},
- {"id": "admin-more", "shows": ["Copy this event", "Admin only", "Featured", "Stop advertising", "Lock the raffle switch", "2 of 3 posts done"], "taps": ["[data-testid=am-chan-story]"]},
+ {"id": "admin-more", "shows": ["Copy this event", "Admin only", "Featured", "Stop advertising", "2 of 3 posts done"], "taps": ["[data-testid=am-chan-story]"]},
  {"id": "admin-more", "as": "am-log", "shows": ["3 of 3 posts done", "Flyer on story"], "taps": ["[data-testid=am-chan-story]", {"type": ["[data-testid=am-note]", "Flyer on story"]}, "[data-testid=am-log]"]},
- {"id": "admin-more", "as": "am-clear", "gone": ["for this date only"], "taps": ["[data-testid=am-clear-n1]"]},
  {"id": "admin-more", "as": "am-copy", "shows": ["Make the copy"], "taps": ["[data-testid=am-copy]"]},
  {"id": "admin-more", "as": "am-copied", "shows": ["Copy made"], "taps": ["[data-testid=am-copy]", "[data-testid=am-copy-go]"]},
  {"id": "admin-more", "as": "am-history", "shows": ["Cancelled a date", "Event created"], "taps": ["[data-testid=am-history]"]},
  {"id": "admin-more", "as": "am-chat", "shows": ["chat.example/demo"], "taps": ["[data-testid=am-chat]", {"type": ["[data-testid=am-chat-link]", "https://chat.example/demo"]}, "[data-testid=am-chat-save]"]},
- {"id": "admin-more-new", "shows": ["No posts yet"], "taps": ["[data-testid=am-chan-other]"]},
+ {"id": "admin-date-raffle", "shows": ["Leader or follower can win", "First time or everyone", "How many winners", "Lock the raffle", "Set by hand for this date"], "taps": ["[data-testid=r4-night-raffle] button"]},
+{"id": "admin-date-raffle", "as": "am-clear", "gone": ["Set by hand for this date"], "taps": ["[data-testid=r4-night-raffle] button", "[data-testid=am-clear-n1]"]},
+{"id": "admin-more-new", "shows": ["No posts yet"], "taps": ["[data-testid=am-chan-other]"]},
  {"id": "admin-music", "shows": ["Zouk"], "taps": ["text=Music >> nth=0", {"type": ["[data-testid=music-other]", "Zouk"]}, "[data-testid=music-add]"]}
 ]
