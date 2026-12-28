@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { KindSheet, KIND_WORD, kindOfEvent } from './TypeTools';
 import { useRef, useState, type ReactNode } from 'react';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { endRunCommand } from '@/modules/organiser/events/eventModel';
@@ -29,7 +30,7 @@ import type { PlaceKey } from '@/modules/organiser/p3/v2/whatsLeft';
 const E = V2.every;
 const O = V2.oneOff;
 
-type OneOffSheet = 'name' | 'music' | 'orgs' | 'pause' | 'end' | null;
+type OneOffSheet = 'name' | 'music' | 'orgs' | 'pause' | 'end' | 'kind' | null;
 
 /** The one-off save code and its sheets, used by OneOffRows. */
 function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
@@ -88,6 +89,7 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
           </div>
         </V2Sheet>
       )}
+      {sheet === 'kind' && <KindSheet ws={ws} today={londonTodayKey()} onClose={() => setSheet(null)} />}
       {sheet === 'name' && <NameSheet current={name} day="" onSave={(v) => send(E.name, { name: v }, {}, true)} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={async (m) => { await send(E.music, { default_music_styles: m }, { default_music_styles: ws.musicStyles ?? [] }); }} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
@@ -129,6 +131,7 @@ export function OneOffRows({ ws, date, saveNow, onDateSaved }: { ws: EventWorksp
         : <FactRow id="date" label="Date" value={fullDate(date.occurrence_date)} onOpen={openDate} />}
       <FactRow id="music" label={E.music} value={o.music} onOpen={() => o.setSheet('music')} />
       <FactRow id="organisers" label={E.organisers} value={o.orgs} onOpen={() => o.setSheet('orgs')} />
+      <FactRow id="kind" label="Type of event" value={KIND_WORD[kindOfEvent(ws)]} onOpen={() => o.setSheet('kind')} />
       {off && <EndCard oneOff status={o.life} endDate={null} reason={null}
         onLive={() => { o.setError(null); void o.setLife('live', E.toastLive); }} onPause={() => { o.setError(null); o.setSheet('pause'); }} onEnd={() => { o.setError(null); o.setSheet('end'); }} />}
       {off && o.error && !o.sheet && <p className="txt" role="alert" data-testid="status-error">{o.error}</p>}

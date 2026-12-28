@@ -14,6 +14,7 @@ import { venueOverridePatch } from '@/modules/organiser/dates/venueOverride';
 import { upsertCommand } from '@/modules/organiser/shared/seriesCommands';
 import { V2 } from '@/modules/organiser/p3/v2/copy';
 import { useSeriesTypes, useSummary } from '@/modules/organiser/p3/tickets/data';
+import { ClassCountSheet, KindSheet, KIND_WORD, kindOfEvent } from '@/modules/organiser/p3/v2/TypeTools';
 import type { WriteStep } from '@/modules/organiser/p3/v2/editorModel';
 import { NOT_SAVED_TEXT, throwIfFailed } from '@/modules/organiser/p3/v2/saveNow';
 import { Fact, aboutShort, priceLabel, waysInLabel } from '@/modules/organiser/p3/v2/Facts';
@@ -114,7 +115,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const uid = useAuth().user?.id;
   const s = ws.series;
   const inRouter = useInRouterContext();
-  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | 'video' | null>(null);
+  const [sheet, setSheet] = useState<'where' | 'about' | 'flyer' | 'name' | 'music' | 'orgs' | 'repeats' | 'pause' | 'end' | 'cancel' | 'prog' | 'video' | 'kind' | 'classes' | null>(null);
   const [editing, setEditing] = useState<{ row: DraftSession | null } | null>(null);
   const progBusy = useRef(false);
   const [progProblem, setProgProblem] = useState<string | null>(null);
@@ -456,6 +457,8 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
           <Line id="about" label={V2.description} value={aboutShort(s.default_description)} onOpen={() => setSheet('about')} />
           <Line id="music" label={E.music} value={music} onOpen={() => setSheet('music')} />
           <Line id="repeats" label={E.repeats} value={repeats} onOpen={() => setSheet('repeats')} />
+          {s.format === 'course' && <Line id="classes" label="Number of classes" value={String(ws.classCount ?? '')} onOpen={() => setSheet('classes')} />}
+          <Line id="kind" label="Type of event" value={KIND_WORD[kindOfEvent(ws)]} onOpen={() => setSheet('kind')} />
           <Line id="organisers" label={E.organisers} value={orgs} onOpen={() => setSheet('orgs')} />
         </div></div>
       </div>
@@ -488,6 +491,8 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       {sheet === 'name' && <NameSheet current={name} day={oneOff ? '' : day} onSave={saveName} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
+      {sheet === 'kind' && <KindSheet ws={ws} today={londonTodayKey()} onClose={() => setSheet(null)} />}
+      {sheet === 'classes' && <ClassCountSheet ws={ws} today={londonTodayKey()} onClose={() => setSheet(null)} />}
       {sheet === 'repeats' && s.format === 'course' && (
         <V2Sheet open title={E.repeats} closeWord="Close" onClose={() => setSheet(null)}>
           <p className="txt" data-testid="course-repeats-why">A course runs a set number of classes, so its pattern can&rsquo;t change here. Open a date to change it, or add a date.</p>

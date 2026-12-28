@@ -11,6 +11,7 @@ export type Scene = {
   organisers: string[];        // names the ADMIN bar shows (made-up; the real name source is verified at build)
   status: 'live' | 'archived';
   dates: SceneDate[];
+  course?: boolean;
   picked?: boolean;            // dates were picked one by one (no weekly or monthly rule)
   night?: string;              // a date to open at once: the real night screen (?night=<date>)
   when?: Record<string, unknown>; // opens the "When is it?" sheet at once, with these choices
@@ -29,6 +30,8 @@ export const SCENES: Scene[] = [
   whenScene('admin-when', 'When is it? (weekly)', weekly),
   whenScene('admin-when-more', 'When is it? Every 2 weeks, two days, stops after 8', { ...weekly, every: 2, also: [5], count: 8 }),
   whenScene('admin-when-date', 'When is it? Monthly on a date number', { ...weekly, ans: 'month', day: 31 }),
+  { id: 'admin-type', label: 'Type of event (weekly, one date booked)', seriesId: 'admin-series-type', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(5).map((d, i) => (i === 2 ? { ...d, booked: 4 } : d)) },
+  { id: 'admin-course', label: 'Course: number of classes', seriesId: 'admin-series-course', name: 'Example Beginners Course', organisers: ['Sam Demo Crew'], status: 'live', course: true, dates: nights(6) },
   { id: 'admin-one', label: 'One upcoming date', seriesId: 'admin-series-one', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(1) },
   { id: 'admin-many', label: 'Many dates (53, scrolls)', seriesId: 'admin-series-many', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(53).map((d, i) => (i === 3 ? { ...d, cancelled: true } : i === 7 ? { ...d, changed: true, booked: 4 } : d)) },
   { id: 'admin-no-organiser', label: 'No organiser on the event', seriesId: 'admin-series-none', name: 'Example Orphan Night', organisers: [], status: 'live', dates: nights(2) },
@@ -76,7 +79,7 @@ export function workspaceRaw(s: Scene): unknown {
       series: {
         id: s.seriesId,
         name: s.name,
-        format: 'recurring',
+        format: s.course ? 'course' : 'recurring',
         lifecycle_status: s.status === 'archived' ? 'archived' : 'live',
         version: 1,
         default_start_date: s.dates[0]?.date ?? TODAY,

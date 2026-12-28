@@ -56,6 +56,8 @@ function Ask({ answer, onAnswer }: { answer: TonightAnswer | null; onAnswer: (a:
 // ---- End ---------------------------------------------------------------------------------
 
 export interface EndSheetProps extends EventStatusCommon {
+  /** Repeating events: keep some coming dates and stop the rule. */
+  onStop?: () => void;
   weekly: boolean;
   tonight: boolean;
   paused: boolean;
@@ -101,6 +103,7 @@ export function EndSheet(p: EndSheetProps) {
       <button type="button" className="evs-main" style={{ marginTop: parts.mainTop }} data-testid="evs-confirm"
         disabled={p.busy || parts.needsAnswer || dry.off} onClick={() => { if (!dry.hold()) p.onConfirm({ last, answer: parts.showAsk ? answer : null }); }}>{EVS.endGo}</button>
       {parts.showPause && <button type="button" className="evs-ghost pri" style={{ marginTop: 10 }} data-testid="evs-pause-instead" onClick={p.onPause}>{EVS.pauseInstead}</button>}
+      {p.onStop && <button type="button" className="evs-quiet" data-testid="evs-stop-repeating" onClick={p.onStop}>Stop repeating</button>}
       {parts.showCancelAll && <button type="button" className="evs-quiet" data-testid="evs-cancelall-instead" onClick={p.onCancelAll}>{EVS.cancelAllInstead(p.weekday)}</button>}
       <button type="button" className="evs-quiet" data-testid="evs-remove-instead" onClick={p.onRemove}>{EVS.removeInstead}</button>
     </Sheet>

@@ -50,6 +50,18 @@
 .dt-btn.dt-danger { background: #b3261e; }
 .dt-btn:disabled { opacity: .4; }
 .dt-note { width: 100%; margin: 0; font-size: 13px; color: #6b5f57; }
+.tt-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.tt-pick { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 14px; border: 1px solid #e8e2dc; border-radius: 12px; background: #fff; font: 600 15px "Inter Variable", system-ui, sans-serif; color: #1d0a03; text-align: left; }
+.tt-pick[aria-pressed="true"] { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.tt-pick span { font-weight: 500; font-size: 13px; }
+.tt-head { margin: 0 0 4px; font: 700 14px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.tt-lost { margin: 12px 0; }
+.tt-lost ul { margin: 0; padding-left: 18px; list-style: disc; font: 500 14px/1.5 "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.tt-checks { margin: 8px 0; }
+.tt-check { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid #f0ebe6; font: 500 15px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.tt-check input { width: 22px; height: 22px; flex: none; accent-color: #1d0a03; }
+.tt-check span { flex: 1; }
+.tt-check em { font-style: normal; font-size: 13px; color: #8a4b00; }
 .dt-seg { display: flex; gap: 8px; margin: 12px 0; }
 .dt-seg button { flex: 1; height: 44px; border: 1px solid #e8e2dc; border-radius: 12px; background: #fff; font: 600 15px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
 .dt-seg button[aria-pressed="true"] { background: #1d0a03; border-color: #1d0a03; color: #fff; }

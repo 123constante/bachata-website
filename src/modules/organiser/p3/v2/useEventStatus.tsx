@@ -14,6 +14,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 import type { WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
+import { StopRepeatSheet } from './TypeTools';
 import { CancelAllSheet, DayTicketOrders, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet, canOpenDayOrders } from './EventStatusSheets';
 import { pauseNights, pausedToast, seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
 import './eventStatus.css';
@@ -31,7 +32,7 @@ const STATUS_LINK = {
 /** The refusals of series.remove that swap the sheet for Remove blocked. */
 const isBlocked = (m: string | null | undefined): boolean => !!m && (/series_has_sales/.test(m) || /ending it needs an admin/.test(m));
 
-type Open = 'end' | 'pause' | 'cancelall' | 'remove' | 'blocked' | null;
+type Open = 'end' | 'pause' | 'cancelall' | 'remove' | 'blocked' | 'stop' | null;
 
 interface Props {
   ws: EventWorkspace;
@@ -146,8 +147,10 @@ export function EventStatus(p: Props) {
       {open === 'end' && (
         <EndSheet ws={ws} name={name} weekly={p.weekly} tonight={plan.tonight} paused={false} dates={dates} today={today} weekday={day} ruleDay={seriesRuleDay(s, day)} error={error} busy={busy}
           onClose={close} onConfirm={(pick) => void end(pick)} onPause={() => { setError(null); setOpen('pause'); }}
-          onCancelAll={() => { if (p.weekly && p.cancellable === 0) { setError(`No coming ${day}s to cancel.`); return; } setError(null); setOpen('cancelall'); }} onRemove={() => { setError(null); setOpen('remove'); }} />
+          onCancelAll={() => { if (p.weekly && p.cancellable === 0) { setError(`No coming ${day}s to cancel.`); return; } setError(null); setOpen('cancelall'); }} onRemove={() => { setError(null); setOpen('remove'); }}
+          onStop={s.recurrence_rule ? () => { setError(null); setOpen('stop'); } : undefined} />
       )}
+      {open === 'stop' && <StopRepeatSheet ws={ws} today={today} onClose={close} />}
       {open === 'pause' && !flags.pauseUntil && <PauseSheet name={name} error={error} busy={busy} onClose={close} onConfirm={() => void pause()} />}
       {open === 'pause' && flags.pauseUntil && (
         <PauseUntilSheet name={name} nights={nights} today={today} busy={busy} failure={pauseFail} onClose={close}
