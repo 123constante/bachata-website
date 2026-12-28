@@ -116,8 +116,8 @@ interface FlowProps {
 /** Find box, "Which one?", "Is this it?" or "Type it in", then "Is it X?": the one way a new venue is added (venue_save_v3). */
 export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, onPickNearby, onClose, onRestart }: FlowProps) {
   const qc = useQueryClient();
-  const draftKey = useRef(newVenueDraft()).current;
-  const draft = useRef(readDraft<FlowDraft>(draftKey)).current;
+  const [draftKey] = useState(newVenueDraft);
+  const [draft] = useState(() => readDraft<FlowDraft>(draftKey));
   const [text, setText] = useState(initialText || draft?.text || '');
   const [phase, setPhase] = useState<Phase>('idle');
   const [problem, setProblem] = useState<string | null>(null);
@@ -232,11 +232,13 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
     const down = (wider && !wider.ok) || byCode?.reason === 'lookup_unavailable';
     setError(down ? 'Could not check where this is. What you typed is kept. Try again.' : 'We can\u2019t find that address on the map. Check it, or start again with a Google Maps link.');
   };
+  // One id for every try, so a photo save whose answer was lost is answered again, not refused as out of date.
+  const [photoReq] = useState(newRequestId);
   const attach = async (v: SavedVenue): Promise<boolean> => {
     if (!photo.enc) return true;
     try {
       uploaded.current ||= await withTimeout(uploadVenuePhoto(v.id, photo.enc), PHOTO_TIMEOUT_MS);
-      const r = await saveVenue({ venueId: v.id, version: v.version, facts: { photo_url: [uploaded.current] }, sources: { photo_url: 'hand' }, requestId: newRequestId() });
+      const r = await saveVenue({ venueId: v.id, version: v.version, facts: { photo_url: [uploaded.current] }, sources: { photo_url: 'hand' }, requestId: photoReq });
       return r.kind === 'ok';
     } catch { return false; }
   };
@@ -247,7 +249,7 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
     try {
       if (!card.pin) { await place(card); return; }
       setVenueSaveInFlight(true);
-      const p = venuePayload(card);
+      const p = venuePayload(card, undefined, sent.current);
       const a: Attempt = { ...p, requestId: req.current, differentPlace, sent: sent.current };
       const r = await saveVenue(a);
       if (r.uncertain) sent.current ??= p.facts;
@@ -290,10 +292,12 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
   if (dup) return <VenueDuplicate matches={dup} busy={saving} error={error} photoNote={!!photo.enc} onUse={(v) => { drop(); onPickNearby(v); }} onDifferent={() => void save(true)} onClose={() => { setDup(null); setError(null); }} />;
   if (card) {
     const edit = (k: FactKey, value: string) => {
-      if (k === 'photo') { photo.clear(); return; }
+      if (k === 'photo') photo.clear();
       const c = editFact(card, k, value);
       // A spot worked out from the old address no longer fits.
-      const stale = mode === 'typed' && !card.pinHand && !base && (k === 'street' || k === 'city' || k === 'postcode');
+      // A link's own pin stays; a postcode's pin only follows the postcode.
+      const from = classifyVenueInput(text);
+      const stale = mode === 'typed' && !card.pinHand && from !== 'link' && (from === 'postcode' ? ['postcode'] : ['street', 'city', 'postcode']).includes(k);
       setCard(stale ? { ...c, pin: null } : c);
       if (stale) { aSeq.current++; setPlaced(false); setAround({ busy: false, postcodes: [], note: null, slow: false }); }
     };
@@ -321,7 +325,7 @@ const LOCKED: FactKey[] = ['name', 'street', 'city', 'postcode'];
 export function VenueFix({ venue, onClose }: { venue: OwnVenue; onClose: () => void }) {
   const qc = useQueryClient();
   const key = fixDraft(venue.id);
-  const draft = useRef(readDraft<FixDraft>(key)).current;
+  const [draft] = useState(() => readDraft<FixDraft>(key));
   const [from, setFrom] = useState(venue);
   const [card, setCard] = useState<VenueCard>(() => (draft ? rebase(draft.card, venue) : venue.card));
   const [state, setState] = useState<{ saving?: boolean; stale?: boolean; shared?: boolean; error?: string | null }>({});
@@ -340,7 +344,7 @@ export function VenueFix({ venue, onClose }: { venue: OwnVenue; onClose: () => v
     lock.current = true; setState((s) => ({ ...s, saving: true, error: null }));
     let next: typeof state = {};
     try {
-      const p = venuePayload(card, from);
+      const p = venuePayload(card, from, sent.current);
       const rest = from.raw.photos.slice(1);
       if (photo.enc) {
         if (uploaded.current?.enc !== photo.enc) {
@@ -348,6 +352,7 @@ export function VenueFix({ venue, onClose }: { venue: OwnVenue; onClose: () => v
         }
         p.facts.photo_url = [uploaded.current.url, ...rest];
       } else if (card.facts.photo.hand && !card.facts.photo.value && from.raw.photos.length) p.facts.photo_url = rest;
+      else if (sent.current && 'photo_url' in sent.current) p.facts.photo_url = from.raw.photos;
       if ('photo_url' in p.facts) p.sources.photo_url = 'hand';
       // Nothing changed: nothing is sent (unless an earlier try may have landed).
       if (!Object.keys(p.facts).length && !sent.current) { keepDraft(key, null); onClose(); return; }

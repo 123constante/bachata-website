@@ -6,7 +6,7 @@ import { INVALID_PAYLOAD_COPY, SAVE_TIMEOUT_MS, cleanWebsite, lookupErrorCopy, s
 
 export type FactKey = 'photo' | 'name' | 'street' | 'postcode' | 'city' | 'station' | 'stationType' | 'walk' | 'parking' | 'wheelchair' | 'website' | 'phone';
 /** `check`: found, not confirmed. `failed`: nobody could look, so never "Not found". `hand`: typed or cleared by the person, so a lookup never replaces it. */
-export interface Fact { value: string; check?: boolean; failed?: boolean; hand?: boolean }
+interface Fact { value: string; check?: boolean; failed?: boolean; hand?: boolean }
 export type FactSet = Record<FactKey, Fact>;
 export interface Pin { lat: number; lng: number }
 export interface VenueCard { facts: FactSet; pin: Pin | null; pinHand?: boolean; placeRef?: string; lines?: string[]; /** Station, parking or postcode were not part of the answer yet: ask for them. */ ask?: boolean }
@@ -17,6 +17,7 @@ const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.i
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const KEYS: FactKey[] = ['photo', 'name', 'street', 'postcode', 'city', 'station', 'stationType', 'walk', 'parking', 'wheelchair', 'website', 'phone'];
+const STATION: FactKey[] = ['station', 'stationType', 'walk'];
 /** The facts that belong to the pin: asked again when it moves. */
 const AROUND: FactKey[] = ['station', 'stationType', 'walk', 'parking', 'wheelchair'];
 
@@ -25,8 +26,11 @@ export const emptyCard = (values: Partial<Record<FactKey, string>> = {}, hand = 
 });
 export const editFact = (c: VenueCard, k: FactKey, value: string): VenueCard => ({ ...c, facts: { ...c.facts, [k]: { value, hand: true } } });
 /** New answers for the facts the person has not touched. */
-const mergeFacts = (old: FactSet, fresh: Partial<FactSet>): FactSet =>
-  Object.fromEntries(KEYS.map((k) => [k, old[k].hand ? old[k] : fresh[k] ?? old[k]])) as FactSet;
+const mergeFacts = (old: FactSet, fresh: Partial<FactSet>): FactSet => {
+  // Name, type and minutes describe one station: one of them typed keeps all three.
+  const station = STATION.some((k) => old[k].hand);
+  return Object.fromEntries(KEYS.map((k) => [k, old[k].hand || (station && STATION.includes(k)) ? old[k] : fresh[k] ?? old[k]])) as FactSet;
+};
 export const mergeCard = (typed: FactSet, fresh: VenueCard): VenueCard => ({ ...fresh, facts: mergeFacts(typed, fresh.facts) });
 
 // ---- the lookup ----
@@ -122,7 +126,7 @@ export async function askAround(c: VenueCard): Promise<AroundAnswer> {
     pinNote: x.postcodeMismatch === true && off !== null ? `The pin is ${Math.round(off)} m from the postcode. Drag it if it\u2019s wrong.` : null,
   };
 }
-export const withAround = (c: VenueCard, a: AroundAnswer): VenueCard => ({ ...c, ask: false, lines: c.facts.station.hand ? c.lines : a.lines, facts: mergeFacts(c.facts, a.facts) });
+export const withAround = (c: VenueCard, a: AroundAnswer): VenueCard => ({ ...c, ask: false, lines: STATION.some((k) => c.facts[k].hand) ? c.lines : a.lines, facts: mergeFacts(c.facts, a.facts) });
 
 // ---- a saved venue, read by the person who created it ----
 export interface OwnVenue { id: string; version: number; card: VenueCard; raw: { transport: Obj | null; photos: string[] } }
@@ -168,13 +172,14 @@ function transportOf(c: VenueCard, was: Obj | null): Obj | null {
   const notes = str(was?.notes);
   return all.length || notes ? { nearest_stations: all, ...(notes ? { notes } : {}) } : null;
 }
-/** The whole card for a new venue (blanks left out); only what changed for an edit (`from`), where a blank clears. */
-export function venuePayload(c: VenueCard, from?: OwnVenue): Payload {
+/** The whole card for a new venue (blanks left out); only what changed for an edit (`from`), where a blank clears.
+ *  `sent`: an earlier try that may have landed, so its facts are always said again, also when put back to what they were. */
+export function venuePayload(c: VenueCard, from?: OwnVenue, sent: Obj = {}): Payload {
   const out: Payload = { facts: {}, sources: {} };
   const old = from?.card.facts;
   const put = (column: string, keys: FactKey[], value: unknown) => {
     const changed = keys.some((k) => c.facts[k].value.trim() !== (old?.[k].value.trim() ?? ''));
-    if (!changed) return;
+    if (!changed && !(column in sent)) return;
     out.facts[column] = value;
     out.sources[column] = keys.some((k) => c.facts[k].hand) ? 'hand' : 'dataset';
   };
@@ -184,7 +189,7 @@ export function venuePayload(c: VenueCard, from?: OwnVenue): Payload {
   put('wheelchair', ['wheelchair'], Object.keys(WHEELCHAIR_WORDS).find((k) => WHEELCHAIR_WORDS[k] === v('wheelchair')) ?? 'unknown');
   put('parking_json', ['parking'], v('parking') ? { parking_available: !/^no (car )?parking\b/i.test(v('parking')), nearby_parking_notes: v('parking') } : null);
   put('transport_json', ['station', 'stationType', 'walk'], transportOf(c, from?.raw.transport ?? null));
-  if (c.pin && (!from || c.pin.lat !== from.card.pin?.lat || c.pin.lng !== from.card.pin?.lng)) { out.facts.lat = c.pin.lat; out.facts.lng = c.pin.lng; out.sources.pin = c.pinHand ? 'hand' : 'dataset'; }
+  if (c.pin && (!from || 'lat' in sent || c.pin.lat !== from.card.pin?.lat || c.pin.lng !== from.card.pin?.lng)) { out.facts.lat = c.pin.lat; out.facts.lng = c.pin.lng; out.sources.pin = c.pinHand ? 'hand' : 'dataset'; }
   if (!from && c.placeRef) { out.facts.place_ref = c.placeRef; out.sources.place_ref = 'dataset'; }
   return out;
 }
@@ -229,7 +234,8 @@ export async function saveVenue(a: Attempt): Promise<SaveAnswer> {
 function changedSince(sent: Obj, now: Payload): Payload | null {
   const facts: Obj = {};
   Object.keys(now.facts).forEach((k) => { if (JSON.stringify(now.facts[k]) !== JSON.stringify(sent[k])) facts[k] = now.facts[k]; });
-  Object.keys(sent).forEach((k) => { if (!(k in now.facts) && !['name', 'lat', 'lng', 'city_name'].includes(k)) facts[k] = null; });
+  // An edit cannot clear the city.
+  if (facts.city_name === '') delete facts.city_name;
   if ('lat' in facts || 'lng' in facts) { facts.lat = now.facts.lat; facts.lng = now.facts.lng; }
   return Object.keys(facts).length ? { facts, sources: now.sources } : null;
 }

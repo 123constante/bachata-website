@@ -198,12 +198,31 @@ describe('saving a new venue', () => {
     await screen.findByTestId('venue-pin-note'); expect(h.rpc).not.toHaveBeenCalled();
     await save(); expect(sent().facts).toMatchObject({ name: 'Salon Luna', city_name: 'Valencia', lat: 39.4, lng: -0.3 });
   });
+  it('typed a station name only: the lookup never adds its own type and minutes to it', async () => {
+    find = found(place({ station: f('') })); await run(); await card(); type('station', 'My Stop');
+    await waitFor(() => expect(h.move).toBeTruthy()); act(() => h.move!(51.6, -0.2)); await save();
+    expect(sent().facts.transport_json).toEqual({ nearest_stations: [{ station: 'My Stop', line_names: [] }] });
+  });
+  it('typing in after a wrong postcode: a corrected postcode is placed again, never saved at the old spot', async () => {
+    find = { data: { ok: true, candidates: [], candidates_state: 'not_found', place: { postcode: 'E1 1AA', city: 'London', lat: 51.5, lng: -0.1 } }, error: null };
+    await run('E1 1AA', 'postcode'); await screen.findByTestId('vf-error'); tap('vf-type'); type('name', 'Hall'); type('street', '1 Road'); expect(id('map')).toBeTruthy();
+    type('postcode', 'N1 9GU'); expect(screen.queryByTestId('map')).toBeNull();
+    find = { data: { ok: true, place: { postcode: 'N1 9GU', lat: 51.53, lng: -0.12 } }, error: null };
+    await waitFor(() => expect(saveBtn().disabled).toBe(false)); tap('venue-add-save'); await screen.findByTestId('venue-pin-note'); expect(h.rpc).not.toHaveBeenCalled();
+    await save(); expect(sent().facts).toMatchObject({ postcode: 'N1 9GU', lat: 51.53, lng: -0.12 });
+  });
   it('photo: saved with the venue\u2019s version; when it fails the venue is not made twice', async () => {
     await run(); await card(); tap('venue-fact-row-photo');
     await act(async () => { fireEvent.change(id('venue-fact-photo-input'), { target: { files: [new File(['x'], 'a.jpg')] } }); }); fireEvent.click(screen.getByText('Done'));
     h.upload.mockRejectedValueOnce(new Error('no')); await save(); await screen.findByTestId('venue-add-photo-failed'); expect(onSave).not.toHaveBeenCalled();
     h.upload.mockResolvedValue('https://x/p.jpg'); tap('venue-add-photo-retry'); await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(h.rpc).toHaveBeenCalledTimes(2); expect(sent(1)).toMatchObject({ venue_id: 'n1', version: 1, facts: { photo_url: ['https://x/p.jpg'] } });
+  });
+  it('photo: the answer was lost; the retry carries the same request id', async () => {
+    await run(); await card(); tap('venue-fact-row-photo');
+    await act(async () => { fireEvent.change(id('venue-fact-photo-input'), { target: { files: [new File(['x'], 'a.jpg')] } }); }); fireEvent.click(screen.getByText('Done'));
+    h.upload.mockResolvedValue('https://x/p.jpg'); h.rpc.mockResolvedValueOnce(OK).mockResolvedValueOnce(DOWN); tap('venue-add-save'); await screen.findByTestId('venue-add-photo-failed');
+    tap('venue-add-photo-retry'); await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1)); expect(sent(2).request_id).toBe(sent(1).request_id); expect(h.upload).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -249,6 +268,11 @@ describe('Fix venue details', () => {
     me(); await fix(); type('phone', '2'); h.rpc.mockResolvedValueOnce(answer); await save();
     expect((await screen.findByTestId('venue-add-error')).textContent).toBe(words); expect(row('phone')).toContain('2'); cleanup();
     await fix(); expect(row('phone')).toContain('2');
+  });
+  it('a lost answer, then the old value put back: the old value goes up, nothing is wiped', async () => {
+    me(); await fix(); type('phone', '2'); type('street', '9 New'); h.rpc.mockResolvedValueOnce(DOWN); await save(); await screen.findByTestId('venue-add-error');
+    type('phone', '1'); type('street', '1 High St'); h.rpc.mockResolvedValueOnce(say({ ...OK.data, id: 'v1', version: 4, repeated: true })); await save();
+    await waitFor(() => expect(h.rpc).toHaveBeenCalledTimes(3)); expect(sent(2)).toMatchObject({ venue_id: 'v1', version: 4, facts: { phone: '1', address: '1 High St' } });
   });
   it('a new photo replaces the first one and keeps the others', async () => {
     me(); await fix(); tap('venue-fact-row-photo'); tap('venue-fact-photo');
