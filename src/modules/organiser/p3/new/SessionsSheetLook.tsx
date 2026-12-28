@@ -5,7 +5,7 @@ import { emptyForm, useVenueRooms, type SessForm } from '../data/sessions';
 import { PeopleGroup } from '../v2/PeopleGroup';
 import { V2Sheet } from '../v2/V2Sheet';
 import { V2 } from '../v2/copy';
-import { PEOPLE_PER_SESSION_MAX } from './model';
+import { pickedWords, PEOPLE_PER_SESSION_MAX } from './model';
 import { prefillTeachers, type TeachPerson } from './lastTeachers';
 
 const LEVELS = LEVEL_KEYS.filter((k) => k !== 'open_level');
@@ -30,8 +30,10 @@ export function SessionsSheetLook({ forms, venueId, teachers, prefill, hidden = 
     return { ...s, roomId: room?.id ?? null, roomName: room?.name ?? null };
   }));
 
+  const words = pickedWords(init.forms);
+
   return (
-    <V2Sheet open={!hidden} title="Sessions" onClose={onClose}>
+    <V2Sheet open={!hidden} title={words ? `${words[0].toUpperCase()}${words.slice(1)} times` : 'Sessions'} onClose={onClose}>
       {init.filled && prefill && <p className="hint" data-testid="p3-new-sess-prefill">Teachers from {prefill.from}. Remove anyone who isn&rsquo;t teaching.</p>}
       {!rows.length && <p className="hint" data-testid="p3-new-sess-empty">{V2.session.needOne}</p>}
       {rows.map((s, i) => {
@@ -40,15 +42,7 @@ export function SessionsSheetLook({ forms, venueId, teachers, prefill, hidden = 
         const bad = !!s.start && !!s.end && (s.start === s.end || (s.end < s.start && s.end >= '06:00'));
         return (
           <div key={i} className="p3-stack-s" style={{ display: 'flex', flexDirection: 'column', gap: 14, ...(i ? { borderTop: '1px solid #E9E9E9', paddingTop: 14 } : {}) }} data-testid="p3-new-sess">
-            <label className="flab" htmlFor={`p3-new-st-${i}`}>{V2.session.titleLabel}</label>
-            <input id={`p3-new-st-${i}`} className="fld" type="text" value={s.title} maxLength={120} placeholder={V2.session.titlePh} onChange={(e) => set(i, { title: e.target.value })} data-testid="p3-new-sess-title" />
-            <div className="flab">{V2.session.type}</div>
-            <div className="chipsw">
-              {SESSION_TYPES.map((t) => (
-                <button type="button" key={t} className={`tchip${s.type === t ? ' on' : ''}`} aria-pressed={s.type === t} data-testid={`p3-new-sess-type-${t}`}
-                  onClick={() => set(i, { type: t, title: s.title.trim() === (TYPE_LABEL[s.type ?? ''] ?? '') ? TYPE_LABEL[t] : s.title, levels: levelsApplyTo(t) ? s.levels : [], ...(isTeaching(t) ? {} : { people: [] }) })}>{typeLabel(t)}</button>
-              ))}
-            </div>
+            {rows.length > 1 && <b>{TYPE_LABEL[s.type ?? ''] ?? 'Session'}</b>}
             <div className="two">
               <div>
                 <label className="flab" htmlFor={`p3-new-ss-${i}`}>{V2.session.starts}</label>
@@ -92,6 +86,18 @@ export function SessionsSheetLook({ forms, venueId, teachers, prefill, hidden = 
                 onRemove={(id) => set(i, { people: people.filter((p) => p.profileId !== id) })}
               />
             )}
+            <details open={i >= init.forms.length}>
+              <summary className="flab">Change name or type</summary>
+            <label className="flab" htmlFor={`p3-new-st-${i}`}>{V2.session.titleLabel}</label>
+            <input id={`p3-new-st-${i}`} className="fld" type="text" value={s.title} maxLength={120} placeholder={V2.session.titlePh} onChange={(e) => set(i, { title: e.target.value })} data-testid="p3-new-sess-title" />
+            <div className="flab">{V2.session.type}</div>
+            <div className="chipsw">
+              {SESSION_TYPES.map((t) => (
+                <button type="button" key={t} className={`tchip${s.type === t ? ' on' : ''}`} aria-pressed={s.type === t} data-testid={`p3-new-sess-type-${t}`}
+                  onClick={() => set(i, { type: t, title: s.title.trim() === (TYPE_LABEL[s.type ?? ''] ?? '') ? TYPE_LABEL[t] : s.title, levels: levelsApplyTo(t) ? s.levels : [], ...(isTeaching(t) ? {} : { people: [] }) })}>{typeLabel(t)}</button>
+              ))}
+            </div>
+            </details>
             <button type="button" className="btn dan" onClick={() => setRows((r) => r.filter((_, j) => j !== i))} data-testid="p3-new-sess-remove">{V2.session.removeThis}</button>
           </div>
         );
