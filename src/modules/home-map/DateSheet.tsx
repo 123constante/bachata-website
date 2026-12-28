@@ -32,7 +32,9 @@ export function DateSheet({ days, today, picked, onPick, onClose, feed = null, o
   const closing = useRef(false);
   const pick = useRef<string | null>(null);
   const done = useRef({ onPick, onClose });
-  done.current = { onPick, onClose };
+  useEffect(() => {
+    done.current = { onPick, onClose };
+  });
   const leave = useCallback((day: string | null) => {
     if (closing.current) return;
     closing.current = true;
