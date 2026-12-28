@@ -209,7 +209,8 @@ describe('a claimed page', () => {
     fireEvent.click(screen.getByTestId('partner-pill-Classes')); fireEvent.click(screen.getByTestId('partner-pill-Either')); fireEvent.click(screen.getByTestId('partner-pill-Any'));
     tap('Save');
     await screen.findByText('No signal. Your text is kept.');
-    expect(screen.queryByTestId('partner-sheet')).toBeNull();
+    // The error shows a moment before the address change closes the sheet.
+    await waitFor(() => expect(screen.queryByTestId('partner-sheet')).toBeNull());
   });
   it('Yes to a partner: Back closes the sheet; saving it moves on, and Back is the question', async () => {
     person({ ...LISTED, dance_role: 'Leader', dance_started_year: 2015, avatar_url: null }); draft(true); open();
