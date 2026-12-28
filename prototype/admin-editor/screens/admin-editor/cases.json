@@ -11,10 +11,10 @@
  {"id":"admin-when","shows":["When is it?","More options"]},
  {"id":"admin-when-more","shows":["Other days too","After 8 nights"]},
  {"id":"admin-when-date","shows":["Day 31 of the month","Months without day 31 are missed."]},
- {"id":"admin-dates","as":"dates","shows":["All dates","Running since","4 people booked"],"taps":["[data-testid=when-all-dates]"]},
- {"id":"admin-dates-low","as":"dates-low","shows":["Only 2 dates left","Running since"],"taps":["[data-testid=when-all-dates]"]},
- {"id":"admin-dates","as":"dates-tick","shows":["Cancel 2","Move 2"],"taps":["[data-testid=when-all-dates]","[data-testid=dates-select]","[data-testid=dates-row] >> nth=1","[data-testid=dates-row] >> nth=2"]},
- {"id":"admin-dates","as":"dates-cancel","shows":["Cancel"],"taps":["[data-testid=when-all-dates]","[data-testid=dates-select]","[data-testid=dates-row] >> nth=1","[data-testid=dates-row] >> nth=2","[data-testid=dates-cancel]"]},
- {"id":"admin-dates","as":"dates-move","shows":["By how many days?","They are not told automatically"],"taps":["[data-testid=when-all-dates]","[data-testid=dates-select]","[data-testid=dates-row] >> nth=1","[data-testid=dates-row] >> nth=2","[data-testid=dates-move]"]},
- {"id":"admin-dates","as":"dates-none","shows":["No date found"],"taps":["[data-testid=when-all-dates]",{"type":["[data-testid=dates-find]","zzz"]}]}
+ {"id":"admin-dates","as":"dates","shows":["All dates","Running since","4 people booked"],"taps":["[data-testid=evs-all-dates]"]},
+ {"id":"admin-dates-low","as":"dates-low","shows":["Only 2 dates left","Running since"],"taps":["[data-testid=evs-all-dates]"]},
+ {"id":"admin-dates","as":"dates-tick","shows":["Cancel 2","Move 2"],"taps":["[data-testid=evs-all-dates]","[data-testid=dates-select]","[data-testid=dates-row] >> nth=1","[data-testid=dates-row] >> nth=2"]},
+ {"id":"admin-dates","as":"dates-cancel","shows":["Cancel"],"taps":["[data-testid=evs-all-dates]","[data-testid=dates-select]","[data-testid=dates-row] >> nth=1","[data-testid=dates-row] >> nth=2","[data-testid=dates-cancel]"]},
+ {"id":"admin-dates","as":"dates-move","shows":["By how many days?","They are not told automatically"],"taps":["[data-testid=evs-all-dates]","[data-testid=dates-select]","[data-testid=dates-row] >> nth=1","[data-testid=dates-row] >> nth=2","[data-testid=dates-move]"]},
+ {"id":"admin-dates","as":"dates-none","shows":["No date found"],"taps":["[data-testid=evs-all-dates]",{"type":["[data-testid=dates-find]","zzz"]}]}
 ]

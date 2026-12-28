@@ -337,7 +337,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     <div className={festival ? `${pageClass} evs-fest` : pageClass} data-testid="ev2-page">
       {team && <p className="when-team-why" data-testid="when-team-why">Only the organiser can change dates</p>}
       <StripeStrip ws={ws} every={every} />
-      <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} />
+      <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} onAllDates={ws.series.format === 'recurring' || ws.series.format === 'course' ? () => setDatesOpen(true) : undefined} />
       {!weekly && !boxes && ws.dates.length === 0 && (
         <div className="card">
           <button type="button" className="row" data-testid="ev2-add-date" onClick={() => setDatesOpen(true)}>
