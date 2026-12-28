@@ -49,7 +49,7 @@ export type TeacherRow = {
 };
 
 /** get_public_teacher_detail_v2 `lessons`: the stored words, unchanged. */
-export type TeacherLessons = {
+type TeacherLessons = {
   kinds: string[];
   places: string[];
   lessons_area: string | null;

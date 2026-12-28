@@ -11,19 +11,8 @@ export const mapTaughtRole = (drawn: string): TaughtRole | null => TAUGHT[drawn.
 export const isMissingFunction = (message: string): boolean =>
   /does not exist|could not find the function|PGRST202/i.test(message);
 
-/** Server "what is missing" list, teacher order. null = no answer: the site does nothing (no redirect, no questions). */
-export async function readMissingList(): Promise<string[] | null> {
-  for (const fn of ['my_profile_missing_v3', 'my_profile_missing_v2']) {
-    const { data, error } = await rpcLoose(fn);
-    if (error && isMissingFunction(error.message)) continue;
-    if (error || !Array.isArray(data)) return null;
-    return data.filter((k): k is string => typeof k === 'string');
-  }
-  return null;
-}
-
 /**
- * The same list for the teacher + dancer journey, which needs v3 (v2 knows no teaching styles). 'absent' = the database is
+ * The server's own "what is missing" list, teacher order. The journey needs v3 (v2 knows no teaching styles). 'absent' = the database is
  * not there yet: the page asks today's questions. Throws when there was no answer.
  */
 export async function readMissingV3(): Promise<string[] | 'absent'> {

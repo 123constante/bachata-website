@@ -15,12 +15,14 @@ export const drawnOffer = (stored: unknown): string | null => FIRST_LESSON[(OFFE
 
 type PageRow = Pick<TeacherRow, 'offers_private' | 'lessons' | 'whatsapp' | 'ask_choice' | 'instagram'>;
 
-/** null = no box: the teacher gives no private lessons, or this answer came from today's reader (no lessons in it). */
+/** null = no box: no private lessons, nothing filled in yet, or an answer from today's reader (no lessons in it). */
 export function lessonsOf(row: PageRow): PrivateLessons | null {
   const l = row.lessons;
   if (!l || row.offers_private !== true) return null;
   const way = ASK_WAYS.find((a) => a.way === row.ask_choice);
   const href = way ? askHref(way.way, (way.way === 'whatsapp' ? row.whatsapp : row.instagram) ?? '') : null;
+  const filled = l.kinds.length + l.places.length > 0 || l.from_price_gbp !== null || !!l.first_lesson_text || !!href;
+  if (!filled) return null;
   return {
     kinds: l.kinds,
     places: l.places,

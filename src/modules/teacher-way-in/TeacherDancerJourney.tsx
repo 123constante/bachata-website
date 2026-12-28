@@ -30,16 +30,17 @@ import { finishSaveError, saveProfileFinish } from '@/modules/setup-profile/prof
 import { ensureTeachingRole, searchUnclaimedTeachers, unclaimMyClaim } from './api';
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, writeTeachDraft, type JourneyAnswers, type JourneyStep, type TeachAnswers, type TeachDraft } from './draft';
 import { FinishedTeacherPage, teacherPageKey, useTeacherPage } from './FinishedTeacherPage';
-import { AREA_MAX, ORDER, areaProblem, counterOf, further, lessonFields, lessonPatch, lessonsAnswer, planJourney, reach, savedContacts, sequence, stepsFor, stylesPatch } from './journeyState';
+import { ORDER, counterOf, further, lessonPatch, planJourney, reach, sequence, stepsFor, stylesPatch } from './journeyState';
+import { LessonStep } from './LessonStep';
+import { afterSave, contactToSave } from './lessonSave';
 import { TEACH_PATH, teachYouHref, teacherPageHref } from './paths';
-import { ASK_WAYS, LESSON_KINDS, LESSON_PLACES, askHref, type AskWay } from './privateAsk';
+import { ASK_WAYS, askHref } from './privateAsk';
 import { YEARS_PROBLEM, nameDelta, pageFacts, parseTeachYears, savedYears } from './questionsState';
 import { Loading, NoAnswer, Poster, Problem, Quiet, faultOf, flip, messageUs, type Entry, type Fault } from './questionsParts';
 import { readMissingV3, saveTeacherLessons } from './teacherDancerApi';
 import { keepTeachState, readTeachState } from './teachState';
 import { Finished, TeachList, TeachName, TeachYears } from './views/Journey';
 import { PartnerIdeal } from './views/PartnerIdeal';
-import { PrivateArea, PrivateAsk, PrivateKinds, PrivateYesNo } from './views/PrivateLessons';
 import { refusalLine } from './words';
 
 /** The answer itself is refused: say why, no "Try again". */
@@ -47,8 +48,6 @@ class Refused extends Error {}
 /** The teaching role is switched off for this profile: the finished screen says so and offers "Message us". */
 class RoleOff extends Error {}
 const ROLE_OFF = /no_teacher_role|whatsapp_not_allowed/;
-const LISTS = ['teaching_styles', 'private_lesson_types', 'private_lesson_locations'];
-const FIXED: readonly unknown[] = [...STYLE_NAMES, ...LESSON_KINDS, ...LESSON_PLACES];
 const bare = (instagram: string | null | undefined) => (instagram ?? '').trim().replace(/^@/, '');
 const past = (step: JourneyStep) => ORDER.indexOf(step) > ORDER.indexOf('face');
 
@@ -218,10 +217,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
   const saveLessons = async (patch: Record<string, unknown>) => {
     if (Object.keys(patch).length === 0) return;
     await asTeacher(() => saveTeacherLessons(patch));
-    const before = detailsNow();
-    // The server keeps old saved words that are not on its list.
-    const old = (k: string) => (Array.isArray(before[k]) ? (before[k] as unknown[]).filter((w) => !FIXED.includes(w)) : []);
-    const details = { ...before, ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, LISTS.includes(k) && Array.isArray(v) ? [...v, ...old(k)] : v])) };
+    const details = afterSave(detailsNow(), patch);
     qc.setQueryData<RoleDetails>(roleDetailsQueryKey('teacher', uid), (r) => (r ? { ...r, details } : r));
   };
   /** Answers the dancer save does not mark as answered, or only takes from a teacher. */
@@ -241,13 +237,6 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
   };
 
   const partnerNow = (): PartnerDraftV3 => answers().partner ?? partnerPosterBase(fresh());
-  /** The contact picked on the ask screen when it is typed there, not already on the profile. */
-  const typedContact = () => {
-    const way = answers().way ?? (detailsNow().ask_choice as AskWay | undefined);
-    const mine = fresh();
-    if (!way || savedContacts(mine)[way]) return null;
-    return { way, value: (answers().ways?.[way] ?? mine[way] ?? '').trim() };
-  };
   /** What this question saves outside the lesson answers, from what is kept: so a resumed journey saves the same. */
   const saveOwnAnswer = async () => {
     const a = answers();
@@ -267,8 +256,8 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
       if (!instagram && mine.instagram) await saveDancer({ instagram: null });
     }
     if (step === 'p3') {
-      const typed = typedContact();
-      if (typed) await saveFinish({ [typed.way]: typed.way === 'instagram' ? bare(typed.value) : typed.value });
+      const typed = contactToSave(answers(), detailsNow(), fresh());
+      if (typed) await saveFinish(typed);
     }
   };
 
@@ -470,27 +459,10 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
       return <TeachYears {...shell} extra={<Problem {...failed} again={onNext} />} value={typed} onChange={(v) => change({ years: v })} onNext={onNext} onSkip={() => { keep({ years: undefined }); go({ skip: true }); }} />;
     }
     case 'private':
-      return <PrivateYesNo {...shell} extra={<Problem {...failed} again={() => go()} />} answer={lessonsAnswer(j, details)} onAnswer={(a) => change({ priv: a })} onNext={() => go()} onSkip={() => { keep({ priv: null }); go({ skip: true }); }} />;
-    case 'p1': {
-      const f = lessonFields(j, details);
-      return <PrivateKinds {...shell} extra={<Problem {...failed} again={() => go()} />} kinds={f.kinds} places={f.places} facts={f.facts} teaches={f.teaches} onKind={(v) => change({ kinds: flip(f.kinds, v) })} onPlace={(v) => change({ places: flip(f.places, v) })} onFact={(v) => change({ facts: flip(f.facts, v) })} onTeach={(v) => change({ teaches: v })} onNext={() => go()} />;
-    }
-    case 'p2': {
-      const f = lessonFields(j, details);
-      const onNext = () => { const wrong = areaProblem(j, details); if (wrong) refuse(wrong); else go(); };
-      return <PrivateArea {...shell} extra={<Problem {...failed} again={onNext} />} places={f.places} area={f.area} miles={f.miles} price={f.price} first={f.first} plan={f.plan} onArea={(v) => change({ area: v.slice(0, AREA_MAX) })} onMiles={(v) => change({ miles: v })} onPrice={(v) => change({ price: v })} onFirst={(v) => change({ first: v })} onPlan={(v) => change({ firstPlan: v })} onNext={onNext} />;
-    }
-    case 'p3': {
-      const way = j.way ?? ASK_WAYS.find((a) => a.way === details.ask_choice)?.way ?? null;
-      const saved = savedContacts(profile);
-      const values = j.ways ?? { whatsapp: profile.whatsapp ?? '', instagram: profile.instagram ?? '' };
-      const onNext = () => {
-        const typed = way && (saved[way] || values[way]);
-        if (!way || !typed || !askHref(way, typed)) return refuse(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.');
-        go();
-      };
-      return <PrivateAsk {...shell} extra={<Problem {...failed} again={onNext} />} way={way} saved={saved} values={values} onWay={(w) => change({ way: w })} onValue={(w, v) => change({ ways: { ...values, [w]: v } })} onNext={onNext} />;
-    }
+    case 'p1':
+    case 'p2':
+    case 'p3':
+      return <LessonStep step={step} j={j} details={details} contacts={profile} {...shell} fault={fault} onChange={change} onRefuse={refuse} onSave={() => go()} onSkip={() => { keep({ priv: null }); go({ skip: true }); }} />;
     case 'psheet': {
       const partner = j.partner ?? partnerPosterBase(profile);
       return <PartnerIdeal {...shell} extra={<Problem {...failed} again={() => go()} />} draft={partner} onChange={(d) => change({ partner: d })} onNext={() => go()} onSkip={() => go({ skip: true })} />;

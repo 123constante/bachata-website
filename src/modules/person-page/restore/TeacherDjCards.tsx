@@ -51,7 +51,7 @@ function NextList({ next, state, failed, none }: { next: Next; state: ClassesSta
   );
 }
 
-/** About me (the dancer's own words) then Details. Instagram / Website only: never email, phone or WhatsApp. */
+/** About me (the dancer's own words) then Details: Instagram, Website and, for a teacher, WhatsApp. Never email or phone. */
 function AboutBox({ about }: { about: About }) {
   return (
     <Card title="About me">

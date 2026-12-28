@@ -5,7 +5,7 @@ import { buildWhatsAppHref } from '@/lib/contactValidation';
 export const LESSON_KINDS = ['One-to-one', 'Couple', 'Small group', 'Wedding dance'] as const;
 export const LESSON_PLACES = ['My studio', 'Your home', 'Online'] as const;
 export const AT_HOME = 'Your home';
-export const ONLINE = 'Online';
+const ONLINE = 'Online';
 export const TRAVEL_MILES = [3, 5, 10, 20] as const;
 /** Optional one-tap facts for the Private lessons box. */
 export const LESSON_FACTS = ['Complete beginners welcome', 'No partner needed'] as const;
@@ -22,7 +22,7 @@ export const ASK_WAYS: readonly { way: AskWay; name: string; label: string; plac
   { way: 'instagram', name: 'Instagram', label: 'Instagram name', placeholder: '@yourname', bad: 'Type your Instagram name, like @yourname. No spaces.', opens: 'Opens Instagram' },
 ];
 
-export const ASK_MESSAGE = 'Hi! I saw your page on Bachata Calendar. I would like to ask about private lessons.';
+const ASK_MESSAGE = 'Hi! I saw your page on Bachata Calendar. I would like to ask about private lessons.';
 
 const INSTAGRAM_NAME = /^[A-Za-z0-9._]{1,30}$/;
 
