@@ -1,7 +1,7 @@
 // The reads behind journeyDoor: is there a compulsory teacher question to ask? Loaded only when a door is used.
 import { fetchIsAdmin } from '@/modules/admin-organisers/adminApi';
 import { fetchMyRoleIntent, fetchMyRoles } from '@/modules/areas/home/rolesApi';
-import { isPending, type JourneyDue, type JourneyWay } from './journeyDoor';
+import { clearPending, isPending, type JourneyDue, type JourneyWay } from './journeyDoor';
 import { stepsFor } from './journeyState';
 import { readMissingV3 } from './teacherDancerApi';
 
@@ -10,6 +10,8 @@ export async function readDue(uid: string, way: JourneyWay): Promise<JourneyDue 
   const roles = await fetchMyRoles();
   const holds = (role: string) => roles.find((r) => r.role === role && r.active);
   const hasRole = !!holds('teacher');
+  // The role is on: the mark has done its work. Switched off later by an admin, it must not bring the questions back.
+  if (hasRole) clearPending(uid);
   if (way !== 'add') {
     // Not a teacher, or the role was switched off: only a journey begun on this phone comes back.
     if (!hasRole && !isPending(uid)) return null;

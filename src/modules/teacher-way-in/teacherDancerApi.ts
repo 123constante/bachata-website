@@ -1,15 +1,12 @@
 // Stage 1 data layer for the teacher + dancer journey. No React. Every call falls back to today's behaviour
 // when the new database function is absent (missing function = today's site, never an error screen).
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
+import { isFunctionMissing } from '@/lib/missingFunction';
 
 /** The drawn screens say Lead / Follow / Both; the database stores Leader / Follower / Both (contract R12). */
 export type TaughtRole = 'Leader' | 'Follower' | 'Both';
 const TAUGHT: Record<string, TaughtRole> = { lead: 'Leader', leader: 'Leader', follow: 'Follower', follower: 'Follower', both: 'Both' };
 export const mapTaughtRole = (drawn: string): TaughtRole | null => TAUGHT[drawn.trim().toLowerCase()] ?? null;
-
-/** True when the server says the function is not there yet (old database): take the fallback path. */
-export const isMissingFunction = (message: string): boolean =>
-  /does not exist|could not find the function|PGRST202/i.test(message);
 
 /**
  * The server's own "what is missing" list, teacher order. The journey needs v3 (v2 knows no teaching styles). 'absent' = the database is
@@ -17,7 +14,7 @@ export const isMissingFunction = (message: string): boolean =>
  */
 export async function readMissingV3(): Promise<string[] | 'absent'> {
   const { data, error } = await rpcLoose('my_profile_missing_v3');
-  if (error && isMissingFunction(error.message)) return 'absent';
+  if (error && isFunctionMissing(error.message, 'my_profile_missing_v3')) return 'absent';
   if (error) throw new Error(error.message);
   if (!Array.isArray(data)) throw new Error('unknown_answer');
   return data.filter((k): k is string => typeof k === 'string');

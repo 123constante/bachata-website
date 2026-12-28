@@ -53,7 +53,11 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
     void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: ['my-profile-progress'] });
-    if (yes) navigate((role === 'teacher' && (await openJourney({ uid, way: 'add', back: AREA_PATHS.areas }))) || AREA_PATHS[role]);
+    if (!yes) return;
+    const from = window.location.pathname;
+    const href = role === 'teacher' ? await openJourney({ uid, way: 'add', back: AREA_PATHS.areas }) : null;
+    // Went elsewhere while it was read: not pulled back.
+    if (window.location.pathname === from) navigate(href ?? AREA_PATHS[role]);
   };
 
   let body;

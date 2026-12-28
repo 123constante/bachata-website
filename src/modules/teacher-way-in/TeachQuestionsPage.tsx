@@ -342,6 +342,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
       return (
         <Poster onBack={back}>
           <PosterCity {...card} profile={profile} draftUser={uid} onSubmit={(d) => void answer(d, 'city')} />
+          {flags.teacherDancer ? null : <p className="teach-note">Town not in the list? Pick the nearest city for now. You can change it later.</p>}
           {steps.includes('face') ? <p className="teach-note">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null}
         </Poster>
       );

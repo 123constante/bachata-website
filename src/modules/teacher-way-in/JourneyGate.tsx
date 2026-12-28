@@ -6,6 +6,9 @@ import { clearPostLoginPrompt } from '@/lib/auth-otp-routing';
 import { currentHost, isEventSubdomain } from '@/lib/signedInHint';
 import { isTaskPage, journeyDue, markVisit, mayAskOn, startJourney, visitAsked } from './journeyDoor';
 
+/** Pages where a tap alone (a switch, a photo) is already an edit. */
+const EDIT_PAGE = /^\/(account\/(dancer|settings)|app\/me)\/?$/i;
+
 export default function JourneyGate({ uid }: { uid: string }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -14,6 +17,15 @@ export default function JourneyGate({ uid }: { uid: string }) {
   const reading = useRef(false);
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  // Someone who began to type or change something on this page while the answer was on its way is not pulled off it.
+  const touched = useRef(false);
+  useEffect(() => {
+    touched.current = false;
+    const kinds = EDIT_PAGE.test(pathname) ? ['input', 'change', 'click'] : ['input', 'change'];
+    const touch = () => { touched.current = true; };
+    kinds.forEach((k) => document.addEventListener(k, touch, true));
+    return () => kinds.forEach((k) => document.removeEventListener(k, touch, true));
+  }, [pathname]);
 
   useEffect(() => {
     // On an event's own address "/" is the event page (tickets), not the home page.
@@ -24,9 +36,9 @@ export default function JourneyGate({ uid }: { uid: string }) {
     void journeyDue(uid, 'visit').then((due) => {
       const now = here.current;
       if (!due || !live.current || visitAsked(uid)) return;
-      // Moved on meanwhile, or an organiser whom /account is about to send to their own home: not interrupted here.
+      // Moved on or typing meanwhile, or an organiser whom /account is about to send to their own home: not interrupted here.
       // The next home or account page of this visit asks again.
-      if (!mayAskOn(now.pathname, now.search) || (due.organiser && /^\/account\/?$/i.test(now.pathname))) {
+      if (touched.current || !mayAskOn(now.pathname, now.search) || (due.organiser && /^\/account\/?$/i.test(now.pathname))) {
         reading.current = false;
         return;
       }

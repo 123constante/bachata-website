@@ -30,11 +30,12 @@ import { finishSaveError, saveProfileFinish } from '@/modules/setup-profile/prof
 import { ensureTeachingRole, searchUnclaimedTeachers, unclaimMyClaim } from './api';
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, writeTeachDraft, type JourneyAnswers, type JourneyStep, type TeachAnswers, type TeachDraft } from './draft';
 import { FinishedTeacherPage, teacherPageKey, useTeacherPage } from './FinishedTeacherPage';
-import { ORDER, counterOf, further, lessonPatch, planJourney, reach, sequence, stepsFor, stylesPatch } from './journeyState';
+import { ORDER, counterOf, further, lessonPatch, lessonsAnswer, planJourney, reach, sequence, stepsFor, stylesPatch } from './journeyState';
 import { clearPending, markPending } from './journeyDoor';
 import { LessonStep } from './LessonStep';
 import { afterSave, contactToSave } from './lessonSave';
 import { TEACH_PATH, teachYouHref, teacherPageHref } from './paths';
+import { askedExtras, keepStyles, keptStyles, markExtra } from './phoneMemory';
 import { ASK_WAYS, askHref } from './privateAsk';
 import { YEARS_PROBLEM, nameDelta, pageFacts, parseTeachYears, savedYears } from './questionsState';
 import { Loading, NoAnswer, Poster, Problem, Quiet, faultOf, flip, messageUs, type Entry, type Fault } from './questionsParts';
@@ -81,10 +82,10 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
   // The claimed page must be the one the account now edits: never write one person's answers on another's page.
   const wrongPage = !!profile && draft.listed && profile.profile_id !== draft.profileId;
   const settled = !!profile && !!role.data && !wrongPage && (!!j.plan || (!own.isFetching && !role.isFetching));
-  const first = settled && !j.plan ? planJourney(missing ?? [], { details: role.data!.details, whatsapp: profile.whatsapp }, draft.listed || !!draft.hasRole) : null;
+  const first = settled && !j.plan ? planJourney(missing ?? [], { details: role.data!.details, whatsapp: profile.whatsapp }, draft.listed || !!draft.hasRole, askedExtras(uid)) : null;
   const plan = j.plan ?? first;
   const planned = plan ? plan.join() : null;
-  useEffect(() => { if (planned !== null && !live.current.j?.plan) keep({ plan: plan! }); }, [planned]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (planned !== null && !live.current.j?.plan) keep({ plan: plan!, ...(plan!.includes('styles') && !answers().styles && keptStyles(uid).length ? { styles: keptStyles(uid) } : {}) }); }, [planned]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** As last saved: what was saved a moment ago is not in this render yet. */
   const fresh = (): MyDancerEdit => qc.getQueryData<MyDancerEdit>(myDancerEditKey(uid)) ?? profile!;
@@ -113,8 +114,8 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     navigate(hrefOf(step!), { state });
   }, [alone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo(0, 0); }, [step, finished]);
-  // Closed halfway: the next visit opens the first blank, also before there is a teaching role.
-  useEffect(() => { if (!finished) markPending(uid); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Closed halfway before there is a teaching role: only this phone knows. With the role the server's list is enough.
+  useEffect(() => { if (!finished && !draft.listed && !draft.hasRole && !j.role) markPending(uid); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // After a claim link the end is the teacher area, not the finished page. A switched-off role still says so here.
   const onward = q.done && !q.done.off && draft.next ? draft.next : null;
   useEffect(() => { if (onward) { clearTeachDraft(); void qc.invalidateQueries(); navigate(onward, { replace: true }); } }, [onward]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -206,6 +207,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     if (status === 'incomplete') { await askBasics(atEnd || !!answers().again?.length); return 'moved'; }
     if (status === 'possible_duplicate') { await offerListedPage(); return 'moved'; }
     keep({ role: true });
+    clearPending(uid);
     return 'on';
   };
   /** A save that needs the teaching role. Switched off since: one try to have it back, then the finished screen says so. */
@@ -225,6 +227,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     await asTeacher(() => saveTeacherLessons(patch));
     const details = afterSave(detailsNow(), patch);
     qc.setQueryData<RoleDetails>(roleDetailsQueryKey('teacher', uid), (r) => (r ? { ...r, details } : r));
+    if ('teaching_styles' in patch) keepStyles(uid, []);
   };
   /** Answers the dancer save does not mark as answered, or only takes from a teacher. */
   const saveFinish = async (payload: Partial<Pick<MyDancerEdit, 'nationality' | 'looking_for_partner' | 'whatsapp' | 'instagram'>>) => {
@@ -279,6 +282,9 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
       const years = step === 'years' ? parseTeachYears(answers().years ?? savedYears(detailsNow())) : null;
       await saveLessons({ ...stylesPatch(answers(), detailsNow()), ...(step && !o.skip ? lessonPatch(step, answers(), detailsNow(), years ?? null) : {}) });
     }
+    // Answered No or skipped: the server cannot tell that from never asked, so this phone does.
+    if (step === 'years') markExtra(uid, 'years', typeof detailsNow().years_teaching !== 'number');
+    if (step === 'private') markExtra(uid, 'private', lessonsAnswer(answers(), detailsNow()) !== 'yes');
     if (left()) return;
     await advance();
   };
@@ -293,6 +299,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
   };
   const end = (off: boolean) => {
     clearPending(uid);
+    keepStyles(uid, []);
     mark({ done: { off } });
     void qc.invalidateQueries({ queryKey: ['teacher-page-state'] });
     // Phone Back from the finished page leaves in one press: drop the question entries behind it.
@@ -304,16 +311,16 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     await saveIntent();
     if ((await ensureRole(true)) === 'moved') return;
     await saveLessons(stylesPatch(answers(), detailsNow()));
-    // What is still missing is the server's to say. Each is asked again once; no answer never holds the person here.
-    const list = await readMissingV3().catch(() => 'absent' as const);
+    // What is still missing is the server's to say. Each is asked again once. No answer = "Try again": never a false "live".
+    const list = await readMissingV3();
     if (left()) return;
     const rest = list === 'absent' ? [] : stepsFor(list).filter((s) => !answers().again?.includes(s));
     if (rest.length) return askAgain(rest, true);
-    // The page itself answers whether the role is on; no answer = the usual finished page.
+    // The page itself answers whether the role is on.
     const id = fresh().profile_id;
-    const page = await fetchTeacherProfile(id).catch((e: Error) => (e?.message === TEACHER_NOT_FOUND ? 'off' as const : null));
+    const page = await fetchTeacherProfile(id).catch((e: Error) => { if (e?.message === TEACHER_NOT_FOUND) return 'off' as const; throw e; });
     if (left()) return;
-    if (page && page !== 'off') qc.setQueryData(teacherPageKey(id), page);
+    if (page !== 'off') qc.setQueryData(teacherPageKey(id), page);
     end(page === 'off');
   };
 
@@ -419,7 +426,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
       );
     case 'styles': {
       const picked = j.styles ?? [];
-      return <TeachList {...shell} extra={<Problem {...failed} again={() => go()} />} title="What do you teach?" line="Tick everything you teach." options={STYLE_NAMES} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => change({ styles: flip(picked, v) })} onNext={() => go()} />;
+      return <TeachList {...shell} extra={<Problem {...failed} again={() => go()} />} title="What do you teach?" line="Tick everything you teach." options={STYLE_NAMES} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => { const styles = flip(picked, v); change({ styles }); keepStyles(uid, styles); }} onNext={() => go()} />;
     }
     case 'lead':
       return <Poster n={n} onBack={back}><PosterLead {...card} profile={profile} draftUser={uid} onSubmit={(d) => go({ dancer: d, done: () => clearPosterDraft(uid, 'lead') })} /></Poster>;

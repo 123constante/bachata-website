@@ -13,6 +13,8 @@ export default defineConfig({
   resolve: { alias: { '@': path.join(root, 'src') } },
   css: { postcss: root },
   define: {
+    // The clearer city step is behind this switch.
+    'import.meta.env.VITE_ENABLE_TEACHER_DANCER': '"true"',
     'import.meta.env.VITE_SUPABASE_URL': '"https://mockup.invalid"',
     'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': '"mockup"',
   },

@@ -45,6 +45,7 @@ export const PERSON_SCOPED_LOCAL_PREFIXES: readonly string[] = [
   'bc:organiser-edit-draft:', // organiser edit-in-place draft (edit-in-place/draftModel)
   'vendor_dashboard_draft_', // pages/VendorDashboardPage, per user id
   'dancer_app_linked_notice_dismissed:', // dancer app Home, per user id
+  'teach.kept:', // teacher-way-in/phoneMemory: ticked styles and skipped extras, per user id
 ];
 
 /** Whole-key patterns: the Supabase session, whatever the project ref (a regex, since the ref is in the middle). */

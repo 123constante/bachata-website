@@ -30,9 +30,9 @@ const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
 /**
  * The questions of this journey. The server lists the two teacher questions only once the teaching role is on, so a person
- * without it (hasRole false) gets them here while they are blank.
+ * without it (hasRole false) gets them here while they are blank. asked = extras answered No or skipped before on this phone.
  */
-export function planJourney(missing: readonly string[], saved: { details: Details; whatsapp: string | null }, hasRole: boolean): JourneyStep[] {
+export function planJourney(missing: readonly string[], saved: { details: Details; whatsapp: string | null }, hasRole: boolean, asked: readonly string[] = []): JourneyStep[] {
   const d = saved.details;
   const teacher: JourneyStep[] = hasRole ? [] : [...(savedStyles(d).length ? [] : ['styles' as const]), ...(text(saved.whatsapp) ? [] : ['wa' as const])];
   const extras: JourneyStep[] = [
@@ -40,7 +40,7 @@ export function planJourney(missing: readonly string[], saved: { details: Detail
     // Lessons said yes on the old page but with no way to ask: the three new screens are still blank.
     ...(d.offers_private === true && text(d.ask_choice) ? [] : ['private' as const]),
   ];
-  return inOrder([...stepsFor(missing), ...teacher, ...extras]);
+  return inOrder([...stepsFor(missing), ...teacher, ...extras.filter((s) => !asked.includes(s))]);
 }
 
 export const lessonsAnswer = (j: JourneyAnswers, d: Details): 'yes' | 'no' | null => (j.priv !== undefined ? j.priv : d.offers_private === true ? 'yes' : null);

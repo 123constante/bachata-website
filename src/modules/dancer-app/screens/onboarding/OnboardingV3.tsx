@@ -810,7 +810,10 @@ const OnboardingV3 = () => {
           ) : null}
           {shell(<>
             {step === 'name' ? poster ? <PosterName {...posterProps('name')} /> : <NameCard {...posterProps('name')} /> : null}
-            {step === 'city' ? poster ? <PosterCity {...posterProps('city')} notes={profile.avatar_url === null ? <p className="poster-signup-q">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null} /> : <CityCard {...posterProps('city')} /> : null}
+            {step === 'city' ? poster ? <PosterCity {...posterProps('city')} notes={<>
+              {flags.teacherDancer ? null : <p className="poster-signup-q">Town not in the list? Pick the nearest city for now. You can change it later.</p>}
+              {profile.avatar_url === null ? <p className="poster-signup-q">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null}
+            </>} /> : <CityCard {...posterProps('city')} /> : null}
             {step === 'lead' ? poster ? <PosterLead {...posterProps('lead')} /> : <RoleCard {...posterProps('lead')} /> : null}
             {step === 'roles' ? (
               <Roles

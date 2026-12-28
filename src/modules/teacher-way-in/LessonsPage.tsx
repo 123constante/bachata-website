@@ -1,6 +1,6 @@
 // Private lessons in the teacher area (/account/t/lessons, flags.teacherDancer): the same picker as the sign-up journey
 // (LessonStep). Every screen saves when it is left; a failed save keeps everything typed, also after a reload.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -48,6 +48,10 @@ function Picker({ uid }: { uid: string }) {
   const [fault, setFault] = useState<(Fault & { on: LessonScreen; off?: boolean }) | null>(null);
   const [busy, setBusy] = useState(false);
   const acting = useRef(false);
+  // The phone's Back is not blocked while a save runs: an answer that lands late never moves the person again.
+  const at = useRef<string | null>(null);
+  useEffect(() => { at.current = pathname + search; return () => { at.current = null; }; }, [pathname, search]);
+  const left = () => at.current !== pathname + search;
 
   const details = role.data?.details;
   const profile = own.data;
@@ -102,6 +106,7 @@ function Picker({ uid }: { uid: string }) {
         qc.setQueryData<RoleDetails>(roleDetailsQueryKey('teacher', uid), (r) => (r ? { ...r, details: next } : r));
       }
       void qc.invalidateQueries({ queryKey: teacherPageKey(profile.profile_id) });
+      if (left()) return;
       const to = lessonsAnswer(live.current, detailsNow()) === 'yes' ? SCREENS[SCREENS.indexOf(step) + 1] : undefined;
       if (to) navigate(`${pathname}?step=${to}`, { state: { depth: depth > 0 ? depth + 1 : 0 }, replace: depth === 0 });
       else leave();

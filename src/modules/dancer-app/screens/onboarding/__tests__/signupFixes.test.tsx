@@ -37,6 +37,7 @@ import { CITY_LONDON, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { PosterBio, PosterCity, PosterStyles, PosterYears } from '../PosterSteps';
 import { dropPhoneBack, usePhoneBack } from '../usePhoneBack';
+import { flags } from '@/lib/featureFlags';
 
 afterEach(async () => {
   await new Promise((r) => setTimeout(r, 100));
@@ -187,9 +188,21 @@ describe('P777: small breakages', () => {
 
 describe('P773 and P774: the city step', () => {
   it('gives a plain way past an unlisted town and says what is coming', async () => {
+    open({ based_city_id: null, avatar_url: null, dance_started_year: null });
+    await screen.findByTestId('onboarding-city', undefined, { timeout: 3000 });
+    expect(screen.getByText('Town not in the list? Pick the nearest city for now. You can change it later.')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search your city')).toBeTruthy();
+    expect(screen.queryByTestId('poster-city-label')).toBeNull();
+    expect(screen.getByText('Next: a few questions and a photo of your face. Everyone can see your name, city and photo.')).toBeTruthy();
+  });
+  it('teacher and dancer switch on: the clearer city step', async () => {
+    (flags as unknown as Record<string, boolean>).teacherDancer = true;
+    onTestFinished(() => { (flags as unknown as Record<string, boolean>).teacherDancer = false; });
     state.cities = [{ city_id: CITY_LONDON.id, city_name: 'London' }];
     open({ based_city_id: null, avatar_url: null, dance_started_year: null });
     await screen.findByTestId('onboarding-city', undefined, { timeout: 3000 });
+    expect(screen.getByPlaceholderText('Type your city')).toBeTruthy();
+    expect(screen.queryByText(/Town not in the list/)).toBeNull();
     expect((await screen.findByTestId('poster-city-ask')).parentElement?.textContent).toBe('Can\u2019t find your city? Pick the nearest one for now, or message us on WhatsApp and we add yours.');
     expect(screen.getByText('Next: a few questions and a photo of your face. Everyone can see your name, city and photo.')).toBeTruthy();
   });

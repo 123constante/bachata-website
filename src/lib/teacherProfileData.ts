@@ -4,6 +4,7 @@
  */
 import { supabase } from '@/integrations/supabase/client';
 import { flags } from '@/lib/featureFlags';
+import { isFunctionMissing } from '@/lib/missingFunction';
 
 /** The message of a genuine miss: the page shows it, the loader turns it into a 404. */
 export const TEACHER_NOT_FOUND = 'Teacher not found';
@@ -85,7 +86,7 @@ type UntypedRpc = { rpc(fn: string, args: Json): PromiseLike<{ data: unknown; er
 /** The v2 page as one object; null = no public page. 'absent' = the database does not have it yet: read v1 as today. */
 async function readV2(id: string): Promise<Json | null | 'absent'> {
   const { data, error } = await (supabase as unknown as UntypedRpc).rpc('get_public_teacher_detail_v2', { p_profile_id: id });
-  if (error && /does not exist|could not find the function|PGRST202/i.test(error.message)) return 'absent';
+  if (error && isFunctionMissing(error.message, 'get_public_teacher_detail_v2')) return 'absent';
   if (error) throw error;
   return isObj(data) ? data : null;
 }

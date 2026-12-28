@@ -81,9 +81,10 @@ export function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'
     void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: ['my-profile-progress'] });
-    // "I teach": the one journey, blanks only. null = this page, as today.
+    // "I teach": the one journey, blanks only. null = this page, as today. Went elsewhere while it was read: not pulled back.
+    const from = window.location.pathname;
     const href = yes && role === 'teacher' ? await openJourney({ uid, way: 'add', back: AREA_PATHS.areas }) : null;
-    if (href) navigate(href);
+    if (href && window.location.pathname === from) navigate(href);
   };
   return (
     <Card label={`Your ${ROLE_NOUN[role]} details`} variant="padded" testId="not-added-card">
