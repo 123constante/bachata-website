@@ -15,6 +15,8 @@ import { RoleAreaFrame } from './RoleAreaFrame';
 import { TeacherDetails } from './screens/TeacherDetails';
 import { useRoleDetailsForm } from './useRoleDetailsForm';
 
+const DJ_PAGE_MESSAGE = 'Hi! I signed up as a DJ on Bachata Calendar and need help with my DJ page.';
+
 export interface RoleProfilePageProps { role: Role; areaPath: string; blocked: BlockedPaths }
 
 /** The teacher / DJ details page. Another person signed in = a fresh form, never the last one's answers. */
@@ -71,7 +73,7 @@ function RoleDetailsPage({ role, areaPath, blocked }: RoleProfilePageProps) {
   };
   const saveHelp = {
     signIn: <Quiet onClick={form.signIn} testid="save-signin">Sign in</Quiet>,
-    messageUs: <a className="th-quiet" href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} target="_blank" rel="noreferrer">Message us</a>,
+    messageUs: <a className="th-quiet" href={dancerMessageUsUrl(role === 'dj' ? DJ_PAGE_MESSAGE : TEACHER_LISTING_MESSAGE)} target="_blank" rel="noreferrer">Message us</a>,
     finishDancer: <Quiet onClick={() => requestLeave(() => navigate(blocked.dancerProfile))}>Finish your dancer profile</Quiet>,
   };
 

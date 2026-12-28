@@ -7,7 +7,7 @@ import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
 import { afterDancerSave, fetchWizardDancer, saveWizardDancer, wizardDancerQueryKey, type RawSaveError } from '@/modules/organiser/wizard/dancerApi';
 import { hasLessonPicker } from '@/modules/teacher-way-in/lessonsDraft';
 import { isAreaShown } from '../home/areaStatus';
-import { fetchMyRoles, myRolesQueryKey } from '../home/rolesApi';
+import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '../home/rolesApi';
 import { SIGNED_OUT_WORDS, clearMistakes, missingNeeded, refusalFor, suggestedWhatsapp, toFinishPerson } from '../teacher/finish/finishModel';
 import { ensureMyTeachingRole } from '../teacherProfileCheck/ensureMyTeachingRole';
 import { fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from './areaApi';
@@ -31,18 +31,26 @@ interface Kept { uid: string; role: Role; edits: Edits }
 const kept = new WeakMap<QueryClient, Kept>();
 const KEPT_WORDS = 'You were signed out before this was saved. What you typed is still here: tap Save.';
 const FIX_MARKED = 'Check the answer marked above, then save again. Everything you typed is kept.';
-const PHOTO_STAYS = 'Your page needs a photo, so this one stays until you pick another.';
+// A teacher page is hidden without a photo; a DJ page is not.
+const PHOTO_STAYS: Record<Role, string> = {
+  teacher: 'Your page needs a photo, so this one stays until you pick another.',
+  dj: 'Your photo stays until you pick another.',
+};
 const ADD_DJ_DETAIL = 'Add one DJ detail, such as your DJ name, then save.';
-const SIGN_OUT_FAILED = 'You are signed out, but we could not open the sign-in page. Check your connection, then tap Sign in again. Everything you typed is kept.';
+const CHANGE_DJ_DETAIL = 'Add or change one DJ detail, then save.';
+// What was typed is kept in this page only: the link in the email opens a new one without it.
+const USE_CODE = 'Use the code we email you, not the link.';
+const SIGN_OUT_FAILED = `You are signed out, but we could not open the sign-in page. Check your connection, then tap Sign in again. Everything you typed is kept. ${USE_CODE}`;
 
 /** Why the last save failed. `keys`: the details it is about; changing one makes it old news ('any' = changing anything does). */
 interface Fault { text: string; keys: readonly string[] | 'any'; help?: 'signIn' | 'messageUs' | 'finishDancer' }
-/** A teacher page that did not switch on: the words, the way on, and the details to mark. */
+/** A teacher or DJ page that did not switch on: the words, the way on, and the details to mark. */
 type NotOn = Omit<Fault, 'keys'> & { bad?: Record<string, string> };
 // The same words as the check at sign-up (TeacherProfileCheck) where it has them.
 const DUPLICATE: NotOn = { text: 'We think you may already be listed as a teacher, so we have not added a second page. Message us and we will link them.', help: 'messageUs' };
 const NOT_TEACHER: NotOn = { text: 'We could not switch your teacher page on yet. Message us and we will sort it.', help: 'messageUs' };
-const SWITCHED_OFF: NotOn = { text: 'Your teacher page is switched off. Message us and we will sort it.', help: 'messageUs' };
+const switchedOff = (role: Role): NotOn => ({ text: `Your ${role === 'dj' ? 'DJ' : 'teacher'} page is switched off. Message us and we will sort it.`, help: 'messageUs' });
+const DJ_NOT_ON = 'Your DJ page is not on yet.';
 const NOT_ON_YET: NotOn = { text: 'Your teacher page is not on yet. Check your connection, then save again.' };
 const FINISH_DANCER: NotOn = { text: 'Your teacher page is not on yet. Finish your dancer profile first, then save here.', help: 'finishDancer' };
 const ADD_NEEDED = 'Your teacher page is not on yet. Add what is marked above, then save again.';
@@ -171,14 +179,26 @@ export function useRoleDetailsForm(role: Role) {
       return null;
     }
     if (now === 'signedOut') return { text: SIGNED_OUT_WORDS, help: 'signIn' };
-    return status === 'exists' && now === 'off' ? SWITCHED_OFF : NOT_ON_YET;
+    return status === 'exists' && now === 'off' ? switchedOff(role) : NOT_ON_YET;
+  };
+  /** Only a saved DJ detail switches a DJ page on: the box to point at, in words that fit what it holds. */
+  const askDjDetail = () => ({ dj_name: typeof held?.dj_name === 'string' && held.dj_name.trim() !== '' ? CHANGE_DJ_DETAIL : ADD_DJ_DETAIL });
+  /** A role detail was saved: that gives the role, unless an admin switched it off. Waits for the answer, so Save shuts with it. */
+  const afterRoleSaved = async (): Promise<NotOn | null> => {
+    const now = await readRole();
+    if (now === 'on') return null;
+    if (now === 'off') return switchedOff(role);
+    // The read failed, the save did not: on, until the next read says otherwise.
+    const queryKey = myRolesQueryKey(uid);
+    qc.setQueryData<RoleRow[]>(queryKey, (rows) => rows?.map((r) => (r.role === role ? { ...r, active: true } : r)));
+    void qc.invalidateQueries({ queryKey });
+    return null;
   };
 
   const save = async () => {
     if (inFlight.current || uploading || !(dirty || unsavedRole) || !uid || !held || !person) return;
     if (!dirty && role === 'dj') {
-      // Only a saved DJ detail switches a DJ page on.
-      refuse({ dj_name: ADD_DJ_DETAIL });
+      refuse(askDjDetail());
       return;
     }
     const bad: Record<string, string> = clearMistakes(toDancer);
@@ -200,6 +220,7 @@ export function useRoleDetailsForm(role: Role) {
     const reasons: string[] = [];
     let marked: { field: string; text: string } | null = null;
     let signedOut = false;
+    let roleSaved = false;
     // A read that left before the save must not put the old answers back.
     await Promise.all([qc.cancelQueries({ queryKey: roleDetailsQueryKey(role, uid) }), qc.cancelQueries({ queryKey: wizardDancerQueryKey(uid) })]);
 
@@ -223,6 +244,7 @@ export function useRoleDetailsForm(role: Role) {
       const keys = Object.keys(toRole);
       try {
         const res = await saveMyRole(role, toRole);
+        roleSaved = true;
         qc.setQueryData<RoleDetails>(roleDetailsQueryKey(role, uid), { role: res.role, personId: res.personId, details: res.details });
         // The public Teachers list shows the styles and keeps its answer for the visit.
         if (role === 'teacher') void qc.invalidateQueries({ queryKey: ['teachers-directory-list'] });
@@ -239,9 +261,12 @@ export function useRoleDetailsForm(role: Role) {
         left.push(...keys);
       }
     }
-    // No role detail in this save, and the page was not on: it is switched on here, or the person is told why not.
-    const turnOn = role === 'teacher' && unsavedRole && left.length === 0 && Object.keys(toRole).length === 0;
-    const notOn = turnOn ? await turnTeacherOn(took.length > 0) : null;
+    // The page was not on: it is switched on here, or the person is told why not.
+    const turnOn = unsavedRole && (roleSaved || (left.length === 0 && Object.keys(toRole).length === 0));
+    let notOn: NotOn | null = null;
+    if (turnOn && roleSaved) notOn = await afterRoleSaved();
+    else if (turnOn && role === 'teacher') notOn = await turnTeacherOn(took.length > 0);
+    else if (turnOn && (await readRole()) === 'off') notOn = { text: DJ_NOT_ON, bad: askDjDetail() };
     // Either part can switch the page on, so this page's own Live / hidden line is read again after every save.
     if (took.length > 0 && !turnOn) void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid), refetchType: 'active' });
     // Home and Your areas read this again when they open.
@@ -249,7 +274,8 @@ export function useRoleDetailsForm(role: Role) {
     inFlight.current = false;
     setSaving(false);
     const savedWords = took.length > 0 ? `Saved: ${labelsOf(sections, took)}.` : '';
-    if (notOn) {
+    // A part that did not save is said first; the page is asked about again with the next save.
+    if (notOn && left.length === 0) {
       setFault({ text: words([savedWords, notOn.text]), keys: 'any', help: notOn.help });
       if (notOn.bad) refuse(notOn.bad);
       else setShake(true);
@@ -260,7 +286,7 @@ export function useRoleDetailsForm(role: Role) {
       return;
     }
     setFault({
-      text: words([savedWords, took.length > 0 ? `Not saved: ${labelsOf(sections, left)}.` : '', ...reasons]),
+      text: words([savedWords, took.length > 0 ? `Not saved: ${labelsOf(sections, left)}.` : '', ...reasons, signedOut ? USE_CODE : '']),
       // Still signed out whatever is typed next: the way back in stays.
       keys: signedOut ? [] : left,
       help: signedOut ? 'signIn' : undefined,
@@ -287,7 +313,7 @@ export function useRoleDetailsForm(role: Role) {
   /** This detail was changed: what was said about it is old news. */
   const clearError = (key: string, errorKey = key) => {
     setErrors((e) => {
-      const rest = Object.entries(e).filter(([k, text]) => k !== errorKey && text !== ADD_DJ_DETAIL);
+      const rest = Object.entries(e).filter(([k, text]) => k !== errorKey && text !== ADD_DJ_DETAIL && text !== CHANGE_DJ_DETAIL);
       return rest.length === Object.keys(e).length ? e : Object.fromEntries(rest);
     });
     setFault((f) => (f && (f.keys === 'any' || f.keys.includes(key)) ? null : f));
@@ -300,7 +326,7 @@ export function useRoleDetailsForm(role: Role) {
     setEdits((e) => ({ ...e, [key]: now }));
     clearError(key, key.startsWith('whatsapp') ? 'whatsapp' : key);
   };
-  /** A photo came back from the uploader. '' = Remove: the page needs a photo, so the stored one stays. */
+  /** A photo came back from the uploader. '' = Remove: the stored one stays. */
   const setPhoto = (url: string) => {
     if (url) {
       change('photo', url);
@@ -308,7 +334,7 @@ export function useRoleDetailsForm(role: Role) {
     }
     setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'photo')));
     clearError('photo');
-    setErrors((e) => ({ ...e, photo: PHOTO_STAYS }));
+    setErrors((e) => ({ ...e, photo: PHOTO_STAYS[role] }));
   };
 
   const blocked = blockedCode(details.data ? null : details.error, dancer.data ? null : dancer.error);
