@@ -1,6 +1,8 @@
 // Made up. The saved venue as the public venue page reads it (?case=public-venue-*).
-import type { VenueWithAccess } from '@/pages/VenueEntity';
+import type { PublicVenue } from '@/services/venuePublicService';
 import { VENUE_ID, pic } from './data';
+
+type VenueWithAccess = PublicVenue & { wheelchair?: string };
 
 const clip = (n: number) => new URL(`./clips/${n}.mp4`, import.meta.url).href;
 const near = { station: 'Lantern Cross', walking_distance_minutes: 4, mode: 'metro', line_names: ['Central', 'Victoria'] };

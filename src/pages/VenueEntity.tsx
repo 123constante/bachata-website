@@ -119,7 +119,7 @@ const parseFromEventParam = (search: string): string | null => {
 // Data extractors from PublicVenue
 // ============================================================
 /** `wheelchair` arrives with a later database change; until then it is simply missing. */
-export type VenueWithAccess = PublicVenue & { wheelchair?: string | null };
+type VenueWithAccess = PublicVenue & { wheelchair?: string | null };
 
 /** Step-free words plus the saved access note; null = nothing known, so no row. */
 function accessText(venue: VenueWithAccess): string | null {
@@ -428,8 +428,9 @@ const VenueEntity = () => {
     [venue],
   );
   const hoursRows = useMemo(
-    () => (venue ? extractHoursRows(venue) : []),
-    [venue],
+    // "Today" only after hydration: cached server HTML can be a day old.
+    () => (venue ? extractHoursRows(venue).map((r) => ({ ...r, isToday: mounted && r.isToday })) : []),
+    [venue, mounted],
   );
   const parkingNote = useMemo(
     () => (venue ? extractParkingNote(venue) : null),
@@ -786,14 +787,13 @@ const VenueEntity = () => {
             .va-bento-hero        { grid-column: 1 / span 8; grid-row: 1; }
             .va-bento-directions  { grid-column: 9 / span 4; grid-row: 1; }
             .va-bento-whatson     { grid-column: 1 / span 12; grid-row: 2; }
-            .va-bento-desc        { grid-column: 1 / span 12; grid-row: 3; }
-            .va-bento-gtk         { grid-column: 1 / span 6;  grid-row: 4; }
-            .va-bento-facilities  { grid-column: 7 / span 6;  grid-row: 4; }
-            .va-bento-video       { grid-column: 1 / span 8;  grid-row: 5; }
-            .va-bento-contact     { grid-column: 9 / span 4;  grid-row: 5; }
-            .va-bento-faq         { grid-column: 1 / span 12; grid-row: 6; }
-            /* Hours and About can both show, so each gets its own row. */
-            .va-bento-hours       { grid-column: 1 / span 12; grid-row: 7; }
+            .va-bento-desc        { grid-column: 1 / span 12; grid-row: 4; }
+            .va-bento-gtk         { grid-column: 1 / span 6;  grid-row: 5; }
+            .va-bento-facilities  { grid-column: 7 / span 6;  grid-row: 5; }
+            .va-bento-video       { grid-column: 1 / span 8;  grid-row: 6; }
+            .va-bento-contact     { grid-column: 9 / span 4;  grid-row: 6; }
+            .va-bento-faq         { grid-column: 1 / span 12; grid-row: 7; }
+            .va-bento-hours       { grid-column: 1 / span 12; grid-row: 3; }
           }
         `}</style>
       </div>
