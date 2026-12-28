@@ -211,6 +211,30 @@ describe('finishing for the Dancers page', () => {
   });
 });
 
+describe('/finish-profile?returnTo=/dancers, for a dancer the dancer area is closed to', () => {
+  const finish = async () => {
+    setTestUser({ id: 'u1' });
+    const { FinishProfileScreen } = await import('@/pages/FinishProfile');
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/finish-profile?returnTo=%2Fdancers']}><Routes><Route path="/finish-profile" element={<FinishProfileScreen />} /><Route path="/dancers" element={<p>the dancers page</p>} /></Routes></MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+  it('asks only what is missing', async () => {
+    db.row = { ...FULL, first_name: 'D' };
+    await finish();
+    expect(await screen.findByText('Type your full first name')).toBeTruthy();
+    expect(screen.queryByText('Your city')).toBeNull();
+    expect(screen.queryByText('Photo')).toBeNull();
+  });
+  it('nothing missing: straight back, no more questions', async () => {
+    db.complete = true;
+    await finish();
+    expect(await screen.findByText('the dancers page')).toBeTruthy();
+  });
+});
+
 describe('blank first name, hidden surname', () => {
   it.each(['display_name', 'public_name', 'name', 'surname'])('never the surname from %s', (field) => {
     expect(resolvePublicName({ id: 'x', first_name: ' ', [field]: 'Lopez', hide_surname_publicly: true })).toBeNull();

@@ -174,7 +174,8 @@ export const FinishProfileScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leavingMore]);
   // The four were just saved and there is nothing more to ask: back to where they came from.
-  const leaveNow = (requiredOnly ? allSaved : fourDone && !marker) && !moreOver && !more.loading && moreMissing.length + more.extras.length === 0;
+  // requiredOnly with nothing asked: arrived already finished. Else wait for the questions' own onDone (they unwind history first).
+  const leaveNow = (requiredOnly ? fourDone || (mode.kind === "done" && asked === null) : fourDone && !marker) && !leavingPoster && !moreOver && !more.loading && moreMissing.length + more.extras.length === 0;
   useEffect(() => {
     if (!leaveNow) return;
     if (requiredOnly && marker && user?.id) clearSetupMarker(user.id);
