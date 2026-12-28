@@ -58,6 +58,7 @@ export const LAZY_ONLY_ALLOWED = {
   useFaceSend: 'onboarding/photoStep.css, the sign-up photo step shared by /app/welcome and /teach/questions; both are lazy and draw it only after the profile read, so it never races first paint',
   teachWayIn: 'teacher way in button rules, lazy with /teach, /teach/questions, the lessons page and the home popup (flags.teacherWayIn); the lazy import waits for its css before the first paint; was Journey until the teacher + dancer journey changed the chunk split',
   profileSheet: 'signed-in dancer app styles that share the shell/profileSheet chunk, lazy; same split change',
+  homeModel: 'teacher and DJ area styles (areas/shared/look/teacherArea.css), signed-in, lazy with /account/t and /account/dj; the lazy import waits for its css before the first paint; the chunk is named after areas/shared/homeModel.ts',
   posterSignup: 'sign-up poster frame styles, shared by the lazy dancer sign-up and /teach since the teacher way in; same wait before the first paint',
   venueAdd: 'organiser add-a-venue sheet styles, signed-in, opened on demand',
   week: 'organiser p3 theme/index.ts (door, event page, one look and week css in one fixed order), signed-in, lazy like p3 and r4; holds what DoorScreen and door held',
