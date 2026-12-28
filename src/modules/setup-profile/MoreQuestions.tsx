@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import './setupProfile.css';
 
 // Who needs what: every question after the four, in the same poster look.
@@ -18,6 +18,8 @@ export interface MoreQuestionsProps {
   reason: string;
   kind: 'list' | 'chips' | 'text' | 'long' | 'lines';
   options?: readonly Choice[];
+  /** Something drawn before a choice's name, e.g. its flag. Not passed = the name alone, as before. */
+  mark?: (o: Choice) => ReactNode;
   /** A search box above the list; the text is its placeholder. */
   search?: string;
   /** Picked ids (list, chips) or added lines (lines). */
@@ -45,7 +47,7 @@ export interface MoreQuestionsProps {
 }
 
 export function MoreQuestions({
-  step, count, title, lead, reason, kind, options = [], search, picked = [], onPick, groups = [], groupPicked = {}, onGroupPick,
+  step, count, title, lead, reason, kind, options = [], mark, search, picked = [], onPick, groups = [], groupPicked = {}, onGroupPick,
   text = '', onText, input, toggle, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null,
 }: MoreQuestionsProps) {
   const [query, setQuery] = useState('');
@@ -65,7 +67,7 @@ export function MoreQuestions({
     onText?.('');
   };
   const choice = (o: Choice, on: boolean, tap: () => void) => (
-    <button key={o.id} type="button" className={on ? 'f sel' : 'f'} aria-pressed={on} onClick={tap}>{o.name}</button>
+    <button key={o.id} type="button" className={on ? 'f sel' : 'f'} aria-pressed={on} onClick={tap}>{mark?.(o)}{o.name}</button>
   );
 
   return (

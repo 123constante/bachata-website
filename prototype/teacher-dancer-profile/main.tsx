@@ -1,6 +1,6 @@
 // Prototype only. Made-up data; nothing is sent anywhere. Every screen is the app's own component.
 import './stub';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import '@fontsource-variable/inter';
@@ -17,7 +17,10 @@ import { Finished, TeachList, TeachName, TeachYears } from '@/modules/teacher-wa
 import { PrivateArea, PrivateAsk, PrivateKinds, PrivateYesNo } from '@/modules/teacher-way-in/views/PrivateLessons';
 import { PartnerIdeal } from '@/modules/teacher-way-in/views/PartnerIdeal';
 import { MoreQuestions } from '@/modules/setup-profile/MoreQuestions';
-import { WORDS } from '@/modules/setup-profile/moreQuestionData';
+import { WORDS, loadOptions } from '@/modules/setup-profile/moreQuestionData';
+import type { Choice } from '@/modules/setup-profile/MoreQuestions';
+import { loadCountries, type Country } from '@/constants/countries';
+import { FlagIcon } from '@/components/ui/nationality-picker';
 import { ASK_WAYS, AT_HOME, areaNeeded, askHref, priceOf, type AskWay } from '@/modules/teacher-way-in/privateAsk';
 import { ALSO_CALLED, STYLE_NAMES, styleGroups } from '@/modules/areas/shared/teachingStyles';
 import { Header, Tabs } from '@/modules/person-page/restore/Header';
@@ -29,8 +32,6 @@ import photo from './face.jpg';
 
 /** The app's real style list, in its groups. Dominican and Traditional are one choice. */
 const STYLE_GROUPS = styleGroups([]);
-/** Made-up short list for the roots question; the app loads every country. */
-const COUNTRIES = [['GB', 'United Kingdom'], ['ES', 'Spain'], ['IT', 'Italy'], ['FR', 'France'], ['PL', 'Poland'], ['PT', 'Portugal'], ['BR', 'Brazil'], ['CO', 'Colombia'], ['DO', 'Dominican Republic']].map(([id, name]) => ({ id, name }));
 /**
  * One rule: the nine compulsory questions first (1 to 9 of 9, no skip), then the ones that can be skipped. The third
  * value is the counter: a number = "n of 9"; x1..x3 = "Extra n of N", where N counts only the extras this person
@@ -76,6 +77,17 @@ const App = () => {
   const [values, setValues] = useState<Record<AskWay, string>>({ whatsapp: '', instagram: '', email: '' });
   const [err, setErr] = useState<string | null>(null);
   const [nation, setNation] = useState<string | null>(null);
+  // The live step's own loader: every country plus the four home nations, the common ones first.
+  const [countries, setCountries] = useState<{ options: readonly Choice[]; byCode: Record<string, Country> } | null>(null);
+  useEffect(() => {
+    let on = true;
+    void Promise.all([loadOptions('nationality'), loadCountries()]).then(([options, all]) => { if (on) setCountries({ options, byCode: Object.fromEntries(all.map((c) => [c.code, c])) }); });
+    return () => { on = false; };
+  }, []);
+  const flagOf = (o: Choice) => {
+    const c = countries?.byCode[o.id];
+    return c ? <span aria-hidden="true" style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, marginRight: 10 }}><FlagIcon country={c} style={{ width: 28, height: 19, borderRadius: 3, fontSize: 20 }} /></span> : null;
+  };
   const [wa, setWa] = useState('');
   // Dance partner: the app's own draft shape.
   const [pd, setPd] = useState<PartnerDraftV3>({ answer: null, kinds: [], role: null, years: null, details: '' });
@@ -165,7 +177,7 @@ const App = () => {
         {step === 'p1' && <PrivateKinds n={n} kinds={kinds} places={places} facts={lfacts} teaches={teaches} onFact={(v) => setLfacts(flip(lfacts, v))} onTeach={setTeaches} onKind={(v) => setKinds(flip(kinds, v))} onPlace={(v) => setPlaces(flip(places, v))} onNext={next} onBack={back} />}
         {step === 'p2' && <PrivateArea n={n} places={places} area={area} miles={miles} price={price} first={first} onFirst={setFirst} error={err} onArea={setArea} onMiles={setMiles} onPrice={(v) => { setErr(null); setPrice(v); }} onNext={() => (typedPrice === 'bad' ? setErr('Type the price as a whole number, like 60. Or leave it empty.') : next())} onBack={back} />}
         {(step === 'p3' || step === 'p3b') && <PrivateAsk n={n} way={way} saved={savedContacts} values={values} error={err} onWay={(w) => { setErr(null); setWay(w); }} onValue={(w, v) => { setErr(null); setValues({ ...values, [w]: v }); }} onNext={() => (typedAsk ? afterPrivate() : setErr(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.'))} onBack={back} />}
-        {step === 'nation' && <MoreQuestions step="nationality" {...WORDS.nationality} count={`${n} of 9`} options={COUNTRIES} picked={nation ? [nation] : []} onPick={setNation} onBack={back} onContinue={next} />}
+        {step === 'nation' && <MoreQuestions step="nationality" {...WORDS.nationality} count={`${n} of 9`} options={countries?.options ?? []} loading={!countries} mark={flagOf} picked={nation ? [nation] : []} onPick={setNation} onBack={back} onContinue={next} />}
         {step === 'dyears' && poster(<PosterYears year={dyear} onPick={setDyear} plain onContinue={next} />)}
         {step === 'wa' && <MoreQuestions step="whatsapp" {...WORDS.whatsapp} lead="Students see this number on your page." count={`${n} of 9`} text={wa} onText={(v) => { setErr(null); setWa(v); }} error={err} onBack={back} onContinue={() => (askHref('whatsapp', wa) ? next() : setErr('Type the number with its country code, like +44 7700 900123.'))} />}
         {step === 'partner' && partnerScreen()}
