@@ -1,0 +1,10 @@
+[
+ { "id": "admin-one", "shows": ["ADMIN"] },
+ { "id": "admin-many", "shows": ["ADMIN"] },
+ { "id": "admin-no-organiser", "shows": ["ADMIN"] },
+ { "id": "admin-several", "shows": ["ADMIN"] },
+ { "id": "admin-no-upcoming", "shows": ["ADMIN"] },
+ { "id": "admin-cancelled", "shows": ["ADMIN"] },
+ { "id": "admin-night", "shows": ["ADMIN"] },
+ { "id": "admin-ended" }
+]

@@ -1,0 +1,36 @@
+/* MOCKUP ONLY, and the NEW css that moves into src unchanged once built (planned: src/modules/organiser/p3/admin/).
+   Column 560px; dates panel on its left only at 900px and wider; sheets stay inside the column; the My events back
+   link and the bottom tabs are hidden for the admin. Nothing else in the real screens is restyled here. */
+
+.ap-admin { min-height: 100vh; background: #F4F4F4; }
+
+.ap-admin-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1B1B1F; color: #FFFFFF; font: 600 13px/1.2 Inter, system-ui, sans-serif; }
+.ap-admin-tag { background: #FFA600; color: #111111; border-radius: 4px; padding: 2px 6px; font-size: 11px; letter-spacing: .06em; }
+.ap-admin-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-admin-back { margin-left: auto; color: #FFFFFF; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+
+.ap-cols { display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
+.ap-column { position: relative; width: 560px; max-width: 100%; min-width: 0; background: #FFFFFF; }
+
+/* Dates panel: hidden below 900px (the phone shows no panel). */
+.ap-panel { display: none; }
+@media (min-width: 900px) {
+  .ap-panel { display: block; flex: 0 0 220px; position: sticky; top: 48px; max-height: calc(100vh - 56px); overflow-y: auto; padding: 14px 10px; box-sizing: border-box; }
+}
+.ap-panel-title { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #696969; font-weight: 600; }
+.ap-panel-empty { margin: 0; font-size: 14px; color: #696969; }
+.ap-panel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ap-panel-row { width: 100%; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid #E9E9E9; border-radius: 8px; background: #FFFFFF; text-align: left; font: 500 14px/1.3 Inter, system-ui, sans-serif; color: #111111; }
+.ap-panel-row-on { border-color: #030303; background: #EFEFEF; }
+.ap-panel-date { font-weight: 600; }
+.ap-panel-tag { font-size: 11px; border-radius: 99px; padding: 1px 7px; background: #EFEFEF; color: #333333; }
+.ap-panel-tag-cancelled { background: #FDE2E2; color: #8A1C1C; }
+.ap-panel-tag-changed { background: #FFF1D6; color: #7A4B00; }
+.ap-panel-tag-added { background: #DFF5E5; color: #14532D; }
+.ap-panel-booked { font-size: 12px; color: #696969; }
+
+/* The editor's own screens are unchanged. Here: admin hides the own-account links and tabs, and sheets stay in the column. */
+.ap-admin .r4-exit,
+.ap-admin .r4-tabs,
+.ap-admin .evs-back { display: none !important; }
+.ap-column .ev2-sheet { position: absolute; inset: 0; }

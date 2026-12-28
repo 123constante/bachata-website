@@ -1,0 +1,87 @@
+// MOCKUP ONLY. Made-up events for the admin editor drawing. Names are invented; no organiser is real.
+// Dates are YYYY-MM-DD London dates. Screen files only show these values; the rpc answers in answers.ts read them.
+import { TODAY, addDays, saturdaysFrom } from '../../shared/dates';
+
+export type SceneDate = { date: string; cancelled?: boolean; byHand?: boolean; changed?: boolean; booked?: number };
+export type Scene = {
+  id: string;
+  label: string;
+  seriesId: string;
+  name: string;
+  organisers: string[];        // names the ADMIN bar shows (made-up; the real name source is verified at build)
+  status: 'live' | 'archived';
+  dates: SceneDate[];
+  night?: string;              // a date to open at once: the real night screen (?night=<date>)
+};
+
+const nights = (n: number, from = TODAY): SceneDate[] => saturdaysFrom(from, n).map((date) => ({ date }));
+const past = (n: number): SceneDate[] => Array.from({ length: n }, (_, i) => ({ date: addDays(TODAY, -7 * (n - i)) }));
+
+export const SCENES: Scene[] = [
+  { id: 'admin-one', label: 'One upcoming date', seriesId: 'admin-series-one', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(1) },
+  { id: 'admin-many', label: 'Many dates (53, scrolls)', seriesId: 'admin-series-many', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(53).map((d, i) => (i === 3 ? { ...d, cancelled: true } : i === 7 ? { ...d, changed: true, booked: 4 } : d)) },
+  { id: 'admin-no-organiser', label: 'No organiser on the event', seriesId: 'admin-series-none', name: 'Example Orphan Night', organisers: [], status: 'live', dates: nights(2) },
+  { id: 'admin-several', label: 'Several organisers', seriesId: 'admin-series-several', name: 'Example Joint Night', organisers: ['Ana Demo', 'Ben Demo', 'Cy Demo'], status: 'live', dates: nights(4) },
+  { id: 'admin-no-upcoming', label: 'No upcoming dates', seriesId: 'admin-series-past', name: 'Example Finished Run', organisers: ['Ada Demo Crew'], status: 'live', dates: past(3) },
+  { id: 'admin-cancelled', label: 'Cancelled and added-by-hand dates', seriesId: 'admin-series-cancel', name: 'Example Changing Night', organisers: ['Sam Demo Crew'], status: 'live', dates: [
+    ...nights(5).map((d, i) => (i === 1 ? { ...d, cancelled: true } : i === 2 ? { ...d, changed: true, booked: 2 } : d)),
+    { date: addDays(TODAY, 3), byHand: true },
+  ] },
+  { id: 'admin-night', label: 'Opens one night (?night=)', seriesId: 'admin-series-night', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), night: nights(3)[1].date },
+  { id: 'admin-ended', label: 'Finished event (S1: old editor)', seriesId: 'admin-series-ended', name: 'Example Old Night', organisers: ['Ada Demo Crew'], status: 'archived', dates: past(4) },
+];
+
+export const sceneOf = (caseId: string): Scene | undefined => SCENES.find((s) => s.id === caseId);
+export const sceneBySeries = (seriesId: string | undefined): Scene => SCENES.find((s) => s.seriesId === seriesId) ?? SCENES[0];
+
+/** The address the real router starts on: the event page, with ?night= when the case opens one night. */
+export function entryOf(caseId: string): string {
+  const s = sceneOf(caseId) ?? SCENES[0];
+  return `/account/p3/events/${s.seriesId}${s.night ? `?night=${encodeURIComponent(s.night)}` : ''}`;
+}
+
+/** The wire shape admin_event_workspace_p5 returns (read by parseWorkspace / parseEventWorkspace). */
+export function workspaceRaw(s: Scene): unknown {
+  const occurrences = s.dates.map((d) => ({
+    id: `occ-${d.date}`,
+    occurrence_date: d.date,
+    lifecycle_status: d.cancelled ? 'cancelled' : 'scheduled',
+    version: 1,
+    has_override: d.changed === true,
+    override_keys: d.changed ? ['start_time'] : [],
+    session_overrides_count: 0,
+    added_sessions_count: 0,
+    materialised_start_utc: null,
+    added_by_hand: d.byHand === true,
+    removable: true,
+    tickets_sold: d.booked ?? 0,
+    going: 0,
+    guest_list: 0,
+    block_no: null,
+  }));
+  return {
+    series: {
+      series: {
+        id: s.seriesId,
+        name: s.name,
+        format: 'recurring',
+        lifecycle_status: s.status === 'archived' ? 'archived' : 'live',
+        version: 1,
+        default_start_date: s.dates[0]?.date ?? TODAY,
+        default_local_start_time: '20:00',
+        default_description: 'A made-up event for the drawing.',
+        recurrence_rule: { mode: 'weekly', interval: 1, weekdays: [6], end: { kind: 'none' } },
+        removed_dates: [],
+        organiser_ids: s.organisers.map((_, i) => `org-${s.id}-${i}`),
+        default_music_styles: ['Bachata'],
+        gallery: [],
+        video_urls: [],
+      },
+      program: null,
+    },
+    occurrences,
+    extra_coming: occurrences.length,
+    extra_cap: 10,
+    meta: { has_more: false, total: occurrences.length, class_count: occurrences.length, last_class_date: s.dates[s.dates.length - 1]?.date ?? null },
+  };
+}
