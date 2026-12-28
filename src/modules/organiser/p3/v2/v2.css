@@ -301,4 +301,8 @@ h2.v2-card-h { display: block; color: #1a1a1a; visibility: visible; }
 .ev2 .dc-changes { list-style: none; margin: 8px 0 0; padding: 0; }
 .ev2 .dc-changes li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #E8C988; }
 .ev2 .dc-link { min-height: 44px; border: 0; background: transparent; color: #111111; text-decoration: underline; white-space: nowrap; font: inherit; }
+.ev2-sheet .dc-words { margin: 0 0 12px; padding: 0 0 0 20px; list-style: disc; color: #111111; font: 500 15px/1.6 Inter, system-ui, sans-serif; }
+.ev2-sheet .dc-go, .ev2-sheet .dc-again { display: block; box-sizing: border-box; width: 100%; min-height: 52px; margin: 0 0 8px; border: 0; border-radius: 14px; background: #1D0A03; color: #FFFFFF; font: 700 15px Inter, system-ui, sans-serif; }
+.ev2-sheet .dc-again { min-height: 48px; border: 1px solid #E8E2DC; background: #FFFFFF; color: #1D0A03; }
+.ev2-sheet .dc-go:disabled, .ev2-sheet .dc-again:disabled { opacity: .5; }
 .ev2-sheet .dc-err { margin: 0 0 10px; color: #8A1C1C; font: 500 14px/1.4 Inter, system-ui, sans-serif; }

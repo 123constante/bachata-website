@@ -47,9 +47,17 @@
 .dt-act { position: sticky; bottom: -20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px -16px -20px; padding: 10px 16px 16px; background: #fff; border-top: 1px solid #e8e2dc; }
 .dt-link { flex: 1; min-height: 48px; border: 0; background: none; text-align: left; padding: 0; font: 600 15px "Inter Variable", system-ui, sans-serif; color: #b9481a; }
 .dt-btn { min-height: 48px; min-width: 96px; padding: 0 16px; border: 0; border-radius: 14px; background: #b3261e; color: #fff; font: 700 15px "Inter Variable", system-ui, sans-serif; }
+.dt-btn.dt-move { background: #1d0a03; }
 .dt-btn:disabled { opacity: .4; }
 .dt-note { width: 100%; margin: 0; font-size: 13px; color: #6b5f57; }
 .evs-all { display: block; margin: 0 auto; min-height: 44px; padding: 0 16px; border: 0; background: none; font: 600 15px "Inter Variable", system-ui, sans-serif; color: #b9481a; }
+.dt-seg { display: flex; gap: 8px; margin: 12px 0; }
+.dt-seg button { flex: 1; min-width: 0; height: 44px; border: 1px solid #e8e2dc; border-radius: 12px; background: #fff; font: 600 15px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.dt-seg button[aria-pressed="true"] { background: #1d0a03; border-color: #1d0a03; color: #fff; }
+.dt-days { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 600 15px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.dt-days input { width: 90px; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #e8e2dc; border-radius: 12px; background: #fff; font: 400 16px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
+.dt-moves { list-style: none; margin: 4px 0; padding: 0; }
+.dt-moves li { display: flex; gap: 8px; min-height: 28px; font: 400 15px "Inter Variable", system-ui, sans-serif; color: #1d0a03; }
 
 /* Dates beside the editor: a strip of chips above it on a phone, a column on its left from 900px. */
 .dp-cols, .dp-main { display: contents; }
