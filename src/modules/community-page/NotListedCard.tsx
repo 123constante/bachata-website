@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import './notListedCard.css';
 
-export type ListedField = 'first_name' | 'based_city_id' | 'dance_role' | 'avatar_url';
+type ListedField = 'first_name' | 'based_city_id' | 'dance_role' | 'avatar_url';
 
 const FIELDS: readonly ListedField[] = ['first_name', 'based_city_id', 'dance_role', 'avatar_url'];
 const LABEL: Record<ListedField, string> = { first_name: 'First name', based_city_id: 'City', dance_role: 'Lead or follow', avatar_url: 'Photo' };
