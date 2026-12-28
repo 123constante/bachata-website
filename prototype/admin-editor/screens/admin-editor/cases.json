@@ -47,9 +47,9 @@
  {"id": "admin-more", "as": "am-copied", "shows": ["Copy made"], "taps": ["[data-testid=am-copy]", "[data-testid=am-copy-go]"]},
  {"id": "admin-more", "as": "am-history", "shows": ["Cancelled a date", "Event created"], "taps": ["[data-testid=am-history]"]},
  {"id": "admin-more", "as": "am-chat", "shows": ["chat.example/demo"], "taps": ["[data-testid=am-chat]", {"type": ["[data-testid=am-chat-link]", "https://chat.example/demo"]}, "[data-testid=am-chat-save]"]},
- {"id": "admin-date-raffle", "shows": ["Leader or follower can win", "Who can win", "How many winners", "Lock the raffle", "Set by hand for this date"], "taps": ["[data-testid=hub-raffle]"]},
+ {"id": "admin-date-raffle", "shows": ["Leader or follower can win", "First time or everyone", "How many winners", "Lock the raffle", "Set by hand for this date"], "taps": ["[data-testid=hub-raffle]"]},
 {"id": "admin-date-raffle", "as": "am-clear", "gone": ["Set by hand for this date"], "taps": ["[data-testid=hub-raffle]", "[data-testid=am-clear-n1]"]},
 {"id": "admin-more-new", "shows": ["No posts yet"], "taps": ["[data-testid=am-chan-other]"]},
  {"id": "admin-music", "shows": ["Zouk"], "taps": ["text=Music >> nth=0", {"type": ["[data-testid=music-other]", "Zouk"]}, "[data-testid=music-add]"]},
- {"id": "admin-night", "as": "raffle-one-date", "shows": ["Who can win"], "taps": ["[data-testid=hub-raffle]"]}
+ {"id": "admin-night", "as": "raffle-one-date", "shows": ["First time or everyone"], "taps": ["[data-testid=hub-raffle]"]}
 ]
