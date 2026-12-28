@@ -1,0 +1,28 @@
+# Spec: signup-after-nine/skip (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.d-bar @ 0,0,390,61: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); pad 8px; gap 6px; display flex; align start
+- button "After paying" @ 8,8,100.9,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "Older member" @ 114.9,8,114,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "1 left" @ 234.9,8,54.3,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "My tickets" @ 295.2,8,89,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "Skip screens" @ 390.2,8,104.9,45: font 13px/19.5px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 255, 255); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- form.spf.pq @ 0,61,390,783: font 15px/22.5px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 12px 20px 20px; display flex; align start
+- div.top.row2 @ 20,73,350,44: font 15px/22.5px w400 ls normal; color rgb(21, 19, 17); display flex; align start
+- button.bk @ 20,73,44,44: font 15px/22.5px w800 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; gap 6px; display flex; align center
+- svg @ 31,84,22,22: font 15px/22.5px w800 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 35.6,89.5,12.8,11: font 15px/22.5px w800 ls normal; color rgb(21, 19, 17); display inline; align center
+- span.n "Extra 1 of 3" @ 304,85.3,66,19.5: font 13px/19.5px w400 ls normal; color rgb(107, 100, 91); display block; align start
+- h1 "Which styles do you dance?" @ 20,125,350,66: font 30px/33px w800 ls normal; color rgb(21, 19, 17); margin 8px 0px; display block; align start
+- p.lead "Pick as many as you like. You can skip this." @ 20,199,350,24: font 16px/24px w400 ls normal; color rgb(107, 100, 91); margin 0px 0px 18px; display block; align start
+- div.scroll @ 20,241,354,441: font 15px/22.5px w400 ls normal; color rgb(21, 19, 17); pad 0px 4px 4px 0px; margin 0px -4px 0px 0px; display block; align start
+- button.f "Bachata Sensual" @ 20,241,350,56: font 17px/22.1px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display flex; align left
+- button.f "Bachata Moderna" @ 20,307,350,56: font 17px/22.1px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display flex; align left
+- button.f "Bachata Tradicional" @ 20,373,350,56: font 17px/22.1px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display flex; align left
+- button.f "Salsa On1" @ 20,439,350,56: font 17px/22.1px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display flex; align left
+- button.f "Salsa On2" @ 20,505,350,56: font 17px/22.1px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display flex; align left
+- button.f "Kizomba" @ 20,571,350,56: font 17px/22.1px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display flex; align left
+- button.f "Zouk" @ 20,637,350,56: font 17px/22.1px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 4px; display flex; align left
+- button.go.off "Continue" @ 20,682,350,54: font 17px/20.4px w800 ls normal; color rgb(107, 100, 91); bg rgb(216, 208, 193); border 2px solid rgb(185, 176, 160); radius 999px; pad 0px 16px; display flex; align center
+- button.q "Skip" @ 20,736,350,44: font 14px/16.8px w400 ls normal; color rgb(107, 100, 91); display flex; align center
+- button.q "Skip the rest" @ 20,780,350,44: font 14px/16.8px w400 ls normal; color rgb(107, 100, 91); display flex; align center
