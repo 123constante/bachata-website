@@ -32,3 +32,7 @@ window.fetch = async (input) => {
     : url.includes('is_valid_city_slug') ? true : [];
   return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
 };
+
+// Fake a slow location fix so Near me shows the real radar sweep while it "searches".
+const fix = (ok: PositionCallback) => { setTimeout(() => ok({ coords: { latitude: 51.5074, longitude: -0.1278, accuracy: 20, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() } as GeolocationPosition), 2500); };
+Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: fix, watchPosition: (ok: PositionCallback) => { fix(ok); return 1; }, clearWatch: () => {} } });

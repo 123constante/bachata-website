@@ -9,6 +9,7 @@ s = load('modules/home-polish/PosterRow.tsx')
 s = sub(s, "import { useEffect, useState, type CSSProperties } from 'react';", "import { useEffect, useState, type CSSProperties } from 'react';\nimport { Link } from 'react-router-dom';")
 s = sub(s, "from './chips';", "from '@/modules/home-polish/chips';")
 s = sub(s, "from './HomeChipRow';", "from '@/modules/home-polish/HomeChipRow';")
+s = sub(s, "loading ? (slow ? 'Still looking…' : 'Finding you…') : 'Near me'", "loading ? 'Finding…' : 'Near me'")
 s = sub(s, "export type PosterSel = 'all' | 'near' | PosterWhen | ChipCat;", "export type PosterSel = 'all' | 'near' | 'date' | PosterWhen | ChipCat;")
 a = s.index("/** The words in the row, in order."); b = s.index("export function PosterRow(")
 s = s[:a] + s[b:]

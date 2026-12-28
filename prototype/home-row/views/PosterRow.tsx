@@ -57,7 +57,7 @@ export function PosterRow({
   }, [geo.status]);
 
   const loading = sel === 'near' && geo.status === 'loading';
-  const nearLabel = loading ? (slow ? 'Still looking…' : 'Finding you…') : 'Near me';
+  const nearLabel = loading ? 'Finding…' : 'Near me';
   const note =
     sel !== 'near'
       ? null
