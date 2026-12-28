@@ -136,7 +136,7 @@ export function StatusMovesSheet(p: { status: string; word: string; repeats: boo
       {adminMoves(p.status, p.repeats).map((m) => (
         <button key={m} type="button" className="as-move" disabled={p.busy} onClick={() => p.onMove(m)} data-testid={`as-${m}`}>
           <strong>{m === 'live' && p.status === 'ended' ? 'Bring it back' : MOVES[m][0]}</strong>
-          <span>{MOVES[m][1]}</span>
+          <span>{m === 'live' && p.status === 'ended' ? 'It is live again. Add its dates after: it does not start repeating by itself.' : MOVES[m][1]}</span>
         </button>
       ))}
       <Alert error={p.error} />

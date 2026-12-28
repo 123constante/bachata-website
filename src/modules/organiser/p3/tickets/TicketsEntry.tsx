@@ -132,7 +132,7 @@ function useAdminEntry(seriesId: string | undefined): { loading: boolean; entry:
     next_dates: on.slice(0, 3).map((d) => ({ occurrence_id: d.id, occurrence_date: d.occurrence_date, lifecycle_status: d.lifecycle_status, materialised_start_utc: d.materialised_start_utc ?? null, has_own_changes: d.has_override })),
     latest_decision: null,
   };
-  return { loading: false, entry: { series, org: { id: orgIds[0], name: pages.data?.[0]?.name ?? '', slug: null, avatar_url: null, city_id: null, lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [series] } } };
+  return { loading: false, entry: { series, org: { id: orgIds[0], name: pages.data?.find((o) => o.id === orgIds[0])?.name ?? '', slug: null, avatar_url: null, city_id: null, lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [series] } } };
 }
 
 type View = 'list' | 'orders';
@@ -229,7 +229,7 @@ function Entry({ org, realRole, series, startOn, onOrdersClose }: { org: HomeOrg
   const navigate = useNavigate();
   // Flag stripeNudgeV2: every Connect press lands on the Get paid hub first; the hub's one button goes to Stripe.
   const toHub = async () => { navigate(P3_TICKET_PATHS.getPaid(org.id)); };
-  const onboard = canSetUpPayouts(org.role) ? (stripeNudgeV2On() ? { ...onboardRaw, go: toHub } : onboardRaw) : { ...onboardRaw, go: async () => {} };
+  const onboard = canSetUpPayouts(org.role) ? (stripeNudgeV2On() && realRole ? { ...onboardRaw, go: toHub } : onboardRaw) : { ...onboardRaw, go: async () => {} };
   // On arrival (`tickets=1`, and `stripe=return|refresh` from Stripe): open the sheet, refetch the Stripe
   // state after a return, and drop the params so a reload or a Back does not do it again.
   const [params, setParams] = useSearchParams();

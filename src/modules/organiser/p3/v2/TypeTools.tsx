@@ -26,6 +26,8 @@ export function StopRepeatSheet({ ws, today, onClose, onStop }: {
 }) {
   // The server never takes off a date that is today, so only later dates can be unticked.
   const nights = coming(ws, today).filter((d) => d.occurrence_date > today);
+  // The read holds the newest 100 dates. When all of them are still to come, nearer ones may be missing, and the server would take those off.
+  const unseen = ws.hasMore && ws.dates.every((d) => d.occurrence_date > today);
   const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,6 +48,7 @@ export function StopRepeatSheet({ ws, today, onClose, onStop }: {
     <V2Sheet open title="Stop repeating" onClose={onClose} closeWord="Close" className="cn1 stop-sheet">
       {booked && <p className="cn1-note" data-testid="stop-booked-count">{booked}</p>}
       <p className="stop-note">Ticked dates stay. After this you add new dates one by one.</p>
+      {unseen && <p className="cn1-note" data-testid="stop-unseen">This event has too many coming dates to list here, so it cannot stop repeating from this page.</p>}
       {nights.length === 0 && <p className="stop-note">No dates are coming up, so none come off.</p>}
       <div className="stop-checks" role="group" aria-label="Dates to keep">
         {nights.map((d) => (
@@ -65,7 +68,7 @@ export function StopRepeatSheet({ ws, today, onClose, onStop }: {
         <p className="cn1-note" data-testid="stop-booked">{goneBooked.map((d) => fullDate(d.occurrence_date, today)).join(', ')} {goneBooked.length === 1 ? 'has' : 'have'} bookings. {goneBooked.length === 1 ? 'It is' : 'They are'} cancelled, not removed.</p>
       )}
       {problem && <p className="cn1-err" role="alert" data-testid="evs-error">{problem}</p>}
-      <button type="button" className="cn1-main" data-testid="stop-go" disabled={busy} onClick={() => void go()}>Stop repeating</button>
+      <button type="button" className="cn1-main" data-testid="stop-go" disabled={busy || unseen} onClick={() => void go()}>Stop repeating</button>
     </V2Sheet>
   );
 }

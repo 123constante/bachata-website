@@ -143,6 +143,16 @@ describe('what the sheet says', () => {
     tap('as-off');
     expect(screen.getByTestId('as-booked').textContent).toBe('5 people booked on 1 coming date.');
   });
+  it('Stop repeating is blocked when coming dates are missing from the read', () => {
+    openBar({ ...mk('live'), hasMore: true } as EventWorkspace);
+    tap('as-stop');
+    expect(screen.getByTestId('stop-unseen')).toBeTruthy();
+    expect((screen.getByTestId('stop-go') as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    openBar({ ...mk('live', {}, [...COMING, night('p', '2026-12-21')]), hasMore: true } as EventWorkspace);
+    tap('as-stop');
+    expect((screen.getByTestId('stop-go') as HTMLButtonElement).disabled).toBe(false);
+  });
   it('tonight must be answered before End and Keep past nights', () => {
     openBar(mk('live', {}, [TONIGHT]));
     tap('as-off'); tap('as-keep');
