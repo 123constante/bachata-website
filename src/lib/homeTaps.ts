@@ -12,7 +12,7 @@ const KINDS = [
 
 export type HomeTapKind = (typeof KINDS)[number];
 
-export function isHomeTapKind(value: unknown): value is HomeTapKind {
+function isHomeTapKind(value: unknown): value is HomeTapKind {
   return (KINDS as readonly unknown[]).includes(value);
 }
 
