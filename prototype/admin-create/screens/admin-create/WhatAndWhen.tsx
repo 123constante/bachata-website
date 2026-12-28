@@ -28,12 +28,26 @@ function Choice({ on, label, note, disabled, onClick }: { on: boolean; label: st
   );
 }
 
-export function WhatAndWhen({ onNext }: { onNext: (kind: CreateKind, weeksApart: 1 | 2) => void }) {
-  const [what, setWhat] = useState<What[]>([]);
-  const [how, setHow] = useState<How | null>(null);
-  const [every, setEvery] = useState<Every | null>(null);
-  const flip = (w: What) => setWhat((now) => (now.includes(w) ? now.filter((x) => x !== w) : [...now, w]));
+export interface Answers { what: What[]; how: How | null; every: Every | null }
+
+interface Props {
+  initial: Answers;
+  /** Class or Party that already has something typed: unticking it asks first. */
+  typed: readonly What[];
+  onNext: (answers: { what: What[]; how: How; every: Every }) => void;
+  onFlyer: () => void;
+}
+
+export function WhatAndWhen({ initial, typed, onNext, onFlyer }: Props) {
+  const [what, setWhat] = useState<What[]>(initial.what);
+  const [how, setHow] = useState<How | null>(initial.how);
+  const [every, setEvery] = useState<Every | null>(initial.every);
+  const [asking, setAsking] = useState(false);
+  const flip = (w: What) => { setAsking(false); setWhat((now) => (now.includes(w) ? now.filter((x) => x !== w) : [...now, w])); };
   const ready = what.length > 0 && how !== null && (how !== 'repeats' || every !== null);
+  const dropped = typed.filter((w) => !what.includes(w));
+  const go = () => how && onNext({ what, how, every: every ?? 'week' });
+  const next = () => { if (!ready) return; if (dropped.length) setAsking(true); else go(); };
   return (
     <Shell title="Your event" small="New event · step 1 of 4" back={{ to: P3_PATHS.events, label: 'Cancel' }} testId="p3-new-kind">
       <section className="p3-ask">
@@ -70,7 +84,18 @@ export function WhatAndWhen({ onNext }: { onNext: (kind: CreateKind, weeksApart:
         </section>
       )}
       <p className="p3-ask-fest">Festival over several days? Coming soon.</p>
-      <button type="button" className="p3-start-main p3-ask-next" disabled={!ready} onClick={() => ready && onNext(kindFor(what, how, every ?? 'week'), every === 'fortnight' ? 2 : 1)}>Next</button>
+      {asking && dropped.length > 0 ? (
+        <section className="p3-ask" role="alert">
+          <h3>You filled in the {dropped.join(' and ')}. Remove it?</h3>
+          <div className="p3-ask-row">
+            <Choice on={false} label="Keep it" onClick={() => { setWhat([...what, ...dropped]); setAsking(false); }} />
+            <Choice on={false} label="Remove it" onClick={go} />
+          </div>
+        </section>
+      ) : (
+        <button type="button" className="p3-start-main p3-ask-next" disabled={!ready} onClick={next}>Next</button>
+      )}
+      <button type="button" className="nb-add" onClick={onFlyer}>Start from a flyer</button>
     </Shell>
   );
 }

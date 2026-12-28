@@ -26,6 +26,8 @@ export interface Scene {
   who?: 'loading' | 'error' | 'one' | 'no-own';
   /** A draft already typed, kept in this tab. */
   typed?: boolean;
+  /** The typed party already has a start time. */
+  timed?: boolean;
   error?: string;
   drafts?: boolean;
 }
@@ -42,6 +44,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'admin-who-error', label: 'Who: did not load', entry: create, who: 'error' },
   { id: 'admin-who-bad-link', label: 'Who: link with an unknown organiser', entry: `${create}?o=unknown` },
   { id: 'admin-kind', label: 'Step 1: kind of night', entry: kind },
+  { id: 'admin-kind-typed', label: 'Step 1: party already filled in', entry: kind, typed: true, timed: true },
   { id: 'admin-name', label: 'Step 2: name and date', entry: step(2), typed: true },
   { id: 'admin-tickets', label: 'Step 3: tickets', entry: step(3), typed: true },
   { id: 'admin-live', label: 'Step 4: go live', entry: step(4), typed: true },

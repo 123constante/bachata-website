@@ -53,7 +53,9 @@ function seed(scene: Scene) {
   sessionStorage.removeItem(DRAFT_STORE_KEY);
   if (!scene.typed) return;
   const date = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-  sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...blankCreate('one_date'), name: 'Example Friday Bachata', firstDate: date }));
+  const draft = { ...blankCreate('one_date'), name: 'Example Friday Bachata', firstDate: date };
+  if (scene.timed) draft.sessions = draft.sessions.map((s) => ({ ...s, start: '20:00' }));
+  sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(draft));
 }
 
 export function render(caseId: string): ReactNode {
