@@ -1,105 +1,73 @@
-# Venue public fixes drawing: handover
+# Venue page: every saved venue fact (live build): handover
 
-Brief: `docs/briefs/venue-public-draw.md` (branch `brief/venue-public-draw`). Ticket `dt_ec37e570245d`. Branch `claude/venue-public-draw`. PR #3829 (opened by the bot).
-A drawing with made-up data for the owner to approve. Nothing saves. The live pages do not change: the drawing is behind two props the app never passes (`everyFact` on `VenueEntity`, `venueFacts` on `BentoPage`).
+Brief: `docs/briefs/venue-public-live.md` (branch `brief/venue-public-live`, version 2). Ticket `dt_c6364b835866`. Branch `claude/venue-public-draw`. PR #3829. Code head f1f025b; later commits change this file only.
 
-## See it
-- Pictures: `prototype/venue-lookup/shots/public-*`. `public-event-full-page.jpg` and `public-venue-full-page.jpg` show most of it.
-- Live: `npx vite -c prototype/venue-lookup/vite.config.mjs`, then `?case=public-event-full`; the index lists every case.
-- Check again: `node prototype/venue-lookup/walk.mjs public-event-full public-venue-full` (any case names).
+## What changed
+- The venue page (`/venue-entity/:id`) now always shows: every station nearest first, the "Getting here" note, wheelchair words with the access note, opening hours, every video.
+- No made-up photo labels: no photos = a short "No photos yet" strip; one or two photos = only that many tiles.
+- The `everyFact` switch is gone. The event page is the same as main (empty diff for `src/modules/event-page/`). Custom typed tags stay hidden.
+- "Today" in the hours table is marked only after the page has loaded in the browser, so a cached page cannot show yesterday's mark.
+- `wheelchair` is not sent by the database yet. Until the admin migration lands, no wheelchair words show; the saved access note still does.
 
-## Main finding
-The event page has the code for parking and wheelchair, but **the database does not send them**. `_event_view_snapshot_compat_v1` (behind `event_view_p5`) builds the venue without parking, wheelchair, ID, bar or cloakroom. So those rows, and the matching chips on the ticket page, never show today. The venue page's read, `get_public_venue_by_venues_id`, sends everything except wheelchair. Read from the production functions on 2026-12-28.
-
-## Field trace
-"Read" = sent by the page's database function. Line numbers are on `main` at 0b72fb5. `VE` = `src/pages/VenueEntity.tsx`, `VB` = `src/modules/event-page/bento/blocks/VenueBlock.tsx`. Every "no" on the event page also holds for `BentoPage.tsx`, which passes venue facts only to `VB` and the tickets page (lines 998-1005). "Saved" = public venues with the fact, out of 69.
-
-| Fact | Saved | Read: event / venue | On event page today | On venue page today | Drawn |
-|---|---|---|---|---|---|
-| Parking | 23 | no / yes | no (coded at VB 106, never sent) | yes, VE 764 | event |
-| Parking cost notes | 4 | no / yes | no | yes, VE 764 | event |
-| Wheelchair | 28 | no / no | no (coded at VB 106, never sent) | no | both |
-| Access note | 7 | no / yes | no | yes, VE 766 | event |
-| ID required | 41 | no / yes | no | yes, VE 760 | event |
-| Bar | 51 | no / yes | no | yes, VE 758 | event |
-| Cloakroom | 33 | no / yes | no | yes, VE 759 | event |
-| Last entry | 7 | no / yes | no | yes, VE 761 | event |
-| Floor | 18 | yes / yes | no | yes, VE 777 | event |
-| Water | 8 | no / yes | no | yes, VE 762 | event |
-| Food | 1 | no / yes | no | yes, VE 763 | event |
-| Getting home | 2 | no / yes | no | yes, VE 765 | event |
-| Capacity | 22 | yes / yes | no | yes, VE 778 | event |
-| Rules | 1 | no / yes | no | yes, VE 767 | event |
-| Station 1 | 67 | yes / yes | yes, VB 32 (hidden with no minutes) | yes, VE 735 | words only |
-| Stations 2 and later | 13 | yes / yes | no, VB 32 reads the first | no, `extractNearestStation` reads the first | both |
-| Station type | from lines and mode | yes / yes | yes, VB 36 | no: says "Nearest station" | both |
-| Walk minutes | most | yes / yes | yes, VB 33 | yes, VE 735 | words only ("about") |
-| Transport notes | 4 | yes / yes | no | no | both |
-| Videos | 5 (one each) | no / yes | no | first one only, VE 786 | both, every video |
-| Feature tags from the list | 60 | yes / yes | no | yes, VE 776 | event |
-| Custom tags | 0 (removed on save) | - | no | no, skipped by `VenueFacilitiesCard` | both |
-| Opening hours | 20 | no / yes | no | only when no event is coming, VE 593 | both |
-| Photos | 68 | yes / yes | first one only, VB 84 | yes, VE 656 | event: the rest; venue: no blank tiles |
-
-## What is drawn
-- **Event page:** the small venue box keeps name, address, first photo and the nearest station. A new tile, "The venue", sits after Schedule and About and holds the rest. It uses the page's own tile, small label text, cells and pills.
-- **Venue page:** same cards as today. Added: a row per station (nearest first), a "Getting here" note, step-free words in the Accessibility card, opening hours always, every video, custom tags.
-- **P813:** no made-up labels. No photos = one short "No photos yet" strip. One photo = full width.
-- Unknown facts have no row. "No parking" is never written.
-- If the venue has no photo but an event has a poster, the venue page still shows the poster, as today.
-
-## Coverage
-14 of 14 cases (7 on each page), at 390x844 and 320x640: 0 sideways spill, 0 cut text, 0 page errors. The check that nothing is cut off in the event page's venue box was made to fail on purpose first. At 1400 wide no two venue page sections overlap (full and none).
-
-## Needs a database change (admin repo) before it can go live
-1. Send `wheelchair` from `get_public_venue_by_venues_id`.
-2. Send the missing facts from `_event_view_snapshot_compat_v1` (parking, cost notes, wheelchair, access note, ID, bar, cloakroom, last entry, water, food, getting home, rules, videos, opening hours).
-3. **Custom tags, owner choice:** the trigger `tg_validate_venue_facilities` drops any tag not in the list when a venue is saved. Showing them means keeping them. Typed words would then be public without a check.
-
-## Owner choices
-- The event page tile is long when everything is filled (about 1,250px). Opening hours are the easiest cut: they are the venue's hours, not the night's.
-- Venue description, contact details and FAQ stay on the venue page only.
-
-## When building it for real
-- `VenueFactsTile.tsx` imports helpers from `VenueEntity.tsx`. Move them to a shared file and load the tile lazily: `/event/:id` has little room in its size budget.
-- The ticket view (not touched: another job holds it) builds its chips from ID, bar, cloakroom, features, floor and parking. Once the database sends the facts, ID, bar, cloakroom and parking appear by themselves. Later it could add wheelchair, last entry, stations and transport notes.
+## Prototype checklist
+- [x] every station, nearest first
+- [x] Getting here note
+- [x] wheelchair words and access note (words appear once the database sends the field)
+- [x] opening hours always
+- [x] every video plays on tap (YouTube and Vimeo on tap; direct files play muted by themselves, as before). Real players not tried.
+- [x] no made-up photo labels
 
 ## Six situations
-- Signed out: both pages are public; same view.
-- No signal: the pages' existing error state; nothing new.
-- Reload or back: read-only pages; nothing to lose.
+- Signed out: public page; same view.
+- No signal: the page's existing error state; nothing new.
+- Reload or back: read-only page; nothing to lose.
 - Second save: nothing saves.
 - Account type: same view for everyone.
-- Off or not loaded: a missing fact is hidden; feature tags wait until the tag list has loaded.
+- Off or not loaded: a missing fact is hidden.
 
-## Checks
-- tsc run on df27d45: 0 errors in branch files (`tsconfig.app.json`, and the prototype folder with the same settings). The last commit after it changes only this file.
-- knip, mojibake, dancer-area isolation: pass. Production build: passes. eslint: 2 errors, both in lines that were there before.
-- Unit tests: 45746 pass, 17 fail in 5 files (`integrityCouldNotRun` and four `*.contract` files). The same 5 files and 17 failures on main in this sandbox.
-- `npm run lint`: 8 of 40 links red, and `check:images` red. Each is red on main here too, with the same findings.
+## Checks (run on f1f025b or the commit before it, as said)
+- tsc (`tsconfig.app.json`) on f1f025b: 0 errors in branch files. Prototype folder typechecked before the last two small commits: 0 errors.
+- Build: pass. Mojibake, dancer-area isolation: pass. Knip on f1f025b: pass.
+- Unit tests (before the last two small commits): 45788 pass, 17 fail in 5 files (`integrityCouldNotRun` and four `*.contract` files), the same count and files the drawing job saw on main. The venue tests were re-run on the final code: 109 pass, 1 skipped.
+- New page tests (`VenueEntity.savedFacts`): 8 of 12 fail on main's code; the other 4 check that nothing shows.
+- `npm run lint`: 8 of 40 links red, the same number as on main in this sandbox; none is about a file in this branch as far as the log shows.
+- `check:images` (strict): red on `VenueAddSheet.tsx`, which this branch does not change.
+- Walk: 6 made-up venues at 390x844 and 320x640: no sideways spill, cut text or page errors.
+- One review round (subagent): 2 bugs found, both fixed.
 
 ## Not verified
-- `check:bundle-budget`: it cannot read `vite.config.ts` in this sandbox, on main either. The live event page gains only a few lines, but CI has to confirm the size.
-- CI results: this session may not call the GitHub API, so the job results on the PR were not read.
-- The Vercel preview shows the live pages, unchanged. The drawing is not part of it.
-- A real phone, and YouTube or Vimeo players (the drawing uses small local clips).
+- `check:bundle-budget`: it cannot read `vite.config.ts` in this sandbox. CI has to confirm the size.
+- CI results: this job may not call the GitHub API.
+- Vercel preview URL: `api.vercel.com` is blocked in this sandbox. The Vercel comment on PR #3829 has it.
+- Desktop layout (1280px and wider) after moving the hours row.
+- A real phone, real venue rows, real YouTube or Vimeo players.
 
-## PR #3829 description: needs pasting
-`gh pr edit` is refused in this cloud session. This text passes both body checks:
+## PR #3829 description: the lead pastes this
 
 ````markdown
-Drawing of "show every saved venue fact" on the real event page and venue page. Made-up data only: the drawing sits behind two props the app never passes, so nothing changes for users. Brief: `docs/briefs/venue-public-draw.md`. Field trace, owner choices and pictures: `docs/handover/venue-public-draw.md`.
+Dancers now see every saved venue fact on the venue page: every station (nearest first), the "Getting here" note, wheelchair words with the access note, opening hours always, every video, and no made-up photo labels. The event page is unchanged and custom tags stay hidden. Brief: `docs/briefs/venue-public-live.md`. Handover: `docs/handover/venue-public-draw.md`.
 
-- Event page: a new tile, "The venue", after Schedule and About, with every fact the small venue box has no room for.
-- Venue page: every station (nearest first), transport notes, step-free words, opening hours always, every video, custom tags. No made-up photo labels (P813).
-- Found on the way: the database does not send parking, wheelchair, ID, bar or cloakroom to the event page, or wheelchair to the venue page. Going live needs a database change.
+Wheelchair words appear once the separate admin migration sends the field; until then nothing shows for it.
 
 ## Verified on real data
-- Shapes surveyed: 69 public venues on production, counts only: 54 with 1 station, 12 with 2, 1 with 3 or more; 4 with transport notes; 28 with wheelchair known; 23 with usable parking; 5 with one video and none with more; 20 with opening hours; 1 with no photo and 5 with one
-- Checks run: `walk.mjs` 14 of 14 cases at 390x844 and 320x640 (no sideways spill, cut text or page errors); tsc 0 errors in branch files; knip, mojibake and dancer-area isolation pass; build passes; unit tests 45746 pass, 17 fail in 5 files that fail the same way on main in this sandbox
-- NOT verified: the pages with real venue data (the database does not send most facts yet); the first-load size check, which cannot run in this sandbox
+- Shapes surveyed: 69 public venues on production, counts only, read 2026-12-28 by the drawing job: 54 with 1 station, 12 with 2, 1 with 3 or more; 4 with transport notes; 28 with wheelchair known; 5 with one video and none with more; 20 with opening hours; 1 with no photo and 5 with one
+- Checks run: walk.mjs 6 venue cases at 390x844 and 320x640 (no sideways spill, cut text or page errors); tsc 0 errors in branch files; build, knip, mojibake and dancer-area isolation pass; unit tests 45788 pass, 17 fail in 5 files this branch does not touch
+- NOT verified: the page with real venue rows; wheelchair words from the database (not sent yet); the first-load size check, which cannot run in this sandbox; desktop layout
 ## Phone QA
 - Sizes checked: 390x844 and 320x640
-- Walked: 7 made-up venues on both pages (everything, nothing, 3 stations, 3 videos, long tags, no photos, one photo) in Chromium
-- Not verified: a real phone; YouTube and Vimeo players (the drawing uses small local clips)
+- Walked: 6 made-up venues (everything, nothing, 3 stations, 3 videos, no photos, one photo) in Chromium
+- Not verified: a real phone; YouTube and Vimeo players (made-up data uses small local clips)
 ````
+
+## Tap table
+| Button | Destination | prototype/OLD |
+|---|---|---|
+| Photo tiles | full-screen photo viewer | live |
+| What's on row | that event's page | live |
+| Address | Google Maps | live |
+| Copy | copies the address | live |
+| Get directions (card and bottom bar) | directions sheet (Google, Apple, Citymapper, Uber) | live |
+| Video | plays in the page | live |
+| Call, contact links | phone, mail, website, social | live |
+| FAQ question | opens the answer | live |
+| Try again | reloads the failed part | live |
