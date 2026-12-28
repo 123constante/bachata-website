@@ -95,8 +95,6 @@ function RoleDetailsPage({ role, areaPath, blocked }: RoleProfilePageProps) {
         errors={form.errors}
         shake={form.shake}
         fromDancer={form.fromDancer}
-        foundNumber={form.foundNumber}
-        foundPublic={form.foundPublic}
         lessons={form.lessons}
         uploading={form.uploading}
         choosingPhoto={choosing}

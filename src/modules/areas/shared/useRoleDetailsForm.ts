@@ -8,12 +8,12 @@ import { afterDancerSave, fetchWizardDancer, saveWizardDancer, wizardDancerQuery
 import { hasLessonPicker } from '@/modules/teacher-way-in/lessonsDraft';
 import { isAreaShown } from '../home/areaStatus';
 import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '../home/rolesApi';
-import { SIGNED_OUT_WORDS, clearMistakes, missingNeeded, refusalFor, suggestedWhatsapp, toFinishPerson } from '../teacher/finish/finishModel';
+import { SIGNED_OUT_WORDS, clearMistakes, missingNeeded, refusalFor, toFinishPerson } from '../teacher/finish/finishModel';
 import { ensureMyTeachingRole } from '../teacherProfileCheck/ensureMyTeachingRole';
 import { fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from './areaApi';
 import { blockedCode } from './BlockedState';
 import {
-  bioError, dancerFormKeys, dancerPatch, detailsSections, dropSaved, firstBad, heldDraft, labelsOf, lessonsLines, numberIsPublic, rolePatch,
+  bioError, dancerFormKeys, dancerPatch, detailsSections, dropSaved, firstBad, heldDraft, labelsOf, lessonsLines, rolePatch,
   type Edits, type Pending,
 } from './detailsModel';
 import { ROLE_ERROR_COPY, roleErrorCode, roleErrorMessage } from './errorCopy';
@@ -371,8 +371,6 @@ export function useRoleDetailsForm(role: Role) {
     uploading,
     fromDancer,
     measure: { ...measured, pageLive: pageLiveOf(role, row?.active === true, roles.data ? personId : null, roles.data ? dancer.data : undefined) },
-    foundNumber: suggestedWhatsapp(person?.whatsapp),
-    foundPublic: person ? numberIsPublic(person) : false,
     lessons: held ? lessonsLines(held) : [],
     change,
     typing: (key: string, text: string) => {

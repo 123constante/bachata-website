@@ -25,8 +25,6 @@ export interface TeacherDetailsProps {
   shake: boolean;
   /** Styles were ticked from the dancer profile and are not saved yet. */
   fromDancer: boolean;
-  /** The number found on the account, offered once as the WhatsApp for students. */
-  foundNumber: string | null;
   /** Lines for the private lessons row; null = said no; [] = not added yet. */
   lessons: string[] | null;
   uploading: boolean;
@@ -44,8 +42,6 @@ export interface TeacherDetailsProps {
   /** Text typed in a list box and not added yet: Save counts it as added. */
   pending?: Record<string, string>;
   onPending?: (key: string, text: string) => void;
-  /** The found number is already on the public page. */
-  foundPublic?: boolean;
   /** The photo is being moved or zoomed: nothing is uploading yet. */
   choosingPhoto?: boolean;
   /** The way on from a failed save (Sign in, Message us), under its message. */
@@ -201,38 +197,13 @@ export function TeacherDetails(p: TeacherDetailsProps) {
             {f.max ? <p className="th-help" style={{ textAlign: 'right' }}>{[...text(d[f.key])].length} of {f.max}</p> : null}
           </>
         );
-      case 'whatsapp': {
-        const choice = text(d.whatsapp_choice) || 'ask';
-        if (p.foundNumber && choice === 'ask') {
-          return (
-            <div data-testid="wa-ask">
-              <p style={{ fontSize: 15 }}>{p.foundPublic ? 'This number is on your public page now.' : <>We found this number on your account. Is it your WhatsApp for {w.people}?</>}</p>
-              <p style={{ fontSize: 18, fontWeight: 700, margin: '6px 0 10px' }}>{p.foundNumber}</p>
-              <div className="th-chips">
-                {p.foundPublic ? null : <button type="button" className="th-chip" onClick={() => { p.onChange('whatsapp', p.foundNumber); p.onChange('whatsapp_choice', 'use'); }}>Yes, use it</button>}
-                <button type="button" className="th-chip" onClick={() => { p.onChange('whatsapp', ''); p.onChange('whatsapp_choice', 'hide'); }}>Hide it</button>
-                <button type="button" className="th-chip" onClick={() => { p.onChange('whatsapp', ''); p.onChange('whatsapp_choice', 'other'); }}>Use a different one</button>
-              </div>
-            </div>
-          );
-        }
-        if (choice === 'hide') return <div className="th-inline-err"><span>{p.foundPublic === false ? 'Your number stays hidden.' : 'Your number will be hidden when you save.'}</span><Quiet onClick={() => p.onChange('whatsapp_choice', 'ask')}>Change</Quiet></div>;
+      case 'whatsapp':
         return (
           <>
-            <input className="th-input" inputMode="tel" placeholder={'07\u2026'} value={text(d.whatsapp)} onChange={(e) => { set('whatsapp')(e.target.value); if (choice === 'use') p.onChange('whatsapp_choice', 'other'); }} aria-label="WhatsApp" aria-invalid={bad} data-testid="in-whatsapp" />
-            {choice === 'use' ? <p className="th-help">This number will show on your page when you save.</p> : null}
-            {choice !== 'use' && text(d.whatsapp).trim() ? (
-              <div style={{ marginTop: 10 }} role="group" aria-label="Show this number on your page?" data-testid="wa-public">
-                <p style={{ fontSize: 15, marginBottom: 8 }}>Show this number on your page?</p>
-                <div className="th-chips">
-                  {([['Yes', true], ['No', false]] as const).map(([label, v]) => <button key={label} type="button" className="th-chip" aria-pressed={(d.whatsapp_public === true) === v} onClick={() => p.onChange('whatsapp_public', v)}>{label}</button>)}
-                </div>
-              </div>
-            ) : null}
-            {p.foundNumber && choice !== 'ask' ? <div className="th-inline-err"><span>{p.foundPublic && !text(d.whatsapp).trim() ? 'Your old number will be hidden when you save.' : ''}</span><Quiet onClick={() => { p.onChange('whatsapp', ''); p.onChange('whatsapp_choice', 'ask'); }}>Keep the old number</Quiet></div> : null}
+            <input className="th-input" inputMode="tel" placeholder={'07\u2026'} value={text(d.whatsapp)} onChange={(e) => set('whatsapp')(e.target.value)} aria-label="WhatsApp" aria-invalid={bad} data-testid="in-whatsapp" />
+            <p className="th-help">{w.people[0].toUpperCase() + w.people.slice(1)} see this on your page.</p>
           </>
         );
-      }
       case 'lessons':
         return (
           <button type="button" className="th-linkrow" onClick={p.onLessons} data-testid="lessons">

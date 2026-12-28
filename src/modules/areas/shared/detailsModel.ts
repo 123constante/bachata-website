@@ -1,7 +1,7 @@
 // The teacher and DJ details form, worked out from two stores: the dancer profile (photo, city, bio, links, WhatsApp)
 // and the role details. Pure: no reads, no React. One form, one Save; each store is sent only what changed in it.
 import { normalizeLocalDigits, stripPhonePunct } from '@/lib/phoneRules';
-import { buildAboutDelta, buildPhotoCityDelta, publicUnconfirmed, type AboutForm, type FinishPerson } from '../teacher/finish/finishModel';
+import { buildAboutDelta, buildPhotoCityDelta, type AboutForm, type FinishPerson } from '../teacher/finish/finishModel';
 import { SECTIONS, type Section, type Role } from './look/words';
 import { charLength, diffPatch, toDraft, withPendingDraft, type Details, type Draft, type DraftValue } from './roleModel';
 import { tidyStyles } from './teachingStyles';
@@ -27,9 +27,8 @@ export function heldDraft(role: Role, details: Details, person: FinishPerson): D
     bio: person.bio ?? '',
     instagram: person.instagram ?? '',
     website: person.website_url ?? '',
-    whatsapp: '',
-    whatsapp_choice: 'ask',
-    whatsapp_public: null,
+    // Only a number this page shows. A teacher page always shows it; a DJ page only when the profile says so.
+    whatsapp: role === 'teacher' || person.show_whatsapp_publicly ? person.whatsapp ?? '' : '',
     hide_surname: person.hide_surname_publicly,
   };
 }
@@ -41,8 +40,8 @@ const FORM_KEYS: Record<string, readonly string[]> = {
   bio: ['bio'],
   instagram: ['instagram'],
   website_url: ['website'],
-  whatsapp: ['whatsapp', 'whatsapp_choice', 'whatsapp_public'],
-  show_whatsapp_publicly: ['whatsapp', 'whatsapp_choice', 'whatsapp_public'],
+  whatsapp: ['whatsapp'],
+  show_whatsapp_publicly: ['whatsapp'],
   hide_surname_publicly: ['hide_surname'],
 };
 
@@ -59,19 +58,17 @@ function numberToSend(typed: string, stored: string | null): string {
 }
 
 function aboutForm(d: Draft, stored: string | null): AboutForm {
-  const choice = str(d.whatsapp_choice);
-  const number = choice === 'hide' ? '' : numberToSend(str(d.whatsapp), stored);
-  const confirmed = choice === 'use';
+  const number = numberToSend(str(d.whatsapp), stored);
   return {
     bio: str(d.bio),
     instagram: str(d.instagram),
     website: str(d.website),
+    // One box, "Students see this on your page": a number in it is shown.
     whatsapp: number,
-    whatsappChoice: number.trim() === '' ? 'none' : confirmed ? 'confirmed' : 'typed',
-    // Shown on the page only after a plain yes: "Yes, use it", or Yes under a typed number.
-    showContact: confirmed || d.whatsapp_public === true,
+    whatsappChoice: number.trim() === '' ? 'none' : 'confirmed',
+    showContact: true,
     hideSurname: d.hide_surname === true,
-    unpublish: choice === 'hide' || choice === 'other',
+    unpublish: false,
   };
 }
 
@@ -79,6 +76,11 @@ function aboutForm(d: Draft, stored: string | null): AboutForm {
 export function dancerPatch(edits: Edits, held: Draft, person: FinishPerson): Record<string, unknown> {
   const d = { ...held, ...edits };
   const all = { ...buildAboutDelta(aboutForm(d, person.whatsapp), person), ...buildPhotoCityDelta(str(d.photo), str(d.city), person) };
+  // Emptying a box that held a number removes the number. A box that was blank removes nothing.
+  if (str(held.whatsapp).trim() && !str(d.whatsapp).trim()) {
+    all.whatsapp = null;
+    if (person.show_whatsapp_publicly) all.show_whatsapp_publicly = false;
+  }
   const touched = (k: string) => (FORM_KEYS[k] ?? []).some((f) => f in edits && edits[f] !== held[f]);
   return Object.fromEntries(Object.entries(all).filter(([k]) => touched(k)));
 }
@@ -135,5 +137,3 @@ export function lessonsLines(d: Details): string[] | null {
   return [...(lines.length ? lines : ['You give private lessons.']), typeof d.from_price_gbp === 'number' ? `From \u00A3${d.from_price_gbp}` : 'Ask for price'];
 }
 
-/** Is the stored WhatsApp number on the public page now? */
-export const numberIsPublic = (p: FinishPerson): boolean => publicUnconfirmed(p, 'none');
