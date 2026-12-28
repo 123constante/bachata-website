@@ -161,7 +161,7 @@ const App = () => {
   const siteHome = () => guard(() => setNote('This goes back to the Bachata Calendar home page. It is not part of this drawing.'));
   // The dancer area keeps its live top bar, outside the drawing's styles. Only the first-visit tip is ours.
   const liveBar = current === 'dancer' ? (
-    <div style={{ paddingTop: 44 }}><DancerBar firstName={ME.first} photo={photo} signedOut={kase === 'signedOut'} bell={<DancerBell />} onOpen={openSwitch} onSiteHome={siteHome} /></div>
+    <div style={{ paddingTop: 44 }}><DancerBar name={ME.name} photo={photo} dot={rows.some((r) => r.have === 'added' && r.role !== 'dancer' && !!r.left)} signedOut={kase === 'signedOut'} bell={<DancerBell />} onOpen={openSwitch} onSiteHome={siteHome} /></div>
   ) : null;
   const bar = current === 'dancer' ? (hint && kase !== 'signedOut' ? (
     <div style={{ position: 'relative' }}>

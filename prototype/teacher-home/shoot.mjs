@@ -38,7 +38,7 @@ for (const width of [390, 320]) {
       const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
       const backOf = (el) => { const layers = []; for (let n = el; n; n = n.parentElement) { const b = rgba(getComputedStyle(n).backgroundColor); if (b[3] > 0) { layers.push(b); if (b[3] === 1) break; } } let base = [255, 255, 255, 1]; for (const l of layers.reverse()) base = over(l, base); return base; };
       const out = new Set();
-      for (const el of document.querySelectorAll('#stage .th-bar *, #stage .th-col *, .th-sheet *, .th-toast *')) {
+      for (const el of document.querySelectorAll('.th-onbar *, #stage .th-bar *, #stage .th-col *, .th-sheet *, .th-toast *')) {
         if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
         const box = el.getBoundingClientRect(); if (!box.width || !box.height) continue;
         if (el.closest(':disabled')) continue;
@@ -125,7 +125,7 @@ for (const width of [390, 320]) {
   if (await page.locator('[data-testid=area-bar]').evaluate((el) => !!el.closest('.th'))) problems.push(`${width} the dancer bar sits inside the drawing's styles`);
   const sigPale = await sig(); const picPale = await barShot('dancer-bar-pale');
   await page.selectOption('[data-testid=look]', 'dark'); const sigDark = await sig(); const picDark = await barShot('dancer-bar-dark');
-  await page.evaluate(() => { document.querySelectorAll('[data-look]').forEach((el) => el.removeAttribute('data-look')); for (const sheet of document.styleSheets) { try { for (let i = sheet.cssRules.length - 1; i >= 0; i--) if (/\.th\b|\.th-/.test(sheet.cssRules[i].selectorText || '')) sheet.deleteRule(i); } catch { /* not ours */ } } });
+  await page.evaluate(() => { document.querySelectorAll('[data-look]').forEach((el) => el.removeAttribute('data-look')); });
   const sigBare = await sig(); const picBare = await barShot('dancer-bar-unthemed');
   if (sigPale !== sigBare || sigDark !== sigBare) problems.push(`${width} a look changes the dancer bar's styles`);
   if (!picPale.equals(picBare) || !picDark.equals(picBare)) problems.push(`${width} the dancer bar picture differs from the unthemed one`);
