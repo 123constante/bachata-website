@@ -30,7 +30,7 @@ const show = async (c, w, h, iphone = false) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(c ? `${base}?case=${c}` : base, { waitUntil: 'load' });
-  await page.waitForSelector('ol a, [data-testid="venue-find"], [data-testid="p3-sheet"], a[href*="/venue-entity/"], .va-bento', { timeout: 120000 }).catch(() => errors.push('screen did not appear'));
+  await page.waitForSelector('ol a, [data-testid="venue-find"], [data-testid="p3-sheet"], a[href*="/venue-entity/"], .va-bento h1', { timeout: 120000 }).catch(() => errors.push('screen did not appear'));
   await page.waitForTimeout(1000);
   return { page, errors };
 };
@@ -73,11 +73,14 @@ await pool([[390, 844], [320, 640]].flatMap(([w, h]) => cases.map((c) => [c, w, 
   const { page, errors } = await show(c, w, h);
   const { spill, cut, main, tight } = await page.evaluate(() => {
     const panels = [document.documentElement, ...document.querySelectorAll('.ev2-sheet-panel, .p3-sheet')];
-    const cut = [...document.querySelectorAll('.ev2-sheet-panel *, .p3-sheet *')]
+    const cut = [...document.querySelectorAll('.ev2-sheet-panel *, .p3-sheet *, .va-bento *, [data-testid="venue-facts-tile"] *, [data-testid="top-venue"] *')]
       .filter((e) => !e.matches('input, select, .vam-chips, .leaflet-container') && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible')
       .map((e) => e.className);
     // A row label wider than its column runs into the value beside it.
     const tight = [...document.querySelectorAll('.vam-row-l')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${e.textContent} ${e.scrollWidth}>${e.clientWidth}`);
+    // The event page's venue box has a fixed height and hides what does not fit.
+    const box = document.querySelector('[data-testid="top-venue"]');
+    if (box) for (const e of box.querySelectorAll('div, img')) if (e.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom + 1) tight.push(`venue box: ${e.textContent || 'picture'}`);
     const m = document.querySelector('.p3-sheet .vam-main');
     return { cut, tight, main: m && Math.round(m.getBoundingClientRect().bottom - innerHeight), spill: Math.max(...panels.map((p) => p.scrollWidth - (p === document.documentElement ? innerWidth : p.clientWidth))) };
   });
@@ -91,10 +94,15 @@ await pool([[390, 844], [320, 640]].flatMap(([w, h]) => cases.map((c) => [c, w, 
       const s = document.querySelector('.p3-sheet, .ev2-sheet-panel') ?? document.scrollingElement;
       const long = s.scrollHeight > s.clientHeight + 1;
       s.scrollTo(0, s.scrollHeight);
+      // On the public pages the end is only the footer: show the venue facts instead (clear of the 160px of sticky bars).
+      const facts = document.querySelector('[data-testid="venue-facts-tile"], .va-bento-every .va-bento-directions');
+      if (facts) s.scrollTo(0, facts.getBoundingClientRect().top + s.scrollTop - 160);
       return long;
     });
+    // The public pages are longer than two screens: the whole page as well.
+    if (c.startsWith('public-')) await page.screenshot({ path: path.join(here, 'shots', `${c}-page.jpg`), type: 'jpeg', quality: 60, fullPage: true });
     if (more && !c.startsWith('s6-')) { await page.waitForTimeout(500); await shot(page, `${c}-more`); }
-  } else if (/^(live|s[1235])-/.test(c)) await shot(page, `${c}-320`);
+  } else if (/^(live|public|s[1235])-/.test(c)) await shot(page, `${c}-320`);
   await page.close();
 });
 let kbOk = 0;

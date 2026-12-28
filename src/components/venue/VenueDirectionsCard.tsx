@@ -1,6 +1,7 @@
 import { Copy as CopyIcon, Footprints as WalkIcon, Navigation as NavIcon } from 'lucide-react';
 import { TubeLineChip } from './TubeLineChip';
 import { resolveTransportMode } from '@/lib/transportMode';
+import type { VenueStation } from './venueStations';
 
 interface VenueDirectionsCardProps {
   addressLine: string | null;
@@ -10,6 +11,9 @@ interface VenueDirectionsCardProps {
   /** How you arrive (metro/airport/taxi/…); absent → metro (TfL roundel kept). */
   mode?: string | null;
   googleMapsHref?: string | null;
+  /** Every saved station, nearest first. Absent = only the first one, as above. */
+  stations?: VenueStation[];
+  transportNotes?: string | null;
   onDirections: () => void;
   onCopy: () => void;
 }
@@ -30,12 +34,13 @@ export default function VenueDirectionsCard({
   walkMinutes,
   mode,
   googleMapsHref,
+  stations,
+  transportNotes,
   onDirections,
   onCopy,
 }: VenueDirectionsCardProps) {
-  // metro (and the legacy default) keeps the TfL roundel; other modes get a
-  // mode-appropriate icon + label so non-London venues read correctly.
-  const meta = resolveTransportMode(mode, nearestLines);
+  const rows: VenueStation[] =
+    stations ?? (nearestStation ? [{ station: nearestStation, lines: nearestLines, walkMinutes, mode: mode ?? null, type: '' }] : []);
   return (
     <div
       className="overflow-hidden rounded-[18px] border"
@@ -111,15 +116,21 @@ export default function VenueDirectionsCard({
           </p>
         ) : null}
 
-        {nearestStation ? (
+        {rows.map((row, i) => {
+          // metro (and the legacy default) keeps the TfL roundel; other modes get a
+          // mode-appropriate icon + label so non-London venues read correctly.
+          const meta = resolveTransportMode(row.mode, row.lines);
+          const roundel = meta.mode === 'metro' && (!stations || !row.type || row.type === 'Underground');
+          return (
           <div
+            key={`${row.station}-${i}`}
             className="mt-3 flex items-center gap-3 rounded-2xl border px-3.5 py-3"
             style={{
               background: 'var(--va-surface2)',
               borderColor: 'var(--va-line)',
             }}
           >
-            {meta.mode === 'metro' ? (
+            {roundel ? (
               <Roundel size={34} />
             ) : (
               <meta.Icon
@@ -133,23 +144,23 @@ export default function VenueDirectionsCard({
                 className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.1em]"
                 style={{ color: 'var(--va-text3)' }}
               >
-                {meta.label}
+                {row.type || meta.label}
               </div>
               <div
                 className="text-[15.5px] font-bold leading-tight"
                 style={{ color: 'var(--va-text)' }}
               >
-                {nearestStation}
+                {row.station}
               </div>
-              {nearestLines.length > 0 ? (
+              {row.lines.length > 0 ? (
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {nearestLines.map((l) => (
+                  {row.lines.map((l) => (
                     <TubeLineChip key={l} name={l} variant="full" />
                   ))}
                 </div>
               ) : null}
             </div>
-            {walkMinutes != null ? (
+            {row.walkMinutes != null ? (
               <div
                 className="flex min-w-[70px] flex-col items-center justify-center gap-0.5 rounded-[11px] border px-2.5 py-2"
                 style={{
@@ -162,6 +173,11 @@ export default function VenueDirectionsCard({
                 ) : (
                   <meta.Icon className="h-5 w-5" style={{ color: 'var(--va-accent)' }} />
                 )}
+                {stations ? (
+                  <span className="text-[8.5px] font-bold uppercase leading-tight tracking-[0.1em]" style={{ color: 'var(--va-text2)' }}>
+                    About
+                  </span>
+                ) : null}
                 <span
                   className="text-[26px] font-extrabold leading-none"
                   style={{
@@ -169,16 +185,31 @@ export default function VenueDirectionsCard({
                     color: 'var(--va-text)',
                   }}
                 >
-                  {walkMinutes}
+                  {row.walkMinutes}
                 </span>
                 <span
                   className="text-center text-[8.5px] font-bold uppercase leading-tight tracking-[0.1em]"
                   style={{ color: 'var(--va-text2)' }}
                 >
-                  {meta.isWalk ? 'min to venue' : 'min away'}
+                  {!meta.isWalk ? 'min away' : stations ? 'min walk' : 'min to venue'}
                 </span>
               </div>
             ) : null}
+          </div>
+        );
+        })}
+
+        {transportNotes ? (
+          <div
+            className="mt-3 rounded-2xl border px-3.5 py-3"
+            style={{ background: 'var(--va-surface2)', borderColor: 'var(--va-line)' }}
+          >
+            <div className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.1em]" style={{ color: 'var(--va-text3)' }}>
+              Getting here
+            </div>
+            <div className="break-words text-[12.5px] leading-[1.45]" style={{ color: 'var(--va-text2)' }}>
+              {transportNotes}
+            </div>
           </div>
         ) : null}
 

@@ -1,5 +1,5 @@
 import { VENUE_ADD_ENABLED, formatVenueAddress } from '@/lib/formatVenueAddress';
-import { parkingText } from '@/lib/venueFacts';
+import { WHEELCHAIR_WORDS, parkingText } from '@/lib/venueFacts';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useLocation } from 'react-router-dom';
@@ -42,8 +42,9 @@ import VenueFaqAccordion, {
 } from '@/components/venue/VenueFaqAccordion';
 import VenueStickyBar from '@/components/venue/VenueStickyBar';
 import VenueDescriptionCard from '@/components/venue/VenueDescriptionCard';
-import VenueFacilitiesCard from '@/components/venue/VenueFacilitiesCard';
+import VenueFacilitiesCard, { floorLabel } from '@/components/venue/VenueFacilitiesCard';
 import VenueVideoEmbed from '@/components/venue/VenueVideoEmbed';
+import { stationLine, transportNotes, venueStations } from '@/components/venue/venueStations';
 import { venueGoldInvertTheme } from '@/components/venue/venuePageTheme';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 
@@ -130,7 +131,15 @@ const parseFromEventParam = (search: string): string | null => {
 // ============================================================
 // Data extractors from PublicVenue
 // ============================================================
-function extractHoursRows(venue: PublicVenue): VenueHoursRow[] {
+/** The page data does not send `wheelchair` yet: that needs a database change. */
+export type VenueWithAccess = PublicVenue & { wheelchair?: string | null };
+
+/** Step-free words plus the saved access note; null = nothing known, so no row. */
+export function accessText(venue: VenueWithAccess): string | null {
+  return [WHEELCHAIR_WORDS[venue.wheelchair ?? ''], venue.accessibility?.trim()].filter(Boolean).join('. ') || null;
+}
+
+export function extractHoursRows(venue: PublicVenue): VenueHoursRow[] {
   const openingHours =
     venue.opening_hours &&
     typeof venue.opening_hours === 'object' &&
@@ -197,7 +206,7 @@ function extractNearestStation(venue: PublicVenue): {
   };
 }
 
-function extractParkingNote(venue: PublicVenue): string | null {
+export function extractParkingNote(venue: PublicVenue): string | null {
   const parts: string[] = [];
   const saved = parkingText(venue.parking_json);
   if (saved) parts.push(saved);
@@ -221,7 +230,7 @@ function extractFaq(venue: PublicVenue): VenueFaqItem[] {
     .filter((r) => r.q && r.a);
 }
 
-function extractPhotos(venue: PublicVenue): string[] {
+export function extractPhotos(venue: PublicVenue): string[] {
   const raw = [
     ...(Array.isArray(venue.image_url) ? venue.image_url : []),
     ...(parseStrArray(venue.gallery_urls) ?? []),
@@ -372,7 +381,8 @@ const FACT_CHIP =
 // ============================================================
 // Page
 // ============================================================
-const VenueEntity = () => {
+/** `everyFact` is the drawing's switch (prototype/venue-lookup): the app never passes it. */
+const VenueEntity = ({ everyFact = false }: { everyFact?: boolean }) => {
   const { id: rawId } = useParams<{ id: string }>();
   const location = useLocation();
   const resolved = useEntitySlugOrId(rawId, 'venues');
@@ -592,6 +602,9 @@ const VenueEntity = () => {
   // Only a successful, unfiltered, empty read may say there is nothing on.
   const showHoursFallback =
     !!eventsData && eventsData.all.length === 0 && hoursRows.length > 0;
+  const stations = everyFact ? venueStations(venue.transport_json) : undefined;
+  const accessNote = everyFact ? accessText(venue) : venue.accessibility ?? null;
+  const videos = (venue.video_urls ?? []).filter((u) => parseVenueVideoUrl(u));
 
   const copyAddress = async () => {
     try {
@@ -648,13 +661,14 @@ const VenueEntity = () => {
           fontFamily: 'var(--va-body)',
         }}
       >
-        <div className="va-bento mx-auto w-full px-3 pt-3 sm:px-5 md:px-8 md:pt-5 lg:px-12 xl:px-16">
+        <div className={`va-bento${everyFact ? ' va-bento-every' : ''} mx-auto w-full px-3 pt-3 sm:px-5 md:px-8 md:pt-5 lg:px-12 xl:px-16`}>
           {/* ---------- Band 1: 3-second decision ---------- */}
           <section className="va-bento-hero">
             <VenueHeroMosaic
               name={venue.name}
               photos={heroPhotos}
               isFlyerFallback={isFlyerFallback}
+              realPhotosOnly={everyFact}
               onPhoto={(idx) =>
                 setLightboxIndex(Math.min(idx, Math.max(0, heroPhotos.length - 1)))
               }
@@ -667,12 +681,14 @@ const VenueEntity = () => {
                   </span>
                 ) : null}
                 {venue.floor_type ? (
-                  <span className={FACT_CHIP}>{venue.floor_type} floor</span>
+                  <span className={FACT_CHIP}>{everyFact ? floorLabel(venue.floor_type) : `${venue.floor_type} floor`}</span>
                 ) : null}
                 {capacityLabel ? (
                   <span className={FACT_CHIP}>{capacityLabel}</span>
                 ) : null}
-                {transport.station ? (
+                {stations?.[0] ? (
+                  <span className={FACT_CHIP}>{stationLine(stations[0])}</span>
+                ) : transport.station ? (
                   <span className={FACT_CHIP}>
                     {transport.station}
                     {transport.walkMinutes ? (
@@ -710,12 +726,14 @@ const VenueEntity = () => {
             </section>
           ) : null}
 
-          {showHoursFallback ? (
+          {showHoursFallback || (everyFact && hoursRows.length > 0) ? (
             <section className="va-bento-hours">
               <VenueSectionTitle>Opening hours</VenueSectionTitle>
-              <p className="mb-2 text-xs text-white/55">
-                No upcoming events listed &mdash; usual opening hours:
-              </p>
+              {showHoursFallback ? (
+                <p className="mb-2 text-xs text-white/55">
+                  No upcoming events listed &mdash; usual opening hours:
+                </p>
+              ) : null}
               <VenueHoursTable rows={hoursRows} />
             </section>
           ) : null}
@@ -736,6 +754,8 @@ const VenueEntity = () => {
               nearestLines={transport.lines}
               walkMinutes={transport.walkMinutes}
               mode={transport.mode}
+              stations={stations}
+              transportNotes={everyFact ? transportNotes(venue.transport_json) : null}
               googleMapsHref={venue.google_maps_href}
               onDirections={() => setSheetOpen(true)}
               onCopy={copyAddress}
@@ -750,7 +770,7 @@ const VenueEntity = () => {
             venue.food_situation ||
             parkingNote ||
             venue.late_night_notes ||
-            venue.accessibility ||
+            accessNote ||
             (venue.rules && venue.rules.length > 0)) ? (
             <section className="va-bento-gtk">
               <VenueSectionTitle>Good to know</VenueSectionTitle>
@@ -763,7 +783,7 @@ const VenueEntity = () => {
                 foodNote={venue.food_situation ?? null}
                 parkingNote={parkingNote}
                 gettingHomeNote={venue.late_night_notes ?? null}
-                accessibilityNote={venue.accessibility ?? null}
+                accessibilityNote={accessNote}
                 rules={venue.rules ?? null}
               />
             </section>
@@ -774,13 +794,21 @@ const VenueEntity = () => {
               <VenueSectionTitle>Venue features</VenueSectionTitle>
               <VenueFacilitiesCard
                 facilitiesNew={venue.facilities_new ?? null}
+                showCustom={everyFact}
                 floorType={venue.floor_type ?? null}
                 capacity={venue.capacity ?? null}
               />
             </section>
           ) : null}
 
-          {Array.isArray(venue.video_urls) && venue.video_urls.length > 0 && parseVenueVideoUrl(venue.video_urls[0]) ? (
+          {everyFact && videos.length > 0 ? (
+            <section className="va-bento-video">
+              <VenueSectionTitle>See the venue</VenueSectionTitle>
+              <div className="space-y-2.5">
+                {videos.map((u) => <VenueVideoEmbed key={u} videoUrls={[u]} />)}
+              </div>
+            </section>
+          ) : Array.isArray(venue.video_urls) && venue.video_urls.length > 0 && parseVenueVideoUrl(venue.video_urls[0]) ? (
             <section className="va-bento-video">
               <VenueSectionTitle>See the venue</VenueSectionTitle>
               <VenueVideoEmbed videoUrls={venue.video_urls} />
@@ -833,6 +861,8 @@ const VenueEntity = () => {
             .va-bento-video       { grid-column: 1 / span 8;  grid-row: 5; }
             .va-bento-contact     { grid-column: 9 / span 4;  grid-row: 5; }
             .va-bento-faq         { grid-column: 1 / span 12; grid-row: 6; }
+            /* Hours and About can both show here, so each gets its own row. */
+            .va-bento-every .va-bento-hours { grid-column: 1 / span 12; grid-row: 7; }
           }
         `}</style>
       </div>

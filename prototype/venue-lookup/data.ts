@@ -8,7 +8,7 @@ type FactSet = VenueFactsCardProps['facts'];
 type Fix = Omit<VenueFactsCardProps, 'mode' | 'onSave' | 'onClose' | 'onEdit' | 'pin' | 'onPin'>;
 type AddDraw = ({ step: 'facts'; mode: 'isit' | 'typed' } & Fix) | { step: 'duplicate'; matches: ComponentProps<typeof VenueDuplicate>['matches'] };
 
-const pic = (c: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${c}"/><circle cx="200" cy="120" r="55" fill="#fff" opacity=".35"/><rect x="60" y="210" width="280" height="40" fill="#fff" opacity=".25"/></svg>`)}`;
+export const pic = (c: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${c}"/><circle cx="200" cy="120" r="55" fill="#fff" opacity=".35"/><rect x="60" y="210" width="280" height="40" fill="#fff" opacity=".25"/></svg>`)}`;
 
 const rows: NonNullable<Finder['rows']> = [
   { id: 'a', name: 'The Copper Room', address: '12 Lantern Street, ZZ1 4AB', photo: pic('#8a4a12'), ours: true },
@@ -41,7 +41,8 @@ type Case = { label: string } & (
   | { kind: 'edit'; edit: Fix }
   | { kind: 'live' }
   | { kind: 'event'; full: boolean }
-  | { kind: 'venue'; full: boolean });
+  | { kind: 'venue'; full: boolean }
+  | { kind: 'public'; page: 'event' | 'venue'; draw: string });
 
 // Journey order: the index page lists them like this.
 export const CASES: Record<string, Case> = {
