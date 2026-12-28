@@ -11,7 +11,7 @@
 // mapListDerivations.windowGroups for why pinning rows past the window
 // scrolls the reader backwards).
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe, Navigation } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { UseMapListResult } from '../useMapList';
@@ -33,6 +33,7 @@ import { focusRing } from './controls';
 import { resolvePageCity } from '@/lib/pageCity';
 import EmptyCityNote from '@/components/listing/LazyEmptyCityNote';
 import { flags } from '@/lib/featureFlags';
+import { recordHomeTap } from '@/lib/homeTaps';
 import { HomeChipRow } from '@/modules/home-polish/HomeChipRow';
 import { PosterRow, whenKeys, type PosterSel, type PosterWhen } from '@/modules/home-polish/PosterRow';
 import {
@@ -144,7 +145,7 @@ function FurtherAfield({ remote, label }: { remote: UseMapListResult['listEvents
                 {g.items.length}
               </span>
             </header>
-            <div className="space-y-1">
+            <div className="space-y-1" data-home-tap="event_row">
               {g.items.map((e) => (
                 <RemoteFestivalRow key={e.occurrence_id} event={e} />
               ))}
@@ -164,6 +165,7 @@ function LocationStrip({ onUse }: { onUse: () => void }) {
   return (
     <button
       type="button"
+      data-home-tap="near_me"
       onClick={onUse}
       className={cn(
         'flex w-full items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-left text-sm font-bold text-primary',
@@ -198,6 +200,15 @@ export function AllEventsList({
   // first render, then rolls over (see useMapList / homeClock).
   const today = state.today;
   const trackImpression = useListImpressions('home');
+  // Home tap counter: onSelect fires only for the row link, never the row's stamp toggle.
+  const { fromCard } = state;
+  const openRow = useCallback(
+    (occurrenceId: string) => {
+      recordHomeTap('event_row');
+      fromCard(occurrenceId);
+    },
+    [fromCard],
+  );
   const [nearest, setNearestRaw] = useState(false);
   const coords = state.geo.coords;
   // homePolish: Party/Class/Fest filters (multi) + a remembered Nearest preference.
@@ -396,6 +407,7 @@ export function AllEventsList({
   };
   const onPosterSelect = (next: PosterSel) => {
     if (next === 'near') {
+      recordHomeTap('near_me');
       // Location is asked for ONLY on this tap (a no-op if already granted / in flight).
       if (state.geo.status !== 'granted' && state.geo.status !== 'loading') state.geo.request();
       applyAfterOut(() => {
@@ -420,7 +432,16 @@ export function AllEventsList({
   const chipRow = look ? (
     <PosterRow geo={state.geo} sel={posterSel} onSelect={onPosterSelect} />
   ) : polish ? (
-    <HomeChipRow geo={state.geo} nearest={nearest} onNearest={setNearest} cats={cats} onToggleCat={toggleCat} />
+    <HomeChipRow
+      geo={state.geo}
+      nearest={nearest}
+      onNearest={(on) => {
+        if (on) recordHomeTap('near_me');
+        setNearest(on);
+      }}
+      cats={cats}
+      onToggleCat={toggleCat}
+    />
   ) : null;
   // A time word hides the festivals further afield too: they are dated outside today / this weekend.
   const shownRemote = when ? [] : remote;
@@ -505,7 +526,7 @@ export function AllEventsList({
                 event={e}
                 trackRef={trackImpression(e.event_id, g.key)}
                 selected={state.selected === e.occurrence_id}
-                onSelect={state.fromCard}
+                onSelect={openRow}
                 onHover={state.setHovered}
                 showFreshness
                 today={today}

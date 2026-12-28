@@ -17,7 +17,12 @@ const h = vi.hoisted(() => ({
   after: null as unknown as ProfileCompletion,
   save: vi.fn(),
   read: vi.fn(),
+  poster: false,
 }));
+vi.mock('@/lib/featureFlags', async (orig) => {
+  const real = await orig<typeof import('@/lib/featureFlags')>();
+  return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'dancerSignupPoster' ? h.poster : Reflect.get(t, k)) }) };
+});
 vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, saveProfileFinish: vi.fn(async () => ({ more: [], extras: [], winner: [], notSaved: [] })), finishSaveError: () => 'x' }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ ...h.completion, refetch: async () => h.after }),
@@ -74,6 +79,7 @@ const ALL: ProfileField[] = ['first_name', 'based_city_id', 'dance_role', 'avata
 
 beforeEach(() => {
   sessionStorage.clear();
+  h.poster = false;
   path = '';
   h.save.mockReset().mockResolvedValue({});
   h.read.mockReset().mockResolvedValue({ more: [] });
@@ -165,17 +171,17 @@ it('complete: says so and offers Continue, no form', async () => {
 
 describe('the questions after the four', () => {
   const DONE: ProfileCompletion = { status: 'complete', missing: [], profileId: 'persona-B' };
-  it('the four are there: asks only what is left, with no Not now; Back goes back', async () => {
+  it('the four are there: asks only what is left, with no Skip; Back goes back', async () => {
     h.completion = DONE;
-    h.read.mockResolvedValue({ more: ['partner', 'start_year'] });
+    h.read.mockResolvedValue({ more: ['start_year', 'partner'] });
     mount();
-    expect(await screen.findByText('Looking for a dance partner?')).toBeTruthy();
+    expect(await screen.findByText('How long have you been dancing?')).toBeTruthy();
     expect(screen.getByText('1 of 2')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(path).toBe('/event/e1'));
   });
-  it('a member sent back is asked the musts only; right after sign-up the rest follow', async () => {
+  it('sign-up poster off: a member sent back is asked the musts only; right after sign-up the rest follow', async () => {
     h.completion = DONE;
     h.read.mockResolvedValue({ more: [], extras: ['languages', 'bio'] });
     mount();
@@ -186,6 +192,21 @@ describe('the questions after the four', () => {
     mount();
     expect(await screen.findByText('Say a little about you')).toBeTruthy();
     expect(screen.getByText('Extra 1 of 1')).toBeTruthy();
+    localStorage.clear();
+  });
+  it('sign-up poster on: any member gets the ones that can be skipped too, minus the skipped; "Skip the rest" ends it for good', async () => {
+    h.poster = true;
+    h.completion = DONE;
+    localStorage.setItem('setup-profile:not-now:u1', '["languages"]');
+    h.read.mockResolvedValue({ more: [], extras: ['languages', 'bio', 'surname'] });
+    mount();
+    expect(await screen.findByText('Say a little about you')).toBeTruthy();
+    expect(screen.getByText('Extra 1 of 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip the rest' }));
+    await waitFor(() => expect(path).toBe('/event/e1'));
+    cleanup();
+    mount();
+    expect(await screen.findByText(/your profile is complete/i)).toBeTruthy();
     localStorage.clear();
   });
   it('left with a must unanswered: straight back, never "You\'re in"', async () => {

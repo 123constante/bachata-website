@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Sign-up poster walk fixes E: with Layout C on, an unfinished buyer stays on /app/tickets (no redirect to Home)
- * and gets Tickets + locked Home, Nights, Me. Finished profile and poster flag OFF: as today (Home).
+ * and gets Tickets + locked Home, Nights, Me. Poster flag OFF: as today (Home).
+ * Nothing left to answer goes on to Home from the screen itself (stubbed here): screens/__tests__/questionDoors.test.tsx.
  */
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,9 +33,10 @@ describe('/app/tickets, Layout C on', () => {
     expect(screen.getByTestId('dancer-app-tab-tickets').getAttribute('data-locked')).toBeNull();
     for (const id of ['home', 'nights', 'me']) expect(screen.getByTestId(`dancer-app-tab-${id}`).getAttribute('data-locked')).toBe('true');
   });
-  it('poster ON + finished profile: today (Home)', async () => {
+  it('poster ON + the four basics done: the screen opens, to read whether a must is left; no Tickets tab', async () => {
     const r = renderInShell({ path: '/app/tickets' });
-    await waitFor(() => expect(r.location()).toBe('/app/home'));
+    await screen.findByTestId('tickets-screen-stub');
+    expect(r.location()).toBe('/app/tickets');
     expect(screen.queryByTestId('dancer-app-tab-tickets')).toBeNull();
   });
   it('poster OFF + unfinished profile: today (Home)', async () => {

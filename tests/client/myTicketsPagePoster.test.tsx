@@ -12,6 +12,8 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 vi.mock('@/lib/seo', () => ({ useSeo: () => undefined }));
 const auth = { user: { id: 'u1' } as { id: string } | null, authStatus: 'ready' as 'ready' | 'resolving' | 'unavailable', retryAuth: vi.fn() };
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
+const more = vi.fn();
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => more(...a) }));
 const h = vi.hoisted(() => ({ poster: true, viewOnly: false }));
 vi.mock('@/lib/featureFlags', async (orig) => ({ ...(await orig<object>()), flags: { get dancerSignupPoster() { return h.poster; }, publicTicketing: true } }));
 vi.mock('@/modules/dancer-app/api/rpc', () => ({ fetchMyDancerEdit: (...a: unknown[]) => fetchEdit(...a) }));
@@ -26,7 +28,8 @@ const row = {
 };
 const tickets = { data: { tickets: [row], truncated: false, total_count: 1 }, error: null };
 const unfinished = { strength: { missing: ['first_name', 'photo'] } };
-const finished = { strength: { missing: [] } };
+const finished = { first_name: 'Ana', based_city_id: 'c1', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', strength: { missing: [] } };
+const musts = (...missing: string[]) => ({ data: { profile_id: 'p1', missing, values: {}, not_saved: [] }, error: null });
 
 const mount = () => render(
   <QueryClientProvider client={new QueryClient()}>
@@ -35,7 +38,7 @@ const mount = () => render(
 );
 const BOX = 'my-tickets-profile-box';
 
-beforeEach(() => { h.poster = true; h.viewOnly = false; auth.user = { id: 'u1' }; auth.authStatus = 'ready'; rpc.mockResolvedValue(tickets); fetchEdit.mockResolvedValue(unfinished); });
+beforeEach(() => { h.poster = true; h.viewOnly = false; auth.user = { id: 'u1' }; auth.authStatus = 'ready'; rpc.mockResolvedValue(tickets); more.mockResolvedValue(musts()); fetchEdit.mockResolvedValue(unfinished); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('My tickets profile box', () => {
@@ -58,6 +61,30 @@ describe('My tickets profile box', () => {
     mount();
     await waitFor(() => expect(fetchEdit).toHaveBeenCalled());
     await screen.findAllByTestId('my-ticket');
+    expect(screen.queryByTestId(BOX)).toBeNull();
+  });
+  it('basics done, musts missing: the box counts them and names the first', async () => {
+    fetchEdit.mockResolvedValue(finished);
+    more.mockResolvedValue(musts('nationality', 'start_year', 'partner'));
+    mount();
+    expect((await screen.findByTestId(BOX)).textContent).toBe('3 things leftWhere are your roots?Start');
+  });
+  it('photo and one must missing: the box, photo first; the photo alone keeps its card', async () => {
+    fetchEdit.mockResolvedValue({ ...finished, avatar_url: null, strength: { missing: ['photo'] } });
+    more.mockResolvedValue(musts('photo', 'partner'));
+    mount();
+    expect((await screen.findByTestId(BOX)).textContent).toBe('2 things leftShow us your faceStart');
+    cleanup();
+    more.mockResolvedValue(musts('photo'));
+    mount();
+    expect(await screen.findByTestId('photo-nudge-add')).toBeTruthy();
+    expect(screen.queryByTestId('tickets-profile-box')).toBeNull();
+  });
+  it.each([['fails', () => Promise.resolve({ data: null, error: { message: 'boom' } })], ['is slow', () => new Promise(() => undefined)]])('the read of what is left %s: tickets show, no box', async (_n, answer) => {
+    more.mockImplementation(answer);
+    mount();
+    await screen.findAllByTestId('my-ticket');
+    await waitFor(() => expect(more).toHaveBeenCalled());
     expect(screen.queryByTestId(BOX)).toBeNull();
   });
   it('profile read fails: tickets show, no box, no error', async () => {

@@ -113,6 +113,30 @@ describe('no onboarding ending skips the must-answer questions', () => {
   });
 });
 
+describe('a new account that started at step 1', () => {
+  it('step 9 ends in the musts, then the optional ones (never the bio just skipped), then "You\'re in!"', async () => {
+    Object.assign(on, { v3: true, poster: true });
+    missing = ['partner'];
+    const values = { languages: ['English'], dance_styles: ['Sensual'], bio: '', instagram: 'x', surname: '', phone: '', display_name: 'x', favorite_songs: ['x'], achievements: ['x'], facebook: 'x', website_url: 'x' };
+    read = async () => ({ ...answer(), data: { ...answer().data, values } });
+    window.sessionStorage.setItem('da-onboarding-v3-photo', '1');
+    renderInShell({ path: '/app/welcome', auth: { id: 'u-new', created_at: new Date().toISOString() }, backend: { shape: 'emptyStub', profile: makeProfile({ ...DONE }) } });
+    await screen.findByTestId('onboarding-photo');
+    await press('onboarding-continue');
+    await screen.findByTestId('onboarding-bio-input');
+    await press('onboarding-skip');
+    await asked();
+    expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
+    await tap('No');
+    await tap('Continue');
+    expect(await screen.findByText('Extra 1 of 2')).toBeTruthy();
+    expect(screen.getByText('What is your surname?')).toBeTruthy();
+    expect(screen.queryByTestId('onboarding-done')).toBeNull();
+    await tap('Skip the rest');
+    expect((await screen.findByTestId('onboarding-done')).textContent).toMatch(/You.re in/);
+  });
+});
+
 describe('the questions before leaving', () => {
   beforeEach(() => { on.v3 = true; });
 

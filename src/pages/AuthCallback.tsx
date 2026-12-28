@@ -22,7 +22,8 @@ import { flags } from "@/lib/featureFlags";
 import { TICKETS_CALLBACK_MODE } from "@/hooks/useCheckoutReturn";
 import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
 import { appWelcomeHref, resumeOnSignInActive } from "@/lib/accountRouting";
-import { isSetupTask, readResume, resumeLanding, resumeSkips, takeResume, type ResumeKind } from "@/lib/resumeOnSignIn";
+import { askAtSignIn, askSkips, isSetupTask, readResume, resumeLanding, resumeSkips, takeResume, type ResumeKind } from "@/lib/resumeOnSignIn";
+import { moreLeft } from "@/modules/setup-profile/useMoreQuestions";
 import { journeyDue } from "@/modules/teacher-way-in/journeyDoor";
 import { trackAuthStep, type AuthFunnelOutcome } from "@/lib/trackAuthStep";
 import { acceptTerms } from "@/lib/termsConsent";
@@ -69,6 +70,9 @@ const SWAP_DEADLINE_MS = 45_000;
 
 /** Neither sign-up read below holds a sign-in longer than this. */
 const SIGNUP_READ_TIMEOUT_MS = 4000;
+
+/** The read of the questions after the four basics: slower than this and the person goes where they were going. */
+const ASK_READ_TIMEOUT_MS = 6000;
 
 const withTimeout = async <T,>(work: PromiseLike<T>, ms = SIGNUP_READ_TIMEOUT_MS): Promise<T | "timeout"> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -165,6 +169,7 @@ const AuthCallback = () => {
   // goes through the questions (/app/welcome) carrying the destination today's rules chose.
   const posterWelcome = useRef(false);
   // flags.resumeOnSignIn: a later sign-in with an unfinished profile. Every landing then goes to what is left to ask.
+  // 'more' (flags.dancerSignupPoster, first sign-in included): the four basics are done, other questions are left.
   const resume = useRef<ResumeKind | null>(null);
   // P506: an organiser keeps today's event landing.
   const organiserAccount = useRef(false);
@@ -194,7 +199,9 @@ const AuthCallback = () => {
       : null;
     // A resumed sign-in keeps the event's address over the same bridge; with the bridge off the event itself wins.
     const resumeTo = !toEvent ? target : eventSignupQuestionsActive() ? eventReturnBridgeHref(eventReturn) : null;
-    const path = resume.current && resumeTo
+    // An organiser account going nowhere in particular opens its organiser home first.
+    const organiserHome = resume.current === "more" && organiserAccount.current && target === SIGNED_IN_LANDING_PATH;
+    const path = resume.current && resumeTo && !organiserHome
       ? resumeLanding(resume.current, resumeTo)
       // A first sign-in heading to the setup keeps that address whole: its own returnTo or reminder token would be dropped.
       : posterWelcome.current && resumeOnSignInActive() && /^\/app\/welcome\/?\?/i.test(target) ? target
@@ -385,12 +392,17 @@ const AuthCallback = () => {
       // Too late for this landing: organiser Home says it on the next visit.
       if (landed.current && claimedRef.current.length > 0) stashClaimNotice(claimedRef.current);
 
+      let completionRead: ReturnType<typeof fetchProfileCompletion> | null = null;
+      // One read and one wait for all of them: a slow one has failed for every ask below.
+      const readCompletion = () => (completionRead ??= withTimeout(fetchProfileCompletion()).then((c) => {
+        if (c === "timeout") throw new Error("timeout");
+        return c;
+      }));
       // Sign-up poster: a FIRST sign-in whose dancer profile is unfinished goes to the questions. A failed or
       // slow completeness read (or any non-"incomplete" answer) keeps today's landing; it never blocks the sign-in.
       if (flags.dancerSignupPoster && !landed.current && !doorReturn && !toTickets && isFirstSignIn(user)) {
         try {
-          const completion = await withTimeout(fetchProfileCompletion());
-          posterWelcome.current = !landed.current && completion !== "timeout" && completion.status === "incomplete";
+          posterWelcome.current = (await readCompletion()).status === "incomplete" && !landed.current;
         } catch {
           posterWelcome.current = false;
         }
@@ -400,15 +412,27 @@ const AuthCallback = () => {
       }
       // Any later sign-in: the same kind of read, the same rule (slow, failed or finished = today's landing). An organiser
       // sign-up on its way to the front door, a claim, an invite and a ticket checkout are never asked.
-      if (resumeOnSignInActive() && !landed.current && !toTickets && !isFirstSignIn(user) && !resumeSkips(headedTo)
-        && !(doorReturn && callbackMode === "signup") && !(headedTo && isSetupTask(headedTo))) {
+      const mayAsk = !toTickets && !resumeSkips(headedTo) && !(doorReturn && callbackMode === "signup") && !(headedTo && isSetupTask(headedTo));
+      // A teacher with a compulsory blank: the teacher journey asks (next visit, or the teacher area), never this one.
+      // Slow, failed or switched off (flags.teacherDancer) = asked here.
+      const teacherJourneyAsks = async () => {
+        const due = flags.teacherDancer && !landed.current ? await withTimeout(journeyDue(user.id, "link")) : null;
+        return !!due && due !== "timeout";
+      };
+      if (resumeOnSignInActive() && !landed.current && mayAsk && !isFirstSignIn(user)) {
         try {
-          const left = await withTimeout(readResume());
-          // A teacher with a compulsory blank: the teacher journey asks (next visit, or the teacher area), never this one.
-          // Slow, failed or switched off (flags.teacherDancer) = the bring-back as it was.
-          const due = flags.teacherDancer && left !== "timeout" && left && !landed.current ? await withTimeout(journeyDue(user.id, "link")) : null;
-          const teaches = !!due && due !== "timeout";
-          if (left !== "timeout" && left && !teaches && !landed.current && takeResume(user)) resume.current = left;
+          const left = await withTimeout(readResume(readCompletion()));
+          if (left !== "timeout" && left && !(await teacherJourneyAsks()) && !landed.current && takeResume(user)) {
+            resume.current = left;
+            if (left === "photo" && (await withTimeout(moreLeft(user.id), ASK_READ_TIMEOUT_MS)) === true) resume.current = "photo-more";
+          }
+        } catch { /* today's landing */ }
+      }
+      // The four basics are done (a first sign-in included): the musts and the optional questions still left, then on.
+      if (flags.dancerSignupPoster && !landed.current && mayAsk && !posterWelcome.current && !resume.current && !askSkips(headedTo ?? eventReturn)) {
+        try {
+          const left = (await withTimeout(askAtSignIn(user.id, readCompletion()), ASK_READ_TIMEOUT_MS)) === true;
+          if (left && !(await teacherJourneyAsks()) && !landed.current && takeResume(user)) resume.current = "more";
         } catch { /* today's landing */ }
       }
       if (flags.dancerSignupPoster) {

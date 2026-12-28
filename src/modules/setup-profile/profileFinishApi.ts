@@ -1,13 +1,9 @@
 // The "who still needs what" read and save (admin migration 20270328100034): my_profile_missing_v2 / my_profile_finish_save_v2.
 // Photo, first name, city and lead/follow keep their own save paths; the gates still ask for those four only.
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
+import { EXTRAS, MUSTS, type ExtraKey, type MustKey } from './questionOrder';
 
-/** Must be answered, after the gate's four: the server's own names (profile_missing_v2), in the order they are asked. */
-const MUSTS = ['nationality', 'start_year', 'partner', 'whatsapp'] as const;
-/** Can be skipped, in the order they are asked. */
-const EXTRAS = ['languages', 'styles', 'bio', 'instagram', 'surname', 'phone', 'display', 'songs', 'achievements', 'facebook', 'website'] as const;
-export type MustKey = (typeof MUSTS)[number];
-export type ExtraKey = (typeof EXTRAS)[number];
+export type { ExtraKey, MustKey };
 export type MoreKey = MustKey | ExtraKey;
 export type WinnerKey = 'year' | 'surname' | 'instagram' | 'phone' | 'styles' | 'bio';
 

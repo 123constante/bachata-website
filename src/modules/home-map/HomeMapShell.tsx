@@ -65,6 +65,7 @@ import EmptyCityNote from '@/components/listing/LazyEmptyCityNote';
 import { ATTR } from './basemapTiles';
 import { Link } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
+import { listenHomeTaps, recordHomeTap } from '@/lib/homeTaps';
 import { buildCityPath } from '@/lib/cityPath';
 import { feedEndRows } from '@/modules/home-polish/menuModel';
 // The shell's own look (chips, poster rows, cards: the .hm-* rules) lives in
@@ -171,7 +172,15 @@ function TonightBody({ state }: { state: UseMapListResult }) {
   const events = state.listEvents;
   return (
     <div className="space-y-3">
-      <LocateControl geo={state.geo} />
+      <LocateControl
+        geo={{
+          ...state.geo,
+          request: () => {
+            recordHomeTap('near_me');
+            state.geo.request();
+          },
+        }}
+      />
       {events.length === 0 && !resolvePageCity(state.citySlug).isLondon ? (
         <EmptyCityNote cityName={resolvePageCity(state.citySlug).name} citySlug={state.citySlug} />
       ) : events.length === 0 ? (
@@ -267,6 +276,13 @@ export default function HomeMapShell({
   const [mapMounted, setMapMounted] = useState(false);
   useEffect(() => setMapMounted(true), []);
 
+  // Home tap counter: 'open' once, plus one delegated listener for data-home-tap controls.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    recordHomeTap('open');
+    return rootRef.current ? listenHomeTaps(rootRef.current) : undefined;
+  }, []);
+
   // FULLSCREEN IS GONE, along with the `inert` layout effect that guarded the
   // covered feed and the body.hm-immersive header/nav hiding. The teaser is not
   // a tool, so there is nothing to expand into -- /city/:citySlug/map is the
@@ -297,6 +313,7 @@ export default function HomeMapShell({
 
   return (
     <div
+      ref={rootRef}
       className={cn('home-map-fill home-map relative isolate w-full overflow-hidden', flags.homePolish && 'hm-polish', flags.homeFeedLook && 'hm-look', oneRow && 'hm-one')}
     >
       {/* The skip link only has something to skip when the card is on screen.
