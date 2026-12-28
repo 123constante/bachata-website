@@ -6,7 +6,7 @@ import { LESSONS_PATH } from './paths';
 const words = (v: unknown): string => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').join(', ') : '');
 
 /** What is saved about private lessons, in one or two lines. */
-export function lessonsSummary(d: Record<string, unknown>): string[] {
+function lessonsSummary(d: Record<string, unknown>): string[] {
   if (d.offers_private === false) return ['You said you do not give private lessons.'];
   if (d.offers_private !== true) return ['Not added yet. Students can ask you from your page.'];
   const lines = [words(d.private_lesson_types), words(d.private_lesson_locations)].filter(Boolean);

@@ -38,6 +38,7 @@ const open = (path = '/account/t/lessons') => {
 const heading = (name: string) => screen.findByRole('heading', { name });
 const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const tick = (name: string) => fireEvent.click(screen.getByRole('checkbox', { name }));
+const priceBox = () => screen.findByLabelText(/^From, in pounds/);
 const step = () => new URLSearchParams(window.location.search).get('step');
 const teacherDancer = (on: boolean) => { (flags as unknown as Record<string, boolean>).teacherDancer = on; };
 
@@ -58,9 +59,9 @@ describe('from the teacher details', () => {
     fireEvent.click(await screen.findByTestId('private-lessons-link'));
     await heading('Private lessons?');
     fireEvent.click(screen.getByTestId('private-yes')); tap('Continue');
-    await waitFor(() => expect(step()).toBe('p1'));
+    await screen.findByRole('checkbox', { name: 'Couple' }); expect(step()).toBe('p1');
     tick('Couple'); tick('Online'); tap('Continue');
-    await waitFor(() => expect(step()).toBe('p2'));
+    await priceBox(); expect(step()).toBe('p2');
     tap('Continue');
     await heading('How do students ask?');
     expect(screen.getByTestId('ask-whatsapp-value').textContent).toBe('+44 7700 900123');
@@ -113,10 +114,10 @@ describe('on its own address', () => {
     h.details = { ...NEW_KEYS, offers_private: true, private_lesson_locations: ['Online'] };
     h.answers.my_teacher_lessons_save_v1 = OFFLINE;
     open('/account/t/lessons?step=p2');
-    fireEvent.change(await screen.findByLabelText(/price/i), { target: { value: '45' } }); tap('Continue');
+    fireEvent.change(await priceBox(), { target: { value: '45' } }); tap('Continue');
     await screen.findByRole('button', { name: 'Try again' });
     cleanup(); open('/account/t/lessons?step=p2');
-    expect(((await screen.findByLabelText(/price/i)) as HTMLInputElement).value).toBe('45');
+    expect(((await priceBox()) as HTMLInputElement).value).toBe('45');
     h.answers.my_teacher_lessons_save_v1 = ok({ ok: true, changed_keys: [] }); tap('Continue');
     await heading('How do students ask?');
     expect(lessons()).toEqual([{ from_price_gbp: 45 }, { from_price_gbp: 45 }]);
