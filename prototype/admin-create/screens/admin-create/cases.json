@@ -13,7 +13,7 @@
  {"id":"admin-kind","as":"kind-2-weeks","shows":["Name and date"],"taps":["button >> text=Class","button >> text=Repeats","button >> text=Every 2 weeks","button >> text=Next"]},
  {"id":"admin-kind","as":"kind-dates-class","shows":["How do dancers pay?","Whole course"],"taps":["button >> text=Class","button >> text=Dates I pick"]},
  {"id":"admin-kind","as":"kind-once-class","shows":["How often?","One day only","A course over several weeks?"],"gone":["How do dancers pay?"],"taps":["button >> text=Class","button >> text=One day only"]},
- {"id":"admin-kind","as":"kind-back","shows":["How often?","Every 2 weeks"],"taps":["button >> text=Class","button >> text=Repeats","button >> text=Every 2 weeks","button >> text=Next","text=Back >> nth=0","[aria-pressed=true] >> text=Class","[aria-pressed=true] >> text=Every 2 weeks"]},
+ {"id":"admin-kind","as":"kind-back","shows":["How often?","Every 2 weeks"],"taps":["button >> text=Class","button >> text=Repeats","button >> text=Every 2 weeks","button >> text=Next","[data-testid=org-back]","[aria-pressed=true] >> text=Class","[aria-pressed=true] >> text=Every 2 weeks"]},
  {"id":"admin-kind-typed","shows":["You filled in the party. Remove it?"],"taps":["button >> text=Party","button >> text=Class","button >> text=Next"]},
  {"id":"admin-kind","as":"kind-flyer","shows":["Start from a flyer"],"taps":["button >> text=Start from a flyer"]},
  {"id":"admin-kind","as":"kind-next","shows":["Name and date"],"taps":["button >> text=Party","button >> text=One day only","button >> text=Next"]},

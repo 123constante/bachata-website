@@ -352,7 +352,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
           {!noTimes && <button type="button" className="nnt-block wk-block" onClick={() => setSheet('sessions')} disabled={busy}><b>{sessionsLine(d)}</b></button>}
           <button type="button" className="nb-add" onClick={() => setSheet('sessions')} disabled={busy} data-testid="p3-new-row-sessions">{noTimes ? '+ Add a class or party' : 'Change classes and parties'}</button>
           {(!d.sessions.length || d.sessions.some((x) => !x.start || !x.end)) && <p className="nb-why wk-say" data-testid="p3-new-sess-need">Add a start and end time before going live.</p>}
-          {noTimes && <p className="p3-note">Party, no times yet</p>}
+          {noTimes && <p className="p3-note">{sessionsLine(d)}</p>}
           {mark('sessions')}
           {showTicks && (
             <div data-testid="p3-new-ticks">
