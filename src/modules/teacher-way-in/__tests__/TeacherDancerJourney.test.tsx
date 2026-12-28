@@ -53,7 +53,7 @@ const MINE = { ...BASE, first_name: 'Carlos', avatar_url: 'https://x/c.jpg', dan
 const person = (over: Partial<MyDancerEdit>) => { fake = createFakeBackend({ profile: makeProfile({ profile_id: PID, ...over }) }); setFakeBackend(fake); };
 const draft = (listed: boolean) => writeTeachDraft({ role: 'teaching', listed, profileId: listed ? PID : null, claimId: listed ? 'c1' : null, name: 'Carlos Mendes', city: '' });
 const kept = () => JSON.parse(sessionStorage.getItem(TEACH_DRAFT_KEY) ?? 'null');
-const sent = (fn: string) => h.loose.mock.calls.filter(([n]) => n === fn).map(([, a]) => a as Record<string, unknown>);
+const sent = (fn: string) => [...h.loose.mock.calls, ...h.rpc.mock.calls].filter(([n]) => n === fn).map(([, a]) => a as Record<string, unknown>);
 const lessons = () => sent('my_teacher_lessons_save_v1').map((a) => a.p_patch);
 const finishSaves = () => sent('my_profile_finish_save_v2').map((a) => a.p_payload);
 const mount = () => {
@@ -91,7 +91,7 @@ beforeEach(() => {
     search_unclaimed_teachers_v1: ok([{ id: 't9', name: 'Carlos Mendes', city_name: 'London', photo_url: null }]),
   };
   h.loose.mockReset().mockImplementation(async (fn: string) => { h.order.push(fn); return fn === 'my_profile_missing_v3' && !h.answers[fn] ? ok(h.missing) : h.answers[fn] ?? ok([]); });
-  h.rpc.mockReset().mockImplementation(async () => ok({ role: 'teacher', person_id: PID, details: h.details }));
+  h.rpc.mockReset().mockImplementation(async (fn: string) => h.answers[fn] ?? ok({ role: 'teacher', person_id: PID, details: h.details }));
   h.teacher.mockReset().mockResolvedValue({ id: PID, first_name: 'Carlos', surname: 'Mendes', city: { name: 'London' }, languages: [], teaching_styles: ['Salsa'] });
 });
 afterEach(() => { cleanup(); setFakeBackend(null); (flags as unknown as Record<string, boolean>).teacherDancer = false; });
@@ -114,7 +114,7 @@ describe('which journey', () => {
   });
   it('no answer from the server: Try again', async () => {
     h.answers.my_profile_missing_v3 = OFFLINE; person(MINE); draft(true); open();
-    await heading('One moment'); h.answers.my_profile_missing_v3 = undefined; tap('Try again');
+    await screen.findByRole('button', { name: 'Try again' }); h.answers.my_profile_missing_v3 = undefined; tap('Try again');
     await heading('How long have you taught?');
   });
   it('a claim the account does not edit writes nothing', async () => {
@@ -186,7 +186,7 @@ describe('a claimed page', () => {
     h.missing = ['whatsapp'];
     person(MINE); draft(true); open();
     await heading('What is your WhatsApp?'); counter(/9 of 9/);
-    fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '+44 7700 900123' } }); tap('Continue');
+    fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '+44 7700 900123' } }); h.missing = []; tap('Continue');
     await heading('How long have you taught?'); counter(/Extra 1 of 2/); type('Years teaching', '7'); tap('Skip for now');
     await heading('Private lessons?'); pick('private-yes'); tap('Skip for now');
     await heading('Your page is live');
