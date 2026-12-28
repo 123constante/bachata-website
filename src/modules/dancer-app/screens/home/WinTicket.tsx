@@ -42,7 +42,7 @@ const META = { margin: '4px 0 0', fontSize: 14, display: 'flex', gap: 8, alignIt
 const CANT = { minHeight: 44, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'inherit', fontWeight: 700, textDecoration: 'underline' };
 
 /** One ticket: that date's flyer, title, date and time, the facts block, then the door code. */
-export function WinTicket({ win, showSeries, onDoor }: { win: WinTicketData; showSeries: boolean; onDoor: (win: WinTicketData) => void }) {
+function WinTicket({ win, showSeries, onDoor }: { win: WinTicketData; showSeries: boolean; onDoor: (win: WinTicketData) => void }) {
   // A flyer that fails to load gives way to the title, never a broken image.
   const [badPoster, setBadPoster] = useState<string | null>(null);
   const poster = win.posterUrl !== badPoster ? win.posterUrl : null;
@@ -52,10 +52,10 @@ export function WinTicket({ win, showSeries, onDoor }: { win: WinTicketData; sho
       <div style={poster ? { position: 'relative', height: 170, overflow: 'hidden', background: '#000' } : { position: 'relative', height: 170, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', overflow: 'hidden', color: '#fff', background: GRADIENT }}>
         {poster ? (
           <>
-            <img src={poster} alt="" aria-hidden="true" onError={onError} style={{ position: 'absolute', inset: -20, width: 'calc(100% + 40px)', height: 'calc(100% + 40px)', objectFit: 'cover', filter: 'blur(18px) brightness(.6)', maxWidth: 'none' }} />
-            <img data-testid="raffle-win-flyer" src={poster} alt="" onError={onError} style={{ position: 'relative', display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} />
+            <img src={poster} alt="" aria-hidden="true" loading="eager" onError={onError} style={{ position: 'absolute', inset: -20, width: 'calc(100% + 40px)', height: 'calc(100% + 40px)', objectFit: 'cover', filter: 'blur(18px) brightness(.6)', maxWidth: 'none' }} />
+            <img data-testid="raffle-win-flyer" src={poster} alt="" loading="eager" onError={onError} style={{ position: 'relative', display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} />
           </>
-        ) : <b data-testid="gt-flyer-title" style={{ fontFamily: FRAUNCES, fontWeight: 800, fontSize: 24, lineHeight: 1.05, textShadow: '0 2px 10px rgba(0,0,0,.3)', padding: '0 16px' }}>{win.title}</b>}
+        ) : <b data-testid="gt-flyer-title" style={{ fontFamily: FRAUNCES, fontWeight: 800, fontSize: 24, lineHeight: 1.05, textShadow: '0 2px 10px rgba(0,0,0,.3)', padding: win.title.length > 40 ? '40px 16px 8px' : '0 16px' }}>{win.title}</b>}
         <span data-testid="gt-chip" style={{ position: 'absolute', top: 12, left: 12, display: 'inline-flex', alignItems: 'center', gap: 6, background: '#f2b544', color: '#3a2500', fontWeight: 800, fontSize: 12, padding: '6px 10px', borderRadius: 14, letterSpacing: '.02em' }}>FREE ENTRY</span>
       </div>
       <div style={{ padding: '14px 16px 14px' }}>

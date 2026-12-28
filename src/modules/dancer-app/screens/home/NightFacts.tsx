@@ -15,7 +15,7 @@ export type NightFactsData = {
 };
 
 /** "14 Example Road, London E1 1AA", or just the postcode when the address is not known yet. */
-export const addressLine = (f: Pick<NightFactsData, 'address' | 'postcode'>): string => [f.address, f.postcode].filter(Boolean).join(' ');
+const addressLine = (f: Pick<NightFactsData, 'address' | 'postcode'>): string => [f.address, f.postcode].filter(Boolean).join(' ');
 
 export function NightFacts({ facts }: { facts: NightFactsData }) {
   const line = addressLine(facts);
