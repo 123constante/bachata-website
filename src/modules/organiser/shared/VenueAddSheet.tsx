@@ -48,7 +48,7 @@ function DrawnAdd({ draw, onClose }: { draw: AddDraw; onClose: () => void }) {
           <p className="vam-why">{one ? 'We already have this venue close by.' : 'We already have venues close by.'}</p>
           {draw.matches.map((m) => (
             <div key={m.id} className="vam-match">
-              {m.photo ? <img className="vam-thumb" src={m.photo} alt="" /> : <span className="vam-thumb" aria-hidden="true">No photo</span>}
+              {m.photo ? <img className="vam-thumb" src={m.photo} alt="" loading="lazy" /> : <span className="vam-thumb" aria-hidden="true">No photo</span>}
               <span className="vam-row-v"><b>{m.name}</b><small>{m.address}</small></span>
               <button type="button" className="vam-ghost">{one ? 'Yes, use that one' : 'Use this one'}</button>
             </div>

@@ -51,7 +51,7 @@ export function VenueFactsForm({ facts, postcodes, locked = false, plain = false
       <div className="vam-f">
         <div className="vam-labrow"><span className="vam-lab">Photo</span>{(!plain || !values.photo) && <Mark status={values.photo ? facts.photo.status ?? 'found' : 'add'} />}</div>
         <div className="vam-photo">
-          {values.photo ? <img className="vam-thumb vam-thumb-lg" src={values.photo} alt="" /> : <span className="vam-thumb vam-thumb-lg" aria-hidden="true">No photo</span>}
+          {values.photo ? <img className="vam-thumb vam-thumb-lg" src={values.photo} alt="" loading="lazy" /> : <span className="vam-thumb vam-thumb-lg" aria-hidden="true">No photo</span>}
           <button type="button" className="vam-ghost">{values.photo ? 'Change photo' : 'Add a photo'}</button>
         </div>
       </div>

@@ -57,7 +57,7 @@ function DrawnFinder({ finder, onClose }: { finder: Finder; onClose: () => void 
             <div className="vf-pics" data-testid="vf-results">
               {(finder.rows ?? []).map((r) => (
                 <button key={r.id} type="button">
-                  {r.photo ? <img src={r.photo} alt="" /> : <i aria-hidden="true">No photo</i>}
+                  {r.photo ? <img src={r.photo} alt="" loading="lazy" /> : <i aria-hidden="true">No photo</i>}
                   <span><b>{r.name}</b><small>{r.address}</small>{r.ours && <em>{FIND.listed}</em>}</span>
                 </button>
               ))}
