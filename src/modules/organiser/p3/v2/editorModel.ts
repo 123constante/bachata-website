@@ -142,8 +142,8 @@ export type StepSend = (step: WriteStep, seriesVersion: number | null, occurrenc
 /** Sends several steps in ONE all-or-nothing call, answers in the same order. A refusal throws; `batchIndex` on it is the refused step. */
 type GroupSend = (steps: readonly WriteStep[], occurrenceVersions: readonly (number | null)[], seriesVersion: number | null) => Promise<readonly Awaited<ReturnType<StepSend>>[]>;
 
-/** The server's per-call limits: programmes, and date commands (of which the editor batches the cancel / bring back). */
-const GROUP_MAX = { programme: 60, cancel: 60, together: 2 } as const;
+/** The server's per-call limits: programmes, date commands (of which the editor batches the cancel / bring back), and one save's own steps (an event with its dates). */
+const GROUP_MAX = { programme: 60, cancel: 60, together: 100 } as const;
 const groupKind = (s: WriteStep): keyof typeof GROUP_MAX | null =>
   (s.together ? 'together' : s.target === 'programme' ? 'programme' : s.target === 'occurrence' && s.command?.kind === 'occurrence.cancel' ? 'cancel' : null);
 

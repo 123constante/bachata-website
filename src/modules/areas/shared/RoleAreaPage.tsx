@@ -11,6 +11,8 @@ import { fetchMyLineup, fetchMyRoleDetails, lineupQueryKey, roleDetailsQueryKey 
 import { AreaFrame } from './AreaFrame';
 import { BlockedState, blockedCode, type BlockedPaths } from './BlockedState';
 import { flags } from '@/lib/featureFlags';
+import { AREA_PATHS } from '@/lib/areaPaths';
+import { openJourney } from '@/modules/teacher-way-in/journeyDoor';
 import { FinishYourPage } from '../teacher/finish/FinishYourPage';
 import { roleErrorCode, roleErrorMessage } from './errorCopy';
 import { ROLE_NAME, ROLE_NOUN, ROLE_REQUIRED_LEAD, type Role } from './fieldRegistry';
@@ -68,16 +70,21 @@ function CompletenessMeter({ role, filled, total, percent, complete }: { role: R
  * The area page of a role the person has not added (or said no to): the SAME status words and the SAME action Your
  * areas offers (areaStatus / areaAction), never a details count or Edit (F1). A direct link lands somewhere that works.
  */
-function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'; status: ReturnType<typeof areaStatus>; writers: RoleWriters }) {
+export function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'; status: ReturnType<typeof areaStatus>; writers: RoleWriters }) {
   const uid = useAuth().user?.id;
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
   const action = areaAction(role, status);
-  const done = () => {
+  const navigate = useNavigate();
+  const done = async (yes: boolean) => {
     setAsking(false);
     void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: ['my-profile-progress'] });
+    // "I teach": the one journey, blanks only. null = this page, as today. Went elsewhere while it was read: not pulled back.
+    const from = window.location.pathname;
+    const href = yes && role === 'teacher' ? await openJourney({ uid, way: 'add', back: AREA_PATHS.areas }) : null;
+    if (href && window.location.pathname === from) navigate(href);
   };
   return (
     <Card label={`Your ${ROLE_NOUN[role]} details`} variant="padded" testId="not-added-card">

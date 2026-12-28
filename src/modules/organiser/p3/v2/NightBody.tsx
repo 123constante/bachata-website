@@ -34,12 +34,14 @@ import { NightCancelled } from './NightCancelled';
 import { R4NightRefund } from '../r4/R4NightRefund';
 import { BackOnNote } from './CancelNight';
 import { NightPlace } from './NightPlace';
+import { useHiddenFlyer, useVenueChange, type PickedVenue } from './VenueChange';
+import { FlyerHiddenCard } from './VenueSheets';
 import { useLeft, useLeftWords } from './leftMarks';
 import { isDraftEvent } from './GoLiveBar';
 import type { BadClass } from './whatsLeft';
 import { NightVideo } from './NightVideo';
 import { VID } from './copyVideo';
-import { savedLabel, venueListFor, type PickedCity } from './WhereSheet';
+import { savedLabel, venueListFor } from './WhereSheet';
 import { AboutSheet } from './AboutSheet';
 import { FlyerSheet } from './FlyerSheet';
 import { ownedKeys, backToUsualStep } from './NightCard';
@@ -256,6 +258,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const leftVenue = useLeftWords('where');
   /** What a missing venue or class on a draft must be saved to: the event, never this one date. */
   const venueToEvent = draft && (oneOff || !!leftVenue);
+  /** A repeating draft that cannot go live without a flyer: the red chip saves the EVENT's flyer, and the sheet says every week. */
+  const flyerToEvent = draft && !oneOff && !festival && !!leftFlyer;
+  const flyerOnEvent = festival || flyerToEvent;
   // The check found no class on the event: either the red add button, or a card that is on this date only.
   const classMissing = !!noClass || left.places.some((p) => p.words === DATE_ONLY);
   const rowToEvent = (r: DraftSession | null): boolean => {
@@ -337,6 +342,17 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     if (await save(original.map((r) => (r.key === row.key ? { ...r, removed: true } : r)))) setEditing(null);
   };
 
+  // S6 / S7: who holds a place is known before a venue change is sent, and an old flyer is asked about after it.
+  const venueChange = useVenueChange();
+  /** The flyer picker was opened to replace a hidden flyer: the first picture picked becomes the flyer. */
+  const [newFlyer, setNewFlyer] = useState(false);
+  const here = { occurrenceId: date.id };
+  const askVenue = (to: string | null, picked?: PickedVenue, undo = true) => venueChange.ask({ target: here, venueId: to, fromId: venueId ?? null, picked, dateWords: shortDay(date.occurrence_date), undo });
+  const flyerAsk = (fromId: string | null) => ({ target: here, fromId, onAdd: () => { setNewFlyer(true); setSheet('flyer'); }, onDone: (p: string | null) => { if (p) setProblem(p); } });
+  const offerFlyer = () => { void venueChange.offerFlyer(flyerAsk(venueId ?? null)); };
+  // Asked even when no flyer shows here: a hidden flyer can be missing from the date's own read.
+  const hiddenFlyer = useHiddenFlyer(here, `${date.version}:${s.version}`, date.lifecycle_status !== 'cancelled' && date.occurrence_date >= today);
+
   const detailNow = () => dt ?? qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id, viewerRole) });
   const back = (fact: 'where' | 'about' | 'flyer', part: string) => async () => {
     setProblem(null);
@@ -344,16 +360,37 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     let d: Awaited<ReturnType<typeof detailNow>>;
     try { d = await detailNow(); } catch { setProblem(NOT_SAVED_TEXT); return undefined; }
     const b = backToUsualStep(date, fact, d, part);
-    return b ? onBack(b.step, b.before, V2.backToUsualFor(dateWords)) : undefined;
+    if (!b) return undefined;
+    if (fact === 'where') {
+      const a = await askVenue(s.default_venue_id);
+      if (a.go === false) return undefined;
+    }
+    const r = await onBack(b.step, b.before, V2.backToUsualFor(dateWords));
+    if (fact === 'where' && (r as { ok?: unknown } | undefined)?.ok === true) offerFlyer();
+    return r;
   };
   const back2 = (fact: 'price', part: string) => async () => {
     const b = backToUsualStep(date, fact, await detailNow(), part);
     return b ? onBack(b.step, b.before, V2.backToUsualFor(dateWords)) : undefined;
   };
-  const saveVenue = async (id: string, picked?: PickedCity) => {
-    try { return await saveVenueNow(id, picked); } catch { return { ok: false, error: NOT_SAVED_TEXT }; } // a read failed: nothing was sent
+  const saveVenue = async (id: string, picked?: PickedVenue) => {
+    const a = await askVenue(id, picked);
+    if (a.go === false) { setSheet(null); return { ok: true, error: null }; } // kept: the sheets close, nothing is sent
+    try {
+      const r = await saveVenueNow(id, picked);
+      if (r.ok) offerFlyer();
+      return r;
+    } catch { return { ok: false, error: NOT_SAVED_TEXT }; } // a read failed: nothing was sent
   };
-  const saveVenueNow = async (id: string, picked?: PickedCity) => {
+  /** "Undo the changes to this date" can take its venue off too: asked the same way. */
+  const saveUndo: OnSave = async (steps, before, label, opts) => {
+    if (steps.some((x) => 'venue_id' in (x.command?.payload ?? {}))) {
+      const a = await askVenue(s.default_venue_id, undefined, false); // no Undo after this one
+      if (a.go === false) return { ok: false, error: '', busy: true };
+    }
+    return onSave(steps, before, label, opts);
+  };
+  const saveVenueNow = async (id: string, picked?: PickedVenue) => {
     const d = await detailNow();
     if (venueToEvent) {
       const { city_id: city } = await venueOverridePatch(id, venueListFor(id, picked, venues.data));
@@ -400,7 +437,8 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const saveFlyer = (url: string | null, label: string) => saveBoth(url, null, label);
   // ONE save run for a flyer change, and for a flyer + gallery change (`next`): a second run would send the first run's old version and be refused.
   const saveBoth = async (url: string | null, next: string[] | null, label: string) => {
-    if (festival) {
+    setNewFlyer(false);
+    if (flyerOnEvent) {
       const step: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url, ...(next ? { default_gallery: next } : {}) }), order: 1 };
       await mustSave([step], [{ name: s.name ?? '', default_cover_image_url: s.default_cover_image_url, ...(next ? { default_gallery: ws.gallery ?? [] } : {}) }], label);
       return;
@@ -409,10 +447,10 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     const patch = next ? dateGalleryPatch(ws, d, next) : null;
     const step: WriteStep = { part: V2.flyer, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: { cover_image_url: url ?? '', ...(patch ?? {}) } }, order: 1 };
     const before = [{ cover_image_url: d.coverImageOverride, ...(patch ? { gallery: d.galleryOverride } : {}) }];
-    // A one-off has no separate series flyer; a recurring one with no series cover takes its first night flyer as the cover (never overwritten, never cleared).
-    if (oneOff || (url && !s.default_cover_image_url)) {
+    // A one-off has no separate series flyer. A repeating event does: one night's flyer stays on that night, also when there is no usual flyer.
+    if (oneOff) {
       const seriesStep: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url }), order: 2, together: true };
-      await mustSave([{ ...step, together: true }, seriesStep], [...before, { name: s.name ?? '', default_cover_image_url: oneOff ? (s.default_cover_image_url ?? null) : null }], label);
+      await mustSave([{ ...step, together: true }, seriesStep], [...before, { name: s.name ?? '', default_cover_image_url: s.default_cover_image_url ?? null }], label);
       return;
     }
     await mustSave([step], before, label);
@@ -422,7 +460,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     await mustSave([step], [{ name: s.name ?? '', default_gallery: ws.gallery ?? [] }], label);
   };
   const saveGallery = async (next: string[], label: string) => {
-    if (festival) { await saveUsualGallery(next, label); return; }
+    if (flyerOnEvent) { await saveUsualGallery(next, label); return; }
     const d = await detailNow();
     const patch = dateGalleryPatch(ws, d, next);
     if (!patch) return;
@@ -483,6 +521,10 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   }
   return (
     <div className="nb-root" data-testid="night-body">
+      {hiddenFlyer && (
+        <FlyerHiddenCard flyerUrl={hiddenFlyer} onAdd={() => venueChange.replaceFlyer(flyerAsk(null), hiddenFlyer)}
+          onRight={() => { setProblem(null); void venueChange.flyerIsRight(here).then((p) => { if (p) setProblem(p); }); }} />
+      )}
       {blocked && <p className="nb-why" data-testid="nb-why">{blocked}</p>}
       {flags.organiserMatchEventPage && backOnId === date.id && date.lifecycle_status !== 'cancelled' && <BackOnNote />}
       {changed && s.lifecycle_status === 'live' && <ChangedNote date={date} />}
@@ -520,7 +562,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           </>
         )}
       </div>
-      {changed && !blocked && !ownsUnresettable(date) && canUndo(date, today, s.lifecycle_status) && <NightUndo ws={ws} date={date} onSave={onSave} onUndone={() => (onUndone ? onUndone(date.id) : setUndoneId(date.id))} />}
+      {changed && !blocked && !ownsUnresettable(date) && canUndo(date, today, s.lifecycle_status) && <NightUndo ws={ws} date={date} onSave={saveUndo} onUndone={() => (onUndone ? onUndone(date.id) : setUndoneId(date.id))} />}
       <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
       {after}
       {editing && (
@@ -543,9 +585,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
           facts={{ name: s.name ?? '', day: dateWords, start: dt?.start ?? undefined, end: dt?.end ?? undefined, venue: venues.data?.find((v) => v.id === venueId)?.name, music: ws.musicStyles ?? [], sessions: rows.filter((r) => !r.removed).map((r) => `${r.title || r.type} ${r.start.slice(0, 5)}${r.end ? `-${r.end.slice(0, 5)}` : ''}`) }} />
       )}
       {sheet === 'flyer' && (festival || known) && (
-        <FlyerSheet seriesId={s.id} flyer={flyer ?? null} gallery={gallery} mode={festival ? 'oneOff' : 'night'} dateWords={dateWords}
-          dayName={fullDate(date.occurrence_date).split(' ')[0]} changed={own.flyer} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)} onClose={() => setSheet(null)} />
+        <FlyerSheet seriesId={s.id} flyer={newFlyer ? null : (flyerToEvent ? s.default_cover_image_url : flyer) ?? null} gallery={flyerToEvent ? ws.gallery ?? [] : gallery} mode={festival ? 'oneOff' : flyerToEvent ? 'usual' : 'night'}
+          dateWords={flyerToEvent ? fullDate(date.occurrence_date).split(' ')[0] : dateWords} onFailed={newFlyer ? () => { setNewFlyer(false); setSheet(null); venueChange.flyerFailed(); } : undefined}
+          dayName={fullDate(date.occurrence_date).split(' ')[0]} changed={own.flyer && !flyerToEvent} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)} onClose={() => { setNewFlyer(false); setSheet(null); }} />
       )}
+      {venueChange.node}
     </div>
   );
 }

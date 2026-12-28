@@ -148,6 +148,16 @@ const LEFT_WORDS: Record<PosterStep, string> = {
 /** "Welcome back": what is left, in the words the screen lists. */
 export const posterLeftWords = (p: PosterProfile): string[] => posterLeft(p).map((s) => LEFT_WORDS[s]);
 
+/** The same words for the teacher journey, from the server's missing list. Nothing known: the teacher questions themselves. */
+const TEACHER_LEFT: Readonly<Record<string, string>> = {
+  first_name: LEFT_WORDS.name, city: LEFT_WORDS.city, teaching_styles: 'what you teach', dance_role: LEFT_WORDS.lead, photo: LEFT_WORDS.photo,
+  nationality: 'your nationality', start_year: LEFT_WORDS.years, partner: LEFT_WORDS.partner, whatsapp: 'your WhatsApp',
+};
+export const teacherLeftWords = (missing: readonly string[]): string[] => {
+  const words = missing.flatMap((k) => TEACHER_LEFT[k] ?? []);
+  return words.length ? words : ['what you teach'];
+};
+
 /** Partner sheet vocabulary: prototype label -> the value the server stores (client-only map, no DB change). */
 export const PARTNER_KINDS_V3 = [
   { label: 'Social dancing', value: 'Social dancing' },

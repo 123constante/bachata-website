@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** AREA_PATHS routes: every area page sits behind the same AuthGuard as /account/o, and each path opens its page. */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -19,6 +19,12 @@ vi.mock('../../teacherProfileCheck/TeacherProfileCheck', () => ({
   TeacherAreaWithCheck: ({ children }: { children: React.ReactNode }) => <div data-testid="teacher-check-wrap">{children}</div>,
 }));
 
+vi.mock('@/modules/teacher-way-in/LessonsPage', () => ({ default: () => <p>lessons-page</p> }));
+vi.mock('@/modules/teacher-way-in/JourneyFirst', () => ({
+  JourneyFirst: ({ children }: { children: React.ReactNode }) => <div data-testid="journey-first">{children}</div>,
+}));
+
+import { flags } from '@/lib/featureFlags';
 import AreaRoutes from '../AreaRoutes';
 
 afterEach(cleanup);
@@ -47,5 +53,18 @@ describe('AreaRoutes', () => {
     const guard = screen.getByTestId('auth-guard');
     expect((await screen.findByText(text)).closest('[data-testid="auth-guard"]')).toBe(guard);
     expect(screen.queryByTestId('teacher-check-wrap') !== null).toBe(url.startsWith('/account/t'));
+    // The compulsory questions come before the teacher area and the check, never before another area.
+    expect(screen.queryByTestId('journey-first') !== null).toBe(url.startsWith('/account/t'));
+  });
+  it('the private lessons picker has an address only with the switch on', async () => {
+    const set = (on: boolean) => { (flags as unknown as Record<string, boolean>).teacherDancer = on; };
+    onTestFinished(() => set(false));
+    set(true);
+    at('/account/t/lessons');
+    expect((await screen.findByText('lessons-page')).closest('[data-testid="journey-first"]')).toBeTruthy();
+    cleanup();
+    set(false);
+    at('/account/t/lessons');
+    expect(screen.queryByText('lessons-page')).toBeNull();
   });
 });

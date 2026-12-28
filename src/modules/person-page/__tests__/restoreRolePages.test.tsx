@@ -104,6 +104,29 @@ describe('Done when 6: teacher page', () => {
     expect(screen.getByText('Teacher', { selector: '[aria-current="page"]' })).toBeTruthy();
     (flags as { teacherDetail: boolean }).teacherDetail = true;
   });
+  it('v2 answer: the Private lessons box with "Ask for price", the ask button, the WhatsApp row, and no email', async () => {
+    (flags as { teacherDancer: boolean }).teacherDancer = true;
+    const lessons = { kinds: ['Couple'], places: ['Online'], lessons_area: null, travel_miles: null, from_price_gbp: null, beginners_welcome: null, no_partner_needed: null, first_lesson_offer: null, first_lesson_text: null, teaches: null };
+    const v2 = { ...teacher, offers_private: true, lessons, whatsapp: '+44 7700 900888', ask_choice: 'whatsapp' };
+    m.rpc.get_public_teacher_detail_v2 = ok(v2);
+    try {
+      open(TeacherProfile, '/teachers/example-person');
+      await screen.findByText('Example Beginners Class');
+      expect(h2s()).toContain('Private lessons');
+      expect(document.body.textContent).toContain('Ask for price');
+      expect(screen.getByRole('link', { name: /Ask about lessons/ }).getAttribute('href')).toContain('https://wa.me/447700900888?text=');
+      expect(screen.getByText('WhatsApp').nextElementSibling?.textContent).toBe('+44 7700 900888');
+      expect(document.body.innerHTML).not.toContain('hidden@example.com');
+      cleanup();
+      m.rpc.get_public_teacher_detail_v2 = ok({ ...v2, whatsapp: null, ask_choice: null, lessons: { ...lessons, kinds: [], places: [] } });
+      open(TeacherProfile, '/teachers/example-person');
+      await screen.findByText('Example Beginners Class');
+      expect(h2s()).not.toContain('Private lessons');
+      expect(screen.queryByText('WhatsApp')).toBeNull();
+    } finally {
+      (flags as { teacherDancer: boolean }).teacherDancer = false;
+    }
+  });
   it('nothing filled in: one Teacher box line, no Next classes box', async () => {
     m.rpc.get_public_teacher_detail_v1 = ok([{ ...teacher, years_teaching: null, teaching_styles: [], bio: null, languages: [], website: null, instagram: null, nationality_code: null }]);
     m.rpc.get_profile_event_timeline_v2 = ok([]);

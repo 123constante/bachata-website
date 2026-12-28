@@ -111,14 +111,13 @@ name: DB Contract Check
 #     means capture has died (the May 2026 outage). Health-check RPC:
 #     check_event_tracking_health_v1 (admin migration 20260715030000). Clicks
 #     are reported but non-gating (legitimately low volume).
-# 23. The search_public_v3 RPC contract -- multi-entity site search RPC backing
+# 23. The live site-search RPC contract (LIVE_SEARCH_FN in
+#     scripts/lib/live-search.mjs, today search_public_v7) -- multi-entity site search RPC backing
 #     the /search?q=... page (driven by hashtag chips on event detail pages).
 #     Verifies the RPC exists, returns the six expected section arrays
-#     (events / organisers / teachers / djs / dancers / venues), handles empty
+#     (events / organisers / people / venues / vendors / cities), handles empty
 #     and bogus queries, respects city scope, and enforces the upcoming-only
 #     default (p_include_past=false) and all-time flag (p_include_past=true).
-#     Admin migrations: 20260720000000_search_public_v3 and
-#     20260726000000_search_public_v3_upcoming.
 #
 
 # 24. The cancelled-occurrence passthrough contract - event_view_p5
@@ -417,7 +416,7 @@ jobs:
       # BUDGET NOTE (see the surface time-agreement step's note below): ~12
       # sequential rpcWithRetry calls, each retried up to 3x on a 57014. Capped
       # so a cold run reds this step by name rather than the whole job.
-      - name: Run search_public_v5 contract check
+      - name: Run live site-search contract check
         if: always()
         timeout-minutes: 2
         env:
@@ -771,7 +770,7 @@ jobs:
       #     display. Measured against prod: get_public_teachers_list_v1 would have
       #     gone 34 rows -> 31, 404ing three detail pages and orphaning their
       #     sitemap URLs. Every existing guard stayed green: check-search-public-v5
-      #     probes v5 while production runs v4 and asserts shape only;
+      #     probed a search production did not run and asserted shape only;
       #     check_dancer_profiles_legacy_col_drift_v1 was wired into nothing and
       #     went red on correct work; check:rpc-snapshots is an md5 of the body;
       #     and no E2E spec covers these routes. Asserts survivor violations,
@@ -780,7 +779,7 @@ jobs:
       #     stays key-driven rather than role-driven (it used to DELETE a person's
       #     sidecar whenever the role was absent, while the READ emitted that same
       #     sidecar from row existence — 70 of 111 rows were one save from silent
-      #     deletion), and search recall against search_public_v4, the LIVE path.
+      #     deletion), and search recall against the LIVE search (LIVE_SEARCH_FN).
       #     All five failure modes verified reachable by re-introducing the bug
       #     against prod in a rolled-back transaction. Health-check RPC:
       #     check_people_public_read_contract_v1 (admin migration 20260718120000);
@@ -835,7 +834,7 @@ jobs:
       #     2026-07-26). materialised_start_utc / materialised_end_utc hold a NAIVE
       #     London wall clock stamped +00 (stash_local_as_utc STAMPS, does not
       #     convert), so the ONLY correct unstamp is `AT TIME ZONE 'UTC'`; any other
-      #     zone re-applies the offset. In BST season search_public_v5 and the event
+      #     zone re-applies the offset. In BST season site search and the event
       #     page (_event_view_snapshot_compat_v1) both shipped a double cast
       #     (`... AT TIME ZONE tz ... AT TIME ZONE 'UTC'`) that reported 21:00 for a
       #     20:00 event; the client's WallClock brand renders whatever the RPC hands
@@ -851,7 +850,7 @@ jobs:
         run: node scripts/check-pgproc-materialised-cast.mjs
 
       # 59. Cross-surface start-time agreement (2026-07-26). The event page
-      #     (event_view_p5 snapshot_compat) and search (search_public_v5) both READ
+      #     (event_view_p5 snapshot_compat) and search (LIVE_SEARCH_FN) both READ
       #     event_occurrence_p5.materialised_start_utc; they must echo that stored wall
       #     clock as-is. The +1h double-cast (see #58) made both report 21:00 for a
       #     20:00 event, and no guard compared a surface to the canonical value, so it
@@ -894,7 +893,7 @@ jobs:
       # 61. P5 occurrence materialise-leak guard (2026-07-26). A write path
       #     (_cmd_series_add_date_p5, the ad-hoc "add date" command) inserted
       #     event_occurrence_p5 rows with lifecycle_status='scheduled' but a NULL
-      #     materialised_start_utc. search_public_v5 filters that column IS NOT
+      #     materialised_start_utc. Site search filters that column IS NOT
       #     NULL, so such an occurrence is INVISIBLE to site search while the
       #     calendar/map (which do not read it) render it fine — one leaked in a
       #     live series ("Bachata on Saturday") and went unfindable. The canonical

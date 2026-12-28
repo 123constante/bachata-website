@@ -38,6 +38,8 @@ import { TeacherCard, classesStateOf } from '@/modules/person-page/template/Teac
 import { RestoreRolePage, restoreStatus } from '@/modules/person-page/restore/RestoreDancerPage';
 import { PageClaimBox } from '@/modules/teacher-way-in/PageClaimBox';
 import { TeacherCards } from '@/modules/person-page/restore/TeacherDjCards';
+import { PrivateLessonsBox } from '@/modules/person-page/restore/PrivateLessonsBox';
+import { lessonsOf, whatsappLine } from '@/modules/teacher-way-in/lessonsView';
 
 /**
  * /teachers/:id with flags.personTemplate ON (ARC docs/person-page/ARC.md): TOP, role tabs, the
@@ -83,7 +85,10 @@ function TeacherTemplatePage({ id, slug, teacher, restore = false }: { id: strin
   const breadcrumbs = buildBreadcrumbs('teacher.detail', { entityName: model.top.name ?? undefined, isLoading: false });
   const classesState = classesStateOf({ mounted, isLoading: timeline.isLoading, isError: timeline.isError, data: timeline.data });
   if (restore) {
-    const cards = model.roleCard.kind === 'teacher' ? <TeacherCards card={model.roleCard} about={model.about} state={classesState} /> : null;
+    const lessons = lessonsOf(teacher);
+    const cards = model.roleCard.kind === 'teacher' ? (
+      <TeacherCards card={model.roleCard} about={model.about} state={classesState} lessons={lessons ? <PrivateLessonsBox lessons={lessons} /> : null} whatsapp={flags.teacherDancer ? whatsappLine(teacher) : null} />
+    ) : null;
     return <RestoreRolePage role="teacher" id={id} slug={slug} status="ready" model={model} photo={personCardPhoto(null, teacher.photo_url)} cards={<><PageClaimBox profileId={id} />{cards}</>} onRetry={() => {}} />;
   }
   const card = model.roleCard.kind === 'teacher' ? <TeacherCard card={model.roleCard} classesState={classesState} /> : null;

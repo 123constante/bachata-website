@@ -9,7 +9,11 @@ import type { Night } from '../nights/nightsModel';
  */
 
 /** The hero's night, already in words (homeGoing.tsx maps it from the going list). */
-export type HeroNight = { name: string; inDays: string; place: string; tag: string; href: string | null };
+export type HeroNight = { name: string; inDays: string; place: string; tag: string; href: string | null;
+  /** The held date's full venue address; absent when not known. */
+  address?: string;
+  /** The usual event's name, only when this date has its own title. */
+  seriesName?: string };
 
 /**
  * Everything Home shows from the going list (get_my_going_v1 through useMyNights), already

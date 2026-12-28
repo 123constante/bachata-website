@@ -18,10 +18,13 @@ import { MyDancersSeeLine } from './DancersSeeLine';
 import { flags } from '@/lib/featureFlags';
 import { useLeaveGuard } from './leaveGuard';
 import { SavedToast } from './SavedToast';
+import { PrivateLessonsCard } from './PrivateLessonsCard';
+import { hasLessonPicker } from '@/modules/teacher-way-in/lessonsDraft';
 import { diffPatch, toDraft, validatePatch, withPendingDraft, type Details, type Draft } from './roleModel';
 
 export const NOTHING_CHANGED = 'Nothing changed yet';
 const SAVED = 'Saved';
+const LESSONS_GROUP = 'Private lessons';
 /** Back's label when the page was opened from a task (a Go live gap) that it returns to. */
 const BACK_TO_TASK = 'Back';
 
@@ -48,6 +51,8 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
   const draft = useMemo<Draft>(() => (offered && touchedWith === null ? { ...typed, teaching_styles: [...suggested] } : typed), [typed, offered, touchedWith, suggested]);
   const [errors, setErrors] = useState<Record<string, RoleErrorCode>>({});
   const { shake, shakeProps } = useShake();
+  // One private lessons picker: these boxes give way to it as soon as the server has its answers.
+  const picker = role === 'teacher' && hasLessonPicker(details);
   // Text typed in a list box but not yet added counts as added (D27).
   const [pending, setPending] = useState<Record<string, string>>({});
   const patch = useMemo(() => diffPatch(role, details, withPendingDraft(role, draft, pending)), [role, details, draft, pending]);
@@ -85,7 +90,7 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
       }}
     >
       <p className="px-[4px] text-[14px] text-[var(--mut)]" data-testid="role-required-lead">{ROLE_REQUIRED_LEAD[role]}</p>
-      {groups.map((g) => (
+      {groups.map((g) => (picker && g.name === LESSONS_GROUP ? <PrivateLessonsCard key={g.name} details={details} /> : (
         <Card key={g.name} label={g.name} variant="padded">
           <div className="space-y-[16px]">
             {g.fields.map((f) => {
@@ -120,7 +125,7 @@ export function RoleProfileForm({ role, details, saving, onSave, serverError }: 
             })}
           </div>
         </Card>
-      ))}
+      )))}
       <div className="space-y-[8px]">
         {serverError && <p role="alert" data-testid="save-error" className="text-[14px] text-[var(--danger)]">{serverError}</p>}
         <PrimaryButton type="submit" testId="save-details" disabled={!dirty} loading={saving} {...shakeProps}>

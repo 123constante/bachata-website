@@ -16,11 +16,13 @@ const Kicker = ({ children }: { children: ReactNode }) => (
   <span style={{ fontSize: 14, fontWeight: 700 }} className="da-muted">{children}</span>
 );
 
-const Row = ({ to, title, line, testId }: { to: string; title: string; line: string; testId: string }) => (
+const Row = ({ to, title, line, testId, under, address }: { to: string; title: string; line: string; testId: string; /** The usual event's name, small under the title. */ under?: string; address?: string }) => (
   <Link to={to} data-testid={testId} className="da-tap" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', minHeight: 64, color: 'inherit', textDecoration: 'none' }}>
     <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-      <b style={{ fontSize: 16 }}>{title}</b>
+      <b style={{ fontSize: 16, overflowWrap: 'anywhere' }}>{title}</b>
+      {under && <span className="da-muted" style={{ fontSize: 13, overflowWrap: 'anywhere' }} data-testid="home-night-series">{under}</span>}
       <span className="da-muted" style={{ fontSize: 14 }}>{line}</span>
+      {address && <span className="da-muted" style={{ fontSize: 14, overflowWrap: 'anywhere' }} data-testid="home-night-address">{address}</span>}
     </span>
     <ChevronRight aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[var(--mut)]" />
   </Link>
@@ -94,7 +96,7 @@ export const HomeAView = ({ profile, went, night, goingKnown }: { profile: MyDan
               testId="home-row-going"
             />
           )}
-          {v.kind === 'complete' && night && <Row to={tab('nights')} title={night.name} line={`${night.inDays}${night.place ? ', ' + night.place : ''}`} testId="home-row-going" />}
+          {v.kind === 'complete' && night && <Row to={tab('nights')} title={night.name} line={`${night.inDays}${night.place ? ', ' + night.place : ''}`} under={night.seriesName} address={night.address} testId="home-row-going" />}
           {v.kind === 'complete' && !night && goingKnown && attended.kind !== 'empty' && (
             <Row to={tab('nights')} title="Nothing booked yet" line="Find a night" testId="home-row-going-empty" />
           )}

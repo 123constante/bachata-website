@@ -20,7 +20,8 @@ import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import './teachWayIn.css';
 import { canSearch, claimListedPage, readPageState, reportPageTaken, searchUnclaimedTeachers, type ListedRole } from './api';
-import { NO_ANSWERS, TEACH_QUESTIONS_PATH, readTeachDraft, writeTeachDraft } from './draft';
+import { TEACH_QUESTIONS_PATH, readTeachDraft, writeTeachDraft } from './draft';
+import { startFromTeach } from './journeyDoor';
 import { TEACH_PATH, teachPageStateKey, teachYouHref } from './paths';
 import { forgetTeachState, keepTeachState, readTeachState, stepOf, type Intent, type TeachState, type TeachStep } from './teachState';
 import { EmailCode, FindYourself, IsThisYou, ToldUs, type Found } from './views/Journey';
@@ -143,16 +144,10 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
 
   const questions = (draft: { listed: boolean; profileId: string | null; claimId: string | null; name: string; city: string }) => {
     finished.current = true;
-    // Back from the questions because this page may be theirs: what they typed about their teaching goes with them.
-    // Back from the first question and on again: the same journey, nothing typed is lost.
-    const kept = readTeachDraft();
-    const asked = kept?.q;
-    const sameWay = !!asked && !asked.done && kept.listed === draft.listed && kept.profileId === draft.profileId;
-    const q = sameWay ? asked : asked?.dup ? { ...NO_ANSWERS, years: asked.years, styles: asked.styles, priv: asked.priv } : null;
-    writeTeachDraft({ role, ...draft, ...(q ? { q } : {}) });
+    const href = startFromTeach(uid, role, draft);
     forgetTeachState();
     void queryClient.invalidateQueries();
-    navigate(TEACH_QUESTIONS_PATH, { replace: true });
+    navigate(href, { replace: true });
   };
 
   /** The questions sent them here to look at a listed page: "not me" goes back and finishes their own page. */

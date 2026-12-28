@@ -41,6 +41,15 @@ describe('homeBView: pure mapping', () => {
       }
     }
   }
+  it.each([
+    ['its own title and an address', { address: '14 Example Road, London E1 1AA', seriesName: 'Bachata Fridays' }],
+    ['neither', {}],
+  ])('the next night card: %s', (_n, more: Partial<HeroNight>) => {
+    const p = profiles.find(([n]) => n === 'fourFieldComplete')![1];
+    render(shell(<HomeBView profile={p} went={0} night={{ ...NIGHT, ...more }} goingCount={1} focusLoading={false} />));
+    expect(screen.queryByTestId('home-night-address')?.textContent).toBe(more.address);
+    expect(screen.queryByTestId('home-night-series')?.textContent).toBe(more.seriesName);
+  });
   it('one upcoming night is not "more plans"', () => {
     const p = profiles.find(([n]) => n === 'fourFieldComplete')![1];
     expect(homeBView(p, { went: 0, night: NIGHT, goingCount: 1 }).morePlans).toBeNull();

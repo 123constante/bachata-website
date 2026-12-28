@@ -1,0 +1,31 @@
+// Stage 1 data layer for the teacher + dancer journey. No React. Every call falls back to today's behaviour
+// when the new database function is absent (missing function = today's site, never an error screen).
+import { rpcLoose } from '@/integrations/supabase/rpcLoose';
+import { isFunctionMissing } from '@/lib/missingFunction';
+
+/** The drawn screens say Lead / Follow / Both; the database stores Leader / Follower / Both (contract R12). */
+export type TaughtRole = 'Leader' | 'Follower' | 'Both';
+const TAUGHT: Record<string, TaughtRole> = { lead: 'Leader', leader: 'Leader', follow: 'Follower', follower: 'Follower', both: 'Both' };
+export const mapTaughtRole = (drawn: string): TaughtRole | null => TAUGHT[drawn.trim().toLowerCase()] ?? null;
+
+/**
+ * The server's own "what is missing" list, teacher order. The journey needs v3 (v2 knows no teaching styles). 'absent' = the database is
+ * not there yet: the page asks today's questions. Throws when there was no answer.
+ */
+export async function readMissingV3(): Promise<string[] | 'absent'> {
+  const { data, error } = await rpcLoose('my_profile_missing_v3');
+  if (error && isFunctionMissing(error.message, 'my_profile_missing_v3')) return 'absent';
+  if (error) throw new Error(error.message);
+  if (!Array.isArray(data)) throw new Error('unknown_answer');
+  return data.filter((k): k is string => typeof k === 'string');
+}
+
+/** Touched keys only: a key absent from the patch is left alone; null clears a scalar. Throws on any error (typed text stays with the caller). */
+export async function saveTeacherLessons(patch: Record<string, unknown>): Promise<{ ok: true; changed_keys: string[] }> {
+  const { data, error } = await rpcLoose('my_teacher_lessons_save_v1', { p_patch: patch });
+  if (error) throw new Error(error.message);
+  const ok = typeof data === 'object' && data !== null && (data as { ok?: unknown }).ok === true;
+  if (!ok) throw new Error('unknown_answer');
+  const changed = (data as { changed_keys?: unknown }).changed_keys;
+  return { ok: true, changed_keys: Array.isArray(changed) ? changed.filter((k): k is string => typeof k === 'string') : [] };
+}

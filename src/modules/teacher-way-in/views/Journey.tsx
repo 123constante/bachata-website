@@ -6,9 +6,9 @@ import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame
 
 export type Found = { id: string; name: string; city: string; photo?: string };
 
-const Shell = ({ onBack, title, line, children }: { onBack?: () => void; title: string; line?: ReactNode; children: ReactNode }) => (
+export const Shell = ({ n, onBack, title, line, children }: { n?: number | string; onBack?: () => void; title: string; line?: ReactNode; children: ReactNode }) => (
   <div className="dancer-app" data-look="poster" style={{ minHeight: '100%' }}>
-    <PosterFrame onBack={onBack}>
+    <PosterFrame n={n} onBack={onBack}>
       <h1>{title}</h1>
       {line ? <p>{line}</p> : null}
       {children}
@@ -16,19 +16,19 @@ const Shell = ({ onBack, title, line, children }: { onBack?: () => void; title: 
   </div>
 );
 
-const Go = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
+export const Go = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-go" disabled={disabled} onClick={onClick} style={{ marginTop: 14 }}>{children}</button>
 );
-const Quiet = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
+export const Quiet = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-q" disabled={disabled} onClick={onClick}>{children}</button>
 );
-const Box = ({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; inputMode?: 'numeric' | 'email'; autoComplete?: string }) => (
+export const Box = ({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; inputMode?: 'numeric' | 'email'; autoComplete?: string }) => (
   <label style={{ display: 'block', marginBottom: 12 }}>
     <span style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>{label}</span>
     <input className="poster-signup-f" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
   </label>
 );
-const Note = ({ children }: { children: ReactNode }) => <p className="poster-signup-err" role="alert">{children}</p>;
+export const Note = ({ children }: { children: ReactNode }) => <p className="poster-signup-err" role="alert">{children}</p>;
 
 const Thumb = ({ f, size }: { f: Found; size: number }) => f.photo
   ? <img src={f.photo} alt="" loading="lazy" style={{ width: size, height: size, borderRadius: 12, objectFit: 'cover', flex: 'none' }} />
@@ -100,8 +100,8 @@ export const EmailCode = ({ sent, email, onEmail, code, onCode, error, busy, ext
 );
 
 /** Not listed: the name goes on the page and on the dancer profile. */
-export const TeachName = ({ value, busy, extra, onChange, onNext, onBack }: { value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
-  <Shell onBack={onBack} title="What&rsquo;s your name?" line="The name your students know. It goes on your page.">
+export const TeachName = ({ n, value, busy, extra, onChange, onNext, onBack }: { n?: number | string; value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) => (
+  <Shell n={n} onBack={onBack} title="What&rsquo;s your name?" line="The name your students know. It goes on your page.">
     <Box label="Your name" value={value} onChange={onChange} />
     {extra}
     <Go onClick={onNext} disabled={busy || !value.trim()}>Continue</Go>
@@ -109,8 +109,8 @@ export const TeachName = ({ value, busy, extra, onChange, onNext, onBack }: { va
 );
 
 /** S5 */
-export const TeachYears = ({ value, busy, extra, onChange, onNext, onSkip, onBack }: { value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
-  <Shell onBack={onBack} title="How long have you taught?" line="Students see this on your page.">
+export const TeachYears = ({ n, value, busy, extra, onChange, onNext, onSkip, onBack }: { n?: number | string; value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
+  <Shell n={n} onBack={onBack} title="How long have you taught?" line="Students see this on your page.">
     <Box label="Years teaching" value={value} onChange={onChange} inputMode="numeric" />
     {extra}
     <Go onClick={onNext} disabled={busy}>Continue</Go>
@@ -118,36 +118,65 @@ export const TeachYears = ({ value, busy, extra, onChange, onNext, onSkip, onBac
   </Shell>
 );
 
-export const TeachList = ({ title, line, options, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { title: string; line: string; options: readonly string[]; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
-  <Shell onBack={onBack} title={title} line={line}>
-    <div role="group" aria-label={title}>
-      {options.map((o) => (
-        <button key={o} type="button" role="checkbox" aria-checked={picked.includes(o)} className="poster-signup-o" onClick={() => onToggle(o)} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 52 }}>{o}</button>
-      ))}
-    </div>
+/**
+ * A tick list. Plain: one full row per option. With groups (the teaching styles): a small heading per group and
+ * the options as pills that wrap, so a long list stays short on a phone. also = the other name of an option,
+ * shown in brackets on its pill and never sent to onToggle.
+ */
+export const TeachList = ({ n, title, line, options, groups, also, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { n?: number | string; title: string; line: string; options: readonly string[]; groups?: readonly { name: string; options: readonly string[] }[]; also?: Readonly<Record<string, string>>; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
+  <Shell n={n} onBack={onBack} title={title} line={line}>
+    {groups ? (
+      <div role="group" aria-label={title}>
+        {groups.map((g, i) => (
+          <div key={g.name} role="group" aria-label={g.name}>
+            <p style={{ margin: i ? '16px 0 8px' : '0 0 8px', fontSize: 13, lineHeight: '18px', fontWeight: 700, color: '#151311' }}>{g.name}</p>
+            <div className="poster-signup-chips" style={{ gap: 8 }}>
+              {g.options.map((o) => (
+                <button key={o} type="button" role="checkbox" aria-checked={picked.includes(o)} className="poster-signup-o" onClick={() => onToggle(o)} style={{ width: 'auto', maxWidth: '100%', minHeight: 44, padding: '6px 14px', fontSize: 15, textAlign: 'left' }}>
+                  {also?.[o] ? `${o} (${also[o]})` : o}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div role="group" aria-label={title}>
+        {options.map((o) => (
+          <button key={o} type="button" role="checkbox" aria-checked={picked.includes(o)} className="poster-signup-o" onClick={() => onToggle(o)} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 52 }}>{o}</button>
+        ))}
+      </div>
+    )}
     {extra}
-    <Go onClick={onNext} disabled={busy}>Continue</Go>
-    <Quiet onClick={onSkip} disabled={busy}>Skip for now</Quiet>
+    <Go onClick={onNext} disabled={busy || (!onSkip && picked.length === 0)}>Continue</Go>
+    {!onSkip && picked.length === 0 ? <p className="poster-signup-why">Pick at least one to continue.</p> : null}
+    {onSkip ? <Quiet onClick={onSkip} disabled={busy}>Skip for now</Quiet> : null}
   </Shell>
 );
 
 /** S7 */
-export const Finished = ({ name, city, photo, facts, fresh, waiting, off, copied, busy, extra, onShare, onSee, onNotMe, onMessage }: { name: string; city: string; photo?: string; facts: string[]; fresh?: boolean; waiting?: boolean; off?: boolean; copied: boolean; busy?: boolean; extra?: ReactNode; onShare: () => void; onSee: () => void; onNotMe: () => void; onMessage: () => void }) => (
+export const Finished = ({ name, city, photo, facts, page, fresh, waiting, off, copied, busy, extra, onShare, onSee, onNotMe, onMessage }: { name: string; city: string; photo?: string; facts: string[]; /** The real public page, drawn under the buttons in place of the summary card. */ page?: ReactNode; fresh?: boolean; waiting?: boolean; off?: boolean; copied: boolean; busy?: boolean; extra?: ReactNode; onShare: () => void; onSee: () => void; onNotMe: () => void; onMessage: () => void }) => (
   <Shell
     title={off ? 'Nearly there' : waiting ? 'Waiting for your organiser' : 'Your page is live'}
     line={off ? 'Teacher pages are switched off for this profile. Message us and we sort it.' : waiting ? 'They say yes, then your class shows on your page.' : 'Send it to your students.'}
   >
-    <div className="poster-signup-o" style={{ textAlign: 'center', cursor: 'default', padding: 18 }}>
+    {page ? null : <div className="poster-signup-o" style={{ textAlign: 'center', cursor: 'default', padding: 18 }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><Thumb f={{ id: 'me', name, city, photo }} size={140} /></div>
       <b style={{ display: 'block', fontSize: 22 }}>{name}</b>
       <span>{city ? <>Teacher in {city}</> : 'Teacher'}</span>
       {facts.map((t) => <small key={t} style={{ display: 'block' }}>{t}</small>)}
-    </div>
+    </div>}
     {extra}
     {off ? <Go onClick={onMessage}>Message us</Go> : <Go onClick={onShare}>{copied ? 'Link copied' : 'Share my page'}</Go>}
     {/* Switched off = no public page to open. */}
     {off ? null : <Quiet onClick={onSee}>See my page</Quiet>}
     {fresh ? <Quiet onClick={onNotMe} disabled={busy}>Not me? Undo this</Quiet> : null}
+    {page ? (
+      <>
+        <p className="poster-signup-lbl" style={{ margin: '16px 0 6px', fontSize: 14, lineHeight: '20px', fontWeight: 700 }}>This is what students see</p>
+        <div data-testid="finished-page" style={{ border: '2px solid #151311', borderRadius: 14, overflow: 'hidden', textAlign: 'left' }}>{page}</div>
+      </>
+    ) : null}
   </Shell>
 );
 

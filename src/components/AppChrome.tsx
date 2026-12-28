@@ -24,6 +24,9 @@ const ProfileCompletionChrome = lazyWithRetry(() => import('@/components/profile
 // photo still up (brief face-photo2-s5). Lazy: signed out never fetches it.
 const OldPhotoSheet = lazyWithRetry(() => import('@/components/profile/OldPhotoSheet'));
 
+// Teacher + dancer journey: the next visit of a teacher with a compulsory blank. Signed in and flags.teacherDancer only.
+const JourneyGate = lazyWithRetry(() => import('@/modules/teacher-way-in/JourneyGate'));
+
 // The chrome failed (chunk load or render): report "no gate" so the rating card
 // fails OPEN instead of holding a stashed vote on "loading" for the whole session.
 const GateUnavailable = ({ onGate }: { onGate: (value: ProfileGateValue | null) => void }) => {
@@ -136,6 +139,13 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
         <ErrorBoundary fallback={<span hidden />}>
           <Suspense fallback={null}>
             <OldPhotoSheet key={userId} userId={userId} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+      {flags.teacherDancer && flags.teacherWayIn && signedIn && userId && (
+        <ErrorBoundary fallback={<span hidden />}>
+          <Suspense fallback={null}>
+            <JourneyGate key={userId} uid={userId} />
           </Suspense>
         </ErrorBoundary>
       )}

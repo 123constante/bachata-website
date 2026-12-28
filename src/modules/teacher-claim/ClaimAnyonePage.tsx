@@ -12,6 +12,7 @@ import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { DEFAULT_SIGNUP_ROLES, withClaimRoles } from '@/lib/auth-otp-routing';
 import { EmailCodeProof, codeProofPlain } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { USED_SIGNED_OUT, linkState } from '@/modules/organiser/shared/singleUseLink';
+import { journeyOn, openJourney } from '@/modules/teacher-way-in/journeyDoor';
 import { teacherLinkReturnTo, type RedeemStatus } from './teacherAdminClaimApi';
 import { areaForRoles, peekClaimLink, redeemClaimLink, type ClaimPeek, type ClaimRole } from './claimAnyoneApi';
 
@@ -51,10 +52,15 @@ function ClaimScreen({ token }: { token: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // After a claim: clear cached reads (the claim can merge profiles), and replace so Back does not redeem again.
-  const goArea = useCallback((roles: ClaimRole[]) => {
+  const uid = user?.id;
+  const alive = useRef(true);
+  const goArea = useCallback(async (roles: ClaimRole[]) => {
     void queryClient.invalidateQueries();
-    navigate(areaForRoles(roles), { replace: true });
-  }, [queryClient, navigate]);
+    const area = areaForRoles(roles);
+    // A teacher with a compulsory blank: the questions first, then the teacher area.
+    const href = roles.includes('teaching') && journeyOn() ? await openJourney({ uid, way: 'link', back: area, next: area }) : null;
+    if (alive.current) navigate(href ?? area, { replace: true });
+  }, [queryClient, navigate, uid]);
   const [peek, setPeek] = useState<ClaimPeek | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,7 +72,6 @@ function ClaimScreen({ token }: { token: string }) {
   const [mineTry, setMineTry] = useState(0);
   // First code send failed: the "sign in with the email code first" line stays hidden until a send works.
   const [sendFailed, setSendFailed] = useState(false);
-  const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   useEffect(() => {
@@ -81,7 +86,7 @@ function ClaimScreen({ token }: { token: string }) {
     redeemClaimLink(token)
       .then((r) => {
         if (!alive.current) return;
-        if (r.status === 'already_linked' && r.ok) goArea(r.roles);
+        if (r.status === 'already_linked' && r.ok) void goArea(r.roles);
         else setMine(r.status === 'email_unproven' ? 'unproven' : 'refused');
       })
       .catch(() => { if (alive.current) setMine('error'); });
@@ -92,7 +97,7 @@ function ClaimScreen({ token }: { token: string }) {
     try {
       const r = await redeemClaimLink(token);
       if (!alive.current) return;
-      if (r.status === 'redeemed' || (r.status === 'already_linked' && r.ok)) goArea(r.roles);
+      if (r.status === 'redeemed' || (r.status === 'already_linked' && r.ok)) await goArea(r.roles);
       else setOutcome(r.status);
     } catch {
       if (alive.current) setError('Something went wrong. Try again.');

@@ -62,7 +62,29 @@ const foldLine = (line: string): string => {
   return chunks.join("\r\n ");
 };
 
-function buildVEvent(ev: FeedEvent, nowStamp: string, publicOrigin: string): string {
+/** Adds town and postcode, each only when the text before it does not already carry it. */
+function icsLocation(ev: FeedEvent, postcode: string | undefined): string | null {
+  const parts = [ev.venue_name, ev.venue_address].filter(Boolean) as string[];
+  if (!parts.length) return null;
+  const squash = (s: string) => s.replace(/\s+/g, "").toLowerCase();
+  for (const extra of [ev.city_name, postcode]) {
+    if (extra?.trim() && !squash(parts.join(",")).includes(squash(extra))) parts.push(extra.trim());
+  }
+  return parts.join(", ");
+}
+
+/** Postcodes by venue id. A failure only costs the postcode, never the feed. */
+async function venuePostcodes(): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const { data, error } = await supabase.rpc("get_public_venues_list_v4");
+  if (error) console.error("[ics/calendar] venues_rpc_error", { message: error.message });
+  for (const row of (data ?? []) as unknown as Array<{ id?: string; postcode?: string | null }>) {
+    if (row?.id && row.postcode) map.set(row.id, row.postcode);
+  }
+  return map;
+}
+
+function buildVEvent(ev: FeedEvent, nowStamp: string, publicOrigin: string, postcode?: string): string {
   // A date with no timed session is an all-day entry on its date (admin 20261109920000).
   const timeTbc = isTimeToBeConfirmed(ev.has_timed_session);
   const dateLines = icsDateLines(timeTbc, ev.starts_at, ev.ends_at, (wc) =>
@@ -70,8 +92,7 @@ function buildVEvent(ev: FeedEvent, nowStamp: string, publicOrigin: string): str
   );
   const uid = `${ev.occurrence_id}@bachatacalendar.co.uk`;
   const url = `${publicOrigin}/event/${encodeURIComponent(ev.event_id)}`;
-  const locationParts = [ev.venue_name, ev.venue_address].filter(Boolean) as string[];
-  const location = locationParts.length ? locationParts.join(", ") : null;
+  const location = icsLocation(ev, postcode);
 
   const descParts: string[] = [];
   if (ev.type) descParts.push(ev.type.charAt(0).toUpperCase() + ev.type.slice(1));
@@ -165,7 +186,10 @@ export async function loader({ request }: Route.LoaderArgs): Promise<Response> {
     : "Bachata Calendar";
 
   const nowStamp = compact(new Date());
-  const vevents = events.map((ev) => buildVEvent(ev, nowStamp, PUBLIC_ORIGIN));
+  const postcodes = events.length ? await venuePostcodes() : new Map<string, string>();
+  const vevents = events.map((ev) =>
+    buildVEvent(ev, nowStamp, PUBLIC_ORIGIN, ev.venue_id ? postcodes.get(ev.venue_id) : undefined),
+  );
 
   const calLines = [
     "BEGIN:VCALENDAR",

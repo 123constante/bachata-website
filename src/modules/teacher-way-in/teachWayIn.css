@@ -11,3 +11,11 @@
 .teach-way .teach-link { position: relative; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 /* A 44px tap area that does not move the line. */
 .teach-way .teach-link::before { content: ""; position: absolute; inset: -14px -4px; }
+/* The page preview on the finished screen sits on the light sign-up look: give it the dark page's own text colour. */
+.teach-way [data-testid="finished-page"] { color: #f1f4fa; }
+.teach-way .dancer-app .poster-signup-mid [data-testid="finished-page"] h1 { color: inherit; }
+/* Very short screen (small phone, keyboard open): the whole step scrolls, so Continue never covers the box being typed in. */
+@media (max-height: 460px) {
+  .teach-way .spf.pq { height: auto; min-height: 100dvh; }
+  .teach-way .spf.pq .scroll { flex: none; overflow: visible; }
+}

@@ -45,6 +45,7 @@ export const PERSON_SCOPED_LOCAL_PREFIXES: readonly string[] = [
   'bc:organiser-edit-draft:', // organiser edit-in-place draft (edit-in-place/draftModel)
   'vendor_dashboard_draft_', // pages/VendorDashboardPage, per user id
   'dancer_app_linked_notice_dismissed:', // dancer app Home, per user id
+  'teach.kept:', // teacher-way-in/phoneMemory: ticked styles and skipped extras, per user id
 ];
 
 /** Whole-key patterns: the Supabase session, whatever the project ref (a regex, since the ref is in the middle). */
@@ -56,6 +57,7 @@ const PERSON_SCOPED_SESSION_KEYS: readonly string[] = [
   'dancer_app_entered', // dancer app Home: the once-per-session entered event
   'teach.state', // teacher-way-in/teachState: the typed name, email and words on /teach
   'teach.draft', // teacher-way-in/draft: the hand-off to /teach/questions
+  'teach.lessons', // teacher-way-in/lessonsDraft: the private lessons answers being typed in the teacher area
   'auth_code_step_v1', // lib/codeStep CODE_STEP_KEY (literal: no auth imports in this module)
   'invite_prefill_v1', // lib/invitePrefill: the sender's first name + city for the dancer questions
 ];

@@ -14,7 +14,7 @@ import { keptDatesLine } from '../model/saveWords';
 import { Sheet } from './Sheet';
 
 /** What the screen needs after a scoped save landed. */
-export interface ScopedDone { reply: ScopedReply; scope: 'all_dates' | 'this_date'; day: string | null; keptLine: string }
+export interface ScopedDone { reply: ScopedReply; scope: 'all_dates' | 'this_date'; day: string | null; keptLine: string; /** The one date it saved (this_date). */ occurrenceId?: string }
 export type ScopedResult = { ok: true; done: ScopedDone } | { ok: false; error: string | null; gated: boolean };
 
 /**
@@ -34,7 +34,7 @@ export function useScopedRun(seriesId: string) {
       held.current = null;
       const words = [...new Set(reply.keptDates.flatMap((k) => k.fields).map((f) => (f === 'venue_id' || f === 'city_id' ? FIELD_WORD.venue : FIELD_WORD[f as ScopeField] ?? FIELD_WORD[fields[0]])))];
       const keptLine = req.scope === 'all_dates' ? keptDatesLine(reply.keptDates.length, words.join(' and ') || FIELD_WORD[fields[0]]) : '';
-      return { ok: true, done: { reply, scope: req.scope, day, keptLine } };
+      return { ok: true, done: { reply, scope: req.scope, day, keptLine, occurrenceId: req.scope === 'this_date' ? req.occurrenceId : undefined } };
     } catch (e) {
       if (isVersionConflict(e)) held.current = null;
       return { ok: false, error: gated(e, commandErrorMessage), gated: isOnboardingRefusal(e) };

@@ -10,7 +10,7 @@
  * hours later, on one row of slack. Every case below therefore drives the
  * predicate directly.
  *
- * The contract under test (arc P2): search_public_v5 exempts a series whose
+ * The contract under test (arc P2): site search exempts a series whose
  * lifecycle_status is 'ended' from the upcoming filter and returns it flagged
  * is_ended, anchored on its last night. A definitely-past row is a violation
  * only when it is NOT flagged.

@@ -2,11 +2,12 @@
 // no saved answer, then the finished page. The step is in the address, so the phone's Back is one step. For a page made
 // here nothing about teaching is saved before ensure_my_teaching_role_v2: save_my_role_v1 would make the page itself and
 // so walk past the "already listed" check.
-import { useEffect, useRef, useState, type FormEventHandler, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import { PROFILE_HELP_MESSAGE, TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
+import { TEACHER_LISTING_MESSAGE } from '@/lib/contactLinks';
+import { flags } from '@/lib/featureFlags';
 import { personPublicName } from '@/lib/personPublicName';
 import { SITE_ORIGIN } from '@/lib/seo';
 import { TEACHER_NOT_FOUND, fetchTeacherProfile } from '@/lib/teacherProfileData';
@@ -15,14 +16,12 @@ import { shareLink } from '@/modules/person-page/frame/share';
 import { answerDoYou } from '@/modules/areas/home/rolesApi';
 import { MALFORMED, fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from '@/modules/areas/shared/areaApi';
 import { diffDelta } from '@/modules/dancer-app/api/delta';
-import { toDancerError } from '@/modules/dancer-app/api/errors';
 import { saveMyBuyerRoles } from '@/modules/dancer-app/api/rpc';
 import type { DancerDelta, MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { myDancerEditKey, useMyDancerEdit, usePutMyDancerEdit } from '@/modules/dancer-app/api/useMyDancerEdit';
 import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { partnerDelta, partnerPosterBase, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 import { clearPosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
-import { PosterFrame, PosterLoading } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 import { PosterCity, PosterLead, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 import { useFaceSend } from '@/modules/dancer-app/screens/photo/useFaceSend';
 import '@/modules/dancer-app/theme/dancer-color.css';
@@ -32,52 +31,57 @@ import { ensureTeachingRole, searchUnclaimedTeachers, unclaimMyClaim } from './a
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, readTeachDraft, writeTeachDraft, type TeachAnswers, type TeachDraft, type TeachQuestion } from './draft';
 import { TEACH_PATH, teachYouHref, teacherPageHref } from './paths';
 import { YEARS_PROBLEM, nameDelta, pageFacts, parseTeachYears, planSteps, privateOptions, savedPrivate, savedStyles, savedYears, styleOptions, teacherPatch } from './questionsState';
+import { Loading, NoAnswer, Poster, Problem, Quiet, faultOf, flip, messageUs, type Entry, type Fault } from './questionsParts';
+import { journeyDue, journeyOn, startJourney } from './journeyDoor';
+import { readMissingV3 } from './teacherDancerApi';
+import { TeacherDancerJourney } from './TeacherDancerJourney';
 import { keepTeachState, readTeachState } from './teachState';
 import { Finished, TeachList, TeachName, TeachYears } from './views/Journey';
+import { ALSO_CALLED, styleGroups } from '@/modules/areas/shared/teachingStyles';
 import { refusalLine } from './words';
-
-type Entry = { teachPushed?: boolean; finish?: boolean } | null;
-/** plain = the answer itself is refused: say what is wrong, no "Try again". */
-type Fault = { text: string; plain: boolean };
-
-const NO_SIGNAL = /failed to fetch|network|load failed|fetch failed|abort/i;
-const faultOf = (e: unknown): Fault => {
-  const known = toDancerError(e);
-  if (NO_SIGNAL.test(known.raw ?? '')) return { text: refusalLine('offline'), plain: false };
-  return { text: known.message, plain: known.field !== null };
-};
-const messageUs = (words: string) => window.open(dancerMessageUsUrl(words), '_blank', 'noopener,noreferrer');
-const flip = (all: readonly string[], v: string) => (all.includes(v) ? all.filter((x) => x !== v) : [...all, v]);
-
-const Poster = ({ onBack, onChangeCapture, children }: { onBack?: () => void; onChangeCapture?: FormEventHandler; children: ReactNode }) => (
-  <div className="dancer-app" data-look="poster" onChangeCapture={onChangeCapture}><PosterFrame onBack={onBack}>{children}</PosterFrame></div>
-);
-const Loading = () => <div className="dancer-app" data-look="poster"><PosterLoading /></div>;
-const Quiet = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) => (
-  <button type="button" className="poster-signup-q" disabled={disabled} onClick={onClick}>{children}</button>
-);
-
-const Problem = ({ fault, busy, again }: { fault: Fault | null; busy: boolean; again: () => void }) => (fault ? (
-  <><p className="poster-signup-err" role="alert">{fault.text}</p>{fault.plain ? null : <Quiet onClick={again} disabled={busy}>Try again</Quiet>}</>
-) : null);
-
-const NoAnswer = ({ text, busy, onRetry }: { text: string; busy?: boolean; onRetry: () => void }) => (
-  <Poster>
-    <h1>One moment</h1>
-    <p className="poster-signup-err" role="alert">{text}</p>
-    <button type="button" className="poster-signup-go" disabled={busy} onClick={onRetry}>Try again</button>
-    <Quiet onClick={() => messageUs(PROFILE_HELP_MESSAGE)}>Message us</Quiet>
-  </Poster>
-);
 
 export default function TeachQuestionsPage() {
   const { user, authStatus, retryAuth } = useAuth();
   const uid = user && !user.is_anonymous ? user.id : null;
-  const [start] = useState(readTeachDraft);
+  const [start, setStart] = useState(readTeachDraft);
+  const { search } = useLocation();
+  const adding = journeyOn() && new URLSearchParams(search).has('add');
   if (authStatus === 'resolving') return <div className="teach-way"><Loading /></div>;
   if (authStatus === 'unavailable') return <div className="teach-way"><NoAnswer text={refusalLine('offline')} onRetry={retryAuth} /></div>;
+  if (uid && adding) return <div className="teach-way"><AddTeaching uid={uid} onStart={() => setStart(readTeachDraft())} /></div>;
   if (!uid || !start || (start.uid && start.uid !== uid)) return <Navigate to={TEACH_PATH} replace />;
-  return <div className="teach-way"><Questions uid={uid} start={start} /></div>;
+  return <div className="teach-way">{flags.teacherDancer && !start.q?.steps ? <WhichJourney uid={uid} start={start} /> : <Questions uid={uid} start={start} />}</div>;
+}
+
+/** ADD_TEACHING_HREF: a signed-in person says they teach. Nothing to ask, or no clear answer: /teach, as today. */
+function AddTeaching({ uid, onStart }: { uid: string; onStart: () => void }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let live = true;
+    void journeyDue(uid, 'add').then((due) => {
+      if (!live) return;
+      if (!due) return navigate(TEACH_PATH, { replace: true });
+      const href = startJourney({ uid, way: 'add', back: '/teachers' }, due);
+      onStart();
+      navigate(href, { replace: true });
+    });
+    return () => { live = false; };
+  }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Loading />;
+}
+
+/** The teacher + dancer journey needs the server's list. The database not there yet = today's questions, never an error screen. */
+function WhichJourney({ uid, start }: { uid: string; start: TeachDraft }) {
+  const known = !!start.j?.plan;
+  const list = useQuery({ queryKey: ['teach-missing', uid], queryFn: readMissingV3, enabled: !known, retry: false, networkMode: 'always', refetchOnMount: 'always', refetchOnWindowFocus: false, refetchOnReconnect: false, gcTime: 0 });
+  // The first answer decides: a journey never changes under the person.
+  const [decided, setDecided] = useState<string[] | 'absent' | null>(null);
+  if (!known && !decided && list.isFetchedAfterMount && list.data) setDecided(list.data);
+  if (known) return <TeacherDancerJourney uid={uid} start={start} missing={null} />;
+  if (decided === 'absent') return <Questions uid={uid} start={start} />;
+  if (decided) return <TeacherDancerJourney uid={uid} start={start} missing={decided} />;
+  if (list.isError) return <NoAnswer text={faultOf(list.error).text} busy={list.isFetching} onRetry={() => void list.refetch()} />;
+  return <Loading />;
 }
 
 function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
@@ -328,7 +332,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     }
     case 'styles': {
       const picked = q.styles ?? savedStyles(details);
-      return <TeachList title="What do you teach?" line="Tick everything you teach." options={styleOptions(details)} picked={picked} busy={busy} extra={<Problem fault={fault} busy={busy} again={() => teach()} />} onToggle={(v) => keep({ styles: flip(picked, v) })} onNext={() => teach()} onSkip={() => teach({ styles: null })} onBack={back} />;
+      return <TeachList title="What do you teach?" line="Tick everything you teach." options={styleOptions(details)} groups={flags.teacherDancer ? styleGroups(styleOptions(details)) : undefined} also={flags.teacherDancer ? ALSO_CALLED : undefined} picked={picked} busy={busy} extra={<Problem fault={fault} busy={busy} again={() => teach()} />} onToggle={(v) => keep({ styles: flip(picked, v) })} onNext={() => teach()} onSkip={() => teach({ styles: null })} onBack={back} />;
     }
     case 'private': {
       const picked = q.priv ?? savedPrivate(details);
@@ -338,7 +342,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
       return (
         <Poster onBack={back}>
           <PosterCity {...card} profile={profile} draftUser={uid} onSubmit={(d) => void answer(d, 'city')} />
-          <p className="teach-note">Town not in the list? Pick the nearest city for now. You can change it later.</p>
+          {flags.teacherDancer ? null : <p className="teach-note">Town not in the list? Pick the nearest city for now. You can change it later.</p>}
           {steps.includes('face') ? <p className="teach-note">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null}
         </Poster>
       );

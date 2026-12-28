@@ -169,7 +169,7 @@
     "R4:no-canary": 1
   },
   "scripts/check-surface-time-agreement.mjs": {
-    "R1:empty-sample": 2,
+    "R1:empty-sample": 1,
     "R4:no-canary": 1
   },
   "scripts/check-time-pairing.mjs": {
