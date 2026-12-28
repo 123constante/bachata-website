@@ -76,7 +76,13 @@ describe('the home popup', () => {
   const wait = async (ms: number) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); };
   const popup = () => screen.queryByTestId('join-popup');
 
-  it('opens after 5 seconds, once per browser; Escape closes it', async () => {
+  it.each([[3, false], [4, true]])('shown %i days ago: opens again %s', async (days, opens) => {
+    localStorage.setItem('home-join-popup-shown', String(Date.now() - days * 24 * 60 * 60 * 1000));
+    await home();
+    await wait(5200);
+    expect(popup() !== null).toBe(opens);
+  });
+  it('opens after 5 seconds, not again on the next load; Escape closes it', async () => {
     const first = await home();
     await wait(4900);
     expect(popup()).toBeNull();
