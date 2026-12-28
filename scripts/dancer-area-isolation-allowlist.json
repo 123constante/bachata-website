@@ -11,6 +11,12 @@
     "docs/design/profile-tap/"
   ],
   "seams": [
+    "src/components/CommunitySpotlight.tsx",
+    "src/lib/publicName.ts",
+    "src/modules/community-page/CommunityPage.tsx",
+    "src/modules/community-page/ListedSlot.tsx",
+    "src/modules/community-page/NotListedCard.tsx",
+    "src/modules/community-page/notListedCard.css",
     "src/modules/teacher-way-in/TeachPage.tsx",
     "src/modules/teacher-way-in/TeachQuestionsPage.tsx",
     "src/modules/teacher-way-in/UndoClaimPage.tsx",
@@ -390,6 +396,12 @@
     "src/modules/organiser/home/onboarding/dancer4/__tests__/dancer4Model.test.ts"
   ],
   "seamNotes": {
+    "src/components/CommunitySpotlight.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/lib/publicName.ts": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/CommunityPage.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/ListedSlot.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/NotListedCard.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/notListedCard.css": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
     "src/modules/teacher-way-in/TeachPage.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-entry): the approved screens are drawn in the sign-up poster frame and its stylesheets",
     "src/modules/teacher-way-in/TeachQuestionsPage.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-finish): the dancer questions are the live sign-up steps and their saves",
     "src/modules/teacher-way-in/UndoClaimPage.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-finish): the approved screen is drawn in the sign-up poster frame and its stylesheets",
