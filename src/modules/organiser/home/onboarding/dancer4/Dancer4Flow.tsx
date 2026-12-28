@@ -308,7 +308,7 @@ function Dancer4Questions(props: Dancer4FlowProps) {
       {error && <p role="alert" className="nr-error" data-testid="dancer4-error">{error}</p>}
 
       <Button type="submit" className={cn(PILL, 'nr-pill')} aria-disabled={reason !== null || undefined} onMouseDown={(e) => { if (field === 'first_name') e.preventDefault(); }} disabled={(reason !== null && field !== 'first_name') || saving || photoBusy} aria-describedby={reason && field !== 'first_name' ? 'dancer4-reason' : undefined}>
-        {saving ? 'Saving\u2026' : error ? 'Try again' : isLast ? (total === 1 && field === 'first_name' ? 'Save my name' : 'Finish') : 'Next'}
+        {saving ? 'Saving\u2026' : error === SAVE_FAILED ? 'Try again' : isLast ? (total === 1 && field === 'first_name' ? 'Save my name' : 'Finish') : 'Next'}
       </Button>
       {reason && field !== 'first_name' && <p id="dancer4-reason" className="text-center text-sm text-muted-foreground" data-testid="dancer4-reason">{reason}</p>}
     </form>

@@ -313,8 +313,8 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
         const mine = fresh();
         // A stored first name the rule refuses counts as missing, so the typed one is saved over it.
         const delta = nameDelta(typed, { ...mine, first_name: firstNameProblem(mine.first_name ?? '') ? null : mine.first_name });
-        // Only what will be saved is judged: the first name, else the public name. Nothing to save = the box must only not be empty.
-        const kept = delta.first_name ?? delta.display_name ?? (typed.trim() ? null : '');
+        // Only a first name that will be saved is judged; a public name alone is not one. Otherwise the box must only not be empty.
+        const kept = delta.first_name ?? (typed.trim() ? null : '');
         const problem = kept === null ? null : firstNameProblem(kept);
         if (problem) return setFault({ text: problem, plain: true });
         void answer(delta);
