@@ -11,7 +11,7 @@
   --fnf-h: 60px; --fnf-r: 18px; --fnf-size: 22px; --fnf-weight: 700; --fnf-bw: 1.5px;
   --fnf-bg: rgba(247, 236, 217, 0.08); --fnf-fg: #f7ecd9; --fnf-ph: rgba(247, 236, 217, 0.4); --fnf-line: rgba(247, 236, 217, 0.16); --fnf-focus: #ff5470;
   --fnf-quiet: rgba(247, 236, 217, 0.68); --fnf-guide: #f7ecd9; --fnf-error: #ff8a9d; --fnf-ok: #7be0ae;
-  --fnf-pip: #321c3f; --fnf-pip-on: #f5b942;
+  --fnf-pip: #3a2247; --fnf-pip-on: #ff5470;
   --fnf-was-bg: rgba(245, 185, 66, 0.14); --fnf-was-line: transparent; --fnf-was-fg: #f5b942;
 }
 .fnf[data-look='light'] {

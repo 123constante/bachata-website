@@ -15,12 +15,14 @@ export interface FirstNameFieldProps {
   look?: 'site' | 'raffle' | 'light';
   autoFocus?: boolean;
   placeholder?: string;
+  /** The words before the name once it passes: who will see it. */
+  okLead?: string;
 }
 
 /** From this many characters the count shows, so 40 never comes as a surprise. */
 const COUNT_FROM = 30;
 
-export function FirstNameField({ value, onChange, tried, savedName = null, look = 'site', autoFocus = false, placeholder = 'First name' }: FirstNameFieldProps) {
+export function FirstNameField({ value, onChange, tried, savedName = null, look = 'site', autoFocus = false, placeholder = 'First name', okLead }: FirstNameFieldProps) {
   const hintId = useId();
   const input = useRef<HTMLInputElement>(null);
   // A saved short name is kept in the box, cursor after it: "D" becomes "Dana" without retyping.
@@ -32,7 +34,7 @@ export function FirstNameField({ value, onChange, tried, savedName = null, look 
   }, [autoFocus]);
 
   const state = firstNameState(value);
-  const hint = firstNameHint(value, tried);
+  const hint = firstNameHint(value, tried, okLead);
   const length = [...cleanFirstName(value)].length;
   const letters = state.kind === 'short' ? state.letters : state.kind === 'empty' ? 0 : FIRST_NAME_MIN_LETTERS;
   const wasRefused = !!savedName && firstNameProblem(savedName) !== null;

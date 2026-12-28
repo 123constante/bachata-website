@@ -35,7 +35,7 @@ export function NotListedCard({ missing, nameTooShort, href }: NotListedCardProp
           return (
             <li key={f} data-todo={todo ? 'true' : 'false'}>
               <span className="nl-mark" aria-hidden="true">{!todo && <Check strokeWidth={3} />}</span>
-              <span>{f === 'first_name' && todo && nameTooShort ? 'Full first name' : LABEL[f]}</span>
+              <span>{f === 'first_name' && todo && nameTooShort ? 'First name' : LABEL[f]}</span>
               <span className="sr-only">{todo ? ', to do' : ', done'}</span>
             </li>
           );

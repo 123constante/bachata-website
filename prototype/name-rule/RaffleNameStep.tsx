@@ -13,7 +13,7 @@ export function RaffleNameStep({ value, onChange, onContinue, chrome }: StepProp
   };
   return (
     <ProfileStep chrome={chrome} heading="What is your first name?" canContinue={value.trim() !== ''} onContinue={next}>
-      <FirstNameField look="raffle" autoFocus value={value} tried={tried} onChange={(v) => { setTried(false); onChange(v); }} />
+      <FirstNameField look="raffle" okLead="The organiser will see" autoFocus value={value} tried={tried} onChange={(v) => { setTried(false); onChange(v); }} />
     </ProfileStep>
   );
 }

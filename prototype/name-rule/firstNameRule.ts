@@ -49,7 +49,7 @@ const more = (n: number): string => `${n} more letter${n === 1 ? '' : 's'}`;
  * The one line under the field. While the person types it guides (never red);
  * it turns into the refusal only after they try to go on (`tried`), or when the name is too long.
  */
-export const firstNameHint = (raw: string, tried: boolean): FirstNameHint => {
+export const firstNameHint = (raw: string, tried: boolean, okLead = 'Your profile will say'): FirstNameHint => {
   const s = firstNameState(raw);
   if (s.kind === 'empty') {
     return tried ? { tone: 'error', text: `${FIRST_NAME_EMPTY}.` } : { tone: 'quiet', text: 'The name people call you. At least 3 letters.' };
@@ -59,5 +59,5 @@ export const firstNameHint = (raw: string, tried: boolean): FirstNameHint => {
     return { tone: 'guide', text: s.hasOther ? `Only letters count. ${more(s.left)}.` : `${more(s.left)}.` };
   }
   if (s.kind === 'long') return { tone: 'error', text: `40 characters at most. Take off ${s.over}.` };
-  return { tone: 'ok', text: `Your profile will say ${s.shownAs}` };
+  return { tone: 'ok', text: `${okLead} ${s.shownAs}` };
 };
