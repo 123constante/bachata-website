@@ -211,10 +211,10 @@ export function AllEventsList({
   const { local, remote } = useMemo(() => {
     const split = partitionRemote(state.listEvents, citySlug);
     // A picked day shows that day's out-of-town festivals in the list itself.
-    const parts = day ? { local: [...split.local, ...split.remote], remote: [] } : { local: split.local, remote: [] as typeof split.remote };
+    const parts = day || state.q ? { local: [...split.local, ...split.remote], remote: [] } : { local: split.local, remote: [] as typeof split.remote };
     if (!polish || cats.size === 0) return parts;
     return { local: parts.local.filter((e) => matchesCats(e, cats)), remote: parts.remote.filter((e) => matchesCats(e, cats)) };
-  }, [state.listEvents, citySlug, polish, cats, day]);
+  }, [state.listEvents, citySlug, polish, cats, day, state.q]);
   const allGroups = useMemo(() => localFeedGroups(local), [local]);
   const visibleGroups = useMemo(() => {
     if (!when) return allGroups;

@@ -25,6 +25,7 @@ import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { UseMapListResult } from '@/modules/home-map/useMapList';
 import { focusRing } from '@/modules/home-map/cards/controls';
+import { partitionRemote } from '@/modules/home-map/mapListDerivations';
 import { flags } from '@/lib/featureFlags';
 import { dayWord } from './DateSheet';
 import { usePickedDay } from '../day';
@@ -85,7 +86,11 @@ export default function HomeMapCard({
   const allOccIds = useMemo(() => state.pins.map((p) => p.occurrence_id), [state.pins]);
   const visible = tonightIsEmpty ? allOccIds : state.mapVisible;
 
-  const drawn = useMemo(() => drawnVenueCount(state.pins, visible), [state.pins, visible]);
+  const [day] = usePickedDay();
+  const live = partitionRemote(state.listEvents, citySlug).local.filter((e) => !e.is_cancelled);
+  const onDay = live.length;
+  const allDrawn = useMemo(() => drawnVenueCount(state.pins, visible), [state.pins, visible]);
+  const drawn = day ? new Set(live.map((e) => e.venue_name)).size : allDrawn;
 
   // THE HANDOFF. Opening from the Tonight tab carries that filter to the map
   // page, which shows it as a REMOVABLE chip -- arriving at a near-empty map
@@ -94,8 +99,6 @@ export default function HomeMapCard({
   // Not carried when tonight is empty: the card is drawing every venue in that
   // state and saying so, and handing over a filter that yields nothing would
   // make the map page contradict the card that opened it.
-  const [day] = usePickedDay();
-  const onDay = state.listEvents.filter((e) => !e.is_cancelled).length;
   const mapHref =
     state.tab === 'tonight' && !tonightIsEmpty
       ? `/city/${citySlug}/map?from=tonight`
@@ -176,7 +179,7 @@ export default function HomeMapCard({
           )}
           <div className="hm-hook pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex items-center gap-2 px-2 pb-1.5 pt-4">
             <p className="truncate text-[13px] font-bold text-white">
-              {notReady ? title : `${drawn} venues`}
+              {notReady ? title : `${drawn} ${drawn === 1 ? 'venue' : 'venues'}`}
             </p>
             <Link
               to={mapHref}
