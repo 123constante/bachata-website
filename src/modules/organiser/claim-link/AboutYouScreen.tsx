@@ -6,6 +6,7 @@ import { PhoneInput } from '@/components/forms/PhoneInput';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { saveMyDancerProfile } from '@/lib/saveMyDancerProfile';
+import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { useLeaveGuard } from '@/modules/areas/shared/leaveGuard';
 import { saveAboutYou } from './claimLinkApi';
 import {
@@ -46,6 +47,7 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
   const [nameEdit, setFirstName] = useState<string | null>(null);
   const [photoEdit, setAvatarUrl] = useState<string | null>(null);
   const firstName = nameEdit ?? saved?.firstName ?? '';
+  const newTypedName = nameEdit !== null && cleanFirstName(nameEdit) !== cleanFirstName(saved?.firstName ?? '') ? cleanFirstName(nameEdit) : '';
   const avatarUrl = photoEdit ?? saved?.avatarUrl ?? '';
   const [phone, setPhone] = useState('');
   const [phoneValid, setPhoneValid] = useState(false);
@@ -66,20 +68,22 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
   /** Finish later with a box still blank: the server refuses the whole form, so the name and photo go through the profile's own write. */
   const savePart = async (): Promise<boolean> => {
     if (phone.trim() || email.trim() || showContact) return false; // no other write takes these: stay, and say what is missing
-    const name = nameEdit?.trim();
-    if (name || photoEdit) await saveMyDancerProfile({ ...(name && { first_name: name }), ...(photoEdit && { avatar_url: photoEdit }) });
+    if (newTypedName || photoEdit) await saveMyDancerProfile({ ...(newTypedName && { first_name: newTypedName }), ...(photoEdit && { avatar_url: photoEdit }) });
     return true;
   };
 
   const save = async (later = false) => {
     if (later && !touched) { leave(); return; }
-    const form = { firstName, avatarUrl, phone, phoneValid, email, showContact };
+    const nameProblem = newTypedName ? firstNameProblem(newTypedName) : null;
+    if (nameProblem) { setFieldError({ field: 'name', message: nameProblem }); return; }
+    // A short name already stored is not sent (blank = keep the stored one), so the photo and contact still save.
+    const form = { firstName: firstNameProblem(firstName) ? '' : cleanFirstName(firstName), avatarUrl, phone, phoneValid, email, showContact };
     const local = validateAboutYou(form);
     if (local) { setFieldError(local); return; }
     setFieldError(null);
     setSaving(true);
     // save_my_about_you_v1 only fills a blank name or photo: a changed one goes through the profile's own write.
-    const newName = saved && nameEdit !== null && nameEdit.trim() !== saved.firstName ? nameEdit.trim() : '';
+    const newName = saved ? newTypedName : '';
     const newPhoto = saved && photoEdit !== null && photoEdit !== saved.avatarUrl ? photoEdit : '';
     if (newName || newPhoto) {
       try {
@@ -128,7 +132,7 @@ export default function AboutYouScreen({ saved, userId, signInEmail, onSaved, on
     <div className="flex flex-col gap-3" data-testid="about-you">
       <h1 className="text-[22px] font-bold leading-tight">About you</h1>
       <label className="text-[14px] font-medium" htmlFor="about-you-name">First name</label>
-      <Input id="about-you-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" className="min-h-[48px] text-[16px]" data-testid="about-you-name" />
+      <Input id="about-you-name" value={firstName} onChange={(e) => { setFirstName(e.target.value); if (fieldError?.field === 'name') setFieldError(null); }} autoComplete="given-name" className="min-h-[48px] text-[16px]" data-testid="about-you-name" />
       {err('name')}
       <p className="text-[14px] font-medium">Your photo</p>
       {/* The server cannot clear a saved photo, so it has no remove x; removing a new one already brings it back. */}

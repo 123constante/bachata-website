@@ -2,7 +2,7 @@
 // No redirect, no Skip. Saved with the
 // one self-serve write path (lib/saveMyDancerProfile), only the fields that were missing.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,8 @@ import {
 } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
+import { getSupabase } from '@/integrations/supabase/getSupabase';
+import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { useSetupScreen } from '@/lib/focusMode';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { ensureMyTeachingRole, type TeachingRoleStatus } from './ensureMyTeachingRole';
@@ -40,6 +42,14 @@ const PILL = 'min-h-[44px] w-full rounded-full text-sm font-semibold';
 type Answers = { first_name: string; based_city_id: string; dance_role: DanceRoleValue | ''; avatar_url: string };
 const EMPTY: Answers = { first_name: '', based_city_id: '', dance_role: '', avatar_url: '' };
 
+/** A stored first name the rule refuses is asked again: it shows in the box. */
+const fetchStoredFirstName = async (profileId: string): Promise<string> => {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.from('dancer_profiles').select('first_name').eq('id', profileId).maybeSingle();
+  if (error) throw error;
+  return data?.first_name ?? '';
+};
+
 /** Blurred, inert stand-ins for the area cards: the area is not usable until the check is saved. */
 function Teaser() {
   return (
@@ -54,7 +64,17 @@ function Teaser() {
 function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boolean; onSaved: (cityName: string | null, status: TeachingRoleStatus) => void }) {
   const qc = useQueryClient();
   const completion = useProfileCompletion();
-  const [a, setA] = useState<Answers>(EMPTY);
+  const [typed, setA] = useState<Answers>(EMPTY);
+  // Until the box is touched it shows the stored name; a late read never replaces what was typed.
+  const [nameTouched, setNameTouched] = useState(false);
+  const [nameTried, setNameTried] = useState(false);
+  const stored = useQuery({
+    queryKey: ['teacher-check-first-name', completion.profileId],
+    queryFn: () => fetchStoredFirstName(completion.profileId as string),
+    enabled: missing.includes('first_name') && Boolean(completion.profileId),
+    retry: false,
+  });
+  const a: Answers = nameTouched ? typed : { ...typed, first_name: stored.data ?? '' };
   const [cityName, setCityName] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [zoomWait, setZoomWait] = useState(false);
@@ -68,6 +88,8 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
   const inFlight = useRef(false);
   const need = (f: ProfileField) => missing.includes(f);
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((p) => ({ ...p, [k]: v }));
+  const nameProblem = need('first_name') && a.first_name.trim() ? firstNameProblem(a.first_name) : null;
+  const nameError = nameTried || !nameTouched ? nameProblem : null;
   const ready = PROFILE_FIELDS.every((f) => !need(f) || a[f].trim().length > 0);
 
   const onBusy = (busy: boolean) => {
@@ -80,13 +102,15 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
   const save = async () => {
     // The ref, not only `saving`: two taps in one tick both see saving=false.
     if (!ready || inFlight.current || photoBusy) return;
+    setNameTried(true);
+    if (nameProblem) return;
     inFlight.current = true;
     setSaving(true);
     setSaveError(false);
     setRecheck('');
     try {
       const body: SaveMyDancerProfileInput = {};
-      if (need('first_name')) body.first_name = a.first_name.trim();
+      if (need('first_name')) body.first_name = cleanFirstName(a.first_name);
       if (need('based_city_id')) body.based_city_id = a.based_city_id;
       if (need('dance_role')) body.dance_role = a.dance_role;
       if (need('avatar_url')) body.avatar_url = a.avatar_url;
@@ -116,7 +140,10 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
     <form className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="teacher-check" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <p className="text-sm text-foreground">{isNew ? NEW_TEACHER_NOTE : existingTeacherNote(missing[0])}</p>
       {need('first_name') ? (
-        <Input aria-label="First name" placeholder="First name" autoComplete="given-name" className="min-h-[44px] text-[16px]" value={a.first_name} onChange={(e) => set('first_name', e.target.value)} />
+        <>
+        <Input aria-label="First name" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'teacher-check-name-error' : undefined} placeholder="First name" autoComplete="given-name" className="min-h-[44px] text-[16px]" value={a.first_name} onChange={(e) => { setNameTouched(true); setNameTried(false); set('first_name', e.target.value); }} />
+        {nameError && <p role="alert" id="teacher-check-name-error" className="text-sm text-destructive" data-testid="teacher-check-name-error">{nameError}</p>}
+        </>
       ) : tick('first_name')}
       {need('based_city_id') ? (
         <CityPicker

@@ -1,3 +1,4 @@
+import { FIRST_NAME_TOO_LONG } from '@/modules/dancer-app/firstNameRule';
 import { describe, expect, it } from 'vitest';
 import type { AccessStatus, InviteRow } from '../inviteModel';
 import {
@@ -88,7 +89,7 @@ describe('issue: every returned refusal maps to one field and one sentence', () 
     ['', '', null],
     ['ana@example.com', 'Ana', null],
     ['ana@', '', ISSUE_REFUSAL.invalid_email.text],
-    ['', 'x'.repeat(101), ISSUE_REFUSAL.invalid_first_name.text],
+    ['', 'x'.repeat(101), FIRST_NAME_TOO_LONG],
   ])('link form %j / %j -> %j', (email, first, reason) => {
     expect(linkBlockedReason(email, first)).toBe(reason);
   });

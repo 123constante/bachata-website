@@ -6,6 +6,7 @@
  *
  * Strength is NEVER computed here: it is `profile.strength` from the server.
  */
+import { cleanFirstName, firstNameProblem } from '../../firstNameRule';
 import { diffDelta, sameValue } from '../../api/delta';
 // Client-side refusals read the SAME copy the DB's refusal maps to (one mapping, api/errors.ts).
 import { copyFor } from '../../api/errors';
@@ -242,6 +243,10 @@ const ruleFindings = (d: EditDraft, p: Pick<MyDancerEdit, 'other_roles' | 'first
   // Replace-only: once saved, the input refuses empty (with the reason) instead of sending a clear.
   // A field that was never filled is not an error: an untouched form is simply untouched.
   if (d.first_name.trim() === '' && (p.first_name ?? '').trim() !== '') e.first_name = copyFor('first_name_required');
+  else if (d.first_name.trim() !== '') {
+    const problem = firstNameProblem(d.first_name);
+    if (problem) e.first_name = problem;
+  }
   if (d.based_city_id.trim() === '' && (p.based_city_id ?? '').trim() !== '') e.based_city_id = copyFor('city_required');
   const bioLen = d.bio.length;
   if (bioLen > BIO_MAX) e.bio = `Your bio can be up to ${BIO_MAX} characters. Remove ${bioLen - BIO_MAX} to save.`;
@@ -341,8 +346,10 @@ const STORED_VALUE_HINT: FieldMessages = {
 export const storedValueHints = (d: EditDraft, p: MyDancerEdit): FieldMessages => {
   const changed = buildDelta(p, d);
   const out: FieldMessages = {};
-  for (const k of Object.keys(ruleFindings(withInstagramMoved(p, d), p)) as FormFieldId[]) {
-    if (!(k in changed)) out[k] = STORED_VALUE_HINT[k] ?? 'This saved value needs a change before it can be saved again.';
+  const found = ruleFindings(withInstagramMoved(p, d), p);
+  for (const k of Object.keys(found) as FormFieldId[]) {
+    // A short stored first name: the rule's own sentence, as a calm hint.
+    if (!(k in changed)) out[k] = k === 'first_name' ? found[k] : STORED_VALUE_HINT[k] ?? 'This saved value needs a change before it can be saved again.';
   }
   return out;
 };
@@ -379,7 +386,8 @@ export const buildDelta = (current: MyDancerEdit, typed: EditDraft, opts?: Achie
   const d = withInstagramMoved(current, typed);
   const candidate: DancerDelta = {
     display_name: text(d.display_name),
-    first_name: text(d.first_name),
+    // Untouched stays as stored, so tidying double spaces is never a change of its own.
+    first_name: d.first_name === (current.first_name ?? '') ? current.first_name : text(cleanFirstName(d.first_name)),
     surname: text(d.surname),
     based_city_id: text(d.based_city_id),
     dance_role: d.dance_role,

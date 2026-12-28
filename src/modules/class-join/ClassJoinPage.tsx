@@ -8,6 +8,7 @@ import { toDancerError } from '@/modules/dancer-app/api/errors';
 import { USED_SIGNED_OUT, linkState } from '@/modules/organiser/shared/singleUseLink';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { fetchMyDancerEdit, saveMyDancerProfile } from '@/modules/dancer-app/api/rpc';
+import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { saveMyRole } from '@/modules/areas/shared/areaApi';
 import { roleErrorMessage } from '@/modules/areas/shared/errorCopy';
 import {
@@ -39,6 +40,7 @@ export default function ClassJoinPage() {
   const [busy, setBusy] = useState(false);
   const [needName, setNeedName] = useState(false);
   const [first, setFirst] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
   const [surname, setSurname] = useState('');
   const [levels, setLevels] = useState<string[]>([]);
 
@@ -119,9 +121,12 @@ export default function ClassJoinPage() {
 
   const valid = levels.length > 0 && (!needName || first.trim() !== '');
   const onSave = async () => {
+    const problem = needName ? firstNameProblem(first) : null;
+    setNameError(problem);
+    if (problem) return;
     setBusy(true); setError(null);
     try {
-      if (needName) await saveMyDancerProfile({ first_name: first.trim(), surname: surname.trim() || null });
+      if (needName) await saveMyDancerProfile({ first_name: cleanFirstName(first), surname: surname.trim() || null });
       await saveMyRole('teacher', { levels_taught: levels });
       await redeem();
     } catch (e) {
@@ -183,8 +188,10 @@ export default function ClassJoinPage() {
         {needName && (
           <div className="space-y-2">
             <label className="block text-sm">First name
-              <input className={INPUT} value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" />
+              <input className={INPUT} value={first} onChange={(e) => { setFirst(e.target.value); setNameError(null); }} autoComplete="given-name"
+                aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'class-join-name-error' : undefined} />
             </label>
+            {nameError && <p role="alert" id="class-join-name-error" className="text-sm text-destructive">{nameError}</p>}
             <label className="block text-sm">Surname
               <input className={INPUT} value={surname} onChange={(e) => setSurname(e.target.value)} autoComplete="family-name" />
             </label>

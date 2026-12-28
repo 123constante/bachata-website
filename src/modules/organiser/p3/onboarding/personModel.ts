@@ -5,6 +5,7 @@
 // percentage, the words, why Continue is off, and the command each Continue sends
 // (null = nothing changed, so nothing is sent).
 
+import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { listFromText } from '@/modules/organiser/home/onboarding/golive/roleQuestion';
 import { LIST_ITEM_MAX, LIST_MAX_ITEMS, ROLE_FIELDS } from '@/modules/areas/shared/fieldRegistry';
 import { STYLE_NAMES, stylesFromDancer, tidyStyles } from '@/modules/areas/shared/teachingStyles';
@@ -250,7 +251,7 @@ export const personReadFail = (errors: readonly unknown[]): 'no_dancer' | 'faile
 export function blockedReason(step: PersonStep, d: PersonDraft): string | null {
   const r = STEP_COPY[step].reason;
   switch (step) {
-    case 'name': return d.first_name.trim() ? null : r;
+    case 'name': return d.first_name.trim() ? firstNameProblem(d.first_name) : r;
     case 'photo': return d.avatar_url.trim() ? null : r;
     case 'role': return d.dance_role ? null : r;
     case 'nat': return d.nationality.trim() ? null : r;
@@ -278,7 +279,7 @@ export type PersonCommand =
 export function commandFor(step: PersonStep, d: PersonDraft, held: PersonDraft): PersonCommand | null {
   switch (step) {
     case 'name': {
-      const v = d.first_name.trim();
+      const v = cleanFirstName(d.first_name);
       return v && v !== held.first_name.trim() ? { kind: 'dancer', patch: { first_name: v } } : null;
     }
     case 'photo':
@@ -334,7 +335,7 @@ export function starterSentence(o: { name: string; category: string | null; city
 /** What the server holds after this step's command landed: the next Continue on it sends nothing. */
 export function heldAfter(step: PersonStep, held: PersonDraft, d: PersonDraft): PersonDraft {
   switch (step) {
-    case 'name': return { ...held, first_name: d.first_name.trim() };
+    case 'name': return { ...held, first_name: cleanFirstName(d.first_name) };
     case 'photo': return { ...held, avatar_url: d.avatar_url };
     case 'role': return { ...held, dance_role: d.dance_role };
     case 'nat': return { ...held, nationality: d.nationality.trim() };
