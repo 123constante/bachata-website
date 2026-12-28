@@ -10,7 +10,7 @@ const LIST = PAGES.slice(0, 12);
 onRpc('admin_is_admin', () => true);
 // The admin's own dancer profile is complete, so no 'dancer profile missing' banner.
 onRpc('_my_dancer_profile_id_v1', () => id(1));
-onTable('dancer_profiles', () => [{ first_name: 'Example', based_city_id: id(2), dance_role: 'Follower', avatar_url: 'https://example.invalid/me.jpg' }]);
+onRpc('profile_complete_v1', () => true);
 onRpc('organiser_home_v1', () => ({ today, organisers: [] }));
 onTable('organiser_profiles', () => LIST.map((p) => ({ id: p.id, name: p.name, lifecycle_status: p.live ? 'live' : 'draft' })));
 onRpc('admin_organiser_ownership_batch_v1', (a) => ids(a).map((i) => ({ ok: true, data: { is_managed: i === PAGES[1].id } })));
