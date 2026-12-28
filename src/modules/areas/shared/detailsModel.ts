@@ -1,5 +1,6 @@
 // The teacher and DJ details form, worked out from two stores: the dancer profile (photo, city, bio, links, WhatsApp)
 // and the role details. Pure: no reads, no React. One form, one Save; each store is sent only what changed in it.
+import { normalizeLocalDigits, stripPhonePunct } from '@/lib/phoneRules';
 import { buildAboutDelta, buildPhotoCityDelta, publicUnconfirmed, type AboutForm, type FinishPerson } from '../teacher/finish/finishModel';
 import { SECTIONS, type Section, type Role } from './look/words';
 import { charLength, diffPatch, toDraft, withPendingDraft, type Details, type Draft, type DraftValue } from './roleModel';
@@ -45,9 +46,21 @@ const FORM_KEYS: Record<string, readonly string[]> = {
   hide_surname_publicly: ['hide_surname'],
 };
 
-function aboutForm(d: Draft): AboutForm {
+/** A clear UK mobile typed the home way (07700 900124) with its country code. Anything else stays as typed. */
+const withUkCode = (typed: string): string => {
+  const digits = stripPhonePunct(typed);
+  return /^07\d{9}$/.test(digits) ? `+44${normalizeLocalDigits('GB', digits)}` : typed;
+};
+
+/** The number to send. The stored number typed the home way is that same number, not a change. */
+function numberToSend(typed: string, stored: string | null): string {
+  const n = withUkCode(typed);
+  return n !== typed && stored && stripPhonePunct(withUkCode(stored)) === n ? stored : n;
+}
+
+function aboutForm(d: Draft, stored: string | null): AboutForm {
   const choice = str(d.whatsapp_choice);
-  const number = choice === 'hide' ? '' : str(d.whatsapp);
+  const number = choice === 'hide' ? '' : numberToSend(str(d.whatsapp), stored);
   const confirmed = choice === 'use';
   return {
     bio: str(d.bio),
@@ -65,7 +78,7 @@ function aboutForm(d: Draft): AboutForm {
 /** The dancer profile keys to send: only details touched on this form, and only when the value really differs. */
 export function dancerPatch(edits: Edits, held: Draft, person: FinishPerson): Record<string, unknown> {
   const d = { ...held, ...edits };
-  const all = { ...buildAboutDelta(aboutForm(d), person), ...buildPhotoCityDelta(str(d.photo), str(d.city), person) };
+  const all = { ...buildAboutDelta(aboutForm(d, person.whatsapp), person), ...buildPhotoCityDelta(str(d.photo), str(d.city), person) };
   const touched = (k: string) => (FORM_KEYS[k] ?? []).some((f) => f in edits && edits[f] !== held[f]);
   return Object.fromEntries(Object.entries(all).filter(([k]) => touched(k)));
 }

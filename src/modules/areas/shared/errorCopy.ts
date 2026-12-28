@@ -33,11 +33,14 @@ export const ROLE_ERROR_COPY: Record<RoleErrorCode, string> = {
 
 export const ROLE_ERROR_FALLBACK = 'This did not save. Check your connection, then try again. Nothing you typed is lost.';
 
+/** The sign-in ran out: the API gate answers in its own words (JWT expired, a 401), before any code of ours. */
+export const isSignInOver = (message: string): boolean => /\bJW[ST]|\b401\b/i.test(message);
+
 /** Finds a pinned code anywhere in the message (Postgres may prefix it). */
 export function roleErrorCode(err: unknown): RoleErrorCode | null {
   const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : (err as { message?: unknown } | null)?.message;
   if (typeof msg !== 'string') return null;
-  return ROLE_ERROR_CODES.find((c) => new RegExp(`\\b${c}\\b`).test(msg)) ?? null;
+  return ROLE_ERROR_CODES.find((c) => new RegExp(`\\b${c}\\b`).test(msg)) ?? (isSignInOver(msg) ? 'not_signed_in' : null);
 }
 
 export function roleErrorMessage(err: unknown): string {

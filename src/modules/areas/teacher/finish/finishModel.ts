@@ -1,6 +1,9 @@
 // The dancer profile part of the teacher and DJ details form: what differs from what is stored, and the server's refusals.
 // Both save with save_my_dancer_profile_v2 (keys verified on prod: bio, instagram, website_url, whatsapp,
 // show_whatsapp_publicly, hide_surname_publicly, avatar_url, based_city_id). NOT save_my_about_you_v1 (organisers only).
+import { normalizeInstagramHandle } from '@/lib/instagramHandle';
+import { normalizePhoneE164 } from '@/lib/phoneRules';
+import { isSignInOver } from '../../shared/errorCopy';
 
 export interface FinishPerson {
   bio: string | null;
@@ -82,14 +85,17 @@ const MSG: Record<string, { field: 'bio' | 'instagram' | 'website' | 'whatsapp' 
   bio_has_link: { field: 'bio', text: 'Take links out of your short bio. Put them in the website box.' },
   bio_too_long: { field: 'bio', text: 'Your bio is too long. Keep it under 1,200 characters.' },
   invalid_handle: { field: 'instagram', text: 'Enter just your Instagram name, like yourname.' },
+  invalid_instagram: { field: 'instagram', text: 'Enter just your Instagram name, like yourname.' },
   invalid_url: { field: 'website', text: 'Start your website with https://' },
   invalid_whatsapp: { field: 'whatsapp', text: 'Use the number with its country code, like +44 7700 900123.' },
+  invalid_phone: { field: 'whatsapp', text: 'Use the number with its country code, like +44 7700 900123.' },
   whatsapp_not_allowed: { field: 'whatsapp', text: 'We could not save your WhatsApp number yet. Message us and we will sort it out. Everything you typed is kept.' },
   photo_required: { field: 'photo', text: 'Please add a photo.' },
   city_required: { field: 'city', text: 'Please pick your city.' },
   rate_limited: { field: null, text: 'That was a lot of saves. Wait a few minutes, then try again. Everything you typed is kept.' },
   not_signed_in: { field: null, text: 'You are signed out. Sign in again. Everything you typed is kept.' },
 };
+export const SIGNED_OUT_WORDS = MSG.not_signed_in.text;
 const NETWORK_MESSAGE = 'We could not reach the server. Check your connection and try again. Everything you typed is kept.';
 const GENERIC_MESSAGE = 'That did not save. Try again. Everything you typed is kept.';
 
@@ -100,5 +106,26 @@ export function refusalFor(message: string, details?: string | null): { field: N
   if (/(^|[^a-z_])invalid_url([^a-z_]|$)/.test(message) && /avatar/.test(details ?? '')) return PHOTO_URL_REFUSED;
   if (/failed to fetch|network|load failed|timeout|aborted/i.test(message)) return { field: null, text: NETWORK_MESSAGE };
   const code = Object.keys(MSG).find((c) => new RegExp(`(^|[^a-z_])${c}([^a-z_]|$)`).test(message));
-  return code ? MSG[code] : { field: null, text: GENERIC_MESSAGE };
+  if (code) return MSG[code];
+  return { field: null, text: isSignInOver(message) ? SIGNED_OUT_WORDS : GENERIC_MESSAGE };
 }
+
+/** save_my_dancer_profile_v2's own website rule, word for word. */
+const WEBSITE_RULE = /^https?:\/\/[^\s/?#@]+\.[^\s/?#@]+([/?#]\S*)?$/i;
+
+/** Answers in a patch the server is sure to refuse, by its own rules, so all are marked in one try. Never stricter than it. */
+export function clearMistakes(patch: Readonly<Record<string, unknown>>): Record<string, string> {
+  const sent = (k: string) => s(patch[k]) ?? '';
+  const website = sent('website_url');
+  return {
+    ...(normalizeInstagramHandle(sent('instagram')).ok ? {} : { instagram: MSG.invalid_instagram.text }),
+    ...(website && (website.length > 300 || !WEBSITE_RULE.test(website)) ? { website: MSG.invalid_url.text } : {}),
+    ...(normalizePhoneE164(sent('whatsapp')).ok ? {} : { whatsapp: MSG.invalid_phone.text }),
+  };
+}
+
+/** The dancer profile is not finished, so the teacher page cannot open: the needed answers this form can mark. */
+export const missingNeeded = (p: Pick<FinishPerson, 'avatar_url' | 'based_city_id'>): Record<string, string> => ({
+  ...(p.avatar_url ? {} : { photo: MSG.photo_required.text }),
+  ...(p.based_city_id ? {} : { city: MSG.city_required.text }),
+});
