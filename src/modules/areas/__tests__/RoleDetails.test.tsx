@@ -259,15 +259,14 @@ describe('the red box goes when it is no longer true', () => {
     type('partner_role', 'Both');
     expect(screen.getByTestId('save-error')).toBeTruthy();
   });
-  it('"Keep the old number" clears a refused number and its box', async () => {
+  it('typing the box again clears a refused number and its message', async () => {
     dancer = { ...dancer, whatsapp: '+44 7700 900123' };
     answers.save_my_dancer_profile_v2 = fail('invalid_phone');
     await open();
-    tap('Use a different one');
     type('whatsapp', '+44 7700 900999');
     press();
     await screen.findByTestId('save-error');
-    tap('Keep the old number');
+    type('whatsapp', '+44 7700 900123');
     expect(screen.queryByTestId('save-error')).toBeNull();
     expect(screen.queryByTestId('err-whatsapp')).toBeNull();
   });
