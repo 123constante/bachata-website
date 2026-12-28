@@ -18,7 +18,8 @@ export const ROLE_ERROR_CODES = [
 export type RoleErrorCode = (typeof ROLE_ERROR_CODES)[number];
 
 export const ROLE_ERROR_COPY: Record<RoleErrorCode, string> = {
-  not_signed_in: 'You are signed out. Sign in again. Everything you typed is kept.',
+  // Also shown at class join and in the sign-up questions: a form that keeps the typed text says so itself.
+  not_signed_in: 'You are signed out. Sign in again.',
   invalid_role: 'This area is not available. Go back and open it again.',
   no_profile: 'Your teacher and DJ details sit on your dancer profile. Finish it, then come back to add them.',
   invalid_payload: 'Something in this form could not be saved. Check your answers and try again.',

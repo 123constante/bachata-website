@@ -8,7 +8,7 @@ import { afterDancerSave, fetchWizardDancer, saveWizardDancer, wizardDancerQuery
 import { hasLessonPicker } from '@/modules/teacher-way-in/lessonsDraft';
 import { isAreaShown } from '../home/areaStatus';
 import { fetchMyRoles, myRolesQueryKey } from '../home/rolesApi';
-import { clearMistakes, missingNeeded, refusalFor, suggestedWhatsapp, toFinishPerson } from '../teacher/finish/finishModel';
+import { SIGNED_OUT_WORDS, clearMistakes, missingNeeded, refusalFor, suggestedWhatsapp, toFinishPerson } from '../teacher/finish/finishModel';
 import { ensureMyTeachingRole } from '../teacherProfileCheck/ensureMyTeachingRole';
 import { fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from './areaApi';
 import { blockedCode } from './BlockedState';
@@ -170,7 +170,7 @@ export function useRoleDetailsForm(role: Role) {
       void qc.invalidateQueries({ queryKey: ['teachers-directory-list'] });
       return null;
     }
-    if (now === 'signedOut') return { text: ROLE_ERROR_COPY.not_signed_in, help: 'signIn' };
+    if (now === 'signedOut') return { text: SIGNED_OUT_WORDS, help: 'signIn' };
     return status === 'exists' && now === 'off' ? SWITCHED_OFF : NOT_ON_YET;
   };
 
@@ -214,7 +214,7 @@ export function useRoleDetailsForm(role: Role) {
         const raw = e as Partial<RawSaveError>;
         const no = refusalFor(raw.rawMessage ?? '', raw.rawDetails);
         if (no.field) marked = { field: no.field, text: no.text };
-        signedOut = no.text === ROLE_ERROR_COPY.not_signed_in;
+        signedOut = no.text === SIGNED_OUT_WORDS;
         reasons.push(no.field ? FIX_MARKED : no.text);
         left.push(...keys);
       }
@@ -233,8 +233,9 @@ export function useRoleDetailsForm(role: Role) {
         // Both failed for the same reason (no signal, signed out, too many saves): said once.
         const code = roleErrorCode(e);
         const said = reasons.length > 0 && (!code || code === 'not_signed_in' || code === 'rate_limited');
-        if (!said || marked) reasons.push(roleErrorMessage(e));
-        signedOut = signedOut || code === 'not_signed_in';
+        const out = code === 'not_signed_in';
+        if (!said || marked) reasons.push(out ? SIGNED_OUT_WORDS : roleErrorMessage(e));
+        signedOut = signedOut || out;
         left.push(...keys);
       }
     }
