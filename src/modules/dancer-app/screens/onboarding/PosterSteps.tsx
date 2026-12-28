@@ -290,7 +290,7 @@ export const PosterStyles = ({ picked, onToggle, busy, error, plain, onContinue 
 const YEAR_ROWS = 11;
 
 /** Step 6: one row per year from @/lib/yearsDancing (the stored start year, as YearsLadder). A stored year starts picked and in view. */
-export const PosterYears = ({ year, onPick, busy, error, plain, onContinue, onSkip }: StepProps & { year: number | null; onPick: (y: number) => void; /** Teacher journey: the question can be skipped. */ onSkip?: () => void }) => {
+export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void }) => {
   const all = useMemo(() => ladderRows(), []);
   const rows = all.slice(0, YEAR_ROWS);
   const earlier = all.slice(YEAR_ROWS);
@@ -303,7 +303,7 @@ export const PosterYears = ({ year, onPick, busy, error, plain, onContinue, onSk
   }, []);
   return (
     <>
-      <Head title="How long have you danced?" line={onSkip ? 'Optional. We store the year you started.' : 'Required. We store the year you started.'} />
+      <Head title="How long have you danced?" line="Required. We store the year you started." />
       <div ref={box} className="poster-signup-rows" role="radiogroup" aria-label="When you started dancing">
         {rows.map((r) => (
           <button key={r.year} type="button" role="radio" aria-checked={year === r.year} className="poster-signup-o" data-testid="poster-year" onClick={() => onPick(r.year)}>
@@ -319,7 +319,7 @@ export const PosterYears = ({ year, onPick, busy, error, plain, onContinue, onSk
           </option>
         ))}
       </select>
-      <Foot error={error} plain={plain} busy={busy} disabled={year === null} why="Pick one to continue." onGo={onContinue} after={onSkip ? <button type="button" className="poster-signup-q" data-testid="onboarding-skip" disabled={busy} onClick={onSkip}>Skip for now</button> : null} />
+      <Foot error={error} plain={plain} busy={busy} disabled={year === null} why="Pick one to continue." onGo={onContinue} />
     </>
   );
 };
@@ -349,7 +349,7 @@ export const PosterRoles = ({ picked, onToggle, busy, error, plain, onContinue }
 );
 
 /** Step 7: Yes only selects; the caller opens the sheet on Continue. */
-export const PosterPartner = ({ answer, onAnswer, busy, error, plain, onContinue, onSkip }: StepProps & { answer: PartnerDraftV3['answer']; onAnswer: (a: 'yes' | 'no') => void; onSkip?: () => void }) => (
+export const PosterPartner = ({ answer, onAnswer, busy, error, plain, onContinue }: StepProps & { answer: PartnerDraftV3['answer']; onAnswer: (a: 'yes' | 'no') => void }) => (
   <>
     <Head title="Looking for a dance partner?" line="Say yes and we show you to dancers who want a partner." />
     <div role="radiogroup" aria-label="Looking for a dance partner">
@@ -360,7 +360,7 @@ export const PosterPartner = ({ answer, onAnswer, busy, error, plain, onContinue
         No, just social dancing
       </button>
     </div>
-    <Foot error={error} plain={plain} busy={busy} disabled={answer === null} why="Pick one to continue." onGo={onContinue} after={onSkip ? <button type="button" className="poster-signup-q" data-testid="onboarding-skip" disabled={busy} onClick={onSkip}>Skip for now</button> : null} />
+    <Foot error={error} plain={plain} busy={busy} disabled={answer === null} why="Pick one to continue." onGo={onContinue} />
   </>
 );
 
