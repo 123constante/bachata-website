@@ -1,6 +1,6 @@
 import { HoldForMoreQuestions } from "@/modules/setup-profile/HoldForMoreQuestions";
 import { loadFinishProfile } from "@/lib/finishProfileChunk";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
 import { LegacyAccountRedirect } from "@/modules/organiser/shell/LegacyRedirect";
 import { AnimatePresence } from "framer-motion";
@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ComingSoonGate from "@/components/ComingSoonGate";
 import { flags } from "@/lib/featureFlags";
 import { buildCityPath } from "@/lib/cityPath";
+import { isRealCitySlug } from "@/lib/cityValidity";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { DancerApp, OrganiserArea, OrganiserP3Area } from "@/lib/homeChunks";
@@ -120,10 +121,21 @@ const RouteFallback = () => (
   </div>
 );
 
-/** Redirect bare slash to /city/<slug> so the city is always visible in the URL. */
+/** Redirect bare slash to /city/<slug> so the city is always visible in the URL.
+ *  A stored slug can be an old one (e.g. "london"), which would 404: check it first. */
 const CityRedirect = () => {
   const stored = typeof window !== 'undefined' ? localStorage.getItem('activeCitySlug') : null;
-  const slug = stored || 'london-gb';
+  const [slug, setSlug] = useState(!stored || stored === 'london-gb' ? 'london-gb' : null);
+  useEffect(() => {
+    if (slug || !stored) return;
+    let live = true;
+    isRealCitySlug(stored).then(
+      (real) => { if (live) setSlug(real ? stored : 'london-gb'); },
+      () => { if (live) setSlug(stored); }, // check failed: keep the city
+    );
+    return () => { live = false; };
+  }, [slug, stored]);
+  if (!slug) return <RouteFallback />;
   return <Navigate to={buildCityPath(slug)} replace />;
 };
 

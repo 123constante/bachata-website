@@ -151,6 +151,11 @@
       "permanent": true
     },
     {
+      "source": "/city/london",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
       "source": "/cities",
       "destination": "/",
       "permanent": true

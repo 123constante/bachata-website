@@ -1106,12 +1106,16 @@ export default function EventMap({
     }).addTo(m);
     didInitialFit.current = true; // the later fit-to-pins must not undo this frame
     const box = fitBox(nearFit.user, nearFit.venues);
+    // The city's drag limit, as it is now: the cleanup puts back both halves.
+    const cityLimit = m.options.maxBounds;
+    const cityViscosity = m.options.maxBoundsViscosity;
     m.fitBounds(box, { padding: [28, 28], maxZoom: 15, animate: !prefersReducedMotion() });
     m.setMaxBounds(padBox(box, 0.5));
     m.options.maxBoundsViscosity = 0.9;
     return () => {
       pin.remove();
-      try { m.setMaxBounds(maxBounds as L.LatLngBoundsExpression); } catch { /* map already torn down */ }
+      m.options.maxBoundsViscosity = cityViscosity;
+      try { m.setMaxBounds(cityLimit as L.LatLngBoundsExpression); } catch { /* map already torn down */ }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nearKey]);
