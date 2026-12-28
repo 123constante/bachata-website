@@ -186,6 +186,14 @@
       "reason": "Finish-your-profile answers on the caller's own dancer row; not an event edit."
     },
     {
+      "name": "admin_undo_teacher_claim_v1",
+      "reason": "Admin only: undoes a teacher page claim (teaching role and claim rows); not an event edit. Body: admin 20270328100434_teacher_page_claim_v1.sql."
+    },
+    {
+      "name": "venue_save_v3",
+      "reason": "Adds or edits a venue in the shared venue list (venues, entities); not an event edit. Saving the event that uses it is gated. Body: admin 20270328100501_venue_save_v3.sql."
+    },
+    {
       "name": "save_my_signin_email_v1",
       "reason": "Copies the dancer's own sign-in email to their private profile email; never public; not an event write."
     },
