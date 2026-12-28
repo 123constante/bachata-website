@@ -31,6 +31,9 @@ import {
   type DancerPrefill,
 } from './dancer4Model';
 import { clearInvitePrefill } from '@/lib/invitePrefill';
+import { FirstNameField } from '@/modules/dancer-app/FirstNameField';
+import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
+import '@/modules/dancer-app/nameStep.css';
 
 export interface Dancer4FlowProps {
   /** The fields the profile is missing (profile completion), read once when the flow opens. */
@@ -39,6 +42,8 @@ export interface Dancer4FlowProps {
   profileId: string;
   /** From the invite (bound link, proven mailbox); NO_PREFILL otherwise. */
   prefill?: DancerPrefill;
+  /** The stored first name the rule now refuses: kept in the box and named above it. May arrive after the first render. */
+  savedName?: string | null;
   /** Re-asks the server after the last save. */
   refetch: () => Promise<ProfileCompletion>;
   /** The profile is complete: leave the flow. */
@@ -101,11 +106,21 @@ export function Dancer4Gate({ children, ...props }: Dancer4FlowProps & { childre
 }
 
 /** The shared logic of the question flow: plan, answers, save on every Next, replan, photo busy. Both looks render from it. */
-export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, refetch, onDone, more = 0, onPhotoBusyChange }: Dancer4FlowProps) {
+export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, savedName = null, refetch, onDone, more = 0, onPhotoBusyChange }: Dancer4FlowProps) {
   // Planned once, replanned only when a prefilled answer is dropped: the steps must not shift under the person.
   const [plan, setPlan] = useState(() => planDancer4(missing, prefill));
   const [idx, setIdx] = useState(0);
-  const [answers, setAnswers] = useState<Answers>(() => ({ ...EMPTY_ANSWERS, ...plan.defaults, ...plan.prefilled }));
+  const [answers, setAnswers] = useState<Answers>(() => {
+    const start = { ...EMPTY_ANSWERS, ...plan.defaults, ...plan.prefilled };
+    // The invite's name wins over a refused saved one only when it passes the rule itself.
+    return savedName && firstNameProblem(start.first_name) ? { ...start, first_name: savedName } : start;
+  });
+  // The saved name may be read after the box is on screen: it never replaces what the person typed.
+  const nameTouched = useRef(false);
+  useEffect(() => {
+    if (!savedName || nameTouched.current) return;
+    setAnswers((prev) => (firstNameProblem(prev.first_name) ? { ...prev, first_name: savedName } : prev));
+  }, [savedName]);
   const [city, setCity] = useState<CityPick | null>(null);
   const [cityRequested, setCityRequested] = useState<string | null>(null);
   const sent = useRef<Partial<Record<ProfileField, string>>>({});
@@ -126,7 +141,10 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
   const field = plan.steps[idx] as ProfileField | undefined;
   const firstName = answers.first_name.trim() || null;
 
-  const set = (key: ProfileField, value: string) => setAnswers((prev) => ({ ...prev, [key]: value }));
+  const set = (key: ProfileField, value: string) => {
+    if (key === 'first_name') nameTouched.current = true;
+    setAnswers((prev) => ({ ...prev, [key]: value }));
+  };
 
   // Everything the person has settled so far: prefilled fields plus the steps up to here. True when it landed.
   // 'replanned': a prefilled answer was refused, so it is dropped and its question is now one of the steps.
@@ -219,6 +237,7 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
 
 function Dancer4Questions(props: Dancer4FlowProps) {
   const { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, total, next, retry, profileId } = useDancer4Questions(props);
+  const [tried, setTried] = useState(false);
   if (!field || !copy) {
     return (
       <div className="space-y-3" data-testid="dancer4-finalising" role="status">
@@ -235,10 +254,12 @@ function Dancer4Questions(props: Dancer4FlowProps) {
       data-step={field}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!reason && !photoBusy) void next();
+        // A tap or the keyboard's Go key always gets an answer: the reason turns red by the box, the keyboard stays up.
+        if (reason && field === 'first_name') setTried(true);
+        else if (!reason && !photoBusy) void next();
       }}
     >
-      <div className="flex items-center gap-2">
+      <div className={total === 1 ? 'hidden' : 'flex items-center gap-2'}>
         {idx > 0 ? (
           <button type="button" aria-label="Back" disabled={photoBusy} className="flex h-[44px] w-[44px] items-center justify-center rounded-full" onClick={() => { setError(null); setIdx(idx - 1); }} data-testid="dancer4-back">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -252,19 +273,12 @@ function Dancer4Questions(props: Dancer4FlowProps) {
         </div>
       </div>
 
-      <h2 className="text-base font-bold text-foreground" data-testid="dancer4-title">{copy.title}</h2>
+      <h2 className="nr-title" data-testid="dancer4-title">{copy.title}</h2>
       <p className="text-sm text-muted-foreground">{copy.why}</p>
 
       {field === 'first_name' && (
-        <Input
-          autoFocus
-          autoComplete="given-name"
-          aria-label="First name"
-          placeholder="Your first name"
-          className="min-h-[44px] text-[16px]"
-          value={answers.first_name}
-          onChange={(e) => set('first_name', e.target.value)}
-        />
+        <FirstNameField autoFocus value={answers.first_name} tried={tried} savedName={props.savedName ?? null}
+          onChange={(v) => { setTried(false); setError(null); set('first_name', v); }} />
       )}
 
       {field === 'based_city_id' && (
@@ -287,12 +301,12 @@ function Dancer4Questions(props: Dancer4FlowProps) {
         <AvatarUpload value={answers.avatar_url} onChange={(url) => set('avatar_url', url)} onBusyChange={setPhotoBusy} userId={profileId} name={firstName} />
       )}
 
-      {error && <p role="alert" className="text-sm text-destructive" data-testid="dancer4-error">{error}</p>}
+      {error && <p role="alert" className="nr-error" data-testid="dancer4-error">{error}</p>}
 
-      <Button type="submit" className={PILL} disabled={reason !== null || saving || photoBusy} aria-describedby={reason ? 'dancer4-reason' : undefined}>
-        {saving ? 'Saving\u2026' : isLast ? 'Finish' : 'Next'}
+      <Button type="submit" className={cn(PILL, 'nr-pill')} aria-disabled={reason !== null || undefined} onMouseDown={(e) => { if (field === 'first_name') e.preventDefault(); }} disabled={(reason !== null && field !== 'first_name') || saving || photoBusy} aria-describedby={reason && field !== 'first_name' ? 'dancer4-reason' : undefined}>
+        {saving ? 'Saving\u2026' : error ? 'Try again' : isLast ? (total === 1 && field === 'first_name' ? 'Save my name' : 'Finish') : 'Next'}
       </Button>
-      {reason && <p id="dancer4-reason" className="text-center text-sm text-muted-foreground" data-testid="dancer4-reason">{reason}</p>}
+      {reason && field !== 'first_name' && <p id="dancer4-reason" className="text-center text-sm text-muted-foreground" data-testid="dancer4-reason">{reason}</p>}
     </form>
   );
 }

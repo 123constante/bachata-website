@@ -58,8 +58,8 @@ describe('name (step 2)', () => {
     const r = open(at('first_name', { first_name: null, display_name: 'DJ Ana' }));
     await screen.findByTestId('onboarding-name');
     expect(screen.getByRole('heading').textContent).toBe('What do we call you?');
-    expect((go() as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId('onboarding-why').textContent).toBe('Enter your first name to continue.');
+    expect(go().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByTestId('first-name-hint').textContent).toBe('At least 3 letters.');
     expect(screen.queryByLabelText(/Name shown on your page/)).toBeNull();
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: '  Ana  ' } });
     fireEvent.keyDown(screen.getByLabelText('First name'), { key: 'Enter' });

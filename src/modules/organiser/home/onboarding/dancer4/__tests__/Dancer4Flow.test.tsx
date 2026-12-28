@@ -34,7 +34,7 @@ const mount = (props: Partial<React.ComponentProps<typeof Dancer4Flow>> = {}) =>
 };
 type Land = { answer: (c: ProfileCompletion) => void; fail: (e: Error) => void };
 const title = () => screen.getByTestId('dancer4-title').textContent;
-const next = () => screen.getByRole('button', { name: /^(Next|Finish)$/ }) as HTMLButtonElement;
+const next = () => screen.getByRole('button', { name: /^(Next|Finish|Save my name|Try again)$/ }) as HTMLButtonElement;
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -56,17 +56,20 @@ describe('Dancer4Flow', () => {
     save.mockImplementationOnce(() => new Promise<void>((r) => { land = r; }));
     fireEvent.click(next());
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(title()).toBe('Your first name');
+    expect(title()).toBe('What is your first name?');
     await act(async () => { land(); });
-    expect(title()).toBe('Your first name');
+    expect(title()).toBe('What is your first name?');
   });
 
   it('walks all four questions, one per screen, and finishes through the server check', async () => {
     const { onDone, refetch } = mount();
-    expect(title()).toBe('Your first name');
+    expect(title()).toBe('What is your first name?');
     expect(screen.getByTestId('dancer4-progress').textContent).toBe('Step 1 of 4');
-    expect(next().disabled).toBe(true);
-    expect(screen.getByTestId('dancer4-reason').textContent).toBe('Type your first name');
+    // Looks off, still answers a tap: the reason turns red by the box and nothing is sent.
+    expect(next().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(next());
+    expect(screen.getByRole('alert').textContent).toBe('Type your first name.');
+    expect(save).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Marta' } });
     fireEvent.click(next());
     await waitFor(() => expect(title()).toBe('Which city do you dance in?'));
@@ -97,7 +100,7 @@ describe('Dancer4Flow', () => {
 
   it('prefilled city is skipped and saved with the first answer; the prefilled name is shown, editable, on its step', async () => {
     mount({ prefill: { first_name: 'Marta', city_id: 'c9' } });
-    await waitFor(() => expect(title()).toBe('Your first name'));
+    await waitFor(() => expect(title()).toBe('What is your first name?'));
     expect(screen.getByTestId('dancer4-progress').textContent).toBe('Step 1 of 3');
     expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Marta');
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Martina' } });
@@ -109,7 +112,7 @@ describe('Dancer4Flow', () => {
 
   it('a prefill that answers the city and the name saves after the person confirms the name', async () => {
     const { onDone } = mount({ missing: ['first_name', 'based_city_id'], prefill: { first_name: 'Marta', city_id: 'c9' } });
-    await waitFor(() => expect(title()).toBe('Your first name'));
+    await waitFor(() => expect(title()).toBe('What is your first name?'));
     fireEvent.click(next());
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(save).toHaveBeenCalledWith({ based_city_id: 'c9', first_name: 'Marta' });
@@ -122,7 +125,7 @@ describe('Dancer4Flow', () => {
   ])('%s: the city question is asked and the stale id is never sent', async (_l, arrange) => {
     arrange();
     mount({ prefill: { first_name: null, city_id: 'stale' } });
-    await waitFor(() => expect(title()).toBe('Your first name'));
+    await waitFor(() => expect(title()).toBe('What is your first name?'));
     expect(screen.getByTestId('dancer4-progress').textContent).toBe('Step 1 of 4');
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Marta' } });
     fireEvent.click(next());
@@ -186,7 +189,7 @@ describe('Dancer4Flow', () => {
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Marta' } });
     fireEvent.click(next());
     expect(await screen.findByTestId('dancer4-error')).toBeTruthy();
-    expect(title()).toBe('Your first name');
+    expect(title()).toBe('What is your first name?');
     fireEvent.click(next());
     await waitFor(() => expect(title()).toBe('Do you lead or follow?'));
     expect(save).toHaveBeenCalledTimes(2);
@@ -219,10 +222,57 @@ describe('Dancer4Flow', () => {
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Maria' } });
     await act(async () => { settle(land); });
     expect(onDone).not.toHaveBeenCalled();
-    expect(title()).toBe('Your first name');
+    expect(title()).toBe('What is your first name?');
     expect(screen.queryByTestId('dancer4-error')).toBeNull();
     fireEvent.click(next());
     await waitFor(() => expect(save).toHaveBeenLastCalledWith({ first_name: 'Maria' }));
+  });
+
+  it.each(['Al', 'J.R.', 'x'.repeat(41)])('refuses %s on a tap, sends nothing, keeps what was typed', (typed) => {
+    mount({ missing: ['first_name'] });
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: typed } });
+    fireEvent.click(next());
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe(typed);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('the only question: no "Step 1 of 1", "Save my name", and "Try again" with the name kept after a failed save', async () => {
+    save.mockRejectedValueOnce(new Error('offline'));
+    const { onDone } = mount({ missing: ['first_name'] });
+    expect(screen.getByTestId('dancer4-progress').closest('.hidden')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: '  Ana  Maria ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save my name' }));
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('  Ana  Maria ');
+    fireEvent.click(again);
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(save).toHaveBeenLastCalledWith({ first_name: 'Ana Maria' });
+  });
+
+  it('only the photo left: the button still says Finish, not "Save my name"', () => {
+    mount({ missing: ['avatar_url'] });
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeTruthy();
+  });
+
+  it('a saved short name is in the box with the reason; one that arrives late never replaces what was typed', () => {
+    mount({ missing: ['first_name'], savedName: 'D' });
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('D');
+    expect(screen.getByTestId('first-name-was').textContent).toContain('saved as \u201cD\u201d');
+    cleanup();
+    const ui = (savedName: string | null) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <Dancer4Flow missing={['first_name']} profileId="p1" refetch={vi.fn()} onDone={vi.fn()} savedName={savedName} />
+      </QueryClientProvider>
+    );
+    const late = render(ui(null));
+    late.rerender(ui('D'));
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('D');
+    late.unmount();
+    const typed = render(ui(null));
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Da' } });
+    typed.rerender(ui('D'));
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Da');
   });
 
   it('Back returns to the previous question and is absent on the first', async () => {
@@ -232,7 +282,7 @@ describe('Dancer4Flow', () => {
     fireEvent.click(next());
     await waitFor(() => expect(title()).toBe('Do you lead or follow?'));
     fireEvent.click(screen.getByTestId('dancer4-back'));
-    expect(title()).toBe('Your first name');
+    expect(title()).toBe('What is your first name?');
     // Changing the answer after Back sends the new value, not nothing.
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Maria' } });
     fireEvent.click(next());

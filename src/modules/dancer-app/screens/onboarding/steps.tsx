@@ -7,7 +7,7 @@ import { APP_WELCOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
 import { DISPLAY_NAME_MAX, ROLE_CHOICES } from './model';
 import { LINK_PRIMARY } from '../blocks';
 import { countPhoto } from '../photo/photoCount';
-import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
+import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { Chip, ErrorLine, Field, PrimaryButton, Question, Reason, Tag, WRAP, textInput } from './ui';
 
 /**
@@ -38,10 +38,10 @@ export type CardProps = {
 export const NameCard = ({ profile, busy, error, onSubmit, tag }: CardProps) => {
   const [first, setFirst] = useState(profile.first_name ?? '');
   const [display, setDisplay] = useState(profile.display_name ?? '');
-  const problem = firstNameProblem(first, 'Enter your first name to continue.');
+  const problem = first.trim() ? firstNameProblem(first) : 'Enter your first name to continue.';
   const ready = problem === null;
   const submit = () => {
-    if (ready && !busy) onSubmit({ first_name: first.trim(), display_name: display.trim() });
+    if (ready && !busy) onSubmit({ first_name: cleanFirstName(first), display_name: display.trim() });
   };
   // Audit M2: with the keyboard up, Continue sits under it. The keyboard's own key ("Next") submits the card;
   // an empty first name sends nothing (the visible reason below says why).

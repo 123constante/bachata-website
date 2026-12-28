@@ -1,4 +1,5 @@
 import { PROFILE_FIELDS, type ProfileField } from '@/lib/profileCompletion';
+import { FIRST_NAME_EMPTY, cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 
 /**
  * Dancer 4, one question per screen (Arc 1 slice A). These fields are the
@@ -38,7 +39,7 @@ export type StepCopy = { title: string; why: string; disabledReason: string };
 
 /** One mapping for the words of every screen (title, the line under it, why Next is off). */
 export const STEP_COPY: Record<ProfileField, StepCopy> = {
-  first_name: { title: 'Your first name', why: 'Shown on your profile.', disabledReason: 'Type your first name' },
+  first_name: { title: 'What is your first name?', why: 'Dancers and organisers see it on your profile.', disabledReason: FIRST_NAME_EMPTY },
   based_city_id: { title: 'Which city do you dance in?', why: 'Shown on your profile.', disabledReason: 'Pick your city' },
   dance_role: { title: 'Do you lead or follow?', why: 'Shown on your profile.', disabledReason: 'Pick one' },
   avatar_url: { title: 'Add a photo of you', why: 'Shown on your profile.', disabledReason: 'Add a photo' },
@@ -56,6 +57,7 @@ const stepReady = (field: ProfileField, answers: Answers): boolean => answers[fi
 
 /** The reason the primary button is off, or null when it is on. Never a disabled control without a reason. */
 export const disabledReason = (field: ProfileField, answers: Answers, cityRequested: boolean): string | null => {
+  if (field === 'first_name') return firstNameProblem(answers.first_name);
   if (stepReady(field, answers)) return null;
   if (field === 'based_city_id' && cityRequested) return CITY_REQUESTED_DISABLED_REASON;
   return STEP_COPY[field].disabledReason;
@@ -75,7 +77,7 @@ export const buildDancer4Save = (
 ): Partial<Record<ProfileField, string>> | null => {
   const out: Partial<Record<ProfileField, string>> = {};
   for (const f of fields) {
-    const v = answers[f].trim();
+    const v = f === 'first_name' ? cleanFirstName(answers[f]) : answers[f].trim();
     if (v && sent[f] !== v) out[f] = v;
   }
   return Object.keys(out).length > 0 ? out : null;

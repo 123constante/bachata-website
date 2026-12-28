@@ -19,7 +19,7 @@ import { toDancerError } from '@/modules/dancer-app/api/errors';
 import { saveMyBuyerRoles } from '@/modules/dancer-app/api/rpc';
 import type { DancerDelta, MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { myDancerEditKey, useMyDancerEdit, usePutMyDancerEdit } from '@/modules/dancer-app/api/useMyDancerEdit';
-import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
+import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { partnerDelta, partnerPosterBase, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 import { clearPosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
 import { PosterFrame, PosterLoading } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
@@ -310,9 +310,14 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     case 'name': {
       const typed = q.name ?? name;
       const onNext = () => {
-        const problem = firstNameProblem(typed, '');
+        const mine = fresh();
+        const delta = nameDelta(typed, mine);
+        // The box takes the whole name: the rule reads its first word, which is what is saved as the first name.
+        // With a display name and no first name to save, the words are that public name (40 at most as well).
+        const publicOnly = delta.first_name === undefined && !!mine.display_name?.trim();
+        const problem = firstNameProblem(publicOnly ? typed : cleanFirstName(typed).split(' ')[0]);
         if (problem) return setFault({ text: problem, plain: true });
-        void answer(nameDelta(typed, fresh()));
+        void answer(delta);
       };
       return <TeachName value={typed} busy={busy} extra={<Problem fault={fault} busy={busy} again={onNext} />} onChange={(v) => keep({ name: v, notMe: false })} onNext={onNext} onBack={back} />;
     }
