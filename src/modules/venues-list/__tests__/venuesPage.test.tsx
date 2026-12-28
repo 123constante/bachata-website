@@ -58,7 +58,7 @@ beforeEach(() => {
   h.fetch.mockReset().mockResolvedValue(ROWS);
   h.submit.mockReset();
   Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
-  window.scrollTo = vi.fn((_x: number, y: number) => { (window as { scrollY: number }).scrollY = y; }) as never;
+  window.scrollTo = vi.fn((_x: number, y: number) => { (window as { scrollY: number }).scrollY = y; window.dispatchEvent(new Event('scroll')); }) as never;
 });
 afterEach(() => { cleanup(); onlineManager.setOnline(true); vi.useRealTimers(); });
 
@@ -131,6 +131,17 @@ describe('area and date', () => {
     mount(`/venues?date=${date}`);
     await screen.findByText('Coming up');
     expect(document.querySelector('.vl-day.on')).toBeNull();
+  });
+});
+
+describe('pinned date strip', () => {
+  it.each([[0, '60px'], [46, '106px']])('sits under the header and a %spx section row', async (navHeight, top) => {
+    const nav = document.body.appendChild(Object.assign(document.createElement('nav'), { id: 'app-nav' }));
+    Object.defineProperty(nav, 'offsetHeight', { value: navHeight });
+    mount();
+    await screen.findByText('Coming up');
+    expect(document.querySelector<HTMLElement>('body > .vl-pinned')?.style.top).toBe(top);
+    nav.remove();
   });
 });
 

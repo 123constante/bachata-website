@@ -154,3 +154,4 @@
 .vl-soon>.vl-btn{margin-top:24px}
 .vl-formbox{margin:24px 0 0;padding:16px;border-radius:22px;background:#fff;color:#111;text-align:left}
 .vl-state .vl-formbox{margin-top:0}
+.vl-formbox input{min-height:44px}

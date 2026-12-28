@@ -153,19 +153,26 @@ function Week({ start, picked, onPick }: WeekProps) {
 
 /** Height of the compact pinned strip: it takes over while the strip in the page is still behind it, so the list head stays in view. */
 const PIN_H = 70;
-const headerHeight = () => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--app-header-h'), 10) || 60;
+/** The site header, plus the section row that sticks under it on phones when the site shows one (BottomNav). */
+const headerHeight = () => (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--app-header-h'), 10) || 60) + (document.getElementById('app-nav')?.offsetHeight ?? 0);
 
 /** Only the date strip stays at the top while the list scrolls. The page wrapper breaks "sticky", so once the strip
  *  has gone under the site header a compact copy is drawn fixed on <body>; the one in the page keeps its place. */
 function PinnedWeek(p: WeekProps) {
-  const [pinned, setPinned] = useState(false);
+  // Where the pinned copy sits, or null while the strip in the page shows.
+  const [pinTop, setPinTop] = useState<number | null>(null);
+  const pinned = pinTop !== null;
   const mark = useRef<HTMLDivElement | null>(null);
   const inFlow = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     // Pinned from the moment the compact copy would cover the strip in the page. Read on scroll (once a frame):
     // on a short phone the strip starts below the fold, and a jump straight past it must still pin.
     let frame = 0;
-    const read = () => { frame = 0; if (mark.current) setPinned(mark.current.getBoundingClientRect().top < headerHeight() + PIN_H); };
+    const read = () => {
+      frame = 0;
+      const top = headerHeight();
+      if (mark.current) setPinTop(mark.current.getBoundingClientRect().top < top + PIN_H ? top : null);
+    };
     const onMove = () => { if (!frame) frame = requestAnimationFrame(read); };
     read();
     window.addEventListener('scroll', onMove, { passive: true });
@@ -182,7 +189,7 @@ function PinnedWeek(p: WeekProps) {
     <>
       <div ref={inFlow} className="vl-pin" aria-hidden={pinned || undefined}><Week {...p} /></div>
       <div ref={mark} className="vl-pin0" />
-      {pinned && createPortal(<div className="vl vl-pinned"><Week {...p} onPick={pick} /></div>, document.body)}
+      {pinned && createPortal(<div className="vl vl-pinned" style={{ top: pinTop }}><Week {...p} onPick={pick} /></div>, document.body)}
     </>
   );
 }
@@ -207,7 +214,8 @@ export function VenuesScreen(p: VenuesScreenProps) {
     owedY.current = 0;
   }, [p.state]);
   useEffect(() => { kept.key = key; kept.more = more; kept.open = open; }, [key, more, open]);
-  useEffect(() => {
+  // A layout effect, so it stops listening in the commit that leaves the page, before ScrollToTop's reset is heard.
+  useIsoLayoutEffect(() => {
     // While a position is still owed (rows loading), keep that one, so leaving early does not lose it.
     const save = () => { kept.y = owedY.current || window.scrollY; };
     save();
