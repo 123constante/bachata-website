@@ -28,6 +28,9 @@ import { coursePriceSave, coursePriceStart, coursePriceView, clearSentDraft, wri
 import { DatesSheet } from '@/modules/organiser/p3/v2/DatesSheet';
 import { WhenIsItSheet, wantsWhenReopen } from '@/modules/organiser/p3/v2/WhenIsItSheet';
 import { dateWords } from '@/modules/organiser/p3/v2/whenModel';
+import { DatesPanel } from './DatesPanel';
+import { hasKeptDates, useCancelDates, type CancelDates } from './useCancelDates';
+import { useAllComing } from './useWhenDates';
 import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { LinkSheet } from '@/modules/organiser/p3/v2/PaySheets';
@@ -144,7 +147,10 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const courseWords = courseWait ? { m: '\u2026', s: '' }
     : coursePricing && !(coursePricing.locked && !coursePricing.saved.course && !coursePricing.saved.oneClass) ? priceBoxWords(coursePricing.saved, coursePricing.link) : undefined;
   const [wasDraft] = useState(draft);
-  const coming = upcomingOf(ws.dates, today);
+  // The read holds the newest 100 dates: any coming date it leaves out is read too, and until then the lists say they are loading.
+  const all = useAllComing(ws, today);
+  const datesWait = !all.ws;
+  const coming = upcomingOf((all.ws ?? ws).dates, today);
   const nightId = params.get('night');
   // Flag organiserExtraDate: a night that is gone (just removed) hands over to the next coming date after it, else the last one coming.
   const seenDates = useRef(new Map<string, string>());
@@ -205,6 +211,14 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     window.scrollTo?.({ top: 0 });
   };
   const every = tab === 'every';
+  const cancelDates = useCancelDates(ws);
+  const cancelSeveral: CancelDates = async (dates, reason) => {
+    const r = await cancelDates(dates, reason);
+    if (r.ok) say(r.count === 1 ? '1 date cancelled' : `${r.count} dates cancelled`);
+    return r;
+  };
+  // Back from the sign-in trip of the dates list: the ticked dates were kept, so the list opens again.
+  useEffect(() => { if (flags.organiserExtraDate && weekly && hasKeptDates(ws.series.id)) setDatesOpen(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // One answer to "what is left" for the whole page: the red marks, the button's number and its jump.
   const check = useGoLiveCheck(ws.series.id, draft);
   const prog = useDateProgramme(draft && picked ? picked.id : null);
@@ -339,7 +353,10 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       {isAdmin && <AdminBar ws={ws} saveNow={saveNow} busy={busy} />}
       {team && <p className="when-team-why" data-testid="when-team-why">Only the organiser can change dates</p>}
       <StripeStrip ws={ws} every={every} />
-      <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} />
+      <div className="dp-cols">
+      {weekly && <DatesPanel dates={coming} today={today} loading={datesWait} selectedId={every ? null : picked?.id ?? null} onPick={(id) => (id === null ? setTab('every') : pickFromSheet(id))} onAll={() => setDatesOpen(true)} />}
+      <div className="dp-main">
+      <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} onAllDates={weekly ? () => setDatesOpen(true) : undefined} />
       {!weekly && !boxes && ws.dates.length === 0 && (
         <div className="card">
           <button type="button" className="row" data-testid="ev2-add-date" onClick={() => setDatesOpen(true)}>
@@ -364,6 +381,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       </div>
       </RemoveExtraProvider>
       {!weekly && !boxes && <div className="nb-root"><EventLinks seriesId={ws.series.id} settings /></div>}
+      </div>
+      </div>
       {firstDateOpen && firstDate && <FirstDateSheet date={firstDate} today={today} onSave={moveFirst} onClose={() => setFirstDateOpen(false)} />}
       {paying && <HowToPaySheet ws={ws} send={async ([command]) => (await sendDraft(command)).ok} onClose={() => setPaying(false)} />}
       {pricePageOpen && coursePricing && (
@@ -390,7 +409,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         />
       )}
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
-      <DatesSheet open={datesOpen && !whenOn} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
+      <DatesSheet open={datesOpen && !(whenOn && whenOpen)} loading={datesWait} onRetry={all.failed ? all.retry : undefined} onCancel={weekly ? cancelSeveral : undefined} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
       {whenOn && whenOpen && (
         <WhenIsItSheet ws={ws} today={today} viewer={team ? 'team' : isAdmin ? 'admin' : 'organiser'} pastLink={pastLink} onClose={() => setWhenOpen(false)}
           buyers={flags.organiserMatchSelling ? (date, close) => (

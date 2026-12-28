@@ -16,6 +16,10 @@ const NTH_SHORT = ['1st', '2nd', '3rd', '4th', 'last'];
 /** The sheet's week chips (0 = 1st .. 3 = 4th, 4 = Last) as the rule stores them. */
 const NTH_STORED = [1, 2, 3, 4, -1];
 
+/** People booked on a date: tickets, going and the guest list together. */
+export const bookedOf = (d: { tickets_sold?: number | null; going?: number | null; guest_list?: number | null }): number =>
+  (d.tickets_sold ?? 0) + (d.going ?? 0) + (d.guest_list ?? 0);
+
 export interface ComingDate { id: string; date: string; version: number; cancelled: boolean; sold: number; booked: boolean; byHand: boolean }
 export interface Suggestion { kind: 'week' | 'month'; wd: number; nths: number[]; count: number }
 
@@ -132,11 +136,12 @@ export function factsOf(ws: EventWorkspace, today: string): WhenFacts {
   const rows = [...ws.dates].sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date));
   const coming = rows.filter((r) => r.occurrence_date >= today).map((r): ComingDate => ({
     id: r.id, date: r.occurrence_date, version: r.version, cancelled: r.lifecycle_status === 'cancelled', sold: r.tickets_sold ?? 0,
-    booked: (r.tickets_sold ?? 0) + (r.going ?? 0) + (r.guest_list ?? 0) > 0, byHand: r.added_by_hand === true,
+    booked: bookedOf(r) > 0, byHand: r.added_by_hand === true,
   }));
   const last = rows.filter((r) => r.occurrence_date < today && r.lifecycle_status !== 'cancelled').map((r) => r.occurrence_date);
-  const skipped = (s.removed_dates ?? []).filter((x) => x >= today).sort();
   const live = coming.filter((c) => !c.cancelled);
+  // A date taken off and later added again by hand is on: read as skipped, the next save would take it off again.
+  const skipped = (s.removed_dates ?? []).filter((x) => x >= today && !live.some((c) => c.date === x)).sort();
   const suggest = picked && live.length === 0 ? suggestionOf(last) : null;
   const seed = live[0]?.date ?? last[last.length - 1] ?? s.default_start_date ?? today;
   const wd = suggest?.wd ?? (week ? d.weekdays[0] : month ? d.weekday : weekdayOfKey(seed));

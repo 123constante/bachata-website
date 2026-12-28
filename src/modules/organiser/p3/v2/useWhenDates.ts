@@ -50,7 +50,7 @@ export type WhenFail =
 
 const GENERIC_LINE = /^Something went wrong|^We could not save/;
 
-function signedOutError(e: unknown): boolean {
+export function signedOutError(e: unknown): boolean {
   const { message, code } = (e ?? {}) as { message?: unknown; code?: unknown };
   return code === 'PGRST301' || code === '42501' || /authentication_required|jwt expired|permission denied for function/i.test(String(message ?? ''));
 }
