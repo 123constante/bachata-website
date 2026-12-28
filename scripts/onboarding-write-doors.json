@@ -135,6 +135,7 @@
       "name": "my_account_restore_v1",
       "reason": "Account restore after deletion request."
     },
+    { "name": "admin_raffle_series_lock_set_v1", "reason": "Raffle lock for a whole series. Not an event edit; admin only (is_admin inside the RPC), so no organiser can reach it. Body read live 2026-12-28." },
     {
       "name": "organiser_raffle_series_set_v1",
       "reason": "Raffle on/off switch for a whole series (admin PR #2212). Not an event edit; owner/manager only, refused when an admin locked it, inside the RPC."

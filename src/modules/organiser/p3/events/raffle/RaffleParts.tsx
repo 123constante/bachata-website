@@ -8,7 +8,7 @@ import { supportLinks } from '../../../shared/support';
 import type { Night } from '../eventsModel';
 import { useQueryClient } from '@tanstack/react-query';
 import { fetchRaffleNights, raffleNightsQueryKey, setRaffleAudience, setRaffleSeries } from './raffleApi';
-import { SERIES_HELD, TRACK, chipWord, nightOnDate, seriesRefusedLine, stepOf, type RaffleAudience, type RaffleNight, type RaffleRead } from './raffleModel';
+import { SERIES_HELD, TRACK, chipWord, nightOnDate, refusedLine, seriesRefusedLine, stepOf, type RaffleAudience, type RaffleNight, type RaffleRead } from './raffleModel';
 
 const TAP = { minHeight: 44, minWidth: 44 } as const;
 
@@ -86,14 +86,27 @@ function TurnOffAsk({ waiting, stayOn, onKeep, onOff }: { waiting: boolean; stay
   );
 }
 
+export const NOT_SAVED = 'Not saved. Your choices are still here.';
+export const UNLOCK_FIRST = 'Unlock the raffle first';
+/** What a failed save says in the whole-event box: a named refusal in its own words, a raised one in the server's, else "not saved". */
+export function boxLine(message: string): string {
+  if (message === 'holds_locked_win') return seriesRefusedLine(message);
+  if (/^[a-z_]+$/.test(message)) return refusedLine(message);
+  const m = /^([a-z_]+):\s*(.+)/.exec(message);
+  if (!m) return NOT_SAVED;
+  const known = refusedLine(m[1]);
+  return known !== refusedLine('') ? known : m[2].charAt(0).toUpperCase() + m[2].slice(1);
+}
+const messageOf = (e: unknown): string => String((e as { message?: unknown } | null)?.message ?? '');
+
 /** The series switch and "who can win": one copy of the state and the two saves, for both looks. */
-function useSeriesSwitch(seriesId: string, asks: boolean) {
+function useSeriesSwitch(seriesId: string, asks: boolean, box: boolean) {
   const q = useRaffleNights(seriesId);
   const qc = useQueryClient();
   const [pending, setPending] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [audPending, setAudPending] = useState<RaffleAudience | null>(null);
-  const [audError, setAudError] = useState(false);
+  const [audError, setAudError] = useState<string | null>(null);
   const [ask, setAsk] = useState(false);
   const gated = useGatedCopy();
   if (q.isPending || q.isError || q.data.kind === 'refused') return null;
@@ -101,7 +114,7 @@ function useSeriesSwitch(seriesId: string, asks: boolean) {
   const on = pending ?? read.seriesEnabled;
   const locked = read.adminLocked;
   // organiser_raffle_series_set_v1 only lets an owner or admin through: a manager/contributor would just get an error.
-  const ownerOnly = flags.organiserTeamGuardsA && read.role !== null && read.role !== 'owner' && read.role !== 'admin';
+  const ownerOnly = (box || flags.organiserTeamGuardsA) && read.role !== null && read.role !== 'owner' && read.role !== 'admin';
   const today = londonTodayKey();
   const coming = read.nights.filter((n) => n.date >= today && n.chip !== 'cancelled' && n.chip !== 'past');
   // A winner already holds a place on a coming event: the server refuses to switch off, so say so before the tap.
@@ -123,7 +136,7 @@ function useSeriesSwitch(seriesId: string, asks: boolean) {
       if (!(await setRaffleSeries(seriesId, next))) throw new Error('refused');
       await qc.invalidateQueries({ queryKey: raffleNightsQueryKey(seriesId) });
     } catch (e) {
-      setError(seriesRefusedLine(e instanceof Error ? e.message : ''));
+      setError(box ? boxLine(messageOf(e)) : seriesRefusedLine(messageOf(e)));
       // The save may have landed with its reply lost: read again so the switch shows the truth.
       void qc.invalidateQueries({ queryKey: raffleNightsQueryKey(seriesId) });
     } finally {
@@ -136,14 +149,14 @@ function useSeriesSwitch(seriesId: string, asks: boolean) {
   const pick = async (next: RaffleAudience) => {
     if (audOff || audPending !== null || next === audience) return;
     setAudPending(next);
-    setAudError(false);
+    setAudError(null);
     try {
       const r = await setRaffleAudience(seriesId, next);
-      if (!r.ok) throw new Error('refused');
+      if (!r.ok) throw new Error(r.reason ?? 'refused');
       await qc.invalidateQueries({ queryKey: raffleNightsQueryKey(seriesId) });
     } catch (e) {
       // null = the onboarding gate sheet is the answer, so no error line
-      setAudError(gated(e, () => '') !== null);
+      setAudError(gated(e, () => (box ? boxLine(messageOf(e)) : 'Could not change who can win. Try again.')));
     } finally {
       setAudPending(null);
     }
@@ -153,14 +166,16 @@ function useSeriesSwitch(seriesId: string, asks: boolean) {
 
 const AUDIENCE = [['new_only', 'New people only', 'People who have been to your events before can\u2019t win.'], ['anyone', 'Anyone', 'Anyone can win, including regulars.']] as const;
 
-/** Top of the Raffle page: one switch for the whole series, and who can win. Optimistic; reverts with a message on failure. */
-export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
-  const s = useSeriesSwitch(seriesId, flags.organiserLookNight);
+/** Top of the Raffle page: one switch for the whole series, and who can win. Optimistic; reverts with a message on failure.
+ *  `box`: inside the editor's RaffleBox, always in the drawn look; `unlocks`: the viewer has the Lock control beside it. */
+export function SeriesSwitchCard({ seriesId, box = false, unlocks = false }: { seriesId: string; box?: boolean; unlocks?: boolean }) {
+  const s = useSeriesSwitch(seriesId, box || flags.organiserLookNight, box);
   if (!s) return null;
   const { read, on, locked, ownerOnly, disabled, flip, error, audience, audOff, pick, audError } = s;
-  if (flags.organiserLookNight) {
+  if (box || flags.organiserLookNight) {
     // Why the switch is greyed, most final first. Message links only where a message can change it.
-    const lock = s.held ? { t: SERIES_HELD, msg: true, id: 'raffle-series-held' }
+    const lock = s.held ? { t: SERIES_HELD, msg: !unlocks, id: 'raffle-series-held' }
+      : locked && unlocks ? { t: UNLOCK_FIRST, msg: false, id: 'raffle-series-unlock-first' }
       : locked ? { t: on ? 'Bachata Calendar has locked this raffle. Message us to change it.' : 'Switched off by Bachata Calendar. Message us to change this.', msg: true, id: on ? 'raffle-series-locked-on' : 'raffle-series-locked-note' }
         : ownerOnly || !read.canEdit ? { t: 'Only an owner can switch this. Ask an owner.', msg: false, id: 'raffle-series-owner-only' } : null;
     const links = supportLinks();
@@ -191,13 +206,13 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
             : !lock && <p className="hint" data-testid="raffle-series-hint">Default for every event. Events you set by hand stay as they are.</p>}
           {on && (
             <div className="who" data-testid="raffle-audience">
-              <p className="lbl" data-testid="raffle-audience-label">Who can win{read.audienceAdminSet ? ' (set by Bachata Calendar)' : ''}</p>
-              {AUDIENCE.map(([val, label, note]) => (
+              <p className="lbl" data-testid="raffle-audience-label">Who can win{read.audienceAdminSet && !box ? ': Set in the raffle list' : ''}</p>
+              {box && read.audienceAdminSet ? <p className="mut" data-testid="raffle-audience-set">{AUDIENCE.find(([v]) => v === audience)?.[1]}. Set in the raffle list</p> : AUDIENCE.map(([val, label, note]) => (
                 <button key={val} type="button" className="rad" aria-pressed={audience === val} disabled={audOff || !!lock} onClick={() => void pick(val)} data-testid={`raffle-audience-${val}`}>
                   <i /><span><b>{label}</b><small>{note}</small></span>
                 </button>
               ))}
-              {audError && <p className="erm" role="alert" style={{ marginTop: 6 }} data-testid="raffle-audience-error">Could not change who can win. Try again.</p>}
+              {audError && <p className="erm" role="alert" style={{ marginTop: 6 }} data-testid="raffle-audience-error">{audError}</p>}
             </div>
           )}
         </div>
@@ -225,7 +240,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
       {ownerOnly && <p className="p3-note" data-testid="raffle-series-owner-only">Only an owner can switch this. Ask an owner.</p>}
       {on && (
         <div data-testid="raffle-audience">
-          <strong className="p3-row-t" data-testid="raffle-audience-label">Who can win{read.audienceAdminSet ? ' (set by Bachata Calendar)' : ''}</strong>
+          <strong className="p3-row-t" data-testid="raffle-audience-label">Who can win{read.audienceAdminSet ? ': Set in the raffle list' : ''}</strong>
           <div role="group" aria-label="Who can win" style={{ display: 'flex', gap: 8, marginTop: 6 }}>
             {([['new_only', 'New people only'], ['anyone', 'Anyone']] as const).map(([val, label]) => {
               const sel = audience === val;
@@ -239,7 +254,7 @@ export function SeriesSwitchCard({ seriesId }: { seriesId: string }) {
             })}
           </div>
           <p className="p3-note" data-testid="raffle-audience-note">{audience === 'anyone' ? 'Anyone can win, including regulars.' : 'People who have been to your events before can\u2019t win.'}</p>
-          {audError && <p className="p3-error" role="alert" data-testid="raffle-audience-error">Could not change who can win. Try again.</p>}
+          {audError && <p className="p3-error" role="alert" data-testid="raffle-audience-error">{audError}</p>}
         </div>
       )}
       {locked && <p className="p3-note" data-testid="raffle-series-locked">Locked. Message us to change this.</p>}

@@ -44,6 +44,8 @@ import { addDateButton } from '@/modules/organiser/shared/addDate';
 import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from '@/modules/organiser/p3/v2/RemoveExtra';
 import { EventShell } from '@/modules/organiser/p3/v2/EventShell';
 import { AdminBar } from './AdminBar';
+import { AdminOnly } from './AdminOnly';
+import { RaffleBox } from '@/modules/organiser/p3/events/raffle/RaffleBox';
 import { StripeStrip } from '@/modules/organiser/p3/v2/StripeStrip';
 import { GoLiveBar, goLiveFixParam, isDraftEvent, restartRefusal } from '@/modules/organiser/p3/v2/GoLiveBar';
 import { pausedCardShows } from '@/modules/organiser/p3/v2/PausedCard';
@@ -380,9 +382,11 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         {boxes && <EveryBody oneOff onOpenTickets={openTickets} onOpenDates={openDates} ws={ws} day="" saveNow={saveNow} busy={busy} />}
         {!every && !boxes && (draft || wasDraft) && <GoLiveBar ws={ws} onFix={goLiveFixOn() ? openFix : undefined} />}
         {every && <EveryBody coursePrice={courseWords} onOpenPrice={courseWait ? () => undefined : coursePricing ? openCoursePrice : undefined} onOpenTickets={openTickets} onOpenDates={openDates} ws={ws} day={day} saveNow={saveNow} busy={busy} pauseParam={pauseParam} onPauseParamUsed={() => dropPause(true)} />}
+        {every && flags.organiserRaffleLive && <RaffleBox seriesId={ws.series.id} isAdmin={isAdmin} />}
       </div>
       </RemoveExtraProvider>
       {!weekly && !boxes && <div className="nb-root"><EventLinks seriesId={ws.series.id} settings /></div>}
+      {isAdmin && <AdminOnly ws={ws} />}
       </div>
       </div>
       {firstDateOpen && firstDate && <FirstDateSheet date={firstDate} today={today} onSave={moveFirst} onClose={() => setFirstDateOpen(false)} />}
