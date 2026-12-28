@@ -71,10 +71,8 @@ const App = () => {
   const [way, setWay] = useState<AskWay | null>(null);
   const [values, setValues] = useState<Record<AskWay, string>>({ whatsapp: '', instagram: '', email: '' });
   const [err, setErr] = useState<string | null>(null);
-  const [agreed, setAgreed] = useState(false);
   const [nation, setNation] = useState<string | null>(null);
   const [wa, setWa] = useState('');
-  const [showWa, setShowWa] = useState(false);
   // Dance partner: the app's own draft shape.
   const [pd, setPd] = useState<PartnerDraftV3>({ answer: null, kinds: [], role: null, years: null, details: '' });
 
@@ -89,7 +87,7 @@ const App = () => {
   /** The picker opens any screen on its own, so an "after yes" screen gets the answers that lead to it. */
   const jump = (k: Step) => {
     if (k === 'p1' || k === 'p2' || k === 'p3' || k === 'p3b') setPriv('yes');
-    if (k === 'p3' || k === 'p3b') { setWay(null); setAgreed(false); }
+    if (k === 'p3' || k === 'p3b') setWay(null);
     if (k === 'p2' && !places.length) { setKinds((x) => (x.length ? x : ['One-to-one'])); setPlaces(['My studio', AT_HOME]); }
     if (k === 'psheet') setPd((d) => ({ ...d, answer: 'yes' }));
     at(k);
@@ -137,7 +135,7 @@ const App = () => {
   );
   return (
     <>
-      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{width:44px;flex:none;border-radius:8px;border:1px solid #666;background:#222;color:#fff}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh;display:flex;flex-direction:column}#stage>.teach-way{flex:1;min-height:calc(100dvh - 44px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-mid>.poster-signup-foot){min-height:calc(100dvh - 62px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-rows){height:calc(100dvh - 62px);min-height:0}'}</style>
+      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{width:44px;flex:none;border-radius:8px;border:1px solid #666;background:#222;color:#fff}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh;display:flex;flex-direction:column}#stage>.teach-way{flex:1;min-height:calc(100dvh - 44px)}#stage .spf.pq{height:calc(100dvh - 44px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-mid>.poster-signup-foot){min-height:calc(100dvh - 62px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-rows){height:calc(100dvh - 62px);min-height:0}'}</style>
       <div id="bar">
         <select aria-label="Screen" data-testid="screen" value={step} onChange={(e) => jump(e.target.value as Step)}>
           {STEPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -158,10 +156,10 @@ const App = () => {
         {step === 'private' && <PrivateYesNo n={n} answer={priv} onAnswer={setPriv} onNext={() => (priv === 'yes' ? at('p1') : afterPrivate())} onSkip={() => { setPriv(null); afterPrivate(); }} onBack={back} />}
         {step === 'p1' && <PrivateKinds n={n} kinds={kinds} places={places} onKind={(v) => setKinds(flip(kinds, v))} onPlace={(v) => setPlaces(flip(places, v))} onNext={next} onBack={back} />}
         {step === 'p2' && <PrivateArea n={n} places={places} area={area} miles={miles} price={price} error={err} onArea={setArea} onMiles={setMiles} onPrice={(v) => { setErr(null); setPrice(v); }} onNext={() => (typedPrice === 'bad' ? setErr('Type the price as a whole number, like 40. Or leave it empty.') : next())} onBack={back} />}
-        {(step === 'p3' || step === 'p3b') && <PrivateAsk n={n} way={way} saved={savedContacts} values={values} agreed={agreed} error={err} onWay={(w) => { setErr(null); setAgreed(false); setWay(w); }} onValue={(w, v) => { setErr(null); setValues({ ...values, [w]: v }); }} onAgree={setAgreed} onNext={() => (typedAsk ? afterPrivate() : setErr(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.'))} onBack={back} />}
+        {(step === 'p3' || step === 'p3b') && <PrivateAsk n={n} way={way} saved={savedContacts} values={values} error={err} onWay={(w) => { setErr(null); setWay(w); }} onValue={(w, v) => { setErr(null); setValues({ ...values, [w]: v }); }} onNext={() => (typedAsk ? afterPrivate() : setErr(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.'))} onBack={back} />}
         {step === 'nation' && <MoreQuestions step="nationality" {...WORDS.nationality} count={`${n} of 9`} options={COUNTRIES} picked={nation ? [nation] : []} onPick={setNation} onBack={back} onContinue={next} />}
         {step === 'dyears' && poster(<PosterYears year={dyear} onPick={setDyear} plain onContinue={next} />)}
-        {step === 'wa' && <MoreQuestions step="whatsapp" {...WORDS.whatsapp} count={`${n} of 9`} text={wa} onText={(v) => { setErr(null); setWa(v); }} toggle={{ label: 'Show my WhatsApp on my page', on: showWa, onToggle: () => setShowWa(!showWa) }} error={err} onBack={back} onContinue={() => (askHref('whatsapp', wa) ? next() : setErr('Type the number with its country code, like +44 7700 900123.'))} />}
+        {step === 'wa' && <MoreQuestions step="whatsapp" {...WORDS.whatsapp} lead="Students see this number on your page." count={`${n} of 9`} text={wa} onText={(v) => { setErr(null); setWa(v); }} error={err} onBack={back} onContinue={() => (askHref('whatsapp', wa) ? next() : setErr('Type the number with its country code, like +44 7700 900123.'))} />}
         {step === 'partner' && partnerScreen()}
         {step === 'psheet' && <PartnerIdeal n={n} draft={pd} onChange={setPd} onNext={() => at('done')} onSkip={() => at('done')} onBack={back} />}
         {step === 'done' && <Finished name={name} city={city ?? 'London'} photo={photo} facts={facts} fresh={false} copied={copied} onShare={() => setCopied(true)} onSee={() => at('page')} onNotMe={() => {}} onMessage={() => {}} />}

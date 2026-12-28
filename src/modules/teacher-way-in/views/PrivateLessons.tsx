@@ -86,13 +86,13 @@ export const PrivateArea = ({ n, places, area, miles, price, busy, extra, error,
 /**
  * Part 3 of 3: the one way students ask. saved = contacts already on the profile (the WhatsApp asked earlier, a saved
  * Instagram): shown as they are, with no box. A box only when the picked way has nothing saved; each way keeps its own
- * typed text. The sign-in email or phone is never passed in as saved. Continue needs the "everyone can see it" tick.
+ * typed text. The sign-in email or phone is never passed in as saved. Teacher details are public: one plain line says so.
  */
-export const PrivateAsk = ({ n, way, saved, values, agreed, busy, extra, error, onWay, onValue, onAgree, onNext, onBack }: Common & { way: AskWay | null; saved: Readonly<Partial<Record<AskWay, string>>>; values: Readonly<Record<AskWay, string>>; agreed: boolean; onWay: (w: AskWay) => void; onValue: (w: AskWay, v: string) => void; onAgree: (on: boolean) => void }) => {
+export const PrivateAsk = ({ n, way, saved, values, busy, extra, error, onWay, onValue, onNext, onBack }: Common & { way: AskWay | null; saved: Readonly<Partial<Record<AskWay, string>>>; values: Readonly<Record<AskWay, string>>; onWay: (w: AskWay) => void; onValue: (w: AskWay, v: string) => void }) => {
   const chosen = ASK_WAYS.find((a) => a.way === way) ?? null;
   const kept = (w: AskWay) => saved[w]?.trim() || '';
   const filled = chosen !== null && (kept(chosen.way) !== '' || values[chosen.way].trim() !== '');
-  const ready = filled && agreed;
+  const ready = filled;
   return (
     <Shell n={n} onBack={onBack} title="How do students ask?" line={<>Private lessons, part 3 of 3. Your page gets an &ldquo;Ask about lessons&rdquo; button. Pick one way.</>}>
       <div role="radiogroup" aria-label="How do students ask?" style={{ marginBottom: 12 }}>
@@ -103,19 +103,14 @@ export const PrivateAsk = ({ n, way, saved, values, agreed, busy, extra, error, 
           </button>
         ))}
       </div>
+      {chosen ? <p data-testid="ask-public" style={{ margin: '0 0 8px', fontSize: 14, lineHeight: '20px', color: '#151311' }}>Students see this {chosen.way === 'whatsapp' ? 'number' : chosen.way === 'email' ? 'email' : 'name'} on your page.</p> : null}
       {chosen && !kept(chosen.way) ? (
         <Box label={chosen.label} value={values[chosen.way]} onChange={(v) => onValue(chosen.way, v)} placeholder={chosen.placeholder} inputMode={chosen.way === 'email' ? 'email' : undefined} />
-      ) : null}
-      {chosen ? (
-        <button type="button" role="checkbox" aria-checked={agreed} className="poster-signup-o" data-testid="ask-agree" onClick={() => onAgree(!agreed)} style={{ ...row, display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, border: '2px solid #151311', background: agreed ? '#e23a24' : '#fffaf0', color: '#fffaf0', display: 'grid', placeItems: 'center', fontSize: 15, lineHeight: '15px' }}>{agreed ? '\u2713' : ''}</span>
-          <span>Everyone can see my {chosen.name === 'Email' ? 'email' : chosen.name} on my page</span>
-        </button>
       ) : null}
       {error ? <Note>{error}</Note> : null}
       {extra}
       <Go onClick={onNext} disabled={busy || !ready}>Continue</Go>
-      {ready ? null : <p className="poster-signup-why">{!chosen ? 'Pick one to continue.' : !filled ? 'Type it to continue.' : 'Tick the box to continue.'}</p>}
+      {ready ? null : <p className="poster-signup-why">{!chosen ? 'Pick one to continue.' : 'Type it to continue.'}</p>}
     </Shell>
   );
 };
