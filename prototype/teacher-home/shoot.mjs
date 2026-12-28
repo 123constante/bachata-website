@@ -123,6 +123,7 @@ for (const width of [390, 320]) {
   const sig = () => page.evaluate(() => [...document.querySelectorAll('[data-testid=area-bar], [data-testid=area-bar] *')].map((el) => { const c = getComputedStyle(el); const b = el.getBoundingClientRect(); return [el.tagName, Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height), c.color, c.backgroundColor, c.backgroundImage, c.border, c.borderRadius, c.boxShadow, c.font, c.transition, c.transform, c.opacity, c.filter].join('~'); }).join('\n'));
   const barShot = async (name) => { const box = await page.locator('[data-testid=area-bar]').boundingBox(); return page.screenshot({ path: path.join(outDir, `${width}-${name}.png`), clip: box }); };
   if (await page.locator('[data-testid=area-bar]').evaluate((el) => !!el.closest('.th'))) problems.push(`${width} the dancer bar sits inside the drawing's styles`);
+  if (await page.locator('[data-testid=site-home-link] span:last-child').evaluate((el) => el.scrollWidth > el.clientWidth)) problems.push(`${width} the logo is cut on the dancer bar`);
   const sigPale = await sig(); const picPale = await barShot('dancer-bar-pale');
   await page.selectOption('[data-testid=look]', 'dark'); const sigDark = await sig(); const picDark = await barShot('dancer-bar-dark');
   await page.evaluate(() => { document.querySelectorAll('[data-look]').forEach((el) => el.removeAttribute('data-look')); });

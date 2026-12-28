@@ -224,3 +224,7 @@ textarea.th-input { height: 112px; padding: 12px 14px; resize: vertical; }
 .th.th-onbar .th-pill { display: flex; align-items: center; padding: 0 12px 0 5px; border: 1.5px solid var(--role); background: var(--role-tint); border-radius: 999px; }
 .th-onbar .th-pill-face { color: #14110f; }
 .th-onbar .th-pill-dot { border-color: #202226; }
+/* Owner pick 2026-12-28: on the dancer bar the button is face + Switch only; the production "Dancer" pill names the area. */
+.th-onbar .th-pill-area { display: none; }
+.th.th-onbar .th-pill { height: 44px; padding: 0 10px 0 4px; gap: 6px; }
+.th-onbar .th-pill-do { font-size: 14px; font-weight: 600; }
