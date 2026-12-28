@@ -211,8 +211,8 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   // A failed read opens the area. The Switch pill in it then asks the same read again, which reads "loading": the area
   // stays open meanwhile, or it would close, fail and open again for ever.
-  const openedOnError = useRef(false);
-  if (completion.status === 'error') openedOnError.current = true;
+  const [openedOnError, setOpenedOnError] = useState(false);
+  if (completion.status === 'error' && !openedOnError) setOpenedOnError(true);
   const [savedCity, setSavedCity] = useState<{ name: string | null; status: TeachingRoleStatus } | null>(null);
   // F1: a profile finished elsewhere opens the area complete and the check never runs, so ask for the
   // teaching role once per mount. Never when the check was shown (its save() already asked). Result ignored; never throws.
@@ -226,7 +226,7 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
     roleAsked.current = true;
     void ensureMyTeachingRole();
   }, [completion.status]);
-  if (completion.status === 'loading' && !openedOnError.current && isRoleAreaPath(pathname)) {
+  if (completion.status === 'loading' && !openedOnError && isRoleAreaPath(pathname)) {
     // A request that hangs is dropped first: asking again would only wait for the same one.
     const again = async () => {
       await Promise.all(['profile-completion', 'my-persona-id'].map((key) => client.cancelQueries({ queryKey: [key] })));
@@ -234,7 +234,7 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
     };
     return <RoleAreaWait role="teacher" onRetry={() => void again()} />;
   }
-  if (completion.status === 'loading' && !openedOnError.current) return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
+  if (completion.status === 'loading' && !openedOnError) return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
   // No dancer profile: a save here can never succeed (no persona to write to), so no form. The area stays closed on the set-up card only.
   if (completion.status === 'no_profile' && !savedCity) {
     return (

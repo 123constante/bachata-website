@@ -29,7 +29,11 @@ export function RoleAreaWait({ role, onRetry }: { role: Role; onRetry?: () => vo
   const [turn, setTurn] = useState(0);
 
   // No signal says so at once; signal back starts a fresh wait.
-  useEffect(() => { setFailed(!online); }, [online]);
+  const [was, setWas] = useState(online);
+  if (was !== online) {
+    setWas(online);
+    setFailed(!online);
+  }
   useEffect(() => {
     const t = window.setTimeout(() => setFailed(true), ROLE_AREA_WAIT_MS);
     return () => window.clearTimeout(t);
