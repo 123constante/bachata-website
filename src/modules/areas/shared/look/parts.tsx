@@ -1,6 +1,6 @@
 // Small show-only parts of the teacher and DJ area, moved from the frozen drawing (prototype/teacher-home/parts.tsx):
 // same markup and classes. The look is look/teacherArea.css, loaded by RoleAreaFrame.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 
@@ -18,10 +18,9 @@ export const Tag = ({ tone, children }: { tone?: 'ok' | 'warn' | 'role' | 'here'
 
 /** Photo, or the first letter on the area's colour (also when the photo does not load). */
 export const Face = ({ photo, name, className = 'th-face' }: { photo?: string | null; name: string; className?: string }) => {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [photo]);
-  return photo && !failed
-    ? <img className={className} src={photo} alt="" onError={() => setFailed(true)} />
+  const [failed, setFailed] = useState<string | null>(null);
+  return photo && photo !== failed
+    ? <img className={className} src={photo} alt="" onError={() => setFailed(photo)} />
     : <span className={className} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>;
 };
 
