@@ -9,7 +9,7 @@ import { myDancerEditKey } from '../../api/useMyDancerEdit';
 const READ_CAP_MS = 6000;
 const UNWIND_CAP_MS = 500;
 
-export type MoreBeforeLeavingProps = { onOver: (finished: boolean) => void; target: string | null; mustsOnly: boolean; loading: ReactNode };
+export type MoreBeforeLeavingProps = { onOver: (finished: boolean) => void; target: string | null; mustsOnly: boolean; loading: ReactNode; /** Questions already answered in this visit ("5 of 7"). */ before?: number; /** The skippable ones for every member, not only right after sign-up. */ everyExtra?: boolean };
 
 /** The history entries the questions added on top of /app/welcome (MoreQuestionsFlow's `smq`). */
 const addedEntries = (): number => {
@@ -18,11 +18,11 @@ const addedEntries = (): number => {
 };
 
 /** The questions over the whole screen, only what is missing. Done, Back on the first one and a failed or slow read all end in onOver. */
-export const MoreBeforeLeaving = ({ onOver, target, mustsOnly, loading }: MoreBeforeLeavingProps) => {
+export const MoreBeforeLeaving = ({ onOver, target, mustsOnly, loading, before = 0, everyExtra = false }: MoreBeforeLeavingProps) => {
   const { user } = useAuth();
   const userId = user?.id;
   const qc = useQueryClient();
-  const more = useMoreQuestions(userId, true, target);
+  const more = useMoreQuestions(userId, true, target, !everyExtra);
   const extras = mustsOnly ? [] : more.extras;
   const [closed, setClosed] = useState(false);
   const [finished, setFinished] = useState(true);
@@ -53,7 +53,7 @@ export const MoreBeforeLeaving = ({ onOver, target, mustsOnly, loading }: MoreBe
   if (over || reading) return <>{loading}</>;
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#f2eadb]" data-testid="onboarding-more">
-      <MoreQuestionsFlow missing={more.missing} extras={extras} before={0} onDone={() => leave(true)} onLeave={leave} />
+      <MoreQuestionsFlow missing={more.missing} extras={extras} before={before} onDone={() => leave(true)} onLeave={leave} />
     </div>
   );
 };

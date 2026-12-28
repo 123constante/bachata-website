@@ -21,6 +21,7 @@ import type { HeroNight } from '../homeParts';
 import { ticketQrShown } from '@/modules/tickets/ticketCardStatus';
 import { DANCER_RATE_ENABLED } from '../../nights/heldRatings';
 import RateInvite from '../RateInvite';
+import FinishLink from './FinishLink';
 import PosterStubs, { HOME_ONE_CARD_ENABLED, stubStatusAt } from './PosterStubs';
 import './posterHomePlain.css';
 
@@ -193,7 +194,7 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
     );
   }
 
-  // Only the photo missing: "Finish" and "Finish profile" open the photo screen, not Me.
+  // Nothing left to ask, only the photo missing: "Finish" and "Finish profile" open the photo screen, not Me.
   const photoHref = photoScreenHref(DANCER_HOME);
   const meLink = photoDue ? photoHref : tabPath('me');
   // The "Add your photo" card takes the thin line's place while it shows; "Not now" brings the line back.
@@ -203,14 +204,14 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
       <div className="pct">{pct}%<small>Profile</small></div>
       <div>
         <p>This is your Home &mdash; your tickets stay here. Finish your profile so dancers know who you are.</p>
-        <Link className="btn" to={meLink}>Finish profile</Link>
+        <FinishLink profile={profile} className="btn" otherwise={meLink}>Finish profile</FinishLink>
       </div>
     </div>
   ) : (
     <div className="nudge slim" data-testid="poster-plain-nudge-slim">
       <div className="pct">{pct}%</div>
       <p>{nextStepLine(profile)}</p>
-      <Link to={meLink}>Finish<svg className="ico" viewBox="0 0 24 24" style={{ width: 18, height: 18 }} aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
+      <FinishLink profile={profile} otherwise={meLink}>Finish<svg className="ico" viewBox="0 0 24 24" style={{ width: 18, height: 18 }} aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></FinishLink>
     </div>
   );
 

@@ -89,8 +89,6 @@ export type PosterPlan =
   | { kind: 'quiet'; title: string; line: string };
 
 export const POSTER_COPY = {
-  boxTitle: 'Now make your dancer profile',
-  boxBody: 'Add your photo and styles so dancers and organisers know who you are. 9 quick questions.',
   start: 'Start',
   tapToShow: 'Tap to show at the door',
   none: 'No upcoming tickets',

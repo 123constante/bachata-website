@@ -13,6 +13,7 @@ import { doorDate } from '../../tickets/cardKit';
 import { CARD_COPY, type CardTicket } from '../../tickets/model';
 import { useTicketCard } from '../../tickets/useTicketCard';
 import { rowLine } from '../homeTicket';
+import FinishLink from './FinishLink';
 import PosterStubs, { HOME_ONE_CARD_ENABLED, stubStatusAt } from './PosterStubs';
 import './posterHome.css';
 
@@ -135,7 +136,7 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
             <div className="pct">{pct}%<small>Profile</small></div>
             <div>
               <p>This is your Home &mdash; your tickets stay here. Finish your profile so dancers know who you are.</p>
-              <Link className="btn" to={photoNudgeDue(profile) ? photoScreenHref(DANCER_HOME) : tabPath('me')}>Finish profile</Link>
+              <FinishLink profile={profile} className="btn" otherwise={photoNudgeDue(profile) ? photoScreenHref(DANCER_HOME) : tabPath('me')}>Finish profile</FinishLink>
             </div>
           </div>
         )}

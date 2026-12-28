@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import './setupProfile.css';
 
 // Who needs what: every question after the four, in the same poster look.
-// Must-answer screens have no onSkip; the rest show "Not now".
+// Must-answer screens have no onSkip; the rest show "Skip" and "Skip the rest".
 // View only: the words, the choices, the answer and the actions all come in as props.
 
 export interface Choice { id: string; name: string }
@@ -40,6 +40,8 @@ export interface MoreQuestionsProps {
   onBack: () => void;
   onContinue: () => void;
   onSkip?: () => void;
+  /** Ends the optional questions. Shown only with onSkip. */
+  onSkipRest?: () => void;
   /** The list is on its way. */
   loading?: boolean;
   /** The list did not load: says so, with a retry. */
@@ -50,7 +52,7 @@ export interface MoreQuestionsProps {
 
 export function MoreQuestions({
   step, count, title, lead, reason, kind, options = [], mark, search, picked = [], onPick, groups = [], groupPicked = {}, onGroupPick,
-  text = '', onText, input, toggle, below, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null,
+  text = '', onText, input, toggle, below, onBack, onContinue, onSkip, onSkipRest, loading = false, onReload, saving = false, error = null,
 }: MoreQuestionsProps) {
   const [query, setQuery] = useState('');
   // A line typed but not yet added is the parent's text, so Back and return keep it.
@@ -125,7 +127,8 @@ export function MoreQuestions({
       </div>
       {error && <p role="alert" className="err">{error}</p>}
       <button type="submit" className={off ? 'go off' : 'go'} disabled={off}>{saving ? 'Saving\u2026' : 'Continue'}</button>
-      {onSkip && <button type="button" className="q" disabled={saving} onClick={onSkip}>Not now</button>}
+      {onSkip && <button type="button" className="q" disabled={saving} onClick={onSkip}>Skip</button>}
+      {onSkip && onSkipRest && <button type="button" className="q" disabled={saving} onClick={onSkipRest}>Skip the rest</button>}
       {empty && !onSkip && <p className="why">{reason}</p>}
     </form>
   );

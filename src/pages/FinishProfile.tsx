@@ -136,7 +136,7 @@ export const FinishProfileScreen = () => {
     goBack();
   };
 
-  // The other must-answer questions, then (right after sign-up) the ones with "Not now", all after the gate's four. They
+  // The other must-answer questions, then the ones with "Skip" and "Skip the rest", all after the gate's four. They
   // block no page: while they load nothing reads as unfinished, and a failed read counts as nothing to ask.
   // From the Dancers page: the missing required answers only, then straight back.
   const requiredOnly = asksRequiredOnly(returnTo, user);

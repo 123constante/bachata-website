@@ -13,6 +13,7 @@ import { BUYER_ROLES, type BuyerRole, type DancerDelta, type MyDancerEdit } from
 import { resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { daConfetti } from '../../shell/confetti';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
+import { ASK_PARAM, asksWhatIsMissing } from '@/modules/setup-profile/questionOrder';
 import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 import { BeforeLeaving } from './BeforeLeaving';
 import { firstRequiredStage, type RequiredStage } from './model';
@@ -284,7 +285,11 @@ const OnboardingV3 = () => {
   const put = usePutMyDancerEdit();
   const { user } = useAuth();
   const requiredOnly = !bioOnly && !resuming && asksRequiredOnly(rawParam, user);
-  /** requiredOnly: the steps missing on arrival, kept so a saved one still counts as "before" the next. */
+  /** Opened from a "Start" or "Finish" button, or by a member past sign-up: the missing basics, then every other question left. */
+  const missingOnly = flags.dancerSignupPoster && !bioOnly && !resuming && !requiredOnly && asksWhatIsMissing(params.get(ASK_PARAM), user?.created_at, rawParam);
+  /** Only the screens of the missing basics, none of today's other sign-up steps. */
+  const basicsOnly = requiredOnly || missingOnly;
+  /** basicsOnly: the steps missing on arrival, kept so a saved one still counts as "before" the next. */
   const [requiredSteps, setRequiredSteps] = useState<readonly PosterStep[]>([]);
   const [step, setStep] = useState<PosterStep | null>(null);
   // flags.dancerSignupPoster: nine questions in one poster frame (needs this screen: VITE_ENABLE_DANCER_ONBOARDING_V3 picks it in OnboardingScreen). OFF = today's flow.
@@ -352,7 +357,7 @@ const OnboardingV3 = () => {
   );
   // Poster step 8: the uploader's save. Not in run(): it swallows the error the uploader needs to keep the photo.
   const face = useFaceSend(profile, (here) => {
-    if (requiredOnly) {
+    if (basicsOnly) {
       flag('clear');
       if (here) {
         countQuestion('photo', 'ok');
@@ -367,7 +372,7 @@ const OnboardingV3 = () => {
     setStep((s) => (s === 'photo' ? 'bio' : s));
   });
   const endFlow = () => {
-    if (requiredOnly) {
+    if (basicsOnly) {
       flag('clear');
       setLeaving(true);
     } else if (poster && !bioOnly) {
@@ -383,7 +388,7 @@ const OnboardingV3 = () => {
 
   // Poster: read only when the profile says "No", which may be the default of a person never asked.
   const [partnerMark, setPartnerMark] = useState<PartnerMark | null>(null);
-  const needsMark = poster && !bioOnly && !requiredOnly && profile?.looking_for_partner === false;
+  const needsMark = poster && !bioOnly && !basicsOnly && profile?.looking_for_partner === false;
   useEffect(() => {
     if (!needsMark || partnerMark !== null) return;
     let live = true;
@@ -405,18 +410,18 @@ const OnboardingV3 = () => {
     const finished = !poster && DANCER_RATE_ENABLED() && FINISHED_ITEMS.every((m) => !profile.strength.missing.includes(m));
     // P776: never answered and no photo yet (still signing up): the default "No" does not skip the question.
     const unasked = partnerMark === 'unanswered' && profile.avatar_url === null;
-    const required = requiredOnly ? requiredLeft(profile) : [];
-    if (requiredOnly) setRequiredSteps(required);
-    const first: PosterStep | 'done' = requiredOnly ? required[0] ?? 'done' : bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(unasked ? { ...profile, looking_for_partner: null } : profile) : resumeStep(profile);
+    const required = basicsOnly ? requiredLeft(profile) : [];
+    if (basicsOnly) setRequiredSteps(required);
+    const first: PosterStep | 'done' = basicsOnly ? required[0] ?? 'done' : bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(unasked ? { ...profile, looking_for_partner: null } : profile) : resumeStep(profile);
     // Poster, reload mid-flow: an unsaved bio draft under the in-flow mark resumes on the bio step, not photo or Done.
-    const bioResume = poster && !bioOnly && !requiredOnly && (first === 'photo' || first === 'done') && inFlow('get', user?.id) && readPosterDraft(draftUser, 'bio', bioBase(profile)) !== null;
+    const bioResume = poster && !bioOnly && !basicsOnly && (first === 'photo' || first === 'done') && inFlow('get', user?.id) && readPosterDraft(draftUser, 'bio', bioBase(profile)) !== null;
     const resumed: PosterStep | 'done' = bioResume ? 'bio' : first;
     // Back from the photo screen with a photo: stay on the photo step (the person pressed Continue next).
-    const start: PosterStep | 'done' = resumed === 'done' && !requiredOnly && flag('get') ? (flag('isSaved') ? 'bio' : 'photo') : resumed;
+    const start: PosterStep | 'done' = resumed === 'done' && !basicsOnly && flag('get') ? (flag('isSaved') ? 'bio' : 'photo') : resumed;
     if (start !== 'done') {
       setStep(start);
-      if (poster && !bioOnly && !requiredOnly && !resuming && !flag('get') && inFlow('get', user?.id)) setBackAgain(true);
-      if (!poster && !requiredOnly && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
+      if (poster && !bioOnly && !basicsOnly && !resuming && !flag('get') && inFlow('get', user?.id)) setBackAgain(true);
+      if (!poster && !basicsOnly && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
       const partnerBase = partnerBaseOf(profile);
       setPartner(readPosterDraft(draftUser, 'partner', partnerBase) ?? partnerBase);
       // Poster: saved buyer roles plus the stored intent (read in an effect); the sign-up's pending roles only when both are empty.
@@ -437,7 +442,7 @@ const OnboardingV3 = () => {
       const keptBio = readPosterDraft(draftUser, 'bio', bioBase(profile));
       setBio(keptBio ? keptBio.bio : profile.bio ?? '');
       setLink(keptBio ? keptBio.link : linkPrefill(profile));
-    } else if (poster && !bioOnly && !requiredOnly && inFlow('get', user?.id)) {
+    } else if (poster && !bioOnly && !basicsOnly && inFlow('get', user?.id)) {
       // Reload or return (even a new tab) before leaving the questions, nothing left to ask: the finished
       // screen again, with its Teacher/DJ landing, not an instant leave to the default.
       setDone(true);
@@ -447,8 +452,8 @@ const OnboardingV3 = () => {
   }
   const userId = user?.id;
   useEffect(() => {
-    if (poster && !bioOnly && !requiredOnly && step !== null) inFlow('set', userId);
-  }, [poster, bioOnly, requiredOnly, step, userId]);
+    if (poster && !bioOnly && !basicsOnly && step !== null) inFlow('set', userId);
+  }, [poster, bioOnly, basicsOnly, step, userId]);
   useEffect(() => {
     if (phase === 'in') seen(true);
   }, [phase]);
@@ -501,13 +506,21 @@ const OnboardingV3 = () => {
     if (onScreen) countQuestion(onScreen, 'shown');
   }, [onScreen, countQuestion]);
 
+  // The unsaved answers stay kept on this phone (posterDraft); nothing is sent.
+  const notNow = () => {
+    flag('clear');
+    inFlow('clear', userId);
+    dropPhoneBack(() => leaveFor(qc, navigate, resumeNotNow(rawReturnTo)));
+  };
+
   // P776: the phone's Back button, one question back; on the first question it stays where it is.
   usePhoneBack(poster && !bioOnly && !done && !leaving && step !== null, () => {
-    const steps = requiredOnly ? requiredSteps : POSTER_STEPS;
+    const steps = basicsOnly ? requiredSteps : POSTER_STEPS;
     const before = step ? steps[steps.indexOf(step) - 1] : undefined;
     if (busy || face.working || backAgain) return;
     // Back on the first question goes back to the page that sent them.
     if (!before && requiredOnly) dropPhoneBack(() => leaveFor(qc, navigate, end));
+    if (!before && missingOnly) notNow();
     if (!before) return;
     setError(null);
     setBadLink(false);
@@ -516,7 +529,7 @@ const OnboardingV3 = () => {
   });
 
   // Every ending: before the poster finished screen, or before leaving where there is none.
-  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} loading={poster ? <PosterLoading /> : undefined} />;
+  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} before={missingOnly ? requiredSteps.length : 0} everyExtra={missingOnly} loading={poster ? <PosterLoading /> : undefined} />;
   if (leaving) return null;
 
   // failedRefreshKeepsForm (P741 B62): only with no data held; a failed refresh keeps the form and its typed text.
@@ -619,7 +632,7 @@ const OnboardingV3 = () => {
     }
   };
 
-  const list: readonly PosterStep[] = requiredOnly ? requiredSteps : poster ? POSTER_STEPS : stepsFor(roles);
+  const list: readonly PosterStep[] = basicsOnly ? requiredSteps : poster ? POSTER_STEPS : stepsFor(roles);
   const position = step ? Math.max(0, list.indexOf(step)) : 0;
   const prev = step && position > 0 && !bioOnly ? list[position - 1] : null;
   const nextAfter = (s: PosterStep): PosterStep | 'end' => {
@@ -685,15 +698,9 @@ const OnboardingV3 = () => {
     if (prev === 'photo' && flag('isSaved')) flag('set');
     if (prev) setStep(prev);
   };
-  // The unsaved answers stay kept on this phone (posterDraft); nothing is sent.
-  const notNow = () => {
-    flag('clear');
-    inFlow('clear', userId);
-    dropPhoneBack(() => leaveFor(qc, navigate, resumeNotNow(rawReturnTo)));
-  };
   const shell = (kids: ReactNode) =>
     poster ? (
-      <PosterFrame n={bioOnly || requiredOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev && !face.working ? goBack : undefined} onNotNow={(resuming || requiredOnly) && !face.working ? notNow : undefined}>
+      <PosterFrame n={bioOnly || basicsOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev && !face.working ? goBack : missingOnly && !face.working ? () => { if (!busy) notNow(); } : undefined} onNotNow={(resuming || requiredOnly) && !face.working ? notNow : undefined}>
         {kids}
       </PosterFrame>
     ) : neonStep ? (
@@ -757,6 +764,8 @@ const OnboardingV3 = () => {
         setPlainError(true);
         return setError(r.error);
       }
+      // Finish with no bio typed is a skip: the questions after this do not ask for it again.
+      if (!bio.trim()) rememberSkipped(user?.id, 'bio');
       // Finish on an empty screen saves nothing: that is a skip, not an answer.
       if (!bio.trim() && !link.trim() && Object.keys(r.delta).length === 0) countQuestion('bio', 'skipped');
       void run(() => (Object.keys(r.delta).length === 0 ? Promise.resolve(profile) : saveDelta(r.delta)), 'bio', 'end', r.filled);

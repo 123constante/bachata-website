@@ -1,19 +1,21 @@
 import { Suspense } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Lock } from 'lucide-react';
-import { ORGANISER_AREA_HOME_PATH, appWelcomeHref } from '@/lib/accountRouting';
+import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { photoScreenHref } from '@/lib/authRouting';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { questionsHref } from '@/modules/setup-profile/questionOrder';
 import { useProfileSheet } from '../../shell/profileSheet';
-import { DANCER_HOME, DANCER_TICKETS } from '../../shell/routes';
+import { DANCER_HOME } from '../../shell/routes';
 import { AccountLinkPanel } from './AccountLinkPanel';
 const TicketsEmailEntry = lazyWithRetry(() => import('./TicketsEmailEntry'));
 import PhotoNudgeCard from '../photo/PhotoNudgeCard';
 import { CARD_COPY, POSTER_COPY } from './model';
 import { TicketRoleCard } from './TicketRoleCard';
+import { useThingsLeft, type ThingsLeft } from './useThingsLeft';
 import { useTicketCard } from './useTicketCard';
 
 // Lazy: the QR generator must never land on a first load (it rides with the card only).
@@ -41,15 +43,21 @@ export const showOrganiserCard = (person: { buyer_roles: readonly string[]; othe
 export default function TicketsScreen() {
   // Flag first: with ticketing off nothing below runs (no order read, the stored id kept).
   if (!flags.publicTicketing) return <Navigate to={DANCER_HOME} replace />;
-  return <TicketsBody />;
+  return flags.dancerSignupPoster ? <PosterTicketsBody /> : <TicketsBody left={null} />;
 }
 
-function TicketsBody() {
+/** Sign-up poster on: what is still unanswered decides the box (and the small QR above it). View-only is asked nothing. */
+function PosterTicketsBody() {
+  const { viewOnly } = useProfileSheet();
+  return <TicketsBody left={useThingsLeft(!viewOnly)} />;
+}
+
+function TicketsBody({ left }: { left: ThingsLeft | null }) {
   const sheet = useProfileSheet();
   const { view, retry } = useTicketCard();
   const [params] = useSearchParams();
-  // Sign-up poster: a buyer with an unfinished profile sees a small QR first, then the profile box. Flag OFF = the screen below.
-  if (flags.dancerSignupPoster && sheet.incomplete) {
+  // Sign-up poster: a buyer with an unanswered basic or must sees a small QR first, then the box. Flag OFF = the screen below.
+  if (flags.dancerSignupPoster && (sheet.incomplete || left)) {
     return (
       <div className="dt-screen dt-poster" data-testid="tickets-screen" data-poster="on">
         <h1 className="sr-only">Tickets</h1>
@@ -58,8 +66,8 @@ function TicketsBody() {
           <PosterTickets view={view} retry={retry} copy={CARD_COPY} />
         </Suspense>
         {(view.kind === 'tickets' || view.kind === 'none') && <TicketRoleCard />}
-        <ProfileBox photoOnly={sheet.photoOnly} />
-        {POSTPAY_TICKETS_TAB_ENABLED && params.has('o') && <button type="button" className="dt-peek dt-peek-poster" onClick={sheet.open} aria-label="Home preview, locked: finish your profile to unlock" data-testid="tickets-home-peek">
+        {left && <ProfileBox left={left} />}
+        {sheet.incomplete && POSTPAY_TICKETS_TAB_ENABLED && params.has('o') && <button type="button" className="dt-peek dt-peek-poster" onClick={sheet.open} aria-label="Home preview, locked: finish your profile to unlock" data-testid="tickets-home-peek">
           <span aria-hidden="true">{'\u{1F512}'} Home</span>
         </button>}
       </div>
@@ -103,19 +111,20 @@ function TicketsBody() {
 }
 
 /**
- * Sign-up poster profile box ("Now make your dancer profile"). Start goes to the welcome flow and
- * back to the tickets; no question is asked here. Also used by the My tickets page. Only the photo missing: the one
+ * Sign-up poster box: how many things are left and the next question. Start opens the questions and comes
+ * back to this page; no question is asked here. Also used by the My tickets page. Only the photo missing: the one
  * "Add your photo" card instead (no "Not now" here); a save lands on Home, Back returns to these tickets.
  */
-export function ProfileBox({ photoOnly }: { photoOnly: boolean }) {
+export function ProfileBox({ left }: { left: ThingsLeft }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  if (photoOnly) return <PhotoNudgeCard to={photoScreenHref(DANCER_HOME, `${pathname}${search}`)} flush />;
+  const here = `${pathname}${search}`;
+  if (left.kind === 'photo') return <PhotoNudgeCard to={photoScreenHref(DANCER_HOME, here)} flush />;
   return (
     <div className="dt-join" data-testid="tickets-profile-box">
-      <h2 className="dt-join-title">{POSTER_COPY.boxTitle}</h2>
-      <p className="dt-join-body">{POSTER_COPY.boxBody}</p>
-      <button type="button" className="dt-go" onClick={() => navigate(appWelcomeHref(DANCER_TICKETS))} data-testid="tickets-profile-start">{POSTER_COPY.start}</button>
+      <h2 className="dt-join-title">{left.left === 1 ? '1 thing left' : `${left.left} things left`}</h2>
+      <p className="dt-join-body">{left.next}</p>
+      <button type="button" className="dt-go" onClick={() => navigate(questionsHref(here))} data-testid="tickets-profile-start">{POSTER_COPY.start}</button>
     </div>
   );
 }
