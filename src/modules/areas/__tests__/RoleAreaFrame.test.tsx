@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 /** The teacher and DJ area bar (RoleAreaFrame): calendar link, bell, Switch pill, and the "Discard changes?" sheet. */
+import { readFileSync } from 'node:fs';
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -114,6 +115,30 @@ describe('area bar', () => {
     expect(await screen.findByTestId('dancer-bell-button')).toBeTruthy();
     expect(screen.getByTestId('site-home-link')).toBeTruthy();
     expect(screen.getByLabelText('City')).toBeTruthy();
+  });
+});
+
+describe('the look (teacherArea.css)', () => {
+  const css = readFileSync('src/modules/areas/shared/look/teacherArea.css', 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sel: sel.trim(), body: body.trim() }));
+
+  it('the red save-error box keeps its inner space: its padding rule beats ".th p"', () => {
+    const padded = rules.filter((r) => r.sel.includes('.th-alert') && /padding:\s*12px 14px/.test(r.body));
+    // Two classes outside :where() win over ".th p" (one class and one tag).
+    expect(padded.some((r) => !r.sel.includes(':where(') && (r.sel.match(/\.th/g) ?? []).length >= 2)).toBe(true);
+  });
+
+  it('below the footer is the page colour, on the area pages only', () => {
+    const below = rules.filter((r) => /\bbody\b|\.gradient-bg/.test(r.sel));
+    expect(below.length).toBeGreaterThan(0);
+    const painted = below.map((r) => r.sel).join(', ');
+    expect(painted).toMatch(/\bbody\b/);
+    expect(painted).toContain('.gradient-bg');
+    for (const r of below) {
+      expect(r.body).toMatch(/background:\s*#e4e9e6/);
+      // Every selector is scoped to a page on this look; a sheet or a toast on another page does not count.
+      for (const one of r.sel.split(/,\s*(?=:root)/)) expect(one).toMatch(/^:root:has\(\.th\[data-look\]:not\(\.th-veil, \.th-toast\)\) (body|\.gradient-bg)$/);
+    }
   });
 });
 
