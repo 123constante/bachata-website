@@ -2,10 +2,11 @@
 import type { ComponentProps } from 'react';
 import type { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
 import type { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
-import type { FactSet, VenueFactsCardProps } from '@/modules/organiser/shared/VenueEditSheet';
+import type { VenueFactsCardProps } from '@/modules/organiser/shared/VenueEditSheet';
 
 type Finder = NonNullable<ComponentProps<typeof VenueFind>['finder']>;
 type AddDraw = NonNullable<ComponentProps<typeof VenueAddSheet>['draw']>;
+type FactSet = VenueFactsCardProps['facts'];
 type Fix = Omit<VenueFactsCardProps, 'mode' | 'onSave' | 'onClose'>;
 
 const pic = (c: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${c}"/><circle cx="200" cy="120" r="55" fill="#fff" opacity=".35"/><rect x="60" y="210" width="280" height="40" fill="#fff" opacity=".25"/></svg>`)}`;

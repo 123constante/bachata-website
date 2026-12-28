@@ -1,14 +1,15 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { useKeyboardInset } from '../ui/useKeyboardInset';
 import { Sheet } from '../p3/screens/Sheet';
 import { cleanWebsite } from './venueAdd';
 import './venueAddMatch.css';
 
-const VenueMiniMap = lazy(() => import('./VenueMiniMap'));
+const VenueMiniMap = lazyWithRetry(() => import('./VenueMiniMap'));
 
 type FactKey = 'photo' | 'name' | 'street' | 'postcode' | 'city' | 'station' | 'stationType' | 'walk' | 'parking' | 'wheelchair' | 'website' | 'phone';
 /** `check`: found on the map, not confirmed. */
-export type FactSet = Record<FactKey, { value: string; check?: boolean }>;
+type FactSet = Record<FactKey, { value: string; check?: boolean }>;
 /** One small box per row; website and phone share one, and so do the three station facts (as the live card's website box does). */
 type Box = 'photo' | 'name' | 'street' | 'postcode' | 'city' | 'station' | 'parking' | 'wheelchair' | 'web';
 
