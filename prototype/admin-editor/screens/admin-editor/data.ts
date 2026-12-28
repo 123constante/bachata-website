@@ -12,6 +12,7 @@ export type Scene = {
   status: 'live' | 'archived';
   dates: SceneDate[];
   course?: boolean;
+  every?: boolean;
   picked?: boolean;            // dates were picked one by one (no weekly or monthly rule)
   night?: string;              // a date to open at once: the real night screen (?night=<date>)
   when?: Record<string, unknown>; // opens the "When is it?" sheet at once, with these choices
@@ -30,8 +31,8 @@ export const SCENES: Scene[] = [
   whenScene('admin-when', 'When is it? (weekly)', weekly),
   whenScene('admin-when-more', 'When is it? Every 2 weeks, two days, stops after 8', { ...weekly, every: 2, also: [5], count: 8 }),
   whenScene('admin-when-date', 'When is it? Monthly on a date number', { ...weekly, ans: 'month', day: 31 }),
-  { id: 'admin-type', label: 'Type of event (weekly, one date booked)', seriesId: 'admin-series-type', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(5).map((d, i) => (i === 2 ? { ...d, booked: 4 } : d)) },
-  { id: 'admin-course', label: 'Course: number of classes', seriesId: 'admin-series-course', name: 'Example Beginners Course', organisers: ['Sam Demo Crew'], status: 'live', course: true, dates: nights(6) },
+  { id: 'admin-type', every: true, label: 'Type of event (weekly, one date booked)', seriesId: 'admin-series-type', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(5).map((d, i) => (i === 2 ? { ...d, booked: 4 } : d)) },
+  { id: 'admin-course', every: true, label: 'Course: number of classes', seriesId: 'admin-series-course', name: 'Example Beginners Course', organisers: ['Sam Demo Crew'], status: 'live', course: true, dates: nights(6) },
   { id: 'admin-one', label: 'One upcoming date', seriesId: 'admin-series-one', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(1) },
   { id: 'admin-many', label: 'Many dates (53, scrolls)', seriesId: 'admin-series-many', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(53).map((d, i) => (i === 3 ? { ...d, cancelled: true } : i === 7 ? { ...d, changed: true, booked: 4 } : d)) },
   { id: 'admin-no-organiser', label: 'No organiser on the event', seriesId: 'admin-series-none', name: 'Example Orphan Night', organisers: [], status: 'live', dates: nights(2) },
@@ -52,7 +53,7 @@ export const sceneBySeries = (seriesId: string | undefined): Scene => SCENES.fin
 /** The address the real router starts on: the event page, with ?night= when the case opens one night. */
 export function entryOf(caseId: string): string {
   const s = sceneOf(caseId) ?? SCENES[0];
-  return `/account/p3/events/${s.seriesId}${s.night ? `?night=${encodeURIComponent(s.night)}` : ''}`;
+  return `/account/p3/events/${s.seriesId}${s.every ? '?tab=every' : s.night ? `?night=${encodeURIComponent(s.night)}` : ''}`;
 }
 
 /** The wire shape admin_event_workspace_p5 returns (read by parseWorkspace / parseEventWorkspace). */
