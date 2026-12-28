@@ -40,10 +40,12 @@ import { homeOnRootOnClient } from '@/lib/homeOnRoot';
 // the map query is loading.
 const NO_EVENTS: MapEvent[] = [];
 
-// The teacher way in (flags.teacherWayIn): one popup per browser, signed out only, after 5 seconds here.
+// The teacher way in (flags.teacherWayIn): a popup after 5 seconds here, signed out only, again 4 days after
+// the last time it showed (owner 2026-12-28).
 const HomeJoinPopup = lazyWithRetry(() => import('@/modules/teacher-way-in/HomeJoinPopup'));
 const HOME_POPUP_KEY = 'home-join-popup-shown';
 const HOME_POPUP_WAIT_MS = 5000;
+const HOME_POPUP_EVERY_MS = 4 * 24 * 60 * 60 * 1000;
 /** For a browser that blocks storage: once per page load. */
 let popupShown = false;
 
@@ -54,13 +56,14 @@ const HomePopupDoor = () => {
   useEffect(() => {
     if (!signedOut) return;
     const timer = setTimeout(() => {
+      if (popupShown) return;
       try {
-        popupShown = popupShown || window.localStorage.getItem(HOME_POPUP_KEY) !== null;
+        // Nothing stored reads as 0, so a new browser is always due.
+        if (Date.now() - Number(window.localStorage.getItem(HOME_POPUP_KEY)) < HOME_POPUP_EVERY_MS) return;
         window.localStorage.setItem(HOME_POPUP_KEY, String(Date.now()));
       } catch {
         /* storage blocked: popupShown still holds */
       }
-      if (popupShown) return;
       popupShown = true;
       setOpen(true);
     }, HOME_POPUP_WAIT_MS);
