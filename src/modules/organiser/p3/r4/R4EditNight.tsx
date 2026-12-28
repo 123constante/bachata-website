@@ -70,9 +70,10 @@ function Edit({ ws }: { ws: EventWorkspace }) {
   const scoped = scopedChangesOf(plan, form.changed.includes('name'));
   const scopedRun = useScopedRun(id);
   const askable = scoped.fields.length > 0 && !hasOneDate(ws.dates.length, ws.total);
-  const off = !!lock || save.busy;
   const navigate = useNavigate();
   const venue = useFormVenue({ ws, venueId: draft.venueId, changed: form.changed.includes('venueId'), coverChanged: false, picked: picked?.id === draft.venueId ? picked?.city : undefined, plan, version: form.version, every: !hasOneDate(ws.dates.length, ws.total) });
+  const busy = save.busy || venue.sending;
+  const off = !!lock || busy;
   const [venueError, setVenueError] = useState<string | null>(null);
   /** Saved: the old flyer is asked about first when the venue changed. The flyer itself is on the Details screen. */
   const leave = (said: string, occurrenceId?: string) => venue.afterSave((p) => back(p ? `${said} ${p}` : said), () => navigate(P3_PATHS.eventDetails(id)), occurrenceId);
@@ -172,9 +173,9 @@ function Edit({ ws }: { ws: EventWorkspace }) {
         )}
         {(save.error ?? venueError) && <p className="r4-err" role="alert" data-testid="r4-edit-error">{save.error ?? venueError}</p>}
         {saveWhy && <p className="r4-hint" data-testid="r4-edit-why">{saveWhy}</p>}
-        <button type="button" className="r4-btn r4-btn-42" disabled={!form.dirty || !!blocker || !!lock || save.busy || !plan.length}
+        <button type="button" className="r4-btn r4-btn-42" disabled={!form.dirty || !!blocker || !!lock || busy || !plan.length}
           onClick={() => void onSave()} data-testid="r4-edit-save">
-          {save.busy ? <>Saving&hellip;</> : 'Save changes'}
+          {busy ? <>Saving&hellip;</> : 'Save changes'}
         </button>
       </div>
 

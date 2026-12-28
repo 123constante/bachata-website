@@ -35,6 +35,8 @@ interface VenueAsk {
   dateWords: string;
   /** The change is for every date of a repeating event: its dates with their own venue are asked about too. */
   every?: Pick<EventWorkspace, 'dates'>;
+  /** The screen has an Undo after the save. */
+  undo?: boolean;
 }
 /** `move`: the dates with their own venue that move too ([] = they keep it). */
 export type VenueAnswer = { go: false; error: string | null } | { go: true; move: OwnVenueDate[] };
@@ -98,7 +100,7 @@ export function useVenueChange() {
     reading.current = true;
     const mine = turn.current;
     try {
-      const move = await readOwnVenueDates(q.every, own);
+      const move = await readOwnVenueDates(q.every, own, q.venueId);
       if (mine === turn.current) answer({ go: true, move });
     } catch (e) {
       if (mine === turn.current) answer({ go: false, error: e instanceof Error && e.message === 'own_venue_dates_differ' ? VENUE_CHANGE.datesDiffer : commandErrorMessage(e) });
@@ -166,7 +168,7 @@ export function useVenueChange() {
       <EveryWeekSheet to={to} toAddress={toAddress} ownVenueDates={known.ownVenueDates} moveThem={moveThem} holders={known.holders} holdersAll={known.holdersAll}
         onToggle={() => setMoveThem((v) => !v)} onChange={() => void change(q, known.ownVenueDates)} onKeep={keep} />
     ) : (
-      <VenueConfirmSheet dateWords={q.dateWords} from={nameOf(q.fromId) ?? 'the venue you have'} to={to} toAddress={toAddress}
+      <VenueConfirmSheet dateWords={q.dateWords} from={nameOf(q.fromId) ?? 'the venue you have'} to={to} toAddress={toAddress} undo={q.undo}
         count={known ? { kind: 'known', holders: known.holders, guestList: known.guestList } : { kind: state === 'failed' ? 'failed' : 'counting' }}
         onChange={() => answer({ go: true, move: [] })} onKeep={keep} onRetry={() => void count(q)} />
     );
@@ -210,12 +212,18 @@ export function useFormVenue({ ws, venueId, changed, coverChanged, picked, plan,
   const gated = useGatedCopy();
   const seriesId = ws.series.id;
   const held = useRef<{ sig: string; keys: string[] } | null>(null);
+  /** The batch is on its way: Save waits. The ref stops a second one before the screen has drawn that. */
+  const [sending, setSending] = useState(false);
+  const inFlight = useRef(false);
   const fromId = ws.series.default_venue_id;
   const askFor = (target: VenueTarget, dateWords: string, all: boolean): Promise<VenueAnswer> =>
     (changed ? venue.ask({ target, venueId, fromId, picked, dateWords, every: all ? ws : undefined }) : Promise.resolve({ go: true, move: [] }));
   const askAll = () => askFor({ seriesId }, every ? 'every date' : 'this event', every);
   /** The whole form plus the dates that move with it: all or nothing. A retry of the same save carries the same keys. */
   const sendMoved = async (move: readonly OwnVenueDate[]): Promise<{ ok: true; version: number | null } | { ok: false; error: string | null; gated: boolean }> => {
+    if (inFlight.current) return { ok: false, error: null, gated: false };
+    inFlight.current = true;
+    setSending(true);
     const sig = JSON.stringify([plan, version, move]);
     if (held.current?.sig !== sig) held.current = { sig, keys: [...plan, ...move].map(() => newIdempotencyKey()) };
     const keys = held.current.keys;
@@ -229,6 +237,8 @@ export function useFormVenue({ ws, venueId, changed, coverChanged, picked, plan,
     } catch (e) {
       return { ok: false, error: gated(e, commandErrorMessage), gated: isOnboardingRefusal(e) };
     } finally {
+      inFlight.current = false;
+      setSending(false);
       void qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(seriesId) });
       void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
       invalidatePublicEventCaches(qc);
@@ -252,5 +262,5 @@ export function useFormVenue({ ws, venueId, changed, coverChanged, picked, plan,
     if (!changed || coverChanged) { onDone(null); return; }
     void venue.offerFlyer({ target: occurrenceId ? { occurrenceId } : { seriesId }, fromId, onAdd, onDone });
   };
-  return { askAll, sendMoved, scopedSend, afterSave, node: venue.node };
+  return { askAll, sendMoved, sending, scopedSend, afterSave, node: venue.node };
 }

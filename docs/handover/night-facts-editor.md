@@ -1,6 +1,6 @@
 # Handover: night facts 3b, editor venue sheets
 
-Branch `claude/night-facts-editor`. **No PR yet**: `gh pr create` is refused in the cloud sandbox and the ticket bans `gh api`.
+Branch `claude/night-facts-editor`, PR #3832. Fix 1 (review findings) is in.
 PR text, ready to use: `docs/handover/night-facts-editor-pr-body.md` (both PR-body checks pass on it).
 tsc run on a1e8b7f: 0 errors in branch files (`npx tsc --noEmit -p .`).
 
@@ -11,11 +11,11 @@ tsc run on a1e8b7f: 0 errors in branch files (`npx tsc --noEmit -p .`).
 - Screenshots: `docs/walk/night-facts-editor/`.
 
 ## Open
-1. **Merge order:** `organiser_venue_change_check_v1` was not on prod on 2026-12-28. Merged before it, no organiser can change a venue.
-2. Open the PR from the text above. Then watch CI: e2e smoke was not run here.
-3. **Home going card (brief item 7)** needs its own PR, because the dancer-area guard refuses dancer-app files beside organiser files: from `main`, `git apply docs/handover/night-facts-home-card.patch`. It was built and tested here (homeOptionB tests).
+1. `organiser_venue_change_check_v1` is live on prod (definition read 2026-12-28), so the merge order no longer matters.
+2. PR #3832 is open. Its body on GitHub must be replaced with the text above: the worker could not edit it (`gh api` banned). e2e smoke was not run here.
+3. The Home going card (brief item 7) has its own branch.
 4. No `/code-review` round was run, and there is no review stamp.
-5. When the RPC is live: read its real reply and check that it counts own-venue dates as the client does (coming, not cancelled, `venue_id` in `override_keys`). If the two differ, "Move those dates too" refuses to save.
+5. Own-venue dates are now counted by the server's rule (`readOwnVenueDates`). Not yet tried against a real reply.
 6. Wording for the owner: guests only reads "0 people have a place. We will email them."; the every-week sheet does not mention guests.
 
 ## Traps

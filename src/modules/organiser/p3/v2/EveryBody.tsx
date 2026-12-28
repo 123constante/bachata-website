@@ -214,7 +214,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   /** The flyer picker was opened to replace a hidden flyer: the first picture picked becomes the flyer. */
   const [newFlyer, setNewFlyer] = useState(false);
   const saveVenue = async (id: string, picked?: PickedVenue) => {
-    const a = await venueChange.ask({ target: { seriesId: s.id }, venueId: id, fromId: s.default_venue_id ?? null, picked, dateWords: oneOff ? 'this event' : `every ${day}`, every: oneOff ? undefined : ws });
+    const a = await venueChange.ask({ target: { seriesId: s.id }, venueId: id, fromId: s.default_venue_id ?? null, picked, dateWords: oneOff ? 'this event' : `every ${day}`, every: oneOff ? undefined : ws, undo: true });
     if (a.go === false) {
       if (a.error) return { ok: false, error: a.error };
       setSheet(null); // kept: the sheets close, nothing is sent
@@ -526,7 +526,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       {sheet === 'video' && newStatus && <VideoSheet mode={mode} dateWords={day} gallery={ws.gallery ?? []} onGallery={saveGallery} onClose={() => setSheet(null)} />}
       {flyerProblem && <p className="nb-why" role="alert" data-testid="every-flyer-problem">{flyerProblem}</p>}
       {venueChange.node}
-      {sheet === 'flyer' && <FlyerSheet mode={mode} dateWords={day} seriesId={s.id} flyer={newFlyer ? null : flyer ?? null} onFailed={newFlyer ? () => { setSheet(null); venueChange.flyerFailed(); } : undefined} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => { setNewFlyer(false); setSheet(null); }} />}
+      {sheet === 'flyer' && <FlyerSheet mode={mode} dateWords={day} seriesId={s.id} flyer={newFlyer ? null : flyer ?? null} onFailed={newFlyer ? () => { setNewFlyer(false); setSheet(null); venueChange.flyerFailed(); } : undefined} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => { setNewFlyer(false); setSheet(null); }} />}
     </>
   );
 }

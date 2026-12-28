@@ -68,7 +68,6 @@ function Details({ ws }: { ws: EventWorkspace }) {
   // a field's problem shows once it was touched or changed (a stored bad link shows too: it says what to fix)
   const shown = (f: DetailsField) => (touched[f] || form.changed.includes(f) || f === 'ticket' ? problems[f] ?? null : null);
   const touch = (f: DetailsField) => setTouched((t) => ({ ...t, [f]: true }));
-  const off = !!lock || save.busy;
   const uploading = photo.busy;
 
   const scoped = scopedChangesOf(plan, form.changed.includes('name'));
@@ -76,6 +75,8 @@ function Details({ ws }: { ws: EventWorkspace }) {
   const [asking, setAsking] = useState(false);
   const askable = scoped.fields.length > 0 && !hasOneDate(ws.dates.length, ws.total);
   const venue = useFormVenue({ ws, venueId: draft.venueId, changed: form.changed.includes('venueId'), coverChanged: form.changed.includes('cover'), picked: picked?.id === draft.venueId ? picked?.city : undefined, plan, version: form.version, every: !hasOneDate(ws.dates.length, ws.total) });
+  const busy = save.busy || venue.sending;
+  const off = !!lock || busy;
   const [venueError, setVenueError] = useState<string | null>(null);
   /** Saved: the old flyer is asked about first when the venue changed. "Add new flyer" stays here, where the picture field is. */
   const leave = (said: string, occurrenceId?: string) => venue.afterSave((p) => back(p ? `${said} ${p}` : said), () => document.getElementById('p3-d-cover')?.scrollIntoView?.({ block: 'center' }), occurrenceId);
@@ -221,7 +222,7 @@ function Details({ ws }: { ws: EventWorkspace }) {
         </span></div></div>
         <p className="p3-note" data-testid="p3-d-kind-hint">{festival ? L.detailsKindHintFestival : L.detailsKindHint}</p>
       </div>
-      <EditTray lines={lines} elsewhere={form.elsewhere} problem={blocker} lock={lock} busy={save.busy} uploading={uploading} error={save.error ?? venueError}
+      <EditTray lines={lines} elsewhere={form.elsewhere} problem={blocker} lock={lock} busy={busy} uploading={uploading} error={save.error ?? venueError}
         onSave={() => void onSave()} labels={words} onUndo={() => { form.undo(); save.clearError(); setPhoto({ busy: false, error: null }); }} onRestart={() => { form.restart(); save.forget(); scopedRun.forget(); }} />
       {asking && (
         <ScopeSheet seriesId={ws.series.id} fields={scoped.fields} changes={scoped.changes} unscopedChanged={scoped.unscopedChanged}

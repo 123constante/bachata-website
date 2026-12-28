@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { londonTodayKey } from '@/lib/londonDate';
+import { londonTodayKey, londonWallClockNowIso } from '@/lib/londonDate';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { fetchDateDetailBatched } from '@/modules/organiser/shared/selfServeApi';
 
@@ -64,14 +64,20 @@ export async function sendFlyerIsRight(target: VenueTarget): Promise<void> {
 /** The most dates one save can carry beside the event itself (event_command_batch_p5 takes 100). */
 const MAX_DATES = 99;
 export interface OwnVenueDate { id: string; version: number; venueId: string | null }
+/** Its start has passed. The stored start is the London clock written as UTC (ADR-002), so it is compared with that clock, never with Date.now(). */
+const startedInLondon = (start: string): boolean => start.slice(0, 19).replace(' ', 'T') <= londonWallClockNowIso();
 /**
- * The coming dates that have their own venue, with that venue (Undo puts it back). Throws unless there are exactly
- * `shown` of them: the save must move the dates the sheet counted, never another number.
+ * The coming dates that have their own venue, other than `venueId` (the new one), with that venue (Undo puts it back).
+ * Counted as organiser_venue_change_check_v1 counts them. Throws unless there are exactly `shown` of them: the save
+ * must move the dates the sheet counted, never another number.
  */
-export async function readOwnVenueDates(ws: Pick<EventWorkspace, 'dates'>, shown: number): Promise<OwnVenueDate[]> {
+export async function readOwnVenueDates(ws: Pick<EventWorkspace, 'dates'>, shown: number, venueId: string | null): Promise<OwnVenueDate[]> {
   const today = londonTodayKey();
-  const rows = ws.dates.filter((d) => d.occurrence_date >= today && d.lifecycle_status !== 'cancelled' && d.override_keys.includes('venue_id'));
-  if (rows.length !== shown || shown > MAX_DATES) throw new Error('own_venue_dates_differ');
+  const coming = (d: EventWorkspace['dates'][number]) => (d.materialised_start_utc ? !startedInLondon(d.materialised_start_utc) : d.occurrence_date >= today);
+  const rows = ws.dates.filter((d) => coming(d) && d.lifecycle_status !== 'cancelled' && d.override_keys.includes('venue_id'));
+  if (rows.length < shown || shown > MAX_DATES) throw new Error('own_venue_dates_differ');
   const details = await Promise.all(rows.map((d) => fetchDateDetailBatched(d.id)));
-  return rows.map((d, i) => ({ id: d.id, version: d.version, venueId: details[i].venueOverride }));
+  const own = rows.map((d, i) => ({ id: d.id, version: d.version, venueId: details[i].venueOverride })).filter((d) => d.venueId !== venueId);
+  if (own.length !== shown) throw new Error('own_venue_dates_differ');
+  return own;
 }

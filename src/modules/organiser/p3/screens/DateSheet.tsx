@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { localAsZTime } from '@/modules/organiser/shared/homeModel';
@@ -195,13 +195,15 @@ function OneDateSteps({ ws, d, detail, today, onDone: finish, onClose, onCancelE
   const venueSent = useRef(false);
   /** The photo step was opened to replace a hidden flyer. */
   const newFlyer = useRef(false);
+  /** `addFlyer` as last drawn: `onDone` needs it before `startAgain` and `to` exist. */
+  const addFlyerNow = useRef<() => void>(() => undefined);
   const onDone = (x: Done) => {
     if (!venueSent.current) { finish(x); return; }
     venueSent.current = false;
     void venue.offerFlyer({
       target: { occurrenceId: d.id }, fromId: venueNow,
       // the venue save moved the date's version: read it again before the picture goes
-      onAdd: addFlyer,
+      onAdd: () => addFlyerNow.current(),
       onDone: (problem) => finish(problem ? { ...x, text: `${x.text} ${problem}` } : x),
     });
   };
@@ -239,11 +241,11 @@ function OneDateSteps({ ws, d, detail, today, onDone: finish, onClose, onCancelE
   const start = localAsZTime(d.materialised_start_utc) ?? detail?.start ?? null;
   const done = (action: DateAction, words: string): Done => ({ text: words, ...undoFor(action, d, d.occurrence_date) });
   const to = (s: Step, value = '') => { setError(null); setConflict(false); setKept(null); setPeople(null); setText(value); setStep(s); };
-  /** A function declaration: `onDone` above names it before `startAgain` and `to` exist. */
   function addFlyer() {
     newFlyer.current = true;
     void startAgain().then((ok) => (ok ? to('edit-photo') : venue.flyerFailed()));
   }
+  useEffect(() => { addFlyerNow.current = addFlyer; });
   /** Send the move; a first-time or repeat `date_has_people` opens (or refreshes) the confirm step instead of an error. */
   const sendMove = (acknowledge: boolean) => {
     const plan = PLAN.move(d, text, acknowledge);

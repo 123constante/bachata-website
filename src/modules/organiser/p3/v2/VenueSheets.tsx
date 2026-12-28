@@ -26,8 +26,10 @@ export type HolderCount =
  * S6: asked before a venue change is saved on a date people hold a place on. Not shown at all when nobody does.
  * While the count is not known the change cannot be saved; the picked venue is kept.
  */
-export function VenueConfirmSheet({ dateWords, from, to, toAddress, count, onChange, onKeep, onRetry }: {
+export function VenueConfirmSheet({ dateWords, from, to, toAddress, count, undo = false, onChange, onKeep, onRetry }: {
   dateWords: string; from: string; to: string; toAddress: string; count: HolderCount;
+  /** The screen has an Undo after this save, so the sheet may say so. */
+  undo?: boolean;
   onChange: () => void; onKeep: () => void; onRetry: () => void;
 }) {
   return (
@@ -39,7 +41,7 @@ export function VenueConfirmSheet({ dateWords, from, to, toAddress, count, onCha
         <p className="md-tell" data-testid="venue-confirm-people"><b>{people(count.holders)}</b> We will email them.</p>
       )}
       {count.kind === 'known' && count.guestList > 0 && <p className="md-warn" data-testid="venue-confirm-guests">{count.guestList} on the guest list: tell them yourself.</p>}
-      {count.kind === 'known' && <p className="md-why">The email goes 10 minutes after you save. Undo before then and nothing is sent.</p>}
+      {count.kind === 'known' && <p className="md-why">The email goes 10 minutes after you save.{undo && ' Undo before then and nothing is sent.'}</p>}
       {count.kind === 'failed' ? (
         <>
           <p className="md-err nfs-err" role="alert" data-testid="venue-confirm-failed">We could not check who has a place. Nothing is saved. Your venue choice is kept.</p>

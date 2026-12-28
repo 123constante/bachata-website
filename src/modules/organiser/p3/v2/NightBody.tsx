@@ -343,7 +343,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   /** The flyer picker was opened to replace a hidden flyer: the first picture picked becomes the flyer. */
   const [newFlyer, setNewFlyer] = useState(false);
   const here = { occurrenceId: date.id };
-  const askVenue = (to: string | null, picked?: PickedVenue) => venueChange.ask({ target: here, venueId: to, fromId: venueId ?? null, picked, dateWords: shortDay(date.occurrence_date) });
+  const askVenue = (to: string | null, picked?: PickedVenue) => venueChange.ask({ target: here, venueId: to, fromId: venueId ?? null, picked, dateWords: shortDay(date.occurrence_date), undo: true });
   const flyerAsk = (fromId: string | null) => ({ target: here, fromId, onAdd: () => { setNewFlyer(true); setSheet('flyer'); }, onDone: (p: string | null) => { if (p) setProblem(p); } });
   const offerFlyer = () => { void venueChange.offerFlyer(flyerAsk(venueId ?? null)); };
   // Asked even when no flyer shows here: a hidden flyer can be missing from the date's own read.
@@ -582,7 +582,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       )}
       {sheet === 'flyer' && (festival || known) && (
         <FlyerSheet seriesId={s.id} flyer={newFlyer ? null : (flyerToEvent ? s.default_cover_image_url : flyer) ?? null} gallery={flyerToEvent ? ws.gallery ?? [] : gallery} mode={festival ? 'oneOff' : flyerToEvent ? 'usual' : 'night'}
-          dateWords={flyerToEvent ? fullDate(date.occurrence_date).split(' ')[0] : dateWords} onFailed={newFlyer ? () => { setSheet(null); venueChange.flyerFailed(); } : undefined}
+          dateWords={flyerToEvent ? fullDate(date.occurrence_date).split(' ')[0] : dateWords} onFailed={newFlyer ? () => { setNewFlyer(false); setSheet(null); venueChange.flyerFailed(); } : undefined}
           dayName={fullDate(date.occurrence_date).split(' ')[0]} changed={own.flyer && !flyerToEvent} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onBackToUsual={back('flyer', V2.flyer)} onClose={() => { setNewFlyer(false); setSheet(null); }} />
       )}
       {venueChange.node}

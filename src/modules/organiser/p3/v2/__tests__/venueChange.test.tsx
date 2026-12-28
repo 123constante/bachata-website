@@ -197,7 +197,7 @@ describe('S6 / S7 every week', () => {
   });
   it('box on: the event and its coming own-venue dates go in ONE call, and Undo gives each its venue back', async () => {
     count = () => ok(people({ holders: 9, holders_all: 23, own_venue_dates: 2 }));
-    net.detail.mockImplementation(async (id: string) => detail({ venueOverride: id === 'o2' ? 'v2' : 'v3' }));
+    net.detail.mockImplementation(async (id: string) => detail({ venueOverride: id === 'o2' ? 'v1' : 'v3' }));
     const save = every(three());
     await pickEvery();
     expect((await screen.findByTestId('every-venue-people')).textContent).toContain('9 people');
@@ -210,7 +210,17 @@ describe('S6 / S7 every week', () => {
     expect(groupFrom(steps, 0)).toHaveLength(3);
     expect(steps[1].command).toEqual({ kind: 'occurrence.set_override', payload: { venue_id: null, city_id: null } });
     const undo = steps.map((s, i) => inverseOf(s, before[i])?.command?.payload);
-    expect(undo).toMatchObject([{ default_venue_id: 'v1' }, { venue_id: 'v2' }, { venue_id: 'v3' }]);
+    expect(undo).toMatchObject([{ default_venue_id: 'v1' }, { venue_id: 'v1' }, { venue_id: 'v3' }]);
+  });
+  it('box on, one own-venue date is already at the new venue: the server does not count it, so it stays and the rest go', async () => {
+    count = () => ok(people({ own_venue_dates: 1 }));
+    net.detail.mockImplementation(async (id: string) => detail({ venueOverride: id === 'o2' ? 'v2' : 'v3' }));
+    const save = every(three());
+    await pickEvery();
+    fireEvent.click(await screen.findByRole('checkbox'));
+    fireEvent.click(screen.getByTestId('every-venue-yes'));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect((save.mock.calls[0] as unknown as Saved)[0].map((s) => s.id)).toEqual(['s1', 'o3']);
   });
   it('the dates on screen are not the ones counted: nothing is saved', async () => {
     count = () => ok(people({ own_venue_dates: 5 }));
@@ -227,6 +237,28 @@ describe('S6 / S7 every week', () => {
     await pickEvery();
     await screen.findByTestId('venue-confirm-failed');
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('S6 the words about Undo', () => {
+  const UNDO = 'Undo before then and nothing is sent.';
+  it('the night page and the Every tab have an Undo after the save: both sentences', async () => {
+    night();
+    await pickNight();
+    expect((await screen.findByTestId('venue-confirm')).textContent).toContain(`The email goes 10 minutes after you save. ${UNDO}`);
+    cleanup();
+    every();
+    await pickEvery();
+    expect((await screen.findByTestId('venue-confirm')).textContent).toContain(`The email goes 10 minutes after you save. ${UNDO}`);
+  });
+  it('the date sheet has none: only when the email goes', async () => {
+    wrap(<DateSheets ws={ws()} today="2026-11-22" open={{ kind: 'date', id: 'o1' }} onClose={vi.fn()} onDone={vi.fn()} />);
+    fireEvent.click(await screen.findByTestId('p3-date-act-details'));
+    fireEvent.click(await screen.findByTestId('p3-own-where-edit'));
+    fireEvent.click(await screen.findByTestId('pick-v2'));
+    const words = (await screen.findByTestId('venue-confirm')).textContent;
+    expect(words).toContain('The email goes 10 minutes after you save.');
+    expect(words).not.toContain('Undo');
   });
 });
 
@@ -290,6 +322,28 @@ describe('S7 the old flyer', () => {
     await add();
     await waitFor(() => expect(v.onSave).toHaveBeenCalledTimes(2));
     expect((v.onSave.mock.calls[1] as unknown as Saved)[0]).toMatchObject([{ target: 'occurrence', command: { payload: { cover_image_url: 'https://x.test/new.jpg' } } }]);
+  });
+  it.each([['one night', true], ['every week', false]])('%s: a failed upload, then "Not now": the next opening shows the flyer and a photo is added beside it', async (_n, one) => {
+    hide();
+    count = () => ok(people({ holders: 0 }));
+    const onSave = saver();
+    if (one) { night(ws(), date(), onSave); await pickNight(); } else { every(ws(), onSave); await pickEvery(); }
+    const add = async () => {
+      fireEvent.click(await screen.findByTestId('fl-add-tile'));
+      fireEvent.change(screen.getByTestId('gallery-file'), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+    };
+    fireEvent.click(await screen.findByTestId('old-flyer-add'));
+    net.upload.mockRejectedValueOnce(new Error('offline'));
+    await add();
+    await screen.findByTestId('old-flyer-failed');
+    fireEvent.click(screen.getByTestId('old-flyer-keep'));
+    net.upload.mockResolvedValue('https://x.test/new.jpg');
+    fireEvent.click(await screen.findByTestId('nb-chip-flyer'));
+    await add();
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    const sent = (onSave.mock.calls[1] as unknown as Saved)[0][0].command?.payload as Reply;
+    expect(sent).not.toHaveProperty(one ? 'cover_image_url' : 'default_cover_image_url');
+    expect(sent[one ? 'gallery' : 'default_gallery']).toEqual(['https://x.test/new.jpg']);
   });
   it('a refused venue save: no flyer question', async () => {
     hide();
@@ -373,6 +427,17 @@ describe('the date sheet (All dates)', () => {
     fireEvent.click(await screen.findByTestId('old-flyer-keep'));
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(calls('occurrence_command_p5')).toHaveLength(1);
+  });
+  it('Add new flyer: the date is read again and its photo step opens', async () => {
+    flyer = () => ok(people({ flyer_hidden: true }));
+    const onDone = await open();
+    fireEvent.click(await screen.findByTestId('venue-confirm-yes'));
+    const add = await screen.findByTestId('old-flyer-add');
+    const reads = net.detail.mock.calls.length;
+    fireEvent.click(add);
+    await waitFor(() => expect(document.querySelector('input[type="file"]')).toBeTruthy());
+    expect(net.detail.mock.calls.length).toBeGreaterThan(reads);
+    expect(onDone).not.toHaveBeenCalled();
   });
   it('a failed check saves nothing', async () => {
     count = () => ({ data: null, error: { message: 'x' } });
