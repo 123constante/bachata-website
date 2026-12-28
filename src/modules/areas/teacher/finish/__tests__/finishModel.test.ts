@@ -5,7 +5,7 @@ const rpcMock = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: rpcMock } }));
 import { flags } from '@/lib/featureFlags';
 import {
-  buildAboutDelta, buildPhotoCityDelta, publicUnconfirmed, refusalFor, suggestedWhatsapp, toFinishPerson,
+  buildAboutDelta, buildPhotoCityDelta, clearMistakes, publicUnconfirmed, refusalFor, suggestedWhatsapp, toFinishPerson,
   type AboutForm, type FinishPerson,
 } from '../finishModel';
 
@@ -49,6 +49,23 @@ describe('teacher finish model', () => {
       expect(r.field ?? '').toBe(field);
       expect(r.text).toContain(text);
     }
+  });
+  it('a phone or Instagram refused by the stored-contact rule marks its own box', () => {
+    expect(refusalFor('invalid_phone')).toEqual({ field: 'whatsapp', text: 'Use the number with its country code, like +44 7700 900123.' });
+    expect(refusalFor('invalid_instagram').field).toBe('instagram');
+  });
+  it.each(['JWT expired', 'JWSError JWSInvalidSignature', 'invalid JWT: unable to parse', 'Request failed with 401', 'not_signed_in'])('sign-in over (%s): says so', (m) => {
+    expect(refusalFor(m)).toEqual({ field: null, text: 'You are signed out. Sign in again. Everything you typed is kept.' });
+  });
+  it('clear mistakes: every one at once, and nothing the server takes', () => {
+    expect(Object.keys(clearMistakes({ instagram: 'a b', website_url: 'nope', whatsapp: '12345' })).sort()).toEqual(['instagram', 'website', 'whatsapp']);
+    const fine: Record<string, unknown>[] = [
+      {}, { instagram: null, website_url: null, whatsapp: null }, { show_whatsapp_publicly: true },
+      { instagram: '@Ana.Ray' }, { instagram: 'https://www.instagram.com/ana/?hl=en' }, { website_url: 'HTTP://ana.example/a?b#c' }, { website_url: 'https://a.b' },
+      { whatsapp: '+44 (0)7700 900123' }, { whatsapp: '0034 600 000 000' },
+    ];
+    for (const p of fine) expect([p, clearMistakes(p)]).toEqual([p, {}]);
+    expect(clearMistakes({ website_url: `https://a.b/${'x'.repeat(300)}` })).toHaveProperty('website');
   });
   it('N1: stored public number + Hide it sends show_whatsapp_publicly false', () => {
     const pub = { ...cur, whatsapp: '+44 7700 900123', show_whatsapp_publicly: true };

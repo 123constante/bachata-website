@@ -76,6 +76,12 @@ describe('WhatsApp: the number is public only after a plain yes', () => {
     ['missing, typed, no yes', { whatsapp: '+44 7700 900999' }, missing, { whatsapp: '+44 7700 900999' }],
     ['missing, typed and Yes', { whatsapp: '+44 7700 900999', whatsapp_public: true }, missing, { whatsapp: '+44 7700 900999', show_whatsapp_publicly: true }],
     ['missing, only spaces typed', { whatsapp: '  ', whatsapp_public: true }, missing, {}],
+    ['a UK mobile typed the home way gets its country code', { whatsapp: '07700 900124' }, missing, { whatsapp: '+447700900124' }],
+    ['the same with dashes and brackets', { whatsapp: '(07700) 900-124' }, missing, { whatsapp: '+447700900124' }],
+    ['one digit short: as typed', { whatsapp: '07700 90012' }, missing, { whatsapp: '07700 90012' }],
+    ['a UK landline: as typed', { whatsapp: '020 7946 0000' }, missing, { whatsapp: '020 7946 0000' }],
+    ['the stored number typed the home way is no change', { whatsapp: '07700 900123', whatsapp_choice: 'other', whatsapp_public: true }, shown, {}],
+    ['stored the home way and confirmed: only made public', { whatsapp: '07700 900123', whatsapp_choice: 'use' }, person({ whatsapp: '07700 900123', show_whatsapp_publicly: false }), { show_whatsapp_publicly: true }],
   ])('%s', (_n, edits, p, want) => expect(send(edits, p)).toEqual(want));
   it('says a number is public only when there is one', () => {
     expect([shown, hidden, missing, person({ whatsapp: null })].map(numberIsPublic)).toEqual([true, false, false, false]);
