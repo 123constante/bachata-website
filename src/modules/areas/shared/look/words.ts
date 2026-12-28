@@ -46,7 +46,7 @@ export const WORDS: Record<Role, {
 };
 
 // ---- The details form: one form for the role details and the public page ----
-export type FieldKind = 'photo' | 'text' | 'longtext' | 'years' | 'styles' | 'list' | 'yesno' | 'whatsapp' | 'lessons';
+type FieldKind = 'photo' | 'text' | 'longtext' | 'years' | 'styles' | 'list' | 'yesno' | 'whatsapp' | 'lessons';
 export interface Field {
   key: string;
   label: string;
