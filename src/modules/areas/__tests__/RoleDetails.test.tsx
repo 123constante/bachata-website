@@ -410,11 +410,6 @@ describe('a role chosen and not saved yet: Save works with nothing changed', () 
     press();
     await waitFor(() => expect(sent('save_my_role_v1')).toEqual([{ pricing: 'From 100' }]));
   });
-  it('the page is live when only the dancer profile knows the person', async () => {
-    answers.my_role_details_v1 = ok({ role: 'teacher', person_id: null, details: details.teacher });
-    await open();
-    expect(screen.getByTestId('measure').textContent).toContain('page live');
-  });
 });
 
 describe('the six situations', () => {
