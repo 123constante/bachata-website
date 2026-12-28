@@ -70,7 +70,8 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
     watch.observe(document.body, { childList: true, subtree: true });
     return () => watch.disconnect();
   }, []);
-  const [extra, setExtra] = useState({ featured: false, stopped: false, locked: false, wanted: 3, chat: '' });
+  // The lock starts where the scene says it is, so the toggle and the raffle box never disagree.
+  const [extra, setExtra] = useState({ featured: false, stopped: false, locked: scene?.raffle?.locked === true, wanted: 3, chat: '' });
   const [posts, setPosts] = useState<Post[]>(scene?.posts ?? []);
   const [differ, setDiffer] = useState(scene?.differ ?? []);
   const raffleAdmin = raffleBox && createPortal(

@@ -20,7 +20,17 @@ let raffleAudience = 'new_only';
 type Night = { on?: boolean; role?: string | null; winners?: number };
 type RaffleArgs = { p_series_id?: string; p_occurrence_id: string; p_enabled: boolean; p_role: string | null; p_count: number; p_audience: string };
 const raffleNights: Record<string, Night> = {};
-const setNight = (id: string, patch: Night) => { raffleNights[id] = { ...raffleNights[id], ...patch }; return { ok: true }; };
+// The whole-event switch, kept per series so a tap sticks (as the server does); until one is tapped, the scene decides.
+const raffleSeriesOn: Record<string, boolean> = {};
+const seriesOn = (s: ReturnType<typeof sceneBySeries>) => raffleSeriesOn[s.seriesId] ?? (s.raffle?.on !== false);
+// The one night's series: the scene whose dates hold this occurrence id.
+const sceneOfOcc = (id: string) => SCENES.find((x) => x.dates.some((d) => `occ-${d.date}` === id)) ?? SCENES[0];
+// A locked raffle refuses every change to its nights, as the server does (reason raffle_locked).
+const setNight = (id: string, patch: Night) => {
+  if (sceneOfOcc(id).raffle?.locked) return { ok: false, reason: 'raffle_locked' };
+  raffleNights[id] = { ...raffleNights[id], ...patch };
+  return { ok: true };
+};
 onRpc('organiser_raffle_nights_v1', (args) => {
   const s = sceneBySeries((args as RaffleArgs | undefined)?.p_series_id);
   return {
@@ -28,13 +38,13 @@ onRpc('organiser_raffle_nights_v1', (args) => {
     series_id: s.seriesId,
     can_edit: true,
     role: 'owner',
-    series_raffle_enabled: s.raffle?.on !== false,
+    series_raffle_enabled: seriesOn(s),
     series_raffle_locked: s.raffle?.locked === true,
     series_raffle_audience: raffleAudience,
     series_raffle_audience_admin_set: s.raffle?.audienceByAdmin === true,
     nights: s.dates.map((d) => {
       const set = raffleNights[`occ-${d.date}`] ?? {};
-      const on = !d.cancelled && (set.on ?? true);
+      const on = !d.cancelled && (set.on ?? seriesOn(s));
       return {
         occurrence_id: `occ-${d.date}`, date: d.date, chip: d.cancelled ? 'cancelled' : on ? 'open' : 'off', raffle_on: on, can_set: !d.cancelled,
         entries_count: d.raffle ?? 0, winner_role: set.role ?? null, winners_count: set.winners ?? 1,
@@ -48,10 +58,17 @@ onRpc('organiser_raffle_night_winners_set_v1', (a) => setNight((a as RaffleArgs)
 // The whole-event switch. A locked raffle refuses the write, as the server does; the drawing's lock is read from the scene.
 onRpc('organiser_raffle_series_set_v1', (a) => {
   const s = sceneBySeries((a as RaffleArgs).p_series_id);
-  if (s.raffle?.locked) return { ok: false, reason: 'locked' };
+  if (s.raffle?.locked) return { ok: false, reason: 'raffle_locked' };
+  raffleSeriesOn[s.seriesId] = (a as RaffleArgs).p_enabled;
   return { ok: true };
 });
-onRpc('organiser_raffle_audience_set_v1', (a) => { raffleAudience = (a as RaffleArgs).p_audience; return { ok: true }; });
+// Who can win: the Bachata Calendar set it on some events, and the organiser cannot change those (reason admin_set).
+onRpc('organiser_raffle_audience_set_v1', (a) => {
+  const s = sceneBySeries((a as RaffleArgs).p_series_id);
+  if (s.raffle?.audienceByAdmin) return { ok: false, reason: 'admin_set' };
+  raffleAudience = (a as RaffleArgs).p_audience;
+  return { ok: true };
+});
 
 // One date's classes and parties: none yet.
 onRpc('organiser_get_occurrence_programme_v1', (args) => {

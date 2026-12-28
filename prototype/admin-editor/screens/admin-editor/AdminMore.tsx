@@ -103,8 +103,8 @@ export function AdminRaffle(p: { locked: boolean; byHand?: Differ; onLocked: () 
       <Toggle id="am-lock" label="Lock the raffle" hint="The organiser cannot change it" on={p.locked} onTap={p.onLocked} />
       {p.byHand && (
         <div className="am-row">
-          <span><strong>Set by hand for this date</strong><em>It does not follow the weekly setting</em></span>
-          <button type="button" className="am-small" data-testid={`am-clear-${p.byHand.id}`} onClick={() => p.onClearNight(p.byHand!.id)}>Clear</button>
+          <span><strong>Set by hand for this date</strong><em>It does not follow the default for every event</em></span>
+          <button type="button" className="am-small" data-testid={`am-clear-${p.byHand.id}`} onClick={() => p.onClearNight(p.byHand!.id)}>Follow the default</button>
         </div>
       )}
     </section>
