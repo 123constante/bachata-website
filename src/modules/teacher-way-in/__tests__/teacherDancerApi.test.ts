@@ -13,7 +13,7 @@ describe('drawn Lead / Follow / Both map to stored words', () => {
 describe('missing function is detected, other errors are not', () => {
   it.each<[string, boolean]>([
     ['function public.my_profile_missing_v3() does not exist', true],
-    ['Could not find the function public.x in the schema cache', true],
+    ['Could not find the function public.my_profile_missing_v3 in the schema cache', true],
     ['PGRST202', true],
     ['column p.offers_private does not exist', false],
     ['relation "public.my_profile_missing_v3_cache" does not exist', false],

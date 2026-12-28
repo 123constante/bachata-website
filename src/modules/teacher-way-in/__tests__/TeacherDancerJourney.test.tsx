@@ -164,14 +164,14 @@ describe('the last check gets no answer: Try again, never "Your page is live"', 
     ['the missing list', () => { h.answers.my_profile_missing_v3 = OFFLINE; }, () => { h.answers.my_profile_missing_v3 = undefined; }],
     ['the public page', () => { h.teacher.mockRejectedValue(new Error('Failed to fetch')); }, () => { h.teacher.mockResolvedValue({ id: PID, first_name: 'Carlos', surname: 'Mendes', city: { name: 'London' }, languages: [], teaching_styles: ['Salsa'] }); }],
   ])('%s', async (_n, down, up) => {
-    person({ ...MINE, whatsapp: '+44 7700 900123' }); h.details = { teaching_styles: ['Salsa'], years_teaching: 3 }; draft(true); open();
-    await heading('Private lessons?'); down(); pick('private-no'); tap('Continue');
+    person({ ...MINE, whatsapp: '+44 7700 900123' }); h.details = { teaching_styles: ['Salsa'], offers_private: true, ask_choice: 'whatsapp' }; draft(true); open();
+    await heading('How long have you taught?'); down(); type('Years teaching', '4'); tap('Continue');
     await screen.findByRole('button', { name: 'Try again' });
     expect(screen.queryByRole('heading', { name: 'Your page is live' })).toBeNull();
     up(); tap('Try again');
     await heading('Your page is live');
     // The answer itself went once.
-    expect(lessons()).toEqual([{ offers_private: false }]);
+    expect(lessons()).toEqual([{ years_teaching: 4 }]);
   });
 });
 
