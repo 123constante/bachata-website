@@ -2,10 +2,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { OpenNight } from '../../model';
+import { parseNight, type OpenNight } from '../../model';
 import { PickScreen } from '../PickScreen';
 import { REFUSAL_LINES, type PickRefusal, type ShownRefusal } from '../pickCopy';
-import { applyRefusal, formatPickDate, groupNights, type PickSelection } from '../pickModel';
+import { applyRefusal, filterEvents, formatPickDate, groupNights, type PickSelection } from '../pickModel';
 
 afterEach(cleanup);
 
@@ -123,5 +123,43 @@ describe('Featured badge', () => {
   it('is absent when no night is featured', () => {
     render(<Harness />);
     expect(screen.queryByTestId('pick-featured')).toBeNull();
+  });
+});
+
+describe('night facts: each date shows its own venue, flyer and title', () => {
+  const MOVED = [
+    { ...n('d1', 'e9', 'Birthday Special', '2027-01-15T20:00:00', 'The Loft', 'https://x/own.jpg'), seriesTitle: 'Bachata Fridays' },
+    n('d2', 'e9', 'Bachata Fridays', '2027-01-22T20:00:00', 'Bar Luna', 'https://x/usual.jpg'),
+    n('d3', 'e9', 'Bachata Fridays', '2027-01-29T20:00:00', 'Tram Shed'),
+  ];
+  const Moved = () => {
+    const [sel, setSel] = useState<PickSelection>(null);
+    return <PickScreen nights={MOVED} selection={sel} banner={null} onSelect={setSel} onLock={() => {}} />;
+  };
+  it('names the event by its usual name, and gives each date a row', () => {
+    render(<Moved />);
+    expect(screen.getByTestId('pick-venue').textContent).toBe('3 venues: see each date');
+    fireEvent.click(screen.getByRole('button', { name: /Bachata Fridays/ }));
+    const rows = screen.getAllByTestId('pick-date-row');
+    expect(rows).toHaveLength(3);
+    expect(rows[0].textContent).toContain('Birthday Special');
+    expect(rows[0].textContent).toContain('The Loft');
+    expect(rows[1].querySelector('img')?.getAttribute('src')).toBe('https://x/usual.jpg');
+    expect(rows[2].querySelector('[data-testid="pick-flyer-title"]')?.textContent).toBe('Bachata Fridays');
+    fireEvent.error(rows[1].querySelector('img') as HTMLElement);
+    expect(rows[1].querySelector('img')).toBeNull();
+    fireEvent.click(rows[0]);
+    expect(screen.getByTestId('pick-venue').textContent).toBe('The Loft');
+    expect(screen.getByTestId('pick-dock-line').textContent).toBe('Birthday Special, Friday 15 Jan');
+  });
+  it('search matches the venue and title of any date', () => {
+    const g = groupNights([...NIGHTS, ...MOVED]);
+    for (const q of ['tram shed', 'bar luna', 'birthday', 'the loft', 'fridays']) expect(filterEvents(g, q).map((e) => e.key)).toContain('e9');
+    expect(filterEvents(g, 'assembly').map((e) => e.key)).toEqual(['e2']);
+  });
+  it('series_title is read defensively', () => {
+    const raw = { occurrence_id: 'o', start_local: '2027-01-15T20:00:00', title: 'T' };
+    expect(parseNight({ ...raw, series_title: 'S' })?.seriesTitle).toBe('S');
+    for (const series_title of [undefined, null, 7, ' ', {}]) expect(parseNight({ ...raw, series_title })?.seriesTitle).toBeUndefined();
   });
 });

@@ -158,7 +158,7 @@ function LinkForm({ organiser, status, replaces, startEmail, onIssued, onCancel 
   const [cityId, setCityId] = useState('');
   const [refusal, setRefusal] = useState<IssueRefusal | null>(null);
   const issue = useMutation({
-    mutationFn: () => adminIssueOrganiserInvite({ organiserId: organiser.id, email, firstName, cityId }),
+    mutationFn: () => adminIssueOrganiserInvite({ organiserId: organiser.id, email, firstName: email.trim() ? firstName : '', cityId }),
     onSuccess: (out) => {
       if (out.ok === false) { setRefusal(out.reason); return; }
       onIssued({ link: inviteUrl(window.location.origin, out.link.token), boundEmail: out.link.emailBound ? email.trim().toLowerCase() : null });
@@ -168,7 +168,7 @@ function LinkForm({ organiser, status, replaces, startEmail, onIssued, onCancel 
       void queryClient.invalidateQueries({ queryKey: INVITE_REQUESTS_KEY });
     },
   });
-  const blocked = linkBlockedReason(email, firstName);
+  const blocked = linkBlockedReason(email, email.trim() ? firstName : '');
   // Prefill only reaches the newcomer on a bound link, so these two wait for an email.
   const noEmail = !email.trim();
   const fieldError = (field: 'email' | 'first_name' | 'city') =>
