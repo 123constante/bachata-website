@@ -19,6 +19,7 @@ import {
   type CommunityPerson, type StripCard,
 } from './communityModel';
 import './community.css';
+import { ListedSlot } from './ListedSlot';
 
 const NUDGE_KEY = 'cm-strip-nudged';
 
@@ -180,9 +181,11 @@ export default function CommunityPage() {
             <p className="cm-subt">Bachata dancers, DJs, teachers and organisers</p>
           </div>
 
-          <div className="cm-ctas">
-            <Link className="cm-btn cm-btn-or" to={HOME_ANNOUNCE_HREF}>Create your free profile</Link>
-          </div>
+          <ListedSlot>
+            <div className="cm-ctas">
+              <Link className="cm-btn cm-btn-or" to={HOME_ANNOUNCE_HREF}>Create your free profile</Link>
+            </div>
+          </ListedSlot>
 
           {!failed && (loading || cards.length > 0) && (
             <div className="cm-strip">{loading ? null : <Strip cards={cards} />}</div>

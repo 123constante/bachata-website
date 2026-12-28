@@ -32,6 +32,9 @@ interface Dancer {
 // hunts for would trip that guard from the very code that removed the claim.
 const WHATSAPP_COMMUNITY_SIZE = '3,500+';
 
+/** No first name: say nothing. The surname alone is never shown, as it may be one the person hides. */
+const shownName = (d: Dancer) => (d.first_name?.trim() ? { first_name: d.first_name, surname: d.surname } : { first_name: '', surname: null });
+
 export const CommunitySpotlight = () => {
   const [dancers, setDancers] = useState<Dancer[]>([]);
 
@@ -77,9 +80,9 @@ export const CommunitySpotlight = () => {
             transition={{ delay: 0.1 * i }}
           >
             <Avatar className="w-9 h-9 border-2 border-background ring-2 ring-primary/10">
-              <AvatarImage src={optimizedImageUrl(getPhotoUrl(dancer.avatar_url) || '', 96)} alt={buildFullName(dancer.first_name, dancer.surname)} />
+              <AvatarImage src={optimizedImageUrl(getPhotoUrl(dancer.avatar_url) || '', 96)} alt={buildFullName(shownName(dancer).first_name, shownName(dancer).surname)} />
               <AvatarFallback className="bg-green-100 text-green-700 text-[10px]">
-                {getInitials(dancer)}
+                {getInitials(shownName(dancer), '?')}
               </AvatarFallback>
             </Avatar>
           </motion.div>

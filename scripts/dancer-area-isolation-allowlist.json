@@ -11,6 +11,12 @@
     "docs/design/profile-tap/"
   ],
   "seams": [
+    "src/components/CommunitySpotlight.tsx",
+    "src/lib/publicName.ts",
+    "src/modules/community-page/CommunityPage.tsx",
+    "src/modules/community-page/ListedSlot.tsx",
+    "src/modules/community-page/NotListedCard.tsx",
+    "src/modules/community-page/notListedCard.css",
     "src/modules/admin-organisers/__tests__/senderModel.test.ts",
     "src/modules/admin-organisers/senderModel.ts",
     "src/modules/admin-organisers/AdminOrganisersPage.tsx",
@@ -394,6 +400,12 @@
     "src/modules/organiser/home/onboarding/dancer4/__tests__/dancer4Model.test.ts"
   ],
   "seamNotes": {
+    "src/components/CommunitySpotlight.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/lib/publicName.ts": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/CommunityPage.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/ListedSlot.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/NotListedCard.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/notListedCard.css": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
     "src/modules/admin-organisers/__tests__/senderModel.test.ts": "name rule (docs/briefs/name-rule-forms): this screen uses the one first-name rule",
     "src/modules/admin-organisers/senderModel.ts": "name rule (docs/briefs/name-rule-forms): this screen uses the one first-name rule",
     "src/modules/admin-organisers/AdminOrganisersPage.tsx": "name rule (docs/briefs/name-rule-forms): this screen uses the one first-name rule",
