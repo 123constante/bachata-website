@@ -764,11 +764,14 @@ const OnboardingV3 = () => {
         setPlainError(true);
         return setError(r.error);
       }
-      // Finish with no bio typed is a skip: the questions after this do not ask for it again.
-      if (!bio.trim()) rememberSkipped(user?.id, 'bio');
       // Finish on an empty screen saves nothing: that is a skip, not an answer.
       if (!bio.trim() && !link.trim() && Object.keys(r.delta).length === 0) countQuestion('bio', 'skipped');
-      void run(() => (Object.keys(r.delta).length === 0 ? Promise.resolve(profile) : saveDelta(r.delta)), 'bio', 'end', r.filled);
+      // Finish with no bio typed is a skip: the questions after this do not ask for it again. Only once the save is in.
+      const save = () => (Object.keys(r.delta).length === 0 ? Promise.resolve(profile) : saveDelta(r.delta));
+      void run(() => save().then((saved) => {
+        if (!bio.trim()) rememberSkipped(user?.id, 'bio');
+        return saved;
+      }), 'bio', 'end', r.filled);
     },
   };
   const preProps = { profile, busy, error, tag: null, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, null) };

@@ -22,7 +22,10 @@ export const useThingsLeft = (enabled: boolean): ThingsLeft | null | undefined =
   const profile = useQuery({ queryKey: myDancerEditKey(user?.id), queryFn: fetchMyDancerEdit, enabled: on, retry: false });
   const more = useQuery({ queryKey: ['profile-things-left', user?.id ?? null], queryFn: readCapped, enabled: on, retry: false, networkMode: 'always', refetchOnWindowFocus: false, gcTime: 0 });
   const noProfile = profile.error instanceof DancerApiError && profile.error.code === 'no_profile';
-  if (!on || more.isError || (profile.isError && !profile.data && !noProfile)) return null;
+  if (!on) return null;
+  // A failed list read says nothing until the profile read settles: null there would send an unfinished buyer to Home.
+  if (profile.isPending) return undefined;
+  if (more.isError || (profile.isError && !profile.data && !noProfile)) return null;
   if (!more.data || !(profile.data || noProfile)) return undefined;
   const asked = orderedQuestions({ basics: missingProfileFields(profile.data), musts: more.data.more, extras: [] }, []);
   if (asked.musts.length === 0 && photoOnly(asked.basics)) return { kind: 'photo' };
