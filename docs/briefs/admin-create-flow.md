@@ -128,6 +128,6 @@ PR BATCHING (docs/pr-batching-policy.md)
 - Never merge or approve. Stop after opening the PR and report.
 
 ## Before you start (stop and report if false)
-- The admin-create database job (Job 1, admin repo) is applied and merged.
+- The admin-create database job (Job 1, admin repo) is applied and merged. It IS: admin#3831, prod migration 20270328100620 admin_flyer_upload (admin flyer upload rule), applied and merged 2026-12-28 19:50Z. This line was added after the first run stopped, so the brief sha differs from the one in your prompt.
 
 Stop after the push and report. You never merge or approve.
