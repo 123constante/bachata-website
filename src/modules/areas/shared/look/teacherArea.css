@@ -227,6 +227,8 @@
 .th[data-look] .th-top-back { margin-left: 0; margin-right: 8px; }
 .th[data-look] .th-x { margin-right: 0; margin-top: 4px; }
 .th[data-look] .th-bell { --card: var(--bg); --fg: var(--ink); --line: var(--edge); color: var(--ink) !important; }
+/* The bell's own tap rule, as in dancer.css, which only the dancer app loads. */
+.th .th-bell .da-tap { min-width: 44px; min-height: 44px; border-radius: 10px; text-decoration: none; }
 .th[data-look] .th-bell [data-testid="dancer-bell-button"] { border-radius: 50%; box-shadow: var(--up-s); color: var(--ink); }
 .th[data-look] .th-face { color: var(--on-role); }
 

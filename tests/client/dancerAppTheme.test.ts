@@ -12,9 +12,12 @@ const ROOT = path.resolve(__dirname, '../..');
 const css = readFileSync(path.join(ROOT, 'src/modules/dancer-app/theme/dancer.css'), 'utf8');
 const SCOPE = '[data-profile="dancer"]';
 
-/** Selector lists of every rule in the sheet (comments stripped; no at-rules are allowed). */
+/** The ONE at-rule the sheet may hold (owner 2026-12-28): the "Dancer" label hides at 320 wide so the logo shows whole. */
+const LABEL_RULE = /@media \(max-width: 340px\) \{\s*(\[data-profile="dancer"\] \.da-header \.da-type-label \{ display: none; \})\s*\}/;
+
+/** Selector lists of every rule in the sheet (comments stripped; the one label rule is read like any other). */
 const selectors = (sheet: string): string[] => {
-  const body = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+  const body = sheet.replace(/\/\*[\s\S]*?\*\//g, '').replace(LABEL_RULE, '$1');
   return [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
 };
 
@@ -25,8 +28,10 @@ const walk = (dir: string): string[] =>
   });
 
 describe('dancer.css', () => {
-  it('has no at-rules and no nesting (everything is a plain scoped rule)', () => {
-    const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  it('has no at-rules but the 320-wide label one, and no nesting (everything is a plain scoped rule)', () => {
+    const all = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(all).toMatch(LABEL_RULE);
+    const body = all.replace(LABEL_RULE, '');
     expect(body).not.toMatch(/@/);
     expect(selectors(css).length).toBeGreaterThan(5);
   });

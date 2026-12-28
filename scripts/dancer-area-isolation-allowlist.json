@@ -10,7 +10,8 @@
     "prototype/profile-tap/",
     "docs/design/profile-tap/",
     "prototype/teacher-dancer-profile/",
-    "prototype/signup-after-nine/"
+    "prototype/signup-after-nine/",
+    "prototype/teacher-home/"
   ],
   "seams": [
     "src/components/CommunitySpotlight.tsx",
@@ -460,7 +461,15 @@
     "src/modules/teacher-way-in/__tests__/journeyDoor.test.tsx",
     "src/modules/teacher-way-in/__tests__/doorUsers.test.tsx",
     "src/modules/teacher-way-in/__tests__/journeyShapes.matrix.test.tsx",
-    "src/modules/teacher-way-in/__tests__/waysIn.matrix.test.ts"
+    "src/modules/teacher-way-in/__tests__/waysIn.matrix.test.ts",
+    "src/modules/areas/shared/RoleAreaFrame.tsx",
+    "src/modules/areas/shared/look/teacherArea.css",
+    "src/modules/areas/shared/look/parts.tsx",
+    "src/modules/areas/shared/look/words.ts",
+    "src/modules/areas/shared/look/__tests__/words.test.ts",
+    "src/modules/areas/__tests__/RoleAreaFrame.test.tsx",
+    "src/lib/areaPaths.ts",
+    "src/lib/__tests__/areaPaths.test.ts"
   ],
   "seamNotes": {
     "src/modules/tickets/TicketsBlock.tsx": "sign-up after nine (website#3855, 2026-12-28): the ticket box Sign in link marks buying=1 so a buyer is not asked profile questions on the way back to checkout",
@@ -875,7 +884,15 @@
     "src/modules/teacher-way-in/__tests__/journeyDoor.test.tsx": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
     "src/modules/teacher-way-in/__tests__/doorUsers.test.tsx": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
     "src/modules/teacher-way-in/__tests__/journeyShapes.matrix.test.tsx": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
-    "src/modules/teacher-way-in/__tests__/waysIn.matrix.test.ts": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page"
+    "src/modules/teacher-way-in/__tests__/waysIn.matrix.test.ts": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
+    "src/modules/areas/shared/RoleAreaFrame.tsx": "teacher home + details redesign (website#3852, owner \"build this\" 2026-12-28): the teacher and DJ area bar mounts the real dancer bell (DancerBell, lazy, only when its switch is on and signed in)",
+    "src/modules/areas/shared/look/teacherArea.css": "teacher home + details redesign (website#3852, owner \"build this\" 2026-12-28): the pale teacher and DJ look, scoped to .th",
+    "src/modules/areas/shared/look/parts.tsx": "teacher home + details redesign (website#3852, owner \"build this\" 2026-12-28): the small show-only parts of the two screens",
+    "src/modules/areas/shared/look/words.ts": "teacher home + details redesign (website#3852, owner \"build this\" 2026-12-28): the words, the form list and the one measure",
+    "src/modules/areas/shared/look/__tests__/words.test.ts": "teacher home + details redesign (website#3852, owner \"build this\" 2026-12-28): tests for the words and the one measure",
+    "src/modules/areas/__tests__/RoleAreaFrame.test.tsx": "teacher home + details redesign (website#3852, owner \"build this\" 2026-12-28): tests for the area bar",
+    "src/lib/areaPaths.ts": "teacher home + details redesign (website#3852, owner \"build this\" 2026-12-28): isRoleAreaPath: the four paths that draw their own bar",
+    "src/lib/__tests__/areaPaths.test.ts": "teacher home + details redesign (website#3852, owner \"build this\" 2026-12-28): tests for isRoleAreaPath"
   },
   "protected": [
     "src/pages/Account.tsx",
