@@ -11,6 +11,12 @@
     "docs/design/profile-tap/"
   ],
   "seams": [
+    "src/components/CommunitySpotlight.tsx",
+    "src/lib/publicName.ts",
+    "src/modules/community-page/CommunityPage.tsx",
+    "src/modules/community-page/ListedSlot.tsx",
+    "src/modules/community-page/NotListedCard.tsx",
+    "src/modules/community-page/notListedCard.css",
     "src/modules/teacher-way-in/TeachPage.tsx",
     "src/modules/teacher-way-in/TeachQuestionsPage.tsx",
     "src/modules/teacher-way-in/UndoClaimPage.tsx",
@@ -387,9 +393,22 @@
     "src/lib/lazyWithRetry.ts",
     "src/modules/organiser/p3/__tests__/flagOff.test.ts",
     "src/modules/organiser/home/onboarding/dancer4/__tests__/Dancer4Flow.test.tsx",
-    "src/modules/organiser/home/onboarding/dancer4/__tests__/dancer4Model.test.ts"
+    "src/modules/organiser/home/onboarding/dancer4/__tests__/dancer4Model.test.ts",
+    "src/modules/raffle-win/__tests__/winPolish.test.tsx",
+    "src/modules/raffle-win/model.ts",
+    "src/modules/raffle-win/pick/EventCard.tsx",
+    "src/modules/raffle-win/pick/PickEventCard.tsx",
+    "src/modules/raffle-win/pick/PickScreen.tsx",
+    "src/modules/raffle-win/pick/__tests__/pick.test.tsx",
+    "src/modules/raffle-win/pick/pickModel.ts"
   ],
   "seamNotes": {
+    "src/components/CommunitySpotlight.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/lib/publicName.ts": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/CommunityPage.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/ListedSlot.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/NotListedCard.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
+    "src/modules/community-page/notListedCard.css": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
     "src/modules/teacher-way-in/TeachPage.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-entry): the approved screens are drawn in the sign-up poster frame and its stylesheets",
     "src/modules/teacher-way-in/TeachQuestionsPage.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-finish): the dancer questions are the live sign-up steps and their saves",
     "src/modules/teacher-way-in/UndoClaimPage.tsx": "teacher way in (docs/briefs/BRIEF-teacher-way-in-finish): the approved screen is drawn in the sign-up poster frame and its stylesheets",
@@ -731,7 +750,14 @@
     "src/lib/lazyWithRetry.ts": "profile-tap (website#3657): the two homes are one lazy instance each, fetched before the redirect",
     "src/modules/organiser/p3/__tests__/flagOff.test.ts": "profile-tap (website#3657): follows the P3 lazy import into lib/homeChunks",
     "src/modules/organiser/home/onboarding/dancer4/__tests__/Dancer4Flow.test.tsx": "name rule (website#3822): the fallback name screen uses the shared first-name field, so its tests follow",
-    "src/modules/organiser/home/onboarding/dancer4/__tests__/dancer4Model.test.ts": "name rule (website#3822): the fallback name screen uses the shared first-name field, so its tests follow"
+    "src/modules/organiser/home/onboarding/dancer4/__tests__/dancer4Model.test.ts": "name rule (website#3822): the fallback name screen uses the shared first-name field, so its tests follow",
+    "src/modules/raffle-win/__tests__/winPolish.test.tsx": "night facts (website#3825): the winner card and the pick list show the same per-date facts from one reply",
+    "src/modules/raffle-win/model.ts": "night facts (website#3825): the winner card and the pick list show the same per-date facts from one reply",
+    "src/modules/raffle-win/pick/EventCard.tsx": "night facts (website#3825): the winner card and the pick list show the same per-date facts from one reply",
+    "src/modules/raffle-win/pick/PickEventCard.tsx": "night facts (website#3825): the winner card and the pick list show the same per-date facts from one reply",
+    "src/modules/raffle-win/pick/PickScreen.tsx": "night facts (website#3825): the winner card and the pick list show the same per-date facts from one reply",
+    "src/modules/raffle-win/pick/__tests__/pick.test.tsx": "night facts (website#3825): the winner card and the pick list show the same per-date facts from one reply",
+    "src/modules/raffle-win/pick/pickModel.ts": "night facts (website#3825): the winner card and the pick list show the same per-date facts from one reply"
   },
   "protected": [
     "src/pages/Account.tsx",

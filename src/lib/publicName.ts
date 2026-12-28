@@ -38,6 +38,8 @@ export type PublicNameSource = {
   name?: string | null;
   first_name?: string | null;
   surname?: string | null;
+  /** "Hide my surname" is on for this person. */
+  hide_surname_publicly?: boolean | null;
 };
 
 /**
@@ -62,6 +64,8 @@ export function resolvePublicName(source: PublicNameSource): string | null {
   // Computed once, not inside isInvalid -- that closure can run once per
   // candidate (up to 4x for a row that falls through to first+surname).
   const rowId = clean(source.id);
+  // Hidden surname and no first name: every name built from the person's own name may BE the surname. Only a stage name is safe.
+  if (source.hide_surname_publicly && !clean(source.first_name)) source = { id: source.id, dj_name: source.dj_name };
   return fromRow(
     source,
     [
