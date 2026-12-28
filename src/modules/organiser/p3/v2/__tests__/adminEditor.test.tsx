@@ -66,9 +66,9 @@ describe('useP3RefLink', () => {
 
 describe('admin bar', () => {
   it.each([[[], 'Editing an event with no organiser'], [['Ana'], "Editing Ana's event"], [['Ana', 'Bo', 'Cy'], 'Editing Ana +2']])('%j', (names, want) => { expect(adminBarWords(names)).toBe(want); });
-  it('names the organiser, links to /admin and shows the status', async () => {
+  it('names the organiser, links to the admin site and shows the status', async () => {
     wrap(<AdminBar ws={mk('live')} saveNow={save as never} />);
-    expect(screen.getByTestId('ap-admin-back').getAttribute('href')).toBe('/admin');
+    expect(screen.getByTestId('ap-admin-back').getAttribute('href')).toBe('https://admin.bachatacalendar.co.uk/admin');
     expect(screen.getByTestId('ap-status').textContent).toBe('Live');
     await screen.findByText("Editing Page o1's event");
   });

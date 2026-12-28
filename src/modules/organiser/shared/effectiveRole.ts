@@ -1,5 +1,8 @@
 import type { MemberRole } from '../tickets/ticketModel';
 
+/** The admin list. It is on the admin site: this website has no /admin page. */
+export const ADMIN_HREF = 'https://admin.bachatacalendar.co.uk/admin';
+
 /** Who is looking. `isAdmin` comes from useIsAdmin (the server re-checks every read and write). */
 export interface Viewer { isAdmin: boolean }
 

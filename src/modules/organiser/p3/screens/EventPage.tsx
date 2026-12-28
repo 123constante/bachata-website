@@ -10,6 +10,7 @@ import { useP3Home } from '../data/useP3Data';
 import { useP3RefLink } from '../data/useP3RefLink';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { ADMIN_HREF } from '../../shared/effectiveRole';
 import { STATUS_COPY, SHARE_SUB, eventPageOf, publicPageOf, shareOf, type EventPageView } from '../data/eventPage';
 import { L, addDateWhy, peopleText, archivedStatus, sessionKindLabel, sessionTitle, timeWord, monthFailure } from '../model';
 import { repeatShapeOf, seriesFactsOf, tagClass } from '../data/dates';
@@ -391,9 +392,6 @@ export function NotYoursCard() {
   );
 }
 
-/** The admin list: the website knows no address for one event in the old editor. */
-const OLD_EDITOR_HREF = '/admin';
-
 /** An archived event. An admin gets a card with the way to the old editor (never My events, which they may not have); anyone else what they had. */
 function ArchivedEvent() {
   const { isAdmin, isPending } = useIsAdmin();
@@ -403,7 +401,8 @@ function ArchivedEvent() {
     return (
       <StateCard title="This event has finished" testId="p3-event-archived-admin">
         <p>{STATUS_COPY.archivedWhy}</p>
-        <a className="p3-link" href={OLD_EDITOR_HREF} data-testid="p3-old-editor">Open the old editor</a>
+        {/* The admin list: this repo knows no address for one event in the old editor. */}
+        <a className="p3-link" href={ADMIN_HREF} data-testid="p3-old-editor">Open the old editor</a>
       </StateCard>
     );
   }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../events/eventModel';
 import { fetchOrganiserPages } from '../../events/programmeSeriesApi';
+import { ADMIN_HREF } from '../../shared/effectiveRole';
 import { pillOf } from './EventShell';
 import { EventStatus } from './useEventStatus';
 import type { OnSave } from './WhenSheet';
@@ -27,7 +28,7 @@ export function AdminBar({ ws, saveNow, busy }: { ws: EventWorkspace; saveNow: O
         <span className="ap-admin-tag">ADMIN</span>
         <span className="ap-admin-words">{words}</span>
         <button type="button" className="ap-admin-status" onClick={() => setOpen(true)} data-testid="ap-status">{pillOf(ws.series.lifecycle_status, false)?.word ?? 'Status'}</button>
-        <a className="ap-admin-back" href="/admin" data-testid="ap-admin-back">Back to admin</a>
+        <a className="ap-admin-back" href={ADMIN_HREF} data-testid="ap-admin-back">Back to admin</a>
       </div>
       {open && <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} admin={{ onClose: () => setOpen(false) }} />}
     </>
