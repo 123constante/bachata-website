@@ -26,6 +26,13 @@ Double tap; lost answer then retry (same request id); lost answer then more edit
 - "Google Maps link" keeps today's one-tap "Paste link". The three ways all open the same box.
 - One of our own venues is always shown as a list, even alone: a tap uses it, and nothing is saved.
 
+## Checks
+- tsc run on e36253b (`tsconfig.app.json`): 0 errors in branch files.
+- Unit suite on d27a27e, before merging main's two newest commits: 45647 pass, 17 fail in 5 files (`integrityCouldNotRun` and four `*.contract` files), the same 17 that fail on main in this sandbox. After the merge: the 330 venue tests pass.
+- knip, dancer-area isolation, build and chunk cycles pass after the review fixes; mojibake too. `knip.json` lists the prototype as an entry, because it uses two of the app's components directly.
+- `check:bundle-budget`, `check:first-load-requests` and `check:lazy-route-css` fail in this sandbox on main as well (same lazy-css list). `lint:architecture` lists 51 violations; not compared with main. The browser tests (`test:e2e`, `test:e2e:p3`) were not run here. CI has to answer for all of these.
+- One review round: five bugs found and fixed, with tests for four (the photo Remove fix has none).
+
 ## Needs a decision or another repo
 - **Event page parking and step-free need the database.** `_event_view_snapshot_compat_v1` (behind `event_view_p5`) sends no `parking_json` and no `wheelchair`, so those rows stay hidden on the event and ticket pages. The website shows them as soon as the keys arrive.
 - `get_public_venue_by_venues_id` sends no `wheelchair` (28 venues say "yes" with no access text), so the venue page cannot show it.
