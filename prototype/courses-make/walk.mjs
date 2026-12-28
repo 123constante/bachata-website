@@ -86,8 +86,8 @@ await Promise.all([0, 1, 2, 3].map(async () => {
       console.log(`CASE ${w} ${c.as ?? c.id} [${c.file}] spill=${sp} `);
       // A create screen lies over the whole site: read only that screen and the sheets on it.
       const text = await page.evaluate(() => {
-        const over = [...document.querySelectorAll('.p3-frame, .p3-portal, .pm-picker')];
-        return over.length ? over.map((el) => el.innerText).join('\n') : document.body.innerText;
+        const over = [...document.querySelectorAll('.p3-frame, .p3-portal, .pm-picker, .ev2-sheet-panel')];
+        return over.length ? over.filter((el) => !over.some((o) => o !== el && o.contains(el))).map((el) => el.innerText).join('\n') : document.body.innerText;
       });
       for (const word of c.shows ?? []) {
         const ok = text.includes(word);

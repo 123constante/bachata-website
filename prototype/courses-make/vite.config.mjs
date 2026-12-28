@@ -45,13 +45,16 @@ const PAGE_CHANGES = {
     // D6: every class cancelled is not "finished".
     ["const headline = finished || !next\n", "const headline = !going.length ? 'This course is cancelled' : finished || !next\n"],
   ],
+  'src/modules/event-page/bento/blocks/DateBlock.tsx': [
+    ['          No date announced yet\n', "          {isEnded ? 'Finished' : 'No date announced yet'}\n"],
+  ],
   // SD9: a course has classes, not nights. In the build this is a course line of its own; other events keep "night".
   'src/modules/going/goingCopy.ts': [
     ["cancelled: 'The organiser cancelled this night.',", "cancelled: 'The organiser cancelled this class.',"],
   ],
   'src/modules/event-page/bento/BentoPage.tsx': [
-    // V2: a finished course shows its last class, not "No date announced yet".
-    ['            noDate={noDate}\n            isEnded={isEnded}\n', '            noDate={noDate && !courseView}\n            isEnded={isEnded || snapshot?.course?.finished === true}\n'],
+    // V2: a finished course's date tile says Finished, not "No date announced yet".
+    ['            isEnded={isEnded}\n', '            isEnded={isEnded || snapshot?.course?.finished === true}\n'],
     ["import { parsePayment, payBarWords } from '@/lib/paymentMethods';", "import { parsePayment, payBarWords, paymentText } from '@/lib/paymentMethods';"],
     ['booking={courseView ?? undefined}', 'booking={courseView ? { ...courseView, pay: nightLive ? paymentText(parsePayment(pageModel.eventInfo.paymentMethods)) : null } : undefined}'],
   ],

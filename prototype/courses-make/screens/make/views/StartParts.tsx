@@ -31,7 +31,7 @@ export function StartFrame({ ready, status, stop, left, onNext, onFlyer, onBack,
         {status === 'signedout' && <SignInAgain onSignIn={onSignIn} />}
         {left.length > 0 && (
           <section>
-            <p className="wk-head">Not finished yet</p>
+            <p className="wk-head cm-left-head">Not finished yet</p>
             {left.map((l) => <CarryOn key={l.key} name={l.name} line={l.line} onOpen={l.onOpen} />)}
             <p className="p3-note">Starting something new keeps {left.length > 1 ? 'these' : 'this one'} too.</p>
           </section>
