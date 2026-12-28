@@ -57,7 +57,7 @@ describe('NearMeSweep', () => {
 
 describe('CSS', () => {
   const css = readFileSync(resolve(__dirname, '../homeMap.css'), 'utf8');
-  const rm = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+  const rm = (css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g) ?? []).join('\n');
   it('sweep never takes taps and has a reduced-motion rule', () => {
     expect(css).toMatch(/\.hm-sweep\s*\{[^}]*pointer-events:\s*none/);
     expect(rm).toMatch(/\.hm-sweep-arm[^{]*\{[^}]*animation:\s*none/);
