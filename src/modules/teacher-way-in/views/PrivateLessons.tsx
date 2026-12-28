@@ -122,9 +122,9 @@ export const PrivateAsk = ({ n, way, saved, values, busy, extra, error, onWay, o
           </button>
         ))}
       </div>
-      {chosen ? <p data-testid="ask-public" style={{ margin: '0 0 8px', fontSize: 14, lineHeight: '20px', color: '#151311' }}>Students see this {chosen.way === 'whatsapp' ? 'number' : chosen.way === 'email' ? 'email' : 'name'} on your page.</p> : null}
+      {chosen ? <p data-testid="ask-public" style={{ margin: '0 0 8px', fontSize: 14, lineHeight: '20px', color: '#151311' }}>Students see this {chosen.way === 'whatsapp' ? 'number' : 'name'} on your page.</p> : null}
       {chosen && !kept(chosen.way) ? (
-        <Box label={chosen.label} value={values[chosen.way]} onChange={(v) => onValue(chosen.way, v)} placeholder={chosen.placeholder} inputMode={chosen.way === 'email' ? 'email' : undefined} />
+        <Box label={chosen.label} value={values[chosen.way]} onChange={(v) => onValue(chosen.way, v)} placeholder={chosen.placeholder} />
       ) : null}
       {error ? <Note>{error}</Note> : null}
       {extra}

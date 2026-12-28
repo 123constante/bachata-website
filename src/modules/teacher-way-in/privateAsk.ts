@@ -1,6 +1,6 @@
 // Private lessons: the lists the sign-up questions offer, and the link the "Ask about lessons" button opens.
 // No saving here. The public value is typed by the teacher for this button; it is never the sign-in phone or email.
-import { buildWhatsAppHref, isValidEmail } from '@/lib/contactValidation';
+import { buildWhatsAppHref } from '@/lib/contactValidation';
 
 export const LESSON_KINDS = ['One-to-one', 'Couple', 'Small group', 'Wedding dance'] as const;
 export const LESSON_PLACES = ['My studio', 'Your home', 'Online'] as const;
@@ -14,12 +14,12 @@ export const TEACH_ROLES = ['Lead', 'Follow', 'Both'] as const;
 /** "What happens in your first lesson?": one short line. */
 export const FIRST_PLAN_MAX = 140;
 
-export type AskWay = 'whatsapp' | 'instagram' | 'email';
+/** No email: people sign in with their email, so it is never public (owner decision 2026-12-28). */
+export type AskWay = 'whatsapp' | 'instagram';
 
 export const ASK_WAYS: readonly { way: AskWay; name: string; label: string; placeholder: string; bad: string; opens: string }[] = [
   { way: 'whatsapp', name: 'WhatsApp', label: 'WhatsApp number for students', placeholder: '+44 7700 900123', bad: 'Type the number with its country code, like +44 7700 900123.', opens: 'Opens WhatsApp with a message ready' },
   { way: 'instagram', name: 'Instagram', label: 'Instagram name', placeholder: '@yourname', bad: 'Type your Instagram name, like @yourname. No spaces.', opens: 'Opens Instagram' },
-  { way: 'email', name: 'Email', label: 'Email for students', placeholder: 'lessons@example.com', bad: 'That email does not look right. Check it and try again.', opens: 'Opens an email with a message ready' },
 ];
 
 export const ASK_MESSAGE = 'Hi! I saw your page on Bachata Calendar. I would like to ask about private lessons.';
@@ -32,9 +32,6 @@ export function askHref(way: AskWay, value: string): string | null {
   if (way === 'whatsapp') {
     const href = v.startsWith('+') ? buildWhatsAppHref(v) : null;
     return href ? `${href}?text=${encodeURIComponent(ASK_MESSAGE)}` : null;
-  }
-  if (way === 'email') {
-    return isValidEmail(v) ? `mailto:${v}?subject=${encodeURIComponent('Private lessons')}&body=${encodeURIComponent(ASK_MESSAGE)}` : null;
   }
   const name = v.replace(/^@/, '');
   return INSTAGRAM_NAME.test(name) ? `https://ig.me/m/${name}` : null;

@@ -75,7 +75,7 @@ const App = () => {
   const [miles, setMiles] = useState<number | null>(null);
   const [price, setPrice] = useState('');
   const [way, setWay] = useState<AskWay | null>(null);
-  const [values, setValues] = useState<Record<AskWay, string>>({ whatsapp: '', instagram: '', email: '' });
+  const [values, setValues] = useState<Record<AskWay, string>>({ whatsapp: '', instagram: '' });
   const [err, setErr] = useState<string | null>(null);
   const [nation, setNation] = useState<string | null>(null);
   // The live step's own loader: every country plus the four home nations, the common ones first.
