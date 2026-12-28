@@ -20,7 +20,8 @@
  *     - an unknown id returns null (the hidden-page answer)
  *     - a public profile returns EXACTLY {bio, languages, whatsapp, going_next};
  *       going_next has at most 3 entries of EXACTLY {occurrence_id, public_event_id,
- *       event_title, occurrence_date, starts_at_local}, starts_at_local a zone-less
+ *       event_title, occurrence_date, starts_at_local, venue_name, event_path,
+ *       series_title}, starts_at_local a zone-less
  *       London wall clock (YYYY-MM-DDTHH:MM:SS)
  *   set_my_going_v1 / get_my_going_v1 / get_my_event_going_v1 (Going P3, organiser read)
  *   / get_my_organiser_going_total_v1 (Going stats total)
@@ -73,7 +74,7 @@ import { isEntryPoint } from './lib/entry-point.mjs';
 export const NIGHT_KEYS = ['going_count', 'occurrence_id', 'people'];
 export const PERSON_KEYS = ['dancer_profile_id', 'first_name', 'photo_url'];
 export const EXTRAS_KEYS = ['bio', 'going_next', 'languages', 'whatsapp'];
-export const GOING_NEXT_KEYS = ['event_title', 'occurrence_date', 'occurrence_id', 'public_event_id', 'starts_at_local'];
+export const GOING_NEXT_KEYS = ['event_path', 'event_title', 'occurrence_date', 'occurrence_id', 'public_event_id', 'series_title', 'starts_at_local', 'venue_name'];
 export const ANON_REFUSALS = ['not_signed_in', 'anonymous_session'];
 export const ACCOUNT_KEY = /^(?:user_id|auth_uid|auth_user_id|uid|created_by|claimed_by|account_id)$|_user_id$/;
 
@@ -413,7 +414,7 @@ async function selfTest(log = console) {
   const fetchFailed = { data: null, error: { message: 'TypeError: fetch failed', details: '', hint: '', code: '' }, status: 0 };
   const passThrough = (a, rows) =>
     (a.p_limit < 1 || a.p_occurrence_ids.length > 200 ? fakeApi().rpc('get_nights_going_v1', a) : ok(rows));
-  const NEXT = { occurrence_id: OCC, public_event_id: 'e', event_title: 't', occurrence_date: '2026-11-06', starts_at_local: '2026-11-06T21:00:00' };
+  const NEXT = { occurrence_id: OCC, public_event_id: 'e', event_title: 't', occurrence_date: '2026-11-06', starts_at_local: '2026-11-06T21:00:00', venue_name: 'v', event_path: '/event/e', series_title: null };
   const extrasWith = (going_next) => (a) =>
     ok(a.p_profile_id !== PROF ? null : { bio: null, languages: [], whatsapp: null, going_next });
 
@@ -471,11 +472,11 @@ async function selfTest(log = console) {
       ok({ bio: null, languages: [], whatsapp: null, going_next: [] }) })],
     ['going_next over 3 fails', 1, () => run({ get_public_dancer_extras_v1: (a) => ok(a.p_profile_id !== PROF ? null : {
       bio: null, languages: [], whatsapp: null,
-      going_next: Array(4).fill({ occurrence_id: OCC, public_event_id: 'e', event_title: 't', occurrence_date: '2026-11-06', starts_at_local: '2026-11-06T21:00:00' }),
+      going_next: Array(4).fill({ occurrence_id: OCC, public_event_id: 'e', event_title: 't', occurrence_date: '2026-11-06', starts_at_local: '2026-11-06T21:00:00', venue_name: 'v', event_path: '/event/e', series_title: null }),
     }) })],
     ['starts_at_local with a zone fails', 1, () => run({ get_public_dancer_extras_v1: (a) => ok(a.p_profile_id !== PROF ? null : {
       bio: null, languages: [], whatsapp: null,
-      going_next: [{ occurrence_id: OCC, public_event_id: 'e', event_title: 't', occurrence_date: '2026-11-06', starts_at_local: '2026-11-06T21:00:00+00:00' }],
+      going_next: [{ occurrence_id: OCC, public_event_id: 'e', event_title: 't', occurrence_date: '2026-11-06', starts_at_local: '2026-11-06T21:00:00+00:00', venue_name: 'v', event_path: '/event/e', series_title: null }],
     }) })],
     ['extras missing going_next fails', 1, () => run({ get_public_dancer_extras_v1: (a) =>
       ok(a.p_profile_id !== PROF ? null : { bio: null, languages: [], whatsapp: null }) })],
