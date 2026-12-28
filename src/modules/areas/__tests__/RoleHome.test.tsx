@@ -125,10 +125,30 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, line, name) => {
     answers.my_lineup_appearances_v1 = ok([gig('a')]);
     mount();
     expect((await main()).textContent).toBe('Finish your page');
-    expect(screen.getByTestId('hidden-line').textContent).toContain(w.people);
+    expect(screen.getByTestId('hidden-line').textContent).toBe(role === 'dj'
+      ? 'Your page is hidden. Save your DJ details so dancers can find you.'
+      : 'Your page is hidden. Add a photo and city so students can find you.');
     expect(screen.getByTestId('tell-quiet').textContent).toBe(w.tell);
     expect(screen.getByText('Hidden')).toBeTruthy();
     expect(screen.queryByTestId('see-page')).toBeNull();
+  });
+
+  // Chosen at sign-up, not saved yet: the page is hidden for that reason, not for a photo the person already has.
+  it.each([
+    ['photo and city there', DANCER, false],
+    ['no photo', { ...DANCER, avatar_url: null }, true],
+    ['no city', { ...DANCER, based_city_id: null }, true],
+  ] as const)('role chosen, not saved, %s: the line says to save the details', async (_n, dancer, missing) => {
+    answers.my_roles_v1 = rolesHeld('dancer');
+    answers.my_profile_progress_v1 = ok({ percent: 50, required_left: 0, publish_ready: true, declined: [], steps: [{ area: role, field: 'x', required: false, done: false }] });
+    answers.my_dancer_edit_v1 = ok(dancer);
+    mount();
+    const save = `Save your ${role === 'dj' ? 'DJ' : 'teacher'} details`;
+    // A DJ page never needs the photo or city.
+    const todo = missing && role === 'teacher' ? `${save} and add a photo and city` : save;
+    expect((await screen.findByTestId('hidden-line')).textContent).toBe(`Your page is hidden. ${todo} so ${w.people} can find you.`);
+    fireEvent.click(await main());
+    expect((await screen.findByTestId('where')).textContent).toBe(`${at}/details`);
   });
 
   it('Edit details, See my page and a row go where they say', async () => {

@@ -6,7 +6,7 @@ import { pageIsLive } from '../teacher/finish/finishModel';
 import type { LineupSeries } from './LineupList';
 import { SECTIONS, WORDS, measure, type Gig, type Measure, type Role } from './look/words';
 import { completenessLine } from './roleModel';
-import type { HomeMain, HomeState } from './screens/TeacherHome';
+import type { HiddenWhy, HomeMain, HomeState } from './screens/TeacherHome';
 
 type Row = Readonly<Record<string, unknown>>;
 /** One read: its answer is here (even if a later refresh failed), it failed, or it is on its way. */
@@ -47,6 +47,15 @@ export function pageLiveOf(role: Role, held: boolean, personId: string | null, d
   if (!held) return false;
   if (!personId) return null;
   return role === 'dj' || pageIsLive({ avatar_url: text(dancer?.avatar_url), based_city_id: text(dancer?.based_city_id) });
+}
+
+/**
+ * What a hidden page still needs, by the same rules: the role chosen at sign-up but not saved yet, a teacher's photo or
+ * city, or both. Only said for a page pageLiveOf calls hidden.
+ */
+export function hiddenWhyOf(role: Role, held: boolean, dancer: Row | undefined): HiddenWhy {
+  if (held) return 'photo';
+  return pageLiveOf(role, true, 'known', dancer) === false ? 'both' : 'role';
 }
 
 /** The one measure: the role details plus the photo and city. An area the server calls Complete never reads "No details". */

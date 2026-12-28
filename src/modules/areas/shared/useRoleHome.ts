@@ -16,7 +16,7 @@ import { areaStatus, isAreaShown } from '../home/areaStatus';
 import { fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey } from '../home/rolesApi';
 import { fetchMyLineup, fetchMyRoleDetails, lineupQueryKey, roleDetailsQueryKey } from './areaApi';
 import { blockedCode, type BlockedPaths } from './BlockedState';
-import { countDates, homeMain, homeMeasure, homeName, homeState, noName, pageLiveOf, readState, toGigs } from './homeModel';
+import { countDates, hiddenWhyOf, homeMain, homeMeasure, homeName, homeState, noName, pageLiveOf, readState, toGigs } from './homeModel';
 import { groupLineup } from './LineupList';
 import type { Role } from './look/words';
 import type { TeacherHomeProps } from './screens/TeacherHome';
@@ -104,6 +104,7 @@ export function useRoleHome(role: Role, paths: { profile: string; blocked: Block
     name: name ?? noName(role),
     photo: typeof photo === 'string' && photo !== '' ? photo : undefined,
     pageLive,
+    hiddenWhy: hiddenWhyOf(role, row?.active === true, dancer.data),
     measure: measured,
     detailsFailed: !mine || !dancer.data,
     gigs,

@@ -8,6 +8,9 @@ export type HomeState = 'ready' | 'loading' | 'error' | 'signedOut' | 'noProfile
 /** The one orange button: finish = page hidden; tell = share the next event; needed = a go-live detail is missing; page = share my page. */
 export type HomeMain = 'finish' | 'tell' | 'needed' | 'page';
 
+/** Why the page is hidden: the photo or city is missing, the role was chosen but its details are not saved yet, or both. */
+export type HiddenWhy = 'photo' | 'role' | 'both';
+
 export interface TeacherHomeProps {
   role: TeachRole;
   state: HomeState;
@@ -15,6 +18,8 @@ export interface TeacherHomeProps {
   photo?: string;
   /** null = the page details did not load. */
   pageLive: boolean | null;
+  /** Read only while the page is hidden. */
+  hiddenWhy: HiddenWhy;
   measure: { filled: number; total: number; line: string; next: string | null };
   /** true = the details did not load (the rest of the screen still shows). */
   detailsFailed?: boolean;
@@ -63,6 +68,8 @@ export function TeacherHome(p: TeacherHomeProps) {
     );
   }
 
+  const roleDetails = p.role === 'dj' ? 'DJ details' : 'teacher details';
+  const hiddenDo = p.hiddenWhy === 'role' ? `Save your ${roleDetails}` : p.hiddenWhy === 'both' ? `Save your ${roleDetails} and add a photo and city` : 'Add a photo and city';
   const next = p.gigs[0];
   const shareable = p.gigs.find((g) => g.hasPage);
   const shown = p.showAll ? p.gigs : p.gigs.slice(0, FIRST);
@@ -76,7 +83,7 @@ export function TeacherHome(p: TeacherHomeProps) {
           <h1 className="th-hero-num"><b data-testid="count">{p.gigsState === 'error' ? '\u2013' : p.dates}</b><span>{p.dates === 1 ? w.one : w.many}</span></h1>
         )}
         <p className="th-hero-line" data-testid={p.main === 'finish' ? 'hidden-line' : 'hero-line'}>
-          {p.main === 'finish' ? <>Your page is hidden. Add a photo and city so {w.people} can find you.</>
+          {p.main === 'finish' ? <>Your page is hidden. {hiddenDo} so {w.people} can find you.</>
             : p.gigsState === 'error' ? 'Your line-ups did not load.'
             : !next ? <>No line-ups yet. When an organiser adds you, they show here.</>
             : !shareable ? <>These events have no page to share yet.</>

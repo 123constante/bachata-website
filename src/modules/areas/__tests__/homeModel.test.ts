@@ -1,7 +1,7 @@
 /** What the teacher / DJ home shows, over the shapes real accounts have (counts, nulls, no slug, page known or not). */
 import { describe, expect, it } from 'vitest';
 import {
-  countDates, homeMain, homeMeasure, homeName, homeState, noName, pageLiveOf, readState, toGigs, type ReadState,
+  countDates, hiddenWhyOf, homeMain, homeMeasure, homeName, homeState, noName, pageLiveOf, readState, toGigs, type ReadState,
 } from '../shared/homeModel';
 import { groupLineup } from '../shared/LineupList';
 import { ROLE_FIELDS, type Role } from '../shared/fieldRegistry';
@@ -62,6 +62,22 @@ describe('pageLiveOf: yes, no, or not known', () => {
     ['dj', true, null, both, null],
   ] as const)('%s, saved %s, person %s, %j -> %s', (role, held, person, dancer, want) => {
     expect(pageLiveOf(role, held, person, dancer)).toBe(want);
+  });
+});
+
+describe('hiddenWhyOf: the hidden line names what is really missing', () => {
+  const both = { avatar_url: 'https://x/a.jpg', based_city_id: 'c1' };
+  it.each([
+    ['teacher', true, { ...both, avatar_url: null }, 'photo'],
+    ['teacher', true, { ...both, based_city_id: null }, 'photo'],
+    ['teacher', false, both, 'role'],
+    ['teacher', false, { ...both, avatar_url: null }, 'both'],
+    ['teacher', false, { ...both, based_city_id: null }, 'both'],
+    ['dj', false, both, 'role'],
+    ['dj', false, {}, 'role'],
+    ['dj', false, undefined, 'role'],
+  ] as const)('%s, saved %s, %j -> %s', (role, held, dancer, want) => {
+    expect(hiddenWhyOf(role, held, dancer)).toBe(want);
   });
 });
 
