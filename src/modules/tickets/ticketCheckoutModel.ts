@@ -433,8 +433,30 @@ export interface OrderStatusReading {
   eventDate: string | null;
   /** The public id `/event/:id` accepts; null unless the server gave one (paid or failed only). */
   eventId: string | null;
+  /** The event page opened on the order's own date; absent on an old reply or an unsafe value. */
+  eventPath?: string;
+  /** The order's date is at this venue (paid only). */
+  venue?: NightVenue;
   retryLater: boolean;
 }
+
+/** One date's venue as the ticket reads send it. */
+export interface NightVenue { venue: string; address: string | null; postcode: string | null }
+
+const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+/** event_path, only when it is a path on this site (never a full or protocol-relative address). */
+export function readEventPath(row: Record<string, unknown>): string | undefined {
+  const path = text(row.event_path);
+  return path && /^\/(?!\/)[^\s\\]*$/.test(path) ? path : undefined;
+}
+
+/** No venue name = no venue lines at all. */
+export function readNightVenue(row: Record<string, unknown>): NightVenue | undefined {
+  const venue = text(row.venue_name);
+  return venue ? { venue, address: text(row.venue_address), postcode: text(row.venue_postcode) } : undefined;
+}
+
 export const UNKNOWN_READING: OrderStatusReading = {
   status: 'unknown', ticketCount: null, eventTitle: null, eventDate: null, eventId: null, retryLater: false,
 };
@@ -453,6 +475,8 @@ export function parseOrderStatus(raw: unknown): OrderStatusReading {
     eventTitle: status === 'paid' || status === 'failed' ? str(o.event_title) : null,
     eventDate: status === 'paid' ? str(o.event_date) : null,
     eventId: status === 'paid' || status === 'failed' ? str(o.event_id) : null,
+    eventPath: status === 'paid' || status === 'failed' ? readEventPath(o) : undefined,
+    venue: status === 'paid' ? readNightVenue(o) : undefined,
     retryLater: o.retry_later === true,
   };
 }

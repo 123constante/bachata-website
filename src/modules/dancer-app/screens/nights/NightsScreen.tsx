@@ -98,7 +98,9 @@ const NightRow = ({ night, profileComplete, focused, rate, onQr }: { night: Nigh
           )}
           <StatusPill label={night.tag} tone={night.tone} />
         </div>
+        {night.seriesName && <div className="break-words text-[12px] text-[var(--mut)]" data-testid="night-series">{night.seriesName}</div>}
         <div className={`text-[13px] text-[var(--mut)]${placeAndTime(night) ? '' : ' nights-poster-tbc'}`}>{placeAndTime(night) || 'Place to be confirmed'}</div>
+        {night.address && <div className="break-words text-[13px] text-[var(--mut)]" data-testid="night-address">{night.address}</div>}
         {note && (
           <div className="text-[13px] text-[var(--mut)]" data-testid="night-note">
             {note}

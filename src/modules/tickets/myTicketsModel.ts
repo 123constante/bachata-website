@@ -8,6 +8,7 @@
  * same kind of secret: shown to its owner, never logged, linked or stored.
  */
 import { SHORT_CODE_RE, londonClock } from '@/modules/organiser/p3/door/model';
+import { readEventPath, readNightVenue, type NightVenue } from './ticketCheckoutModel';
 
 export const MY_TICKETS_PATH = '/account/my-tickets';
 /** = my_tickets_v1's row cap (admin: LIMIT 501 sentinel, 500 returned). */
@@ -40,6 +41,10 @@ export interface MyTicket {
   refunded?: boolean;
   /** order_refunded_pence: money refunded on the order so far (0 when none or absent). */
   refundedPence?: number;
+  /** The event page opened on this ticket's date; absent on an old reply, an unsafe value, or a ticket with no date of its own. */
+  eventPath?: string;
+  /** This date's venue and its map link; absent when the reply has no venue. */
+  venue?: NightVenue & { mapUrl: string };
 }
 
 export interface MyTicketsReply {
@@ -49,6 +54,15 @@ export interface MyTicketsReply {
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+/** The venue's own http(s) map link; anything else is a search for its name and postcode (the same rule as the raffle win card). */
+function ticketVenue(row: Record<string, unknown>): MyTicket['venue'] {
+  const v = readNightVenue(row);
+  if (!v) return undefined;
+  const map = str(row.venue_map_url);
+  return { ...v, mapUrl: map && /^https?:\/\//i.test(map) ? map : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([v.venue, v.postcode].filter(Boolean).join(' '))}` };
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TOKEN_RE = /^[0-9a-f]{64}$/;
@@ -101,6 +115,8 @@ export function parseMyTickets(data: unknown): MyTicketsReply | null {
       checkedIn: r.checked_in === true || str(r.checked_in_at) !== null,
       checkedInAt: str(r.checked_in_at),
       nightCancelled: r.night_cancelled === true,
+      eventPath: readEventPath(r),
+      venue: ticketVenue(r),
       refunded: r.refunded === true,
       refundedPence: typeof r.order_refunded_pence === 'number' && Number.isInteger(r.order_refunded_pence) && r.order_refunded_pence > 0 ? r.order_refunded_pence : 0,
     });
