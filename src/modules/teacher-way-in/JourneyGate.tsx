@@ -8,7 +8,7 @@ export default function JourneyGate({ uid }: { uid: string }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const here = useRef({ pathname, search });
-  here.current = { pathname, search };
+  useEffect(() => { here.current = { pathname, search }; }, [pathname, search]);
   const reading = useRef(false);
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);

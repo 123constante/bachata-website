@@ -53,6 +53,7 @@ function ClaimScreen({ token }: { token: string }) {
   const queryClient = useQueryClient();
   // After a claim: clear cached reads (the claim can merge profiles), and replace so Back does not redeem again.
   const uid = user?.id;
+  const alive = useRef(true);
   const goArea = useCallback(async (roles: ClaimRole[]) => {
     void queryClient.invalidateQueries();
     const area = areaForRoles(roles);
@@ -61,7 +62,6 @@ function ClaimScreen({ token }: { token: string }) {
     if (alive.current) navigate(href ?? area, { replace: true });
   }, [queryClient, navigate, uid]);
   const [peek, setPeek] = useState<ClaimPeek | null>(null);
-  const alive = useRef(true);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<RedeemStatus | null>(null);
