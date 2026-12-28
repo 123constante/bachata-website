@@ -4,6 +4,8 @@ import { TODAY, addDays, saturdaysFrom } from '../../shared/dates';
 
 export type SceneDate = { date: string; cancelled?: boolean; byHand?: boolean; changed?: boolean; booked?: number; guest?: number; raffle?: number; changes?: { label: string; now: string; was: string }[] };
 export type Scene = {
+  posts?: { id: string; channel: string; when: string; note: string }[];
+  differ?: { id: string; label: string; on: boolean }[];
   id: string;
   label: string;
   seriesId: string;
@@ -63,6 +65,9 @@ export const SCENES: Scene[] = [
   { id: 'admin-night', label: 'Opens one night (?night=)', seriesId: 'admin-series-night', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), night: nights(3)[1].date },
   { id: 'admin-sheet-add', label: 'Sheet: add a class or party', seriesId: 'admin-series-admin-sheet-add', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), night: nights(3)[0].date },
   { id: 'admin-sheet-venue', label: 'Sheet: venue', seriesId: 'admin-series-admin-sheet-venue', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), night: nights(3)[0].date },
+  { id: 'admin-more', label: 'More and Admin only group', seriesId: 'admin-series-admin-more', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), posts: [{ id: '2', channel: 'Instagram', when: '28 Dec', note: 'Reel from last week' }, { id: '1', channel: 'WhatsApp', when: '21 Dec', note: '' }], differ: [{ id: 'n1', label: 'Sat 16 Jan', on: false }] },
+  { id: 'admin-more-new', label: 'Admin only group, nothing logged', seriesId: 'admin-series-admin-more-new', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3) },
+  { id: 'admin-music', label: 'Music, any style', seriesId: 'admin-series-admin-music', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), every: true },
 ];
 
 export const sceneOf = (caseId: string): Scene | undefined => SCENES.find((s) => s.id === caseId);

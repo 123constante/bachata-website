@@ -5,6 +5,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { SiteFrame } from '../../shared/Frame';
 import { R4Shell } from '@/modules/organiser/p3/r4/R4Shell';
 import { R4EditorGate } from '@/modules/organiser/p3/v2/EditorGate';
+import { HistoryScreen } from '@/modules/organiser/p3/screens/HistoryScreen';
 import { AdminFrame } from './AdminFrame';
 import { SCENES, entryOf as entryFor, sceneOf } from './data';
 import './answers';
@@ -29,6 +30,7 @@ export function render(caseId: string): ReactNode {
       <Routes>
         <Route path="/account/p3" element={<AdminFrame caseId={caseId}><R4Shell /></AdminFrame>}>
           <Route path="events/:seriesId" element={<R4EditorGate fallback={<p style={{ padding: 24 }}>This event has its own older screen; not in this drawing.</p>} />} />
+          <Route path="events/:seriesId/history" element={<HistoryScreen />} />
         </Route>
         <Route path="*" element={<Where />} />
       </Routes>

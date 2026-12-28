@@ -38,3 +38,13 @@ onRpc('organiser_get_occurrence_programme_v1', (args) => {
 onRpc('event_command_batch_p5', (args) => ({
   results: ((args as { p_items?: unknown[] } | undefined)?.p_items ?? []).map(() => ({ data: { will_remove: [], will_cancel_booked: [] } })),
 }));
+
+onRpc('organiser_series_history_v1', () => ({
+  items: [
+    { at: '2026-12-30T18:10:00Z', kind: 'occurrence.cancel', label: 'Cancelled a date', who: 'you', date: '2027-01-23', fields: [] },
+    { at: '2026-12-20T09:00:00Z', kind: 'series.update', label: 'Changed the description', who: 'a co-host', date: null, fields: ['description'] },
+    { at: '2026-11-01T12:00:00Z', kind: 'series.create', label: 'Event created', who: 'the Bachata team', date: null, fields: [] },
+  ],
+  has_more: false,
+  next_before: null,
+}));

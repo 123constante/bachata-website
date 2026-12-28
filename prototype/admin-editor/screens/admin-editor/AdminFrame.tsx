@@ -1,11 +1,14 @@
 // MOCKUP ONLY. The frame around the REAL R4Shell (and through it the REAL EditorV2). It adds the NEW parts only:
 // the ADMIN bar above, and the dates panel on the left of a 560px column (900px and wider; a chip strip above it on a phone). Nothing inside the real
 // screens is copied or changed. Tapping a date opens the real night screen by setting ?night= on the same address.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEventWorkspace } from '@/modules/organiser/shared/runCommands';
 import { londonTodayKey } from '@/lib/londonDate';
 import { AdminBar } from './AdminBar';
+import { AdminMore, type Post } from './AdminMore';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { BringBackCard, DeleteSheet, STATE_WORD, StatusSheet, TakeOffSheet, type LifeState, type Move } from './AdminStatus';
 import { DatesPanel } from './DatesPanel';
 import { DateCard } from './DateCard';
@@ -50,6 +53,35 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
     setSheet(null);
     document.querySelector<HTMLElement>('[data-testid=evs-link]')?.click();
   };
+  // The end of the whole-event page: inside the real editor's own scroller, so it scrolls with the page.
+  const [tail, setTail] = useState<Element | null>(null);
+  useEffect(() => {
+    const find = () => setTail(document.querySelector('.ap-column [data-testid=ev2-page]'));
+    find();
+    const watch = new MutationObserver(find);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+  const [extra, setExtra] = useState({ featured: false, stopped: false, locked: false, wanted: 3, chat: '' });
+  const [posts, setPosts] = useState<Post[]>(scene?.posts ?? []);
+  const [differ, setDiffer] = useState(scene?.differ ?? []);
+  const more = tail && seriesId && !selectedRow && createPortal(
+    <AdminMore
+      {...extra} raffleOn posts={posts} differ={differ}
+      onFeatured={() => setExtra((x) => ({ ...x, featured: !x.featured }))}
+      onStopped={() => setExtra((x) => ({ ...x, stopped: !x.stopped }))}
+      onLocked={() => setExtra((x) => ({ ...x, locked: !x.locked }))}
+      onClearNight={(id) => setDiffer((l) => l.filter((n) => n.id !== id))}
+      onLog={(channel, note) => setPosts((l) => [{ id: String(l.length + 1), channel, note, when: 'Today' }, ...l])}
+      onUndo={() => setPosts((l) => l.slice(1))}
+      onWanted={(wanted) => setExtra((x) => ({ ...x, wanted }))}
+      onCopy={() => setDone('Copy made. It is a draft in your event list.')}
+      onHistory={() => navigate(P3_PATHS.eventHistory(seriesId))}
+      onChat={(chat) => { setExtra((x) => ({ ...x, chat })); setDone('Saved'); }}
+      onOld={() => setDone('The old editor opens in a new tab.')}
+    />,
+    tail,
+  );
   return (
     <div className="ap-admin" data-testid="ap-admin">
       <AdminBar words={adminBarWords(scene?.organisers ?? [])} backHref="/admin" status={STATE_WORD[state]} onStatus={() => setSheet('status')} />
@@ -85,6 +117,7 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
         <MoveDateSheet today={londonTodayKey()} current={selectedRow.date} taken={new Set(rows.map((r) => r.date))} initialPeople={{ counts: null }}
           onSend={async () => { setMoving(false); setDone('Date moved.'); return { ok: true, text: 'Date moved.' }; }} onClose={() => setMoving(false)} />
       )}
+      {more}
       {sheet === 'status' && <StatusSheet state={state} repeats={!scene?.picked} onMove={move} onClose={() => setSheet(null)} />}
       {sheet === 'off' && <TakeOffSheet ended={state === 'ended'} booked={bookedRow?.label ?? null} onDone={() => finish('archived', 'It is off the site.')} onClose={() => setSheet(null)} />}
       {sheet === 'delete' && <DeleteSheet name={scene?.name ?? ''} booked={bookedRow?.label ?? null} onDone={() => finish('archived', 'Deleted.')} onClose={() => setSheet(null)} />}
