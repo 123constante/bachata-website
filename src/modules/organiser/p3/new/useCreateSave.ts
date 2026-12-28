@@ -128,14 +128,14 @@ const LEAVING_WAIT_MS = 10_000;
 /** A form left while its early create was still out, by series id: the admin picker waits for it before it moves the event. */
 const leftCreates = new Map<string, Promise<void>>();
 
-/** 'none' = no such create; 'settled' = its reply came (stored `created` says whether a row exists); 'late' = still no reply. */
-export async function settleLeftCreate(seriesId: string): Promise<'none' | 'settled' | 'late'> {
+/** null = no such create; 'settled' = its reply came (stored `created` says whether a row exists); 'late' = still no reply. */
+export function settleLeftCreate(seriesId: string): Promise<'settled' | 'late'> | null {
   const left = leftCreates.get(seriesId);
-  if (!left) return 'none';
-  const done = await Promise.race([left.then(() => true), new Promise<false>((r) => { setTimeout(() => r(false), LEAVING_WAIT_MS); })]);
-  if (!done) return 'late';
-  leftCreates.delete(seriesId);
-  return 'settled';
+  if (!left) return null;
+  return Promise.race([
+    left.then(() => { leftCreates.delete(seriesId); return 'settled' as const; }),
+    new Promise<'late'>((r) => { setTimeout(() => r('late'), LEAVING_WAIT_MS); }),
+  ]);
 }
 
 function writeSentKeys(seriesId: string, keys: string[]) {

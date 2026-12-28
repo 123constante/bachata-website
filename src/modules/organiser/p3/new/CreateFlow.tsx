@@ -601,9 +601,10 @@ function AdminCreate({ mine, mineLoading }: { mine: HomeOrganiser[]; mineLoading
       const goTo = (o: string) => { back.set('o', o); navigate(`${P3_PATHS.create}?${back.toString()}`, { replace: true }); };
       // Back may have left a form whose early create is still out: its row is not known until the reply
       const out = storedDraft()?.seriesId;
-      setChanging(true);
-      const left = out ? await settleLeftCreate(out) : 'none';
-      setChanging(false);
+      const waiting = out ? settleLeftCreate(out) : null;
+      if (waiting) setChanging(true);
+      const left = waiting ? await waiting : null;
+      if (waiting) setChanging(false);
       if (left === 'late') { setError(stillForLine(pages.find((p) => p.id === was)?.name ?? 'the first organiser')); goTo(was ?? id); return; }
       const held = storedDraft();
       // the link was read before that create landed: it gains the sid, so the form keeps the typing
