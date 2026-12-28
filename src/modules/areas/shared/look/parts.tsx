@@ -20,7 +20,7 @@ export const Tag = ({ tone, children }: { tone?: 'ok' | 'warn' | 'role' | 'here'
 export const Face = ({ photo, name, className = 'th-face' }: { photo?: string | null; name: string; className?: string }) => {
   const [failed, setFailed] = useState<string | null>(null);
   return photo && photo !== failed
-    ? <img className={className} src={photo} alt="" onError={() => setFailed(photo)} />
+    ? <img className={className} src={photo} alt="" loading="eager" onError={() => setFailed(photo)} />
     : <span className={className} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>;
 };
 
