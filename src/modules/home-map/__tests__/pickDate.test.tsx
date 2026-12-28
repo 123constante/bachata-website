@@ -199,6 +199,12 @@ it('search under All finds festivals in other cities, and the desktop count is t
   expect(container.textContent).toMatch(/2 (matches|results|events match)|2 match/);
 });
 
+it('the "today" chip agrees with the list: a cancelled night and another city are not counted', () => {
+  show('/', { events: [ev('Off', today, { is_cancelled: true }), ev('Fest', today, { type: 'festival', city_slug: 'leeds-gb' }), rows[1]] });
+  expect(screen.getByText('Nothing on today in London')).toBeTruthy();
+  expect(screen.getByText('0 events')).toBeTruthy();
+});
+
 it('B3: Near me frames only venues the map is drawing', async () => {
   Object.assign(h.geo, { status: 'granted', coords: { lat: 51.5, lng: -0.1 } });
   show();

@@ -12,6 +12,7 @@ import {
   calendarDays as buildCalendarDays,
   homeStats,
   isOnCityMap,
+  partitionRemote,
 } from './mapListDerivations';
 import { eventsOnDay, pickableDays, usePickedDay } from './pickedDay';
 import { useUpcomingFestivalsGlobal } from '@/hooks/useUpcomingFestivalsGlobal';
@@ -170,7 +171,11 @@ export function useMapList(
     [shown, citySlug],
   );
   const calendarDays = useMemo(() => buildCalendarDays(events), [events]);
-  const stats = useMemo(() => homeStats(events, today), [events, today]);
+  const stats = useMemo(
+    // Same rule as the list's day counts and the picked-day chip: this city, still on.
+    () => homeStats(partitionRemote(events, citySlug).local.filter((e) => !e.is_cancelled), today),
+    [events, citySlug, today],
+  );
 
   // occurrence_id -> its MapEvent, so a card tap can resolve the event_id it
   // must navigate to without threading the whole row through every callsite.
