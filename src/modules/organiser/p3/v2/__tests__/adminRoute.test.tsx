@@ -55,7 +55,7 @@ describe('an admin who runs no page', () => {
     h.ws = read('archived');
     at(EVENT);
     expect((await screen.findByTestId('p3-event-archived-admin')).textContent).toContain('This event has finished');
-    expect(screen.getByTestId('p3-old-editor').getAttribute('href')).toBe('https://admin.bachatacalendar.co.uk/admin');
+    expect(screen.getByTestId('p3-old-editor').getAttribute('href')).toBe('http://localhost:3000/admin');
     expect(screen.queryByTestId('stub-popup')).toBeNull();
     expect(where()).toBe(EVENT);
   });
