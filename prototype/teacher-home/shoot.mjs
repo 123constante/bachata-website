@@ -1,0 +1,94 @@
+// node shoot.mjs <page.html> <outDir>: screenshots of every screen and main situation at 390x844
+// and 320 wide, plus the tappable journeys. Fails on a console error or a sideways spill.
+import { chromium } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [page0, outDir] = [path.resolve(process.argv[2]), path.resolve(process.argv[3])];
+fs.mkdirSync(outDir, { recursive: true });
+const SHOTS = {
+  dancer: ['dancerOnly', 'teacher', 'all4', 'loading', 'error', 'signedOut'],
+  home: ['many', 'one', 'empty', 'hidden', 'new', 'max', 'nopage', 'slow', 'lineupError', 'detailsError', 'loading', 'error', 'signedOut', 'noProfile', 'notAdded', 'saidNo'],
+  details: ['most', 'none', 'fromDancer', 'one', 'twenty', 'full', 'saveFail', 'oldBoxes', 'returnTo', 'loading', 'error', 'signedOut', 'noProfile'],
+  areas: ['teacher', 'dancerOnly', 'all4', 'saidNo', 'loading', 'error', 'signedOut', 'noProfile'],
+};
+const problems = [];
+const browser = await chromium.launch();
+for (const width of [390, 320]) {
+  const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  const asked = [];
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${width} console: ${m.text()}`); });
+  page.on('pageerror', (e) => problems.push(`${width} pageerror: ${e.message}`));
+  page.on('request', (r) => { if (/^https?:/.test(r.url())) asked.push(r.url()); });
+  await page.goto(pathToFileURL(page0).href);
+  await page.waitForSelector('#stage');
+  const check = async (name) => {
+    const spill = await page.evaluate(() => {
+      const w = window.innerWidth;
+      const bad = [...document.querySelectorAll('.th-col *, .th-bar *, .th-sheet *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > w + 0.5 || r.left < -0.5); });
+      return { doc: document.documentElement.scrollWidth, w, bad: bad.slice(0, 3).map((el) => `${el.tagName}.${String(el.className).slice(0, 40)}`) };
+    });
+    if (spill.doc > spill.w || spill.bad.length) problems.push(`${width} spill ${name}: doc ${spill.doc} > ${spill.w} ${spill.bad.join(' | ')}`);
+  };
+  const snap = async (name, full = true) => { await page.waitForTimeout(120); await check(name); await page.screenshot({ path: path.join(outDir, `${width}-${name}.jpg`), type: 'jpeg', quality: 60, fullPage: full }); };
+  const pick = async (screen, kase, words) => {
+    await page.selectOption('[data-testid=screen]', screen);
+    if (words) await page.selectOption('[data-testid=words]', words);
+    await page.selectOption('[data-testid=case]', kase);
+  };
+  for (const [screen, cases] of Object.entries(SHOTS)) {
+    for (const kase of cases) {
+      await pick(screen, kase);
+      await snap(`${screen}-${kase}`);
+      if (screen === 'dancer' && ['dancerOnly', 'teacher', 'all4'].includes(kase)) { await page.click('[data-testid=switch]'); await snap(`${screen}-${kase}-sheet`, false); }
+    }
+  }
+  // DJ words (D1)
+  await pick('home', 'many', 'dj'); await snap('dj-home-many');
+  await pick('details', 'most', 'dj'); await snap('dj-details-most');
+  await pick('details', 'none', 'dj'); await snap('dj-details-none');
+  await pick('home', 'notAdded', 'dj'); await snap('dj-home-notAdded');
+  await page.selectOption('[data-testid=words]', 'teacher');
+
+  // Journey 1: a dancer adds the teacher area, lands on details, saves, goes home.
+  await pick('dancer', 'dancerOnly');
+  await page.click('[data-testid=switch]');
+  await page.click('[data-testid=add-teacher]'); await snap('j1-do-you', false);
+  await page.click('[data-testid=do-you-yes]'); await snap('j1-details-after-yes', false);
+  await page.click('[data-testid=save]'); await page.waitForSelector('.th-toast'); await snap('j1-saved', false);
+  await page.click('[data-testid=back]'); await page.waitForSelector('[data-testid=teacher-home]'); await snap('j1-home');
+  // Journey 2: dancer area to teacher home by the Switch button, share, show all.
+  await pick('dancer', 'teacher');
+  await page.click('[data-testid=switch]'); await page.click('[data-testid=go-teacher]'); await page.waitForSelector('[data-testid=teacher-home]');
+  await page.click('[data-testid=main]'); await snap('j2-share', false);
+  await page.click('[data-testid=share-copy]'); await page.waitForSelector('.th-toast'); await snap('j2-copied', false);
+  await page.click('[data-testid=show-all]'); await snap('j2-show-all');
+  // Journey 3: home to details, type, back asks, keep, back, discard.
+  await page.click('[data-testid=edit]'); await page.waitForSelector('[data-testid=teacher-details]');
+  await page.fill('[data-testid=in-years_teaching]', '99'); await page.click('[data-testid=save]'); await snap('j3-years-error', false);
+  await page.fill('[data-testid=in-years_teaching]', '9');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.click('[data-testid=back]'); await snap('j3-discard', false);
+  await page.click('[data-testid=keep-editing]');
+  if ((await page.inputValue('[data-testid=in-years_teaching]')) !== '9') problems.push(`${width} typed input lost after Keep editing`);
+  await page.click('[data-testid=switch]'); await page.click('[data-testid=go-dancer]'); await page.waitForSelector('[data-testid=discard]');
+  await page.click('[data-testid=discard-yes]'); await snap('j3-after-discard', false);
+  // Journey 4: a failed save keeps what was typed.
+  await pick('details', 'saveFail');
+  await page.fill('[data-testid=in-city]', 'Leeds'); await page.click('[data-testid=save]'); await page.waitForSelector('[data-testid=save-error]');
+  if ((await page.inputValue('[data-testid=in-city]')) !== 'Leeds') problems.push(`${width} typed input lost after failed save`);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await snap('j4-save-failed', false);
+  // Journey 5: signed out, sign in, same screen.
+  await pick('details', 'signedOut'); await page.click('[data-testid=blocked] button'); await page.waitForSelector('[data-testid=savebar]'); await snap('j5-signed-in', false);
+  // Journey 6: Your areas to the teacher area and back.
+  await pick('areas', 'teacher'); await page.click('[data-testid=area-teacher]'); await page.waitForSelector('[data-testid=teacher-home]');
+  await page.click('[data-testid=back]'); await page.waitForSelector('[data-testid=your-areas]'); await snap('j6-areas-from-teacher');
+  await page.click('[data-testid=area-dj]'); await snap('j6-do-you-dj', false);
+  if (asked.length) problems.push(`${width} network: ${[...new Set(asked)].slice(0, 5).join(' ')}`);
+  await ctx.close();
+}
+await browser.close();
+console.log(problems.length ? `PROBLEMS\n${problems.join('\n')}` : 'NO PROBLEMS');
+console.log(`shots: ${fs.readdirSync(outDir).length}`);
