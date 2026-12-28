@@ -1,0 +1,102 @@
+// The festival page for an ADMIN: the real festival top, then days, passes, pictures, ticket link and copy.
+// This file only shows things. It moves into the app unchanged.
+import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
+import { StateCard } from '@/modules/organiser/p3/screens/parts';
+import { addDays } from '../../shared/dates';
+import { dayWord, type Day, type Pass, type Sheet } from './data';
+import './festival.css';
+
+const n = (x: number, word: string) => `${x} ${x === 1 ? word : `${word}s`}`;
+const live = (d: Day) => d.sessions.filter((s) => !s.removed).length;
+
+export function FestivalRow({ title, sub, onOpen }: { title: string; sub: string; onOpen?: () => void }) {
+  return (
+    <li className="p3-row p3-row-btn">
+      <button type="button" className="p3-date-btn" onClick={onOpen} disabled={!onOpen}>
+        <div className="p3-grow"><div className="p3-row-t">{title}</div><div className="p3-row-s fe-cut">{sub}</div></div>
+        {onOpen && <span aria-hidden="true">&rsaquo;</span>}
+      </button>
+    </li>
+  );
+}
+
+export function FestivalPage({ days, passes, photos, link, draft, readOnly, sheet, onSheet, onDay, onPasses, onPictures, onAddDay, onMove, onCopy, onLink, onLive }: {
+  days: Day[]; passes: Pass[]; photos: number; link: string; draft: boolean; readOnly: boolean;
+  sheet: Sheet; onSheet: (s: Sheet) => void; onDay: (i: number) => void; onPasses: () => void; onPictures: () => void;
+  onAddDay: () => void; onMove: (to: string) => void; onCopy: (to: string) => void; onLink: (v: string) => void; onLive: () => void;
+}) {
+  const close = () => onSheet({ kind: 'closed' });
+  const last = days[days.length - 1]?.date;
+  return (
+    <div className="fe-stack">
+      {readOnly && <StateCard title="Cancelled. You can look, but not change anything." testId="fe-readonly"><span /></StateCard>}
+      {draft && !readOnly && (
+        <div className="p3-card fe-stack">
+          <p className="p3-row-t">Draft. Dancers cannot see it yet.</p>
+          <button type="button" className="as-go" onClick={onLive}>Put it live</button>
+        </div>
+      )}
+      <h2 className="p3-h2">Programme</h2>
+      <ul className="p3-card p3-tight p3-list">
+        {days.map((d, i) => <FestivalRow key={d.date} title={`Day ${i + 1} · ${dayWord(d.date)}`} sub={live(d) ? n(live(d), 'session') : 'Nothing yet'} onOpen={() => onDay(i)} />)}
+      </ul>
+      {!readOnly && (days.length < 14
+        ? <button type="button" className="p3-btn p3-btn-line" onClick={() => onSheet({ kind: 'addDay' })}>Add a day</button>
+        : <p className="p3-note">14 days is the most a festival can be.</p>)}
+      <h2 className="p3-h2">Tickets and pictures</h2>
+      <ul className="p3-card p3-tight p3-list">
+        <FestivalRow title="Passes" sub={passes.length ? `${passes.length} ${passes.length === 1 ? 'pass' : 'passes'} · ${passes[0].name}` : 'No passes yet'} onOpen={onPasses} />
+        <FestivalRow title="Ticket link" sub={link || 'No ticket link yet'} onOpen={readOnly ? undefined : () => onSheet({ kind: 'link' })} />
+        <FestivalRow title="Pictures" sub={photos ? n(photos, 'picture') : 'No pictures yet'} onOpen={onPictures} />
+      </ul>
+      {!readOnly && (
+        <ul className="p3-card p3-tight p3-list">
+          <FestivalRow title="Move the first day" sub={`Now ${dayWord(days[0].date)}`} onOpen={() => onSheet({ kind: 'move', to: days[0].date })} />
+          <FestivalRow title="Copy this festival" sub="Make next year’s from this one" onOpen={() => onSheet({ kind: 'copy', to: '' })} />
+        </ul>
+      )}
+
+      <V2Sheet open={sheet.kind === 'addDay'} title="Add a day" onClose={close}>
+        <p className="as-ask">{last && `${dayWord(addDays(last, 1))} is added after the last day.`}</p>
+        <button type="button" className="as-go" onClick={onAddDay}>Add {last && dayWord(addDays(last, 1))}</button>
+      </V2Sheet>
+      <V2Sheet open={sheet.kind === 'move'} title="Move the first day" onClose={close}>
+        {sheet.kind === 'move' && (
+          <div className="fe-stack">
+            <label className="p3-field" htmlFor="fe-move">New first day</label>
+            <input id="fe-move" type="date" className="p3-in" value={sheet.to} onChange={(e) => onSheet({ ...sheet, to: e.target.value })} />
+            {sheet.to !== days[0].date && sheet.to && <p className="p3-row-s">All {n(days.length, 'day')}, their sessions and the passes move together. New days: {dayWord(sheet.to)} to {dayWord(addDays(sheet.to, days.length - 1))}.</p>}
+            <button type="button" className="as-go" disabled={!sheet.to || sheet.to === days[0].date || sheet.busy} onClick={() => onMove(sheet.to)}>{sheet.busy ? 'Saving…' : 'Move it'}</button>
+          </div>
+        )}
+      </V2Sheet>
+      <V2Sheet open={sheet.kind === 'copy'} title="Copy this festival" onClose={close}>
+        {sheet.kind === 'copy' && (sheet.done
+          ? <div className="fe-stack"><p className="as-ask">Copy made. It is a draft that starts {dayWord(sheet.to)}.</p><button type="button" className="as-go" onClick={close}>Open the copy</button></div>
+          : (
+            <div className="fe-stack">
+              <label className="p3-field" htmlFor="fe-copy">First day of the new festival</label>
+              <input id="fe-copy" type="date" className="p3-in" value={sheet.to} onChange={(e) => onSheet({ ...sheet, to: e.target.value })} />
+              <p className="p3-row-s">Copies the programme, passes, pictures and ticket link. Headliners are not copied.</p>
+              <button type="button" className="as-go" disabled={!sheet.to || sheet.busy} onClick={() => onCopy(sheet.to)}>{sheet.busy ? 'Copying…' : 'Make the copy'}</button>
+            </div>
+          ))}
+      </V2Sheet>
+      <V2Sheet open={sheet.kind === 'link'} title="Ticket link" onClose={close}>
+        {sheet.kind === 'link' && <LinkBody link={link} failed={sheet.failed} onSave={onLink} />}
+      </V2Sheet>
+    </div>
+  );
+}
+
+function LinkBody({ link, failed, onSave }: { link: string; failed?: string; onSave: (v: string) => void }) {
+  return (
+    <form className="fe-stack" onSubmit={(e) => { e.preventDefault(); onSave(String(new FormData(e.currentTarget).get('link'))); }}>
+      <label className="p3-field" htmlFor="fe-link">Where dancers buy tickets</label>
+      <input id="fe-link" name="link" className="p3-in" type="url" defaultValue={link} placeholder="https://" />
+      <p className="p3-row-s">Leave it empty to take the button off the page.</p>
+      {failed && <p className="p3-note p3-danger-t" role="alert">{failed}</p>}
+      <button type="submit" className="as-go">Save</button>
+    </form>
+  );
+}

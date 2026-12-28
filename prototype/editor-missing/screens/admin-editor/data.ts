@@ -14,6 +14,7 @@ export type Scene = {
   status: 'live' | 'draft' | 'paused' | 'ended' | 'archived';
   dates: SceneDate[];
   course?: boolean;
+  festival?: boolean;
   every?: boolean;
   picked?: boolean;            // dates were picked one by one (no weekly or monthly rule)
   night?: string;              // a date to open at once: the real night screen (?night=<date>)
@@ -112,7 +113,7 @@ export function workspaceRaw(s: Scene): unknown {
       series: {
         id: s.seriesId,
         name: s.name,
-        format: s.course ? 'course' : 'recurring',
+        format: s.festival ? 'festival' : s.course ? 'course' : 'recurring',
         lifecycle_status: s.status,
         version: 1,
         default_start_date: s.dates[0]?.date ?? TODAY,

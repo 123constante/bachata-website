@@ -1,0 +1,8 @@
+.fe-stack { display: flex; flex-direction: column; gap: 10px; }
+.fe-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fe-two .p3-in { width: 100%; min-width: 0; }
+.fe-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fe-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid currentColor; opacity: .65; }
+.fe-chip[aria-pressed='true'] { opacity: 1; font-weight: 700; border-width: 2px; }
+.fe-back { align-self: flex-start; min-height: 44px; }
+.fe-cut { overflow-wrap: anywhere; }
