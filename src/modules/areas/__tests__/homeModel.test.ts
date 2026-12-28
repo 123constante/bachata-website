@@ -159,6 +159,11 @@ describe('homeMain: the one button', () => {
   const none: ReturnType<typeof gigsOf> = [];
   it.each([
     ['hidden page', { pageLive: false, gigs: page }, 'finish'],
+    ['hidden page, line-ups on their way: no need to wait', { pageLive: false, gigs: none, gigsState: 'loading' }, 'finish'],
+    ['line-ups on their way: not chosen yet', { gigs: none, gigsState: 'loading' }, 'wait'],
+    ['line-ups on their way, a detail missing', { gigs: none, gigsState: 'loading', liveMissing: ['x'] }, 'wait'],
+    ['line-ups on their way, page not known', { pageLive: null, gigs: none, gigsState: 'loading' }, 'wait'],
+    ['line-ups failed: that is an answer', { gigs: none, gigsState: 'error' }, 'page'],
     ['hidden page, nothing else', { pageLive: false, gigs: none, liveMissing: ['x'] }, 'finish'],
     ['live, an event to share', { gigs: page }, 'tell'],
     ['live, an event to share, a detail missing', { gigs: page, liveMissing: ['x'] }, 'tell'],
@@ -169,7 +174,7 @@ describe('homeMain: the one button', () => {
     ['live, no events, all there', { gigs: none }, 'page'],
     ['live, events without a page, all there', { gigs: noPage }, 'page'],
   ] as const)('%s', (_n, over, want) => {
-    expect(homeMain({ pageLive: true, detailsLoaded: true, liveMissing: [], ...over })).toBe(want);
+    expect(homeMain({ pageLive: true, gigsState: 'ready', detailsLoaded: true, liveMissing: [], ...over })).toBe(want);
   });
 });
 

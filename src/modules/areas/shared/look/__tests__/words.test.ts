@@ -12,8 +12,8 @@ const full = (s: Section[]) => Object.fromEntries(keys(s).filter((k) => !UNCOUNT
 const FORMS: [string, Section[], number, string[]][] = [
   ['teacher, lessons picker', SECTIONS.teacher.withPicker, 6, ['Your photo', 'Your city', 'Styles you teach', 'Years teaching', 'Role you dance when teaching', 'Private lessons']],
   ['teacher, old lesson boxes', SECTIONS.teacher.oldBoxes, 9, ['Your photo', 'Your city', 'Styles you teach', 'Years teaching', 'Role you dance when teaching', 'Private lessons', 'Kinds of private lesson', 'Where you teach privately', 'How far you travel']],
-  ['dj, lessons picker', SECTIONS.dj.withPicker, 7, ['Your photo', 'Your city', 'DJ name', 'Music you play', 'SoundCloud', 'Mixcloud', 'Pricing']],
-  ['dj, old lesson boxes', SECTIONS.dj.oldBoxes, 7, ['Your photo', 'Your city', 'DJ name', 'Music you play', 'SoundCloud', 'Mixcloud', 'Pricing']],
+  ['dj, lessons picker', SECTIONS.dj.withPicker, 7, ['DJ name', 'Music you play', 'Your photo', 'Your city', 'SoundCloud', 'Mixcloud', 'Pricing']],
+  ['dj, old lesson boxes', SECTIONS.dj.oldBoxes, 7, ['DJ name', 'Music you play', 'Your photo', 'Your city', 'SoundCloud', 'Mixcloud', 'Pricing']],
 ];
 
 describe('measure', () => {
@@ -69,6 +69,13 @@ describe('the form against the live field list', () => {
   it('uses the live limits and the live go-live words', () => {
     expect([LIST_MAX, ITEM_MAX]).toEqual([LIST_MAX_ITEMS, LIST_ITEM_MAX]);
     expect(NEEDED_WORDS).toEqual({ page: 'Needed to show your page', live: 'Needed before your events can go live.' });
+  });
+
+  // get_public_dj_v1: a DJ page is open with an active role alone. A teacher page also needs a photo and a city.
+  it.each<[Role, string | undefined]>([['teacher', 'page'], ['dj', undefined]])('%s: photo and city needed to show the page = %s', (role, needed) => {
+    for (const form of [SECTIONS[role].withPicker, SECTIONS[role].oldBoxes]) {
+      expect(form[0].fields.map((f) => [f.key, f.needed])).toEqual([['photo', needed], ['city', needed]]);
+    }
   });
 
   it('the words the drawing shows for role details', () => {

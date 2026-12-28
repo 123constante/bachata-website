@@ -84,6 +84,9 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, line, name) => {
     expect(a.textContent).toContain('and 1 more date');
     expect(b.textContent).toContain('No page yet');
     expect(within(b).queryAllByRole('button')).toHaveLength(0);
+    // Nothing to share: the space is kept, no empty raised circle.
+    expect(b.querySelector('.th-icon-btn')).toBeNull();
+    expect((b.lastElementChild as HTMLElement).style.width).toBe('44px');
     // The kept place for "Add your class" has no button.
     expect(within(screen.getByTestId('soon')).queryAllByRole('button')).toHaveLength(0);
   });
@@ -98,7 +101,7 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, line, name) => {
     const share = vi.fn().mockResolvedValue(undefined);
     setShare(share);
     mount();
-    expect((await screen.findByTestId('lineup-empty')).textContent).toBe(w.emptyHead + w.emptyDo);
+    expect((await screen.findByTestId('lineup-empty')).textContent).toBe(`${w.emptyHead}${w.emptyDo} ${w.emptySend}`);
     expect(screen.getByTestId('count').textContent).toBe('0');
     expect((await main()).textContent).toBe('Share my page');
     fireEvent.click(await main());
@@ -111,6 +114,8 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, line, name) => {
     answers.my_role_details_v1 = ok({ role, person_id: 'p1', details: role === 'dj' ? { ...DETAILS.dj, genres: [] } : { ...DETAILS.teacher, teaching_styles: [] } });
     mount();
     expect((await main()).textContent).toBe(w.neededFirst);
+    // No share button on the screen: the empty card never says to send the page.
+    expect(screen.getByTestId('lineup-empty').textContent).toBe('No line-ups yetWhen an organiser adds you to a line-up, it shows here.');
     fireEvent.click(await main());
     expect((await screen.findByTestId('where')).textContent).toBe(`${at}/details`);
   });
@@ -273,13 +278,38 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, line, name) => {
     for (const id of ['page-card', 'count', 'not-added', 'error', 'blocked']) expect(screen.queryByTestId(id)).toBeNull();
   });
 
-  it('line-ups on their way: no number, no "No line-ups yet"', async () => {
-    answers.my_lineup_appearances_v1 = 'hang';
+  it('line-ups on their way: no number, no "No line-ups yet", no button; then the right ones', async () => {
+    let arrive: (a: unknown) => void = () => undefined;
+    const base = h.rpc.getMockImplementation()!;
+    h.rpc.mockImplementation((fn: string, args: { p_role: Role }) => (fn === 'my_lineup_appearances_v1' ? new Promise((r) => { arrive = r; }) : base(fn, args)));
     mount();
     await screen.findByTestId('page-card');
+    expect(screen.getByTestId('hero').textContent).toBe('');
+    expect(screen.queryByText(/No line-ups yet/)).toBeNull();
+    expect(screen.queryByText('Share my page')).toBeNull();
+    expect(screen.queryByTestId('main')).toBeNull();
+    // The same space as the button that follows, so nothing jumps.
+    expect(screen.getByTestId('main-loading').style.height).toBe('56px');
     expect(screen.getAllByLabelText('Loading your line-ups').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('count')).toBeNull();
     expect(screen.queryByTestId('lineup-empty')).toBeNull();
+    arrive(ok([gig('a')]));
+    expect((await main()).textContent).toBe(w.tell);
+    expect(screen.getByTestId('hero-line').textContent).toBe('Next: Event a, Sun 6 Dec');
+    expect(screen.queryByTestId('main-loading')).toBeNull();
+  });
+
+  it('hidden page: Finish your page shows at once, before the line-ups; the empty card does not say to send the page', async () => {
+    answers.my_roles_v1 = rolesHeld('dancer');
+    answers.my_profile_progress_v1 = ok({ percent: 50, required_left: 0, publish_ready: true, declined: [], steps: [{ area: role, field: 'x', required: false, done: false }] });
+    answers.my_lineup_appearances_v1 = 'hang';
+    mount();
+    expect((await main()).textContent).toBe('Finish your page');
+    expect(screen.getByTestId('hidden-line')).toBeTruthy();
+    cleanup();
+    answers.my_lineup_appearances_v1 = ok([]);
+    mount();
+    expect((await screen.findByTestId('lineup-empty')).textContent).toBe('No line-ups yetWhen an organiser adds you to a line-up, it shows here.');
   });
 
   it('a second tap on share does not open a second sheet; cancelling says nothing; then it works again', async () => {
