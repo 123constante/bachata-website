@@ -1,4 +1,21 @@
 JOB 2A: dates panel and All dates sheet (Website only). GOAL: the admin and the owner see one date or several, and every button really saves. No new features, no feature switch.
+
+Brief-version: 2
+
+## What main lacks
+- A dates panel beside the organiser editor (left column wide, chips on phone) -- grep: DatesPanel
+- Find a date, running-out warning and cancel several in the All dates sheet -- grep: DateTools
+
+## Files
+- src/modules/organiser/p3/v2/DatesSheet.tsx
+- src/modules/organiser/p3/v2/EditorV2.tsx
+- src/modules/organiser/p3/v2/WhenIsItSheet.tsx
+- src/modules/organiser/p3/v2/whenModel.ts
+- src/modules/organiser/p3/v2/datesSheet.css
+- src/modules/organiser/p3/v2/whenIsIt.css
+- src/modules/organiser/p3/v2/DateTools.tsx (new)
+- src/modules/organiser/p3/v2/DatesPanel.tsx (new)
+Size: 11 files, 900 lines
 BRANCH: a NEW branch from origin/main, one PR. Never rebase or merge origin/feat/admin-editor (old base, has prototype files). Copy named files with `git show origin/feat/admin-editor:<path>`. prototype/* never lands.
 MERGE, NEVER OVERWRITE: main has moved since the drawing (job 1, website#3837). For a file that exists on main, apply only the drawn change on top of main.
 FILES:
