@@ -59,7 +59,7 @@ const mount = (where: 'home' | 'nights' = 'home') => {
   );
 };
 const RQ = '\u2019';
-const quiet = () => document.querySelector('.pq');
+const quiet = () => document.querySelector('.pq-card');
 const q = (sel: string) => quiet()?.querySelector(sel)?.textContent ?? null;
 
 beforeEach(() => {
