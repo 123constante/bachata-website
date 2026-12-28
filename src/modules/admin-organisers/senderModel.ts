@@ -4,6 +4,7 @@
 // words. Kept apart from inviteModel.ts (the redeem slice owns it): the status itself still comes
 // from inviteModel's accessStatus, the one mapping, and is never re-derived here.
 
+import { FIRST_NAME_TOO_LONG, FIRST_NAME_TOO_SHORT, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { isPlausibleEmail } from '@/modules/organiser/shared/emailShape';
 import { hasLiveInvite, latestInvite, type AccessStatus, type InviteRow } from './inviteModel';
 
@@ -95,13 +96,11 @@ export const PREFILL_NEEDS_EMAIL = 'Add their email to pre-fill these';
 export const NO_EMAIL_NOTE = 'No email: anyone with the link can use it. Only for someone who already has an account.';
 export const REPLACES_NOTE = 'This replaces the live link, so the old one stops working.';
 export const ANOTHER_OWNER_NOTE = 'This page already has an owner. The link adds another owner.';
-const FIRST_NAME_MAX = 100;
 
 /** Why "Make link" is off, or null. Everything is optional; what is typed must be usable. */
 export function linkBlockedReason(email: string, firstName: string): string | null {
   if (email.trim() !== '' && !isPlausibleEmail(email)) return ISSUE_REFUSAL.invalid_email.text;
-  if (firstName.trim().length > FIRST_NAME_MAX) return ISSUE_REFUSAL.invalid_first_name.text;
-  return null;
+  return firstName.trim() === '' ? null : firstNameProblem(firstName);
 }
 
 export type IssueField = 'email' | 'first_name' | 'city';
@@ -109,7 +108,7 @@ export type IssueField = 'email' | 'first_name' | 'city';
 /** Every refusal admin_issue_organiser_invite_v1 RETURNS (as-built), shown under its field. */
 export const ISSUE_REFUSAL: Record<'invalid_email' | 'invalid_first_name' | 'city_not_found', { field: IssueField; text: string }> = {
   invalid_email: { field: 'email', text: 'That email does not look right. Check it and try again.' },
-  invalid_first_name: { field: 'first_name', text: `Use their first name only, up to ${FIRST_NAME_MAX} letters.` },
+  invalid_first_name: { field: 'first_name', text: `${FIRST_NAME_TOO_SHORT} ${FIRST_NAME_TOO_LONG}` },
   city_not_found: { field: 'city', text: 'That city is no longer in the list. Pick it again.' },
 };
 export type IssueRefusal = keyof typeof ISSUE_REFUSAL;
