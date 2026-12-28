@@ -14,6 +14,8 @@ export type OpenNight = {
   venueName: string | null; posterUrl: string | null; publicEventId: string | null;
   /** Optional pick-list keys; a missing key means today's behaviour. */
   featured?: boolean; organiserName?: string | null; needsTick?: boolean; tickOrganiser?: boolean;
+  /** The event's usual name, only when this date has its own title. */
+  seriesTitle?: string | null;
 };
 
 export type ClaimResult =
@@ -33,6 +35,7 @@ export function parseNight(raw: unknown): OpenNight | null {
     venueName: str(raw.venue_name), posterUrl: str(raw.poster_url), publicEventId: str(raw.public_event_id),
     featured: raw.featured === true ? true : undefined, organiserName: str(raw.organiser_name) ?? undefined,
     needsTick: raw.needs_tick === false ? false : undefined, tickOrganiser: raw.tick_organiser === true ? true : undefined,
+    seriesTitle: str(raw.series_title) ?? undefined,
   };
 }
 

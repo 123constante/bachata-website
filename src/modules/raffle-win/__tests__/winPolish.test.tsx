@@ -10,7 +10,7 @@ vi.mock('@/lib/featureFlags', () => ({ flags: { get raffleWinCopyV2() { return f
 import GateScreen from '../screens/GateScreen';
 import WonScreen from '../screens/WonScreen';
 import StatusScreen from '../screens/StatusScreen';
-import { EventCard } from '../pick/EventCard';
+import { EventCard } from '../pick/PickEventCard';
 
 afterEach(cleanup);
 beforeEach(() => { flagState.v2 = false; });

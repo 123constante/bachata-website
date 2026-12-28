@@ -28,7 +28,7 @@ export function groupNights(nights: OpenNight[]): PickEvent[] {
     const key = eventKeyOf(n);
     let ev = byKey.get(key);
     if (!ev) {
-      ev = { key, title: n.title || FALLBACK_TITLE, venueName: n.venueName, posterUrl: n.posterUrl, dates: [] };
+      ev = { key, title: n.seriesTitle || n.title || FALLBACK_TITLE, venueName: n.venueName, posterUrl: n.posterUrl, dates: [] };
       byKey.set(key, ev);
     }
     ev.dates.push({ occurrenceId: n.occurrenceId, label: formatPickDate(n.startLocal), night: n });
@@ -40,7 +40,7 @@ export function groupNights(nights: OpenNight[]): PickEvent[] {
 export function filterEvents(events: PickEvent[], q: string): PickEvent[] {
   const needle = q.trim().toLowerCase();
   if (!needle) return events;
-  return events.filter((e) => `${e.title} ${e.venueName ?? ''}`.toLowerCase().includes(needle));
+  return events.filter((e) => e.dates.some(({ night }) => `${e.title} ${night.title} ${night.venueName ?? ''}`.toLowerCase().includes(needle)));
 }
 
 /** One-off event: its only date is chosen for the person. */
