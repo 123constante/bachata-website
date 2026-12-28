@@ -78,6 +78,22 @@ describe.each(SCREENS)('$name: the plain save of a new venue', ({ element, place
     await waitFor(() => expect(sent('series_command_p5')).toHaveLength(1));
   });
 
+  it('"Keep Old Hall" from "Which dates?" closes both sheets, puts the venue back and sends nothing', async () => {
+    raw = WITH_OWN;
+    const answers = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (fn: string) => (fn === 'series_scope_change_preview_v1'
+      ? { data: { dates: [], totals: { dates: 2, applied: 2, kept: 0, curated_but_inherits: 0 } }, error: null }
+      : answers(fn)));
+    await pickAndSave();
+    fireEvent.click(await screen.findByTestId('p3-scope-all'));
+    fireEvent.click(await screen.findByTestId('venue-confirm-keep'));
+    await waitFor(() => expect(screen.queryByTestId('p3-scope-ready')).toBeNull());
+    expect(screen.queryByTestId('venue-confirm')).toBeNull();
+    expect(screen.getByTestId(place).textContent).toContain('Old Hall');
+    expect(sent('series_command_p5')).toHaveLength(0);
+    expect(sent('event_command_batch_p5')).toHaveLength(0);
+  });
+
   it('there is no Undo here, so the sheet does not offer one', async () => {
     await pickAndSave();
     const words = (await screen.findByTestId('venue-confirm')).textContent;

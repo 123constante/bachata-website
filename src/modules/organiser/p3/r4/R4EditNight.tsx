@@ -71,7 +71,7 @@ function Edit({ ws }: { ws: EventWorkspace }) {
   const scopedRun = useScopedRun(id);
   const askable = scoped.fields.length > 0 && !hasOneDate(ws.dates.length, ws.total);
   const navigate = useNavigate();
-  const venue = useFormVenue({ ws, venueId: draft.venueId, changed: form.changed.includes('venueId'), coverChanged: false, picked: picked?.id === draft.venueId ? picked?.city : undefined, plan, version: form.version, every: !hasOneDate(ws.dates.length, ws.total) });
+  const venue = useFormVenue({ ws, venueId: draft.venueId, changed: form.changed.includes('venueId'), coverChanged: false, picked: picked?.id === draft.venueId ? picked?.city : undefined, plan, version: form.version, every: !hasOneDate(ws.dates.length, ws.total), onKeep: () => { setAsking(false); set({ venueId: form.base.venueId }); } });
   const busy = save.busy || venue.sending;
   const off = !!lock || busy;
   const [venueError, setVenueError] = useState<string | null>(null);
