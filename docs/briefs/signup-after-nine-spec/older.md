@@ -1,0 +1,42 @@
+# Spec: signup-after-nine/older (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,905: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.d-bar @ 0,0,390,61: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); pad 8px; gap 6px; display flex; align start
+- button "After paying" @ 8,8,100.9,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "Older member" @ 114.9,8,114,45: font 13px/19.5px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 255, 255); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "1 left" @ 234.9,8,54.3,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "My tickets" @ 295.2,8,89,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "Skip screens" @ 390.2,8,104.9,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- div.ember-world.dancer-app @ 0,61,390,844: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- header.da-header @ 0,61,390,52: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 0px 10px 0px 14px; gap 4px; display flex; align start
+- div @ 14,63.5,44,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); gap 6px; display flex; align start
+- a.gp-site @ 14,63.5,44,44: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); gap 4px; display flex; align start
+- svg @ 15.5,74.5,22,22: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display block; align start
+- rect @ 18.3,79.1,16.5,14.7: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align start
+- path @ 18.3,77.3,16.5,6.4: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align start
+- svg @ 41.5,78,15,15: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display block; align start
+- path @ 45.9,82.4,6.3,6.3: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align start
+- div @ 321.9,63.5,58.1,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- span.da-type-label "Dancer" @ 321.9,63.5,58.1,44: font 13px/19.5px w800 ls normal; color rgb(21, 19, 17); radius 999px; pad 0px 6px; display flex; align start
+- div.da-content @ 0,113,390,426: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); pad 12px 12px 106px; display block; align start
+- div.dt-screen.dt-poster @ 18,127,354,306: font 13.572px/normal w400 ls normal; color rgb(21, 19, 17); pad 0px 4px 4px 0px; margin 2px 6px 0px; gap 8px; display block; align start
+- button.dt-mini @ 18,127,350,108: font 13px/normal w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 16px; pad 12px; margin 0px 0px 14px; gap 14px; display flex; align left
+- span.dt-mini-qr @ 32,141,80,80: font 13px/normal w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 255, 255); border 2px solid rgb(21, 19, 17); radius 12px; pad 2px; display block; align left
+- svg @ 36,145,72,72: font 13px/normal w400 ls normal; color rgb(21, 19, 17); radius 6.179px; display block; align left
+- rect @ 36,145,72,72: font 13px/normal w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- path @ 42.4,151.4,59.2,59.2: font 13px/normal w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- span.dt-mini-text "Thu 31 Dec" @ 126,152,164.5,58: font 13px/normal w400 ls normal; color rgb(21, 19, 17); display block; align left
+- b "Sensual Saturdays" @ 126,152,164.5,22: font 18px/normal w700 ls normal; color rgb(21, 19, 17); display block; align left
+- u "Tap to show at the door" @ 126,194,164.5,16: font 13px/normal w600 ls normal; color rgb(21, 19, 17); margin 4px 0px 0px; display block; align left
+- div.dt-join @ 18,249,350,168: font 13.572px/normal w400 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 20px; pad 18px 16px 14px; margin 0px 0px 12px; display block; align start
+- h2.dt-join-title "3 things left" @ 36,269,314,33: font 30px/33px w800 ls -0.6px; color rgb(21, 19, 17); margin 0px 0px 8px; display block; align start
+- p.dt-join-body "Where are your roots?" @ 36,310,314,19: font 16px/normal w400 ls normal; color rgb(21, 19, 17); margin 0px 0px 18px; display block; align start
+- button.dt-go "Start" @ 36,347,314,54: font 17px/normal w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 6px; margin 8px 0px 0px; display block; align center
+- div.gp-bbw @ 0,754,390,90: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- nav.gp-bb @ 0,754,390,90: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); pad 14px 10px 24px; display flex; align start
+- a.da-tap.da-tab @ 10,768,123.3,52: font 27px/40.5px w800 ls -0.945px; color rgb(167, 158, 144); pad 0px 10px; gap 2px; display grid; align start
+- span "Home" @ 35.1,773.8,73,40.5: font 27px/40.5px w800 ls -0.945px; color rgb(167, 158, 144); display block; align start
+- a.da-tap.da-tab @ 133.3,768,123.3,52: font 27px/40.5px w800 ls -0.945px; color rgb(167, 158, 144); pad 0px 10px; gap 2px; display grid; align start
+- span "Nights" @ 154.3,773.8,81.3,40.5: font 27px/40.5px w800 ls -0.945px; color rgb(167, 158, 144); display block; align start
+- a.da-tap.da-tab @ 256.7,768,123.3,52: font 27px/40.5px w800 ls -0.945px; color rgb(167, 158, 144); pad 0px 10px; gap 2px; display grid; align start
+- span "Me" @ 298.8,773.8,39,40.5: font 27px/40.5px w800 ls -0.945px; color rgb(167, 158, 144); display block; align start
