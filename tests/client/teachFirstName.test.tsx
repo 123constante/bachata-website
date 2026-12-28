@@ -68,4 +68,21 @@ describe('the first-name rule on the name question', () => {
     await heading('How long have you taught?');
     expect(fake.current()).toMatchObject({ first_name: 'Carlos', display_name: 'El Tigre de Madrid' });
   });
+  it('an untouched good name that starts with a short word goes through and sends nothing', async () => {
+    person({ ...NEW, first_name: 'Jo Ann', surname: 'Lee' }); draft(); open();
+    await heading('What\u2019s your name?');
+    tap('Continue');
+    await heading('How long have you taught?');
+    expect(fake.writes).toBe(0);
+  });
+  it('a stored short first name is saved over, a public name or not', async () => {
+    person({ ...NEW, display_name: 'Al Smith', first_name: 'Al' }); draft(); open();
+    await heading('What\u2019s your name?');
+    tap('Continue');
+    expect(await screen.findByText('First name needs at least 3 letters.')).toBeTruthy();
+    fireEvent.change(box(), { target: { value: 'Alan Smith' } });
+    tap('Continue');
+    await heading('How long have you taught?');
+    expect(fake.current()).toMatchObject({ first_name: 'Alan', surname: 'Smith', display_name: 'Alan Smith' });
+  });
 });

@@ -19,7 +19,7 @@ import { toDancerError } from '@/modules/dancer-app/api/errors';
 import { saveMyBuyerRoles } from '@/modules/dancer-app/api/rpc';
 import type { DancerDelta, MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { myDancerEditKey, useMyDancerEdit, usePutMyDancerEdit } from '@/modules/dancer-app/api/useMyDancerEdit';
-import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
+import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { partnerDelta, partnerPosterBase, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 import { clearPosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
 import { PosterFrame, PosterLoading } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
@@ -189,7 +189,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
         // Something the page needs is not saved: ask what is missing, from the server's own answer.
         const { data } = await own.refetch();
         const rest = data ? planSteps(data, true).filter((s) => ['city', 'lead', 'face'].includes(s)) : [];
-        const missing: TeachQuestion[] = data && !data.first_name?.trim() ? ['name', ...rest] : rest;
+        const missing: TeachQuestion[] = data && firstNameProblem(data.first_name ?? '') ? ['name', ...rest] : rest;
         if (left()) return;
         if (!missing.length) throw new Error('unknown_answer');
         keep({ steps: missing, at: 0 });
@@ -311,11 +311,11 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
       const typed = q.name ?? name;
       const onNext = () => {
         const mine = fresh();
-        const delta = nameDelta(typed, mine);
-        // The box takes the whole name: the rule reads its first word, which is what is saved as the first name.
-        // With a display name and no first name to save, the words are that public name (40 at most as well).
-        const publicOnly = delta.first_name === undefined && !!mine.display_name?.trim();
-        const problem = firstNameProblem(publicOnly ? typed : cleanFirstName(typed).split(' ')[0]);
+        // A stored first name the rule refuses counts as missing, so the typed one is saved over it.
+        const delta = nameDelta(typed, { ...mine, first_name: firstNameProblem(mine.first_name ?? '') ? null : mine.first_name });
+        // Only what will be saved is judged: the first name, else the public name. Nothing to save = the box must only not be empty.
+        const kept = delta.first_name ?? delta.display_name ?? (typed.trim() ? null : '');
+        const problem = kept === null ? null : firstNameProblem(kept);
         if (problem) return setFault({ text: problem, plain: true });
         void answer(delta);
       };

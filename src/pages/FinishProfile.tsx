@@ -179,7 +179,12 @@ export const FinishProfileScreen = () => {
 
   const save = async () => {
     if (saving || photoBusy) return;
-    if (nameBlocks) return setNameTried(true);
+    if (nameBlocks) {
+      setNameTried(true);
+      // The reason is by the box, which may be scrolled off the top: bring it back into view.
+      document.getElementById("finish-first-name")?.focus();
+      return;
+    }
     if (!pending) return;
     setSaving(true);
     setSaveError(false);

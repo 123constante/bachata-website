@@ -35,7 +35,8 @@ export function FirstNameField({ value, onChange, tried, savedName = null, look 
   // A saved short name is kept in the box, cursor after it: "D" becomes "Dana" without retyping.
   useEffect(() => {
     const el = input.current;
-    if (!autoFocus || !el) return;
+    // Asked for late (the stored name has just been read): never take the cursor out of another box.
+    if (!autoFocus || !el || (document.activeElement instanceof HTMLInputElement && document.activeElement !== el)) return;
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
   }, [autoFocus]);

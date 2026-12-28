@@ -157,6 +157,7 @@ describe('Finish your profile, the plain form', () => {
     type('Al');
     fireEvent.click(saveButton());
     expect(screen.getByRole('alert').textContent).toBe(FIRST_NAME_TOO_SHORT);
+    expect(document.activeElement).toBe(box());
     expect(h.save).not.toHaveBeenCalled();
     expect(box().value).toBe('Al');
   });

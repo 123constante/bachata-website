@@ -275,6 +275,16 @@ describe('Dancer4Flow', () => {
     expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Da');
   });
 
+  it('Back after the full name is saved no longer says the short one is stored', async () => {
+    mount({ missing: ['first_name', 'dance_role'], savedName: 'D' });
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Dana' } });
+    fireEvent.click(next());
+    await waitFor(() => expect(title()).toBe('Do you lead or follow?'));
+    fireEvent.click(screen.getByTestId('dancer4-back'));
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Dana');
+    expect(screen.queryByTestId('first-name-was')).toBeNull();
+  });
+
   it('Back returns to the previous question and is absent on the first', async () => {
     mount({ missing: ['first_name', 'dance_role'] });
     expect(screen.queryByTestId('dancer4-back')).toBeNull();

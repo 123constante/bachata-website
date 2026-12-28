@@ -117,6 +117,8 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
   });
   // The saved name may be read after the box is on screen: it never replaces what the person typed.
   const nameTouched = useRef(false);
+  // Once a full name is saved here, Back must not say the old one is still stored.
+  const [nameSaved, setNameSaved] = useState(false);
   useEffect(() => {
     if (!savedName || nameTouched.current) return;
     setAnswers((prev) => (firstNameProblem(prev.first_name) ? { ...prev, first_name: savedName } : prev));
@@ -159,6 +161,7 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
         try {
           await saveMyDancerProfile(body as SaveMyDancerProfileInput);
           Object.assign(sent.current, body);
+          if (body.first_name) setNameSaved(true);
           return 'ok';
         } catch (e) {
           const unsent = prefilledKeys.filter((k) => k in body);
@@ -169,6 +172,7 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
           if (Object.keys(rest).length > 0) {
             await saveMyDancerProfile(rest as SaveMyDancerProfileInput);
             Object.assign(sent.current, rest);
+            if ('first_name' in rest) setNameSaved(true);
           }
         }
       }
@@ -232,11 +236,11 @@ export function useDancer4Questions({ missing, profileId, prefill = NO_PREFILL, 
   const isLast = idx === plan.steps.length - 1 && more === 0;
   const total = plan.steps.length + more;
   const retry = () => void finish(-1);
-  return { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, total, next, retry, profileId };
+  return { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, total, next, retry, profileId, savedName: nameSaved ? null : savedName };
 }
 
 function Dancer4Questions(props: Dancer4FlowProps) {
-  const { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, total, next, retry, profileId } = useDancer4Questions(props);
+  const { plan, idx, setIdx, answers, set, city, setCity, cityRequested, setCityRequested, saving, error, setError, photoBusy, setPhotoBusy, field, firstName, copy, reason, isLast, total, next, retry, profileId, savedName } = useDancer4Questions(props);
   const [tried, setTried] = useState(false);
   if (!field || !copy) {
     return (
@@ -277,7 +281,7 @@ function Dancer4Questions(props: Dancer4FlowProps) {
       <p className="text-sm text-muted-foreground">{copy.why}</p>
 
       {field === 'first_name' && (
-        <FirstNameField autoFocus value={answers.first_name} tried={tried} savedName={props.savedName ?? null}
+        <FirstNameField autoFocus value={answers.first_name} tried={tried} savedName={savedName}
           onChange={(v) => { setTried(false); setError(null); set('first_name', v); }} />
       )}
 
