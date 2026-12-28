@@ -118,7 +118,7 @@ export const TeachYears = ({ value, busy, extra, onChange, onNext, onSkip, onBac
   </Shell>
 );
 
-export const TeachList = ({ title, line, options, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { title: string; line: string; options: readonly string[]; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
+export const TeachList = ({ title, line, options, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { title: string; line: string; options: readonly string[]; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
   <Shell onBack={onBack} title={title} line={line}>
     <div role="group" aria-label={title}>
       {options.map((o) => (
@@ -127,7 +127,7 @@ export const TeachList = ({ title, line, options, picked, busy, extra, onToggle,
     </div>
     {extra}
     <Go onClick={onNext} disabled={busy}>Continue</Go>
-    <Quiet onClick={onSkip} disabled={busy}>Skip for now</Quiet>
+    {onSkip ? <Quiet onClick={onSkip} disabled={busy}>Skip for now</Quiet> : null}
   </Shell>
 );
 
