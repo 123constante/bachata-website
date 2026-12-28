@@ -40,6 +40,7 @@ import { AddDateButton, AddDateForm, wantsAddDateReopen, clearAddDateReopen, cle
 import { addDateButton } from '@/modules/organiser/shared/addDate';
 import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from '@/modules/organiser/p3/v2/RemoveExtra';
 import { EventShell } from '@/modules/organiser/p3/v2/EventShell';
+import { AdminBar } from './AdminBar';
 import { StripeStrip } from '@/modules/organiser/p3/v2/StripeStrip';
 import { GoLiveBar, goLiveFixParam, isDraftEvent, restartRefusal } from '@/modules/organiser/p3/v2/GoLiveBar';
 import { pausedCardShows } from '@/modules/organiser/p3/v2/PausedCard';
@@ -335,6 +336,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   return (
     <LeftProvider value={left}>
     <div className={festival ? `${pageClass} evs-fest` : pageClass} data-testid="ev2-page">
+      {isAdmin && <AdminBar ws={ws} saveNow={saveNow} busy={busy} />}
       {team && <p className="when-team-why" data-testid="when-team-why">Only the organiser can change dates</p>}
       <StripeStrip ws={ws} every={every} />
       <EventShell ws={ws} weekly={weekly} every={every} picked={picked} coming={coming} day={day} onPick={pickNight} sheetLink={shareLink ? refLink(shareLink) : null} />

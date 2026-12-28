@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { EventWorkspace } from '../../events/eventModel';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { dateDetailQueryKey, fetchDateDetail, fetchOccurrenceProgramme, setNightNoDoor } from '../../shared/selfServeApi';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { shortDay } from './eventStatusModel';
@@ -111,8 +112,8 @@ export function programmeWith(tree: PTree, row: DraftSession): PTree {
   return updateItem(added.tree, added.key, { ...fields(allItems(added.tree).find((i) => i.key === added.key)!), raw });
 }
 /** A date-only class with its stored room: the programme reader leaves the room out, the date's own view has it. Throws when it cannot be read. */
-async function withStoredRoom(dateId: string, row: DraftSession): Promise<DraftSession> {
-  const { data, error } = await supabase.rpc('event_view_p5', { p_target: { occurrence_id: dateId }, p_viewer: { role: 'organiser' } });
+async function withStoredRoom(dateId: string, row: DraftSession, role: 'organiser' | 'admin'): Promise<DraftSession> {
+  const { data, error } = await supabase.rpc('event_view_p5', { p_target: { occurrence_id: dateId }, p_viewer: { role } });
   if (error) throw error;
   const added = (data as { added_sessions?: Record<string, unknown>[] } | null)?.added_sessions;
   const hit = Array.isArray(added) ? added.find((a) => a.added_session_id === addedIdOf(row)) : undefined;
@@ -213,7 +214,10 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const rows = why ? [] : oneDraft ? draftRows(ws, 'oneOff', prog.data) : flags.organiserMatchEventPage ? shownRows(original) : visible(original);
   const long = fullDate(date.occurrence_date);
   const dateWords = fullDate(date.occurrence_date, today);
-  const detail = useQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
+  // The server refuses 'organiser' from an admin who does not run the event, so the read waits for the admin answer.
+  const { isAdmin, isPending: adminPending } = useIsAdmin();
+  const viewerRole = isAdmin ? 'admin' : 'organiser';
+  const detail = useQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id, viewerRole), enabled: !(uid && adminPending) });
   const dt = detail.data;
   // B78: until this date is read, the usual text, flyer, venue and price must not pass as this night's: no sheet opens.
   const known = !!dt;
@@ -317,7 +321,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     if (rowToEvent(was ?? null)) {
       const movedId = was ? addedIdOf(was) : null;
       let full = row;
-      if (movedId) { try { full = await withStoredRoom(date.id, row); } catch { setProblem('Not saved. Try again.'); return; } }
+      if (movedId) { try { full = await withStoredRoom(date.id, row, viewerRole); } catch { setProblem('Not saved. Try again.'); return; } }
       if (await saveToEvent(programmeWith(usualTree, full), movedId)) setEditing(null);
       return;
     }
@@ -333,7 +337,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     if (await save(original.map((r) => (r.key === row.key ? { ...r, removed: true } : r)))) setEditing(null);
   };
 
-  const detailNow = () => dt ?? qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
+  const detailNow = () => dt ?? qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id, viewerRole) });
   const back = (fact: 'where' | 'about' | 'flyer', part: string) => async () => {
     setProblem(null);
     // The sheet has closed: a date that cannot be read says so on the page.

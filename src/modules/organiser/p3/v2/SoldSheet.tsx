@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { effectiveRole } from '../../shared/effectiveRole';
 import { canRefund, formatCount, formatPence, refundable, shortRef, withPendingRefund, type MemberRole, type Order, type PendingRefund, type TicketType } from '../../tickets/ticketModel';
 import type { SummaryResult } from '../../tickets/ticketsApi';
 import { organiserOfSeries, useSeriesOrders } from '../tickets/data';
@@ -71,8 +73,9 @@ export function SoldSheet({ orgId, seriesId, eventName, occurrenceId, nightDate,
   const { user } = useAuth();
   const homeQ = useP3Home();
   // The role is known only once the home read answered: until then nobody sees the team view by mistake.
-  const roleKnown = !homeQ.isPending && !(homeQ.isError && !homeQ.data);
-  const role: MemberRole | null = roleKnown ? (organiserOfSeries(homeQ.data, seriesId)?.org.role ?? null) : null;
+  const { isAdmin } = useIsAdmin();
+  const roleKnown = isAdmin || (!homeQ.isPending && !(homeQ.isError && !homeQ.data));
+  const role: MemberRole | null = roleKnown ? effectiveRole({ isAdmin }, organiserOfSeries(homeQ.data, seriesId)?.org.role) : null;
   const owner = canRefund(role);
   const [view, setView] = useState<View>('main');
   const [find, setFind] = useState('');

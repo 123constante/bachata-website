@@ -11,6 +11,7 @@ import { WEEKDAY_NAMES } from '../../shared/dateWords';
 import type { EventWorkspace } from '../../events/eventModel';
 import { endPick, useRepeatDryRun } from './useRepeatDryRun';
 import './eventStatus.css';
+import './adminBar.css';
 
 const TicketsEntry = lazy(() => import('../tickets/TicketsEntry').then((m) => ({ default: m.TicketsEntry })));
 
@@ -56,6 +57,8 @@ function Ask({ answer, onAnswer }: { answer: TonightAnswer | null; onAnswer: (a:
 // ---- End ---------------------------------------------------------------------------------
 
 export interface EndSheetProps extends EventStatusCommon {
+  /** Repeating events: keep some coming dates and stop the rule. */
+  onStop?: () => void;
   weekly: boolean;
   tonight: boolean;
   paused: boolean;
@@ -101,8 +104,68 @@ export function EndSheet(p: EndSheetProps) {
       <button type="button" className="evs-main" style={{ marginTop: parts.mainTop }} data-testid="evs-confirm"
         disabled={p.busy || parts.needsAnswer || dry.off} onClick={() => { if (!dry.hold()) p.onConfirm({ last, answer: parts.showAsk ? answer : null }); }}>{EVS.endGo}</button>
       {parts.showPause && <button type="button" className="evs-ghost pri" style={{ marginTop: 10 }} data-testid="evs-pause-instead" onClick={p.onPause}>{EVS.pauseInstead}</button>}
+      {p.onStop && <button type="button" className="evs-quiet" data-testid="evs-stop-repeating" onClick={p.onStop}>Stop repeating</button>}
       {parts.showCancelAll && <button type="button" className="evs-quiet" data-testid="evs-cancelall-instead" onClick={p.onCancelAll}>{EVS.cancelAllInstead(p.weekday)}</button>}
       <button type="button" className="evs-quiet" data-testid="evs-remove-instead" onClick={p.onRemove}>{EVS.removeInstead}</button>
+    </Sheet>
+  );
+}
+
+// ---- The admin's one status sheet ----------------------------------------------------------
+
+export type AdminMove = 'live' | 'pause' | 'end' | 'stop' | 'off';
+const MOVES: Record<AdminMove, [string, string]> = {
+  live: ['Put it live', 'Dancers can find it and book.'],
+  pause: ['Pause', 'Dancers stop seeing coming dates until it is back on.'],
+  end: ['End the event', 'Coming dates go. Past nights stay.'],
+  stop: ['Stop repeating', 'You keep the dates you pick. No new ones.'],
+  off: ['Take it off the site', 'You choose whether past nights stay.'],
+};
+
+/** Only the moves the server takes from this status. `repeats`: a repeating event with a rule (a running course must keep its schedule). */
+export function adminMoves(status: string, repeats: boolean): AdminMove[] {
+  if (status === 'live') return ['pause', 'end', ...(repeats ? ['stop' as const] : []), 'off'];
+  if (status === 'paused') return ['live', 'end', ...(repeats ? ['stop' as const] : []), 'off'];
+  if (status === 'ended') return ['live', 'off'];
+  return status === 'archived' ? [] : ['live'];
+}
+
+export function StatusMovesSheet(p: { status: string; word: string; repeats: boolean; error: string | null; busy: boolean; onMove: (m: AdminMove) => void; onClose: () => void }) {
+  return (
+    <Sheet title={`Status: ${p.word}`} onClose={p.onClose}>
+      {adminMoves(p.status, p.repeats).map((m) => (
+        <button key={m} type="button" className="as-move" disabled={p.busy} onClick={() => p.onMove(m)} data-testid={`as-${m}`}>
+          <strong>{m === 'live' && p.status === 'ended' ? 'Bring it back' : MOVES[m][0]}</strong>
+          <span>{MOVES[m][1]}</span>
+        </button>
+      ))}
+      <Alert error={p.error} />
+    </Sheet>
+  );
+}
+
+export function TakeOffSheet(p: { ended: boolean; tonight: boolean; booked: string | null; error: string | null; busy: boolean; onKeepPast: (a: TonightAnswer | null) => void; onHide: () => void; onClose: () => void }) {
+  const [keep, setKeep] = useState<boolean | null>(p.ended ? false : null);
+  const [answer, setAnswer] = useState<TonightAnswer | null>(null);
+  const ask = keep === true && p.tonight;
+  return (
+    <Sheet title="Take it off the site" onClose={p.onClose}>
+      {!p.ended && (
+        <>
+          <p className="as-ask">Should past nights stay on dancers&rsquo; profiles?</p>
+          <button type="button" className="as-move" aria-pressed={keep === true} onClick={() => setKeep(true)} data-testid="as-keep">
+            <strong>Keep past nights</strong><span>Coming dates go. What already happened stays.</span>
+          </button>
+        </>
+      )}
+      <button type="button" className="as-move" aria-pressed={keep === false} onClick={() => setKeep(false)} data-testid="as-hide">
+        <strong>Hide everything</strong><span>Past and coming nights are hidden. An admin can bring it back.</span>
+      </button>
+      {p.booked && <p className="as-note" data-testid="as-booked">{p.booked}</p>}
+      {ask && <Ask answer={answer} onAnswer={setAnswer} />}
+      <Alert error={p.error} />
+      <button type="button" className="as-go" disabled={p.busy || keep === null || (ask && answer === null)} data-testid="as-off-go"
+        onClick={() => (keep ? p.onKeepPast(ask ? answer : null) : p.onHide())}>Take it off</button>
     </Sheet>
   );
 }

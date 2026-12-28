@@ -10,6 +10,9 @@ import './orgSheet.css';
 import {
   ADD_NONE_LEFT, LAST_ORGANISER_REASON, addablePages, organisersCommand, organisersOff, removeOff, type MyPage,
 } from '../../events/organisersModel';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { canManage } from '../../tickets/ticketModel';
+import { effectiveRole } from '../../shared/effectiveRole';
 import { useSeriesRole } from '../../events/programmeSeriesApi';
 import type { OwnerCommand } from '../../shared/seriesCommands';
 
@@ -47,7 +50,8 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
 }) {
   const { role, myPages: home } = useSeriesRole(seriesId);
   const myPages = home as unknown as MyPage[];
-  const canEdit = role === 'owner' || role === 'manager';
+  const { isAdmin } = useIsAdmin();
+  const canEdit = canManage(effectiveRole({ isAdmin }, role));
   // the taps, not a copy of the list: after a refused save they apply to the list as it is now (never down to nobody)
   const [edits, setEdits] = useState<ListEdits>({});
   const now = (e: ListEdits) => { const next = applyEdits(stored, e); return next.length ? next : stored; };

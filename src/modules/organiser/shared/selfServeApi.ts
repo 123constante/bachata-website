@@ -272,10 +272,11 @@ export async function fetchSeriesWorkspace(seriesId: string): Promise<SeriesWork
 }
 
 /** One date as it stands, overrides included (event_view_p5, organiser viewer role). */
-export async function fetchDateDetail(occurrenceId: string): Promise<DateDetail> {
+/** `role`: an admin reads as 'admin'; the server refuses 'organiser' from anyone who does not run the event. */
+export async function fetchDateDetail(occurrenceId: string, role: 'organiser' | 'admin' = 'organiser'): Promise<DateDetail> {
   const { data, error } = await supabase.rpc('event_view_p5', {
     p_target: { occurrence_id: occurrenceId },
-    p_viewer: { role: 'organiser' },
+    p_viewer: { role },
   });
   if (error) throw error;
   return parseDateDetail(data);
