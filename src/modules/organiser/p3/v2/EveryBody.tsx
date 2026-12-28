@@ -24,7 +24,8 @@ import { allItems, buildDays, programCommand, removeSession, validateTree, type 
 import { roomNameOf, roomsShown, seriesTree, useVenueRooms } from '@/modules/organiser/p3/data/sessions';
 import { type DraftSession } from '@/modules/organiser/shared/programmeModel';
 import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
-import { WhereSheet, savedLabel, type PickedCity, venueListFor } from '@/modules/organiser/p3/v2/WhereSheet';
+import { ownVenueSteps, useVenueChange, type PickedVenue } from '@/modules/organiser/p3/v2/VenueChange';
+import { WhereSheet, savedLabel, venueListFor } from '@/modules/organiser/p3/v2/WhereSheet';
 import { AboutSheet } from '@/modules/organiser/p3/v2/AboutSheet';
 import { FlyerSheet } from '@/modules/organiser/p3/v2/FlyerSheet';
 import { VideoSheet } from '@/modules/organiser/p3/v2/VideoSheet';
@@ -57,6 +58,7 @@ import { SavedNote } from '@/modules/organiser/p3/v2/NightChanged';
 import { SES } from '@/modules/organiser/p3/v2/copySession';
 import { EveryShell } from '@/modules/organiser/p3/v2/EveryShell';
 import { dateWords } from '@/modules/organiser/p3/v2/whenModel';
+import type { OwnVenueDate } from '@/modules/organiser/p3/data/venueChange';
 import { useLeft, useMarkedParts } from '@/modules/organiser/p3/v2/leftMarks';
 import type { PlaceKey } from '@/modules/organiser/p3/v2/whatsLeft';
 
@@ -208,11 +210,36 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     if (r.ok) setSheet(null);
     return r;
   };
-  const saveVenue = async (id: string, picked?: PickedCity) => {
+  const venueChange = useVenueChange();
+  /** The flyer picker was opened to replace a hidden flyer: the first picture picked becomes the flyer. */
+  const [newFlyer, setNewFlyer] = useState(false);
+  const saveVenue = async (id: string, picked?: PickedVenue) => {
+    const a = await venueChange.ask({ target: { seriesId: s.id }, venueId: id, fromId: s.default_venue_id ?? null, picked, dateWords: oneOff ? 'this event' : `every ${day}`, every: oneOff ? undefined : ws });
+    if (a.go === false) {
+      if (a.error) return { ok: false, error: a.error };
+      setSheet(null); // kept: the sheets close, nothing is sent
+      return { ok: true, error: null };
+    }
+    const r = await sendVenue(id, picked, a.move);
+    if (r.ok && flyer) {
+      void venueChange.offerFlyer({ target: { seriesId: s.id }, fromId: s.default_venue_id ?? null, onAdd: () => { setNewFlyer(true); setSheet('flyer'); }, onDone: (p) => { if (p) setFlyerProblem(p); } });
+    }
+    return r;
+  };
+  const [flyerProblem, setFlyerProblem] = useState<string | null>(null);
+  const sendVenue = async (id: string, picked: PickedVenue | undefined, move: readonly OwnVenueDate[]) => {
     // A just-added or nearby venue is not in the cached list yet: its city comes with the pick, never a silent null.
     const patch = await venueOverridePatch(id, venueListFor(id, picked, venues.data));
     const city = patch.city_id;
     const oldCity = (s as unknown as SeriesBits).default_city_id ?? null;
+    if (move.length) {
+      // the event and its dates in ONE all-or-nothing call; Undo gives each date its own venue back
+      const own = await ownVenueSteps(move, V2.venue, venues.data);
+      const step: WriteStep = { part: V2.venue, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_venue_id: id, ...(city ? { default_city_id: city } : {}) }), order: 0, together: true };
+      const r = await saveNow([step, ...own.steps], [{ name: s.name ?? '', default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) }, ...own.before], label);
+      if (r.ok) setSheet(null);
+      return r;
+    }
     // The result goes back to the sheet, which shows it. The old WhereSheet does so only for a new or nearby venue.
     return send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) }, flags.organiserMatchEventPage || !!picked);
   };
@@ -389,11 +416,13 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const saveFlyer = async (url: string | null, lab: string) => {
     const step: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url }), order: 1 };
     throwIfFailed(await saveNow([step], [{ name: s.name ?? '', default_cover_image_url: flyer ?? null }], lab));
+    setNewFlyer(false);
   };
   // Flyer + gallery in ONE series command: two runs would send the first run's old version and be refused.
   const saveBoth = async (url: string | null, next: string[], lab: string) => {
     const step: WriteStep = { part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url, default_gallery: next }), order: 1 };
     throwIfFailed(await saveNow([step], [{ name: s.name ?? '', default_cover_image_url: flyer ?? null, default_gallery: ws.gallery ?? [] }], lab));
+    setNewFlyer(false);
   };
   const saveGallery = async (next: string[], lab: string) => {
     const step: WriteStep = { part: V2.gallery, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_gallery: next }), order: 1 };
@@ -495,7 +524,9 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       )}
       {sheet === 'repeats' && s.format !== 'course' && <RepeatSheetV2 ws={ws} day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} onSave={saveRepeat} onClose={() => setSheet(null)} />}
       {sheet === 'video' && newStatus && <VideoSheet mode={mode} dateWords={day} gallery={ws.gallery ?? []} onGallery={saveGallery} onClose={() => setSheet(null)} />}
-      {sheet === 'flyer' && <FlyerSheet mode={mode} dateWords={day} seriesId={s.id} flyer={flyer ?? null} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => setSheet(null)} />}
+      {flyerProblem && <p className="nb-why" role="alert" data-testid="every-flyer-problem">{flyerProblem}</p>}
+      {venueChange.node}
+      {sheet === 'flyer' && <FlyerSheet mode={mode} dateWords={day} seriesId={s.id} flyer={newFlyer ? null : flyer ?? null} onFailed={newFlyer ? () => { setSheet(null); venueChange.flyerFailed(); } : undefined} gallery={ws.gallery ?? []} dayName={day} onFlyer={saveFlyer} onGallery={saveGallery} onBoth={saveBoth} onClose={() => { setNewFlyer(false); setSheet(null); }} />}
     </>
   );
 }

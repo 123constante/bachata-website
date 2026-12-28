@@ -15484,6 +15484,10 @@ export type Database = {
           occurrence_local_date: string
         }[]
       }
+      event_flyer_is_right_v1: {
+        Args: { p_occurrence_id?: string; p_series_id?: string }
+        Returns: Json
+      }
       event_program_room_drift_repair_queue_v1: { Args: never; Returns: Json }
       event_publish_readiness_v1: {
         Args: { p_event_id?: string; p_series_id: string }
@@ -16894,6 +16898,14 @@ export type Database = {
       }
       organiser_undo_last_change_v1: {
         Args: { p_series_id: string }
+        Returns: Json
+      }
+      organiser_venue_change_check_v1: {
+        Args: {
+          p_occurrence_id?: string
+          p_series_id?: string
+          p_venue_id?: string
+        }
         Returns: Json
       }
       override_payload_allowed_keys: { Args: never; Returns: string[] }

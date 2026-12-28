@@ -75,7 +75,7 @@ describe('Flyer and photos on the night page', () => {
     expect(before).toEqual([{ cover_image_url: 'https://x.test/old.jpg', gallery: [P(1)] }]);
     expect(label).toBe('Saved for Thursday 26 November only');
   });
-  it('recurring, series cover empty: the night flyer also sets the series cover (two steps)', async () => {
+  it('recurring, series cover empty: the night flyer stays on the night, the usual flyer stays empty', async () => {
     net.upload.mockResolvedValue('https://x.test/new.jpg');
     const { onSave } = card(date(), ws([], null));
     await openSheet();
@@ -83,10 +83,9 @@ describe('Flyer and photos on the night page', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(net.upload).toHaveBeenCalledWith('s1', expect.any(File));
     const [steps, before] = onSave.mock.calls[0] as unknown as Call;
-    expect(steps).toHaveLength(2);
+    expect(steps).toHaveLength(1);
     expect(steps[0]).toMatchObject({ target: 'occurrence', command: { payload: { cover_image_url: 'https://x.test/new.jpg' } } });
-    expect(steps[1]).toMatchObject({ target: 'series', id: 's1', command: { payload: { default_cover_image_url: 'https://x.test/new.jpg' } } });
-    expect(before).toHaveLength(2);
+    expect(before).toHaveLength(1);
   });
   it('recurring, series cover already set: override only, series untouched', async () => {
     net.upload.mockResolvedValue('https://x.test/new.jpg');

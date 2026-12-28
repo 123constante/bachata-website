@@ -15,7 +15,8 @@
     "organiser_raffle_audience_set_v1",
     "organiser_set_night_no_door_v1",
     "ticket_early_bird_set_v1",
-    "organiser_class_invite_create_v1"
+    "organiser_class_invite_create_v1",
+    "event_flyer_is_right_v1"
   ],
   "guard_allow_list": [
     "series_invite_respond_v1",
@@ -25,6 +26,7 @@
   ],
   "expected_pending": [],
   "wrappers": {
+    "src/modules/organiser/p3/data/venueChange.ts": ["event_flyer_is_right_v1"],
     "src/modules/organiser/events/festivalHeadliners.ts": [
       "series_festival_artists_set_v1"
     ],

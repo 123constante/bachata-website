@@ -6,6 +6,10 @@ import type { EventWorkspace } from '../../../events/eventModel';
 import type { WorkspaceDate } from '../../../shared/seriesModel';
 
 const net = vi.hoisted(() => ({ detail: vi.fn(), pending: false }));
+/** The venue check (organiser_venue_change_check_v1) answers "nobody holds a place, no flyer is hidden": the save under test goes straight on. */
+vi.mock('@/modules/organiser/p3/data/venueChange', async (orig) => ({
+  ...(await orig<object>()), checkVenuePeople: async () => ({ holders: 0, guestList: 0, holdersAll: 0, ownVenueDates: 0 }), fetchHiddenFlyer: async () => null,
+}));
 vi.mock('../../../shared/selfServeApi', () => ({
   dateDetailQueryKey: (id: string) => ['d', id],
   fetchDateDetail: (id: string) => net.detail(id),

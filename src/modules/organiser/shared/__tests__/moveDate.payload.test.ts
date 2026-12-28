@@ -32,6 +32,8 @@ describe('people counts and outcome copy', () => {
     ['details string', { message: 'date_has_people:', details: '{"guest_list":0,"going":2,"tickets":0,"total":2}' }, { guest_list: 0, going: 2, tickets: 0, total: 2 }],
     ['message only', { message: 'date_has_people: 4 2 1' }, { guest_list: 4, going: 2, tickets: 1, total: 7 }],
     ['garbled details', { message: 'date_has_people: 1 1 1', details: '{oops' }, { guest_list: 1, going: 1, tickets: 1, total: 3 }],
+    ['details with raffle winners', { message: 'date_has_people:', details: { guest_list: 0, going: 0, tickets: 0, raffle_wins: 2, total: 2 } }, { guest_list: 0, going: 0, tickets: 0, raffle_wins: 2, total: 2 }],
+    ['message with raffle winners', { message: 'date_has_people: 1 guest-list, 0 going, 0 tickets, 3 raffle winners on 2026-12-01; send acknowledge_people true' }, { guest_list: 1, going: 0, tickets: 0, raffle_wins: 3, total: 4 }],
     ['nothing', { message: 'date_has_people: there are people' }, null],
   ])('%s', (_n, err, want) => expect(peopleCountsOf(err)).toEqual(want));
 
@@ -40,6 +42,8 @@ describe('people counts and outcome copy', () => {
     ['going only', { guest_list: 0, going: 3, tickets: 0, total: 3 }, '3 people are on this date', '3 going'],
     ['tickets only', { guest_list: 0, going: 0, tickets: 4, total: 4 }, '4 people are on this date', '4 with tickets'],
     ['all three', { guest_list: 1, going: 2, tickets: 3, total: 6 }, '6 people are on this date', '1 on the guest list, 2 going and 3 with tickets'],
+    ['one raffle winner', { guest_list: 0, going: 0, tickets: 0, raffle_wins: 1, total: 1 }, '1 person is on this date', '1 raffle winner'],
+    ['tickets and raffle winners', { guest_list: 0, going: 0, tickets: 3, raffle_wins: 2, total: 5 }, '5 people are on this date', '3 with tickets and 2 raffle winners'],
     ['singular', { guest_list: 1, going: 0, tickets: 0, total: 1 }, '1 person is on this date', '1 on the guest list'],
   ] as const;
   it.each(counts)('%s', (_n, c, title, body) => {
@@ -61,6 +65,8 @@ describe('people counts and outcome copy', () => {
     ['going only', { guest_list: 0, going: 2, tickets: 0, total: 2 }, 'People who said they are going get an email about the new day.'],
     ['guest list only', { guest_list: 2, going: 0, tickets: 0, total: 2 }, '2 on the guest list cannot be emailed. You may want to tell them yourself.'],
     ['no counts', null, 'Ticket buyers and people who said they are going get an email about the new day. People on the guest list cannot be emailed, so you may want to tell them yourself.'],
+    ['raffle winners', { guest_list: 0, going: 0, tickets: 0, raffle_wins: 1, total: 1 }, 'Raffle winners get an email about the new day.'],
+    ['tickets, going and raffle winners', { guest_list: 0, going: 1, tickets: 2, raffle_wins: 2, total: 5 }, 'Ticket buyers, people who said they are going and raffle winners get an email about the new day.'],
   ] as const)('confirm line (%s)', (_n, c, want) => expect(MOVE_PEOPLE_COPY.tell(c)).toBe(want));
   it.each([
     ['real guard message (hyphen, number first)', 'date_has_people: 3 guest-list, 4 going, 2 tickets on 2026-12-01; send acknowledge_people true to move it anyway', { guest_list: 3, going: 4, tickets: 2, total: 9 }],

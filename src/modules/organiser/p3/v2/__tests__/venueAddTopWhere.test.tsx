@@ -12,6 +12,10 @@ const VENUES = [
   { id: 'v2', name: "O'Neill's Bar", neighbourhood: null, city_name: null, address: null, postcode: null },
   { id: 'v3', name: 'Bar Tres', neighbourhood: null, city_name: 'Bristol', address: null, postcode: null },
 ];
+/** The venue check (organiser_venue_change_check_v1) answers "nobody holds a place, no flyer is hidden": the save under test goes straight on. */
+vi.mock('@/modules/organiser/p3/data/venueChange', async (orig) => ({
+  ...(await orig<object>()), checkVenuePeople: async () => ({ holders: 0, guestList: 0, holdersAll: 0, ownVenueDates: 0 }), fetchHiddenFlyer: async () => null,
+}));
 vi.mock('../../../shared/publicVenues', async (orig) => ({
   ...(await orig<typeof import('../../../shared/publicVenues')>()),
   useVenueOptions: () => (net.pending ? { data: undefined, isPending: true, isError: false }

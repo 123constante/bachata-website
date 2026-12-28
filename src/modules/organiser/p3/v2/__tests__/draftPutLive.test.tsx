@@ -6,6 +6,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { parseEventWorkspace } from '../../../events/eventModel';
 
 const h = vi.hoisted(() => ({ check: {} as Record<string, unknown>, run: vi.fn(), once: vi.fn(), saveDate: vi.fn(), occ: vi.fn(), prog: {} as Record<string, unknown>, detail: {} as Record<string, unknown>, view: vi.fn() }));
+/** The venue check (organiser_venue_change_check_v1) answers "nobody holds a place, no flyer is hidden": the save under test goes straight on. */
+vi.mock('@/modules/organiser/p3/data/venueChange', async (orig) => ({
+  ...(await orig<object>()), checkVenuePeople: async () => ({ holders: 0, guestList: 0, holdersAll: 0, ownVenueDates: 0 }), fetchHiddenFlyer: async () => null,
+}));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = (await orig()) as { flags: Record<string, unknown> };
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' || k === 'waysInV2' ? true : t[k as string]) }) };

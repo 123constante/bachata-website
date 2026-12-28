@@ -7,6 +7,10 @@ import { MemoryRouter } from 'react-router-dom';
 import type { EventWorkspace } from '../../../events/eventModel';
 
 const net = vi.hoisted(() => ({ series: vi.fn(), occ: vi.fn(), detail: vi.fn(), upload: vi.fn(), on: true }));
+/** The venue check (organiser_venue_change_check_v1) answers "nobody holds a place, no flyer is hidden": the save under test goes straight on. */
+vi.mock('@/modules/organiser/p3/data/venueChange', async (orig) => ({
+  ...(await orig<object>()), checkVenuePeople: async () => ({ holders: 0, guestList: 0, holdersAll: 0, ownVenueDates: 0 }), fetchHiddenFlyer: async () => null,
+}));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = (await orig()) as { flags: Record<string, unknown> };
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserMatchEventPage' ? net.on : t[k as string]) }) };

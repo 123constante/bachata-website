@@ -372,7 +372,8 @@ function roleLabel(r: RoleKey): string {
 /** The server's refusal for a move of a date with people (admin move guard): message prefix. */
 export const DATE_HAS_PEOPLE = /^date_has_people:/;
 
-export interface PeopleCounts { guest_list: number; going: number; tickets: number; total: number }
+/** `raffle_wins`: people whose raffle win is this night (admin 20270328100535); absent on an older server. */
+export interface PeopleCounts { guest_list: number; going: number; tickets: number; total: number; raffle_wins?: number }
 
 const whole = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null);
 
@@ -387,7 +388,8 @@ export function peopleCountsOf(error: unknown): PeopleCounts | null {
   if (raw && typeof raw === 'object') {
     const o = raw as Record<string, unknown>;
     const [g, n, t] = [whole(o.guest_list), whole(o.going), whole(o.tickets)];
-    if (g !== null && n !== null && t !== null) return { guest_list: g, going: n, tickets: t, total: whole(o.total) ?? g + n + t };
+    const w = whole(o.raffle_wins);
+    if (g !== null && n !== null && t !== null) return { guest_list: g, going: n, tickets: t, total: whole(o.total) ?? g + n + t + (w ?? 0), ...(w ? { raffle_wins: w } : {}) };
   }
   const msg = typeof e.message === 'string' ? e.message.replace(DATE_HAS_PEOPLE, '') : '';
   // The real guard says `3 guest-list, 4 going, 2 tickets on <day>`: the number comes FIRST. `guest_list`,
@@ -397,7 +399,8 @@ export function peopleCountsOf(error: unknown): PeopleCounts | null {
   const nums = kg && kn && kt ? [kg[1], kn[1], kt[1]] : (msg.match(/\d+/g) ?? []);
   if (nums.length < 3) return null;
   const [g, n, t] = nums.slice(0, 3).map(Number);
-  return { guest_list: g, going: n, tickets: t, total: g + n + t };
+  const w = Number(msg.match(/(\d+)\s*raffle winners?\b/)?.[1] ?? 0);
+  return { guest_list: g, going: n, tickets: t, total: g + n + t + w, ...(w ? { raffle_wins: w } : {}) };
 }
 
 /** What the notices on a move reply said, or null when the server sent none (today). */
@@ -427,24 +430,26 @@ export function moveOutcomeCopy(notices: MoveNotices | null | undefined, moved: 
 
 export const MOVE_PEOPLE_COPY = {
   title: (total: number | null) => (total === null ? 'People are on this date' : total === 1 ? '1 person is on this date' : `${total} people are on this date`),
-  /** Only the non-zero parts, in the order guest list, going, tickets. */
+  /** Only the non-zero parts, in the order guest list, going, tickets, raffle winners. */
   body: (c: PeopleCounts | null): string => {
     if (!c) return '';
     const parts = [
       c.guest_list > 0 ? `${c.guest_list} on the guest list` : '',
       c.going > 0 ? `${c.going} going` : '',
       c.tickets > 0 ? `${c.tickets} with tickets` : '',
+      c.raffle_wins ? `${c.raffle_wins} raffle ${c.raffle_wins === 1 ? 'winner' : 'winners'}` : '',
     ].filter(Boolean);
     return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   },
   /**
-   * Who hears about the move, said before it (true once admin #1223 is applied): ticket buyers and people going
-   * are emailed; guest-list entries cannot be. Only the kinds that are on the date; null counts say both.
+   * Who hears about the move, said before it (true once admin #1223 is applied): ticket buyers, people going and
+   * raffle winners are emailed; guest-list entries cannot be. Only the kinds that are on the date; null counts say both.
    */
   tell: (c: PeopleCounts | null): string => {
-    const mailed = !c ? 'Ticket buyers and people who said they are going'
-      : c.tickets > 0 && c.going > 0 ? 'Ticket buyers and people who said they are going'
-        : c.tickets > 0 ? 'Ticket buyers' : c.going > 0 ? 'People who said they are going' : '';
+    const kinds = !c ? ['ticket buyers', 'people who said they are going']
+      : [c.tickets > 0 ? 'ticket buyers' : '', c.going > 0 ? 'people who said they are going' : '', c.raffle_wins ? 'raffle winners' : ''].filter(Boolean);
+    const list = kinds.length < 2 ? kinds.join('') : `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]}`;
+    const mailed = list && list[0].toUpperCase() + list.slice(1);
     const first = mailed ? `${mailed} get an email about the new day.` : '';
     const guests = !c ? 'People on the guest list cannot be emailed, so you may want to tell them yourself.'
       : c.guest_list > 0 ? `${c.guest_list} on the guest list cannot be emailed. You may want to tell them yourself.` : '';

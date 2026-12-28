@@ -1,0 +1,93 @@
+diff --git a/src/modules/dancer-app/screens/home/__tests__/homeOptionB.test.tsx b/src/modules/dancer-app/screens/home/__tests__/homeOptionB.test.tsx
+index 914e0d9..61318e3 100644
+--- a/src/modules/dancer-app/screens/home/__tests__/homeOptionB.test.tsx
++++ b/src/modules/dancer-app/screens/home/__tests__/homeOptionB.test.tsx
+@@ -41,6 +41,15 @@ describe('homeBView: pure mapping', () => {
+       }
+     }
+   }
++  it.each([
++    ['its own title and an address', { address: '14 Example Road, London E1 1AA', seriesName: 'Bachata Fridays' }],
++    ['neither', {}],
++  ])('the next night card: %s', (_n, more: Partial<HeroNight>) => {
++    const p = profiles.find(([n]) => n === 'fourFieldComplete')![1];
++    render(shell(<HomeBView profile={p} went={0} night={{ ...NIGHT, ...more }} goingCount={1} focusLoading={false} />));
++    expect(screen.queryByTestId('home-night-address')?.textContent).toBe(more.address);
++    expect(screen.queryByTestId('home-night-series')?.textContent).toBe(more.seriesName);
++  });
+   it('one upcoming night is not "more plans"', () => {
+     const p = profiles.find(([n]) => n === 'fourFieldComplete')![1];
+     expect(homeBView(p, { went: 0, night: NIGHT, goingCount: 1 }).morePlans).toBeNull();
+diff --git a/src/modules/dancer-app/screens/home/homeGoing.tsx b/src/modules/dancer-app/screens/home/homeGoing.tsx
+index a3b37ab..8d872c2 100644
+--- a/src/modules/dancer-app/screens/home/homeGoing.tsx
++++ b/src/modules/dancer-app/screens/home/homeGoing.tsx
+@@ -35,7 +35,7 @@ const HomeGoingFeed = ({ onGoing }: { onGoing: (going: HomeGoing) => void }) =>
+       retry,
+       hero:
+         hero && hero.date
+-          ? { name: hero.name, inDays: inDaysLabel(hero.date, todayKey), place: placeAndTime(hero), tag: statusLabel(hero), href: hero.href }
++          ? { name: hero.name, inDays: inDaysLabel(hero.date, todayKey), place: placeAndTime(hero), tag: statusLabel(hero), href: hero.href, address: hero.address, seriesName: hero.seriesName }
+           : null,
+       how: GOING_COPY.myUpcomingEmptyHow,
+       nudge: nudgeCandidates(nights.past, todayKey),
+diff --git a/src/modules/dancer-app/screens/home/homeOptionA.tsx b/src/modules/dancer-app/screens/home/homeOptionA.tsx
+index 79cb94f..6e5d43d 100644
+--- a/src/modules/dancer-app/screens/home/homeOptionA.tsx
++++ b/src/modules/dancer-app/screens/home/homeOptionA.tsx
+@@ -16,11 +16,13 @@ const Kicker = ({ children }: { children: ReactNode }) => (
+   <span style={{ fontSize: 14, fontWeight: 700 }} className="da-muted">{children}</span>
+ );
+ 
+-const Row = ({ to, title, line, testId }: { to: string; title: string; line: string; testId: string }) => (
++const Row = ({ to, title, line, testId, under, address }: { to: string; title: string; line: string; testId: string; /** The usual event's name, small under the title. */ under?: string; address?: string }) => (
+   <Link to={to} data-testid={testId} className="da-tap" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', minHeight: 64, color: 'inherit', textDecoration: 'none' }}>
+     <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+-      <b style={{ fontSize: 16 }}>{title}</b>
++      <b style={{ fontSize: 16, overflowWrap: 'anywhere' }}>{title}</b>
++      {under && <span className="da-muted" style={{ fontSize: 13, overflowWrap: 'anywhere' }} data-testid="home-night-series">{under}</span>}
+       <span className="da-muted" style={{ fontSize: 14 }}>{line}</span>
++      {address && <span className="da-muted" style={{ fontSize: 14, overflowWrap: 'anywhere' }} data-testid="home-night-address">{address}</span>}
+     </span>
+     <ChevronRight aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[var(--mut)]" />
+   </Link>
+@@ -94,7 +96,7 @@ export const HomeAView = ({ profile, went, night, goingKnown }: { profile: MyDan
+               testId="home-row-going"
+             />
+           )}
+-          {v.kind === 'complete' && night && <Row to={tab('nights')} title={night.name} line={`${night.inDays}${night.place ? ', ' + night.place : ''}`} testId="home-row-going" />}
++          {v.kind === 'complete' && night && <Row to={tab('nights')} title={night.name} line={`${night.inDays}${night.place ? ', ' + night.place : ''}`} under={night.seriesName} address={night.address} testId="home-row-going" />}
+           {v.kind === 'complete' && !night && goingKnown && attended.kind !== 'empty' && (
+             <Row to={tab('nights')} title="Nothing booked yet" line="Find a night" testId="home-row-going-empty" />
+           )}
+diff --git a/src/modules/dancer-app/screens/home/homeOptionB.tsx b/src/modules/dancer-app/screens/home/homeOptionB.tsx
+index c8ad942..18193c2 100644
+--- a/src/modules/dancer-app/screens/home/homeOptionB.tsx
++++ b/src/modules/dancer-app/screens/home/homeOptionB.tsx
+@@ -55,7 +55,9 @@ const FocusBody = ({ f }: { f: HomeFocus }) => (
+       <>
+         <Kicker>Next night</Kicker>
+         <h2 style={{ fontSize: 20, fontWeight: 800, margin: 0, overflowWrap: 'anywhere' }}>{f.night.name}</h2>
++        {f.night.seriesName && <p className="da-muted" style={{ margin: 0, fontSize: 13, overflowWrap: 'anywhere' }} data-testid="home-night-series">{f.night.seriesName}</p>}
+         <p style={{ margin: 0, fontSize: 15 }}>{f.night.inDays}{f.night.place ? `, ${f.night.place}` : ''}</p>
++        {f.night.address && <p className="da-muted" style={{ margin: 0, fontSize: 14, overflowWrap: 'anywhere' }} data-testid="home-night-address">{f.night.address}</p>}
+         {f.night.tag && <Kicker>{f.night.tag}</Kicker>}
+         <Link to={f.night.href ?? nightsPath} data-testid="home-b-cta" style={{ ...buttonStyle, textAlign: 'center' }}>Open the night</Link>
+       </>
+diff --git a/src/modules/dancer-app/screens/home/homeParts.tsx b/src/modules/dancer-app/screens/home/homeParts.tsx
+index 7f0313e..4d6fe3a 100644
+--- a/src/modules/dancer-app/screens/home/homeParts.tsx
++++ b/src/modules/dancer-app/screens/home/homeParts.tsx
+@@ -9,7 +9,11 @@ import type { Night } from '../nights/nightsModel';
+  */
+ 
+ /** The hero's night, already in words (homeGoing.tsx maps it from the going list). */
+-export type HeroNight = { name: string; inDays: string; place: string; tag: string; href: string | null };
++export type HeroNight = { name: string; inDays: string; place: string; tag: string; href: string | null;
++  /** The held date's full venue address; absent when not known. */
++  address?: string;
++  /** The usual event's name, only when this date has its own title. */
++  seriesName?: string };
+ 
+ /**
+  * Everything Home shows from the going list (get_my_going_v1 through useMyNights), already

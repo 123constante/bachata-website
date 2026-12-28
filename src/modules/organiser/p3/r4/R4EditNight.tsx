@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useVenueOptions, venueName } from '@/modules/organiser/shared/publicVenues';
 import { priceLabel, priceRows, pricesLock } from '@/modules/organiser/events/seriesExtras';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
@@ -16,7 +16,8 @@ import { WorkspaceGate } from '@/modules/organiser/p3/screens/EventPage';
 import { ScopeSheet, useScopedRun, type ScopedDone } from '@/modules/organiser/p3/screens/ScopeSheet';
 import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
 import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
-import { venueListFor, type PickedCity } from '@/modules/organiser/p3/v2/WhereSheet';
+import { venueListFor } from '@/modules/organiser/p3/v2/WhereSheet';
+import { useFormVenue, type PickedVenue } from '@/modules/organiser/p3/v2/VenueChange';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { useEventChoice } from '@/modules/organiser/p3/r4/EventChoice';
 import { useRowOnAnyPage } from '@/modules/organiser/p3/r4/useRowOnAnyPage';
@@ -59,7 +60,7 @@ function Edit({ ws }: { ws: EventWorkspace }) {
   const [ask, setAsk] = useState<Ask>(null);
   useLeave(form.dirty, setAsk);
   const { draft, set } = form;
-  const [picked, setPicked] = useState<{ id: string; city: PickedCity } | null>(null);
+  const [picked, setPicked] = useState<{ id: string; city: PickedVenue } | null>(null);
   // a just-added venue is not in the cached list yet: its city travels with the pick (P1)
   const city = useVenueCity(form.changed.includes('venueId') ? draft.venueId : null,
     draft.venueId ? venueListFor(draft.venueId, picked?.id === draft.venueId ? picked.city : undefined, venues.data) : venues.data);
@@ -70,11 +71,25 @@ function Edit({ ws }: { ws: EventWorkspace }) {
   const scopedRun = useScopedRun(id);
   const askable = scoped.fields.length > 0 && !hasOneDate(ws.dates.length, ws.total);
   const off = !!lock || save.busy;
+  const navigate = useNavigate();
+  const venue = useFormVenue({ ws, venueId: draft.venueId, changed: form.changed.includes('venueId'), coverChanged: false, picked: picked?.id === draft.venueId ? picked?.city : undefined, plan, version: form.version, every: !hasOneDate(ws.dates.length, ws.total) });
+  const [venueError, setVenueError] = useState<string | null>(null);
+  /** Saved: the old flyer is asked about first when the venue changed. The flyer itself is on the Details screen. */
+  const leave = (said: string, occurrenceId?: string) => venue.afterSave((p) => back(p ? `${said} ${p}` : said), () => navigate(P3_PATHS.eventDetails(id)), occurrenceId);
 
   const runPlain = async () => {
+    setVenueError(null);
+    const a = await venue.askAll();
+    if (a.go === false) { setVenueError(a.error); return; }
+    if (a.move.length) {
+      const moved = await venue.sendMoved(a.move);
+      if (moved.ok === false) { setVenueError(moved.error); if (moved.gated) keepDraft(id, { screen: 'details', draft, base: form.base }); return; }
+      dropKept(id); form.saved(moved.version); leave(words.detailsSaved);
+      return;
+    }
     const res = await save.run(plan, form.version, (v, command) => form.landed(v, detailsLandedKeys(command)));
     if (res.gated) keepDraft(id, { screen: 'details', draft, base: form.base });
-    if (res.ok) { dropKept(id); form.saved(res.version); back(words.detailsSaved); }
+    if (res.ok) { dropKept(id); form.saved(res.version); leave(words.detailsSaved); }
   };
   const onSave = async () => {
     if (askable) { setAsking(true); return; }
@@ -84,7 +99,7 @@ function Edit({ ws }: { ws: EventWorkspace }) {
     setAsking(false);
     dropKept(id);
     form.saved(d.scope === 'all_dates' ? d.reply.newVersion : null);
-    back(d.scope === 'this_date' && d.day ? words.savedDate(d.day) : [words.detailsSavedScoped(changedWord(scoped.fields)), d.keptLine].filter(Boolean).join(' '));
+    leave(d.scope === 'this_date' && d.day ? words.savedDate(d.day) : [words.detailsSavedScoped(changedWord(scoped.fields)), d.keptLine].filter(Boolean).join(' '), d.occurrenceId);
   };
 
   const place = venueName(venues.data, draft.venueId);
@@ -155,7 +170,7 @@ function Edit({ ws }: { ws: EventWorkspace }) {
         {form.elsewhere && (
           <p className="r4-hint" role="status" data-testid="r4-edit-elsewhere">{L.changedElsewhere} <button type="button" className="r4-linkbtn" onClick={() => { form.restart(); save.forget(); scopedRun.forget(); }} data-testid="r4-edit-restart">{L.startAgain}</button></p>
         )}
-        {save.error && <p className="r4-err" role="alert" data-testid="r4-edit-error">{save.error}</p>}
+        {(save.error ?? venueError) && <p className="r4-err" role="alert" data-testid="r4-edit-error">{save.error ?? venueError}</p>}
         {saveWhy && <p className="r4-hint" data-testid="r4-edit-why">{saveWhy}</p>}
         <button type="button" className="r4-btn r4-btn-42" disabled={!form.dirty || !!blocker || !!lock || save.busy || !plan.length}
           onClick={() => void onSave()} data-testid="r4-edit-save">
@@ -165,7 +180,7 @@ function Edit({ ws }: { ws: EventWorkspace }) {
 
       {asking && (
         <ScopeSheet seriesId={id} fields={scoped.fields} changes={scoped.changes} unscopedChanged={scoped.unscopedChanged}
-          seriesVersion={form.version} dateVersion={(d) => ws.dates.find((x) => x.id === d)?.version ?? null} run={scopedRun.send}
+          seriesVersion={form.version} dateVersion={(d) => ws.dates.find((x) => x.id === d)?.version ?? null} run={venue.scopedSend(scopedRun.send)}
           onPlain={() => { setAsking(false); void runPlain(); }} onDone={scopedDone}
           onGated={() => { setAsking(false); keepDraft(id, { screen: 'details', draft, base: form.base }); }} onClose={() => setAsking(false)} />
       )}
@@ -178,6 +193,7 @@ function Edit({ ws }: { ws: EventWorkspace }) {
           </div>
         </Sheet>
       )}
+      {venue.node}
       {picking && (
         <VenueFind mode="usual" dateWords="" current={draft.venueId} onClose={() => setPicking(false)}
           onSave={(id, c) => { if (c) setPicked({ id, city: c }); set({ venueId: id }); setPicking(false); }} />

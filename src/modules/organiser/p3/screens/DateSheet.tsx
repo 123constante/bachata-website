@@ -4,7 +4,8 @@ import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { localAsZTime } from '@/modules/organiser/shared/homeModel';
 import { commandErrorMessage, isVersionConflict } from '@/modules/organiser/shared/selfServeErrors';
 import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
-import { venueListFor, type PickedCity } from '@/modules/organiser/p3/v2/WhereSheet';
+import { venueListFor } from '@/modules/organiser/p3/v2/WhereSheet';
+import { useVenueChange, type PickedVenue, type VenueChange } from '@/modules/organiser/p3/v2/VenueChange';
 import { useVenueOptions, venueName } from '@/modules/organiser/shared/publicVenues';
 import { venueOverridePatch } from '@/modules/organiser/dates/venueOverride';
 import { passCount } from '@/modules/organiser/events/seriesExtras';
@@ -166,9 +167,16 @@ function OwnRow({ label, own, usual, testId, busy, why = null, onEdit, onUsual }
   );
 }
 
+type OneDateProps = React.ComponentProps<typeof OneDateSteps>;
+/** The date sheet with the questions of a venue change drawn over it. */
+function OneDateSheet(props: Omit<OneDateProps, 'venue'>) {
+  const venue = useVenueChange();
+  return <><OneDateSteps {...props} venue={venue} />{venue.node}</>;
+}
+
 /** The C3 date sheet (`date`, `dtime`, `skip`, `resetdate`, `dayown`, `cancelnext` recurring wording) for one stored date. */
-function OneDateSheet({ ws, d, detail, today, onDone, onClose, onCancelEvent, refresh, gen, start: startStep }: {
-  start?: 'cancel'; ws: EventWorkspace; d: WorkspaceDate; detail: DateDetail | null; today: string;
+function OneDateSteps({ ws, d, detail, today, onDone: finish, onClose, onCancelEvent, refresh, gen, start: startStep, venue }: {
+  venue: VenueChange; start?: 'cancel'; ws: EventWorkspace; d: WorkspaceDate; detail: DateDetail | null; today: string;
   onDone: (x: Done) => void; onClose: () => void; onCancelEvent: () => void;
   /** W-35: re-read this date and the event (fresh versions); resolves to the date as it is now. */
   refresh: () => Promise<DateDetail>;
@@ -180,7 +188,32 @@ function OneDateSheet({ ws, d, detail, today, onDone, onClose, onCancelEvent, re
   const [text, setText] = useState('');
   /** Q10: set when the server refused a move because people are on the date; the counts, or null when none parsed. */
   const [people, setPeople] = useState<{ counts: PeopleCounts | null } | null>(null);
+  const venues = useVenueOptions();
+  const venueNow = detail?.venueOverride ?? ws.series.default_venue_id;
+  /** The write on its way changes the venue and not the flyer: the old flyer is asked about before the sheet closes. */
+  const venueSent = useRef(false);
+  /** The photo step was opened to replace a hidden flyer. */
+  const newFlyer = useRef(false);
+  const onDone = (x: Done) => {
+    if (!venueSent.current) { finish(x); return; }
+    venueSent.current = false;
+    void venue.offerFlyer({
+      target: { occurrenceId: d.id }, fromId: venueNow,
+      // the venue save moved the date's version: read it again before the picture goes
+      onAdd: () => { newFlyer.current = true; void startAgain().then((ok) => (ok ? to('edit-photo') : venue.flyerFailed())); },
+      onDone: (problem) => finish(problem ? { ...x, text: `${x.text} ${problem}` } : x),
+    });
+  };
   const { go, busy, error, sheetError, setError, conflict, setConflict, gated, forget } = useGo(ws, onDone);
+  /** One write that changes this date's venue: asked first. null = saved or kept (nothing sent), else the error. */
+  const goVenue = async (plan: DatePlan, to2: string | null, words: Done, keepsFlyer: boolean, picked?: PickedVenue): Promise<string | null> => {
+    const a = await venue.ask({ target: { occurrenceId: d.id }, venueId: to2, fromId: venueNow, picked, dateWords: fullDate(d.occurrence_date, today) });
+    if (a.go === false) { if (step === 'edit-where') setStep('details'); return a.error; }
+    venueSent.current = keepsFlyer && !!(detail?.coverImageOverride ?? ws.series.default_cover_image_url);
+    const failed = await go(plan, words);
+    if (failed !== null) venueSent.current = false;
+    return failed;
+  };
   // W-35: what the person had typed when they started again, offered back (About / Ticket).
   const [kept, setKept] = useState<string | null>(null);
   const [restarting, setRestarting] = useState(false);
@@ -199,7 +232,6 @@ function OneDateSheet({ ws, d, detail, today, onDone, onClose, onCancelEvent, re
       setRestarting(false);
     }
   };
-  const venues = useVenueOptions();
   const facts = dateFactsOf(ws, d, detail);
   const rows = dateRowsOf(ws, d, detail, facts, today);
   const day = fullDate(d.occurrence_date, today);
@@ -324,7 +356,7 @@ function OneDateSheet({ ws, d, detail, today, onDone, onClose, onCancelEvent, re
         <Err error={error} />
         <Buttons>
           <button type="button" className="p3-btn" disabled={!plan || busy} data-testid={`p3-${step}-go`}
-            onClick={() => plan && void go(plan, done(step, words))}>
+            onClick={() => plan && void (step === 'resetNormal' && detail?.venueOverride ? goVenue(plan, s.default_venue_id, done(step, words), !detail.coverImageOverride) : go(plan, done(step, words)))}>
             {step === 'skip' ? DATE_COPY.skipGo : DATE_COPY.resetGo}
           </button>
           <button type="button" className="p3-btn p3-btn-line" onClick={back}>{step === 'resetNormal' ? DATE_COPY.keepMine : DATE_COPY.keepIt}</button>
@@ -344,7 +376,7 @@ function OneDateSheet({ ws, d, detail, today, onDone, onClose, onCancelEvent, re
         <p className="p3-note">{DATE_COPY.detailsBody}</p>
         <div className="p3-card p3-tight p3-list" data-testid="p3-dayown">
           <OwnRow label={L.where} own={ownPlace} usual={usualPlace} testId="p3-own-where" busy={busy}
-            onEdit={() => to('edit-where')} onUsual={() => saveDetail({ venue_id: null, city_id: null })} />
+            onEdit={() => to('edit-where')} onUsual={() => void goVenue(PLAN.details(d, { venue_id: null, city_id: null }), s.default_venue_id, done('details', DATE_COPY.done.details), true)} />
           <OwnRow label={L.aboutDate} own={detail?.descriptionOverride ?? null} usual={s.default_description} testId="p3-own-about" busy={busy}
             onEdit={() => to('edit-about', detail?.descriptionOverride ?? s.default_description ?? '')} onUsual={() => saveDetail({ description: null })} />
           <OwnRow label={L.ticket} own={detail?.ticketUrlOverride ?? null} usual={s.default_ticket_url} testId="p3-own-ticket" busy={busy}
@@ -366,10 +398,10 @@ function OneDateSheet({ ws, d, detail, today, onDone, onClose, onCancelEvent, re
   }
   if (step === 'edit-where') {
     // saves at once for this date; a failure goes back to the sheet, which keeps what was typed (P2)
-    const saveWhere = async (venueId: string | null, c?: PickedCity) => {
+    const saveWhere = async (venueId: string | null, c?: PickedVenue) => {
       try {
         const patch = await venueOverridePatch(venueId, venueId ? venueListFor(venueId, c, venues.data) : venues.data);
-        const failed = await go(PLAN.details(d, patch), done('details', DATE_COPY.done.details));
+        const failed = await goVenue(PLAN.details(d, patch), venueId ?? s.default_venue_id, done('details', DATE_COPY.done.details), true, c);
         return failed === null ? { ok: true } : { ok: false, error: failed };
       } catch {
         return { ok: false, error: null };
@@ -433,9 +465,10 @@ function OneDateSheet({ ws, d, detail, today, onDone, onClose, onCancelEvent, re
         if (bad) throw new FlyerError(bad);
         const url = await uploadFlyer(s.id, await reencodeFlyer(file));
         setText('');
-        saveDetail({ cover_image_url: url });
+        if (await go(PLAN.details(d, { cover_image_url: url }), done('details', DATE_COPY.done.details)) !== null && newFlyer.current) venue.flyerFailed();
       } catch (e) {
         setText('');
+        if (newFlyer.current) venue.flyerFailed();
         setError(e instanceof FlyerError ? FLYER_PROBLEM_COPY[e.problem] : commandErrorMessage(e));
       }
     };

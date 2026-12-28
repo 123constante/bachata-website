@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
-import { venueListFor, type PickedCity } from '@/modules/organiser/p3/v2/WhereSheet';
+import { venueListFor } from '@/modules/organiser/p3/v2/WhereSheet';
+import { useFormVenue, type PickedVenue } from '@/modules/organiser/p3/v2/VenueChange';
 import { useVenueOptions, venueName, type VenueOption } from '@/modules/organiser/shared/publicVenues';
 import { commandErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer } from '@/modules/organiser/shared/flyerModel';
@@ -56,7 +57,7 @@ function Details({ ws }: { ws: EventWorkspace }) {
   const [touched, setTouched] = useState<Partial<Record<DetailsField, boolean>>>({});
   const [photo, setPhoto] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const { draft, set } = form;
-  const [picked, setPicked] = useState<{ id: string; city: PickedCity } | null>(null);
+  const [picked, setPicked] = useState<{ id: string; city: PickedVenue } | null>(null);
   // a just-added venue is not in the cached list yet: its city travels with the pick (P1)
   const city = useVenueCity(form.changed.includes('venueId') ? draft.venueId : null,
     draft.venueId ? venueListFor(draft.venueId, picked?.id === draft.venueId ? picked.city : undefined, venues.data) : venues.data);
@@ -74,12 +75,25 @@ function Details({ ws }: { ws: EventWorkspace }) {
   const scopedRun = useScopedRun(ws.series.id);
   const [asking, setAsking] = useState(false);
   const askable = scoped.fields.length > 0 && !hasOneDate(ws.dates.length, ws.total);
+  const venue = useFormVenue({ ws, venueId: draft.venueId, changed: form.changed.includes('venueId'), coverChanged: form.changed.includes('cover'), picked: picked?.id === draft.venueId ? picked?.city : undefined, plan, version: form.version, every: !hasOneDate(ws.dates.length, ws.total) });
+  const [venueError, setVenueError] = useState<string | null>(null);
+  /** Saved: the old flyer is asked about first when the venue changed. "Add new flyer" stays here, where the picture field is. */
+  const leave = (said: string, occurrenceId?: string) => venue.afterSave((p) => back(p ? `${said} ${p}` : said), () => document.getElementById('p3-d-cover')?.scrollIntoView?.({ block: 'center' }), occurrenceId);
 
   const runPlain = async () => {
+    setVenueError(null);
+    const a = await venue.askAll();
+    if (a.go === false) { setVenueError(a.error); return; }
+    if (a.move.length) {
+      const moved = await venue.sendMoved(a.move);
+      if (moved.ok === false) { setVenueError(moved.error); if (moved.gated) keepDraft(ws.series.id, { screen: 'details', draft, base: form.base }); return; }
+      dropKept(ws.series.id); form.saved(moved.version); leave(words.detailsSaved);
+      return;
+    }
     const res = await save.run(plan, form.version, (v, command) => form.landed(v, detailsLandedKeys(command)));
     // a gate refusal keeps the typing for this event, so the checklist's "Back to your event" brings it back
     if (res.gated) keepDraft(ws.series.id, { screen: 'details', draft, base: form.base });
-    if (res.ok) { dropKept(ws.series.id); form.saved(res.version); back(words.detailsSaved); }
+    if (res.ok) { dropKept(ws.series.id); form.saved(res.version); leave(words.detailsSaved); }
   };
   // a scoped field changed on an event with several dates: ask which dates first (the sheet sends nothing until a choice)
   const onSave = async () => {
@@ -90,7 +104,7 @@ function Details({ ws }: { ws: EventWorkspace }) {
     setAsking(false);
     dropKept(ws.series.id);
     form.saved(d.scope === 'all_dates' ? d.reply.newVersion : null);
-    back(d.scope === 'this_date' && d.day ? words.savedDate(d.day) : [words.detailsSavedScoped(changedWord(scoped.fields)), d.keptLine].filter(Boolean).join(' '));
+    leave(d.scope === 'this_date' && d.day ? words.savedDate(d.day) : [words.detailsSavedScoped(changedWord(scoped.fields)), d.keptLine].filter(Boolean).join(' '), d.occurrenceId);
   };
 
   const upload = async (file: File | undefined) => {
@@ -207,11 +221,11 @@ function Details({ ws }: { ws: EventWorkspace }) {
         </span></div></div>
         <p className="p3-note" data-testid="p3-d-kind-hint">{festival ? L.detailsKindHintFestival : L.detailsKindHint}</p>
       </div>
-      <EditTray lines={lines} elsewhere={form.elsewhere} problem={blocker} lock={lock} busy={save.busy} uploading={uploading} error={save.error}
+      <EditTray lines={lines} elsewhere={form.elsewhere} problem={blocker} lock={lock} busy={save.busy} uploading={uploading} error={save.error ?? venueError}
         onSave={() => void onSave()} labels={words} onUndo={() => { form.undo(); save.clearError(); setPhoto({ busy: false, error: null }); }} onRestart={() => { form.restart(); save.forget(); scopedRun.forget(); }} />
       {asking && (
         <ScopeSheet seriesId={ws.series.id} fields={scoped.fields} changes={scoped.changes} unscopedChanged={scoped.unscopedChanged}
-          seriesVersion={form.version} dateVersion={(id) => ws.dates.find((x) => x.id === id)?.version ?? null} run={scopedRun.send}
+          seriesVersion={form.version} dateVersion={(id) => ws.dates.find((x) => x.id === id)?.version ?? null} run={venue.scopedSend(scopedRun.send)}
           onPlain={() => { setAsking(false); void runPlain(); }} onDone={scopedDone}
           onGated={() => { setAsking(false); keepDraft(ws.series.id, { screen: 'details', draft, base: form.base }); }} onClose={() => setAsking(false)} />
       )}
@@ -221,6 +235,7 @@ function Details({ ws }: { ws: EventWorkspace }) {
             cover={draft.cover} onPhotos={(p) => set({ cover: p.cover, gallery: p.gallery })} />
         </OnBody>
       )}
+      {venue.node}
       {picking && (
         <VenueFind mode="usual" dateWords="" current={draft.venueId} onClose={() => setPicking(false)}
           onSave={(id, c) => { if (c) setPicked({ id, city: c }); set({ venueId: id }); setPicking(false); }} />
