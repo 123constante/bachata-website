@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import type { UseMapListResult } from './useMapList';
 import { focusRing } from './cards/controls';
 import { flags } from '@/lib/featureFlags';
+import { recordHomeTap } from '@/lib/homeTaps';
 import EventMap from './EventMap';
 import { nearestVenues, type LatLng } from './nearFit';
 
@@ -130,7 +131,11 @@ export default function HomeMapCard({
     return { user: geoCoords as LatLng, venues: nearestVenues(state.pins, geoCoords) };
   }, [geoCoords, state.pins]);
 
-  const openMap = useCallback(() => navigate(mapHref), [navigate, mapHref]);
+  // A tap on the map itself (Leaflet's tap, never a drag); the Open map links carry data-home-tap.
+  const openMap = useCallback(() => {
+    recordHomeTap('map_card');
+    navigate(mapHref);
+  }, [navigate, mapHref]);
 
   return (
     // Full-bleed layer inside .hm-mapcard. Positioned so EventMap's absolutely
@@ -176,6 +181,7 @@ export default function HomeMapCard({
             </p>
             <Link
               to={mapHref}
+              data-home-tap="map_card"
               aria-label={`Open the full map: ${drawn} venues in ${cityName}`}
               className={cn(
                 'pointer-events-auto ml-auto inline-flex h-[44px] items-center gap-0.5 rounded-full bg-primary px-4',
@@ -212,6 +218,7 @@ export default function HomeMapCard({
               road, which is why this link must not also cover the card. */}
           <Link
             to={mapHref}
+            data-home-tap="map_card"
             aria-label={`Open the full map: ${drawn} venues in ${cityName}`}
             className={cn(
               'pointer-events-auto ml-auto inline-flex items-center gap-0.5 rounded-full bg-primary px-2.5 py-1',
