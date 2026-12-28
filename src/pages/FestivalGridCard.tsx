@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { festivalBadgeParts, festivalCountdownText } from "@/lib/festivalCountdown";
 
 type Props = {
@@ -7,24 +8,21 @@ type Props = {
   posterUrl: string | null;
   dateRaw: string | null;
   now: Date | null;
-  onOpen: () => void;
+  href: string;
   children?: React.ReactNode;
 };
 
 // Small poster card for the /festivals grid (flag festivalCardGrid). Explicit px sizes:
-// the site shrinks rem on phones. Name is never clamped. Whole card is the tap target.
-export const FestivalGridCard = ({ name, city, posterUrl, dateRaw, now, onOpen, children }: Props) => {
+// the site shrinks rem on phones. Name is never clamped. Whole card is the tap target:
+// a real link (so search engines follow it) stretched over the card, the going controls above it.
+export const FestivalGridCard = ({ name, city, posterUrl, dateRaw, now, href, children }: Props) => {
   const [broken, setBroken] = useState(false);
   const { day, month } = festivalBadgeParts(dateRaw);
   const initial = name?.trim().charAt(0).toUpperCase() || "?";
   return (
     <div
-      role="link"
-      tabIndex={0}
       data-testid="festival-grid-card"
-      onClick={onOpen}
-      onKeyDown={(e) => { if (e.target === e.currentTarget && e.key === "Enter") onOpen(); }}
-      className="bg-card border border-border rounded-xl overflow-hidden flex flex-col min-w-0 h-full cursor-pointer"
+      className="relative bg-card border border-border rounded-xl overflow-hidden flex flex-col min-w-0 h-full"
     >
       <div className="relative aspect-[3/4]">
         {posterUrl && !broken ? (
@@ -57,9 +55,17 @@ export const FestivalGridCard = ({ name, city, posterUrl, dateRaw, now, onOpen, 
         )}
       </div>
       <div className="flex flex-col flex-1 gap-[3px] md:gap-[5px] px-0.5 pt-2 pb-2.5 md:px-3 md:pt-[11px] md:pb-[13px]">
-        <h4 className="font-semibold text-foreground leading-[1.25] break-words text-[11px] md:text-[13px]">{name}</h4>
+        <h4 className="font-semibold text-foreground leading-[1.25] break-words text-[11px] md:text-[13px]">
+          <Link
+            to={href}
+            aria-label={name ? undefined : "Festival"}
+            className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          >
+            {name}
+          </Link>
+        </h4>
         <p className="text-muted-foreground mt-auto pt-0.5 text-[10px] md:text-[12px]">{city || "Location TBA"}</p>
-        {children}
+        {children && <div className="relative z-10">{children}</div>}
       </div>
     </div>
   );

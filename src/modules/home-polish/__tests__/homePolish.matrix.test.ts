@@ -17,9 +17,9 @@ const base = {
 
 describe('menu rows per role', () => {
   const cases: [MenuRole, string[], number][] = [
-    ['signedOut', ['signin'], 9],
-    ['signedIn', ['profile'], 9],
-    ['organiser', ['profile', 'orgdash', 'sell'], 9],
+    ['signedOut', ['signin'], 11],
+    ['signedIn', ['profile'], 11],
+    ['organiser', ['profile', 'orgdash', 'sell'], 11],
   ];
   it.each(cases)('%s', (role, accountIds, browseCount) => {
     const { account, browse } = menuRows({ ...base, role });
@@ -28,14 +28,14 @@ describe('menu rows per role', () => {
     expect(browse.some((r) => r.id === 'raffles')).toBe(false);
     expect(browse.find((r) => r.id === 'forOrganisers')?.href).toBe('/for-organisers');
     // Every row the brief names is present, every href is real.
-    for (const id of ['dancers', 'teachers', 'djs', 'organisers', 'venues', 'festivals', 'forOrganisers', 'cities', 'community']) {
+    for (const id of ['parties', 'classes', 'dancers', 'teachers', 'djs', 'organisers', 'venues', 'festivals', 'forOrganisers', 'cities', 'community']) {
       expect(browse.find((r) => r.id === id)?.href).toBeTruthy();
     }
     expect(browse.find((r) => r.id === 'community')?.external).toBe(true);
   });
   it('instagramHref swaps the Community row for Instagram; omitted keeps Community', () => {
     const on = menuRows({ ...base, role: 'signedOut', instagramHref: 'https://www.instagram.com/x/' }).browse;
-    expect(on).toHaveLength(9);
+    expect(on).toHaveLength(11);
     expect(on.some((r) => r.id === 'community')).toBe(false);
     const ig = on.find((r) => r.id === 'instagram');
     expect(ig).toMatchObject({ label: 'Instagram', href: 'https://www.instagram.com/x/', external: true });

@@ -10,6 +10,7 @@ const invoke = vi.hoisted(() => vi.fn());
 const getSession = vi.hoisted(() => vi.fn());
 const upload = vi.hoisted(() => vi.fn());
 const reencode = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: vi.fn(), storage: { from: vi.fn() }, auth: { getSession }, functions: { invoke } } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-11-08' }));
@@ -25,6 +26,7 @@ import { DRAFT_STORE_KEY, blankCreate, parseStoredDraft, type CreateDraft, type 
 import { flyerHandoffFor, forgetFlyerHandoff } from '../useFlyerRead';
 import { heldCover, setHeldCover } from '../sheetsD';
 import { ROWS, TODAY, VENUES } from './flyerReadFixtures';
+import { picked } from './howOften';
 
 const page = { id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] };
 let sent: Array<{ command: { kind: string; payload: Record<string, unknown> } }> = [];
@@ -190,7 +192,7 @@ describe('flags off', () => {
   it('no done class, no main picture on the page', async () => {
     setFlags(false, true);
     at(`${P3_BASE}/create`);
-    await waitFor(() => expect(document.querySelector('.nn-root') || document.querySelector('[data-testid="p3-new-kinds"]')).toBeTruthy());
+    await waitFor(() => expect(document.querySelector('.nn-root') || document.querySelector('[data-testid="p3-ask-next"]')).toBeTruthy());
     expect(document.querySelector('.nn-done')).toBeNull();
     expect(screen.queryByLabelText('Your main picture')).toBeNull();
   });

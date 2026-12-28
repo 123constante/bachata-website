@@ -1,62 +1,55 @@
 // @vitest-environment jsdom
 /**
- * homeOneRow (site structure S2d-1): ONE filter row on home -- Today, Weekend, Near me, Party, Class,
- * Festival -- and no folder tabs. Keep-list: flag OFF keeps the old words exactly (All first).
+ * homeOneRow: ONE filter row on home -- All, Pick date, Near me, Festivals (a link) -- and no folder tabs.
+ * The old words (Today, Weekend, Party, Class) went with the home-row-draw brief (owner 2026-12-28).
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-
-const flagsMock = vi.hoisted(() => ({ value: {} as Record<string, boolean> }));
-vi.mock('@/lib/featureFlags', async (orig) => {
-  const real = await orig<typeof import('@/lib/featureFlags')>();
-  return { ...real, flags: new Proxy({}, { get: (_t, k: string) => flagsMock.value[k] ?? false }) };
-});
-
-import { PosterRow, posterWords, whenKeys, nextPosterSel, type PosterSel } from '../PosterRow';
+import { MemoryRouter } from 'react-router-dom';
+import { PosterRow, type PosterSel } from '../PosterRow';
+import { menuRows } from '../menuModel';
 
 afterEach(cleanup);
 const geo = { status: 'idle' as const, request: () => {}, clear: () => {} };
+const row = (sel: PosterSel, onSelect = vi.fn(), over: object = {}, dayLabel: string | null = null) => {
+  render(<MemoryRouter><PosterRow geo={{ ...geo, ...over }} sel={sel} onSelect={onSelect} dayLabel={dayLabel} /></MemoryRouter>);
+  return onSelect;
+};
+const pressed = () => screen.getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent);
 
-describe('posterWords', () => {
-  it('one row: Today, Weekend, Near me, Party, Class, Festival (no All)', () => {
-    expect(posterWords(true, 'Near me').map((w) => w.label)).toEqual(['Today', 'Weekend', 'Near me', 'Party', 'Class', 'Festival']);
+describe('the one row', () => {
+  it('is All, Pick date, Near me and a real link to /festivals', () => {
+    row('all');
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'Pick date', 'Near me']);
+    expect(screen.getByRole('link', { name: 'Festivals' }).getAttribute('href')).toBe('/festivals');
+    expect(pressed()).toEqual(['All']);
+    expect(screen.queryByText(/^(Today|Weekend|Party|Class|Festival)$/)).toBeNull();
   });
-  it('flag off keeps the old words', () => {
-    expect(posterWords(false, 'Near me').map((w) => w.label)).toEqual(['All', 'Near me', 'Party', 'Class', 'Festival']);
+  it('shows the picked day as the word, and tapping it asks for the sheet again', () => {
+    const onSelect = row('date', vi.fn(), {}, 'Sat 2 Jan');
+    expect(pressed()).toEqual(['Sat 2 Jan']);
+    fireEvent.click(screen.getByText('Sat 2 Jan'));
+    expect(onSelect).toHaveBeenLastCalledWith('date');
   });
-});
-
-describe('whenKeys', () => {
-  // 2026-11-23 is a Monday.
-  it('today = that day only', () => {
-    expect([...whenKeys('today', '2026-11-23')]).toEqual(['2026-11-23']);
-  });
-  it.each([
-    ['2026-11-23', ['2026-11-27', '2026-11-28', '2026-11-29']], // Mon -> coming Fri-Sun
-    ['2026-11-26', ['2026-11-27', '2026-11-28', '2026-11-29']], // Thu
-    ['2026-11-27', ['2026-11-27', '2026-11-28', '2026-11-29']], // Fri
-    ['2026-11-28', ['2026-11-28', '2026-11-29']], // Sat -> rest of THIS weekend
-    ['2026-11-29', ['2026-11-29']], // Sun
-  ])('weekend from %s', (today, want) => {
-    expect([...whenKeys('weekend', today)]).toEqual(want);
-  });
-});
-
-describe('PosterRow with homeOneRow', () => {
-  it('renders six words, Today pressed, tapping it again clears to everything', () => {
-    flagsMock.value = { homePolish: true, homeFeedLook: true, homeOneRow: true };
-    const onSelect = vi.fn<[PosterSel], void>();
-    render(<PosterRow geo={geo} sel="today" onSelect={onSelect} />);
-    const btns = screen.getAllByRole('button');
-    expect(btns.map((b) => b.textContent)).toEqual(['Today', 'Weekend', 'Near me', 'Party', 'Class', 'Festival']);
-    expect(btns.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent)).toEqual(['Today']);
-    fireEvent.click(btns[0]);
+  it('Near me: the cancel hint shows at once, and a second tap cancels', () => {
+    const onSelect = row('near', vi.fn(), { status: 'loading' });
+    expect(screen.getByRole('status').textContent).toContain('Tap Near me again to cancel');
+    fireEvent.click(screen.getByText(/^Finding/));
     expect(onSelect).toHaveBeenLastCalledWith('all');
-    fireEvent.click(btns[1]);
-    expect(onSelect).toHaveBeenLastCalledWith('weekend');
-    expect(nextPosterSel('weekend', 'party')).toBe('party');
+  });
+  it('the words carry their tap-counter kinds; Near me is counted by the list', () => {
+    row('all');
+    const kind = (t: string) => screen.getByText(t).getAttribute('data-home-tap');
+    expect(['All', 'Pick date', 'Near me', 'Festivals'].map(kind)).toEqual(['word_all', 'word_date', null, 'word_festivals']);
+  });
+});
+
+describe('the menu', () => {
+  it('links London parties and London classes', () => {
+    const { browse } = menuRows({ role: 'signedOut', signInHref: '', venuesHref: '', communityHref: '', accountHref: '', organiserHomeHref: '', sellTicketsHref: '' });
+    expect(browse.filter((r) => /^London /.test(r.label)).map((r) => [r.label, r.href])).toEqual([['London parties', '/parties'], ['London classes', '/classes']]);
   });
 });
 

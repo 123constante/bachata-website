@@ -68,6 +68,8 @@ export interface CreateDraft {
   v: 1;
   /** Chosen on the client: the cover uploads into its folder, then the create lands on it. */
   seriesId: string;
+  /** The organiser this draft is for: it is never restored under another one. Absent = not picked yet (or an older draft). */
+  organiserId?: string;
   kind: CreateKind;
   name: string;
   venue: CreateVenue | null;
@@ -139,8 +141,22 @@ function createSig(d: CreateDraft): string {
   });
 }
 
-/** Nothing typed or picked since the kind (a photo counts as a change). */
-export const isUntouched = (d: CreateDraft, hasCover = false): boolean => !hasCover && createSig(d) === createSig(blankCreate(d.kind, d.seriesId));
+/** Nothing typed or picked since step 1 (a photo counts as a change). Step 1 may leave no sessions yet, or every 2 weeks: that is not typing. */
+export function isUntouched(d: CreateDraft, hasCover = false): boolean {
+  if (hasCover) return false;
+  const blank = blankCreate(d.kind, d.seriesId);
+  if (createSig(d) === createSig(blank)) return true;
+  const interval = d.kind === 'weekly' && d.repeat.interval === 2 ? 2 : blank.repeat.interval;
+  return !d.sessions.length && createSig(d) === createSig({ ...blank, sessions: [], repeat: { ...blank.repeat, interval } });
+}
+
+/** Step 1 only asks "One day only", so what kind of day it is comes from its classes and parties. No sessions: as picked. */
+export function kindAtSave(d: CreateDraft): CreateKind {
+  if (buildableKind(d.kind)?.when !== 'date' || !d.sessions.length) return d.kind;
+  const party = d.sessions.some((s) => s.type === 'party');
+  if (d.sessions.some((s) => s.type === 'class')) return party ? 'class_party' : 'workshop';
+  return party ? 'one_date' : d.kind;
+}
 
 /** Option C leave sheet: the draft has something typed and its create has not landed. */
 export const leaveSheetNeeded = (d: CreateDraft, hasCover = false): boolean => !d.created && !isUntouched(d, hasCover);
@@ -176,7 +192,8 @@ export function withFirstDate(d: CreateDraft, date: string): CreateDraft {
   const k = kindInfo(d.kind);
   if (k?.when !== 'repeat' || !ISO.test(date)) return { ...d, firstDate: date };
   const sig = draftSig(d.repeat);
-  const followed = sig === draftSig(repeatFor(k.freq)) || (ISO.test(d.firstDate) && sig === draftSig(autoRepeat(d.repeat, d.firstDate)));
+  // every 2 weeks is picked on step 1, before any date: the weekday still comes from the date
+  const followed = sig === draftSig({ ...repeatFor(k.freq), interval: d.repeat.interval }) || (ISO.test(d.firstDate) && sig === draftSig(autoRepeat(d.repeat, d.firstDate)));
   return { ...d, firstDate: date, repeat: followed ? autoRepeat(d.repeat, date) : d.repeat };
 }
 
@@ -415,7 +432,7 @@ export interface PlanInput {
 
 /** The create upsert's payload, WITHOUT the organiser key (createSeriesCommand adds it). Never a series time. */
 export function createPayload(d: CreateDraft, input: Pick<PlanInput, 'cityId'>): Record<string, unknown> {
-  const k = kindInfo(d.kind)!;
+  const k = kindInfo(kindAtSave(d))!;
   const payload: Record<string, unknown> = createDraftPayload(d.name, k.format!);
   if (d.firstDate) payload.default_start_date = d.firstDate;
   if (d.venue) payload.default_venue_id = d.venue.id;
@@ -524,6 +541,7 @@ export function parseStoredDraft(raw: string | null): CreateDraft | null {
     const blank = blankCreate(d.kind as CreateKind, d.seriesId);
     return {
       ...blank,
+      ...(typeof d.organiserId === 'string' ? { organiserId: d.organiserId } : {}),
       name: typeof d.name === 'string' ? d.name : '',
       venue: d.venue && typeof d.venue.id === 'string' ? d.venue : null,
       firstDate: typeof d.firstDate === 'string' ? d.firstDate : '',

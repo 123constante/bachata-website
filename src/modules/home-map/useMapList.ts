@@ -12,7 +12,11 @@ import {
   calendarDays as buildCalendarDays,
   homeStats,
   isOnCityMap,
+  partitionRemote,
 } from './mapListDerivations';
+import { eventsOnDay, pickableDays, usePickedDay } from './pickedDay';
+import { useUpcomingFestivalsGlobal } from '@/hooks/useUpcomingFestivalsGlobal';
+import { flags } from '@/lib/featureFlags';
 import type { HomeStats } from './mapListDerivations';
 import type { MapApi } from './EventMap';
 
@@ -55,6 +59,11 @@ export interface UseMapListResult {
   setTab: (t: MapTab) => void;
   day: string | null;
   setDay: (d: string | null) => void;
+  /** The home row's Pick date day (in the address). Narrows the list AND the pins. Not `day`: that is the Calendar tab's. */
+  pickedDay: string | null;
+  setPickedDay: (d: string | null) => void;
+  /** Days with something on, for the Pick date sheet (never narrowed by the picked day). */
+  allDays: Map<string, MapCategory[]>;
   q: string;
   setQ: (q: string) => void;
   /** selection/hover hold the LIST occurrence_id (per-day card). */
@@ -135,6 +144,14 @@ export function useMapList(
   // filter for a day the query didn't fetch.
   const today = opts.today;
 
+  // The picked day narrows the rows before the list and the pins see them, so the two always agree.
+  const [addressDay, setPickedDay] = usePickedDay(today);
+  const pickedDay = flags.homeOneRow ? addressDay : null;
+  const { data: festivals } = useUpcomingFestivalsGlobal();
+  const ends = useMemo(() => new Map((festivals ?? []).map((f) => [f.id, f.end_date])), [festivals]);
+  const shown = useMemo(() => (pickedDay ? eventsOnDay(events, pickedDay, ends) : events), [events, pickedDay, ends]);
+  const allDays = useMemo(() => pickableDays(events, ends, today), [events, ends, today]);
+
   const geo = useGeolocation();
   const user = geo.coords;
 
@@ -150,11 +167,15 @@ export function useMapList(
   // festival stays in the list but never on the map.
   const citySlug = opts.citySlug ?? null;
   const { pins, pinKeyForOcc } = useMemo(
-    () => dedupePins(events.filter((e) => isOnCityMap(e, citySlug))),
-    [events, citySlug],
+    () => dedupePins(shown.filter((e) => isOnCityMap(e, citySlug))),
+    [shown, citySlug],
   );
   const calendarDays = useMemo(() => buildCalendarDays(events), [events]);
-  const stats = useMemo(() => homeStats(events, today), [events, today]);
+  const stats = useMemo(
+    // Same rule as the list's day counts and the picked-day chip: this city, still on.
+    () => homeStats(partitionRemote(events, citySlug).local.filter((e) => !e.is_cancelled), today),
+    [events, citySlug, today],
+  );
 
   // occurrence_id -> its MapEvent, so a card tap can resolve the event_id it
   // must navigate to without threading the whole row through every callsite.
@@ -165,12 +186,12 @@ export function useMapList(
   }, [events]);
 
   const listEvents = useMemo(
-    () => listFor(tab, { events, day, q, user, today }),
-    [tab, events, day, q, user, today],
+    () => listFor(tab, { events: shown, day, q, user, today }),
+    [tab, shown, day, q, user, today],
   );
   const mapVisible = useMemo(
-    () => mapVisibleFor(tab, day, listEvents, pinKeyForOcc, events, q),
-    [tab, day, listEvents, pinKeyForOcc, events, q],
+    () => mapVisibleFor(tab, day, listEvents, pinKeyForOcc, shown, q),
+    [tab, day, listEvents, pinKeyForOcc, shown, q],
   );
   const glow = useMemo(
     () => glowFor(tab, events, pinKeyForOcc),
@@ -244,6 +265,9 @@ export function useMapList(
     setTab,
     day,
     setDay,
+    pickedDay,
+    setPickedDay,
+    allDays,
     q,
     setQ,
     selected,

@@ -26,7 +26,10 @@ import { cn } from '@/lib/utils';
 import type { UseMapListResult } from './useMapList';
 import { focusRing } from './cards/controls';
 import { flags } from '@/lib/featureFlags';
+import { recordHomeTap } from '@/lib/homeTaps';
 import EventMap from './EventMap';
+import { partitionRemote } from './mapListDerivations';
+import { bigMapHref, dayWord } from './pickedDay';
 import { nearestVenues, type LatLng } from './nearFit';
 
 // Constrain the teaser to the city (Greater London for London) so a fling
@@ -83,7 +86,15 @@ export default function HomeMapCard({
   const allOccIds = useMemo(() => state.pins.map((p) => p.occurrence_id), [state.pins]);
   const visible = tonightIsEmpty ? allOccIds : state.mapVisible;
 
-  const drawn = useMemo(() => drawnVenueCount(state.pins, visible), [state.pins, visible]);
+  // A picked day counts only events still on, in this city, and their venues.
+  const day = state.pickedDay;
+  const live = useMemo(
+    () => (day ? partitionRemote(state.listEvents, citySlug).local.filter((e) => !e.is_cancelled) : []),
+    [day, state.listEvents, citySlug],
+  );
+  const onDay = live.length;
+  const allDrawn = useMemo(() => drawnVenueCount(state.pins, visible), [state.pins, visible]);
+  const drawn = day ? drawnVenueCount(live, live.map((e) => e.occurrence_id)) : allDrawn;
 
   // THE HANDOFF. Opening from the Tonight tab carries that filter to the map
   // page, which shows it as a REMOVABLE chip -- arriving at a near-empty map
@@ -92,8 +103,9 @@ export default function HomeMapCard({
   // Not carried when tonight is empty: the card is drawing every venue in that
   // state and saying so, and handing over a filter that yields nothing would
   // make the map page contradict the card that opened it.
-  const mapHref =
-    state.tab === 'tonight' && !tonightIsEmpty
+  const mapHref = day
+    ? bigMapHref(citySlug, day, state.today)
+    : state.tab === 'tonight' && !tonightIsEmpty
       ? `/city/${citySlug}/map?from=tonight`
       : `/city/${citySlug}/map`;
 
@@ -127,10 +139,17 @@ export default function HomeMapCard({
   const geoCoords = state.geo.status === 'granted' ? state.geo.coords : null;
   const nearFit = useMemo(() => {
     if (!flags.homePolish || !flags.homeFeedLook || !geoCoords) return null;
-    return { user: geoCoords as LatLng, venues: nearestVenues(state.pins, geoCoords) };
-  }, [geoCoords, state.pins]);
+    // Only venues the map is drawing: a filtered-out one must not set the frame.
+    const on = new Set(visible);
+    const shown = state.pins.filter((p) => on.has(p.occurrence_id));
+    return { user: geoCoords as LatLng, venues: nearestVenues(shown, geoCoords) };
+  }, [geoCoords, state.pins, visible]);
 
-  const openMap = useCallback(() => navigate(mapHref), [navigate, mapHref]);
+  // A tap on the map itself (Leaflet's tap, never a drag); the Open map links carry data-home-tap.
+  const openMap = useCallback(() => {
+    recordHomeTap('map_card');
+    navigate(mapHref);
+  }, [navigate, mapHref]);
 
   return (
     // Full-bleed layer inside .hm-mapcard. Positioned so EventMap's absolutely
@@ -167,16 +186,17 @@ export default function HomeMapCard({
               Pins stay clear of the strip because it is a solid-ish bar at the foot. */}
           {!notReady && (
             <span className="pointer-events-none absolute left-2 top-2 z-[500] rounded-full bg-black/70 px-2.5 py-1 text-[12px] font-bold text-white">
-              {state.stats.tonight > 0 ? `${state.stats.tonight} today in ${cityName}` : `Nothing on today in ${cityName}`}
+              {day ? `${onDay} on ${dayWord(day)} in ${cityName}` : state.stats.tonight > 0 ? `${state.stats.tonight} today in ${cityName}` : `Nothing on today in ${cityName}`}
             </span>
           )}
           <div className="hm-hook pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex items-center gap-2 px-2 pb-1.5 pt-4">
             <p className="truncate text-[13px] font-bold text-white">
-              {notReady ? title : `${drawn} venues`}
+              {notReady ? title : `${drawn} ${drawn === 1 ? 'venue' : 'venues'}`}
             </p>
             <Link
               to={mapHref}
-              aria-label={`Open the full map: ${drawn} venues in ${cityName}`}
+              data-home-tap="map_card"
+              aria-label={`Open the full map: ${drawn} ${drawn === 1 ? 'venue' : 'venues'} in ${cityName}`}
               className={cn(
                 'pointer-events-auto ml-auto inline-flex h-[44px] items-center gap-0.5 rounded-full bg-primary px-4',
                 'text-[13px] font-bold text-primary-foreground',
@@ -212,7 +232,8 @@ export default function HomeMapCard({
               road, which is why this link must not also cover the card. */}
           <Link
             to={mapHref}
-            aria-label={`Open the full map: ${drawn} venues in ${cityName}`}
+            data-home-tap="map_card"
+            aria-label={`Open the full map: ${drawn} ${drawn === 1 ? 'venue' : 'venues'} in ${cityName}`}
             className={cn(
               'pointer-events-auto ml-auto inline-flex items-center gap-0.5 rounded-full bg-primary px-2.5 py-1',
               'text-[11.5px] font-bold text-primary-foreground',

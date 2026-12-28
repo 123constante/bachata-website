@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // S2.11: the 4-step create (organiserLookCreate ON, as in production) turns the early create on with organiserDraftV2, like FormStep.
 const rpc = vi.hoisted(() => vi.fn());
 const sw = vi.hoisted(() => ({ on: true }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   return { flags: new Proxy(real.flags, { get: (t, k) => (k === 'organiserDraftV2' ? sw.on : k === 'organiserLookCreate' ? true : t[k as string]) }) };

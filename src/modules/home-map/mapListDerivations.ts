@@ -474,6 +474,7 @@ export function homeStats(events: MapEvent[], today = todayStr()): HomeStats {
   let next3 = 0;
   let month30 = 0;
   for (const e of events) {
+    if (e.is_cancelled) continue; // a cancelled night is not somewhere to go
     if (e.venue_name) venues.add(e.venue_name);
     if (e.instance_date === today) tonight.add(e.event_id);
     if (e.instance_date && e.instance_date >= today && e.instance_date < weekEnd) week.add(e.event_id);

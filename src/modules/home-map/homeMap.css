@@ -468,7 +468,7 @@
   position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center;
   padding: 0 2px; overflow: hidden; border: 0; font: 700 13px/1 Roboto, system-ui, sans-serif; white-space: nowrap;
   color: hsl(var(--hm-look-ink, 285 40% 95%)); background: hsl(288 30% 20%); border-radius: 4px 14px 14px 4px;
-  transform-origin: 20% 100%;
+  transform-origin: 20% 100%; text-decoration: none;
   transition: transform .45s cubic-bezier(.34,1.56,.64,1), box-shadow .3s, background .25s, color .25s;
 }
 .hm-look .hm-poster-word[aria-pressed="true"] {
@@ -492,9 +492,8 @@
 @keyframes hm-sweep-b { 0% { left: -60%; opacity: 1 } 99% { opacity: 1 } 100% { left: 130%; opacity: 0 } }
 @keyframes hm-wig { 0%,86%,100% { transform: translateY(-5px) rotate(-4deg) } 90% { transform: translateY(-5px) rotate(-6.5deg) } 94% { transform: translateY(-6px) rotate(-2deg) } 97% { transform: translateY(-5px) rotate(-5deg) } }
 .hm-look .hm-poster-status { font-size: 13px; line-height: 1.3; color: hsl(var(--hm-look-dim)); }
-/* homeOneRow: six words (Today .. Festival) share 390px, so each is ~57px: 12px type keeps WEEKEND and FESTIVAL whole. */
-.hm-look .hm-poster-row.is-six { gap: 3px; }
-.hm-look .hm-poster-row.is-six .hm-poster-word { font-size: 12px; padding: 0 1px; }
+/* A picked day (WED 30 DEC) is the longest word: smaller type keeps it whole at 320px. */
+@media (max-width: 359px) { .hm-look .hm-poster-word { font-size: 11.5px; padding: 0; } }
 /* Feed rows (option C). */
 .hm-look .hm-look-row { background: hsl(var(--hm-look-card)); border-radius: 14px; }
 .hm-look .hm-look-row .hm-look-thumb { width: 68px; height: 68px; border-radius: 10px; flex: 0 0 68px; }
@@ -526,7 +525,7 @@
 .hm-look .hm-stamp-num { font-size: 28px; font-weight: 800; line-height: 1; margin-top: 12px; font-variant-numeric: tabular-nums; color: #e6dcec; }
 .hm-look .hm-stamp-away { margin-top: 3px; font-size: 11px; color: hsl(var(--hm-look-dim)); white-space: nowrap; }
 /* Shuffle: rows out (~0.2s) then in (0.42s, 70ms stagger). */
-@keyframes hm-row-in { from { transform: translateX(34px) scale(.97); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes hm-row-in { from { transform: translateX(34px) scale(.97); opacity: 0 } to { transform: none } } /* no end opacity: a cancelled row keeps its own fade */
 @keyframes hm-row-out { to { transform: translateX(-34px) scale(.97); opacity: 0 } }
 .hm-look .hm-shuffle .hm-look-row { animation: hm-row-in .42s cubic-bezier(.2,.8,.2,1) both; }
 .hm-look .hm-shuffle.is-leaving .hm-look-row { animation: hm-row-out .2s ease-in both; }
@@ -578,3 +577,48 @@
   .hm-sweep-arm, .home-map .hm-youpin .r1, .home-map .hm-youpin .r2,
   .hm-look .hm-mapcard .leaflet-tile-pane, .hm-look .hm-mapcard .rdot-i { animation: none; }
 }
+/* Home look: charcoal, sunken filter track with a dark pill, soft depth (owner "build this" 2026-12-28). Last so it wins over the rules above. */
+.home-map-fill.hm-look {
+  --hm-look-ground: 230 10% 11%;
+  --hm-look-card: 232 10% 16%;
+  --hm-look-dim: 235 7% 68%;
+  --hm-look-poster-dim: 235 6% 62%;
+}
+.home-map-fill.hm-look .hm-poster-row {
+  position: relative; gap: 0; height: 58px; box-sizing: border-box; padding: 5px; margin: 10px 0 12px; border-radius: 30px;
+  background: #17181d; box-shadow: inset 5px 5px 11px #0b0c0f, inset -3px -3px 8px #2a2c35;
+}
+/* The raised pill slides under whichever of the first three words is pressed (Festivals opens another page). */
+.home-map-fill.hm-look .hm-poster-row::after {
+  content: ""; position: absolute; z-index: -1; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 4); border-radius: 24px; opacity: 0;
+  background: linear-gradient(145deg, #282a33, #1d1e25); box-shadow: 4px 4px 9px #0a0b0e, -2px -2px 6px #2d2f39;
+  transition: transform .28s cubic-bezier(.3,1.25,.5,1), opacity .2s;
+}
+.home-map-fill.hm-look .hm-poster-row:has(> :nth-child(1)[aria-pressed="true"])::after { opacity: 1; transform: none; }
+.home-map-fill.hm-look .hm-poster-row:has(> :nth-child(2)[aria-pressed="true"])::after { opacity: 1; transform: translateX(100%); }
+.home-map-fill.hm-look .hm-poster-row:has(> :nth-child(3)[aria-pressed="true"])::after { opacity: 1; transform: translateX(200%); }
+.home-map-fill.hm-look .hm-poster-row .hm-poster-word,
+.home-map-fill.hm-look .hm-poster-row .hm-poster-word[aria-pressed="true"] {
+  background: none; box-shadow: none; transform: none; animation: none; border-radius: 24px; min-height: 48px; text-decoration: none; color: #9a9ba7;
+}
+.home-map-fill.hm-look .hm-poster-row .hm-poster-word[aria-pressed="true"] { color: #fff; }
+.home-map-fill.hm-look .hm-poster-row .hm-poster-word::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .home-map-fill.hm-look .hm-poster-row::after { transition: none; } }
+/* Soft depth on the whole home feed. Raised = tappable. Pressed in = information. */
+.home-map-fill.hm-look { --hm-soft-up: 6px 6px 13px #0e0f12, -4px -4px 10px #282a33; --hm-soft-in: inset 3px 3px 7px #0e0f12, inset -2px -2px 6px #2a2c35; }
+.home-map-fill.hm-look .hm-mapcard, .home-map-fill.hm-look.hm-one .hm-mapcard { border: 7px solid hsl(var(--hm-look-card)); border-radius: 26px; margin: 12px 12px 0; box-shadow: var(--hm-soft-up); }
+.home-map-fill.hm-look .hm-mapcard .hm-hook a { box-shadow: 4px 4px 10px #00000090, 0 0 14px #f5b73155, inset 1px 1px 2px #ffe3a0; }
+.home-map-fill.hm-look .hm-look-row { width: calc(100% - 4px); margin: 0 2px 10px; border-radius: 22px; background: linear-gradient(145deg, #262831, #1f2027); box-shadow: var(--hm-soft-up); }
+.home-map-fill.hm-look .hm-look-row:active { box-shadow: var(--hm-soft-in); transform: scale(.99); }
+.home-map-fill.hm-look .hm-look-thumb { border-radius: 16px; box-shadow: 3px 3px 8px #0e0f12, -2px -2px 5px #30323c; }
+/* Polish: one 12px side gutter, one 22px card corner, 14px between sections, one ground colour from top to bottom. */
+body:has(.home-map-fill.hm-look) { background: hsl(230 10% 11%); }
+.home-map-fill.hm-look .hm-mapcard, .home-map-fill.hm-look.hm-one .hm-mapcard { border-radius: 22px; box-shadow: var(--hm-soft-up); }
+.home-map-fill.hm-look .hm-mapcard .hm-hook { background: linear-gradient(transparent, #000000d9 75%); padding: 22px 10px 8px; }
+.home-map-fill.hm-look .hm-poster-row { margin: 7px 2px 12px; }
+.home-map-fill.hm-look header:has(.hm-look-day) { padding-left: 8px; padding-right: 8px; }
+/* Critique gaps: list bottom fade on the new ground, selected card keeps its amber outline, no lilac numbers. */
+.home-map-fill.hm-look .hm-side::after { background: linear-gradient(to top, hsl(var(--hm-look-ground)), transparent); }
+.home-map-fill.hm-look .hm-look-row.ring-1 { box-shadow: var(--hm-soft-up), 0 0 0 1px hsl(var(--hm-look-amber) / .6); }
+.home-map-fill.hm-look .hm-look-num, .home-map-fill.hm-look .hm-stamp-num { color: #e4e5ea; }
+.home-map-fill.hm-look .hm-mapcard .hm-hook a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

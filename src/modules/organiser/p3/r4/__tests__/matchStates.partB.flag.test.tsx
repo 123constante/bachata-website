@@ -9,6 +9,7 @@ const f = vi.hoisted(() => ({ states: false }));
 const ev = vi.hoisted(() => ({ loading: false, error: false, retry: vi.fn(), rows: [] as unknown[] }));
 const stripe = vi.hoisted(() => ({ pending: false, refetch: vi.fn() }));
 const choice = vi.hoisted(() => ({ pending: false, data: undefined as unknown, refetch: vi.fn() }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
   const on = new Set(['organiserHomeV2', 'organiserMatchHome']);
