@@ -5,6 +5,7 @@ import { localAsZTime } from '@/modules/organiser/shared/homeModel';
 import { commandErrorMessage, isVersionConflict } from '@/modules/organiser/shared/selfServeErrors';
 import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
 import { venueListFor } from '@/modules/organiser/p3/v2/WhereSheet';
+import { shortDay } from '@/modules/organiser/p3/v2/eventStatusModel';
 import { useVenueChange, type PickedVenue, type VenueChange } from '@/modules/organiser/p3/v2/VenueChange';
 import { useVenueOptions, venueName } from '@/modules/organiser/shared/publicVenues';
 import { venueOverridePatch } from '@/modules/organiser/dates/venueOverride';
@@ -207,9 +208,9 @@ function OneDateSteps({ ws, d, detail, today, onDone: finish, onClose, onCancelE
   const { go, busy, error, sheetError, setError, conflict, setConflict, gated, forget } = useGo(ws, onDone);
   /** One write that changes this date's venue: asked first. null = saved or kept (nothing sent), else the error. */
   const goVenue = async (plan: DatePlan, to2: string | null, words: Done, keepsFlyer: boolean, picked?: PickedVenue): Promise<string | null> => {
-    const a = await venue.ask({ target: { occurrenceId: d.id }, venueId: to2, fromId: venueNow, picked, dateWords: fullDate(d.occurrence_date, today) });
+    const a = await venue.ask({ target: { occurrenceId: d.id }, venueId: to2, fromId: venueNow, picked, dateWords: shortDay(d.occurrence_date) });
     if (a.go === false) { if (step === 'edit-where') setStep('details'); return a.error; }
-    venueSent.current = keepsFlyer && !!(detail?.coverImageOverride ?? ws.series.default_cover_image_url);
+    venueSent.current = keepsFlyer;
     const failed = await go(plan, words);
     if (failed !== null) venueSent.current = false;
     return failed;

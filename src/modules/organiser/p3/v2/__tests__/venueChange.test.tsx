@@ -250,6 +250,12 @@ describe('S7 the old flyer', () => {
     await quiet();
     expect(screen.queryByTestId('flyer-hidden-card')).toBeNull();
   });
+  it('the date read shows no flyer because it is hidden: the card still comes', async () => {
+    hide();
+    net.detail.mockImplementation(async () => detail({ coverImageUrl: null }));
+    night(ws({}, { default_cover_image_url: null }));
+    expect(await screen.findByTestId('flyer-hidden-card')).toBeTruthy();
+  });
   it('This flyer is right: told to the server once, the sheet goes', async () => {
     hide();
     await changed();

@@ -221,7 +221,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
       return { ok: true, error: null };
     }
     const r = await sendVenue(id, picked, a.move);
-    if (r.ok && flyer) {
+    if (r.ok) {
       void venueChange.offerFlyer({ target: { seriesId: s.id }, fromId: s.default_venue_id ?? null, onAdd: () => { setNewFlyer(true); setSheet('flyer'); }, onDone: (p) => { if (p) setFlyerProblem(p); } });
     }
     return r;

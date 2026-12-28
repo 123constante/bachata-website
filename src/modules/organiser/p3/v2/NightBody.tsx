@@ -343,11 +343,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   /** The flyer picker was opened to replace a hidden flyer: the first picture picked becomes the flyer. */
   const [newFlyer, setNewFlyer] = useState(false);
   const here = { occurrenceId: date.id };
-  const shortWords = fullDate(date.occurrence_date, today);
-  const askVenue = (to: string | null, picked?: PickedVenue) => venueChange.ask({ target: here, venueId: to, fromId: venueId ?? null, picked, dateWords: shortWords });
+  const askVenue = (to: string | null, picked?: PickedVenue) => venueChange.ask({ target: here, venueId: to, fromId: venueId ?? null, picked, dateWords: shortDay(date.occurrence_date) });
   const flyerAsk = (fromId: string | null) => ({ target: here, fromId, onAdd: () => { setNewFlyer(true); setSheet('flyer'); }, onDone: (p: string | null) => { if (p) setProblem(p); } });
-  const offerFlyer = () => { if (flyer) void venueChange.offerFlyer(flyerAsk(venueId ?? null)); };
-  const hiddenFlyer = useHiddenFlyer(here, `${date.version}:${s.version}`, !!flyer && date.lifecycle_status !== 'cancelled' && date.occurrence_date >= today);
+  const offerFlyer = () => { void venueChange.offerFlyer(flyerAsk(venueId ?? null)); };
+  // Asked even when no flyer shows here: a hidden flyer can be missing from the date's own read.
+  const hiddenFlyer = useHiddenFlyer(here, `${date.version}:${s.version}`, date.lifecycle_status !== 'cancelled' && date.occurrence_date >= today);
 
   const detailNow = () => dt ?? qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id) });
   const back = (fact: 'where' | 'about' | 'flyer', part: string) => async () => {

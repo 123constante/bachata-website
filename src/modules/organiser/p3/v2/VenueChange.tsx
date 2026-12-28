@@ -249,7 +249,7 @@ export function useFormVenue({ ws, venueId, changed, coverChanged, picked, plan,
     };
   /** After a save: asks about the old flyer when the venue changed and the picture did not, then goes on. */
   const afterSave = (onDone: (words: string | null) => void, onAdd: () => void, occurrenceId?: string) => {
-    if (!changed || coverChanged || !ws.series.default_cover_image_url) { onDone(null); return; }
+    if (!changed || coverChanged) { onDone(null); return; }
     void venue.offerFlyer({ target: occurrenceId ? { occurrenceId } : { seriesId }, fromId, onAdd, onDone });
   };
   return { askAll, sendMoved, scopedSend, afterSave, node: venue.node };
