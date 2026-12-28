@@ -64,8 +64,8 @@ function Join({ which }: { which: Case }) {
       {step === 'lead' && frame(<PosterLead {...card} />)}
       {step === 'photo' && frame(
         <>
-          <PosterPhoto {...card} photoUrl={photo} send={async (blob) => { picture(URL.createObjectURL(blob)); next(); }} onSignIn={() => {}} onStage={() => {}} onContinue={next} />
           {!photo && <button type="button" style={proto} onClick={() => picture(face)}>Drawing only: use a made-up photo</button>}
+          <PosterPhoto {...card} photoUrl={photo} send={async (blob) => { picture(URL.createObjectURL(blob)); next(); }} onSignIn={() => {}} onStage={() => {}} onContinue={next} />
         </>,
       )}
       {step === 'more' && <MoreQuestionsFlow missing={which.musts} extras={[...EXTRAS]} before={4} onDone={next} onLeave={back} />}
@@ -93,7 +93,7 @@ function App() {
         <button type="button" style={{ minHeight: 34 }} onClick={() => { sessionStorage.clear(); Object.assign(answers, { first_name: null, city_name: null, based_city_id: null, dance_role: null, avatar_url: null }); setRun((n) => n + 1); }}>Start again</button>
       </div>
       {/* The drawing bar takes 44px, so the screens are that much shorter. */}
-      <style>{'.spf{height:calc(100dvh - 44px);min-height:0}'}</style>
+      <style>{'.spf,.spf.pq{height:calc(100dvh - 44px)!important;min-height:0!important}'}</style>
       <Join key={`${id}-${run}`} which={which} />
     </>
   );
