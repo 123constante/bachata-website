@@ -220,6 +220,7 @@ textarea.th-input { height: 112px; padding: 12px 14px; resize: vertical; }
 
 /* The new Switch button on the dancer area's live dark bar: same button, colours that read on #202226. */
 .th.th-onbar { display: flex; background: transparent; --ink: #ffffff; --mut: #c4c7cf; }
-.th.th-onbar[data-role="dancer"] { --role: #9dbcff; --role-tint: #2a2d32; }
+.th.th-onbar[data-role="dancer"], .th.th-onbar [data-role="dancer"] { --role: #9dbcff; --role-tint: #2a2d32; }
+.th.th-onbar .th-pill { display: flex; align-items: center; padding: 0 12px 0 5px; border: 1.5px solid var(--role); background: var(--role-tint); border-radius: 999px; }
 .th-onbar .th-pill-face { color: #14110f; }
 .th-onbar .th-pill-dot { border-color: #202226; }
