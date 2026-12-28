@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { confirmationOf, HomeNotices, RemovedToast, useNoPageRedirect } from './r4Notices';
 import { P3_PATHS } from '../shell/paths';
+import { useNewEventPath } from '../shell/useNewEventPath';
 import { useEventChoice } from './EventChoice';
 import { R4Chevron } from './R4Shell';
 import { r4EventsOf, type R4EventRow } from './r4EventsModel';
@@ -37,6 +38,7 @@ function Section({ title, rows, testId }: { title: string; rows: R4EventRow[]; t
 export function R4Events() {
   const r = useNoPageRedirect();
   const c = useEventChoice();
+  const newEventPath = useNewEventPath();
   const confirmation = confirmationOf(useLocation().state);
   const [showPast, setShowPast] = useState(false);
   const m = useMemo(() => r4EventsOf(c.rows, c.today), [c.rows, c.today]);
@@ -51,7 +53,7 @@ export function R4Events() {
       <RemovedToast />
       <HomeNotices confirmation={confirmation} />
       <h1 className="r4-h1">Events</h1>
-      <Link to={P3_PATHS.createFor(c.page?.id)} className="r4-btn r4-btn-link" data-testid="r4-events-add">
+      <Link to={newEventPath(c.page?.id)} className="r4-btn r4-btn-link" data-testid="r4-events-add">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
         Add a night
       </Link>

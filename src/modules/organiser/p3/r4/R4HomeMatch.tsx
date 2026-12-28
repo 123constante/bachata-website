@@ -12,6 +12,7 @@ import { useDateProgramme, draftsOf as sessionsOf } from '@/modules/organiser/p3
 import { organiserOfSeries, useStripe } from '@/modules/organiser/p3/tickets/data';
 import { P3_TICKET_PATHS } from '@/modules/organiser/p3/tickets/paths';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { useNewEventPath } from '@/modules/organiser/p3/shell/useNewEventPath';
 import { NightTimeline } from '@/modules/organiser/p3/new/SheetSession';
 import { formOf, nightPerson } from '@/modules/organiser/p3/v2/NightBody';
 import { canSetUpPayouts, stripeStateOf } from '@/modules/organiser/tickets/ticketModel';
@@ -67,6 +68,7 @@ const shortDay = (iso: string, fallback: string) => {
 /** `waiting`: the old inline list, given only when the Design 2 bell is not drawn (then there is no "N more jobs" link). */
 export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after'; jobs: R4Jobs; waiting?: ReactNode }) {
   const navigate = useNavigate();
+  const newEventPath = useNewEventPath();
   const [said, setSaid] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [asking, setAsking] = useState<V2Draft | null>(null);
@@ -137,7 +139,7 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   const needsMore = stripeCard?.kind === 'more' && stripeRow.details_submitted !== true;
   const draftRow = !viewer && m.card.seriesId && focusNight?.draft ? rows.find((r) => r.id === m.card.seriesId) ?? null : null;
   const goStripe = () => navigate(P3_TICKET_PATHS.getPaid(orgId));
-  const goNew = () => navigate(P3_PATHS.createFor(orgId));
+  const goNew = () => navigate(newEventPath(orgId));
   const job = viewer ? null : jobs.page[0] ?? null;
 
   // SD3 hero order: payouts > go-live > tonight door > jobs > next event share (after / selling) > add.

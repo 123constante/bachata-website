@@ -4,6 +4,7 @@ import { ORGANISER_HOME_KEY, type OrganiserHome } from '../../shared/selfServeAp
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { HomeNotices, RemovedToast } from './r4Notices';
 import { P3_PATHS } from '../shell/paths';
+import { useNewEventPath } from '../shell/useNewEventPath';
 import type { EventChoice } from './EventChoice';
 import { R4Chevron } from './R4Shell';
 import { r4EventsOf, type R4EventRow } from './r4EventsModel';
@@ -100,6 +101,7 @@ export function R4EventsV2({ c, redirect, confirmation }: { c: EventChoice; redi
   // page that lists the row (the cached home_v1 this list was built from), else the selected page alone.
   const qc = useContext(QueryClientContext);
   const pageId = c.page?.id;
+  const newEventPath = useNewEventPath();
   const ownedIds = useMemo(() => {
     const home = qc?.getQueriesData<OrganiserHome>({ queryKey: ORGANISER_HOME_KEY }).map(([, d]) => d).find((d) => d?.organisers.some((o) => o.id === pageId));
     const pages = home?.organisers ?? (c.page ? [c.page] : []);
@@ -139,7 +141,7 @@ export function R4EventsV2({ c, redirect, confirmation }: { c: EventChoice; redi
             </p>
           </>
         )}
-        <Link to={P3_PATHS.createFor(c.page?.id)} style={BTN} data-testid="r4-events-add">Add a night</Link>
+        <Link to={newEventPath(c.page?.id)} style={BTN} data-testid="r4-events-add">Add a night</Link>
       </section>
       {flags.organiserDraftV2 && <div role="status" style={{ display: deleted ? 'block' : 'contents' }}>{deleted && <p style={{ fontSize: 14, color: '#17713a', margin: 0, fontWeight: 600 }} data-testid="r4-delete-done">Draft deleted.</p>}</div>}
       {onlyDrafts && (

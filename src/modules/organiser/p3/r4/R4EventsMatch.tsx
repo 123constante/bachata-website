@@ -8,6 +8,7 @@ import type { P3Row } from '@/modules/organiser/p3/data/home';
 import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
 import { organiserOfSeries } from '@/modules/organiser/p3/tickets/data';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { useNewEventPath } from '@/modules/organiser/p3/shell/useNewEventPath';
 import { captionOf, nightLinkOf, shareText } from '@/modules/organiser/p3/dash/shareLinks';
 import { useP3RefLink } from '@/modules/organiser/p3/data/useP3RefLink';
 import { HomeNotices, RemovedToast } from '@/modules/organiser/p3/r4/r4Notices';
@@ -63,6 +64,7 @@ export interface EndedSeriesSource { id: string; name: string; lastDate: string 
 /** Organiser My events, flag organiserMatchMyEvents (needs organiserLookEvents): the frozen mockup's chips, date tiles and party rows. Same rows and handlers as R4EventsV2. */
 export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: { c: EventChoice; redirect: { loading: boolean; to: string | null }; confirmation: string | null; endedSeriesSource?: EndedSeriesSource }) {
   const navigate = useNavigate();
+  const newEventPath = useNewEventPath();
   const home = useP3Home();
   const refLink = useP3RefLink(c.page?.id ?? null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -191,7 +193,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   };
   const canShare = (g: Group) => !!g.row.publicEventRef;
   const showAll = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('show'); return n; });
-  const addNew = () => navigate(P3_PATHS.createFor(pageId));
+  const addNew = () => navigate(newEventPath(pageId));
 
   const pastRows = onlyDrafts ? m.past.filter((r) => r.draft) : m.past;
   const empty = m.empty;
