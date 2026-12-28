@@ -3,7 +3,7 @@
 // show_whatsapp_publicly, hide_surname_publicly, avatar_url, based_city_id). NOT save_my_about_you_v1 (organisers only).
 import { normalizeInstagramHandle } from '@/lib/instagramHandle';
 import { normalizePhoneE164 } from '@/lib/phoneRules';
-import { isSignInOver } from '../../shared/errorCopy';
+import { ROLE_ERROR_COPY, isSignInOver } from '../../shared/errorCopy';
 
 export interface FinishPerson {
   bio: string | null;
@@ -93,9 +93,8 @@ const MSG: Record<string, { field: 'bio' | 'instagram' | 'website' | 'whatsapp' 
   photo_required: { field: 'photo', text: 'Please add a photo.' },
   city_required: { field: 'city', text: 'Please pick your city.' },
   rate_limited: { field: null, text: 'That was a lot of saves. Wait a few minutes, then try again. Everything you typed is kept.' },
-  not_signed_in: { field: null, text: 'You are signed out. Sign in again. Everything you typed is kept.' },
+  not_signed_in: { field: null, text: ROLE_ERROR_COPY.not_signed_in },
 };
-export const SIGNED_OUT_WORDS = MSG.not_signed_in.text;
 const NETWORK_MESSAGE = 'We could not reach the server. Check your connection and try again. Everything you typed is kept.';
 const GENERIC_MESSAGE = 'That did not save. Try again. Everything you typed is kept.';
 
@@ -107,7 +106,7 @@ export function refusalFor(message: string, details?: string | null): { field: N
   if (/failed to fetch|network|load failed|timeout|aborted/i.test(message)) return { field: null, text: NETWORK_MESSAGE };
   const code = Object.keys(MSG).find((c) => new RegExp(`(^|[^a-z_])${c}([^a-z_]|$)`).test(message));
   if (code) return MSG[code];
-  return { field: null, text: isSignInOver(message) ? SIGNED_OUT_WORDS : GENERIC_MESSAGE };
+  return { field: null, text: isSignInOver(message) ? ROLE_ERROR_COPY.not_signed_in : GENERIC_MESSAGE };
 }
 
 /** save_my_dancer_profile_v2's own website rule, word for word. */
