@@ -3,10 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
-import { COPY, KINDS, afterKind, backOf, changeKind, parseStoredDraft, DRAFT_STORE_KEY, type CreateKind, type KindInfo } from '@/modules/organiser/p3/new/model';
+import { afterKind, changeKind, parseStoredDraft, DRAFT_STORE_KEY, type CreateDraft, type CreateKind } from '@/modules/organiser/p3/new/model';
 import { LANDED_PARAM, forgetStoredDraft, readEarlyResume } from '@/modules/organiser/p3/new/useCreateSave';
 import { FlyerStart } from '@/modules/organiser/p3/new/FlyerStart';
 import { flyerReaderOn, forgetFlyerHandoff } from '@/modules/organiser/p3/new/useFlyerRead';
+import { answersOf, saveAnswers } from '@/modules/organiser/p3/new/stepOneModel';
+import { WhatAndWhen, type Every, type How } from '@/modules/organiser/p3/new/WhatAndWhen';
 import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
 
 /** A labelled field: small label above, the control, then an optional note line. */
@@ -43,56 +45,40 @@ export function keepForKind(kind: CreateKind, landedId: string | null) {
   try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(changeKind(kept, kind))); } catch { /* storage off */ }
 }
 
-const MAIN: CreateKind[] = ['one_date', 'weekly', 'workshop'];
-const MORE: CreateKind[] = ['monthly', 'class_party', 'other_dates', 'course', 'festival', 'online'];
-const MAIN_LABEL: Partial<Record<CreateKind, string>> = { workshop: 'Festival or workshop' };
-
-/** Step 1: "What kind of night?" (also reached with no kind chosen yet). */
-export function KindTilesStep({ organiserId, pageCount, current, busy = false }: { organiserId: string | null; pageCount: number; current: CreateKind | null; busy?: boolean }) {
+/**
+ * Step 1: "How often?". Reached with no kind yet, and again by Back from step 2 (`current`: the draft on that screen).
+ * `onDraft`: the screen under it takes the new draft when its kind stays the same, so nothing has to open again.
+ */
+export function HowOftenStep({ organiserId, pageCount, current = null, busy = false, onDraft }: {
+  organiserId: string | null; pageCount: number; current?: CreateDraft | null; busy?: boolean; onDraft?: (d: CreateDraft) => void;
+}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const today = useLondonToday();
-  const [more, setMore] = useState(false);
   const [flyerOpen, setFlyerOpen] = useState(false);
-  const flyerOn = flyerReaderOn();
-  const pick = (k: KindInfo) => {
-    if (k.deferred) return;
+  const [stored] = useState(storedDraft);
+  // S2.13 R1: a created draft goes on only on the screen that holds it (its sid on the link); any other way in starts a new one (R2-2)
+  const sid = params.get(LANDED_PARAM);
+  const [reopened] = useState(() => (!current && stored?.created && !!sid && stored.seriesId === sid ? stored : null));
+  const kept = current ?? reopened ?? (stored?.created ? null : stored);
+  const next = (a: { how: How; every: Every }) => {
     forgetFlyerHandoff();
-    const kept = storedDraft();
-    // S2.13 R1: a kind picked on the screen that holds this created draft (its sid on the link) keeps the draft and its sid;
-    // B80: another kind too
-    const sid = params.get(LANDED_PARAM);
-    const held = flags.organiserDraftV2 && !!kept?.created && !!current && !!sid && kept.seriesId === sid;
-    if (!held && (!kept || kept.created)) forgetStoredDraft();
-    keepForKind(k.kind, held ? sid : null);
-    const to = afterKind(k.kind, organiserId, pageCount);
-    const url = to.includes('at=form') ? `${to}&step=2` : to;
-    navigate(held && sid ? `${url}&${LANDED_PARAM}=${encodeURIComponent(sid)}` : url);
+    if (!kept) forgetStoredDraft();
+    const d = saveAnswers(kept, a);
+    try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...d, ...(organiserId ? { organiserId } : {}) })); } catch { /* storage off: Next still works */ }
+    if (current && d.kind === current.kind) onDraft?.(d);
+    const to = afterKind(d.kind, organiserId, pageCount);
+    const url = flags.organiserLookCreate && to.includes('at=form') ? `${to}&step=2` : to;
+    navigate(kept?.created && sid ? `${url}&${LANDED_PARAM}=${encodeURIComponent(sid)}` : url);
   };
-  const tile = (k: KindInfo) => (
-    <button key={k.kind} type="button" disabled={!!k.deferred || busy} aria-pressed={current === k.kind} aria-describedby={k.deferred ? `p3-new-why-${k.kind}` : undefined}
-      onClick={() => pick(k)} data-testid={`p3-new-kind-${k.kind}`} className="nnt-block wk-block">
-      <b>{MAIN_LABEL[k.kind] ?? k.label}</b>
-      <small>{k.hint}</small>
-      {k.deferred && <small id={`p3-new-why-${k.kind}`}>{k.deferred}</small>}
-    </button>
-  );
-  const back = current ? { to: P3_PATHS.events, label: 'Cancel' } : backOf('kind', '', organiserId, pageCount);
-  return (
-    <Shell title="What kind of night?" small="New event · step 1 of 4" back={back} testId="p3-new-kind">
-      {flyerOn && flyerOpen ? (
+  if (flyerOpen) {
+    return (
+      <Shell title="Start from a flyer" small="New event &middot; step 1 of 4" back={{ to: P3_PATHS.events, label: 'Cancel' }} testId="p3-new-kind">
         <FlyerStart today={today} organiserId={organiserId} pageCount={pageCount} onBlank={() => setFlyerOpen(false)} />
-      ) : (<>
-        <div className="wk-blocks" data-testid="p3-steps-kinds">
-          {MAIN.map((m) => KINDS.find((k) => k.kind === m)!).map(tile)}
-          {more && MORE.map((m) => KINDS.find((k) => k.kind === m)!).map(tile)}
-        </div>
-        {!more && <button type="button" className="nb-chip wk-wide" onClick={() => setMore(true)} data-testid="p3-steps-more">More kinds</button>}
-        <p className="p3-note" role="status" data-testid="p3-steps-kind-note">{busy ? 'Saving your draft\u2026' : COPY.kindNote}</p>
-        {flyerOn && <button type="button" className="nb-add" onClick={() => setFlyerOpen(true)} data-testid="p3-new-flyer">Start from a flyer</button>}
-      </>)}
-    </Shell>
-  );
+      </Shell>
+    );
+  }
+  return <WhatAndWhen initial={answersOf(kept)} busy={busy} onNext={next} onFlyer={flyerReaderOn() ? () => setFlyerOpen(true) : undefined} />;
 }
 
 /**

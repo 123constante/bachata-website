@@ -9,10 +9,11 @@ const h = vi.hoisted(() => ({ user: { id: 'u1', email: 'a@b.co' }, loose: vi.fn(
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready', retryAuth: vi.fn(), signOut: vi.fn() }) }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.loose }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc } }));
-vi.mock('@/modules/areas/shared/useSuggestedStyles', () => ({ useSuggestedStyles: () => [] }));
+vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
+vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 
 import { flags } from '@/lib/featureFlags';
-import { RoleProfileForm } from '@/modules/areas/shared/RoleProfilePage';
+import TeacherProfilePage from '@/modules/areas/teacher/TeacherProfilePage';
 import LessonsPage from '../LessonsPage';
 import { LESSONS_DRAFT_KEY } from '../lessonsDraft';
 import { createFakeBackend } from '@/modules/dancer-app/api/fakeBackend';
@@ -29,7 +30,7 @@ const sent = (fn: string, arg: string) => h.loose.mock.calls.filter(([n]) => n =
 const lessons = () => sent('my_teacher_lessons_save_v1', 'p_patch');
 const contacts = () => sent('my_profile_finish_save_v2', 'p_payload');
 const person = (over: Partial<MyDancerEdit>) => setFakeBackend(createFakeBackend({ profile: makeProfile({ profile_id: PID, whatsapp: '+44 7700 900123', instagram: null, ...over }) }));
-const Details = () => <><h1>details page</h1><RoleProfileForm role="teacher" details={h.details} saving={false} serverError={null} onSave={() => undefined} /></>;
+const Details = () => <><h1>details page</h1><TeacherProfilePage /></>;
 const open = (path = '/account/t/lessons') => {
   window.history.pushState(null, '', path);
   const router = createBrowserRouter([{ path: '/account/t/lessons', element: <LessonsPage /> }, { path: '/account/t/details', element: <Details /> }]);
@@ -49,6 +50,10 @@ beforeEach(() => {
   h.answers = { my_teacher_lessons_save_v1: ok({ ok: true, changed_keys: [] }), my_profile_finish_save_v2: ok({ profile_id: PID, missing: [], values: {} }) };
   h.loose.mockReset().mockImplementation(async (fn: string) => h.answers[fn] ?? ok([]));
   h.rpc.mockReset().mockImplementation(async (fn: string) => h.answers[fn] ?? ok({ role: 'teacher', person_id: PID, details: h.details }));
+  // The details page reads these too; the answers above stay the ones a case changes.
+  h.answers.my_dancer_edit_v1 = ok({ profile_id: PID, first_name: 'Ana', avatar_url: null, based_city_id: null, favorite_styles: [] });
+  h.answers.my_roles_v1 = ok([{ role: 'teacher', active: true, complete: true }]);
+  h.answers.my_profile_progress_v1 = ok({ percent: 50, required_left: 0, publish_ready: true, steps: [], declined: [] });
   person({});
 });
 afterEach(() => { cleanup(); setFakeBackend(null); teacherDancer(false); });
@@ -56,7 +61,7 @@ afterEach(() => { cleanup(); setFakeBackend(null); teacherDancer(false); });
 describe('from the teacher details', () => {
   it('each screen saves its own answers, the saved WhatsApp is reused, and it ends on the details page', async () => {
     open('/account/t/details');
-    fireEvent.click(await screen.findByTestId('private-lessons-link'));
+    fireEvent.click(await screen.findByTestId('lessons'));
     await heading('Private lessons?');
     fireEvent.click(screen.getByTestId('private-yes')); tap('Continue');
     await screen.findByRole('checkbox', { name: 'Couple' }); expect(step()).toBe('p1');
@@ -73,27 +78,28 @@ describe('from the teacher details', () => {
     expect(contacts()).toEqual([]);
     expect(sessionStorage.getItem(LESSONS_DRAFT_KEY)).toBeNull();
   });
-  it('the old boxes give way only when the server has the new answers and the switch is on', () => {
+  it('the old boxes give way only when the server has the new answers and the switch is on', async () => {
     open('/account/t/details');
-    expect(screen.queryByTestId('field-private_lesson_types')).toBeNull();
-    expect(screen.getByTestId('field-teaching_styles')).toBeTruthy();
+    expect(await screen.findByTestId('lessons')).toBeTruthy();
+    expect(screen.queryByTestId('in-private_lesson_types')).toBeNull();
+    expect(screen.getByTestId('styles')).toBeTruthy();
     cleanup(); h.details = { offers_private: true, private_lesson_types: ['Solo'] };
     open('/account/t/details');
-    expect(screen.getByTestId('field-private_lesson_types')).toBeTruthy();
-    expect(screen.queryByTestId('private-lessons-card')).toBeNull();
+    expect(await screen.findByTestId('in-private_lesson_types')).toBeTruthy();
+    expect(screen.queryByTestId('lessons')).toBeNull();
     cleanup(); h.details = { ...NEW_KEYS }; teacherDancer(false);
     open('/account/t/details');
-    expect(screen.getByTestId('field-private_travel_distance')).toBeTruthy();
+    expect(await screen.findByTestId('in-private_travel_distance')).toBeTruthy();
   });
   it.each<[string, object, string]>([
     ['nothing yet', {}, 'Not added yet'],
     ['said no', { offers_private: false }, 'You said you do not give private lessons.'],
     ['no price', { offers_private: true, private_lesson_types: ['Couple'] }, 'Ask for price'],
     ['a price', { offers_private: true, private_lesson_types: ['Couple'], from_price_gbp: 60 }, 'From \u00A360'],
-  ])('the card says what is saved: %s', (_, over, want) => {
+  ])('the row says what is saved: %s', async (_, over, want) => {
     h.details = { ...NEW_KEYS, ...over };
     open('/account/t/details');
-    expect(screen.getByTestId('private-lessons-card').textContent).toContain(want);
+    expect((await screen.findByTestId('lessons')).textContent).toContain(want);
   });
 });
 
@@ -106,7 +112,7 @@ describe('on its own address', () => {
   it('Back while a save runs: the late answer does not move the person again', async () => {
     let answer: (v: unknown) => void = () => undefined;
     open('/account/t/details');
-    fireEvent.click(await screen.findByTestId('private-lessons-link'));
+    fireEvent.click(await screen.findByTestId('lessons'));
     await heading('Private lessons?');
     h.answers.my_teacher_lessons_save_v1 = new Promise((r) => { answer = r; });
     fireEvent.click(screen.getByTestId('private-yes')); tap('Continue');

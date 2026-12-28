@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn(), user: { id: 'u1' } as { id: string } | null, guard: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
-vi.mock('@/hooks/useAuth', async (orig) => ({ ...((await orig()) as object), useAuth: () => ({ user: h.user, authStatus: 'ready' }) }));
+vi.mock('@/hooks/useAuth', async (orig) => ({ ...((await orig()) as object), useAuth: () => ({ user: h.user, authStatus: 'ready', isLoading: false }) }));
 vi.mock('../shared/leaveGuard', async (orig) => ({ ...((await orig()) as object), useLeaveGuard: (on: boolean) => h.guard(on) }));
 
 import TeacherProfilePage from '../teacher/TeacherProfilePage';
@@ -53,8 +53,8 @@ const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const ticks = () => [...screen.getByRole('group', { name: 'Styles you teach' }).querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent);
 const chip = (name: string) => screen.getByRole('button', { name });
-const save = () => screen.getByTestId('save-details') as HTMLButtonElement;
-const note = () => screen.queryByTestId('styles-from-profile');
+const save = () => screen.getByTestId('save') as HTMLButtonElement;
+const note = () => screen.queryByText('Ticked from your dancer profile. Untick any you do not teach, then save.');
 const lastGuard = () => h.guard.mock.calls.at(-1)?.[0];
 async function openPage() {
   wrap(<TeacherProfilePage />);
@@ -90,10 +90,6 @@ describe('teacher page', () => {
   });
 
   it.each([
-    ['no_profile', () => fail('no_profile')],
-    ['area_closed', () => fail('area_closed')],
-    ['no signal', () => fail('Failed to fetch')],
-    ['still loading', () => new Promise<Res>(() => {})],
     ['no styles', () => dancer([])],
     ['null styles', () => dancer(null)],
     ['only unknown styles', () => dancer(['ghghg', 'Urban Kiz', 'Bachata'])],
@@ -108,6 +104,22 @@ describe('teacher page', () => {
     expect(save().disabled).toBe(false);
   });
 
+  // One form over both reads: without the dancer profile it could save over answers it never saw, so it waits.
+  it.each([
+    ['no_profile', () => fail('no_profile'), 'blocked'],
+    ['area_closed', () => fail('area_closed'), 'error'],
+    ['no signal', () => fail('Failed to fetch'), 'error'],
+    ['still loading', () => new Promise<Res>(() => {}), null],
+  ])('dancer read %s: no form to fill in', async (_n, answer, state) => {
+    dancerAnswer = answer();
+    wrap(<TeacherProfilePage />);
+    if (state) await screen.findByTestId(state);
+    else await screen.findByLabelText('Loading your Teacher details');
+    await settle();
+    expect(screen.queryByTestId('save')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Styles you teach' })).toBeNull();
+  });
+
   it('signed out: no dancer read', async () => {
     h.user = null;
     wrap(<TeacherProfilePage />);
@@ -115,16 +127,19 @@ describe('teacher page', () => {
     expect(calls('my_dancer_edit_v1')).toHaveLength(0);
   });
 
-  it('ticked before the dancer read arrives: the tick stays, no note', async () => {
+  it('a slow dancer read: the form opens with it, once, and a tick of your own then counts', async () => {
     let arrive!: (r: Res) => void;
     dancerAnswer = new Promise<Res>((r) => { arrive = r; });
-    await openPage();
-    fireEvent.click(chip('Urban'));
-    await act(async () => { arrive(dancer(['Bachata Sensual'])); });
+    wrap(<TeacherProfilePage />);
     await settle();
+    expect(screen.queryByTestId('save')).toBeNull();
+    await act(async () => { arrive(dancer(['Bachata Sensual'])); });
+    await screen.findByRole('group', { name: 'Styles you teach' });
     expect(calls('my_dancer_edit_v1')).toHaveLength(1);
-    expect(ticks()).toEqual(['Urban']);
-    expect(note()).toBeNull();
+    expect(ticks()).toEqual(['Bachata sensual']);
+    expect(note()).toBeTruthy();
+    fireEvent.click(chip('Urban'));
+    expect(ticks()).toEqual(['Bachata sensual', 'Urban']);
     expect(lastGuard()).toBe(true);
   });
 

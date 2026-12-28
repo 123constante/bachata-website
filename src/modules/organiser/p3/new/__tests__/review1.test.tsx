@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
  */
 
 const rpc = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: vi.fn(), storage: { from: vi.fn() } } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2026-11-02' }));
@@ -29,6 +30,7 @@ import { P3_SURFACE } from '../../you/surface';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
 import { COPY, blankCreate, draftBlock, savePlan, withFirstDate } from '../model';
 import { pickVenue } from '../../__tests__/pickVenue';
+import { howOften } from './howOften';
 
 const page = (id: string, name: string) => ({ id, name, slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] });
 type Env = { target_id: string; expected_version?: number; idempotency_key: string; command: { kind: string; payload: Record<string, unknown> } };
@@ -193,10 +195,10 @@ describe('F5: Back to the kind picker keeps the draft', () => {
   it('Back, the same kind again: what was typed is still there; another kind keeps it too (B80)', async () => {
     await named('weekly', 'Friday Bachata');
     fireEvent.click(screen.getByTestId('org-back'));
-    fireEvent.click(await screen.findByTestId('p3-new-kind-weekly'));
+    await howOften('weekly');
     expect(((await screen.findByTestId('p3-new-name')) as HTMLInputElement).value).toBe('Friday Bachata');
     fireEvent.click(screen.getByTestId('org-back'));
-    fireEvent.click(await screen.findByTestId('p3-new-kind-monthly'));
+    await howOften('monthly');
     expect(((await screen.findByTestId('p3-new-name')) as HTMLInputElement).value).toBe('Friday Bachata');
   });
 });
@@ -273,7 +275,7 @@ describe('F9 / F10: the old bridge URLs keep the format and the page', () => {
   it('new/what?o= with 2 pages: the kind goes straight to that page\u2019s form (no page question again)', async () => {
     pages = [page('org1', 'Latin Nights'), page('org2', 'Bachata Lab')];
     mount(`${P3_BASE}/new/what?o=org2`, true);
-    fireEvent.click(await screen.findByTestId('p3-new-kind-weekly'));
+    await howOften('weekly');
     await waitFor(() => expect(where()).toBe(form('weekly', 'org2')));
   });
 });

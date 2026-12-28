@@ -116,6 +116,10 @@ describe('refusal -> plain words (one table)', () => {
   it('anything else reads as the calm fallback', () => {
     expect(roleErrorMessage(new Error('Could not find the function public.save_my_role_v1'))).toBe(ROLE_ERROR_FALLBACK);
     expect(roleErrorMessage(null)).toBe(ROLE_ERROR_FALLBACK);
+    expect(roleErrorMessage(new Error('Lists are 4010 long'))).toBe(ROLE_ERROR_FALLBACK);
+  });
+  it.each(['JWT expired', 'JWSError JWSInvalidSignature', 'HTTP 401'])('the sign-in ran out (%s): signed out, not a lost connection', (m) => {
+    expect(roleErrorMessage(new Error(m))).toBe(ROLE_ERROR_COPY.not_signed_in);
   });
 });
 

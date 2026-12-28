@@ -51,12 +51,6 @@ vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: h.save }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/modules/organiser/claim-link/claimLinkApi', () => ({ saveAboutYou: h.saveAbout }));
-vi.mock('@/modules/organiser/wizard/dancerApi', async (orig) => ({
-  ...(await orig<typeof import('@/modules/organiser/wizard/dancerApi')>()),
-  fetchWizardDancer: async () => ({ other_roles: [], bio: 'I teach', whatsapp: null, show_whatsapp_publicly: false, avatar_url: null, based_city_id: null }),
-  saveWizardDancer: async (d: Record<string, unknown>) => d,
-  afterDancerSave: () => undefined,
-}));
 vi.mock('@/modules/organiser/home/onboarding/dancer4/dancer4Api', () => ({
   fetchChipCities: async () => [], fetchCityExists: async () => true, submitCityRequest: async () => undefined,
 }));
@@ -69,7 +63,6 @@ import { Dancer4Flow } from '@/modules/organiser/home/onboarding/dancer4/Dancer4
 import SelfSignupPage from '@/modules/organiser/self-signup/SelfSignupPage';
 import { AboutStep } from '@/modules/admin-organisers/join/AboutStep';
 import type { JoinPreview } from '@/modules/admin-organisers/join/joinModel';
-import { FinishYourPage } from '@/modules/areas/teacher/finish/FinishYourPage';
 
 const wrap = (ui: ReactNode, at = '/finish-profile') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -266,28 +259,6 @@ describe('fix 1 (review r1)', () => {
     await act(async () => { sv.resolve({ kind: 'saved' }); });
     await flush();
   });
-});
-
-// Brief face-photo-s4 item 2: the teacher Finish your page photo step. Its block already reports busy on
-// main (Show my page waits); Back waits too. Parent RoleAreaPage is listed in the inventory.
-describe('FinishYourPage photo step while the photo is busy', () => {
-  const toPhoto = async () => {
-    h.stub = true;
-    wrap(<FinishYourPage />, '/account/t');
-    fireEvent.click(await screen.findByTestId('finish-open'));
-    fireEvent.click(await screen.findByTestId('finish-about-next'));
-    await screen.findByTestId('finish-photo');
-    fireEvent.click(screen.getByTestId('stub-busy'));
-  };
-
-  it('Back and Show my page are disabled', async () => {
-    await toPhoto();
-    expect(off(screen.getByTestId('finish-back'))).toBe(true);
-    expect(off(screen.getByTestId('finish-show-page'))).toBe(true);
-    fireEvent.click(screen.getByTestId('finish-back'));
-    expect(screen.getByTestId('finish-photo')).toBeTruthy();
-  });
-
 });
 
 // Review 3126 r1 nit 2: Dancer4Flow tells its page it is busy, and releases the page when it unmounts mid-check.

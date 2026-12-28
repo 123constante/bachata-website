@@ -75,8 +75,19 @@ describe('the teacher journey on the next visit', () => {
   });
 });
 
+describe('AppChrome on the teacher and DJ screens', () => {
+  it.each(['/account/t', '/account/t/details', '/account/dj', '/account/dj/details', '/account/T/', '/account/dj/details/'])('%s: no site header, header spacer or bottom nav; the footer and its safe area stay', (path) => {
+    const { container } = renderAt(path);
+    expect(screen.getByTestId('page')).toBeTruthy();
+    expect(screen.queryByTestId('site-header')).toBeNull();
+    expect(screen.queryByTestId('site-bottom-nav')).toBeNull();
+    expect(screen.getByTestId('site-footer')).toBeTruthy();
+    expect(spacers(container).map((el) => el.className)).toEqual([expect.stringContaining('safe-area-inset-bottom')]);
+  });
+});
+
 describe('AppChrome elsewhere is unchanged', () => {
-  it.each(['/account', '/dancers', '/application', '/apps'])('%s: header, bottom nav, footer and both spacers', (path) => {
+  it.each(['/', '/account', '/account/areas', '/account/t/lessons', '/dancers', '/application', '/apps'])('%s: header, bottom nav, footer and both spacers', (path) => {
     const { container } = renderAt(path);
     expect(screen.getByTestId('site-header')).toBeTruthy();
     expect(screen.getByTestId('site-bottom-nav')).toBeTruthy();

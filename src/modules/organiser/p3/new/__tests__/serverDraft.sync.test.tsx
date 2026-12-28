@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // S2.6 (review 2964-r1 B3, N1, S1-S4): the early draft's sync timing and payload on the real CreateFlow; one test per failure-list line.
 const rpc = vi.hoisted(() => vi.fn());
 const sw = vi.hoisted(() => ({ on: true }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   return { flags: new Proxy(real.flags, { get: (t, k) => (k === 'organiserDraftV2' ? sw.on : t[k as string]) }) };

@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // more routes (R1 re-tap the same kind at step 1, R2 the second phone back at step 2).
 const rpc = vi.hoisted(() => vi.fn());
 const sw = vi.hoisted(() => ({ on: true, expIn: 3600 }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   return { flags: new Proxy(real.flags, { get: (t, k) => (k === 'organiserDraftV2' ? sw.on : k === 'organiserLookCreate' ? true : t[k as string]) }) };
@@ -27,6 +28,7 @@ vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestions
 import CreateFlow from '../CreateFlow';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
+import { howOften } from './howOften';
 
 type Env = { target_id: string; command: { kind: string; payload: Record<string, unknown> } };
 let landed = 0;
@@ -143,9 +145,9 @@ describe('S2.13 R1: Back to step 1, then the same kind again', () => {
     await date('2026-12-05');
     await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
     fireEvent.click(screen.getByTestId('org-back'));
-    await screen.findByTestId('p3-new-kind-one_date');
+    await screen.findByTestId('p3-ask-next');
     expect(where()).toContain('sid=');
-    fireEvent.click(screen.getByTestId('p3-new-kind-one_date'));
+    await howOften('one_date');
     await screen.findByTestId('p3-steps-details');
     await waitFor(() => expect(where()).toContain('sid='));
     expect(where()).toContain('step=2');
@@ -165,7 +167,7 @@ describe('S2.13 R1: Back to step 1, then the same kind again', () => {
     await date('2026-12-05');
     await waitFor(() => expect(where()).toContain('sid='), { timeout: 2000 });
     fireEvent.click(screen.getByTestId('org-back'));
-    fireEvent.click(await screen.findByTestId('p3-new-kind-weekly'));
+    await howOften('weekly');
     await waitFor(() => expect(where()).toContain('kind=weekly'));
     await screen.findByTestId('p3-steps-details');
     expect(where()).toContain('sid=');
@@ -180,7 +182,7 @@ describe('S2.13 R1: Back to step 1, then the same kind again', () => {
     at(FORM);
     await type('Salsa Sunday');
     fireEvent.click(screen.getByTestId('org-back'));
-    fireEvent.click(await screen.findByTestId('p3-new-kind-one_date'));
+    await howOften('one_date');
     await screen.findByTestId('p3-steps-details');
     expect(where()).toContain('step=2');
     expect(where()).not.toContain('sid=');
@@ -204,13 +206,13 @@ describe('S2.13 R2: the second phone back at step 2 (create look on, real histor
     await waitFor(() => expect(where()).toContain('sid='));
     act(() => { window.history.back(); });
     // P761: a saved draft is guarded on every step, so this press is step 2's previous step, never a dead one or a way out.
-    await screen.findByTestId('p3-new-kind-one_date');
+    await screen.findByTestId('p3-ask-next');
     await waitFor(() => expect(window.location.search).toContain('sid='));
     expect(where()).toContain('step=1');
     const link = where();
     first.unmount();
     at(link);
-    fireEvent.click(await screen.findByTestId('p3-new-kind-one_date'));
+    await howOften('one_date');
     await screen.findByTestId('p3-steps-details');
     expect(name()).toBe('Salsa Sunday');
     await type('Salsa Sunday');

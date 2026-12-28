@@ -1,198 +1,116 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { AvatarUpload } from '@/components/profile/AvatarUpload';
+import { CityPicker } from '@/components/ui/city-picker';
 import { useAuth } from '@/hooks/useAuth';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Navigate, useSearchParams } from 'react-router-dom';
-import { sanitizeReturnTo } from '@/lib/authRouting';
-import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
-import { isAreaShown } from '../home/areaStatus';
-import { fetchMyRoles, myRolesQueryKey } from '../home/rolesApi';
-import { AnnounceRegion, Card, ErrorState, Field, PrimaryButton, SkeletonRows, useAnnounce, useShake } from '@/modules/organiser/ui';
-import { fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from './areaApi';
-import { AreaFrame } from './AreaFrame';
-import { BlockedState, blockedCode, type BlockedPaths } from './BlockedState';
-import { ROLE_ERROR_COPY, roleErrorCode, roleErrorMessage, type RoleErrorCode } from './errorCopy';
-import { REQUIRED_HINT, ROLE_FIELDS, ROLE_NAME, ROLE_NOUN, ROLE_REQUIRED_LEAD, isGoLiveField, type Role } from './fieldRegistry';
-import { FieldInput } from './inputs';
-import { useSuggestedStyles } from '@/modules/areas/shared/useSuggestedStyles';
-import { MyDancersSeeLine } from './DancersSeeLine';
-import { flags } from '@/lib/featureFlags';
-import { useLeaveGuard } from './leaveGuard';
-import { SavedToast } from './SavedToast';
-import { PrivateLessonsCard } from './PrivateLessonsCard';
-import { hasLessonPicker } from '@/modules/teacher-way-in/lessonsDraft';
-import { diffPatch, toDraft, validatePatch, withPendingDraft, type Details, type Draft } from './roleModel';
+import { buildSignInHref, sanitizeReturnTo } from '@/lib/authRouting';
+import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
+import type { BlockedPaths } from './BlockedState';
+import { ROLE_NAME } from './fieldRegistry';
+import { requestLeave } from './leaveGuard';
+import { Quiet, Toast } from './look/parts';
+import type { Role } from './look/words';
+import { LESSONS_PATH } from './paths';
+import { RoleAreaFrame } from './RoleAreaFrame';
+import { TeacherDetails } from './screens/TeacherDetails';
+import { useRoleDetailsForm } from './useRoleDetailsForm';
 
-export const NOTHING_CHANGED = 'Nothing changed yet';
-const SAVED = 'Saved';
-const LESSONS_GROUP = 'Private lessons';
-/** Back's label when the page was opened from a task (a Go live gap) that it returns to. */
-const BACK_TO_TASK = 'Back';
+const DJ_PAGE_MESSAGE = 'Hi! I signed up as a DJ on Bachata Calendar and need help with my DJ page.';
 
-export interface RoleProfileFormProps {
-  role: Role;
-  details: Details;
-  saving: boolean;
-  /** Called with ONLY the changed keys; never with an empty patch. */
-  onSave(patch: Record<string, unknown>): void;
-  serverError: string | null;
-}
+export interface RoleProfilePageProps { role: Role; areaPath: string; blocked: BlockedPaths }
 
-/** Every role field, grouped: a go-live key says it is needed, every other one is marked optional. Untouched = Save disabled, with the reason on screen. */
-export function RoleProfileForm({ role, details, saving, onSave, serverError }: RoleProfileFormProps) {
-  const [typed, setDraft] = useState<Draft>(() => toDraft(role, details));
-  // A teacher with no saved styles starts ticked from the dancer profile. Stored only on Save.
-  const suggested = useSuggestedStyles();
-  // null until the first tick; then whether the pre-ticks were on screen at that moment.
-  const [touchedWith, setTouchedWith] = useState<boolean | null>(null);
-  const heldStyles = toDraft(role, details).teaching_styles;
-  const offered = role === 'teacher' && suggested.length > 0 && Array.isArray(heldStyles) && heldStyles.length === 0;
-  // Ticked before the dancer read arrived: nothing was pre-ticked, so no note.
-  const fromProfile = offered && touchedWith !== false;
-  const draft = useMemo<Draft>(() => (offered && touchedWith === null ? { ...typed, teaching_styles: [...suggested] } : typed), [typed, offered, touchedWith, suggested]);
-  const [errors, setErrors] = useState<Record<string, RoleErrorCode>>({});
-  const { shake, shakeProps } = useShake();
-  // One private lessons picker: these boxes give way to it as soon as the server has its answers.
-  const picker = role === 'teacher' && hasLessonPicker(details);
-  // Text typed in a list box but not yet added counts as added (D27).
-  const [pending, setPending] = useState<Record<string, string>>({});
-  const patch = useMemo(() => diffPatch(role, details, withPendingDraft(role, draft, pending)), [role, details, draft, pending]);
-  const dirty = Object.keys(patch).length > 0;
-  // Pre-ticks nobody touched are not the teacher's typing: leaving then gives no warning.
-  useLeaveGuard(Object.keys(diffPatch(role, details, withPendingDraft(role, typed, pending))).length > 0);
-  const groups = useMemo(() => {
-    const out: { name: string; fields: (typeof ROLE_FIELDS)[Role][number][] }[] = [];
-    for (const f of ROLE_FIELDS[role]) {
-      const g = out.find((x) => x.name === f.group);
-      if (g) g.fields.push(f);
-      else out.push({ name: f.group, fields: [f] });
-    }
-    return out;
-  }, [role]);
-
-  const submit = () => {
-    if (!dirty) return;
-    const found = validatePatch(role, patch);
-    setErrors(found);
-    if (Object.keys(found).length > 0) {
-      shake();
-      return;
-    }
-    onSave(patch);
-  };
-
-  return (
-    <form
-      noValidate
-      className="space-y-[16px]"
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-    >
-      <p className="px-[4px] text-[14px] text-[var(--mut)]" data-testid="role-required-lead">{ROLE_REQUIRED_LEAD[role]}</p>
-      {groups.map((g) => (picker && g.name === LESSONS_GROUP ? <PrivateLessonsCard key={g.name} details={details} /> : (
-        <Card key={g.name} label={g.name} variant="padded">
-          <div className="space-y-[16px]">
-            {g.fields.map((f) => {
-              const id = `${role}-${f.key}`;
-              const needed = isGoLiveField(role, f.key);
-              return (
-                <Field
-                  key={f.key}
-                  label={needed ? f.label : `${f.label} (optional)`}
-                  htmlFor={f.kind === 'yesno' || f.key === 'teaching_styles' ? undefined : id}
-                  help={needed ? [REQUIRED_HINT, f.help].filter(Boolean).join(' ') : f.help}
-                  error={errors[f.key] ? ROLE_ERROR_COPY[errors[f.key]] : null}
-                  testId={`field-${f.key}`}
-                >
-                  <FieldInput
-                    field={f}
-                    id={id}
-                    value={draft[f.key]}
-                    disabled={saving}
-                    fromProfile={f.key === 'teaching_styles' && fromProfile}
-                    describedBy={f.help ? `${id}-help` : undefined}
-                    onPendingChange={(t) => setPending((p) => ({ ...p, [f.key]: t }))}
-                    onChange={(v) => {
-                      if (f.key === 'teaching_styles') setTouchedWith((w) => w ?? offered);
-                      setDraft((d) => ({ ...d, [f.key]: v }));
-                      if (errors[f.key]) setErrors(({ [f.key]: _gone, ...rest }) => rest);
-                    }}
-                  />
-                  {flags.nameFixes && role === 'dj' && f.key === 'dj_name' && <MyDancersSeeLine typedDjName={draft.dj_name} />}
-                </Field>
-              );
-            })}
-          </div>
-        </Card>
-      )))}
-      <div className="space-y-[8px]">
-        {serverError && <p role="alert" data-testid="save-error" className="text-[14px] text-[var(--danger)]">{serverError}</p>}
-        <PrimaryButton type="submit" testId="save-details" disabled={!dirty} loading={saving} {...shakeProps}>
-          Save {ROLE_NOUN[role]} details
-        </PrimaryButton>
-        {!dirty && !saving && <p data-testid="save-reason" className="text-center text-[13px] text-[var(--mut)]">{NOTHING_CHANGED}</p>}
-      </div>
-    </form>
-  );
-}
-
-/** The teacher / DJ details edit page. */
-export function RoleProfilePage({ role, areaPath, blocked }: { role: Role; areaPath: string; blocked: BlockedPaths }) {
+/** The teacher / DJ details page. Another person signed in = a fresh form, never the last one's answers. */
+export function RoleProfilePage(props: RoleProfilePageProps) {
   const uid = useAuth().user?.id;
-  const qc = useQueryClient();
-  const [announcement, announce] = useAnnounce();
-  const details = useQuery({ queryKey: roleDetailsQueryKey(role, uid), queryFn: () => fetchMyRoleDetails(role) });
-  // Bumped after each save so the form restarts from what the server now holds.
-  const [formKey, setFormKey] = useState(0);
-  const [toast, setToast] = useState(false);
-  const hideToast = useCallback(() => setToast(false), []);
-  const save = useMutation({
-    mutationFn: (patch: Record<string, unknown>) => saveMyRole(role, patch),
-    onSuccess: (res) => {
-      qc.setQueryData<RoleDetails>(roleDetailsQueryKey(role, uid), { role: res.role, personId: res.personId, details: res.details });
-      setFormKey((k) => k + 1);
-      // The public Teachers list shows the styles and keeps its answer for the visit.
-      if (role === 'teacher') void qc.invalidateQueries({ queryKey: ['teachers-directory-list'] });
-      announce(SAVED);
-      setToast(true);
-    },
-  });
-  // A role that is not added has no details page: the person goes to the area page, which says why and offers Add (F1).
-  const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
-  const progress = useProfileProgress(null);
-  const name = ROLE_NAME[role];
+  return <RoleDetailsPage key={uid ?? 'signed-out'} {...props} />;
+}
+
+function RoleDetailsPage({ role, areaPath, blocked }: RoleProfilePageProps) {
+  const form = useRoleDetailsForm(role);
+  const navigate = useNavigate();
+  const here = useLocation();
+  const [picking, setPicking] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   // A Go live gap link opens this page with ?returnTo= (the event or the Go live flow): Back goes there.
   const [params] = useSearchParams();
   const returnTo = sanitizeReturnTo(params.get('returnTo'));
-  if (roles.status === 'success' && progress.status !== 'pending' && !isAreaShown(role, roles.data.find((r) => r.role === role), progress.data)) {
-    return <Navigate to={areaPath} replace />;
-  }
+  if (form.notAdded) return <Navigate to={areaPath} replace />;
+
+  const text = (key: string) => (typeof form.draft[key] === 'string' ? (form.draft[key] as string) : '');
+  const photo = text('photo');
+  const slots = {
+    ...(picking ? {
+      photo: (
+        <div data-testid="photo-picker">
+          <AvatarUpload
+            value={photo || null}
+            userId={form.uid ?? ''}
+            name={form.firstName}
+            allowCouple
+            onBusyChange={form.setUploading}
+            onZoomWaitChange={setChoosing}
+            onChange={(url) => {
+              form.setPhoto(url);
+              if (url) setPicking(false);
+            }}
+          />
+          <Quiet onClick={() => setPicking(false)} disabled={form.uploading} testid="photo-close">Close</Quiet>
+        </div>
+      ),
+    } : {}),
+    city: (
+      <>
+        <CityPicker value={text('city') || undefined} onChange={(id) => form.change('city', id)} aria-label="Your city" placeholder="Start typing your city" className="th-input" />
+        <p className="th-help">Type your city, then pick it from the list.</p>
+      </>
+    ),
+    email: (
+      <>
+        <p style={{ fontSize: 16, overflowWrap: 'anywhere' }} data-testid="account-email">{form.email}</p>
+        <p className="th-help">The email you sign in with. It is never shown on your page.</p>
+      </>
+    ),
+  };
+  const saveHelp = {
+    signIn: <Quiet onClick={form.signIn} testid="save-signin">Sign in</Quiet>,
+    messageUs: <a className="th-quiet" href={dancerMessageUsUrl(role === 'dj' ? DJ_PAGE_MESSAGE : TEACHER_LISTING_MESSAGE)} target="_blank" rel="noreferrer">Message us</a>,
+    finishDancer: <Quiet onClick={() => requestLeave(() => navigate(blocked.dancerProfile))}>Finish your dancer profile</Quiet>,
+  };
+
   return (
-    <AreaFrame title={`${name} details`} pillRole={role} back={returnTo ? { to: returnTo, label: BACK_TO_TASK } : { to: areaPath, label: name }} testId={`${role}-profile`}>
-      <AnnounceRegion message={announcement} />
-      <SavedToast show={toast} onDone={hideToast} />
-      {details.status === 'pending' || roles.status === 'pending' || progress.status === 'pending' ? (
-        <SkeletonRows count={4} label={`Loading your ${ROLE_NOUN[role]} details`} />
-      ) : details.status === 'error' && blockedCode(details.error) ? (
-        <BlockedState code={blockedCode(details.error)!} paths={blocked} />
-      ) : details.status === 'error' ? (
-        <ErrorState
-          testId="details-error"
-          body={roleErrorCode(details.error) ? roleErrorMessage(details.error) : undefined}
-          onRetry={() => void details.refetch()}
-          retrying={details.isFetching}
-        />
-      ) : (
-        <RoleProfileForm
-          key={formKey}
-          role={role}
-          details={details.data.details}
-          saving={save.isPending}
-          serverError={save.isError ? roleErrorMessage(save.error) : null}
-          onSave={(patch) => save.mutate(patch)}
-        />
-      )}
-    </AreaFrame>
+    <RoleAreaFrame role={role} testId={`${role}-profile`}>
+      <TeacherDetails
+        role={role}
+        state={form.state}
+        back={returnTo ? 'Back' : ROLE_NAME[role]}
+        name={form.name}
+        photo={photo || undefined}
+        sections={form.sections}
+        draft={form.draft}
+        measure={form.measure}
+        dirty={form.dirty || form.unsavedRole}
+        saving={form.saving}
+        saveError={form.saveError}
+        saveHelp={form.saveHelp ? saveHelp[form.saveHelp] : undefined}
+        errors={form.errors}
+        shake={form.shake}
+        fromDancer={form.fromDancer}
+        lessons={form.lessons}
+        uploading={form.uploading}
+        choosingPhoto={choosing}
+        slots={slots}
+        pending={form.pending}
+        onPending={form.typing}
+        onChange={form.change}
+        onSave={form.save}
+        onBack={() => requestLeave(() => navigate(returnTo ?? areaPath))}
+        onPhoto={() => setPicking(true)}
+        onLessons={() => requestLeave(() => navigate(LESSONS_PATH, { state: { depth: 1 } }))}
+        onRetry={form.retry}
+        onSignIn={() => navigate(buildSignInHref(`${here.pathname}${here.search}`))}
+        onFinishDancer={() => navigate(blocked.dancerProfile)}
+      />
+      {form.saved ? <Toast>Saved</Toast> : null}
+    </RoleAreaFrame>
   );
 }

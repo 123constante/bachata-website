@@ -18,7 +18,8 @@ export const ROLE_ERROR_CODES = [
 export type RoleErrorCode = (typeof ROLE_ERROR_CODES)[number];
 
 export const ROLE_ERROR_COPY: Record<RoleErrorCode, string> = {
-  not_signed_in: 'You are signed out. Sign in again, then save.',
+  // Also shown at class join and in the sign-up questions: a form that keeps the typed text says so itself.
+  not_signed_in: 'You are signed out. Sign in again.',
   invalid_role: 'This area is not available. Go back and open it again.',
   no_profile: 'Your teacher and DJ details sit on your dancer profile. Finish it, then come back to add them.',
   invalid_payload: 'Something in this form could not be saved. Check your answers and try again.',
@@ -33,11 +34,14 @@ export const ROLE_ERROR_COPY: Record<RoleErrorCode, string> = {
 
 export const ROLE_ERROR_FALLBACK = 'This did not save. Check your connection, then try again. Nothing you typed is lost.';
 
+/** The sign-in ran out: the API gate answers in its own words (JWT expired, a 401), before any code of ours. */
+export const isSignInOver = (message: string): boolean => /\bJW[ST]|\b401\b/i.test(message);
+
 /** Finds a pinned code anywhere in the message (Postgres may prefix it). */
 export function roleErrorCode(err: unknown): RoleErrorCode | null {
   const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : (err as { message?: unknown } | null)?.message;
   if (typeof msg !== 'string') return null;
-  return ROLE_ERROR_CODES.find((c) => new RegExp(`\\b${c}\\b`).test(msg)) ?? null;
+  return ROLE_ERROR_CODES.find((c) => new RegExp(`\\b${c}\\b`).test(msg)) ?? (isSignInOver(msg) ? 'not_signed_in' : null);
 }
 
 export function roleErrorMessage(err: unknown): string {

@@ -18,7 +18,6 @@ import { AccountAreasRow } from '../home/AccountAreasRow';
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
 import DjAreaPage from '../dj/DjAreaPage';
 import { OPEN_OR_ADD_WORDS, OPEN_YOUR_AREAS_WORDS } from '../home/areaStatus';
-import { SavedToast } from '../shared/SavedToast';
 import { roleDetailsQueryKey } from '../shared/areaApi';
 import { ROLE_FIELDS, type Role } from '../shared/fieldRegistry';
 
@@ -38,8 +37,10 @@ const SHAPES: Shape[] = [
 ];
 
 function serve(role: Role, s: Shape) {
-  const total = ROLE_FIELDS[role].length;
+  // The one measure counts the role details plus the photo and city; those two are there only in the "all filled" shapes.
+  const total = ROLE_FIELDS[role].length + 2;
   const filled = Math.min(s.filled, total);
+  const dancer = filled === total ? { profile_id: 'p', avatar_url: 'https://x.example/a.jpg', based_city_id: 'c1' } : { profile_id: 'p', avatar_url: null, based_city_id: null };
   const details: Record<string, unknown> = {};
   ROLE_FIELDS[role].forEach((f, i) => {
     if (i < filled) details[f.key] = f.kind === 'years' ? 3 : f.kind === 'list' ? ['x'] : f.kind === 'yesno' ? true : 'x';
@@ -58,6 +59,7 @@ function serve(role: Role, s: Shape) {
     }
     if (fn === 'my_role_details_v1') return { data: { role, person_id: 'p', details }, error: null };
     if (fn === 'my_lineup_appearances_v1') return { data: [], error: null };
+    if (fn === 'my_dancer_edit_v1') return { data: dancer, error: null };
     return { data: null, error: { message: `unexpected ${fn}` } };
   });
   return { total, filled };
@@ -100,7 +102,7 @@ describe.each([['teacher', TeacherAreaPage], ['dj', DjAreaPage]] as const)('%s',
     if (!shown) return;
     serve(role, s);
     mount(<Area />);
-    const line = (await screen.findByTestId('completeness-line')).textContent!;
+    const line = (await screen.findByTestId('measure')).textContent!;
     expect(line).not.toMatch(/left/i);
     if (filled === 0 && !s.complete) expect(line).toBe('No details added yet');
     else expect(line).toContain(String(filled === total ? `All ${total}` : `${filled} of ${total}`));
@@ -131,7 +133,7 @@ describe.each([['teacher', TeacherAreaPage], ['dj', DjAreaPage]] as const)('%s: 
     // The details have answered; only my_roles_v1 is still out.
     await waitFor(() => expect(qc.getQueryState(roleDetailsQueryKey(role, undefined))?.status).toBe('success'));
     await screen.findByLabelText(/Loading your/);
-    expect(screen.queryByTestId('completeness-line')).toBeNull();
+    expect(screen.queryByTestId('measure')).toBeNull();
   });
   it('roles error: the Account row says the neutral "Open Your areas", never "Open or add a role"', async () => {
     serve(role, { name: 'x', ...unfinished });
@@ -142,15 +144,5 @@ describe.each([['teacher', TeacherAreaPage], ['dj', DjAreaPage]] as const)('%s: 
     const acct = screen.getByTestId('account-areas-row');
     expect(acct.textContent).toContain(OPEN_YOUR_AREAS_WORDS);
     expect(acct.textContent).not.toContain(OPEN_OR_ADD_WORDS);
-  });
-});
-
-describe('B3: the Saved toast is a solid pill', () => {
-  it('a solid token ground with dark text, no translucent ok-bg and no blur', () => {
-    render(<SavedToast show onDone={() => undefined} />);
-    const pill = screen.getByTestId('saved-toast').firstElementChild as HTMLElement;
-    expect(pill.className).toContain('bg-[var(--ok-fg)]');
-    expect(pill.className).toContain('text-[var(--btnfg)]');
-    expect(pill.className).not.toMatch(/ok-bg|backdrop-blur|bg-opacity|\/\d+\]?\b/);
   });
 });

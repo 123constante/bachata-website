@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // B80: another kind of night keeps what was typed and the same server draft. P761: Back on a saved draft saves it all, as Cancel does.
 const rpc = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false, isPending: false, isError: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
   return { flags: new Proxy(real.flags, { get: (t, k) => (k === 'organiserDraftV2' || k === 'organiserLookCreate' ? true : k === 'organiserMatchCreate' ? false : t[k as string]) }) };
@@ -18,10 +19,11 @@ vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async () => 
 vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => false }));
 
 import CreateFlow from '../CreateFlow';
-import { COPY, blankCreate, changeKind, dateStays, parseStoredDraft, withFirstDate, type CreateDraft, type CreateKind } from '../model';
+import { COPY, DRAFT_STORE_KEY, blankCreate, changeKind, dateStays, parseStoredDraft, withFirstDate, type CreateDraft, type CreateKind } from '../model';
 import { forgetServerFormat } from '../useCreateSave';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
+import { howOften, nextButton, picked, type Often } from './howOften';
 
 type Env = { target_id: string; expected_version?: number; command: { kind: string; payload: Record<string, unknown> } };
 type Row = { id: string; occurrence_date: string; lifecycle_status: string; version: number };
@@ -148,11 +150,11 @@ async function savedDraft(kind: CreateKind, first = '2026-12-05') {
 /** Back from step 2 to the kinds. */
 async function toKinds() {
   fireEvent.click(screen.getByTestId('org-back'));
-  await screen.findByTestId('p3-new-kind-one_date');
+  await screen.findByTestId('p3-ask-next');
 }
-async function pickKind(kind: CreateKind) {
+async function pickKind(kind: Often) {
   await toKinds();
-  fireEvent.click(screen.getByTestId(`p3-new-kind-${kind}`));
+  await howOften(kind);
   await screen.findByTestId('p3-steps-details');
   await waitFor(() => expect(where()).toContain(`kind=${kind}`));
 }
@@ -241,7 +243,7 @@ describe('B80: the kind changes after the draft is on the server', () => {
     await toKinds();
     slow = { command: 200, read: 0 };
     fireEvent.click(screen.getByTestId('org-back'));
-    await waitFor(() => expect((screen.getByTestId('p3-new-kind-weekly') as HTMLButtonElement).disabled).toBe(true));
+    await waitFor(() => expect(nextButton().disabled).toBe(true));
     await waitFor(() => expect(where()).toBe(P3_PATHS.events), SLOW);
   });
 
@@ -252,7 +254,7 @@ describe('B80: the kind changes after the draft is on the server', () => {
     slow = { command: 1200, read: 0 };
     await type('Salsa Saturday Special');
     await toKinds();
-    const weekly = () => screen.getByTestId('p3-new-kind-weekly') as HTMLButtonElement;
+    const weekly = nextButton;
     await waitFor(() => expect(weekly().disabled).toBe(true), SLOW);
     expect(where()).toContain('/create');
     await waitFor(() => expect(weekly().disabled).toBe(false), { timeout: 6000 });
@@ -481,7 +483,9 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
         <BrowserRouter><Routes><Route path={`${P3_BASE}/create`} element={<CreateFlow />} /><Route path="*" element={<span />} /></Routes><Where /></BrowserRouter>
       </QueryClientProvider>,
     );
-    fireEvent.click(await screen.findByTestId('p3-new-kind-one_date'));
+    // step 1 starts with no class or party now, and these cases need one unsent: the party already in the draft is kept by it
+    window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(blankCreate('one_date')));
+    await howOften('one_date');
     await type('Salsa Saturday');
     expect(guards()).toBe(1);
     await date('2026-12-05');
@@ -492,7 +496,7 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
   it('from step 2, Back goes to step 1, then Back saves all of it before My events', async () => {
     await fromKinds();
     await phoneBack();
-    await screen.findByTestId('p3-new-kind-one_date');
+    await screen.findByTestId('p3-ask-next');
     expect(where()).toContain('step=1');
     expect(guards()).toBe(1);
     expect(programmes()).toHaveLength(0);
@@ -520,7 +524,7 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
   it('parts left unsent: Back, however often, asks and forgets nothing', async () => {
     await fromKinds();
     await phoneBack();
-    await screen.findByTestId('p3-new-kind-one_date');
+    await screen.findByTestId('p3-ask-next');
     refuseProgramme = true;
     await phoneBack();
     await screen.findByTestId('p3-new-partial-left', undefined, SLOW);
@@ -536,7 +540,7 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
   it('a save that stalls ends with Try again instead of staying busy for ever', async () => {
     await fromKinds();
     await phoneBack();
-    await screen.findByTestId('p3-new-kind-one_date');
+    await screen.findByTestId('p3-ask-next');
     const real = globalThis.setTimeout;
     // the 20 s limit, at test speed
     const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: () => void, ms?: number) => real(f, ms === 20000 ? 300 : ms)) as never);
@@ -553,7 +557,7 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
   it('a second phone Back while saving stays on the screen: one save', async () => {
     await fromKinds();
     await phoneBack();
-    await screen.findByTestId('p3-new-kind-one_date');
+    await screen.findByTestId('p3-ask-next');
     expect(where()).toContain('step=1');
     expect(guards()).toBe(1);
     slow = { command: 300, read: 0 };
