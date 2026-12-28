@@ -2,7 +2,7 @@
  {"id":"admin-who","shows":["Who is it for?","Your page","Amber Bachata"]},
  {"id":"admin-who","as":"who-search","shows":["Demo Dance Co"],"gone":["Example Admin Socials"],"taps":[{"type":["[data-testid=p3-new-who] input","demo"]}]},
  {"id":"admin-who","as":"who-none","shows":["No organiser matches"],"taps":[{"type":["[data-testid=p3-new-who] input","zzz"]}]},
- {"id":"admin-who","as":"who-picked","shows":["What kind of night?","For","Demo Dance Co"],"taps":["[data-testid=p3-who-row] >> nth=1"]},
+ {"id":"admin-who","as":"who-picked","shows":["What kind of night?","For","Amber Bachata"],"taps":["[data-testid=p3-who-row] >> nth=1"]},
  {"id":"admin-who-no-own","shows":["Who is it for?"],"gone":["Your page"]},
  {"id":"admin-who-one","shows":["Example Admin Socials"]},
  {"id":"admin-who-loading","shows":["Who is it for?"]},
