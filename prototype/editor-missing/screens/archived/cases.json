@@ -1,0 +1,11 @@
+[
+  { "id": "ar-can", "shows": ["Archived. Dancers can", "Restore as finished", "Copy this event"] },
+  { "id": "ar-cannot", "shows": ["cannot be restored", "Copy this event"], "gone": ["Restore as finished"] },
+  { "id": "ar-nodates", "shows": ["cannot be restored"] },
+  { "id": "ar-confirm", "shows": ["Restore it"] },
+  { "id": "ar-busy", "shows": ["Restoring"] },
+  { "id": "ar-failed", "shows": ["Not saved", "Try again"] },
+  { "id": "ar-today", "shows": ["Yes, it is on", "No, it is not"] },
+  { "id": "ar-done", "shows": ["12 nights happened", "3 coming dates were cancelled"] },
+  { "id": "ar-refused", "shows": ["Nothing was changed"] }
+]
