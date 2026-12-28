@@ -42,6 +42,7 @@ try {
   await shot();
   await btn('Continue').click();
   await btn('Yes').click();
+  for (const n of ['Social dancing', 'Either', 'Any']) await btn(n).click();
   await shot();
   await btn('Continue').click();
   await p.locator('.spf input').fill('07700900123');

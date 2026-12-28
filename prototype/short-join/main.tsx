@@ -7,6 +7,10 @@ import { MemoryRouter } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import '@/index.css';
 import '@/modules/dancer-app/theme/dancer.css';
+import '@/modules/dancer-app/theme/dancer-color.css';
+import '@/modules/dancer-app/theme/gigPoster.css';
+import { EmberWorld } from '@/modules/organiser/ui';
+import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
 import '@/modules/dancer-app/screens/onboarding/posterFonts.css';
 import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 import { PosterCity, PosterLead, PosterName, PosterPhoto } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
@@ -46,7 +50,12 @@ function Join({ which }: { which: Case }) {
     },
     draftUser: `drawing-${which.id}`,
   };
-  const frame = (kids: ReactNode) => <PosterFrame n={`${at + 1} of ${total}`} onBack={at > 0 ? back : undefined}>{kids}</PosterFrame>;
+  // The live sign-up sits in the dancer app's poster world with no header or footer.
+  const frame = (kids: ReactNode) => (
+    <EmberWorld data-profile="dancer" className="dancer-app" data-chrome="focus" data-look="poster">
+      <PosterFrame n={`${at + 1} of ${total}`} onBack={at > 0 ? back : undefined}>{kids}</PosterFrame>
+    </EmberWorld>
+  );
   const picture = (url: string) => { answers.avatar_url = url; setPhoto(url); };
   return (
     <>
@@ -83,11 +92,14 @@ function App() {
         </select>
         <button type="button" style={{ minHeight: 34 }} onClick={() => { sessionStorage.clear(); Object.assign(answers, { first_name: null, city_name: null, based_city_id: null, dance_role: null, avatar_url: null }); setRun((n) => n + 1); }}>Start again</button>
       </div>
+      {/* The drawing bar takes 44px, so the screens are that much shorter. */}
+      <style>{'.spf{height:calc(100dvh - 44px);min-height:0}'}</style>
       <Join key={`${id}-${run}`} which={which} />
     </>
   );
 }
 
+loadGigPosterFonts();
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={new QueryClient()}>
     <MemoryRouter>
