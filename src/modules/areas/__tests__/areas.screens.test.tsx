@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 /** B-WEB1 screens: dashboard states, diff-first save, refusal copy, wizard routing, 44px targets (both roles). */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -256,6 +257,9 @@ describe('wizard steps', () => {
 
 // jsdom has no layout, so the 44px rule is checked on the size classes every tap target carries.
 const TARGET = /(?:^|\s)(?:min-)?h-\[(4[4-9]|[5-9]\d|\d{3})px\]/;
+// The drawn home sizes its controls in teacherArea.css, so those heights are read from the file itself.
+const CSS = readFileSync('src/modules/areas/shared/look/teacherArea.css', 'utf8');
+const tall = (cls: string) => TARGET.test(cls) || cls.split(/\s+/).some((c) => c.startsWith('th-') && new RegExp(`^:where\\(\\.th\\) \\.${c} \\{[^}]*?[ ;](?:min-)?height: (4[4-9]|[5-9]\\d|\\d{3})px`, 'm').test(CSS));
 describe.each([
   ['teacher dashboard', () => <TeacherAreaPage />],
   ['dj dashboard', () => <DjAreaPage />],
@@ -266,9 +270,9 @@ describe.each([
     answers.my_lineup_appearances_v1 = ok(LINEUP);
     answers.my_role_details_v1 = ok({ role: _name.startsWith('dj') ? 'dj' : 'teacher', person_id: 'p1', details: _name.startsWith('dj') ? { ...DETAILS.dj, genres: ['Bachata'] } : DETAILS.teacher });
     const { container } = mount(<Page />);
-    await waitFor(() => expect(container.querySelector('[role="status"][aria-busy="true"]')).toBeNull());
+    await waitFor(() => expect(container.querySelector('[role="status"]:not([aria-live])')).toBeNull());
     const targets = Array.from(container.querySelectorAll('button, a, input, textarea'));
     expect(targets.length).toBeGreaterThan(1);
-    for (const el of targets) expect({ el: el.outerHTML.slice(0, 80), ok: TARGET.test(el.getAttribute('class') ?? '') }).toMatchObject({ ok: true });
+    for (const el of targets) expect({ el: el.outerHTML.slice(0, 80), ok: tall(el.getAttribute('class') ?? '') }).toMatchObject({ ok: true });
   });
 });

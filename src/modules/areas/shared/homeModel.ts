@@ -56,17 +56,20 @@ export function homeMeasure(role: Role, picker: boolean, details: Row | undefine
   return complete && m.filled === 0 ? { ...m, line: completenessLine({ ...m, percent: 0 }, { complete }) } : m;
 }
 
-/** The name people see: a DJ's own DJ name first, then the person's public name. null = none known. */
+/**
+ * The name people see: a DJ's own DJ name first, then the person's public name. null = none known. This read is the
+ * person's own, so it carries a hidden surname (also inside display_name): hidden = the first name only, it is shared.
+ */
 export function homeName(role: Role, details: Row | undefined, dancer: Row | undefined): string | null {
   const dj = role === 'dj' ? text(details?.dj_name) : null;
   if (dj) return dj;
   if (!dancer) return null;
+  if (dancer.hide_surname_publicly === true) return text(dancer.first_name);
   return resolvePublicName({
     id: text(dancer.profile_id),
     display_name: text(dancer.display_name),
     first_name: text(dancer.first_name),
     surname: text(dancer.surname),
-    hide_surname_publicly: dancer.hide_surname_publicly === true,
   });
 }
 /** What the page row says when no name is known. */

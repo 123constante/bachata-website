@@ -66,10 +66,13 @@ describe('pageLiveOf: yes, no, or not known', () => {
 });
 
 describe('homeMeasure: role details plus photo and city', () => {
+  // The one private lessons picker (flag teacherDancer) stands for four old boxes.
+  const totals = { teacher: { picker: 6, old: 9 }, dj: { picker: 7, old: 7 } };
   const full = (role: Role) => Object.fromEntries(ROLE_FIELDS[role].map((f) => [f.key, f.kind === 'years' ? 3 : f.kind === 'list' ? ['x'] : f.kind === 'yesno' ? false : 'x']));
   const dancer = { avatar_url: 'https://x/a.jpg', based_city_id: 'c1' };
-  describe.each([['teacher', 9], ['dj', 7]] as const)('%s', (role, total) => {
+  describe.each(['teacher', 'dj'] as const)('%s', (role) => {
     it.each([true, false])('style picker %s: nothing, some, all', (picker) => {
+      const total = totals[role][picker ? 'picker' : 'old'];
       expect(homeMeasure(role, picker, {}, {}).line).toBe('No details added yet');
       expect(homeMeasure(role, picker, undefined, undefined).filled).toBe(0);
       expect(homeMeasure(role, picker, {}, dancer)).toMatchObject({ filled: 2, total, line: `2 of ${total} details added` });
@@ -96,8 +99,12 @@ describe('homeName', () => {
     ['teacher', { dj_name: 'DJ Luna' }, { profile_id: 'p', display_name: 'Ana' }, 'Ana'],
     ['teacher', {}, undefined, null],
   ] as const)('%s %j %j -> %s', (role, details, dancer, want) => expect(homeName(role, details, dancer)).toBe(want));
-  it('a hidden surname stays hidden', () => {
-    expect(homeName('teacher', {}, { profile_id: 'p', first_name: 'Ana', surname: 'Lopez', hide_surname_publicly: true }) ?? '').not.toContain('Lopez');
+  it('a hidden surname is never in the name that gets shared', () => {
+    const hidden = { profile_id: 'p', first_name: 'Ana', surname: 'Lopez', display_name: 'Ana Lopez', hide_surname_publicly: true };
+    expect(homeName('teacher', {}, hidden)).toBe('Ana');
+    expect(homeName('dj', {}, hidden)).toBe('Ana');
+    expect(homeName('teacher', {}, { ...hidden, first_name: null })).toBeNull();
+    expect(homeName('teacher', {}, { ...hidden, hide_surname_publicly: false })).toBe('Ana Lopez');
   });
   it('no name known: the page is named, no person is made up', () => {
     expect([noName('teacher'), noName('dj')]).toEqual(['Your teacher page', 'Your DJ page']);
