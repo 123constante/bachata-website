@@ -50,5 +50,10 @@
  {"id": "admin-date-raffle", "shows": ["Leader or follower can win", "First time or everyone", "How many winners", "Lock the raffle", "Set by hand for this date"], "taps": ["[data-testid=hub-raffle]"]},
 {"id": "admin-date-raffle", "as": "am-clear", "gone": ["Set by hand for this date"], "taps": ["[data-testid=hub-raffle]", "[data-testid=am-clear-n1]"]},
 {"id": "admin-more-new", "shows": ["No posts yet"], "taps": ["[data-testid=am-chan-other]"]},
- {"id": "admin-music", "shows": ["Zouk"], "taps": ["text=Music >> nth=0", {"type": ["[data-testid=music-other]", "Zouk"]}, "[data-testid=music-add]"]}
+ {"id": "admin-music", "shows": ["Zouk"], "taps": ["text=Music >> nth=0", {"type": ["[data-testid=music-other]", "Zouk"]}, "[data-testid=music-add]"]},
+ {"id": "admin-raffle-whole", "as": "raffle-whole-on", "shows": ["Raffle", "Who can win"], "gone": ["Switched off by Bachata Calendar"]},
+ {"id": "admin-raffle-off", "as": "raffle-whole-off", "shows": ["Raffle", "Default for every event"], "gone": ["Who can win"]},
+ {"id": "admin-raffle-locked", "as": "raffle-whole-locked", "shows": ["Bachata Calendar has locked this raffle. Message us to change it."], "gone": ["Message us on WhatsApp"]},
+ {"id": "admin-raffle-audience", "as": "raffle-whole-audience", "shows": ["Who can win (set by Bachata Calendar)"]},
+ {"id": "admin-night", "as": "raffle-one-date", "shows": ["First time or everyone"], "gone": ["Who can win (set by Bachata Calendar)"]}
 ]

@@ -27,8 +27,11 @@ onRpc('organiser_raffle_nights_v1', (args) => {
     ok: true,
     series_id: s.seriesId,
     can_edit: true,
-    series_raffle_enabled: true,
+    role: 'owner',
+    series_raffle_enabled: s.raffle?.on !== false,
+    series_raffle_locked: s.raffle?.locked === true,
     series_raffle_audience: raffleAudience,
+    series_raffle_audience_admin_set: s.raffle?.audienceByAdmin === true,
     nights: s.dates.map((d) => {
       const set = raffleNights[`occ-${d.date}`] ?? {};
       const on = !d.cancelled && (set.on ?? true);
@@ -42,6 +45,12 @@ onRpc('organiser_raffle_nights_v1', (args) => {
 onRpc('organiser_raffle_night_set_v1', (a) => setNight((a as RaffleArgs).p_occurrence_id, { on: (a as RaffleArgs).p_enabled }));
 onRpc('organiser_raffle_night_role_set_v1', (a) => setNight((a as RaffleArgs).p_occurrence_id, { role: (a as RaffleArgs).p_role }));
 onRpc('organiser_raffle_night_winners_set_v1', (a) => setNight((a as RaffleArgs).p_occurrence_id, { winners: (a as RaffleArgs).p_count }));
+// The whole-event switch. A locked raffle refuses the write, as the server does; the drawing's lock is read from the scene.
+onRpc('organiser_raffle_series_set_v1', (a) => {
+  const s = sceneBySeries((a as RaffleArgs).p_series_id);
+  if (s.raffle?.locked) return { ok: false, reason: 'locked' };
+  return { ok: true };
+});
 onRpc('organiser_raffle_audience_set_v1', (a) => { raffleAudience = (a as RaffleArgs).p_audience; return { ok: true }; });
 
 // One date's classes and parties: none yet.

@@ -18,6 +18,7 @@ export type Scene = {
   picked?: boolean;            // dates were picked one by one (no weekly or monthly rule)
   night?: string;              // a date to open at once: the real night screen (?night=<date>)
   when?: Record<string, unknown>; // opens the "When is it?" sheet at once, with these choices
+  raffle?: { on?: boolean; locked?: boolean; audienceByAdmin?: boolean }; // whole-event raffle switch, read by organiser_raffle_nights_v1
 };
 
 const nights = (n: number, from = TODAY): SceneDate[] => saturdaysFrom(from, n).map((date) => ({ date }));
@@ -57,6 +58,10 @@ export const SCENES: Scene[] = [
   whenScene('admin-when-date', 'When is it? Monthly on a date number', { ...weekly, ans: 'month', day: 31 }),
   { id: 'admin-type', every: true, label: 'Type of event (weekly, one date booked)', seriesId: 'admin-series-type', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(5).map((d, i) => (i === 2 ? { ...d, booked: 4 } : d)) },
   { id: 'admin-course', every: true, label: 'Course: number of classes', seriesId: 'admin-series-course', name: 'Example Beginners Course', organisers: ['Sam Demo Crew'], status: 'live', course: true, dates: nights(6) },
+  { id: 'admin-raffle-whole', label: 'Whole event raffle on', seriesId: 'admin-series-raffle-whole', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), raffle: { on: true } },
+  { id: 'admin-raffle-off', label: 'Whole event raffle off', seriesId: 'admin-series-raffle-off', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), raffle: { on: false } },
+  { id: 'admin-raffle-locked', label: 'Whole event raffle locked', seriesId: 'admin-series-raffle-locked', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), raffle: { on: true, locked: true } },
+  { id: 'admin-raffle-audience', label: 'Whole event raffle, audience set by Bachata Calendar', seriesId: 'admin-series-raffle-audience', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), raffle: { on: true, audienceByAdmin: true } },
   { id: 'admin-one', label: 'One upcoming date', seriesId: 'admin-series-one', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(1) },
   { id: 'admin-many', label: 'Many dates (53, scrolls)', seriesId: 'admin-series-many', name: 'Example Weekly Bachata', organisers: ['Sam Demo Crew'], status: 'live', dates: nights(53).map((d, i) => (i === 3 ? { ...d, cancelled: true } : i === 7 ? { ...d, changed: true, booked: 4 } : d)) },
   { id: 'admin-no-organiser', label: 'No organiser on the event', seriesId: 'admin-series-none', name: 'Example Orphan Night', organisers: [], status: 'live', dates: nights(2) },
