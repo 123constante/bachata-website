@@ -797,7 +797,7 @@ const VenueEntity = () => {
             .va-bento-hours       { grid-column: 1 / span 12; grid-row: 3; }
           }
         `}</style>
-        <ReportProblemLink />
+        <ReportProblemLink className="mx-auto" />
       </div>
 
       <VenueStickyBar
