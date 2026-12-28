@@ -201,7 +201,7 @@ function OneDateSteps({ ws, d, detail, today, onDone: finish, onClose, onCancelE
     void venue.offerFlyer({
       target: { occurrenceId: d.id }, fromId: venueNow,
       // the venue save moved the date's version: read it again before the picture goes
-      onAdd: () => { newFlyer.current = true; void startAgain().then((ok) => (ok ? to('edit-photo') : venue.flyerFailed())); },
+      onAdd: addFlyer,
       onDone: (problem) => finish(problem ? { ...x, text: `${x.text} ${problem}` } : x),
     });
   };
@@ -239,6 +239,11 @@ function OneDateSteps({ ws, d, detail, today, onDone: finish, onClose, onCancelE
   const start = localAsZTime(d.materialised_start_utc) ?? detail?.start ?? null;
   const done = (action: DateAction, words: string): Done => ({ text: words, ...undoFor(action, d, d.occurrence_date) });
   const to = (s: Step, value = '') => { setError(null); setConflict(false); setKept(null); setPeople(null); setText(value); setStep(s); };
+  /** A function declaration: `onDone` above names it before `startAgain` and `to` exist. */
+  function addFlyer() {
+    newFlyer.current = true;
+    void startAgain().then((ok) => (ok ? to('edit-photo') : venue.flyerFailed()));
+  }
   /** Send the move; a first-time or repeat `date_has_people` opens (or refreshes) the confirm step instead of an error. */
   const sendMove = (acknowledge: boolean) => {
     const plan = PLAN.move(d, text, acknowledge);
