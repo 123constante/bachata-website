@@ -89,6 +89,15 @@ describe('the hand-off', () => {
     await door.openJourney({ uid: 'u1', way: 'visit', back: '/app' });
     expect(draft()).toMatchObject({ listed: true, profileId: 'p1', back: '/app', j: { wa: '+447700900000', plan: ['wa'] } });
   });
+  it.each([
+    ['a door', () => door.openJourney({ uid: 'u1', way: 'add', back: '/teachers' })],
+    ['/teach', async () => door.startFromTeach('u1', 'teaching', { listed: true, profileId: 'p1', claimId: 'c1', name: 'Ana', city: '' })],
+  ])('through %s again: the answers stay, the old place in the phone history does not', async (_n, enter) => {
+    sessionStorage.setItem('teach.draft', JSON.stringify({ ...kept, q: { steps: null, at: 0, done: null, dup: null, notMe: true, from: 2 } }));
+    await enter();
+    expect(draft()).toMatchObject({ j: { wa: '+447700900000' }, q: { notMe: true } });
+    expect(draft().q).not.toHaveProperty('from');
+  });
   it('never hands over another person’s answers', async () => {
     sessionStorage.setItem('teach.draft', JSON.stringify({ ...kept, uid: 'u2' }));
     await door.openJourney({ uid: 'u1', way: 'visit', back: '/app' });

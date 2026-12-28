@@ -32,6 +32,7 @@ vi.mock('@/components/profile/FaceUploader', () => ({ FaceUploader: ({ send, fra
 import { flags } from '@/lib/featureFlags';
 import TeachQuestionsPage from '../TeachQuestionsPage';
 import { NO_ANSWERS, TEACH_DRAFT_KEY, writeTeachDraft } from '../draft';
+import { startJourney } from '../journeyDoor';
 import { createFakeBackend, type FakeDancerBackend } from '@/modules/dancer-app/api/fakeBackend';
 import { CITY_LONDON, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import { setFakeBackend } from '@/modules/dancer-app/api/gateRpc';
@@ -242,6 +243,20 @@ describe('a claimed page', () => {
     await heading('Looking for a dance partner?'); counter(/8 of 9/); pick('poster-partner-no'); tap('Continue');
     await heading('Your page is live');
     expect(finishSaves()).toEqual([{ looking_for_partner: false }]);
+  });
+  it('left, looked at other pages and came in again by a door: the finished page, not a page from before', async () => {
+    person({ ...MINE, whatsapp: '+44 7700 900123' }); h.details = { teaching_styles: ['Salsa'] }; draft(true);
+    // The first try began at place 2; since then place 2 is a teacher's page.
+    writeTeachDraft({ ...kept(), uid: 'u1', q: { ...NO_ANSWERS, from: 2 } });
+    window.history.replaceState({ idx: 0 }, '', '/');
+    ['/teachers', '/a-teacher', '/teachers'].forEach((p, i) => window.history.pushState({ idx: i + 1 }, '', p));
+    const href = startJourney({ uid: 'u1', way: 'add', back: '/teachers' }, { hasRole: true, missing: [] });
+    window.history.pushState({ idx: 4 }, '', href); mount();
+    await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
+    await heading('Private lessons?'); pick('private-no'); tap('Continue');
+    await heading('Your page is live');
+    expect(window.location.pathname).toBe('/teach/questions');
+    expect((window.history.state as { idx: number }).idx).toBe(4);
   });
   it('the teaching role was switched off: the finished screen says so', async () => {
     h.answers.my_teacher_lessons_save_v1 = refused('no_teacher_role'); h.answers.ensure_my_teaching_role_v2 = ok({ ok: true, status: 'incomplete' });
