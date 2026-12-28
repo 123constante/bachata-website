@@ -9,10 +9,11 @@ import { londonDaysBetweenKeys, londonTodayKey } from '@/lib/londonDate';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 
 import { doorUrl } from '../../../raffle-win/model';
-import { parseMyWins, parsePickAgain, takeFreshFlag, type PickAgain, type RaffleWinCard } from './raffleWinModel';
+import { parseCurrentWins, parseMyWins, parsePickAgain, takeFreshFlag, type PickAgain, type RaffleWinCard } from './raffleWinModel';
 import { PickAgainCard } from './raffleNightCards';
 import RaffleDoorView from './RaffleDoorView';
 import { useMyRaffleWins } from './useMyRaffleWins';
+import { WinCard, type WinTicketData } from './WinTicket';
 
 const svgP = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 const BigIcon = () => <svg {...svgP} width={16} height={16}><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg>;
@@ -41,6 +42,7 @@ const GT_CSS = `
 const CONFETTI = ['#f2b544', '#dc4433', '#ffffff', '#62d39d', '#ff9d8f'];
 const HGL_CSS = `
 .hgl{--card:#27201c;--ink:#f7eee7;--muted:#bba99e;--line:#3d322c;--brand:#ff6f5e;--brand-ink:#2a0f0a;--gold:#f2b544;--ok:#62d39d;--ok-soft:#173326;--shadow:0 10px 30px rgba(0,0,0,.45);--bg:var(--da-bg)}`;
+const COPIED = 'Link copied. Send it to a friend!';
 const FRAUNCES = 'Fraunces, Georgia, serif';
 const GRADIENT = 'linear-gradient(160deg,#5b1636 0%,#dc4433 55%,#f2b544 100%)';
 
@@ -63,11 +65,66 @@ const greeting = (): string => {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 };
 
+/** 'tonight' | 'tomorrow' | 'in 5 days' for a London date key. */
+const whenOf = (dateKey: string): string => {
+  const days = londonDaysBetweenKeys(londonTodayKey(), dateKey);
+  return days === null ? '' : days <= 0 ? 'tonight' : days === 1 ? 'tomorrow' : `in ${days} days`;
+};
+
+const shareWin = async (title: string, onCopied: () => void) => {
+  const url = window.location.origin;
+  try {
+    if (typeof navigator.share === 'function') { await navigator.share({ title, text: `I won a free night at ${title}!`, url }); return; }
+    await navigator.clipboard.writeText(url);
+    onCopied();
+  } catch { /* cancelled or blocked: nothing to say */ }
+};
+
+const Confetti = () => (
+  <div className="gt-cf" aria-hidden="true" data-testid="gt-confetti">
+    {Array.from({ length: 18 }, (_, i) => (
+      <i key={i} style={{ '--x': `${(i * 37 + 9) % 100}%`, '--y': `${(i * 23) % 80}%`, '--c': CONFETTI[i % 5], '--d': `${2.6 + (i % 5) * 0.5}s`, '--w': `-${((i * 0.37) % 3).toFixed(2)}s` } as React.CSSProperties} />
+    ))}
+  </div>
+);
+
 /** The win has no night any more: offer another. */
 const PickWin = ({ pick }: { pick: PickAgain }) => {
   const navigate = useNavigate();
   const first = useMyDancerEdit({ staleTime: 60_000 }).data?.first_name?.trim() || 'there';
   return <PickAgainCard why={pick.why} night={pick.night} chooseBy={pick.chooseBy} hi={`${greeting()}, ${first}`} onChoose={() => navigate(pick.pickPath)} />;
+};
+
+type Known = RaffleWinCard & { night: NonNullable<RaffleWinCard['night']> };
+const isKnown = (c: RaffleWinCard): c is Known => c.night !== null;
+
+/** Every win with a known night, one ticket each. A win whose night is not known keeps its lock box and code below them. */
+const CurrentWins = ({ cards, fresh, onRetry, onShare }: { cards: RaffleWinCard[]; fresh: boolean; onRetry: () => void; onShare?: () => void }) => {
+  const profile = useMyDancerEdit({ staleTime: 60_000 }).data;
+  const [door, setDoor] = useState<WinTicketData | null>(null);
+  const [toast, setToast] = useState('');
+  const first = profile?.first_name?.trim() || 'there';
+  if (door) return <RaffleDoorView token={door.qrToken} onBack={() => { setDoor(null); onRetry(); }} who={{ name: first, photoUrl: profile?.avatar_url ?? null, event: door.title }} />;
+  const known = cards.filter(isKnown);
+  const soonest = known[0].night;
+  const won = fresh && cards.length === 1;
+  const wins = known.map((c): WinTicketData => ({
+    id: c.giveBack?.winId ?? c.qrToken, occurrenceId: c.giveBack?.occurrenceId ?? null, title: c.night.title, seriesName: c.night.seriesName,
+    dateLine: c.night.dateLine, timeLine: null, posterUrl: c.night.posterUrl, facts: c.night.facts, qrToken: c.qrToken, canGiveBack: !!c.giveBack,
+  }));
+  const heading = won ? `You won, ${first}!` : cards.length > 1 ? `You have ${cards.length} free nights` : `Your free night is ${whenOf(soonest.dateKey)}`;
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 12, position: 'relative' }}>
+      <style>{GT_CSS}</style>
+      {fresh && <Confetti />}
+      <WinCard hi={`${greeting()}, ${first}`} heading={heading} wins={wins} showSeries onDoor={setDoor}
+        whenLines={known.map((c) => whenOf(c.night.dateKey).replace(/^./, (x) => x.toUpperCase()))}
+        wonLine={won ? `Free entry to ${soonest.title}. This is your ticket.` : undefined}
+        onShare={() => { onShare?.(); void shareWin(soonest.title, () => setToast(COPIED)); }} />
+      {toast && <div role="status" data-testid="gt-toast" style={{ fontSize: 14, fontWeight: 600 }}>{toast}</div>}
+      {cards.filter((c) => c.night === null).map((c) => <GoldenWin key={c.qrToken} card={c} fresh={false} onRetry={onRetry} onReload={onRetry} />)}
+    </div>
+  );
 };
 
 /** Golden Ticket: the five win states on the dancer home (the only layout since flag cleanup F1). */
@@ -81,20 +138,10 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
   const first = profile?.first_name?.trim() || 'there';
   const title = n?.title ?? 'your night';
   if (door) return <RaffleDoorView token={card.qrToken} onBack={() => { setDoor(false); onReload?.(); }} who={{ name: first, photoUrl: profile?.avatar_url ?? null, event: title }} />;
-  const share = async () => {
-    onShare?.();
-    const url = window.location.origin;
-    try {
-      if (typeof navigator.share === 'function') { await navigator.share({ title, text: `I won a free night at ${title}!`, url }); return; }
-      await navigator.clipboard.writeText(url);
-      setToast('Link copied. Send it to a friend!');
-    } catch { /* cancelled or blocked: nothing to say */ }
-  };
+  const share = () => { onShare?.(); return shareWin(title, () => setToast(COPIED)); };
   const hi = greeting();
-  const days = n?.dateKey ? londonDaysBetweenKeys(londonTodayKey(), n.dateKey) : null;
-  const when = days === null ? '' : days <= 0 ? 'is tonight' : days === 1 ? 'is tomorrow' : `is in ${days} days`;
   const won = fresh && !card.attended && !!n;
-  const heading = won ? `You won, ${first}!` : card.attended ? 'You\u2019re in. Enjoy the night!' : n ? `Your free night ${when}` : 'Your free night';
+  const heading = won ? `You won, ${first}!` : card.attended ? 'You\u2019re in. Enjoy the night!' : n ? `Your free night is ${whenOf(n.dateKey)}` : 'Your free night';
   const inkC = 'var(--b-ink, var(--da-text))';
   const wholeFlyer = look && !!n?.posterUrl && badPoster !== n.posterUrl;
   const meta = look ? { margin: '4px 0 0', fontSize: 14, display: 'flex', gap: 8, alignItems: 'center', color: 'var(--muted)' } : { margin: '2px 0 0', fontSize: 14, display: 'flex', gap: 6, alignItems: 'center' };
@@ -102,13 +149,7 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
   return (
     <section data-testid="raffle-win-card" className={look ? 'hgl' : undefined} style={{ display: 'grid', gap: 12, position: 'relative' }}>
       <style>{look ? GT_CSS + HGL_CSS : GT_CSS}</style>
-      {won && (
-        <div className="gt-cf" aria-hidden="true" data-testid="gt-confetti">
-          {Array.from({ length: 18 }, (_, i) => (
-            <i key={i} style={{ '--x': `${(i * 37 + 9) % 100}%`, '--y': `${(i * 23) % 80}%`, '--c': CONFETTI[i % 5], '--d': `${2.6 + (i % 5) * 0.5}s`, '--w': `-${((i * 0.37) % 3).toFixed(2)}s` } as React.CSSProperties} />
-          ))}
-        </div>
-      )}
+      {won && <Confetti />}
       {!won && <p style={look ? { margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--b-mute, var(--da-text-muted))' } : { margin: 0, fontSize: 14 }}>{hi}, {first}</p>}
       <h1 data-testid="gt-heading" style={look ? { margin: '2px 0 14px', fontFamily: FRAUNCES, fontWeight: 800, fontSize: won ? 28 : 26, lineHeight: 1.15, color: inkC } : { margin: 0, fontSize: won ? 28 : 24 }}>{heading}</h1>
       {won && <p style={{ margin: 0, fontSize: 15, ...(look ? { color: inkC } : {}) }}>Free entry to {title}. This is your ticket.</p>}
@@ -200,6 +241,8 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
   }
   if (wins.kind !== 'ready') return null;
   if (!card) return pick ? <PickWin pick={pick} /> : null;
+  const current = flags.homeGoldenLook ? parseCurrentWins(wins.data) : [];
+  if (current.some(isKnown)) return <CurrentWins cards={current} fresh={fresh} onRetry={wins.retry} onShare={onShare} />;
   return <GoldenWin card={card} fresh={fresh} onRetry={wins.retry} onShare={onShare} onReload={wins.retry} />;
 };
 

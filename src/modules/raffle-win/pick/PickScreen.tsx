@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Search, TriangleAlert } from 'lucide-react';
 import { daysLeftLabel, winExpiryOn, type OpenNight } from '../model';
 import { DaysLeftPill } from '../screens/StatusScreen';
-import { EventCard } from './EventCard';
+import { EventCard } from './PickEventCard';
 import {
   DOCK_IDLE, LOCK_LABEL, PICK_TITLE, PICK_WINDOW, REFUSAL_LINES, SEARCH_CLEAR, SEARCH_EMPTY, SEARCH_LABEL, type ShownRefusal,
 } from './pickCopy';
@@ -95,7 +95,7 @@ export function PickScreen({ daysLeft, nights, selection, banner, bannerText, on
           data-testid="pick-dock-line"
           className={`min-h-[20px] text-center text-[14px] font-semibold ${chosen ? '' : 'opacity-70'} ${nudge && !chosen ? 'animate-pulse' : ''}`}
         >
-          {chosen ? `${chosen.event.title}, ${chosen.date.label}` : DOCK_IDLE}
+          {chosen ? `${chosen.date.night.title || chosen.event.title}, ${chosen.date.label}` : DOCK_IDLE}
         </div>
         <button
           type="button"

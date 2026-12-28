@@ -3,6 +3,7 @@
 // Flat rows (title/start_local on the row itself) are read too, so a shape drift shows a card, not a crash.
 
 import { weekdayOfKey } from '@/lib/londonDate';
+import type { NightFactsData } from './NightFacts';
 
 export const RAFFLE_FRESH_KEY = 'raffle_win_fresh';
 
@@ -11,7 +12,7 @@ export type RaffleWinCard = {
   /** The door has already admitted this win: the card says "You're in" and hides the QR. */
   attended: boolean;
   /** null = the night is not known: "Your night is locked." */
-  night: { title: string; dateLine: string; venue: string | null; posterUrl: string | null; timeLine: string; dateKey: string } | null;
+  night: { title: string; dateLine: string; venue: string | null; posterUrl: string | null; timeLine: string; dateKey: string; seriesName: string | null; facts: NightFactsData | null } | null;
   /** Set only when the server says this win may be given back ("I can't come"): the two ids the page needs. */
   giveBack?: { winId: string; occurrenceId: string };
 };
@@ -34,6 +35,9 @@ export type MyWin = {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
 
+/** A path on this site only: never a full or protocol-relative address. */
+const SITE_PATH = /^\/(?![/\\])/;
+
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -52,13 +56,34 @@ export function winTimeLine(startLocal: string): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? 'am' : 'pm'}`;
 }
 
+/**
+ * The date's own venue block. No venue name = no block. Only an http(s) map link and a path on this site
+ * are used as sent; otherwise a Google Maps search and the event page of that date.
+ */
+function parseFacts(raw: Record<string, unknown>, occurrenceId: string | null): NightFactsData | null {
+  const venue = str(raw.venue_name);
+  if (!venue) return null;
+  const postcode = str(raw.venue_postcode);
+  const map = str(raw.venue_map_url);
+  const path = str(raw.event_path);
+  const eventId = str(raw.public_event_id);
+  const ownPage = eventId ? `/event/${encodeURIComponent(eventId)}${occurrenceId ? `?occurrenceId=${encodeURIComponent(occurrenceId)}` : ''}` : null;
+  return {
+    venue, postcode, address: str(raw.venue_address),
+    mapUrl: map && /^https?:\/\//i.test(map) ? map : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([venue, postcode].filter(Boolean).join(' '))}`,
+    eventUrl: path && SITE_PATH.test(path) ? path : ownPage,
+  };
+}
+
 function parseNight(raw: unknown): RaffleWinCard['night'] {
   if (!isObj(raw)) return null;
   const startLocal = str(raw.start_local);
   const dateLine = startLocal ? winDateLine(startLocal) : '';
   if (!dateLine) return null;
   const timeLine = winTimeLine(startLocal ?? '');
-  return { title: str(raw.title) ?? 'Bachata night', dateLine, venue: str(raw.venue_name), posterUrl: str(raw.poster_url), timeLine, dateKey: (startLocal ?? '').slice(0, 10) };
+  const title = str(raw.title) ?? 'Bachata night';
+  const series = str(raw.series_title);
+  return { title, seriesName: series !== title ? series : null, facts: parseFacts(raw, str(raw.occurrence_id)), dateLine, venue: str(raw.venue_name), posterUrl: str(raw.poster_url), timeLine, dateKey: (startLocal ?? '').slice(0, 10) };
 }
 
 const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -82,8 +107,7 @@ function readPickAgain(raw: unknown): PickAgain | null {
   const why = raw.reason === 'cancelled' ? 'cancelled' : raw.reason === 'gave_back' ? 'gave-back' : null;
   const night = longDate(str(raw.old_night) ?? '');
   const pickPath = str(raw.pick_path);
-  // A path on this site only: never a full or protocol-relative address.
-  if (!why || !night || !pickPath || !/^\/(?![/\\])/.test(pickPath)) return null;
+  if (!why || !night || !pickPath || !SITE_PATH.test(pickPath)) return null;
   return { why, night, chooseBy: longDate(str(raw.choose_by) ?? ''), pickPath };
 }
 
@@ -140,6 +164,16 @@ export function parseMyWins(data: unknown, fix = false, todayKey = ''): RaffleWi
     return { qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win), ...giveBack };
   }
   return fallback;
+}
+
+/** Every win still to be used (locked, with a code, not scanned), soonest night first; a win with no known night goes last. */
+export function parseCurrentWins(data: unknown): RaffleWinCard[] {
+  const startOf = (w: Record<string, unknown>) => (isObj(w.night) ? str(w.night.start_local) : null) ?? '9999';
+  return rowsOf(data)
+    .filter((w) => str(w.state) === 'locked' && w.attended !== true && str(w.qr_token))
+    .sort((a, b) => startOf(a).localeCompare(startOf(b)))
+    .map((w) => parseMyWins([w]))
+    .filter((c): c is RaffleWinCard => c !== null);
 }
 
 /** Every QR token in a raffle_my_wins_v1 reply (the door page asks: is this visitor the winner?). */

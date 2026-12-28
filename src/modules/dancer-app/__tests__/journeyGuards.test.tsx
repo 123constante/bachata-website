@@ -45,9 +45,10 @@ const IMG_ALLOWED = new Set([
   'src/modules/dancer-app/public-page/PublicDancerPageV2.tsx',
   // Home raffle cards added in #2328 (git log -S: file-creating commit). RaffleDoorView draws the winner's photo with its
   // own gradient initial and testid (swapping to PersonAvatar would change visible UI: left for a product call);
-  // homeRaffleWin's <img> are event flyers/posters, not avatars.
+  // homeRaffleWin's and WinTicket's <img> are event flyers/posters, not avatars.
   'src/modules/dancer-app/screens/home/RaffleDoorView.tsx',
   'src/modules/dancer-app/screens/home/homeRaffleWin.tsx',
+  'src/modules/dancer-app/screens/home/WinTicket.tsx',
   // Bring-back: the one collage picture the reminder emails carry (/reminder-wall.jpg), nobody's avatar.
   'src/modules/dancer-app/screens/onboarding/WelcomeBack.tsx',
 ]);
