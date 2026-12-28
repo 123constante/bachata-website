@@ -26,7 +26,7 @@ Route is added in the Cloudflare dashboard. Nothing here changes what visitors s
    NODE_OPTIONS=--max-old-space-size=6144 npm run build` (the same command as
    `vercel.json` `buildCommand`). `VERCEL_SKEW_PROTECTION_ENABLED` stays unset:
    skew pinning is Vercel-only.
-5. `node scripts/cf-carry-assets.mjs --from https://www.bachatacalendar.co.uk`.
+5. `node scripts/cf-carry-assets.mjs --from https://www.bachatacalendar.co.uk` (newest first, 60,000 files at most; Cloudflare refuses over 100,000).
 6. `npx --no-install wrangler deploy --secrets-file <json> --var VITE_VERCEL_GIT_COMMIT_SHA:<sha>`,
    plus `--var CF_VERCEL_ORIGIN:1` only when the variable `CF_VERCEL_ORIGIN` is `1`.
    `CF_HOST_OVERRIDE` is never passed; `global_fetch_strictly_public` is never set.
