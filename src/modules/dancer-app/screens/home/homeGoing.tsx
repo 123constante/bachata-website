@@ -35,7 +35,7 @@ const HomeGoingFeed = ({ onGoing }: { onGoing: (going: HomeGoing) => void }) => 
       retry,
       hero:
         hero && hero.date
-          ? { name: hero.name, inDays: inDaysLabel(hero.date, todayKey), place: placeAndTime(hero), tag: statusLabel(hero), href: hero.href }
+          ? { name: hero.name, inDays: inDaysLabel(hero.date, todayKey), place: placeAndTime(hero), tag: statusLabel(hero), href: hero.href, address: hero.address, seriesName: hero.seriesName }
           : null,
       how: GOING_COPY.myUpcomingEmptyHow,
       nudge: nudgeCandidates(nights.past, todayKey),
