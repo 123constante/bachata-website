@@ -15,6 +15,17 @@ export const readCapped = () => new Promise<FinishAnswer>((resolve, reject) => {
   readProfileFinish().then(resolve, reject).finally(() => clearTimeout(t));
 });
 
+/** Is a must, or an optional question not skipped on this device, still unanswered? A failed or slow read is "no". */
+export const moreLeft = async (userId: string): Promise<boolean> => {
+  try {
+    const { more, extras } = await readCapped();
+    const asked = orderedQuestions({ basics: [], musts: more, extras }, readSkipped(userId));
+    return asked.musts.length + asked.extras.length > 0;
+  } catch {
+    return false;
+  }
+};
+
 const NO_MUSTS: readonly MustKey[] = [];
 const NO_EXTRAS: readonly ExtraKey[] = [];
 
@@ -46,6 +57,7 @@ export const useMoreQuestions = (userId: string | undefined, hasProfile: boolean
   const asked = data ? orderedQuestions({ basics: [], musts: data.more, extras: withExtras ? data.extras : [] }, readSkipped(userId)) : null;
   return {
     loading: enabled && q.isLoading,
+    failed: enabled && q.isError,
     missing: asked?.musts ?? NO_MUSTS,
     extras: asked?.extras ?? NO_EXTRAS,
   };

@@ -1,7 +1,8 @@
 /** The one order: basics, musts, then the ones that can be skipped. Every shape the live data holds (2026-12-28 survey). */
 import { describe, expect, it } from 'vitest';
 import { PROFILE_FIELDS, type ProfileField } from '@/lib/profileCompletion';
-import { BASIC_TITLE, EXTRAS, MUSTS, asksWhatIsMissing, orderedQuestions, pageComesFirst, questionsHref, thingsLeft, type ExtraKey, type MustKey } from '../questionOrder';
+import { WORDS } from '../moreQuestionData';
+import { BASIC_TITLE, EXTRAS, EXTRA_TITLE, MUSTS, firstTitle, asksWhatIsMissing, orderedQuestions, pageComesFirst, questionsHref, thingsLeft, type ExtraKey, type MustKey } from '../questionOrder';
 
 const day = 24 * 60 * 60 * 1000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -25,6 +26,14 @@ describe('orderedQuestions + thingsLeft', () => {
     expect(q.extras).toEqual(extrasOut);
     expect(thingsLeft(q)).toEqual(left === 0 ? null : { left, next });
   });
+  it('the optional headings are the screens\u2019 own, and the first one named is the first one asked', () => {
+    for (const k of EXTRAS) expect(EXTRA_TITLE[k]).toBe(WORDS[k].title);
+    const q = (basics: ProfileField[], musts: MustKey[], extras: ExtraKey[]) => firstTitle({ basics, musts, extras });
+    expect(q(['dance_role'], ['partner'], ['bio'])).toBe('Lead, follow, or both?');
+    expect(q([], ['partner'], ['bio'])).toBe('Looking for a dance partner?');
+    expect(q([], [], ['bio'])).toBe('Say a little about you');
+    expect(q([], [], [])).toBeNull();
+  });
   it('every basic has a heading', () => expect(PROFILE_FIELDS.every((f) => BASIC_TITLE[f])).toBe(true));
 });
 
@@ -32,6 +41,7 @@ describe('who /app/welcome asks only what is missing', () => {
   it.each([
     ['a button', '1', ago(1000), '/app/tickets', true],
     ['a button, account age unknown', '1', undefined, null, true],
+    ['sent at sign-in', 'signin', ago(1000), '/event/e1', true],
     ['signing up', null, ago(1000), null, false],
     ['a member past 24 hours', null, ago(2 * day), null, true],
     ['age unknown, no button', null, undefined, null, false],
@@ -44,5 +54,7 @@ describe('who /app/welcome asks only what is missing', () => {
   it('the way back rides along', () => {
     expect(questionsHref('/app/tickets?o=1')).toBe('/app/welcome?returnTo=%2Fapp%2Ftickets%3Fo%3D1&ask=1');
     expect(questionsHref('//evil.example')).toBe('/app/welcome?ask=1');
+    expect(questionsHref('/', 'signin')).toBe('/app/welcome?returnTo=%2F&ask=signin');
+    expect(questionsHref(null, 'signin')).toBe('/app/welcome?ask=signin');
   });
 });

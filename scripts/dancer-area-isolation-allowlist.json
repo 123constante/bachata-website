@@ -33,6 +33,8 @@
     "src/modules/tickets/ticketCheckoutApi.ts",
     "src/modules/tickets/ticketCheckoutModel.ts",
     "src/modules/tickets/__tests__/orderStatus.test.tsx",
+    "src/modules/tickets/TicketsBlock.tsx",
+    "src/modules/tickets/__tests__/ticketWhere.matrix.test.tsx",
     "src/modules/raffle-win/__tests__/expiry.test.tsx",
     "src/modules/raffle-win/__tests__/winFixesA.test.tsx",
     "src/modules/raffle-win/profile/ExtraSteps.tsx",
@@ -461,6 +463,8 @@
     "src/modules/teacher-way-in/__tests__/waysIn.matrix.test.ts"
   ],
   "seamNotes": {
+    "src/modules/tickets/TicketsBlock.tsx": "sign-up after nine (website#3855, 2026-12-28): the ticket box Sign in link marks buying=1 so a buyer is not asked profile questions on the way back to checkout",
+    "src/modules/tickets/__tests__/ticketWhere.matrix.test.tsx": "sign-up after nine (website#3855, 2026-12-28): the ticket box Sign in link marks buying=1 so a buyer is not asked profile questions on the way back to checkout",
     "src/components/CommunitySpotlight.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
     "src/lib/publicName.ts": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
     "src/modules/community-page/CommunityPage.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",

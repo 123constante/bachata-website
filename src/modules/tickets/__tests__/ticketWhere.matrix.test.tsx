@@ -59,7 +59,7 @@ describe('checkout note x auth state', () => {
   it('Sign in returns to the checkout, promo code kept', async () => {
     await checkout('/event/e1?code=SUMMER');
     const href = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')!;
-    expect(href).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent('/event/e1?code=SUMMER')}`);
+    expect(href).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent('/event/e1?code=SUMMER&buying=1')}`);
   });
 });
 
