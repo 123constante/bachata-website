@@ -28,3 +28,7 @@
 .stop-sheet .stop-check input { width: 22px; height: 22px; flex: none; accent-color: #1d0a03; }
 .stop-sheet .stop-check span { flex: 1; min-width: 0; }
 .stop-sheet .stop-check em { font-style: normal; font-size: 13px; color: #8a4b00; }
+
+.ap-only { margin: 20px 0 24px; }
+.ap-only-h { margin: 0 0 8px; font: 700 15px/1.3 Inter, system-ui, sans-serif; color: #111111; }
+.ap-only-s { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: #696969; overflow-wrap: anywhere; }

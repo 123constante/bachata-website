@@ -347,6 +347,17 @@ export async function collapseToOneDate(seriesId: string, version: number, occur
   return (data ?? { ok: true }) as unknown as CommandResponse;
 }
 
+/** Copy an event into a new draft (series.duplicate): one key makes one copy, a retry answers with the same new id. */
+export async function duplicateSeries(seriesId: string, copyDates: boolean, key: string): Promise<string> {
+  const { data, error } = await supabase.rpc('admin_duplicate_event_p5', { p_envelope: {
+    target_id: seriesId, idempotency_key: key, command: { kind: 'series.duplicate', payload: { copy_dates: copyDates } },
+  } });
+  if (error) throw error;
+  const id = (data as { data?: { new_series_id?: unknown } } | null)?.data?.new_series_id;
+  if (typeof id !== 'string') throw new Error('copy: no new event id');
+  return id;
+}
+
 /**
  * S2.13: the same command for a page that is closing. `supabase.rpc` first awaits the auth lock
  * (`_getSessionToken` -> `auth.getSession()`), then sends a plain fetch; on unload the first never

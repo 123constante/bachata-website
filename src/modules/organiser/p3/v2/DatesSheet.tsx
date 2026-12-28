@@ -1,10 +1,20 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
+import { useGatedCopy } from '../onboarding/gate';
+import { goLiveCheckQueryKey } from '../../shared/goLiveCheck';
+import { invalidatePublicEventCaches } from '../../shared/publicCache';
+import { eventWorkspaceQueryKey } from '../../shared/runCommands';
+import { ORGANISER_HOME_KEY, dateDetailQueryKey, runBulkCommand, seriesWorkspaceQueryKey } from '../../shared/selfServeApi';
+import { commandErrorMessage, isNetworkFailure } from '../../shared/selfServeErrors';
+import { bulkShiftCommand, newIdempotencyKey } from '../../shared/seriesCommands';
+import { signedOutError } from './useWhenDates';
 import { fullDate } from '../../shared/dateWords';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { V2 } from './copy';
 import { DATE_TAG_WORD, dateTagOf } from './editorModel';
 import { V2Sheet } from './V2Sheet';
-import { DateTools } from './DateTools';
+import { DateTools, type MoveDates } from './DateTools';
 import type { CancelDates } from './useCancelDates';
 import { flags } from '@/lib/featureFlags';
 import { londonTodayKey } from '@/lib/londonDate';
@@ -13,6 +23,58 @@ import type { SeriesWorkspace } from '../../shared/seriesModel';
 import './datesSheet.css';
 
 const DATES_SHEET_ROWS = 12;
+/** admin_bulk_occurrence_command_p5 takes at most this many dates. */
+const BULK_MAX = 500;
+
+// After a lost answer the move may be in. The retry is the very same write (key AND version), so it can never move the dates, or email
+// people, twice. Held outside the component: closing and opening the list again must not forget it.
+let lost: { sig: string; key: string; version: number } | null = null;
+
+/** Moves several dates by the same number of days: one all-or-nothing call on the event. The server emails the booked people. */
+function useMoveDates(ws: SeriesWorkspace): MoveDates {
+  const { user, isLoading } = useAuth();
+  const uid = user?.id;
+  const qc = useQueryClient();
+  const gated = useGatedCopy();
+  const seriesId = ws.series.id;
+  const running = useRef(false);
+  const reload = async () => {
+    invalidatePublicEventCaches(qc);
+    for (const queryKey of [seriesWorkspaceQueryKey(seriesId, uid), ORGANISER_HOME_KEY, goLiveCheckQueryKey(seriesId)]) void qc.invalidateQueries({ queryKey });
+    await qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(seriesId) });
+  };
+  return async (dates, days) => {
+    if (running.current || dates.length === 0) return { ok: false, error: null };
+    if (!uid && !isLoading) return { ok: false, error: 'You are signed out. Nothing was saved.', signedOut: true };
+    if (dates.length > BULK_MAX) return { ok: false, error: commandErrorMessage({ message: 'bulk_too_large' }) };
+    const ids = dates.map((d) => d.id);
+    const sig = JSON.stringify([uid, seriesId, ids, days]);
+    const send = lost?.sig === sig ? lost : { sig, key: newIdempotencyKey(), version: ws.series.version };
+    running.current = true;
+    try {
+      const { data } = await runBulkCommand(seriesId, send.version, bulkShiftCommand(ids, days), send.key);
+      lost = null;
+      await reload();
+      for (const id of ids) void qc.invalidateQueries({ queryKey: dateDetailQueryKey(id, uid) });
+      const count = typeof data?.affected_count === 'number' ? data.affected_count : ids.length;
+      // The server leaves out dates that are cancelled or have passed.
+      if (count === 0) return { ok: false, error: 'Nothing was moved: these dates are already cancelled or have passed.' };
+      const n = data?.notices as { people?: unknown; no_address?: unknown } | null | undefined;
+      return { ok: true, count, notices: n ? { people: Number(n.people) || 0, noAddress: Number(n.no_address) || 0 } : null };
+    } catch (e) {
+      if (isNetworkFailure(e)) { lost = send; void reload(); return { ok: false, error: 'Not saved. Your choices are still here.' }; }
+      if (signedOutError(e)) return { ok: false, error: 'You are signed out. Nothing was saved.', signedOut: true };
+      lost = null;
+      await reload();
+      return { ok: false, error: gated(e, commandErrorMessage) };
+    } finally { running.current = false; }
+  };
+}
+
+/** The list for someone who may change the dates: Cancel comes from the page, Move is sent from here. */
+function DateToolsMoving({ ws, ...rest }: Parameters<typeof DateTools>[0] & { ws: SeriesWorkspace }) {
+  return <DateTools {...rest} ws={ws} onMove={useMoveDates(ws)} />;
+}
 
 /** Sheet "All dates": the first 12 coming nights (the read holds at most the newest 100). */
 export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, minDate, ws, onAddDate, onCancel, loading, onRetry }: {
@@ -60,7 +122,9 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
             {problem && <p className="err" role="alert" data-testid="dates-add-problem">{problem}</p>}
           </div>
         )}
-        {!waiting && <DateTools ws={ws} dates={dates} today={today} status={seriesStatus} onPick={onPick} onCancel={onCancel} />}
+        {!waiting && (ws && onCancel
+          ? <DateToolsMoving ws={ws} dates={dates} today={today} status={seriesStatus} onPick={onPick} onCancel={onCancel} />
+          : <DateTools ws={ws} dates={dates} today={today} status={seriesStatus} onPick={onPick} />)}
       </V2Sheet>
     );
   }
