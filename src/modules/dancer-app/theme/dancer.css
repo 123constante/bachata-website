@@ -95,7 +95,7 @@
   outline-offset: 2px;
 }
 
-/* L2: one line at any width. No media queries in this sheet (tests/client/dancerAppTheme.test.ts),
+/* L2: one line at any width. The one media query in this sheet is the label rule below (tests/client/dancerAppTheme.test.ts),
    so the size steps down below 375px through clamp(): 16px at 375+, 14.5px at 360, 13px floor. */
 [data-profile="dancer"] .da-logo {
   font-size: clamp(13px, calc(10vw - 21.5px), 16px);
@@ -116,6 +116,11 @@
   border-radius: 999px;
   background: var(--da-surface-2);
   color: var(--da-plum);
+}
+
+/* Owner 2026-12-28: at 320 wide the "Dancer" label hides so the logo shows whole. */
+@media (max-width: 340px) {
+  [data-profile="dancer"] .da-header .da-type-label { display: none; }
 }
 
 [data-profile="dancer"] .da-content {

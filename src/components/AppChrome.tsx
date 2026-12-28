@@ -5,6 +5,7 @@ import { GlobalHeader } from '@/components/GlobalHeader';
 import { isFinishProfilePath, isSignupFocusPath, useIsSetupScreen } from '@/lib/focusMode';
 import { BottomNav } from '@/components/BottomNav';
 import { flags } from '@/lib/featureFlags';
+import { isRoleAreaPath } from '@/lib/areaPaths';
 import { GlobalFooter } from '@/components/layout/GlobalFooter';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -89,6 +90,9 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
   const setupFocus = !ownChrome && (setupScreen || isFinishProfilePath(pathname));
   const focus = setupFocus || (!ownChrome && isSignupFocusPath(pathname, search, false, poster));
   const siteChrome = !ownChrome && !focus;
+  // The teacher and DJ home and details screens draw their own area bar (modules/areas/shared/RoleAreaFrame): no site
+  // header, header spacer or bottom nav there. The footer stays. A set-up step keeps its own FocusHeader as before.
+  const roleArea = siteChrome && isRoleAreaPath(pathname);
   // `user` is null on the server and on the first client render alike (auth
   // resolves after hydration), so this cannot cause a hydration mismatch.
   const { user } = useAuth();
@@ -115,16 +119,16 @@ export function AppChrome({ children }: { children?: React.ReactNode }) {
   return (
     <ProfileGateContext.Provider value={gateValue}>
       <GlobalBackground />
-      {siteChrome && <GlobalHeader />}
+      {siteChrome && !roleArea && <GlobalHeader />}
       {focus && (!poster || setupFocus) && !posterSetup && (
         <Suspense fallback={null}>
           <FocusHeader />
         </Suspense>
       )}
       {/* Spacer that matches the sticky header height so NO page is blocked behind it. */}
-      {!ownChrome && !posterSetup && !(focus && poster && !setupFocus) && <div className="h-[var(--app-header-h,60px)] shrink-0" aria-hidden="true" />}
+      {!ownChrome && !roleArea && !posterSetup && !(focus && poster && !setupFocus) && <div className="h-[var(--app-header-h,60px)] shrink-0" aria-hidden="true" />}
       {/* Mobile section row: sticky just under the header (md:hidden inside). Not on /app (own chrome). */}
-      {siteChrome && !flags.homePolish && <BottomNav />}
+      {siteChrome && !roleArea && !flags.homePolish && <BottomNav />}
       {/* Stays mounted on /app too: it publishes ProfileGateContext (its banner is hidden there by BANNER_HIDDEN_ON). */}
       {signedIn && (
         // A reminder must never take the page down with it: on any failure it renders nothing.

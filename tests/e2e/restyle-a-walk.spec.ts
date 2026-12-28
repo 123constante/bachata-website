@@ -23,6 +23,7 @@ async function open(page: Page, path: string, o: { signedOut?: boolean; roles?: 
   await page.route('**/rest/v1/rpc/my_roles_v1', (r) => json(r, o.roles ?? ROLES));
   await page.route('**/rest/v1/rpc/my_profile_progress_v1', (r) => json(r, { percent: 60, required_left: 0, publish_ready: true, steps: [], declined: [] }));
   await page.route('**/rest/v1/rpc/my_role_details_v1', (r) => json(r, { role: r.request().postDataJSON()?.p_role, person_id: 'p1', details: r.request().postDataJSON()?.p_role === 'dj' ? DJ : TEACHER }));
+  await page.route('**/rest/v1/rpc/my_dancer_edit_v1', (r) => json(r, { profile_id: 'persona-1', first_name: 'Diego', avatar_url: null, based_city_id: CITY.id, favorite_styles: [] }));
   await page.route('**/rest/v1/rpc/my_lineup_appearances_v1', (r) => json(r, []));
   await page.route('**/rest/v1/dancer_profiles**', (r) => {
     const single = (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
@@ -47,10 +48,10 @@ const ROUTES: { name: string; path: string; ready: string; primary?: string; sig
   { name: 'account-settings', path: '/account/settings', ready: 'settings-signout', crumbs: true },
   { name: 'account-delete', path: '/account/settings/delete', ready: 'delete-confirm', crumbs: true },
   { name: 'your-areas', path: '/account/areas', ready: 'area-row-dj' },
-  { name: 'teacher-area', path: '/account/t', ready: 'completeness-line', primary: 'edit-details' },
-  { name: 'teacher-details', path: '/account/t/details', ready: 'save-details', primary: 'save-details' },
-  { name: 'dj-area', path: '/account/dj', ready: 'completeness-line', primary: 'edit-details', roles: DJ_HELD },
-  { name: 'dj-details', path: '/account/dj/details', ready: 'save-details', primary: 'save-details', roles: DJ_HELD },
+  { name: 'teacher-area', path: '/account/t', ready: 'measure', primary: 'edit' },
+  { name: 'teacher-details', path: '/account/t/details', ready: 'save', primary: 'save' },
+  { name: 'dj-area', path: '/account/dj', ready: 'measure', primary: 'edit', roles: DJ_HELD },
+  { name: 'dj-details', path: '/account/dj/details', ready: 'save', primary: 'save', roles: DJ_HELD },
 ];
 
 for (const vp of [{ width: 390, height: 844, tag: '390' }, { width: 1280, height: 800, tag: '1280' }]) {
@@ -96,11 +97,11 @@ test.describe('390x844 sheets and the sign-up roles step', () => {
   test('not-added teacher opening /account/t', async ({ page }) => {
     const dancerOnly = ROLES.map((r) => ({ ...r, active: r.role === 'dancer' }));
     await open(page, '/account/t', { roles: dancerOnly });
-    await expect(page.getByTestId('area-status-teacher')).toHaveText('Not added');
-    await expect(page.getByTestId('completeness-line')).toHaveCount(0);
-    await expect(page.getByTestId('edit-details')).toHaveCount(0);
+    await expect(page.getByTestId('not-added')).toContainText('Not added');
+    await expect(page.getByTestId('measure')).toHaveCount(0);
+    await expect(page.getByTestId('edit')).toHaveCount(0);
     await page.screenshot({ path: 'docs/people-arc/restyle-a/teacher-not-added-390.png' });
-    await page.getByTestId('area-action-ask').click();
+    await page.getByTestId('add-area').click();
     await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
     await page.goto('/account/t/details');
     await expect(page).toHaveURL(/\/account\/t$/);
@@ -133,9 +134,9 @@ test.describe('390x844 sheets and the sign-up roles step', () => {
     await open(page, '/account/t/details');
     await page.route('**/rest/v1/rpc/save_my_role_v1', (r) => json(r, { role: 'teacher', person_id: 'p1', changed: true, changed_keys: ['years_teaching'], details: { ...TEACHER, years_teaching: 9 } }));
     await page.getByLabel(/years/i).fill('9');
-    await page.getByTestId('save-details').click();
+    await page.getByTestId('save').click();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const pill = page.getByTestId('saved-toast').locator('span').first();
+    const pill = page.getByRole('status').filter({ hasText: 'Saved' }).locator('span').first();
     await expect(pill).toBeVisible();
     const ratio = await pill.evaluate((el) => {
       const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
@@ -155,7 +156,7 @@ test.describe('390x844 sheets and the sign-up roles step', () => {
   // Review B4: browser Back on the real (data) router asks first; Keep editing keeps the edits.
   test('browser back with edits asks first', async ({ page }) => {
     await open(page, '/account/t');
-    await page.getByTestId('edit-details').click();
+    await page.getByTestId('edit').click();
     await page.getByLabel(/years/i).fill('9');
     await page.evaluate(() => window.history.back());
     await expect(page.getByTestId('discard-keep')).toBeVisible();

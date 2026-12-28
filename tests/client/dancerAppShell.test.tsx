@@ -14,6 +14,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
@@ -352,5 +354,20 @@ describe('funnel events', () => {
     await waitFor(() => expect(location()).toMatch(/^\/auth/));
     expect(trackDancerEvent('feedback_sent', {})).toBe(false);
     expect(window.dataLayer).toEqual([]);
+  });
+});
+
+describe('the "Dancer" label in the bar (owner 2026-12-28)', () => {
+  it('hides at 320 wide only, in the bar only, so the logo shows whole', () => {
+    const css = readFileSync(path.resolve(__dirname, '../../src/modules/dancer-app/theme/dancer.css'), 'utf8').replace(/\r\n/g, '\n');
+    expect(css).toMatch(/@media \(max-width: 340px\) \{\n {2}\[data-profile="dancer"\] \.da-header \.da-type-label \{ display: none; \}\n\}/);
+    expect(css.match(/display: none/g)).toHaveLength(1);
+  });
+  it('is drawn inside the bar the rule names', async () => {
+    renderInShell({ path: '/app/home' });
+    const label = await screen.findByTestId('dancer-app-type-label');
+    expect(label.className).toBe('da-type-label');
+    expect(label.closest('.da-header')).toBeTruthy();
+    expect(label.closest('[data-profile="dancer"]')).toBeTruthy();
   });
 });

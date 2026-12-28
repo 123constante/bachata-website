@@ -6,12 +6,15 @@
  * shows a details count or Edit for a role that is not added, and nothing points at a control that is not on screen.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc, from: vi.fn() } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'me@x.example' }, authStatus: 'ready', isLoading: false }) }));
+vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
+vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 
 import YourAreasPage from '../home/YourAreasPage';
 import { SwitcherAreas } from '../home/SwitcherAreas';
@@ -54,6 +57,7 @@ function serve(role: Role, s: Shape) {
     }
     if (fn === 'my_role_details_v1') return Promise.resolve({ data: { role, person_id: 'p', details }, error: null });
     if (fn === 'my_lineup_appearances_v1') return Promise.resolve({ data: [], error: null });
+    if (fn === 'my_dancer_edit_v1') return Promise.resolve({ data: { profile_id: 'p', avatar_url: null, based_city_id: null }, error: null });
     return Promise.resolve({ data: null, error: { message: `unexpected ${fn}` } });
   });
   return open.length;
@@ -88,16 +92,16 @@ describe.each(['teacher', 'dj'] as const)('%s', (role) => {
     serve(role, s);
     await settled(mount(<Area />));
     if (s.added) {
-      expect(await screen.findByTestId('completeness-line')).toBeTruthy();
-      expect(screen.getByTestId('edit-details')).toBeTruthy();
-      expect(screen.queryByTestId('not-added-card')).toBeNull();
+      expect(await screen.findByTestId('measure')).toBeTruthy();
+      expect(screen.getByTestId('edit')).toBeTruthy();
+      expect(screen.queryByTestId('not-added')).toBeNull();
     } else {
-      // The same words and the same action Your areas offers; no count, no Edit.
-      expect((await screen.findByTestId(`area-status-${role}`)).textContent).toBe(words);
-      expect(screen.queryByTestId('completeness-line')).toBeNull();
+      // The same words Your areas shows and one action to add it; no count, no Edit.
+      expect(within(await screen.findByTestId('not-added')).getByText(words)).toBeTruthy();
+      expect(screen.queryByTestId('measure')).toBeNull();
       expect(screen.queryByRole('progressbar')).toBeNull();
-      expect(screen.queryByTestId('edit-details')).toBeNull();
-      expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Add']);
+      expect(screen.queryByTestId('edit')).toBeNull();
+      expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([role === 'dj' ? 'Add my DJ area' : 'Add my teacher area']);
       expect(screen.queryByText(/details added|of \d+/i)).toBeNull();
     }
     cleanup();
@@ -124,9 +128,9 @@ describe.each(['teacher', 'dj'] as const)('%s', (role) => {
     serve(role, { name: 'loading', held: false, complete: false, load: 'loading', words: () => '', added: false });
     mount(<Area />);
     await screen.findByLabelText(/Loading your/);
-    expect(screen.queryByTestId('completeness-line')).toBeNull();
-    expect(screen.queryByTestId('edit-details')).toBeNull();
-    expect(screen.queryByTestId('not-added-card')).toBeNull();
+    expect(screen.queryByTestId('measure')).toBeNull();
+    expect(screen.queryByTestId('edit')).toBeNull();
+    expect(screen.queryByTestId('not-added')).toBeNull();
     cleanup();
     serve(role, { name: 'loading', held: false, complete: false, load: 'loading', words: () => '', added: false });
     mount(
@@ -145,7 +149,7 @@ describe.each(['teacher', 'dj'] as const)('%s', (role) => {
     serve(role, s);
     const writers = { fetchIntent: vi.fn().mockResolvedValue({ roles: [], declined: [] }), setIntent: vi.fn(), setDeclined: vi.fn().mockResolvedValue(undefined) };
     mount(<Area writers={writers} />);
-    fireEvent.click(await screen.findByTestId('area-action-ask'));
+    fireEvent.click(await screen.findByTestId('add-area'));
     fireEvent.click(await screen.findByTestId(`do-you-${role}-skip`));
     await waitFor(() => expect(writers.setDeclined).toHaveBeenCalledWith(role, true));
   });

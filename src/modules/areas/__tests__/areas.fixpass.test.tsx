@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 /** B-WEB1 fix pass: review findings 1-8 and the D26 wizard design pass (each written red first). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { ReactElement } from 'react';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'me@x.example' }, authStatus: 'ready', isLoading: false }) }));
+vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
+vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
 import TeacherProfilePage from '../teacher/TeacherProfilePage';
@@ -37,6 +40,7 @@ beforeEach(() => {
     if (a) return Promise.resolve(a);
     if (fn === 'my_role_details_v1') return Promise.resolve(ok({ role: args.p_role, person_id: 'p1', details: DETAILS[args.p_role] }));
     if (fn === 'my_lineup_appearances_v1') return Promise.resolve(ok([]));
+    if (fn === 'my_dancer_edit_v1') return Promise.resolve(ok({ profile_id: 'p1', display_name: 'Ana', avatar_url: 'https://x.example/a.jpg', based_city_id: 'c1' }));
     if (fn === 'my_roles_v1') return Promise.resolve(ok(['dancer', 'organiser', 'teacher', 'dj'].map((role) => ({ role, active: true, complete: false }))));
     if (fn === 'my_profile_progress_v1') return Promise.resolve(ok({ percent: 50, required_left: 0, publish_ready: true, steps: [], declined: [] }));
     return Promise.resolve(fail(`Could not find the function public.${fn}`));
@@ -44,9 +48,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
 function mount(ui: ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={qc}><MemoryRouter>{ui}<Where /></MemoryRouter></QueryClientProvider>);
 }
 const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -62,19 +67,23 @@ describe('finding 1 (D32): line-up grouped by series, first 10, then Show all', 
     expect(LINEUP_200).toHaveLength(200);
     answers.my_lineup_appearances_v1 = ok(LINEUP_200);
     mount(<TeacherAreaPage />);
-    const rows = await screen.findAllByTestId('lineup-row');
+    const rows = await screen.findAllByTestId('gig');
     expect(rows).toHaveLength(10);
     expect(rows[0].textContent).toContain('Weekly Class 24');
     expect(rows[0].textContent).toContain('and 7 more dates');
     expect(rows[1].textContent).toContain('Improvers');
-    const more = screen.getByTestId('lineup-show-all');
+    const more = screen.getByTestId('show-all');
     expect(more.textContent).toBe('Show all 25');
-    expect(more.getAttribute('class')).toMatch(/h-\[44px\]/);
+    // 44px tall: .th-quiet in look/teacherArea.css.
+    expect(more.getAttribute('class')).toContain('th-quiet');
     fireEvent.click(more);
-    const all = screen.getAllByTestId('lineup-row');
+    const all = screen.getAllByTestId('gig');
     expect(all).toHaveLength(25);
-    expect(all.map((r) => r.getAttribute('href'))).toEqual(SERIES.map((s) => `/event/${s.slug}`));
-    expect(screen.queryByTestId('lineup-show-all')).toBeNull();
+    expect(all.map((r) => r.querySelector('.th-row-title')?.textContent)).toEqual(SERIES.map((s) => s.name));
+    expect(screen.queryByTestId('show-all')).toBeNull();
+    // Each row opens its own event.
+    fireEvent.click(within(all[24]).getAllByRole('button')[0]);
+    expect(screen.getByTestId('where').textContent).toBe(`/event/${SERIES[24].slug}`);
   });
   it('a single date reads without "more dates"; one more date is singular', async () => {
     answers.my_lineup_appearances_v1 = ok([
@@ -83,12 +92,12 @@ describe('finding 1 (D32): line-up grouped by series, first 10, then Show all', 
       { series_id: 'b', event_name: 'Bravo', slug: 'bravo', date: '2026-11-10', session_title: null },
     ]);
     mount(<DjAreaPage />);
-    const rows = await screen.findAllByTestId('lineup-row');
+    const rows = await screen.findAllByTestId('gig');
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).not.toContain('more date');
     expect(rows[1].textContent).toContain('and 1 more date');
     expect(rows[1].textContent).not.toContain('dates');
-    expect(screen.queryByTestId('lineup-show-all')).toBeNull();
+    expect(screen.queryByTestId('show-all')).toBeNull();
   });
 });
 
@@ -100,20 +109,18 @@ describe('finding 8: render in server order even when it is neither name nor dat
       { series_id: 'a', event_name: 'Alpha Class', slug: 'alpha', date: '2026-12-01', session_title: null },
     ]);
     mount(<TeacherAreaPage />);
-    const rows = await screen.findAllByTestId('lineup-row');
-    expect(rows.map((r) => r.getAttribute('href'))).toEqual(['https://mid.bachatacalendar.co.uk/', 'https://zeta.bachatacalendar.co.uk/', 'https://alpha.bachatacalendar.co.uk/']);
+    const rows = await screen.findAllByTestId('gig');
+    expect(rows.map((r) => r.querySelector('.th-row-title')?.textContent)).toEqual(['Mid Social', 'Zeta Night', 'Alpha Class']);
   });
 });
 
-describe('finding 4 (D33): a row with no slug has no link', () => {
-  it('renders the row, but not as a link', async () => {
+describe('finding 4 (D33): a row with no slug opens nothing', () => {
+  it('renders the row, but with nothing to tap', async () => {
     answers.my_lineup_appearances_v1 = ok([{ series_id: 's1', event_name: 'Sooner Social', slug: null, date: '2026-10-30', session_title: null }]);
     mount(<TeacherAreaPage />);
-    const [row] = await screen.findAllByTestId('lineup-row');
+    const [row] = await screen.findAllByTestId('gig');
     expect(row.textContent).toContain('Sooner Social');
-    expect(row.tagName).not.toBe('A');
-    expect(row.getAttribute('href')).toBeNull();
-    expect(row.querySelector('a')).toBeNull();
+    expect(row.querySelector('a, button')).toBeNull();
   });
 });
 
@@ -122,7 +129,7 @@ describe('finding 2 (D27): a typed list item that was not added is kept', () => 
     answers.save_my_role_v1 = ok({ role: 'teacher', person_id: 'p1', changed: true, changed_keys: ['teaching_styles'], details: { ...DETAILS.teacher, teaching_styles: ['Sensual', 'Moderna'] } });
     mount(<TeacherProfilePage />);
     fireEvent.change(await screen.findByLabelText('Add your own style'), { target: { value: '  Moderna ' } });
-    const save = screen.getByTestId('save-details') as HTMLButtonElement;
+    const save = screen.getByTestId('save') as HTMLButtonElement;
     expect(save.disabled).toBe(false);
     expect(screen.queryByTestId('save-reason')).toBeNull();
     fireEvent.click(save);
@@ -132,7 +139,7 @@ describe('finding 2 (D27): a typed list item that was not added is kept', () => 
   it('profile: a typed duplicate is de-duplicated, so nothing changes', async () => {
     mount(<TeacherProfilePage />);
     fireEvent.change(await screen.findByLabelText('Add your own style'), { target: { value: 'sensual' } });
-    expect((screen.getByTestId('save-details') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('save') as HTMLButtonElement).disabled).toBe(true);
   });
   it('wizard: Continue sends the typed term', () => {
     const step = teacherWizardSteps.find((s) => s.field === 'teaching_styles')!;
@@ -144,9 +151,27 @@ describe('finding 2 (D27): a typed list item that was not added is kept', () => 
   });
 });
 
+// The drawn home: the same one state and one action, as a button that goes there.
+describe.each([['teacher', () => <TeacherAreaPage />], ['dj', () => <DjAreaPage />]] as [string, () => ReactElement][])('finding 3: %s home', (_role, Page) => {
+  it.each([
+    ['no_profile', 'Finish your dancer profile', '/finish-profile'],
+    ['not_signed_in', 'Sign in', '/auth'],
+  ] as const)('%s: ONE state with ONE action, no retry, no line-up', async (code, action, to) => {
+    answers.my_role_details_v1 = fail(code);
+    answers.my_lineup_appearances_v1 = fail(code);
+    mount(<Page />);
+    const state = await screen.findByTestId('blocked');
+    expect(within(state).getAllByRole('button').map((b) => b.textContent)).toEqual([action]);
+    expect(screen.queryByText('Try again')).toBeNull();
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
+    expect(screen.queryByTestId('lineup-error')).toBeNull();
+    expect(screen.queryByTestId('lineup')).toBeNull();
+    fireEvent.click(within(state).getByRole('button'));
+    expect(screen.getByTestId('where').textContent).toBe(to);
+  });
+});
+
 const signedOutOrNoProfile: [string, () => ReactElement][] = [
-  ['teacher dashboard', () => <TeacherAreaPage />],
-  ['dj dashboard', () => <DjAreaPage />],
   ['teacher profile', () => <TeacherProfilePage />],
   ['dj profile', () => <DjProfilePage />],
 ];
@@ -155,31 +180,33 @@ describe.each(signedOutOrNoProfile)('finding 3: %s with no dancer profile', (_na
     answers.my_role_details_v1 = fail('no_profile');
     answers.my_lineup_appearances_v1 = fail('no_profile');
     mount(<Page />);
-    const state = await screen.findByTestId('blocked-state');
+    const state = await screen.findByTestId('blocked');
     expect(state.textContent).toContain(ROLE_ERROR_COPY.no_profile);
-    const action = screen.getByTestId('blocked-action');
-    expect(action.textContent).toBe('Finish your dancer profile');
-    expect(action.getAttribute('href')).toBe('/finish-profile');
+    expect(within(state).getAllByRole('button').map((b) => b.textContent)).toEqual(['Finish your dancer profile']);
     expect(screen.queryByText('Try again')).toBeNull();
     expect(screen.queryByText(/Check your connection/)).toBeNull();
     expect(screen.queryByTestId('lineup-error')).toBeNull();
     expect(screen.queryByLabelText("Where you're on the line-up")).toBeNull();
-    expect(screen.getAllByTestId('blocked-state')).toHaveLength(1);
+    expect(screen.queryByTestId('save')).toBeNull();
+    fireEvent.click(within(state).getByRole('button'));
+    expect(screen.getByTestId('where').textContent).toBe('/finish-profile');
   });
   it('signed out: one Sign in action, no retry', async () => {
     answers.my_role_details_v1 = fail('not_signed_in');
     answers.my_lineup_appearances_v1 = fail('not_signed_in');
     mount(<Page />);
-    await screen.findByTestId('blocked-state');
-    expect(screen.getByTestId('blocked-action').textContent).toBe('Sign in');
-    expect(screen.getByTestId('blocked-action').getAttribute('href')).toBe('/auth');
+    const state = await screen.findByTestId('blocked');
+    expect(within(state).getAllByRole('button').map((b) => b.textContent)).toEqual(['Sign in']);
     expect(screen.queryByText('Try again')).toBeNull();
+    fireEvent.click(within(state).getByRole('button'));
+    expect(screen.getByTestId('where').textContent).toBe('/auth');
   });
 });
 it('finding 3: the dancer profile path is a prop', async () => {
   answers.my_role_details_v1 = fail('no_profile');
   mount(<TeacherAreaPage dancerProfilePath="/somewhere/else" />);
-  expect((await screen.findByTestId('blocked-action')).getAttribute('href')).toBe('/somewhere/else');
+  fireEvent.click(within(await screen.findByTestId('blocked')).getByRole('button'));
+  expect(screen.getByTestId('where').textContent).toBe('/somewhere/else');
 });
 
 function mountStep(step: WizardStepDef, value: unknown, onAnswer = vi.fn(), onSkip = vi.fn()) {

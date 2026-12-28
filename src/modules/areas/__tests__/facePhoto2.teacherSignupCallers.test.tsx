@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /**
- * Brief face-photo2-s2d: the teacher and organiser sign-up callers hold leaving while the photo block is busy;
- * both teacher screens pass allowCouple to the photo block.
+ * Brief face-photo2-s2d: the organiser sign-up caller holds leaving while the photo block is busy, and the teacher
+ * profile check passes allowCouple to the photo block. The teacher and DJ details form: RoleDetails.test.tsx.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
@@ -25,26 +25,6 @@ vi.mock('@/components/profile/AvatarUpload', () => ({
       <button type="button" onClick={() => onBusyChange?.(false)} data-testid="stub-idle">Check done</button>
     </div>
   ),
-}));
-// Teacher area (RoleAreaPage + FinishYourPage).
-vi.mock('@/modules/organiser/wizard/dancerApi', async (orig) => ({
-  ...(await orig<typeof import('@/modules/organiser/wizard/dancerApi')>()),
-  fetchWizardDancer: async () => ({ other_roles: [], bio: 'I teach', whatsapp: null, show_whatsapp_publicly: false, avatar_url: null, based_city_id: null }),
-  saveWizardDancer: async (d: Record<string, unknown>) => d,
-  afterDancerSave: () => undefined,
-}));
-vi.mock('@/modules/areas/shared/areaApi', async (orig) => ({
-  ...(await orig<typeof import('@/modules/areas/shared/areaApi')>()),
-  fetchMyRoleDetails: async () => ({ role: 'teacher', personId: 'p1', details: {} }),
-  fetchMyLineup: async () => [{ seriesId: 's1', eventName: 'Salsa Night', slug: 'salsa-night', date: '2099-01-02', sessionTitle: null }],
-}));
-vi.mock('@/modules/areas/home/rolesApi', async (orig) => ({
-  ...(await orig<typeof import('@/modules/areas/home/rolesApi')>()),
-  fetchMyRoles: async () => [{ role: 'teacher', active: true, complete: false }],
-}));
-vi.mock('@/modules/organiser/shared/profileProgress', async (orig) => ({
-  ...(await orig<typeof import('@/modules/organiser/shared/profileProgress')>()),
-  useProfileProgress: () => ({ status: 'success', data: { steps: [] } }),
 }));
 // Teacher profile check.
 // startOrganiserGate: the organiser sign-up only opens on a finished dancer profile, so its helper sets 'complete'.
@@ -72,33 +52,10 @@ vi.mock('@/modules/organiser/claim-link/AboutYouScreen', () => ({
   ),
 }));
 
-import { RoleAreaPage } from '../shared/RoleAreaPage';
 import { TeacherAreaWithCheck } from '../teacherProfileCheck/TeacherProfileCheck';
 import SelfSignupPage from '@/modules/organiser/self-signup/SelfSignupPage';
 
-const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const qc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const off = (el: HTMLElement) => (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true';
-const PATHS = { profile: '/account/t/edit', back: '/account', blocked: { dancerProfile: '/account', signIn: '/login' } };
-
-const teacherPhotoStep = async () => {
-  render(
-    <QueryClientProvider client={qc()}>
-      <MemoryRouter initialEntries={['/account/t']}>
-        <Routes>
-          <Route path="/account/t" element={<RoleAreaPage role="teacher" paths={PATHS} />} />
-          <Route path="*" element={<p data-testid="left">left</p>} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  await flush();
-  await flush();
-  fireEvent.click(await screen.findByTestId('finish-open'));
-  fireEvent.click(await screen.findByTestId('finish-about-next'));
-  await screen.findByTestId('finish-photo');
-};
-
 const signupAboutStep = async () => {
   pc.status = 'complete';
   render(<MemoryRouter><SelfSignupPage /></MemoryRouter>);
@@ -115,18 +72,6 @@ const signupAboutStep = async () => {
 afterEach(cleanup);
 
 describe('leaving waits while the photo is busy', () => {
-  it.each([['edit-details'], ['lineup-row'], ['finish-back']])('teacher area: %s is held, then free once idle', async (id) => {
-    await teacherPhotoStep();
-    fireEvent.click(screen.getByTestId('stub-busy'));
-    expect(off(screen.getByTestId(id))).toBe(true);
-    fireEvent.click(screen.getByTestId(id));
-    await flush();
-    expect(screen.queryByTestId('left')).toBeNull();
-    expect(screen.getByTestId('finish-photo')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('stub-idle'));
-    expect(off(screen.getByTestId(id))).toBe(false);
-  });
-
   it('organiser sign-up: Save later is held while the About-you photo is busy', async () => {
     await signupAboutStep();
     fireEvent.click(screen.getByTestId('about-busy'));
@@ -136,11 +81,7 @@ describe('leaving waits while the photo is busy', () => {
   });
 });
 
-describe('allowCouple: both teacher screens ask for the couple option', () => {
-  it('Finish your page', async () => {
-    await teacherPhotoStep();
-    expect(screen.getByTestId('stub-photo').getAttribute('data-couple')).toBe('true');
-  });
+describe('allowCouple: the teacher screen asks for the couple option', () => {
   it('teacher profile check', async () => {
     render(
       <QueryClientProvider client={qc()}>

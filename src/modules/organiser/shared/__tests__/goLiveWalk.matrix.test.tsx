@@ -21,7 +21,8 @@ import { goLiveList, leftCount } from '../../events/lifecycleModel';
 import { homeJobs } from '../../jobs/homeJobs';
 import type { HomeOrganiser } from '../selfServeApi';
 import { ROLE_FIELDS, type Role } from '@/modules/areas/shared/fieldRegistry';
-import { RoleProfileForm } from '@/modules/areas/shared/RoleProfilePage';
+import { SECTIONS } from '@/modules/areas/shared/look/words';
+import { TeacherDetails, type TeacherDetailsProps } from '@/modules/areas/shared/screens/TeacherDetails';
 import { makeRoleWizardSteps } from '@/modules/areas/shared/roleWizard';
 
 afterEach(cleanup);
@@ -123,17 +124,31 @@ describe('the role go-live keys are the server list, and real editor fields', ()
   });
 });
 
+const none = () => undefined;
+const FORM: Omit<TeacherDetailsProps, 'role' | 'sections'> = {
+  state: 'ready', back: 'Teacher', name: 'Ana', draft: {}, measure: { filled: 0, total: 1, line: '', next: null, pageLive: null },
+  dirty: false, saving: false, saveError: null, errors: {}, shake: false, fromDancer: false, lessons: [], uploading: false,
+  onChange: none, onSave: none, onBack: none, onPhoto: none, onLessons: none, onRetry: none, onSignIn: none, onFinishDancer: none,
+};
+
 describe.each(['teacher', 'dj'] as Role[])('%s details editor (finding 3)', (role) => {
   it('a go-live field never says optional and says the required words; the rest stay optional', () => {
-    inApp(<RoleProfileForm role={role} details={{}} saving={false} onSave={() => {}} serverError={null} />);
+    const sections = SECTIONS[role].oldBoxes;
+    inApp(<TeacherDetails {...FORM} role={role} sections={sections} />);
+    const drawn = sections.flatMap((s) => s.fields);
+    const boxes = [...document.querySelectorAll('.th-field')];
+    expect(boxes).toHaveLength(drawn.length);
     expect(document.body.textContent).not.toMatch(/Every detail is optional/);
     for (const f of ROLE_FIELDS[role]) {
-      const box = screen.getByTestId(`field-${f.key}`);
+      const box = boxes[drawn.findIndex((d) => d.key === f.key)];
       if (isRoleGoLiveField(role, f.key)) {
         expect(box.textContent).not.toMatch(/optional/i);
         expect(box.textContent).toContain(REQUIRED_HINT);
       } else {
-        expect(box.textContent).toMatch(/\(optional\)/);
+        // A detail alone in its section wears the section title: that one says "Needed" only when it is needed.
+        const alone = sections.some((s) => s.fields.length === 1 && s.fields[0].key === f.key);
+        if (alone) expect(box.closest('section')?.textContent).not.toMatch(/Needed/);
+        else expect(box.textContent).toMatch(/\(optional\)/);
       }
     }
   });

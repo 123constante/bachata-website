@@ -3,13 +3,14 @@
 // inside the chunk, exactly as the organiser area does (signed-out visitors go
 // to the same /auth sign-in, with returnTo).
 import { Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
-import { AREA_PATHS, type AreaKey } from '@/lib/areaPaths';
+import { AREA_PATHS, isRoleAreaPath, type AreaKey } from '@/lib/areaPaths';
 import { DEFAULT_AREA_PATHS } from '../shared/paths';
+import { RoleAreaWait } from '../shared/RoleAreaWait';
 import { DjAreaPage, DjProfilePage, TeacherAreaPage, TeacherProfilePage } from '../index';
 import { YOUR_AREAS_LABEL } from './areaStatus';
 import YourAreasPage from './YourAreasPage';
@@ -22,7 +23,10 @@ const LessonsPage = lazyWithRetry(() => import('@/modules/teacher-way-in/Lessons
 /** The details page under each role area (its path is DEFAULT_AREA_PATHS[role].profile). */
 const AREA_DETAILS_SEGMENT = 'details';
 
-function Fallback() {
+/** The teacher and DJ home and details wait on their own pale screen; Your areas and the lessons picker keep the plain one. */
+function Fallback({ area }: { area: AreaKey }) {
+  const { pathname } = useLocation();
+  if (area !== 'areas' && isRoleAreaPath(pathname)) return <RoleAreaWait role={area} />;
   return <div className="org-theme min-h-[100dvh]" aria-busy="true" />;
 }
 
@@ -41,11 +45,11 @@ export default function AreaRoutes({ area }: { area: AreaKey }) {
         {area === 'teacher' && flags.teacherDancer ? <Route path="lessons" element={<LessonsPage />} /> : null}
       </Routes>
     );
-    body = area === 'teacher' ? <JourneyFirst wait={<Fallback />}><TeacherAreaWithCheck>{routes}</TeacherAreaWithCheck></JourneyFirst> : routes;
+    body = area === 'teacher' ? <JourneyFirst wait={<Fallback area={area} />}><TeacherAreaWithCheck>{routes}</TeacherAreaWithCheck></JourneyFirst> : routes;
   }
   return (
     <AuthGuard>
-      <Suspense fallback={<Fallback />}>{body}</Suspense>
+      <Suspense fallback={<Fallback area={area} />}>{body}</Suspense>
     </AuthGuard>
   );
 }

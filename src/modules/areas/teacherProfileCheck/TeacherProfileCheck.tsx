@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CityPicker } from '@/components/ui/city-picker';
@@ -16,10 +17,12 @@ import {
 } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
+import { isRoleAreaPath } from '@/lib/areaPaths';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { useSetupScreen } from '@/lib/focusMode';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
+import { RoleAreaWait } from '../shared/RoleAreaWait';
 import { ensureMyTeachingRole, type TeachingRoleStatus } from './ensureMyTeachingRole';
 // Same reset the dancer gate uses; inlined so this area never imports the dancer-app module (isolation rule c).
 const resetDancerGate = (client: QueryClient): void => {
@@ -204,6 +207,12 @@ function SavedNotice({ city, status }: { city: string | null; status: TeachingRo
 /** Wraps the teacher area's routes: the check while the profile is incomplete, the area (untouched) otherwise. */
 export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const completion = useProfileCompletion();
+  const client = useQueryClient();
+  const { pathname } = useLocation();
+  // A failed read opens the area. The Switch pill in it then asks the same read again, which reads "loading": the area
+  // stays open meanwhile, or it would close, fail and open again for ever.
+  const [openedOnError, setOpenedOnError] = useState(false);
+  if (completion.status === 'error' && !openedOnError) setOpenedOnError(true);
   const [savedCity, setSavedCity] = useState<{ name: string | null; status: TeachingRoleStatus } | null>(null);
   // F1: a profile finished elsewhere opens the area complete and the check never runs, so ask for the
   // teaching role once per mount. Never when the check was shown (its save() already asked). Result ignored; never throws.
@@ -217,7 +226,15 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
     roleAsked.current = true;
     void ensureMyTeachingRole();
   }, [completion.status]);
-  if (completion.status === 'loading') return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
+  if (completion.status === 'loading' && !openedOnError && isRoleAreaPath(pathname)) {
+    // A request that hangs is dropped first: asking again would only wait for the same one.
+    const again = async () => {
+      await Promise.all(['profile-completion', 'my-persona-id'].map((key) => client.cancelQueries({ queryKey: [key] })));
+      await completion.refetch();
+    };
+    return <RoleAreaWait role="teacher" onRetry={() => void again()} />;
+  }
+  if (completion.status === 'loading' && !openedOnError) return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
   // No dancer profile: a save here can never succeed (no persona to write to), so no form. The area stays closed on the set-up card only.
   if (completion.status === 'no_profile' && !savedCity) {
     return (
