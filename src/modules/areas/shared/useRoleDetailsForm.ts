@@ -8,7 +8,8 @@ import { afterDancerSave, fetchWizardDancer, saveWizardDancer, wizardDancerQuery
 import { hasLessonPicker } from '@/modules/teacher-way-in/lessonsDraft';
 import { isAreaShown } from '../home/areaStatus';
 import { fetchMyRoles, myRolesQueryKey } from '../home/rolesApi';
-import { refusalFor, suggestedWhatsapp, toFinishPerson } from '../teacher/finish/finishModel';
+import { SIGNED_OUT_WORDS, clearMistakes, missingNeeded, refusalFor, suggestedWhatsapp, toFinishPerson } from '../teacher/finish/finishModel';
+import { ensureMyTeachingRole } from '../teacherProfileCheck/ensureMyTeachingRole';
 import { fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from './areaApi';
 import { blockedCode } from './BlockedState';
 import {
@@ -31,11 +32,25 @@ const kept = new WeakMap<QueryClient, Kept>();
 const KEPT_WORDS = 'You were signed out before this was saved. What you typed is still here: tap Save.';
 const FIX_MARKED = 'Check the answer marked above, then save again. Everything you typed is kept.';
 const PHOTO_STAYS = 'Your page needs a photo, so this one stays until you pick another.';
+const ADD_DJ_DETAIL = 'Add one DJ detail, such as your DJ name, then save.';
+const SIGN_OUT_FAILED = 'You are signed out, but we could not open the sign-in page. Check your connection, then tap Sign in again. Everything you typed is kept.';
+
+/** Why the last save failed. `keys`: the details it is about; changing one makes it old news ('any' = changing anything does). */
+interface Fault { text: string; keys: readonly string[] | 'any'; help?: 'signIn' | 'messageUs' | 'finishDancer' }
+/** A teacher page that did not switch on: the words, the way on, and the details to mark. */
+type NotOn = Omit<Fault, 'keys'> & { bad?: Record<string, string> };
+// The same words as the check at sign-up (TeacherProfileCheck) where it has them.
+const DUPLICATE: NotOn = { text: 'We think you may already be listed as a teacher, so we have not added a second page. Message us and we will link them.', help: 'messageUs' };
+const NOT_TEACHER: NotOn = { text: 'We could not switch your teacher page on yet. Message us and we will sort it.', help: 'messageUs' };
+const SWITCHED_OFF: NotOn = { text: 'Your teacher page is switched off. Message us and we will sort it.', help: 'messageUs' };
+const NOT_ON_YET: NotOn = { text: 'Your teacher page is not on yet. Check your connection, then save again.' };
+const FINISH_DANCER: NotOn = { text: 'Your teacher page is not on yet. Finish your dancer profile first, then save here.', help: 'finishDancer' };
+const ADD_NEEDED = 'Your teacher page is not on yet. Add what is marked above, then save again.';
 
 const words = (list: readonly string[]) => list.filter(Boolean).join(' ');
 
 export function useRoleDetailsForm(role: Role) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, signOut } = useAuth();
   const uid = user?.id;
   const email = user?.email ?? null;
   const qc = useQueryClient();
@@ -52,12 +67,13 @@ export function useRoleDetailsForm(role: Role) {
   const [edits, setEdits] = useState<Edits>(back?.edits ?? {});
   const [pending, setPending] = useState<Pending>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [saveError, setSaveError] = useState<string | null>(back ? KEPT_WORDS : null);
+  const [fault, setFault] = useState<Fault | null>(back ? { text: KEPT_WORDS, keys: [] } : null);
   const [saving, setSaving] = useState(false);
   const [shake, setShake] = useState(false);
   const [saved, setSaved] = useState(false);
   const [uploading, setUploading] = useState(false);
   const inFlight = useRef(false);
+  const signingOut = useRef(false);
 
   const row = roles.data?.find((r) => r.role === role);
   const held = details.data?.details;
@@ -79,6 +95,15 @@ export function useRoleDetailsForm(role: Role) {
   const own = Object.keys(toDancer).length + Object.keys(ownRole).length > 0;
   const dirty = Object.keys(toDancer).length + Object.keys(toRole).length > 0;
   useLeaveGuard(own || uploading);
+  // Chosen (at sign-up) and not saved: the person is told to save, so Save works with nothing changed.
+  const unsavedRole = !!roles.data && row?.active !== true && isAreaShown(role, row, progress.data);
+
+  // Everything put back as it was: there is nothing left to try again.
+  const wasDirty = useRef(false);
+  useEffect(() => {
+    if (wasDirty.current && !dirty) setFault((f) => (f?.keys === 'any' ? f : null));
+    wasDirty.current = dirty;
+  }, [dirty]);
 
   // Gone while still on the same address = the sign-in ended, not a choice to leave: keep what was typed.
   const latest = useRef<Edits | null>(null);
@@ -115,13 +140,52 @@ export function useRoleDetailsForm(role: Role) {
     }, 0);
   };
 
+  /** Reads the roles again now: is this one on? */
+  const readRole = async (): Promise<'on' | 'off' | 'signedOut' | 'failed'> => {
+    const queryKey = myRolesQueryKey(uid);
+    try {
+      await qc.cancelQueries({ queryKey });
+      const rows = await fetchMyRoles();
+      qc.setQueryData(queryKey, rows);
+      return rows.some((r) => r.role === role && r.active) ? 'on' : 'off';
+    } catch (e) {
+      void qc.invalidateQueries({ queryKey });
+      return roleErrorCode(e) === 'not_signed_in' ? 'signedOut' : 'failed';
+    }
+  };
+  /** Switches a chosen teacher page on. An empty save_my_role_v1 writes nothing, so it cannot. null = it is on. */
+  const turnTeacherOn = async (justSaved: boolean): Promise<NotOn | null> => {
+    // Saving the dancer profile can switch it on by itself.
+    if (justSaved && (await readRole()) === 'on') return null;
+    const status = await ensureMyTeachingRole();
+    if (status === 'possible_duplicate') return DUPLICATE;
+    if (status === 'not_teacher') return NOT_TEACHER;
+    if (status === 'incomplete') {
+      const bad = missingNeeded(toFinishPerson(qc.getQueryData<Record<string, unknown>>(wizardDancerQueryKey(uid ?? '')) ?? {}));
+      return Object.keys(bad).length > 0 ? { text: ADD_NEEDED, bad } : FINISH_DANCER;
+    }
+    // After an error too: the answer may be the only thing that was lost.
+    const now = await readRole();
+    if (now === 'on') {
+      void qc.invalidateQueries({ queryKey: ['teachers-directory-list'] });
+      return null;
+    }
+    if (now === 'signedOut') return { text: SIGNED_OUT_WORDS, help: 'signIn' };
+    return status === 'exists' && now === 'off' ? SWITCHED_OFF : NOT_ON_YET;
+  };
+
   const save = async () => {
-    if (inFlight.current || uploading || !dirty || !uid || !held || !person) return;
-    const bad: Record<string, string> = {};
+    if (inFlight.current || uploading || !(dirty || unsavedRole) || !uid || !held || !person) return;
+    if (!dirty && role === 'dj') {
+      // Only a saved DJ detail switches a DJ page on.
+      refuse({ dj_name: ADD_DJ_DETAIL });
+      return;
+    }
+    const bad: Record<string, string> = clearMistakes(toDancer);
     for (const [k, code] of Object.entries(validatePatch(role, toRole))) bad[k] = ROLE_ERROR_COPY[code];
     const bio = bioError(toDancer, person);
     if (bio) bad.bio = bio;
-    setSaveError(null);
+    setFault(null);
     if (Object.keys(bad).length > 0) {
       refuse(bad);
       return;
@@ -135,6 +199,7 @@ export function useRoleDetailsForm(role: Role) {
     const left: string[] = [];
     const reasons: string[] = [];
     let marked: { field: string; text: string } | null = null;
+    let signedOut = false;
     // A read that left before the save must not put the old answers back.
     await Promise.all([qc.cancelQueries({ queryKey: roleDetailsQueryKey(role, uid) }), qc.cancelQueries({ queryKey: wizardDancerQueryKey(uid) })]);
 
@@ -149,6 +214,7 @@ export function useRoleDetailsForm(role: Role) {
         const raw = e as Partial<RawSaveError>;
         const no = refusalFor(raw.rawMessage ?? '', raw.rawDetails);
         if (no.field) marked = { field: no.field, text: no.text };
+        signedOut = no.text === SIGNED_OUT_WORDS;
         reasons.push(no.field ? FIX_MARKED : no.text);
         left.push(...keys);
       }
@@ -167,40 +233,72 @@ export function useRoleDetailsForm(role: Role) {
         // Both failed for the same reason (no signal, signed out, too many saves): said once.
         const code = roleErrorCode(e);
         const said = reasons.length > 0 && (!code || code === 'not_signed_in' || code === 'rate_limited');
-        if (!said || marked) reasons.push(roleErrorMessage(e));
+        const out = code === 'not_signed_in';
+        if (!said || marked) reasons.push(out ? SIGNED_OUT_WORDS : roleErrorMessage(e));
+        signedOut = signedOut || out;
         left.push(...keys);
       }
     }
-    if (took.length > 0) {
-      // Home and Your areas read these again when they open. A saved role also changes this page's own Live / hidden line,
-      // so that one is read again now.
-      const roleSaved = Object.keys(toRole).some((k) => took.includes(k));
-      void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid), refetchType: roleSaved ? 'active' : 'none' });
-      void qc.invalidateQueries({ queryKey: ['my-profile-progress'], refetchType: 'none' });
-    }
+    // No role detail in this save, and the page was not on: it is switched on here, or the person is told why not.
+    const turnOn = role === 'teacher' && unsavedRole && left.length === 0 && Object.keys(toRole).length === 0;
+    const notOn = turnOn ? await turnTeacherOn(took.length > 0) : null;
+    // Either part can switch the page on, so this page's own Live / hidden line is read again after every save.
+    if (took.length > 0 && !turnOn) void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid), refetchType: 'active' });
+    // Home and Your areas read this again when they open.
+    if (took.length > 0 || turnOn) void qc.invalidateQueries({ queryKey: ['my-profile-progress'], refetchType: 'none' });
     inFlight.current = false;
     setSaving(false);
+    const savedWords = took.length > 0 ? `Saved: ${labelsOf(sections, took)}.` : '';
+    if (notOn) {
+      setFault({ text: words([savedWords, notOn.text]), keys: 'any', help: notOn.help });
+      if (notOn.bad) refuse(notOn.bad);
+      else setShake(true);
+      return;
+    }
     if (left.length === 0) {
       setSaved(true);
       return;
     }
-    setSaveError(words([
-      took.length > 0 ? `Saved: ${labelsOf(sections, took)}.` : '',
-      took.length > 0 ? `Not saved: ${labelsOf(sections, left)}.` : '',
-      ...reasons,
-    ]));
+    setFault({
+      text: words([savedWords, took.length > 0 ? `Not saved: ${labelsOf(sections, left)}.` : '', ...reasons]),
+      // Still signed out whatever is typed next: the way back in stays.
+      keys: signedOut ? [] : left,
+      help: signedOut ? 'signIn' : undefined,
+    });
     if (marked) refuse({ [marked.field]: marked.text });
     else setShake(true);
   };
 
-  const clearError = (key: string) => setErrors((e) => (key in e ? Object.fromEntries(Object.entries(e).filter(([k]) => k !== key)) : e));
+  /**
+   * The app still holds a sign-in the server refuses, and /auth sends a signed-in person straight back. So: keep the
+   * typed answers, then sign out here. The form closes at this same address and the page's own guard opens /auth.
+   */
+  const signIn = async () => {
+    if (signingOut.current || !uid) return;
+    signingOut.current = true;
+    if (latest.current) kept.set(qc, { uid, role, edits: latest.current });
+    const outcome = await signOut();
+    signingOut.current = false;
+    if (outcome !== 'failed') return;
+    kept.delete(qc);
+    setFault({ text: SIGN_OUT_FAILED, keys: [], help: 'signIn' });
+  };
+
+  /** This detail was changed: what was said about it is old news. */
+  const clearError = (key: string, errorKey = key) => {
+    setErrors((e) => {
+      const rest = Object.entries(e).filter(([k, text]) => k !== errorKey && text !== ADD_DJ_DETAIL);
+      return rest.length === Object.keys(e).length ? e : Object.fromEntries(rest);
+    });
+    setFault((f) => (f && (f.keys === 'any' || f.keys.includes(key)) ? null : f));
+  };
   const change = (key: string, value: DraftValue) => {
     // The surname choice is always yes or no: a second tap on the same answer keeps it.
     if (key === 'hide_surname' && value === null) return;
     // An older spelling of a listed style ticks that style, never a second one beside it.
     const now = key === 'teaching_styles' && Array.isArray(value) ? tidyStyles(value) : value;
     setEdits((e) => ({ ...e, [key]: now }));
-    clearError(key.startsWith('whatsapp') ? 'whatsapp' : key);
+    clearError(key, key.startsWith('whatsapp') ? 'whatsapp' : key);
   };
   /** A photo came back from the uploader. '' = Remove: the page needs a photo, so the stored one stays. */
   const setPhoto = (url: string) => {
@@ -209,6 +307,7 @@ export function useRoleDetailsForm(role: Role) {
       return;
     }
     setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'photo')));
+    clearError('photo');
     setErrors((e) => ({ ...e, photo: PHOTO_STAYS }));
   };
 
@@ -222,6 +321,8 @@ export function useRoleDetailsForm(role: Role) {
 
   // Asked the way home asks it, so both screens say the same number.
   const measured = homeMeasure(role, flags.teacherDancer, held, dancer.data, row?.complete === true);
+  const dancerId = dancer.data?.profile_id;
+  const personId = details.data?.personId ?? (typeof dancerId === 'string' ? dancerId : null);
   return {
     state,
     notAdded: roles.status === 'success' && progress.status !== 'pending' && !isAreaShown(role, row, progress.data),
@@ -234,14 +335,16 @@ export function useRoleDetailsForm(role: Role) {
     draft,
     pending,
     errors,
-    saveError,
+    saveError: fault?.text ?? null,
+    saveHelp: fault?.help,
     dirty,
+    unsavedRole,
     saving,
     shake,
     saved,
     uploading,
     fromDancer,
-    measure: { ...measured, pageLive: pageLiveOf(role, row?.active === true, roles.data ? details.data?.personId ?? null : null, roles.data ? dancer.data : undefined) },
+    measure: { ...measured, pageLive: pageLiveOf(role, row?.active === true, roles.data ? personId : null, roles.data ? dancer.data : undefined) },
     foundNumber: suggestedWhatsapp(person?.whatsapp),
     foundPublic: person ? numberIsPublic(person) : false,
     lessons: held ? lessonsLines(held) : [],
@@ -253,6 +356,7 @@ export function useRoleDetailsForm(role: Role) {
     setPhoto,
     setUploading,
     save: () => void save(),
+    signIn: () => void signIn(),
     retry: () => {
       for (const q of [details, dancer, roles, progress]) if (readState(q) === 'error') void q.refetch();
     },

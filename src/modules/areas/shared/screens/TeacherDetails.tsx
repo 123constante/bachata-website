@@ -48,6 +48,8 @@ export interface TeacherDetailsProps {
   foundPublic?: boolean;
   /** The photo is being moved or zoomed: nothing is uploading yet. */
   choosingPhoto?: boolean;
+  /** The way on from a failed save (Sign in, Message us), under its message. */
+  saveHelp?: ReactNode;
 }
 
 /** The text in a list box: the page holds it when it asks to, so a save can clear it. */
@@ -235,7 +237,7 @@ export function TeacherDetails(p: TeacherDetailsProps) {
         return (
           <button type="button" className="th-linkrow" onClick={p.onLessons} data-testid="lessons">
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{p.lessons && p.lessons.length ? 'Change your private lessons' : 'Add private lessons'}</span>
+              <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{p.lessons === null ? 'Private lessons' : p.lessons.length ? 'Change your private lessons' : 'Add private lessons'}</span>
               <span style={{ display: 'block', fontSize: 14, color: 'var(--mut)' }}>{p.lessons === null ? 'You said you do not give private lessons.' : p.lessons.length ? p.lessons.join(' \u00b7 ') : 'Not added yet. Students can ask you from your page.'}</span>
             </span>
             <ChevronRight size={20} aria-hidden="true" />
@@ -280,7 +282,7 @@ export function TeacherDetails(p: TeacherDetailsProps) {
       {/* The one button, always in reach */}
       <div className="th-savebar" data-testid="savebar">
         <div className="th-savebar-in">
-          {p.saveError ? <p className="th-alert" role="alert" style={{ marginBottom: 10 }} data-testid="save-error">{p.saveError}</p> : null}
+          {p.saveError ? <p className="th-alert" role="alert" style={{ marginBottom: 10 }} data-testid="save-error">{p.saveError}{p.saveHelp ? <><br />{p.saveHelp}</> : null}</p> : null}
           <Go onClick={p.onSave} disabled={!p.dirty || p.saving || p.uploading} shake={p.shake} testid="save">{p.saving ? 'Saving\u2026' : w.save}</Go>
           {!p.dirty && !p.saving ? <p className="th-save-reason" data-testid="save-reason">Nothing changed yet</p> : null}
           {p.uploading ? <p className="th-save-reason">{p.choosingPhoto ? 'Finish choosing your photo first.' : 'Wait for your photo to finish uploading.'}</p> : null}

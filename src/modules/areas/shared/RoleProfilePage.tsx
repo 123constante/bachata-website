@@ -4,6 +4,7 @@ import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { CityPicker } from '@/components/ui/city-picker';
 import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref, sanitizeReturnTo } from '@/lib/authRouting';
+import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import type { BlockedPaths } from './BlockedState';
 import { ROLE_NAME } from './fieldRegistry';
 import { requestLeave } from './leaveGuard';
@@ -68,6 +69,11 @@ function RoleDetailsPage({ role, areaPath, blocked }: RoleProfilePageProps) {
       </>
     ),
   };
+  const saveHelp = {
+    signIn: <Quiet onClick={form.signIn} testid="save-signin">Sign in</Quiet>,
+    messageUs: <a className="th-quiet" href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} target="_blank" rel="noreferrer">Message us</a>,
+    finishDancer: <Quiet onClick={() => requestLeave(() => navigate(blocked.dancerProfile))}>Finish your dancer profile</Quiet>,
+  };
 
   return (
     <RoleAreaFrame role={role} testId={`${role}-profile`}>
@@ -80,9 +86,10 @@ function RoleDetailsPage({ role, areaPath, blocked }: RoleProfilePageProps) {
         sections={form.sections}
         draft={form.draft}
         measure={form.measure}
-        dirty={form.dirty}
+        dirty={form.dirty || form.unsavedRole}
         saving={form.saving}
         saveError={form.saveError}
+        saveHelp={form.saveHelp ? saveHelp[form.saveHelp] : undefined}
         errors={form.errors}
         shake={form.shake}
         fromDancer={form.fromDancer}
