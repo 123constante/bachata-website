@@ -129,10 +129,10 @@ describe('the look (teacherArea.css)', () => {
   });
 
   it('below the footer is the page colour, on the area pages only', () => {
-    const below = rules.filter((r) => /\bbody\b|\.gradient-bg/.test(r.sel));
+    const below = rules.filter((r) => /(^|\s)body\b|\.gradient-bg/.test(r.sel));
     expect(below.length).toBeGreaterThan(0);
     const painted = below.map((r) => r.sel).join(', ');
-    expect(painted).toMatch(/\bbody\b/);
+    expect(painted).toMatch(/\sbody\b/);
     expect(painted).toContain('.gradient-bg');
     for (const r of below) {
       expect(r.body).toMatch(/background:\s*#e4e9e6/);

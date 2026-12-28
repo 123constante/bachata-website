@@ -123,7 +123,8 @@
   :where(.th) .th-skel { animation: none; }
 }
 :where(.th) .th-inline-err { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--mut); }
-.th p.th-alert, .th .th-alert { padding: 12px 14px; }
+/* Two classes, or ".th p" takes the padding away. */
+.th .th-alert { padding: 12px 14px; }
 :where(.th) .th-alert { border-radius: 12px; background: var(--bad-tint); color: var(--bad); font-size: 14px; font-weight: 600; }
 
 /* Details form */

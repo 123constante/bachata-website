@@ -131,7 +131,8 @@ describe.each(PROFILES)('%s profile edit', (role, Page, label, key) => {
     const save = await screen.findByTestId('save');
     // W2 walk fix 3: teacher styles, DJ name + music are needed to go live, never "(optional)".
     // The rest: the role details, the bio, the ways to reach the person and the surname choice.
-    expect(screen.getAllByText(/^\s*\(optional\)$/).length).toBe(role === 'teacher' ? 12 : 8);
+    // A DJ page opens without a photo and a city, so for a DJ those two are optional as well.
+    expect(screen.getAllByText(/^\s*\(optional\)$/).length).toBe(role === 'teacher' ? 12 : 10);
     expect(screen.getAllByText(/Needed before your events can go live\./).length).toBe(role === 'teacher' ? 1 : 2);
     expect((save) as HTMLButtonElement).toHaveProperty('disabled', true);
     expect((screen.getByTestId('save-reason')).textContent).toBe('Nothing changed yet'); // D109: the short reason, pinned as a literal
