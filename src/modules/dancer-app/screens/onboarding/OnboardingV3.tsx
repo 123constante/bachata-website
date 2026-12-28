@@ -59,6 +59,7 @@ import { boom } from './neon/neonConfetti';
 import { CONFETTI_DELAY_MS } from './neonMotion';
 import { clearPosterDraft, readPosterDraft, writePosterDraft } from './posterDraft';
 import { dropPhoneBack, usePhoneBack } from './usePhoneBack';
+import { journeyOn, markPending, markVisit, openJourney } from '@/modules/teacher-way-in/journeyDoor';
 
 /** Same 3 lines as OnboardingScreen's leaveFor (copied, not exported: the old file stays untouched). */
 const leaveFor = (qc: QueryClient, navigate: NavigateFunction, end: string) => {
@@ -627,6 +628,32 @@ const OnboardingV3 = () => {
     if (list[i] === 'partner' && partnerMark === 'answered' && profile.looking_for_partner === false) i += 1;
     return list[i] ?? 'end';
   };
+  /**
+   * After the ticks are saved. Teacher ticked: the one teacher journey (its questions cover these), teacher questions first.
+   * Organiser too, or on the way to a page of their own: that comes first, the teacher questions wait for the next visit.
+   * null from the door = the questions here, as today.
+   */
+  const rolesThen = async (save: () => Promise<MyDancerEdit>) => {
+    const teaches = poster && !requiredOnly && journeyOn() && !!userId && roles.includes('teacher');
+    if (!teaches) return run(save, 'roles', nextAfter('roles'));
+    const now = !roles.includes('organiser') && isDefaultEnd(end, rawReturnTo);
+    let teachHref: string | null = null;
+    let saved = false;
+    await run(async () => {
+      const next = await save();
+      if (now) teachHref = await openJourney({ uid: userId, way: 'add', back: '/app/welcome' });
+      saved = true;
+      return next;
+    }, 'roles', null);
+    if (!saved) return;
+    markPending(userId);
+    const href = teachHref;
+    if (href) return dropPhoneBack(() => leaveFor(qc, navigate, href));
+    markVisit(userId);
+    const to = nextAfter('roles');
+    if (to === 'end') endFlow();
+    else setStep(to);
+  };
   const toggleRole = (r: BuyerRole) => {
     const next = roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r];
     setRoles(next);
@@ -791,7 +818,7 @@ const OnboardingV3 = () => {
                 picked={roles}
                 onToggle={toggleRole}
                 onContinue={() =>
-                  void run(
+                  void rolesThen(
                     async () => {
                       const next = await saveMyBuyerRoles(roles, profile);
                       if (next !== profile) put(next);
@@ -804,8 +831,6 @@ const OnboardingV3 = () => {
                       }
                       return next;
                     },
-                    'roles',
-                    nextAfter('roles'),
                   )
                 }
               />

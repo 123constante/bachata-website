@@ -13,6 +13,12 @@ export type TeachDraft = {
   q?: TeachAnswers;
   /** The answers of the teacher + dancer journey (flags.teacherDancer). `q` then only carries dup, notMe, done and from. */
   j?: JourneyAnswers;
+  /** Set by journeyDoor. The teaching role is on already. */
+  hasRole?: boolean;
+  /** Where Back on the first question goes (a path of this site). */
+  back?: string;
+  /** Where the end goes instead of the finished page (after a claim link: the teacher area). */
+  next?: string;
 };
 
 export type JourneyStep = 'name' | 'city' | 'styles' | 'lead' | 'face' | 'nation' | 'dyears' | 'partner' | 'wa' | 'years' | 'private' | 'p1' | 'p2' | 'p3' | 'psheet';

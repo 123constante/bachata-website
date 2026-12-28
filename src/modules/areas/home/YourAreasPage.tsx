@@ -8,6 +8,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, GraduationCap, Headphones, User, type LucideIcon } from 'lucide-react';
 import { AREA_PATHS } from '@/lib/areaPaths';
+import { openJourney } from '@/modules/teacher-way-in/journeyDoor';
 import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
 import { Card, ErrorState, SkeletonRows, StatusTag } from '@/modules/organiser/ui';
 import { AreaFrame } from '../shared/AreaFrame';
@@ -47,12 +48,12 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
   const [asking, setAsking] = useState<'teacher' | 'dj' | null>(null);
   const blocked = blockedCode(roles.error);
 
-  const done = (role: 'teacher' | 'dj', yes: boolean) => {
+  const done = async (role: 'teacher' | 'dj', yes: boolean) => {
     setAsking(null);
     void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: ['my-profile-progress'] });
-    if (yes) navigate(AREA_PATHS[role]);
+    if (yes) navigate((role === 'teacher' && (await openJourney({ uid, way: 'add', back: AREA_PATHS.areas }))) || AREA_PATHS[role]);
   };
 
   let body;

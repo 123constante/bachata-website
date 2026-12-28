@@ -1,0 +1,181 @@
+// @vitest-environment jsdom
+/** Every way into the teacher journey goes through journeyDoor: who is asked, who never is, and once per visit. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+
+const h = vi.hoisted(() => ({
+  flags: { teacherDancer: true, teacherWayIn: true },
+  roles: vi.fn(), intent: vi.fn(), admin: vi.fn(), missing: vi.fn(),
+  user: { id: 'u1' } as { id: string } | null,
+}));
+vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user }) }));
+vi.mock('@/modules/areas/home/rolesApi', () => ({ fetchMyRoles: h.roles, fetchMyRoleIntent: h.intent }));
+vi.mock('@/modules/admin-organisers/adminApi', () => ({ fetchIsAdmin: h.admin }));
+vi.mock('../teacherDancerApi', async (real) => ({ ...(await real<object>()), readMissingV3: h.missing }));
+
+type Door = typeof import('../journeyDoor');
+let door: Door;
+const row = (role: string, active: boolean, complete = false) => ({ role, active, complete });
+const teacher = [row('dancer', true, true), row('organiser', false), row('teacher', true), row('dj', false)];
+const dancer = [row('dancer', true, true), row('organiser', false), row('teacher', false), row('dj', false)];
+const draft = () => JSON.parse(sessionStorage.getItem('teach.draft') ?? 'null');
+
+beforeEach(async () => {
+  vi.resetModules();
+  sessionStorage.clear();
+  localStorage.clear();
+  Object.assign(h.flags, { teacherDancer: true, teacherWayIn: true });
+  h.user = { id: 'u1' };
+  h.roles.mockReset().mockResolvedValue(teacher);
+  h.intent.mockReset().mockResolvedValue({ roles: ['teacher'], declined: [] });
+  h.admin.mockReset().mockResolvedValue(false);
+  h.missing.mockReset().mockResolvedValue(['whatsapp']);
+  door = await import('../journeyDoor');
+});
+afterEach(cleanup);
+
+describe('who is asked', () => {
+  type Row = { name: string; way: 'add' | 'link' | 'visit'; set?: () => void; asked: boolean };
+  const rows: Row[] = [
+    { name: 'teacher with a blank, next visit', way: 'visit', asked: true },
+    { name: 'teacher with a blank, claim link', way: 'link', asked: true },
+    { name: 'teacher with nothing missing', way: 'visit', set: () => h.missing.mockResolvedValue([]), asked: false },
+    { name: 'teacher with nothing missing says "I teach" again', way: 'add', set: () => h.missing.mockResolvedValue([]), asked: false },
+    { name: 'only keys this site does not know', way: 'visit', set: () => h.missing.mockResolvedValue(['brand_new_key']), asked: false },
+    { name: 'dancer, next visit', way: 'visit', set: () => h.roles.mockResolvedValue(dancer), asked: false },
+    { name: 'dancer (or role switched off), claim link', way: 'link', set: () => h.roles.mockResolvedValue(dancer), asked: false },
+    { name: 'dancer adds teaching, nothing else missing', way: 'add', set: () => { h.roles.mockResolvedValue(dancer); h.missing.mockResolvedValue([]); }, asked: true },
+    { name: 'closed halfway on this phone, no role yet', way: 'visit', set: () => { h.roles.mockResolvedValue(dancer); door.markPending('u1'); }, asked: true },
+    { name: 'another person closed halfway on this phone', way: 'visit', set: () => { h.roles.mockResolvedValue(dancer); door.markPending('u2'); }, asked: false },
+    { name: 'closed halfway, then said "I do not teach"', way: 'visit', set: () => { h.roles.mockResolvedValue(dancer); door.markPending('u1'); h.intent.mockResolvedValue({ roles: [], declined: ['teacher'] }); }, asked: false },
+    { name: 'organiser setup not finished', way: 'visit', set: () => h.roles.mockResolvedValue([row('organiser', true, false), row('teacher', true)]), asked: false },
+    { name: 'organiser setup finished', way: 'visit', set: () => h.roles.mockResolvedValue([row('organiser', true, true), row('teacher', true)]), asked: true },
+    { name: 'admin account, next visit', way: 'visit', set: () => h.admin.mockResolvedValue(true), asked: false },
+    { name: 'admin account, claim link', way: 'link', set: () => h.admin.mockResolvedValue(true), asked: false },
+    { name: 'database functions absent, next visit', way: 'visit', set: () => h.missing.mockResolvedValue('absent'), asked: false },
+    { name: 'database functions absent, "I teach"', way: 'add', set: () => h.missing.mockResolvedValue('absent'), asked: false },
+    { name: 'the missing list fails', way: 'visit', set: () => h.missing.mockRejectedValue(new Error('Failed to fetch')), asked: false },
+    { name: 'the roles read fails', way: 'add', set: () => h.roles.mockRejectedValue(new Error('Failed to fetch')), asked: false },
+    { name: 'the admin check fails', way: 'visit', set: () => h.admin.mockRejectedValue(new Error('Failed to fetch')), asked: false },
+    { name: 'journey switch off', way: 'add', set: () => { h.flags.teacherDancer = false; }, asked: false },
+    { name: 'way-in switch off (no /teach/questions page)', way: 'add', set: () => { h.flags.teacherWayIn = false; }, asked: false },
+  ];
+  it.each(rows)('$name: $asked', async ({ way, set, asked }) => {
+    set?.();
+    expect(await door.openJourney({ uid: 'u1', way, back: '/app' })).toBe(asked ? '/teach/questions' : null);
+    expect(draft() !== null).toBe(asked);
+  });
+  it('switch off: nothing is read', async () => {
+    h.flags.teacherDancer = false;
+    await door.openJourney({ uid: 'u1', way: 'visit', back: '/' });
+    expect(h.roles).not.toHaveBeenCalled();
+    expect(h.missing).not.toHaveBeenCalled();
+  });
+});
+
+describe('the hand-off', () => {
+  const kept = { v: 1, role: 'teaching', listed: true, profileId: 'p1', claimId: 'c1', name: 'Ana', city: '', uid: 'u1', j: { plan: ['wa'], far: 'wa', name: 'Ana', wa: '+447700900000' } };
+  it('says whose it is, where Back goes and whether the role is on', async () => {
+    await door.openJourney({ uid: 'u1', way: 'add', back: '/account/areas' });
+    expect(draft()).toMatchObject({ uid: 'u1', back: '/account/areas', hasRole: true, listed: false, profileId: null });
+  });
+  it('keeps what this person typed', async () => {
+    sessionStorage.setItem('teach.draft', JSON.stringify(kept));
+    await door.openJourney({ uid: 'u1', way: 'visit', back: '/app' });
+    expect(draft()).toMatchObject({ listed: true, profileId: 'p1', back: '/app', j: { wa: '+447700900000', plan: ['wa'] } });
+  });
+  it('never hands over another person’s answers', async () => {
+    sessionStorage.setItem('teach.draft', JSON.stringify({ ...kept, uid: 'u2' }));
+    await door.openJourney({ uid: 'u1', way: 'visit', back: '/app' });
+    expect(draft().j).toBeUndefined();
+    expect(draft().uid).toBe('u1');
+  });
+  it('claim link: a new page, the typed answers without the old name and plan, then the teacher area', async () => {
+    sessionStorage.setItem('teach.draft', JSON.stringify(kept));
+    await door.openJourney({ uid: 'u1', way: 'link', back: '/account/t', next: '/account/t' });
+    expect(draft()).toMatchObject({ listed: false, profileId: null, claimId: null, next: '/account/t', j: { wa: '+447700900000' } });
+    expect(draft().j.plan).toBeUndefined();
+    expect(draft().j.name).toBeUndefined();
+  });
+});
+
+describe('where the next visit may ask', () => {
+  it.each(['/', '/city/london', '/city/london/', '/app', '/app/home', '/account', '/account/areas'])('%s: yes', (p) => expect(door.mayAskOn(p)).toBe(true));
+  it.each(['/account/my-tickets', '/account/tickets/1', '/account/p3/start', '/account/o/x', '/account/deleted', '/door/x', '/invite/x', '/claim/x', '/claim/teacher-link/x',
+    '/claim/teacher/x', '/join/class/x', '/join/a/x', '/event/1', '/app/welcome', '/teach', '/teach/questions', '/city/london/teachers', '/finish-profile', '/auth'])('%s: no', (p) => expect(door.mayAskOn(p)).toBe(false));
+  it('not while a claim is in the address', () => expect(door.mayAskOn('/account', '?claim=1')).toBe(false));
+});
+
+describe('the next visit', () => {
+  let go: (to: string) => void = () => undefined;
+  const Spot = () => { const nav = useNavigate(); go = (to) => nav(to); return <p data-testid="at">{useLocation().pathname}</p>; };
+  const at = () => screen.getByTestId('at').textContent;
+  const mount = async (path: string) => {
+    const { default: Gate } = await import('../JourneyGate');
+    render(<MemoryRouter initialEntries={[path]}><Gate uid="u1" /><Spot /></MemoryRouter>);
+  };
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+  it('opens the questions from home, once per visit', async () => {
+    await mount('/city/london');
+    await waitFor(() => expect(at()).toBe('/teach/questions'));
+    act(() => go('/app'));
+    await settle();
+    expect(at()).toBe('/app');
+    expect(h.missing).toHaveBeenCalledTimes(1);
+  });
+  it('waits on a ticket page and asks on the next account page', async () => {
+    await mount('/account/my-tickets');
+    await settle();
+    expect(h.roles).not.toHaveBeenCalled();
+    act(() => go('/account'));
+    await waitFor(() => expect(at()).toBe('/teach/questions'));
+  });
+  it('a class invite is finished first, and the rest of that visit is left alone', async () => {
+    await mount('/join/class/abc');
+    act(() => go('/'));
+    await settle();
+    expect(at()).toBe('/');
+    expect(h.roles).not.toHaveBeenCalled();
+  });
+  it('a person who moved on to a ticket while it was read is not pulled away', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    h.roles.mockReturnValue(new Promise((r) => { answer = r; }));
+    await mount('/app');
+    act(() => go('/account/my-tickets'));
+    await act(async () => { answer(teacher); });
+    await settle();
+    expect(at()).toBe('/account/my-tickets');
+  });
+});
+
+describe('the teacher area', () => {
+  const mount = async () => {
+    const { JourneyFirst } = await import('../JourneyFirst');
+    render(
+      <MemoryRouter initialEntries={['/account/t']}>
+        <Routes>
+          <Route path="/account/t" element={<JourneyFirst wait={<p>wait</p>}><p>teacher area</p></JourneyFirst>} />
+          <Route path="*" element={<p>questions</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  };
+  it('a compulsory blank opens the questions first', async () => {
+    await mount();
+    expect(await screen.findByText('questions')).toBeTruthy();
+    expect(draft().back).toBe('/account/areas');
+  });
+  it('asked already this visit: the area, no loop', async () => {
+    door.markVisit('u1');
+    await mount();
+    expect(screen.getByText('teacher area')).toBeTruthy();
+  });
+  it.each([['nothing missing', () => h.missing.mockResolvedValue([])], ['no answer', () => h.missing.mockRejectedValue(new Error('x'))], ['switch off', () => { h.flags.teacherDancer = false; }]])('%s: the area as today', async (_n, set) => {
+    set();
+    await mount();
+    expect(await screen.findByText('teacher area')).toBeTruthy();
+  });
+});

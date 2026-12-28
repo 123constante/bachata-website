@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
@@ -9,6 +9,7 @@ import { useSeo } from '@/lib/seo/useSeo';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { DEFAULT_SIGNUP_ROLES, withTeacherRole } from '@/lib/auth-otp-routing';
+import { journeyOn, openJourney } from '@/modules/teacher-way-in/journeyDoor';
 import { CLAIM_ANYONE_ENABLED } from './claimAnyoneFlag';
 import ClaimAnyonePage from './ClaimAnyonePage';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
@@ -43,6 +44,7 @@ function TeacherOnlyClaimPage() {
   const signedOut = !user || signingIn;
   const resolving = authStatus === 'resolving' && !signingIn;
   const navigate = useNavigate();
+  const uid = user?.id;
   const [peek, setPeek] = useState<PeekAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,21 +57,29 @@ function TeacherOnlyClaimPage() {
     return () => { live = false; };
   }, [token]);
 
+  /** A teacher with a compulsory blank: the questions first, then the teacher area. */
+  const goArea = useCallback(async (live: () => boolean = () => true) => {
+    const href = !journeyOn() ? null : await openJourney({ uid, way: 'link', back: '/account/t', next: '/account/t' });
+    if (!live()) return;
+    if (href) navigate(href, { replace: true });
+    else navigate('/account/t');
+  }, [uid, navigate]);
+
   // A signed-in owner tapping their own used link: the database answers already_linked + ok, so send them on.
   const link = peek && linkState(peek.status, !signedOut);
   const usedByMe = link === 'check_owner';
   useEffect(() => {
     if (!usedByMe) return;
     let live = true;
-    redeemTeacherAdminClaim(token).then((r) => { if (live && r.status === 'already_linked' && r.ok) navigate('/account/t'); }).catch(() => {});
+    redeemTeacherAdminClaim(token).then((r) => { if (live && r.status === 'already_linked' && r.ok) return goArea(() => live); }).catch(() => {});
     return () => { live = false; };
-  }, [usedByMe, token, navigate]);
+  }, [usedByMe, token, goArea]);
 
   const redeem = async () => {
     setBusy(true); setError(null);
     try {
       const r = await redeemTeacherAdminClaim(token);
-      if (r.status === 'redeemed' || (r.status === 'already_linked' && r.ok)) navigate('/account/t');
+      if (r.status === 'redeemed' || (r.status === 'already_linked' && r.ok)) await goArea();
       else setOutcome(r.status);
     } catch { setError('Something went wrong. Try again.'); } finally { setBusy(false); }
   };

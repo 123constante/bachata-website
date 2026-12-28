@@ -23,6 +23,7 @@ import { TICKETS_CALLBACK_MODE } from "@/hooks/useCheckoutReturn";
 import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
 import { appWelcomeHref, resumeOnSignInActive } from "@/lib/accountRouting";
 import { isSetupTask, readResume, resumeLanding, resumeSkips, takeResume, type ResumeKind } from "@/lib/resumeOnSignIn";
+import { journeyDue } from "@/modules/teacher-way-in/journeyDoor";
 import { trackAuthStep, type AuthFunnelOutcome } from "@/lib/trackAuthStep";
 import { acceptTerms } from "@/lib/termsConsent";
 import {
@@ -403,7 +404,9 @@ const AuthCallback = () => {
         && !(doorReturn && callbackMode === "signup") && !(headedTo && isSetupTask(headedTo))) {
         try {
           const left = await withTimeout(readResume());
-          if (left !== "timeout" && left && !landed.current && takeResume(user)) resume.current = left;
+          // A teacher with a compulsory blank: the teacher journey asks (next visit, or the teacher area), never this one.
+          const teaches = left !== "timeout" && left && !landed.current && !!(await journeyDue(user.id, "link"));
+          if (left !== "timeout" && left && !teaches && !landed.current && takeResume(user)) resume.current = left;
         } catch { /* today's landing */ }
       }
       if (flags.dancerSignupPoster) {

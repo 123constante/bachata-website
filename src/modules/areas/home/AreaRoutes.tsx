@@ -13,6 +13,7 @@ import { DEFAULT_AREA_PATHS } from '../shared/paths';
 import { DjAreaPage, DjProfilePage, TeacherAreaPage, TeacherProfilePage } from '../index';
 import { YOUR_AREAS_LABEL } from './areaStatus';
 import YourAreasPage from './YourAreasPage';
+import { JourneyFirst } from '@/modules/teacher-way-in/JourneyFirst';
 import { TeacherAreaWithCheck } from '../teacherProfileCheck/TeacherProfileCheck';
 
 /** Private lessons: the picker of the sign-up journey (LESSONS_PATH). */
@@ -40,7 +41,7 @@ export default function AreaRoutes({ area }: { area: AreaKey }) {
         {area === 'teacher' && flags.teacherDancer ? <Route path="lessons" element={<LessonsPage />} /> : null}
       </Routes>
     );
-    body = area === 'teacher' ? <TeacherAreaWithCheck>{routes}</TeacherAreaWithCheck> : routes;
+    body = area === 'teacher' ? <JourneyFirst wait={<Fallback />}><TeacherAreaWithCheck>{routes}</TeacherAreaWithCheck></JourneyFirst> : routes;
   }
   return (
     <AuthGuard>

@@ -11,6 +11,8 @@ import { fetchMyLineup, fetchMyRoleDetails, lineupQueryKey, roleDetailsQueryKey 
 import { AreaFrame } from './AreaFrame';
 import { BlockedState, blockedCode, type BlockedPaths } from './BlockedState';
 import { flags } from '@/lib/featureFlags';
+import { AREA_PATHS } from '@/lib/areaPaths';
+import { openJourney } from '@/modules/teacher-way-in/journeyDoor';
 import { FinishYourPage } from '../teacher/finish/FinishYourPage';
 import { roleErrorCode, roleErrorMessage } from './errorCopy';
 import { ROLE_NAME, ROLE_NOUN, ROLE_REQUIRED_LEAD, type Role } from './fieldRegistry';
@@ -73,11 +75,15 @@ function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'; statu
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
   const action = areaAction(role, status);
-  const done = () => {
+  const navigate = useNavigate();
+  const done = async (yes: boolean) => {
     setAsking(false);
     void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey(uid) });
     void qc.invalidateQueries({ queryKey: ['my-profile-progress'] });
+    // "I teach": the one journey, blanks only. null = this page, as today.
+    const href = yes && role === 'teacher' ? await openJourney({ uid, way: 'add', back: AREA_PATHS.areas }) : null;
+    if (href) navigate(href);
   };
   return (
     <Card label={`Your ${ROLE_NOUN[role]} details`} variant="padded" testId="not-added-card">

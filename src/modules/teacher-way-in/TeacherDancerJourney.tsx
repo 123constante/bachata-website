@@ -31,6 +31,7 @@ import { ensureTeachingRole, searchUnclaimedTeachers, unclaimMyClaim } from './a
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, writeTeachDraft, type JourneyAnswers, type JourneyStep, type TeachAnswers, type TeachDraft } from './draft';
 import { FinishedTeacherPage, teacherPageKey, useTeacherPage } from './FinishedTeacherPage';
 import { ORDER, counterOf, further, lessonPatch, planJourney, reach, sequence, stepsFor, stylesPatch } from './journeyState';
+import { clearPending, markPending } from './journeyDoor';
 import { LessonStep } from './LessonStep';
 import { afterSave, contactToSave } from './lessonSave';
 import { TEACH_PATH, teachYouHref, teacherPageHref } from './paths';
@@ -80,7 +81,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
   // The claimed page must be the one the account now edits: never write one person's answers on another's page.
   const wrongPage = !!profile && draft.listed && profile.profile_id !== draft.profileId;
   const settled = !!profile && !!role.data && !wrongPage && (!!j.plan || (!own.isFetching && !role.isFetching));
-  const first = settled && !j.plan ? planJourney(missing ?? [], { details: role.data!.details, whatsapp: profile.whatsapp }, draft.listed) : null;
+  const first = settled && !j.plan ? planJourney(missing ?? [], { details: role.data!.details, whatsapp: profile.whatsapp }, draft.listed || !!draft.hasRole) : null;
   const plan = j.plan ?? first;
   const planned = plan ? plan.join() : null;
   useEffect(() => { if (planned !== null && !live.current.j?.plan) keep({ plan: plan! }); }, [planned]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -97,7 +98,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
   const at = inReach ? asked : upTo;
   const step = seq?.[at] ?? null;
   const hrefOf = (s: string) => `${TEACH_QUESTIONS_PATH}?step=${s}`;
-  const firstBack = draft.listed && draft.profileId ? teachYouHref(draft.profileId) : TEACH_PATH;
+  const firstBack = draft.back ?? (draft.listed && draft.profileId ? teachYouHref(draft.profileId) : TEACH_PATH);
   const finished = q.done !== null;
   const settle = !!step && !finished && !inReach;
   useEffect(() => { if (settle) navigate(hrefOf(step!), { replace: true, state }); }, [settle, step]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,6 +113,11 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     navigate(hrefOf(step!), { state });
   }, [alone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo(0, 0); }, [step, finished]);
+  // Closed halfway: the next visit opens the first blank, also before there is a teaching role.
+  useEffect(() => { if (!finished) markPending(uid); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // After a claim link the end is the teacher area, not the finished page. A switched-off role still says so here.
+  const onward = q.done && !q.done.off && draft.next ? draft.next : null;
+  useEffect(() => { if (onward) { clearTeachDraft(); void qc.invalidateQueries(); navigate(onward, { replace: true }); } }, [onward]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The phone's Back is not blocked while a save runs: an answer that lands late never moves the person again.
   const onStep = useRef<JourneyStep | null>(null);
@@ -192,7 +198,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
    * and photo. 'later' = one of those is still to come; 'moved' = the person was taken to another question or page.
    */
   const ensureRole = async (atEnd = false): Promise<'on' | 'later' | 'moved'> => {
-    if (draft.listed || answers().role) return 'on';
+    if (draft.listed || draft.hasRole || answers().role) return 'on';
     const mine = fresh();
     const ready = !firstNameProblem(mine.first_name ?? '') && !!mine.based_city_id && !!mine.dance_role && !!mine.avatar_url;
     if (!ready && !atEnd && step && !past(step) && !answers().again?.length) return 'later';
@@ -286,6 +292,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     else await finish();
   };
   const end = (off: boolean) => {
+    clearPending(uid);
     mark({ done: { off } });
     void qc.invalidateQueries({ queryKey: ['teacher-page-state'] });
     // Phone Back from the finished page leaves in one press: drop the question entries behind it.
@@ -345,6 +352,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
   const details = role.data.details;
   const name = personPublicName({ ...profile, entity_id: profile.profile_id }) ?? draft.name;
 
+  if (onward) return <Loading />;
   if (q.done) {
     const href = teacherPageHref(profile.profile_id);
     const share = async () => {

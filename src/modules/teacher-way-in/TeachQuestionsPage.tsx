@@ -32,6 +32,7 @@ import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, readTeachDraft, writ
 import { TEACH_PATH, teachYouHref, teacherPageHref } from './paths';
 import { YEARS_PROBLEM, nameDelta, pageFacts, parseTeachYears, planSteps, privateOptions, savedPrivate, savedStyles, savedYears, styleOptions, teacherPatch } from './questionsState';
 import { Loading, NoAnswer, Poster, Problem, Quiet, faultOf, flip, messageUs, type Entry, type Fault } from './questionsParts';
+import { journeyDue, journeyOn, startJourney } from './journeyDoor';
 import { readMissingV3 } from './teacherDancerApi';
 import { TeacherDancerJourney } from './TeacherDancerJourney';
 import { keepTeachState, readTeachState } from './teachState';
@@ -42,11 +43,31 @@ import { refusalLine } from './words';
 export default function TeachQuestionsPage() {
   const { user, authStatus, retryAuth } = useAuth();
   const uid = user && !user.is_anonymous ? user.id : null;
-  const [start] = useState(readTeachDraft);
+  const [start, setStart] = useState(readTeachDraft);
+  const { search } = useLocation();
+  const adding = journeyOn() && new URLSearchParams(search).has('add');
   if (authStatus === 'resolving') return <div className="teach-way"><Loading /></div>;
   if (authStatus === 'unavailable') return <div className="teach-way"><NoAnswer text={refusalLine('offline')} onRetry={retryAuth} /></div>;
+  if (uid && adding) return <div className="teach-way"><AddTeaching uid={uid} onStart={() => setStart(readTeachDraft())} /></div>;
   if (!uid || !start || (start.uid && start.uid !== uid)) return <Navigate to={TEACH_PATH} replace />;
   return <div className="teach-way">{flags.teacherDancer && !start.q?.steps ? <WhichJourney uid={uid} start={start} /> : <Questions uid={uid} start={start} />}</div>;
+}
+
+/** ADD_TEACHING_HREF: a signed-in person says they teach. Nothing to ask, or no clear answer: /teach, as today. */
+function AddTeaching({ uid, onStart }: { uid: string; onStart: () => void }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let live = true;
+    void journeyDue(uid, 'add').then((due) => {
+      if (!live) return;
+      if (!due) return navigate(TEACH_PATH, { replace: true });
+      const href = startJourney({ uid, way: 'add', back: '/teachers' }, due);
+      onStart();
+      navigate(href, { replace: true });
+    });
+    return () => { live = false; };
+  }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Loading />;
 }
 
 /** The teacher + dancer journey needs the server's list. The database not there yet = today's questions, never an error screen. */
