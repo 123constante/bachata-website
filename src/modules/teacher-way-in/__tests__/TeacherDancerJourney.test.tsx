@@ -129,7 +129,7 @@ describe('the whole journey of a new person', () => {
   it('nine must-answer questions, then the extras; each answer is saved when its question is left', async () => {
     h.missing = ['first_name', 'dance_role', 'photo', 'nationality', 'start_year', 'partner'];
     person(NEW); draft(false); open();
-    await heading('What\u2019s your name?'); noSkip(); counter(/1 of 9/); tap('Continue');
+    await heading('What\u2019s your name?'); noSkip(); counter(/1 of 9/); h.missing = []; tap('Continue');
     await heading('What do you teach?'); noSkip(); counter(/3 of 9/);
     expect(sent('set_my_role_intent_v1')).toHaveLength(1);
     expect(fake.current()).toMatchObject({ first_name: 'Carlos', surname: 'Mendes' });
