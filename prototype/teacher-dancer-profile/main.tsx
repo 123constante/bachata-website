@@ -20,7 +20,8 @@ import { MoreQuestions } from '@/modules/setup-profile/MoreQuestions';
 import { WORDS } from '@/modules/setup-profile/moreQuestionData';
 import { ASK_WAYS, AT_HOME, areaNeeded, askHref, priceOf, type AskWay } from '@/modules/teacher-way-in/privateAsk';
 import { ALSO_CALLED, STYLE_NAMES, styleGroups } from '@/modules/areas/shared/teachingStyles';
-import { Header } from '@/modules/person-page/restore/Header';
+import { Header, Tabs } from '@/modules/person-page/restore/Header';
+import { TopRow } from '@/modules/person-page/restore/TopRow';
 import { TeacherCards } from '@/modules/person-page/restore/TeacherDjCards';
 import { PrivateLessonsBox, type PrivateLessons } from '@/modules/person-page/restore/PrivateLessonsBox';
 import { rt } from '@/modules/person-page/restore/tokens';
@@ -118,11 +119,14 @@ const App = () => {
   const partnerScreen = () => poster(
     <PosterPartner answer={pd.answer} onAnswer={(a) => setPd({ ...pd, answer: a })} plain onContinue={() => at('wa')} />,
   );
-  const teacherPage = (withPrice: boolean) => (
+  /** The live teacher page's own parts in its own order: top row, header, tabs, cards. framed = inside the Finished screen. */
+  const teacherPage = (withPrice: boolean, framed = false) => (
     <MemoryRouter>
       <div data-testid="restore-teacher-page" style={{ flex: 1, background: '#0B1426', color: rt.ink, fontFamily: rt.fonts.body, fontSize: 13, lineHeight: '18.85px' }}>
-        <div className="mx-auto" style={{ maxWidth: 480, padding: '20px 12px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Header name={name} photo={photo} nationality={null} city={city ?? 'London'} />
+        <div className="mx-auto" style={{ maxWidth: 480, padding: framed ? '0 10px 16px' : '0 12px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <TopRow backHref="/teachers" shareUrl="https://example.com/teachers/made-up" shareTitle={`${name} on Bachata Calendar`} />
+          <Header name={name} photo={photo} nationality={nation ?? 'BR'} city={city ?? 'London'} />
+          <Tabs roles={['dancer', 'teacher']} current="teacher" slug="made-up" />
           <TeacherCards
             card={{ kind: 'teacher', title: 'Teacher', headline: `${years || '6'} years teaching`, styles: styles.length ? styles : ['Sensual bachata', 'Dominican bachata'], next: [{ eventId: 'made-up', day: '14', month: 'JAN', date: 'Thursday 14 Jan', time: '19:30', name: 'Bachata Thursdays', venue: 'Made-up Studio' }], noClassesNote: 'No classes coming up', emptyNote: null }}
             about={{ bio: 'I teach bachata in small groups and one-to-one. (Made-up text.)', from: null, languages: 'English, Portuguese', instagram: null, website: null }}
@@ -162,7 +166,7 @@ const App = () => {
         {step === 'wa' && <MoreQuestions step="whatsapp" {...WORDS.whatsapp} lead="Students see this number on your page." count={`${n} of 9`} text={wa} onText={(v) => { setErr(null); setWa(v); }} error={err} onBack={back} onContinue={() => (askHref('whatsapp', wa) ? next() : setErr('Type the number with its country code, like +44 7700 900123.'))} />}
         {step === 'partner' && partnerScreen()}
         {step === 'psheet' && <PartnerIdeal n={n} draft={pd} onChange={setPd} onNext={() => at('done')} onSkip={() => at('done')} onBack={back} />}
-        {step === 'done' && <Finished name={name} city={city ?? 'London'} photo={photo} facts={facts} fresh={false} copied={copied} onShare={() => setCopied(true)} onSee={() => at('page')} onNotMe={() => {}} onMessage={() => {}} />}
+        {step === 'done' && <Finished name={name} city={city ?? 'London'} photo={photo} facts={facts} page={teacherPage(priv !== 'yes' || price.trim() !== '', true)} fresh={false} copied={copied} onShare={() => setCopied(true)} onSee={() => at('page')} onNotMe={() => {}} onMessage={() => {}} />}
         </div>}
       </div>
     </>

@@ -155,22 +155,28 @@ export const TeachList = ({ n, title, line, options, groups, also, picked, busy,
 );
 
 /** S7 */
-export const Finished = ({ name, city, photo, facts, fresh, waiting, off, copied, busy, extra, onShare, onSee, onNotMe, onMessage }: { name: string; city: string; photo?: string; facts: string[]; fresh?: boolean; waiting?: boolean; off?: boolean; copied: boolean; busy?: boolean; extra?: ReactNode; onShare: () => void; onSee: () => void; onNotMe: () => void; onMessage: () => void }) => (
+export const Finished = ({ name, city, photo, facts, page, fresh, waiting, off, copied, busy, extra, onShare, onSee, onNotMe, onMessage }: { name: string; city: string; photo?: string; facts: string[]; /** The real public page, drawn under the buttons in place of the summary card. */ page?: ReactNode; fresh?: boolean; waiting?: boolean; off?: boolean; copied: boolean; busy?: boolean; extra?: ReactNode; onShare: () => void; onSee: () => void; onNotMe: () => void; onMessage: () => void }) => (
   <Shell
     title={off ? 'Nearly there' : waiting ? 'Waiting for your organiser' : 'Your page is live'}
     line={off ? 'Teacher pages are switched off for this profile. Message us and we sort it.' : waiting ? 'They say yes, then your class shows on your page.' : 'Send it to your students.'}
   >
-    <div className="poster-signup-o" style={{ textAlign: 'center', cursor: 'default', padding: 18 }}>
+    {page ? null : <div className="poster-signup-o" style={{ textAlign: 'center', cursor: 'default', padding: 18 }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><Thumb f={{ id: 'me', name, city, photo }} size={140} /></div>
       <b style={{ display: 'block', fontSize: 22 }}>{name}</b>
       <span>{city ? <>Teacher in {city}</> : 'Teacher'}</span>
       {facts.map((t) => <small key={t} style={{ display: 'block' }}>{t}</small>)}
-    </div>
+    </div>}
     {extra}
     {off ? <Go onClick={onMessage}>Message us</Go> : <Go onClick={onShare}>{copied ? 'Link copied' : 'Share my page'}</Go>}
     {/* Switched off = no public page to open. */}
     {off ? null : <Quiet onClick={onSee}>See my page</Quiet>}
     {fresh ? <Quiet onClick={onNotMe} disabled={busy}>Not me? Undo this</Quiet> : null}
+    {page ? (
+      <>
+        <p className="poster-signup-lbl" style={{ margin: '16px 0 6px', fontSize: 14, lineHeight: '20px', fontWeight: 700 }}>This is what students see</p>
+        <div data-testid="finished-page" style={{ border: '2px solid #151311', borderRadius: 14, overflow: 'hidden', textAlign: 'left' }}>{page}</div>
+      </>
+    ) : null}
   </Shell>
 );
 
