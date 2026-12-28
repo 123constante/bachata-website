@@ -42,6 +42,7 @@ import { EveryBody } from '../EveryBody';
 import { groupFrom, inverseOf, type WriteStep } from '../editorModel';
 import { DateSheets } from '../../screens/DateSheet';
 import { useFormVenue } from '../VenueChange';
+import { useSaveNow } from '../saveNow';
 
 type Reply = Record<string, unknown>;
 const people = (over: Reply = {}): Reply => ({ ok: true, holders: 4, guest_list: 0, holders_all: 4, own_venue_dates: 0, flyer_url: 'https://x.test/old.jpg', flyer_hidden: false, ...over });
@@ -454,5 +455,106 @@ describe('the date sheet (All dates)', () => {
     await screen.findByTestId('venue-confirm-failed');
     expect(calls('occurrence_command_p5')).toHaveLength(0);
     expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+/** Each writer on the editor's real save (useSaveNow): what the server is sent, the toast's Undo included. */
+describe('acknowledge_people on the wire', () => {
+  type Env = { idempotency_key: string; command: { kind: string; payload: Reply; acknowledge_people?: true } };
+  const WRITES = ['series_command_p5', 'occurrence_command_p5', 'event_command_batch_p5'];
+  const envs = (): Env[] => net.rpc.mock.calls.filter((c) => WRITES.includes(c[0] as string))
+    .flatMap((c) => (c[0] === 'event_command_batch_p5' ? (c[1].p_items as { envelope: Env }[]).map((x) => x.envelope) : [c[1].p_envelope as Env]));
+  let write: (fn: string, a: Reply) => unknown;
+  beforeEach(() => {
+    write = (fn, a) => ok(fn === 'event_command_batch_p5' ? { ok: true, results: (a.p_items as unknown[]).map(() => ({ ok: true, new_version: 8 })) } : { ok: true, new_version: 8 });
+    const rest = net.rpc.getMockImplementation()!;
+    net.rpc.mockImplementation((fn: string, a: Reply) => (WRITES.includes(fn) ? Promise.resolve().then(() => write(fn, a)) : rest(fn, a)));
+  });
+  const Live = ({ page, w, d }: { page: 'night' | 'every'; w: EventWorkspace; d: WorkspaceDate }) => {
+    const { saveNow, toast } = useSaveNow('s1', 7);
+    return (
+      <>
+        {page === 'every' ? <EveryBody ws={w} day="Thursday" saveNow={saveNow} />
+          : <NightBody ws={w} date={d} onSave={saveNow} onBack={(step, before, label) => saveNow([step], [before], label)} onCancelNight={vi.fn()} onBringBack={vi.fn()} />}
+        {toast?.onUndo && <button type="button" data-testid="undo" onClick={toast.onUndo}>undo</button>}
+      </>
+    );
+  };
+  /** As production stores it: a date's own venue comes with its city, whose old value the page never read, so no Undo. */
+  const own = (keys = ['venue_id', 'city_id']) => date({ has_override: true, override_keys: keys });
+  const live = (page: 'night' | 'every', w = ws(), d = date()) => wrap(<Live page={page} w={w} d={d} />);
+  const ownVenue = () => net.detail.mockImplementation(async () => detail({ venueId: 'v2', venueOverride: 'v2' }));
+  const sheet = async () => {
+    wrap(<DateSheets ws={ws()} today="2026-11-22" open={{ kind: 'date', id: 'o1' }} onClose={vi.fn()} onDone={vi.fn()} />);
+    fireEvent.click(await screen.findByTestId('p3-date-act-details'));
+  };
+  const WRITERS: [string, () => Promise<unknown>, boolean][] = [
+    ['every week', async () => { live('every'); await pickEvery(); }, true],
+    ['a one-off event', async () => { live('every', ws({}, { format: 'one_off', recurrence_rule: null })); await pickEvery(); }, true],
+    ['one night', async () => { live('night'); await pickNight(); }, true],
+    ['one night, back to the usual venue', async () => { ownVenue(); live('night', ws(), own()); await openNight(); fireEvent.click(await screen.findByTestId('pick-usual')); }, false],
+    ['one night, back to the usual venue, no city of its own', async () => { ownVenue(); live('night', ws(), own(['venue_id'])); await openNight(); fireEvent.click(await screen.findByTestId('pick-usual')); }, true],
+    ['undo the changes to this date', async () => { ownVenue(); live('night', ws(), own()); fireEvent.click(await screen.findByTestId('nc-link')); fireEvent.click(await screen.findByTestId('nc-undo')); }, false],
+    ['the date sheet', async () => { await sheet(); fireEvent.click(await screen.findByTestId('p3-own-where-edit')); fireEvent.click(await screen.findByTestId('pick-v2')); }, false],
+    ['the date sheet, back to usual', async () => { ownVenue(); await sheet(); fireEvent.click(await screen.findByTestId('p3-own-where-usual')); }, false],
+  ];
+  it.each(WRITERS)('%s: the sheet, then the flag beside the payload (Undo too)', async (_n, start, hasUndo) => {
+    await start();
+    await screen.findByTestId('venue-confirm-people');
+    expect(envs()).toEqual([]);
+    expect((screen.getByTestId('venue-confirm').textContent ?? '').includes('Undo before then')).toBe(hasUndo);
+    fireEvent.click(screen.getByTestId('venue-confirm-yes'));
+    await waitFor(() => expect(envs()).toHaveLength(1));
+    if (hasUndo) { fireEvent.click(await screen.findByTestId('undo')); await waitFor(() => expect(envs()).toHaveLength(2)); }
+    for (const { command } of envs()) {
+      expect(command.acknowledge_people).toBe(true);
+      expect(command.payload).not.toHaveProperty('acknowledge_people');
+    }
+  });
+  it.each(WRITERS)('%s: Keep sends nothing', async (_n, start) => {
+    await start();
+    fireEvent.click(await screen.findByTestId('venue-confirm-keep'));
+    await waitFor(() => expect(screen.queryByTestId('venue-confirm')).toBeNull());
+    await quiet();
+    expect(envs()).toEqual([]);
+  });
+  it.each(WRITERS)('%s: a failed check sends nothing, and Try again counts again', async (_n, start) => {
+    count = () => ({ data: null, error: { message: 'x' } });
+    await start();
+    const again = await screen.findByTestId('venue-confirm-retry');
+    expect(envs()).toEqual([]);
+    count = () => ok(people());
+    fireEvent.click(again);
+    await screen.findByTestId('venue-confirm-people');
+    expect(envs()).toEqual([]);
+  });
+  it('the event with its own-venue dates: every command in the batch carries it, and so does Undo', async () => {
+    count = () => ok(people({ own_venue_dates: 1 }));
+    net.detail.mockImplementation(async () => detail({ venueOverride: 'v3' }));
+    live('every', ws({ dates: [date(), date({ id: 'o2', occurrence_date: '2026-12-03', version: 5, override_keys: ['venue_id'] })] }));
+    await pickEvery();
+    fireEvent.click(await screen.findByRole('checkbox'));
+    fireEvent.click(screen.getByTestId('every-venue-yes'));
+    fireEvent.click(await screen.findByTestId('undo'));
+    await waitFor(() => expect(envs()).toHaveLength(4));
+    expect(envs().map((e) => e.command.acknowledge_people)).toEqual([true, true, true, true]);
+  });
+  it('a refused save (signed out) says so on the open finder; the same save again carries the same key', async () => {
+    write = () => ({ data: null, error: { message: 'TypeError: Failed to fetch' } });
+    live('night');
+    await pickNight();
+    fireEvent.click(await screen.findByTestId('venue-confirm-yes'));
+    await waitFor(() => expect(screen.getByTestId('finder-error').textContent).not.toBe(''));
+    fireEvent.click(screen.getByTestId('pick-v2'));
+    fireEvent.click(await screen.findByTestId('venue-confirm-yes'));
+    await waitFor(() => expect(envs()).toHaveLength(2));
+    expect(envs()[1]).toEqual(envs()[0]);
+  });
+  it('a save with no venue in it carries no flag and asks nothing', async () => {
+    let save: ReturnType<typeof useSaveNow>['saveNow'] | undefined;
+    const Plain = () => { save = useSaveNow('s1', 7).saveNow; return null; };
+    wrap(<Plain />);
+    await act(async () => { await save!([{ part: 'x', target: 'series', id: 's1', version: 7, command: { kind: 'series.upsert', payload: { name: 'n' } }, order: 1 }]); });
+    expect(envs()[0].command).toEqual({ kind: 'series.upsert', payload: { name: 'n' } });
   });
 });

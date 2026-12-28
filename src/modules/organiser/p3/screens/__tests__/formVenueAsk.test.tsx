@@ -76,6 +76,9 @@ describe.each(SCREENS)('$name: the plain save of a new venue', ({ element, place
     expect(sent('series_command_p5')).toHaveLength(0);
     fireEvent.click(screen.getByTestId('venue-confirm-yes'));
     await waitFor(() => expect(sent('series_command_p5')).toHaveLength(1));
+    const { command } = (sent('series_command_p5')[0][1] as { p_envelope: { command: Raw } }).p_envelope;
+    expect(command).toMatchObject({ acknowledge_people: true, payload: { default_venue_id: 'v2' } });
+    expect(command.payload).not.toHaveProperty('acknowledge_people');
   });
 
   it('"Keep Old Hall" from "Which dates?" closes both sheets, puts the venue back and sends nothing', async () => {
@@ -109,6 +112,8 @@ describe.each(SCREENS)('$name: the plain save of a new venue', ({ element, place
     fireEvent.click(await screen.findByRole('checkbox'));
     fireEvent.click(screen.getByTestId('every-venue-yes'));
     await waitFor(() => expect(sent('event_command_batch_p5')).toHaveLength(1));
+    const items = (sent('event_command_batch_p5')[0][1] as { p_items: { envelope: { command: Raw } }[] }).p_items;
+    expect(items.map((x) => x.envelope.command.acknowledge_people)).toEqual([true, true]);
     const asked = sent('organiser_venue_change_check_v1').length;
     await waitFor(() => expect(button().disabled).toBe(true));
     await act(async () => { fireEvent.click(button()); });

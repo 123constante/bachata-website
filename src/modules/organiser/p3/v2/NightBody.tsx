@@ -362,7 +362,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
     const b = backToUsualStep(date, fact, d, part);
     if (!b) return undefined;
     if (fact === 'where') {
-      const a = await askVenue(s.default_venue_id);
+      const a = await askVenue(s.default_venue_id, undefined, !!b.before); // Undo is only promised when the toast has one
       if (a.go === false) return undefined;
     }
     const r = await onBack(b.step, b.before, V2.backToUsualFor(dateWords));
