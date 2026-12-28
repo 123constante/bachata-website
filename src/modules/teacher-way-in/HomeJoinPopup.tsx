@@ -20,7 +20,13 @@ const HomeJoinPopup = ({ onClose }: { onClose: () => void }) => {
     <DialogPrimitive.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogPrimitive.Portal>
         {/* The drawn sheet is itself the dialog, so this layer only holds the focus, Escape and the scroll. */}
-        <DialogPrimitive.Content role="presentation" aria-describedby={undefined} className="fixed inset-0 z-[70] outline-none">
+        <DialogPrimitive.Content
+          role="presentation"
+          aria-describedby={undefined}
+          className="fixed inset-0 z-[70] outline-none"
+          // Focus the layer, not the first button: the popup opens by itself, and a ring on the X is not drawn.
+          onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}
+        >
           <DialogPrimitive.Title className="sr-only">Join</DialogPrimitive.Title>
           <HomePopup
             onJoin={() => { trackAuthStep({ step: 'join_home', outcome: 'ok' }); leave(joinHref(pathname)); }}
