@@ -17,7 +17,7 @@ import { signedOutError } from './useWhenDates';
 const BULK_MAX = 500;
 const OFFLINE = 'Not saved. Your choices are still here.';
 
-export interface CancelAnswer { ok: boolean; error: string | null; /** Dates the server cancelled. */ count?: number; /** Sign in first; nothing was saved. */ signedOut?: true }
+interface CancelAnswer { ok: boolean; error: string | null; /** Dates the server cancelled. */ count?: number; /** Sign in first; nothing was saved. */ signedOut?: true }
 export type CancelDates = (dates: readonly WorkspaceDate[], reason: string) => Promise<CancelAnswer>;
 
 const SIGNED_OUT: CancelAnswer = { ok: false, error: 'You are signed out. Nothing was saved.', signedOut: true };

@@ -409,7 +409,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         />
       )}
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
-      <DatesSheet open={datesOpen && !(whenOn && whenOpen)} loading={datesWait} onRetry={all.failed ? all.retry : undefined} onCancel={weekly ? cancelSeveral : undefined} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={addDate} minDate={today} ws={ws} onAddDate={extraOn && !every ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
+      <DatesSheet open={datesOpen && !(whenOn && whenOpen)} loading={datesWait} onRetry={all.failed ? all.retry : undefined} onCancel={weekly && !team ? cancelSeveral : undefined} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={team ? undefined : addDate} minDate={today} ws={ws} onAddDate={extraOn && !every && !team ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
       {whenOn && whenOpen && (
         <WhenIsItSheet ws={ws} today={today} viewer={team ? 'team' : isAdmin ? 'admin' : 'organiser'} pastLink={pastLink} onClose={() => setWhenOpen(false)}
           buyers={flags.organiserMatchSelling ? (date, close) => (

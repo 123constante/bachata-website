@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
-  user: { id: 'u1' } as { id: string } | null, admin: false,
+  user: { id: 'u1' } as { id: string } | null, admin: false, role: null as string | null,
   sent: [] as { fn: string; env: Record<string, unknown> }[],
   answer: null as null | (() => Promise<{ data: unknown; error: unknown }>),
 }));
@@ -26,7 +26,7 @@ vi.mock('@/integrations/supabase/client', () => {
 });
 vi.mock('@/hooks/useAuth', async (orig) => ({ ...((await orig()) as object), useAuth: () => ({ user: h.user, isLoading: false }) }));
 vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: h.admin, isLoading: false }) }));
-vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: undefined }) }));
+vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ data: h.role ? { organisers: [{ role: h.role, series: [{ id: 's1' }] }] } : undefined }) }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [], isLoading: false }), venueName: () => null }));
 
 import { EditorV2 } from '../EditorV2';
@@ -60,7 +60,7 @@ const toConfirm = async (...ticks: number[]) => {
 };
 const go = () => screen.getByTestId('cancel-go') as HTMLButtonElement;
 
-beforeEach(() => { F.organiserExtraDate = true; h.user = { id: 'u1' }; h.admin = false; h.sent = []; h.answer = null; sessionStorage.clear(); window.history.replaceState(null, '', '/event/s1'); });
+beforeEach(() => { F.organiserExtraDate = true; h.user = { id: 'u1' }; h.admin = false; h.role = null; h.sent = []; h.answer = null; sessionStorage.clear(); window.history.replaceState(null, '', '/event/s1'); });
 afterEach(() => { F.organiserExtraDate = false; cleanup(); });
 
 describe('All dates on a live weekly event', () => {
@@ -79,6 +79,14 @@ describe('All dates on a live weekly event', () => {
 });
 
 describe('cancelling dates', () => {
+  it.each([['owner', true], ['manager', true], ['contributor', false]])('%s: Select and Add a date shown: %s', async (role, on) => {
+    h.role = role as string;
+    editor(wsOf(many(5)));
+    await tap('evs-all-dates');
+    expect(screen.getAllByTestId('dates-row')).toHaveLength(5);
+    expect(!!screen.queryByTestId('dates-select')).toBe(on);
+    expect(!!screen.queryByTestId('dates-add-open')).toBe(on);
+  });
   it.each([['organiser', false], ['admin', true]])('several (%s): one bulk command on the event at its version', async (_n, admin) => {
     h.admin = admin;
     h.answer = async () => ({ data: { ok: true, data: { affected_count: 2 } }, error: null });
