@@ -44,6 +44,10 @@
 .th [data-role="dj"] { --role: #b3306a; --role-tint: #fbeaf1; }
 .th [data-role="organiser"] { --role: #b85a14; --role-tint: #fdf0e4; }
 
+/* The gap above the site footer is page colour, not the site's dark background. */
+:root:has(.th[data-look]) .site-footer { margin-top: 0; }
+.th[data-look] { padding-bottom: 4rem; }
+
 /* Area bar + masthead */
 :where(.th) .th-bar { background: #fff; border-bottom: 1px solid var(--line); }
 :where(.th) .th-bar-in { max-width: 640px; margin: 0 auto; height: 62px; padding: 0 10px 0 14px; display: flex; align-items: center; gap: 8px; }
@@ -256,7 +260,8 @@
 .th[data-look] .th-sharebox { background: var(--inset); box-shadow: var(--in); border-radius: 18px; }
 .th[data-look] .th-item { background: var(--inset); box-shadow: var(--in); border-radius: 999px; }
 
-/* Pressed-in fields, pill ticks */
+/* Pressed-in fields, pill ticks. The city list is a button: the reset above took its side padding. */
+.th[data-look] button.th-input { padding: 0 14px; }
 .th[data-look] .th-input { background: var(--inset) !important; border: 1.5px solid var(--edge); border-radius: 16px; box-shadow: var(--in); }
 .th[data-look] .th-input::placeholder { color: var(--mut); opacity: 1; }
 .th[data-look] .th-input:focus { border-color: var(--role); outline: 2px solid var(--role); outline-offset: 1px; }
