@@ -1,7 +1,7 @@
 /** The details form's pure rules on the shapes production really holds: null, empty, full lists, long bios, all three WhatsApp states. */
 import { describe, expect, it } from 'vitest';
 import {
-  BIO_MAX, bioError, dancerFormKeys, dancerPatch, detailsSections, dropSaved, firstBad, heldDraft, labelsOf, lessonsLines, numberIsPublic, rolePatch,
+  BIO_MAX, bioError, dancerFormKeys, dancerPatch, detailsSections, dropSaved, firstBad, heldDraft, labelsOf, lessonsLines, rolePatch,
 } from '../shared/detailsModel';
 import { ROLE_FIELDS, type Role } from '../shared/fieldRegistry';
 import type { Details } from '../shared/roleModel';
@@ -62,29 +62,29 @@ const none = toFinishPerson({});
 const person = (over: Record<string, unknown>): FinishPerson => toFinishPerson({ ...FULL_PERSON, ...over });
 const send = (edits: Parameters<typeof dancerPatch>[0], p: FinishPerson) => dancerPatch(edits, heldDraft('teacher', {}, p), p);
 
-describe('WhatsApp: the number is public only after a plain yes', () => {
+describe('WhatsApp: one box, what is in it shows on the page', () => {
   const hidden = person({ show_whatsapp_publicly: false });
   const shown = person({});
   const missing = person({ whatsapp: null, show_whatsapp_publicly: false });
+  const both = (whatsapp: string) => ({ whatsapp, show_whatsapp_publicly: true });
   it.each<[string, Parameters<typeof dancerPatch>[0], FinishPerson, Record<string, unknown>]>([
-    ['hidden, "Yes, use it"', { whatsapp: NUMBER, whatsapp_choice: 'use' }, hidden, { show_whatsapp_publicly: true }],
-    ['hidden, "Hide it"', { whatsapp: '', whatsapp_choice: 'hide' }, hidden, {}],
-    ['public, "Hide it"', { whatsapp: '', whatsapp_choice: 'hide' }, shown, { show_whatsapp_publicly: false }],
-    ['public, different one, nothing typed', { whatsapp: '', whatsapp_choice: 'other' }, shown, { show_whatsapp_publicly: false }],
-    ['public, a new number, no yes', { whatsapp: '+44 7700 900999', whatsapp_choice: 'other' }, shown, { whatsapp: '+44 7700 900999', show_whatsapp_publicly: false }],
-    ['public, a new number and Yes', { whatsapp: '+44 7700 900999', whatsapp_choice: 'other', whatsapp_public: true }, shown, { whatsapp: '+44 7700 900999' }],
-    ['missing, typed, no yes', { whatsapp: '+44 7700 900999' }, missing, { whatsapp: '+44 7700 900999' }],
-    ['missing, typed and Yes', { whatsapp: '+44 7700 900999', whatsapp_public: true }, missing, { whatsapp: '+44 7700 900999', show_whatsapp_publicly: true }],
-    ['missing, only spaces typed', { whatsapp: '  ', whatsapp_public: true }, missing, {}],
-    ['a UK mobile typed the home way gets its country code', { whatsapp: '07700 900124' }, missing, { whatsapp: '+447700900124' }],
-    ['the same with dashes and brackets', { whatsapp: '(07700) 900-124' }, missing, { whatsapp: '+447700900124' }],
-    ['one digit short: as typed', { whatsapp: '07700 90012' }, missing, { whatsapp: '07700 90012' }],
-    ['a UK landline: as typed', { whatsapp: '020 7946 0000' }, missing, { whatsapp: '020 7946 0000' }],
-    ['the stored number typed the home way is no change', { whatsapp: '07700 900123', whatsapp_choice: 'other', whatsapp_public: true }, shown, {}],
-    ['stored the home way and confirmed: only made public', { whatsapp: '07700 900123', whatsapp_choice: 'use' }, person({ whatsapp: '07700 900123', show_whatsapp_publicly: false }), { show_whatsapp_publicly: true }],
+    ['hidden, a new number: shown', { whatsapp: '+44 7700 900999' }, hidden, both('+44 7700 900999')],
+    ['public, a new number', { whatsapp: '+44 7700 900999' }, shown, { whatsapp: '+44 7700 900999' }],
+    ['public, box emptied: removed', { whatsapp: '' }, shown, { whatsapp: null, show_whatsapp_publicly: false }],
+    ['hidden, box emptied: removed', { whatsapp: '' }, hidden, { whatsapp: null }],
+    ['missing, typed', { whatsapp: '+44 7700 900999' }, missing, both('+44 7700 900999')],
+    ['missing, only spaces typed', { whatsapp: '  ' }, missing, {}],
+    ['a UK mobile typed the home way gets its country code', { whatsapp: '07700 900124' }, missing, both('+447700900124')],
+    ['the same with dashes and brackets', { whatsapp: '(07700) 900-124' }, missing, both('+447700900124')],
+    ['one digit short: as typed', { whatsapp: '07700 90012' }, missing, both('07700 90012')],
+    ['a UK landline: as typed', { whatsapp: '020 7946 0000' }, missing, both('020 7946 0000')],
+    ['the stored number typed the home way is no change', { whatsapp: '07700 900123' }, shown, {}],
+    ['stored but hidden, typed again the home way: only made public', { whatsapp: '07700900123' }, hidden, { show_whatsapp_publicly: true }],
   ])('%s', (_n, edits, p, want) => expect(send(edits, p)).toEqual(want));
-  it('says a number is public only when there is one', () => {
-    expect([shown, hidden, missing, person({ whatsapp: null })].map(numberIsPublic)).toEqual([true, false, false, false]);
+  it('a DJ box holds only a number the DJ page shows, and left blank it removes nothing', () => {
+    expect(heldDraft('dj', {}, shown).whatsapp).toBe(NUMBER);
+    expect(heldDraft('dj', {}, hidden).whatsapp).toBe('');
+    expect(dancerPatch({ whatsapp: ' ' }, heldDraft('dj', {}, hidden), hidden)).toEqual({});
   });
 });
 
@@ -99,7 +99,7 @@ describe('the other dancer details', () => {
     expect(send({ photo: '', city: '' }, person({}))).toEqual({});
   });
   it('a sent patch names the form details it covers', () => {
-    expect(dancerFormKeys({ avatar_url: 'x', show_whatsapp_publicly: true })).toEqual(['photo', 'whatsapp', 'whatsapp_choice', 'whatsapp_public']);
+    expect(dancerFormKeys({ avatar_url: 'x', show_whatsapp_publicly: true })).toEqual(['photo', 'whatsapp']);
   });
 });
 

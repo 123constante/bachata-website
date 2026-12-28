@@ -752,41 +752,32 @@ describe('photo and city', () => {
   });
 });
 
-describe('WhatsApp: a stored number goes public only on a plain yes', () => {
-  it('found, not public: untouched sends nothing; "Yes, use it" shows it', async () => {
-    dancer = { ...dancer, whatsapp: '+44 7700 900123' };
+describe('WhatsApp: one box, "Students see this on your page"', () => {
+  const stored = '+44 7700 900123';
+  it('a stored number fills the box; untouched sends nothing', async () => {
+    dancer = { ...dancer, whatsapp: stored };
     await open();
-    expect(screen.getByTestId('wa-ask').textContent).toContain('+44 7700 900123');
+    expect(box('whatsapp').value).toBe(stored);
+    expect(screen.getByText('Students see this on your page.')).toBeTruthy();
+    expect(screen.queryByTestId('wa-ask')).toBeNull();
     expect(saveBtn().disabled).toBe(true);
-    tap('Yes, use it');
-    press();
-    await waitFor(() => expect(sent('save_my_dancer_profile_v2')).toEqual([{ show_whatsapp_publicly: true }]));
   });
-  it('already public: "Use a different one" hides the old number; a new one goes public only after Yes', async () => {
-    dancer = { ...dancer, whatsapp: '+44 7700 900123', show_whatsapp_publicly: true };
+  it('emptied: the number is removed', async () => {
+    dancer = { ...dancer, whatsapp: stored, show_whatsapp_publicly: true };
     await open();
-    expect(screen.getByText('This number is on your public page now.')).toBeTruthy();
-    tap('Use a different one');
-    expect(screen.getByText('Your old number will be hidden when you save.')).toBeTruthy();
+    type('whatsapp', '');
     press();
-    await waitFor(() => expect(sent('save_my_dancer_profile_v2')).toEqual([{ show_whatsapp_publicly: false }]));
-  });
-  it('already public, a different number typed and no yes: saved hidden', async () => {
-    dancer = { ...dancer, whatsapp: '+44 7700 900123', show_whatsapp_publicly: true };
-    await open();
-    tap('Use a different one');
-    type('whatsapp', '+44 7700 900999');
-    press();
-    await waitFor(() => expect(sent('save_my_dancer_profile_v2')).toEqual([{ whatsapp: '+44 7700 900999', show_whatsapp_publicly: false }]));
+    await waitFor(() => expect(sent('save_my_dancer_profile_v2')).toEqual([{ whatsapp: null, show_whatsapp_publicly: false }]));
   });
 });
+
 
 describe('WhatsApp: a number typed the UK way', () => {
   it('07700 900124 is sent with its country code', async () => {
     await open();
     type('whatsapp', '07700 900124');
     press();
-    await waitFor(() => expect(sent('save_my_dancer_profile_v2')).toEqual([{ whatsapp: '+447700900124' }]));
+    await waitFor(() => expect(sent('save_my_dancer_profile_v2')).toEqual([{ whatsapp: '+447700900124', show_whatsapp_publicly: true }]));
   });
   it('refused by the server: the box is marked with what to type, and keeps the number', async () => {
     answers.save_my_dancer_profile_v2 = fail('invalid_phone');
