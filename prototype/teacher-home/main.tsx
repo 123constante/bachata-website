@@ -196,7 +196,7 @@ const App = () => {
         ) : (
           <>
             <div style={{ transform: 'translateZ(0)' }}><AuthProvider><CityProvider><SearchProvider>
-              <div style={{ paddingTop: 'var(--app-header-h, 60px)' }}><GlobalHeader /></div>
+              <div className="th-sitehead" style={{ paddingTop: 'var(--app-header-h, 60px)' }}><GlobalHeader /></div>
             </SearchProvider></CityProvider></AuthProvider></div>
             {bar}
             {screen === 'home' ? (
