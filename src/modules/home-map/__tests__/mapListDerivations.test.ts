@@ -299,6 +299,11 @@ describe('buildMonthCells', () => {
 describe('homeStats', () => {
   const today = '2026-06-10';
 
+  it('does not count a cancelled night in any home number', () => {
+    const off = ev({ occurrence_id: 'x1', event_id: 'off', instance_date: today, venue_name: 'Z', is_cancelled: true });
+    expect(homeStats([off], today)).toEqual({ tonight: 0, thisWeek: 0, venues: 0, next3: 0, month30: 0 });
+  });
+
   it('counts distinct events this week and distinct venues', () => {
     const events = [
       ev({ occurrence_id: 's1', event_id: 'e1', instance_date: '2026-06-11', venue_name: 'A' }),

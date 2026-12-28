@@ -34,6 +34,8 @@ vi.mock('@/lib/festivalsList', async (orig) => ({
 import { FestivalGridCard } from '@/pages/FestivalGridCard';
 import FestivalHub from '@/pages/FestivalHub';
 
+const card = (ui: ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
+
 const mount = async () => {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -73,31 +75,29 @@ describe('festival poster grid', () => {
     expect(screen.getByText('Tomorrow')).toBeTruthy();
     expect(screen.getByText('71 days to go')).toBeTruthy();
   });
-  it('card: no date shows -- / TBA and announce text; click opens', () => {
-    const open = vi.fn();
-    render(<FestivalGridCard name="X" city="Y" posterUrl={null} dateRaw={null} now={new Date()} onOpen={open} />);
+  it('each card is a real link to its event page', async () => {
+    await mount();
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(expect.arrayContaining(['/event/f1', '/event/f2']));
+  });
+  it('card: no date shows -- / TBA and announce text; links to the event', () => {
+    card(<FestivalGridCard name="X" city="Y" posterUrl={null} dateRaw={null} now={new Date()} href="/event/x" />);
     expect(screen.getByText('TBA')).toBeTruthy();
     expect(screen.getByText('--')).toBeTruthy();
     expect(screen.getByText('Date to be announced')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('festival-grid-card'));
-    expect(open).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('link', { name: 'X' }).getAttribute('href')).toBe('/event/x');
   });
   it('card: the second day of a running festival reads On now', () => {
-    render(<FestivalGridCard name="X" city="Y" posterUrl={null} dateRaw="2027-05-01" now={new Date('2027-05-02T11:00:00Z')} onOpen={() => {}} />);
+    card(<FestivalGridCard name="X" city="Y" posterUrl={null} dateRaw="2027-05-01" now={new Date('2027-05-02T11:00:00Z')} href="/event/x" />);
     expect(screen.getByText('On now')).toBeTruthy();
     expect(screen.queryByText('Today')).toBeNull();
   });
-  it('Enter on card opens; Enter on a child button does not', () => {
-    const open = vi.fn();
-    render(
-      <FestivalGridCard name="X" city="Y" posterUrl={null} dateRaw={null} now={new Date()} onOpen={open}>
+  it('a child control is never inside the link', () => {
+    card(
+      <FestivalGridCard name="X" city="Y" posterUrl={null} dateRaw={null} now={new Date()} href="/event/x">
         <button type="button">inner</button>
       </FestivalGridCard>,
     );
-    fireEvent.keyDown(screen.getByText('inner'), { key: 'Enter' });
-    expect(open).not.toHaveBeenCalled();
-    fireEvent.keyDown(screen.getByTestId('festival-grid-card'), { key: 'Enter' });
-    expect(open).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('inner').closest('a')).toBeNull();
   });
   it('flag off: old card, no grid', async () => {
     h.grid = false;

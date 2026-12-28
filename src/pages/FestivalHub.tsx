@@ -189,7 +189,7 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                     posterUrl={festival.poster_url}
                     dateRaw={festival.date || festival.start_time}
                     now={now}
-                    onOpen={() => navigate(`/event/${festival.id}`)}
+                    href={`/event/${festival.id}`}
                   >
                     {GOING_CHECKIN_ENABLED && (
                       <FestivalGoing
