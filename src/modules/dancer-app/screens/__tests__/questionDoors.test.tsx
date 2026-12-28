@@ -82,8 +82,8 @@ afterEach(async () => {
 });
 
 const DOORS: ReadonlyArray<[string, string, () => Promise<void>]> = [
-  ['tickets', '/app/tickets', async () => fireEvent.click(await screen.findByTestId('tickets-profile-start'))],
-  ['My tickets', '/account/my-tickets', async () => fireEvent.click(await screen.findByTestId('tickets-profile-start'))],
+  ['tickets', '/app/tickets', async () => { fireEvent.click(await screen.findByTestId('tickets-profile-start')); }],
+  ['My tickets', '/account/my-tickets', async () => { fireEvent.click(await screen.findByTestId('tickets-profile-start')); }],
   ['Home', '/app/home', async () => {
     await waitFor(() => expect(screen.getByText(/^Finish( profile)?$/).closest('a')!.getAttribute('href')).toContain('/app/welcome'));
     fireEvent.click(screen.getByText(/^Finish( profile)?$/));
