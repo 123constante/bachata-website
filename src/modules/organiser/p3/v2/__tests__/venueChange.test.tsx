@@ -251,6 +251,15 @@ describe('S6 the words about Undo', () => {
     await pickEvery();
     expect((await screen.findByTestId('venue-confirm')).textContent).toContain(`The email goes 10 minutes after you save. ${UNDO}`);
   });
+  it('"Undo the changes to this date" has none either', async () => {
+    net.detail.mockImplementation(async () => detail({ venueId: 'v2', venueOverride: 'v2' }));
+    night(ws(), date({ has_override: true, override_keys: ['venue_id'] }));
+    fireEvent.click(await screen.findByTestId('nc-link'));
+    fireEvent.click(await screen.findByTestId('nc-undo'));
+    const words = (await screen.findByTestId('venue-confirm')).textContent;
+    expect(words).toContain('The email goes 10 minutes after you save.');
+    expect(words).not.toContain('Undo before then');
+  });
   it('the date sheet has none: only when the email goes', async () => {
     wrap(<DateSheets ws={ws()} today="2026-11-22" open={{ kind: 'date', id: 'o1' }} onClose={vi.fn()} onDone={vi.fn()} />);
     fireEvent.click(await screen.findByTestId('p3-date-act-details'));

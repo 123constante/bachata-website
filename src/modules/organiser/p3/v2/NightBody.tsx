@@ -343,7 +343,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   /** The flyer picker was opened to replace a hidden flyer: the first picture picked becomes the flyer. */
   const [newFlyer, setNewFlyer] = useState(false);
   const here = { occurrenceId: date.id };
-  const askVenue = (to: string | null, picked?: PickedVenue) => venueChange.ask({ target: here, venueId: to, fromId: venueId ?? null, picked, dateWords: shortDay(date.occurrence_date), undo: true });
+  const askVenue = (to: string | null, picked?: PickedVenue, undo = true) => venueChange.ask({ target: here, venueId: to, fromId: venueId ?? null, picked, dateWords: shortDay(date.occurrence_date), undo });
   const flyerAsk = (fromId: string | null) => ({ target: here, fromId, onAdd: () => { setNewFlyer(true); setSheet('flyer'); }, onDone: (p: string | null) => { if (p) setProblem(p); } });
   const offerFlyer = () => { void venueChange.offerFlyer(flyerAsk(venueId ?? null)); };
   // Asked even when no flyer shows here: a hidden flyer can be missing from the date's own read.
@@ -381,7 +381,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   /** "Undo the changes to this date" can take its venue off too: asked the same way. */
   const saveUndo: OnSave = async (steps, before, label, opts) => {
     if (steps.some((x) => 'venue_id' in (x.command?.payload ?? {}))) {
-      const a = await askVenue(s.default_venue_id);
+      const a = await askVenue(s.default_venue_id, undefined, false); // no Undo after this one
       if (a.go === false) return { ok: false, error: '', busy: true };
     }
     return onSave(steps, before, label, opts);
