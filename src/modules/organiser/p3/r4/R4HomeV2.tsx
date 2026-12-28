@@ -10,6 +10,7 @@ import { useP3RefLink } from '../data/useP3RefLink';
 import { organiserOfSeries, useStripe } from '../tickets/data';
 import { P3_TICKET_PATHS } from '../tickets/paths';
 import { P3_PATHS } from '../shell/paths';
+import { useNewEventPath } from '../shell/useNewEventPath';
 import { canSetUpPayouts, stripeStateOf } from '../../tickets/ticketModel';
 import type { EventChoice } from './EventChoice';
 import { r4EventsOf } from './r4EventsModel';
@@ -27,6 +28,7 @@ const NOTE: CSSProperties = { fontSize: 15, color: '#6b5a50', margin: '8px 0 0' 
 
 export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | null; clock: 'before' | 'night' | 'after' }) {
   const navigate = useNavigate();
+  const newEventPath = useNewEventPath();
   const [said, setSaid] = useState<string | null>(null);
   // S2.5b: drafts deleted this visit stay hidden everywhere on Home while home_v1 re-reads (as My events).
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
@@ -78,7 +80,7 @@ export function R4HomeV2({ c, last, clock }: { c: EventChoice; last: V2Last | nu
   const kickId = m.face === 'after' ? last?.seriesId ?? null : m.face === 'tonight' || m.face === 'selling' ? m.card.seriesId : null;
   const go = async () => {
     if (b.disabled) return;
-    if (b.kind === 'add') { navigate(P3_PATHS.createFor(orgId)); return; }
+    if (b.kind === 'add') { navigate(newEventPath(orgId)); return; }
     if (b.kind === 'payouts') { navigate(P3_TICKET_PATHS.getPaid(orgId)); return; }
     if (b.kind === 'door' && m.card.seriesId) { navigate(P3_PATHS.eventDoor(m.card.seriesId)); return; }
     const n = nights.find((x) => x.seriesId === m.card.seriesId);

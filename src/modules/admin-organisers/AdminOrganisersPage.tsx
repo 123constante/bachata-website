@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Copy, MessageCircle, Search, UserPlus } from 'lucide-react';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { AuthGuard } from '@/components/auth/AuthGuard';
@@ -8,6 +9,10 @@ import { CityPicker } from '@/components/ui/city-picker';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useAuth } from '@/hooks/useAuth';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { AdminDrafts } from './AdminDrafts';
+import { adminDraftsKey, fetchAdminDrafts } from './adminDraftsApi';
 import { instantDateLabel } from '@/modules/organiser/shared/teamModel';
 import {
   ADMIN_ORGANISERS_KEY,
@@ -23,6 +28,7 @@ import {
   type AdminOrganiser,
 } from './adminApi';
 import {
+  LIVE_LIFECYCLE,
   lifecycleLabel,
   notLiveNote,
   ACCESS_ORDER,
@@ -267,7 +273,29 @@ function RowDetail({ organiser, status, invites, fresh, issued, held, warn, load
   );
 }
 
+/** The admin's unfinished drafts for others. Nothing while loading or when there are none. */
+function AdminDraftsBox() {
+  const { user } = useAuth();
+  const drafts = useQuery({
+    queryKey: adminDraftsKey(user?.id ?? ''),
+    queryFn: () => fetchAdminDrafts(user!.id),
+    enabled: !!user?.id,
+    refetchOnMount: 'always',
+    retry: 1,
+  });
+  if (drafts.data) return <AdminDrafts drafts={drafts.data} />;
+  // Offline, the query waits without failing: say so rather than show nothing.
+  if (!drafts.isError && !drafts.isPaused) return null;
+  return (
+    <div role="alert" className="space-y-2 rounded-lg border border-border p-3" data-testid="admin-drafts-error">
+      <p className="text-sm">We could not load your drafts.</p>
+      <button type="button" className={BTN} onClick={() => void drafts.refetch()}>Try again</button>
+    </div>
+  );
+}
+
 function AdminOrganisersBody() {
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [open, setOpen] = useState<string | null>(null);
@@ -342,6 +370,7 @@ function AdminOrganisersBody() {
       <JoinTwoPeople />
       <InviteRequests onSendNewLink={sendNewLink} />
       <InvitePerson organisers={list.data ?? []} />
+      <AdminDraftsBox />
       <label className="relative block">
         <Search className="pointer-events-none absolute left-2.5 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(PAGE_SIZE); }} placeholder="Search organisers" aria-label="Search organisers" className="h-11 w-full rounded-lg border border-border bg-background pl-8 pr-2 text-sm" data-testid="admin-search" />
@@ -377,6 +406,9 @@ function AdminOrganisersBody() {
                   onIssued={(v) => setIssued((m) => ({ ...m, [organiser.id]: v }))}
                   onDone={() => forget(organiser.id)}
                 />
+              )}
+              {organiser.lifecycle === LIVE_LIFECYCLE && (
+                <button type="button" className="mb-2 h-11 w-full rounded-md border text-sm font-medium" data-testid="admin-add-event" onClick={() => navigate(P3_PATHS.createFor(organiser.id))}>Add event</button>
               )}
             </li>
           ))}

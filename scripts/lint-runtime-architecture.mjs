@@ -61,6 +61,8 @@ const RULES = [
     // boundary parser and the spec that feeds it a server answer (and a workspace row) read it.
     allowFiles: new Set([
       'src/modules/organiser/shared/selfServeApi.ts',
+      // The admin's drafts list reads event_series_p5 through linkedOrganiserIds; this spec feeds it server rows.
+      'src/modules/admin-organisers/__tests__/adminEntrances.test.tsx',
       // raffle_win_been_before_v1 (been-here w3b) answers organisers[].organiser_id; parseBeenBefore is its
       // one boundary (maps to camelCase), and its specs feed it the server answer.
       'src/modules/raffle-win/model.ts',

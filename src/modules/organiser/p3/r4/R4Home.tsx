@@ -17,6 +17,7 @@ import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
 import { whoCameLinkOf, whoIsInLinkOf } from '../sheets/sheetsModel';
 import { P3NightGoing } from '../screens/P3Going';
 import { P3_PATHS } from '../shell/paths';
+import { useNewEventPath } from '../shell/useNewEventPath';
 import { EVENT_PARAM } from './eventChoiceModel';
 import { useEventChoice } from './EventChoice';
 import { useNoPageRedirect } from './r4Notices';
@@ -67,6 +68,7 @@ function AloneRow() {
 
 /** Board R4EmptyHome: the page has no events at all. */
 function EmptyHome({ pageId, role, page }: { pageId: string | null; role: string | null; page: DetailsPage }) {
+  const newEventPath = useNewEventPath();
   return (
     <div className="r4-stack" data-testid="r4-home" data-face="none">
       <div className="r4-title-block">
@@ -74,7 +76,7 @@ function EmptyHome({ pageId, role, page }: { pageId: string | null; role: string
         <p className="r4-sub">{R4_EMPTY_HOME.sub}</p>
       </div>
       <StripeStatusCard organiserId={pageId ?? undefined} role={role} hasNight={false} />
-      <Link to={P3_PATHS.createFor(pageId)} className="r4-btn r4-btn-42 r4-btn-link" data-testid="r4-home-primary" data-kind="new">
+      <Link to={newEventPath(pageId)} className="r4-btn r4-btn-42 r4-btn-link" data-testid="r4-home-primary" data-kind="new">
         <Plus />{R4_EMPTY_HOME.add}
       </Link>
       <DetailsRow page={page} />
@@ -312,6 +314,7 @@ export function R4Home() {
   const c = useEventChoice();
   const home = useP3Home();
   const navigate = useNavigate();
+  const newEventPath = useNewEventPath();
   const refLink = useP3RefLink(c.page?.id);
   const [now] = useState(() => Date.now());
   const [said, setSaid] = useState<string | null>(null);
@@ -364,7 +367,7 @@ export function R4Home() {
 
   const onPrimary = async () => {
     if (m.primary.disabled) return;
-    if (m.primary.kind === 'new') { navigate(P3_PATHS.createFor(c.page?.id)); return; }
+    if (m.primary.kind === 'new') { navigate(newEventPath(c.page?.id)); return; }
     if (m.primary.kind === 'door' && next) { navigate(P3_PATHS.eventDoor(next.seriesId)); return; }
     if (next?.link) {
       setSaid(null);
