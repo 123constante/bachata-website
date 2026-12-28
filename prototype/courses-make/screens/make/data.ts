@@ -1,9 +1,17 @@
 // MOCKUP ONLY. Made-up course, people and places, and what each case starts from.
 import { addDaysToKey, londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
-import { blankCourse, classDates, type CourseMake, priceOf, type Status, type Step } from './courseMake';
+import { blankCourse, classDates, type CourseMake, type Now, asksLate, priceOf, type Status, type Step } from './courseMake';
 
 export const ORG = 'Example Bachata';
 export const TODAY = londonTodayKey();
+/** The made-up clock says 8pm, so a class today at 7:30pm has started. */
+export const NOW: Now = { today: TODAY, minutes: 20 * 60 };
+/** Someone who runs more than one page. The last one is not live, so the app does not offer it. */
+export const PAGES = [
+  { id: 'made-up-1', name: ORG, lifecycle_status: 'live' },
+  { id: 'made-up-2', name: 'Sample Salsa and Bachata', lifecycle_status: 'live' },
+  { id: 'made-up-3', name: 'Old Example Page', lifecycle_status: 'draft' },
+];
 /** A Tuesday two to three weeks away, so the drawing never shows an old date. */
 const FIRST = addDaysToKey(TODAY, 14 + ((2 - weekdayOfKey(TODAY) + 7) % 7));
 
@@ -31,15 +39,26 @@ const full: CourseMake = { ...taught, ...PRICE };
 const third = addDaysToKey(FIRST, 14);
 const picked = [0, 2, 7, 9].map((n) => addDaysToKey(FIRST, n));
 
+/** What the made-up flyer says: four printed dates, times that are hard to read, a venue that is not on the list. */
+export const FLYER: CourseMake = { ...blank, name: 'Bachata in 4 Classes', cover: poster('4 classes', 'from your flyer', '#1f6f6b', '#3a1d5a'), pattern: 'picked', picked: [0, 7, 14, 28].map((n) => addDaysToKey(FIRST, n)), start: '19:30', end: '20:30', price: '45' };
+export const FLYER_VENUE = 'Old Example Hall';
+export const flyerRead = (little: boolean) => ({
+  kind: 'course', event_count_on_flyer: 1, title: FLYER.name, organiser_text: ORG,
+  dates: little ? [] : FLYER.picked.map((d) => ({ date_start: d, date_end: null, year_printed: true, weekday_printed: null, recurrence_text: null })),
+  start_time: little ? null : FLYER.start, end_time: little ? null : FLYER.end, ends_after_midnight: false, venue_name: little ? null : FLYER_VENUE, venue_address: null, sessions: [],
+  price: little ? null : { amount_pence: 4500, currency: 'GBP' }, ticket_url_visible: null, doubtful_fields: ['start_time', 'end_time'], notes: null,
+});
+
 /** A course left unfinished: what was typed, the screen it was left on, and whether the site has it as a draft. */
-export interface Left { course: CourseMake; at: Step; server: boolean; /** The draft on the site does not have the newest changes. */ ahead?: boolean }
+export interface Left { course: CourseMake; at: Step; server: boolean; /** The draft on the site does not have the newest changes. */ ahead?: boolean; /** The organiser page it goes under, when there is more than one. */ page?: string }
 
 export type Screen = 'start' | Step | 'done' | 'drafts' | 'public';
-export type Look = 'tile' | 'ask' | 'after';
+/** The site said no and trying again will not help. */
+export type Refusal = 'limit' | 'daily' | 'rights' | 'started';
 export interface Scene {
-  id: string; label: string; screen: Screen; course: CourseMake; status?: Status; look?: Look;
+  id: string; label: string; screen: Screen; course: CourseMake; status?: Status;
   /** Step 1: what is already tapped. */
-  start?: { what?: 'event' | 'course'; how?: 'once' | 'repeats' | 'dates' | 'course'; every?: 'week' | 'fortnight' | 'month' };
+  start?: { how?: 'once' | 'repeats' | 'dates' | 'course'; every?: 'week' | 'fortnight' | 'month' };
   /** The photo was refused. */
   badPicture?: boolean;
   /** Publish or Next was tapped, so what is wrong shows. */
@@ -47,11 +66,19 @@ export interface Scene {
   /** Step 1 cannot open a course. */
   stop?: 'limit' | 'daily' | 'helper';
   /** The app's own screens before step 1: no organiser page, or its setup is not finished. */
-  gate?: 'none' | 'setup';
-  /** Step 1 already asked how often (look 3). */
-  asked?: boolean;
+  gate?: 'none' | 'setup' | 'pick';
+  /** The organiser page picked, for someone with more than one. */
+  forPage?: string;
+  /** Start from a flyer: the photo screen, one with too little on it, or already read. */
+  flyer?: 'pick' | 'little' | 'read';
   /** What the site answers to the next save. */
-  reply?: 'error' | 'signedout';
+  reply?: 'error' | 'signedout' | 'lost' | Refusal;
+  /** The site refused the last save. */
+  block?: Refusal;
+  /** The site never answered the last Publish. */
+  lost?: boolean;
+  /** It was live already. */
+  already?: boolean;
   refused?: 'draft' | 'publish';
   /** The tap that is saving or failed. Next or Publish when not said. */
   act?: 'next' | 'later';
@@ -67,21 +94,24 @@ export interface Scene {
 export type PageState = 'loading' | 'error' | 'gone' | 'finished' | 'one-off' | 'cancelled' | 'started';
 
 export const SCENES: readonly Scene[] = [
-  { id: 'start-1-tile', label: 'Step 1, look 1: a fourth button', screen: 'start', look: 'tile', course: blank },
-  { id: 'start-1-tile-picked', label: 'Step 1, look 1: A course tapped', screen: 'start', look: 'tile', course: blank, start: { how: 'course' } },
-  { id: 'start-2-ask', label: 'Step 1, look 2: event or course first', screen: 'start', look: 'ask', course: blank },
-  { id: 'start-2-ask-picked', label: 'Step 1, look 2: A course tapped', screen: 'start', look: 'ask', course: blank, start: { what: 'course' } },
-  { id: 'start-3-after', label: 'Step 1, look 3: asked after Repeats', screen: 'start', look: 'after', course: blank, start: { how: 'repeats', every: 'week' } },
-  { id: 'start-3-after-picked', label: 'Step 1, look 3: A course tapped', screen: 'start', look: 'after', course: blank, start: { how: 'repeats', every: 'week', what: 'course' } },
-  { id: 'start-saving', label: 'Step 1: opening', screen: 'start', look: 'tile', course: blank, start: { how: 'course' }, status: 'saving' },
-  { id: 'start-error', label: 'Step 1: 25 open events', screen: 'start', look: 'tile', course: blank, start: { how: 'course' }, stop: 'limit' },
+  { id: 'start-1-tile', label: 'Step 1', screen: 'start', course: blank },
+  { id: 'start-1-tile-picked', label: 'Step 1: A course tapped', screen: 'start', course: blank, start: { how: 'course' } },
+  { id: 'start-saving', label: 'Step 1: opening', screen: 'start', course: blank, start: { how: 'course' }, status: 'saving' },
+  { id: 'start-error', label: 'Step 1: 25 open events', screen: 'start', course: blank, start: { how: 'course' }, stop: 'limit' },
   { id: 'start-no-page', label: 'Step 1: no page yet', screen: 'start', course: blank, gate: 'none' },
   { id: 'start-setup', label: 'Step 1: page setup not finished', screen: 'start', course: blank, gate: 'setup' },
-  { id: 'start-daily', label: 'Step 1: 20 started today', screen: 'start', look: 'tile', course: blank, start: { how: 'course' }, stop: 'daily' },
-  { id: 'start-helper', label: 'Step 1: helper, not a manager', screen: 'start', look: 'tile', course: blank, start: { how: 'course' }, stop: 'helper' },
-  { id: 'start-signed-out', label: 'Step 1: signed out', screen: 'start', look: 'tile', course: blank, start: { how: 'course' }, status: 'signedout' },
-  { id: 'start-no-signal', label: 'Step 1: no signal', screen: 'start', look: 'tile', course: blank, start: { how: 'course' }, status: 'offline' },
+  { id: 'start-daily', label: 'Step 1: 20 started today', screen: 'start', course: blank, start: { how: 'course' }, stop: 'daily' },
+  { id: 'start-helper', label: 'Step 1: helper, not a manager', screen: 'start', course: blank, start: { how: 'course' }, stop: 'helper' },
+  { id: 'start-signed-out', label: 'Step 1: signed out', screen: 'start', course: blank, start: { how: 'course' }, status: 'signedout' },
+  { id: 'start-no-signal', label: 'Step 1: no signal', screen: 'start', course: blank, start: { how: 'course' }, status: 'offline' },
 
+  { id: 'start-pick-page', label: 'Step 1: which organiser page (2 or more)', screen: 'start', course: blank, gate: 'pick' },
+  { id: 'start-page-picked', label: 'Step 1: page picked', screen: 'start', course: blank, start: { how: 'course' }, gate: 'pick', forPage: PAGES[1].name },
+  { id: 'start-flyer', label: 'Step 1: start from a flyer', screen: 'start', course: blank, flyer: 'pick' },
+  { id: 'start-flyer-little', label: 'Step 1: a flyer with too little on it (pick any photo)', screen: 'start', course: blank, flyer: 'little' },
+
+  { id: 'name-flyer', label: '1 Name: from a flyer', screen: 'name', course: FLYER, flyer: 'read' },
+  { id: 'name-two-pages', label: '1 Name: one of 2 pages', screen: 'name', course: named, forPage: PAGES[1].name },
   { id: 'name-empty', label: '1 Name: empty', screen: 'name', course: blank },
   { id: 'name-filled', label: '1 Name: filled', screen: 'name', course: named },
   { id: 'name-error', label: '1 Name: photo refused', screen: 'name', course: { ...named, cover: null }, badPicture: true },
@@ -101,12 +131,19 @@ export const SCENES: readonly Scene[] = [
   { id: 'dates-error-twice', label: '2 Dates: same date twice', screen: 'dates', course: { ...dated, pattern: 'picked', picked, adding: picked[1] } },
   { id: 'dates-chosen', label: '2 Dates: chosen, not added yet', screen: 'dates', course: { ...dated, pattern: 'picked', picked, adding: addDaysToKey(FIRST, 14) } },
   { id: 'dates-skip-moved', label: '2 Dates: first class moved after a skip', screen: 'dates', course: { ...dated, first: addDaysToKey(FIRST, 1), skipped: [third] } },
-  { id: 'dates-answered', label: '2 Dates: how often answered in step 1 (look 3)', screen: 'dates', course: { ...named, pattern: 'week' }, asked: true },
   { id: 'dates-error-times', label: '2 Dates: ends before it starts', screen: 'dates', course: { ...dated, end: '18:30' }, tried: true },
   { id: 'dates-no-times', label: '2 Dates: no times', screen: 'dates', course: { ...dated, start: '', end: '' }, tried: true },
   { id: 'dates-error-one', label: '2 Dates: only one class', screen: 'dates', course: { ...dated, pattern: 'picked', picked: picked.slice(0, 1) }, tried: true },
   { id: 'dates-picked-passed', label: '2 Dates: a picked date has passed', screen: 'dates', course: { ...dated, pattern: 'picked', picked: [addDaysToKey(TODAY, -3), ...picked] }, tried: true },
   { id: 'dates-picked-none', label: '2 Dates: dates I pick, none yet', screen: 'dates', course: { ...named, pattern: 'picked', start: '19:30', end: '20:30' } },
+  { id: 'dates-flyer', label: '2 Dates: from a flyer', screen: 'dates', course: FLYER, flyer: 'read' },
+  { id: 'dates-started', label: '2 Dates: first class today has started', screen: 'dates', course: { ...dated, first: TODAY } },
+  { id: 'dates-picked-started', label: '2 Dates: a picked class today has started', screen: 'dates', course: { ...dated, pattern: 'picked', picked: [TODAY, ...picked] }, tried: true },
+  { id: 'dates-too-far', label: '2 Dates: over 2 years away', screen: 'dates', course: { ...dated, first: addDaysToKey(TODAY, 800) } },
+  { id: 'dates-ends-far', label: '2 Dates: last class over 2 years away', screen: 'dates', course: { ...dated, first: addDaysToKey(TODAY, 700), count: 16 } },
+  { id: 'dates-skip-max', label: '2 Dates: 20 dates skipped', screen: 'dates', course: { ...dated, count: 4, skipped: Array.from({ length: 20 }, (_, i) => addDaysToKey(FIRST, 7 * (i + 1))) } },
+  { id: 'dates-limit', label: '2 Dates: 25 open events reached', screen: 'dates', course: dated, block: 'limit', reply: 'limit' },
+  { id: 'dates-daily', label: '2 Dates: 20 a day reached', screen: 'dates', course: dated, block: 'daily' },
   { id: 'dates-saving', label: '2 Dates: saving', screen: 'dates', course: dated, status: 'saving' },
   { id: 'dates-no-signal', label: '2 Dates: no signal', screen: 'dates', course: dated, status: 'offline' },
 
@@ -126,29 +163,46 @@ export const SCENES: readonly Scene[] = [
   { id: 'price-late-some', label: '4 Price: join until class 3', screen: 'price', course: { ...full, late: 'upto', upTo: 3 } },
   { id: 'price-error', label: '4 Price: wrong price and link', screen: 'price', course: { ...full, price: '80 pounds', link: 'example book' }, tried: true },
   { id: 'price-ended', label: '4 Price: sign-in ends on the next save (tap Save as draft)', screen: 'price', course: full, reply: 'signedout' },
+  { id: 'price-turn-up', label: '4 Price: no booking, just turn up', screen: 'price', course: { ...full, link: '', rule: 'drop_in' } },
   { id: 'price-too-high', label: '4 Price: over 999', screen: 'price', course: { ...full, price: '1200' }, tried: true },
   { id: 'price-free', label: '4 Price: free', screen: 'price', course: { ...full, pay: ['free'], link: '' } },
   { id: 'price-ticket-link', label: '4 Price: ticket link picked, no link', screen: 'price', course: { ...full, pay: ['ticket_link'], link: '' }, tried: true },
   { id: 'price-missing', label: '4 Price: something missing', screen: 'price', course: { ...full, venue: null, cover: null, pay: [] }, tried: true },
-  { id: 'price-not-live', label: '4 Price: publish failed', screen: 'price', course: full, status: 'error' },
+  { id: 'price-not-saved', label: '4 Price: could not save', screen: 'price', course: full, status: 'error' },
   { id: 'price-draft-error', label: '4 Price: draft not saved', screen: 'price', course: full, status: 'error', act: 'later' },
   { id: 'price-draft-fails', label: '4 Price: next save fails once (tap Save as draft)', screen: 'price', course: full, reply: 'error' },
   { id: 'price-draft-saving', label: '4 Price: saving a draft', screen: 'price', course: full, status: 'saving', act: 'later' },
   { id: 'price-zero', label: '4 Price: 0 typed', screen: 'price', course: { ...full, price: '0' }, tried: true },
   { id: 'price-all-missing', label: '4 Price: everything missing', screen: 'price', course: { ...blank, pay: ['ticket_link'] }, tried: true },
   { id: 'price-signed-out', label: '4 Price: signed out', screen: 'price', course: full, status: 'signedout' },
-  { id: 'price-saving', label: '4 Price: publishing', screen: 'price', course: full, status: 'saving' },
+  { id: 'price-saving', label: '4 Price: saving', screen: 'price', course: full, status: 'saving' },
   { id: 'price-no-signal', label: '4 Price: no signal', screen: 'price', course: full, status: 'offline' },
 
+  { id: 'look-ready', label: '5 Look: before it goes live', screen: 'look', course: full },
+  { id: 'look-two-pages', label: '5 Look: one of 2 pages', screen: 'look', course: full, forPage: PAGES[1].name },
+  { id: 'look-error', label: '5 Look: not live', screen: 'look', course: full, status: 'error' },
+  { id: 'look-fails', label: '5 Look: publish fails once (tap Publish)', screen: 'look', course: full, reply: 'error' },
+  { id: 'look-lost', label: '5 Look: no answer from the site (tap Publish)', screen: 'look', course: full, reply: 'lost' },
+  { id: 'look-lost-now', label: '5 Look: the site did not answer', screen: 'look', course: full, status: 'error', lost: true },
+  { id: 'look-rights', label: '5 Look: no longer a manager', screen: 'look', course: full, block: 'rights', reply: 'rights' },
+  { id: 'look-started', label: '5 Look: the first class started meanwhile', screen: 'look', course: full, block: 'started' },
+  { id: 'look-saving', label: '5 Look: publishing', screen: 'look', course: full, status: 'saving' },
+  { id: 'look-no-signal', label: '5 Look: no signal', screen: 'look', course: full, status: 'offline', refused: 'publish' },
+  { id: 'look-signed-out', label: '5 Look: signed out', screen: 'look', course: full, status: 'signedout' },
+
+  { id: 'done-already', label: 'Result: it was already live', screen: 'done', course: full, already: true },
+  { id: 'done-draft-ready', label: 'Result: a draft with nothing missing', screen: 'done', course: full, result: 'draft' },
   { id: 'done-live', label: 'Result: live', screen: 'done', course: full },
   { id: 'done-draft', label: 'Result: saved as a draft', screen: 'done', course: { ...named, ...DATES, venue: null }, result: 'draft' },
   { id: 'done-phone', label: 'Result: only on this phone', screen: 'done', course: { ...blank, name: NAME.name }, result: 'phone' },
   { id: 'done-ahead', label: 'Result: newest changes only on this phone', screen: 'done', course: full, result: 'phone', ahead: true },
-  { id: 'resume-new', label: 'Back in New event: carry on', screen: 'start', look: 'tile', course: blank, left: { course: named, at: 'dates', server: false } },
+  { id: 'resume-new', label: 'Back in New event: carry on', screen: 'start', course: blank, left: { course: named, at: 'dates', server: false } },
   { id: 'resume-drafts', label: 'Back in My events: Drafts', screen: 'drafts', course: blank, left: { course: taught, at: 'teacher', server: true } },
   { id: 'page-filled', label: 'Course page dancers see', screen: 'public', course: full },
   { id: 'page-no-price', label: 'Course page: no price', screen: 'public', course: { ...taught, description: '', pay: ['cash'] } },
   { id: 'page-free', label: 'Course page: free', screen: 'public', course: { ...full, pay: ['free'], link: '' } },
+  { id: 'page-turn-up', label: 'Course page: just turn up', screen: 'public', course: { ...full, link: '', rule: 'drop_in' } },
+  { id: 'page-free-turn-up', label: 'Course page: free, just turn up', screen: 'public', course: { ...full, pay: ['free'], link: '', rule: 'drop_in' } },
   { id: 'page-started', label: 'Course page: started, joining closed', screen: 'public', course: { ...full, first: addDaysToKey(FIRST, -28), late: 'no', onePrice: '' }, page: 'started' },
   { id: 'page-started-one', label: 'Course page: started, one class still open', screen: 'public', course: { ...full, first: addDaysToKey(FIRST, -28), late: 'upto', upTo: 2 }, page: 'started' },
   { id: 'page-one-off', label: 'Course page: one class cancelled', screen: 'public', course: full, page: 'one-off' },
@@ -162,7 +216,7 @@ export const SCENES: readonly Scene[] = [
 export const sceneOf = (id: string): Scene | undefined => SCENES.find((s) => s.id === id);
 
 /** The answer the live page reads for this course (event_view_p5's own spelling). */
-export function pageAnswer(eventId: string, c: CourseMake, state?: PageState) {
+export function pageAnswer(eventId: string, c: CourseMake, state?: PageState, org = ORG) {
   const occurrences = classDates(c).map((date, i) => ({
     occurrence_id: uid(100 + i), starts_at: `${date}T${c.start}:00Z`, ends_at: `${date}T${c.end}:00Z`, local_date: date,
     timezone: 'Europe/London', is_cancelled: state === 'cancelled' || (state === 'one-off' && i === 2), cancellation_reason_label: null, is_live: false, is_past: date < TODAY, is_upcoming: date >= TODAY,
@@ -178,15 +232,15 @@ export function pageAnswer(eventId: string, c: CourseMake, state?: PageState) {
     course: { finished: state === 'finished', classes: occurrences.map((o) => ({ occurrence_id: o.occurrence_id, date: o.local_date, run_no: 1, is_extra: false })) },
     event: {
       name: c.name, description: c.description.trim() || null, date: shown?.local_date ?? null, type: 'course', format: 'course',
-      signup_rule: 'sign_up_first', // SD11: no course price, no late rule and no one-class price.
-      late_join: whole ? { rule: c.late, up_to: c.late === 'upto' ? c.upTo : null } : null,
+      signup_rule: c.rule, // SD11: no course price, no late rule and no one-class price.
+      late_join: whole && asksLate(c) ? { rule: c.late, up_to: c.late === 'upto' ? c.upTo : null } : null,
       timezone: 'Europe/London', city_slug: 'london-gb', location: null, status: 'published', lifecycle_status: 'live', is_published: true,
       created_by: null, cover_image_url: c.cover, photo_urls: [], music_styles: [], payment_methods: c.pay, level: c.level,
       key_times: { classes: { start: c.start, end: c.end } },
       meta_data_public: { tickets: [...price('course', 'Whole course', whole), ...price('one_class', 'One class', whole ? c.onePrice : '')] },
       actions: { ticket_url: c.link || null, website_url: null, facebook_url: null, instagram_url: null, pricing: null },
     },
-    organisers: [{ id: uid(60), display_name: 'Example Bachata', avatar_url: null, href: null }], organiser_card: { slot_1: null, slot_2: null },
+    organisers: [{ id: uid(60), display_name: org, avatar_url: null, href: null }], organiser_card: { slot_1: null, slot_2: null },
     occurrences, occurrence_effective: shown ?? null,
     location_default: {
       city: { id: uid(70), name: 'London', slug: 'london-gb' },

@@ -1,7 +1,7 @@
 import { Choice } from './parts';
 import { EveryRow, StartFrame, type StartProps } from './StartParts';
 
-/** Look 1: "A course" is a fourth button beside the three of today. The question asks for a kind, so all four answer it. */
+/** Step 1: "A course" is a fourth button beside the three of today. The question asks for a kind, so all four answer it. */
 export function StartTile(p: StartProps) {
   const { value: v, onChange } = p;
   return (

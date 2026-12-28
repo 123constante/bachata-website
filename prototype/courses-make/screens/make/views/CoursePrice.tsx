@@ -1,15 +1,17 @@
 import { Field } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
 import { PAYMENT_LABEL, PAYMENT_METHODS } from '@/modules/organiser/events/paymentModel';
 import { togglePay } from '@/modules/organiser/p3/new/model';
-import { WORDS, classDates, classesWord, dayWords, isFree, isZero, linkBad, priceBad, ticketLinkMissing, type CourseMake, type Late, type Missing } from '../courseMake';
+import { WORDS, asksLate, classDates, classesWord, dayWords, isFree, isZero, linkBad, priceBad, ticketLinkMissing, type CourseMake, type Late, type Missing, type Rule } from '../courseMake';
 import { CourseStep, Picks, Problem, type StepProps } from './parts';
 
-type Value = Pick<CourseMake, 'price' | 'onePrice' | 'late' | 'upTo' | 'pay' | 'link'>;
+type Value = Pick<CourseMake, 'price' | 'onePrice' | 'late' | 'upTo' | 'pay' | 'link' | 'rule'>;
 
-/** Course screen 4: how to pay, price (can be skipped), booking link, then Publish or Save as draft. */
+const RULES: readonly { key: Rule; label: string }[] = [{ key: 'sign_up_first', label: 'Yes, book first' }, { key: 'drop_in', label: 'No, just turn up' }];
+
+/** Course screen 4: how to pay, price (can be skipped), booking rule and link, then a look at the page or Save as draft. */
 export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...step }: StepProps & {
   course: CourseMake; onChange: (p: Partial<Value>) => void; tried: boolean;
-  /** What stops Publish, shown once it was tapped. */
+  /** What stops it going live, shown once Next was tapped. */
   missing: Missing[]; onFix: (m: Missing) => void;
 }) {
   const dates = classDates(c);
@@ -33,7 +35,7 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...ste
   const noTicketLink = tried && ticketLinkMissing(c);
   const badLink = noTicketLink || (tried && linkBad(c.link));
   return (
-    <CourseStep {...step} step={5} title="Price" next="Publish" later="Save as draft" busyWord={'Publishing\u2026'} failed={WORDS.notLive}>
+    <CourseStep {...step} step={5} title="Price" next="See the page" later="Save as draft">
       {tried && missing.length > 0 && (
         <div className="nnt-block wk-block cm-need" role="alert">
           <b>Before it can go live</b>
@@ -49,7 +51,7 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...ste
       {priced && (
         <>
           {money('onePrice', 'One class', 'Only if people can pay for a single class. Leave empty if not.')}
-          <div>
+          {asksLate(c) && <div>
             <p className="wk-head">Can people join after the first class?</p>
             <Picks wide label="Can people join after the first class?" items={lates} on={[c.late]} onPick={(late) => onChange({ late })} />
               {c.late === 'upto' && dates.length > 2 && (
@@ -60,14 +62,19 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...ste
                 </Field>
               )}
             {c.late !== 'no' && <p className="p3-note">Late joiners pay the full course price.</p>}
-          </div>
+          </div>}
         </>
       )}
+      <div>
+        <p className="wk-head">Do dancers need to book first?</p>
+        <Picks label="Do dancers need to book first?" items={RULES} on={[c.rule]} onPick={(rule) => onChange({ rule })} />
+        <p className="p3-note">{c.rule === 'sign_up_first' ? 'They sign up for the course before they come.' : 'They can come to any class without booking.'}</p>
+      </div>
       <div className={badLink ? 'cm-bad' : undefined}>
         <Field label={c.pay.includes('ticket_link') ? 'Ticket link' : 'Booking link, if you have one'} htmlFor="cm-link">
           <input id="cm-link" className="p3-in" type="url" inputMode="url" autoComplete="off" placeholder="https://" value={c.link} aria-invalid={badLink} onChange={(e) => onChange({ link: e.target.value })} />
         </Field>
-        {badLink ? <Problem>{noTicketLink ? WORDS.ticketLink : WORDS.link}</Problem> : !c.link && <p className="p3-note">{'With no link, your page says \u201cBook with the organiser first.\u201d'}</p>}
+        {badLink ? <Problem>{noTicketLink ? WORDS.ticketLink : WORDS.link}</Problem> : !c.link && c.rule === 'sign_up_first' && <p className="p3-note">{'With no link, your page says \u201cBook with the organiser first.\u201d'}</p>}
       </div>
     </CourseStep>
   );

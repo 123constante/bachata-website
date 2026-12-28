@@ -1,6 +1,6 @@
 // node walk.mjs <outDir>: Dell only. Walks every case of every screens/<group>/cases.json at 390x844 and 320x640.
 // Per case (all optional): "taps" = steps in order. A string is a selector; a plain word (no CSS/text prefix) is
-// clicked as text=<word>. An object {"type":[selector,text]} types text into a field.
+// clicked as text=<word>. An object {"type":[selector,text]} types text into a field; {"file":selector} picks a made-up photo.
 // "shows" = words that must be on screen. "gone" = words that must NOT be on screen (a saved or hidden thing).
 // "focus" = selector of the field that must hold the cursor, whole on screen and clear of the bar at the bottom.
 // Screenshots go to <outDir>/shots/ as jpeg files (the log only names them, so it stays readable).
@@ -39,9 +39,9 @@ const shot = async (page, name) => {
 // The page and every open sheet: a sheet is fixed on top, so the page width alone does not see it.
 const spill = (page) => page.evaluate(() => Math.max(
   document.documentElement.scrollWidth - innerWidth,
-  ...[...document.querySelectorAll('.p3-frame, .p3-main, .ev2-page')].map((p) => p.scrollWidth - p.clientWidth),
+  ...[...document.querySelectorAll('.p3-frame, .p3-main, .ev2-page, .cm-look-in, .cm-look-bar')].map((p) => p.scrollWidth - p.clientWidth),
   // A row can be cut off without the page growing: no control may end past the edge.
-  ...[...document.querySelectorAll('.p3-frame button, .p3-frame input, .p3-frame select')].map((b) => Math.floor(b.getBoundingClientRect().right - innerWidth)),
+  ...[...document.querySelectorAll('.p3-frame button, .p3-frame input, .p3-frame select, .cm-look-top button, .cm-look-bar button')].map((b) => Math.floor(b.getBoundingClientRect().right - innerWidth)),
   ...[...document.querySelectorAll('.ev2-sheet-panel')].map((p) => p.scrollWidth - p.clientWidth),
 ));
 
@@ -71,6 +71,10 @@ await Promise.all([0, 1, 2, 3].map(async () => {
         if (extra.length || missing.length) fail('picker ids do not match cases.json');
       }
       for (const step of c.taps ?? []) {
+        if (step && typeof step === 'object' && step.file) {
+          try { await page.setInputFiles(step.file, { name: 'flyer.png', mimeType: 'image/png', buffer: Buffer.from('made-up') }); await page.waitForTimeout(2500); } catch (e) { fail(`FILE ${w} ${c.as ?? c.id} ${step.file}: ${e.message.split('\n')[0]}`); }
+          continue;
+        }
         if (step && typeof step === 'object' && step.type) {
           const sel = step.type[0];
           // '@FIRST' = a day 20 days from now, so the walk never types an old date.
@@ -87,6 +91,8 @@ await Promise.all([0, 1, 2, 3].map(async () => {
       console.log(`CASE ${w} ${c.as ?? c.id} [${c.file}] spill=${sp} `);
       // A create screen lies over the whole site: read only that screen and the sheets on it.
       const text = await page.evaluate(() => {
+        const look = document.querySelector('.cm-look');
+        if (look) return look.innerText;
         const over = [...document.querySelectorAll('.p3-frame, .p3-portal, .pm-picker, .ev2-sheet-panel')];
         return over.length ? over.filter((el) => !over.some((o) => o !== el && o.contains(el))).map((el) => el.innerText).join('\n') : document.body.innerText;
       });
@@ -115,7 +121,7 @@ await Promise.all([0, 1, 2, 3].map(async () => {
       await shot(page, `${w}-${c.as ?? c.id}-top`);
       // The rest of a long page, one phone screen at a time (390 only: 320 is the sideways check).
       const tall = await page.evaluate(() => {
-        const box = [...document.querySelectorAll('.p3-frame, .p3-frame *')].find((el) => el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY));
+        const box = document.querySelector('.cm-look-in') ?? [...document.querySelectorAll('.p3-frame, .p3-frame *')].find((el) => el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY));
         window.__scroller = box ?? document.scrollingElement;
         return document.querySelector('.p3-frame') && !box ? 0 : window.__scroller.scrollHeight;
       });

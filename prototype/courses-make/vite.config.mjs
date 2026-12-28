@@ -64,6 +64,11 @@ const PAGE_CHANGES = {
     ['                This event will not take place\n', "                {isCourse ? 'This course' : 'This event'} will not take place\n"],
   ],
   'src/modules/event-page/bento/BentoPage.tsx': [
+    // DC4: the page says it is a course at the top, with or without a price.
+    ['        <EventTopBoxes\n', `        {isMultiDateType && !!snapshot?.course?.classes.length && (
+          <p className="mb-2 text-center text-[12px] font-extrabold uppercase tracking-[0.08em]" style={{ color: 'hsl(var(--bento-accent))' }}>{'Course \\u00b7 ' + snapshot.course.classes.length + ' classes'}</p>
+        )}
+        <EventTopBoxes\n`],
     ['              <EventCancelledBanner\n', '              <EventCancelledBanner\n                isCourse={isMultiDateType}\n'],
     ['            isCancelled={pageModel.page.isCancelled}\n          />', '            isCancelled={pageModel.page.isCancelled}\n            isCourse={isMultiDateType}\n          />'],
     // V2: a finished course's date tile says Finished, not "No date announced yet".
