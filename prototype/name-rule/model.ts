@@ -1,12 +1,15 @@
-// Prototype only: the real step model, with the proposed first-name rule on top.
-import { disabledReason as liveReason, type Answers } from '@/modules/organiser/home/onboarding/dancer4/dancer4Model';
+// Prototype only: the real step model, with the one first-name rule and the new words on top.
+import { STEP_COPY as LIVE_COPY, disabledReason as liveReason, type Answers, type StepCopy } from '@/modules/organiser/home/onboarding/dancer4/dancer4Model';
 import type { ProfileField } from '@/lib/profileCompletion';
+import { firstNameProblem } from './firstNameRule';
 
 export * from '@/modules/organiser/home/onboarding/dancer4/dancer4Model';
 
-export const disabledReason = (field: ProfileField, answers: Answers, cityRequested: boolean): string | null => {
-  const name = answers.first_name.trim();
-  if (field !== 'first_name' || !name) return liveReason(field, answers, cityRequested);
-  if ((name.match(/\p{L}/gu) ?? []).length < 3) return 'First name needs at least 3 letters.';
-  return name.length > 40 ? 'First name can be 40 characters at most.' : null;
+/** The question as people say it, and who sees the answer (the reason a real name matters). */
+export const STEP_COPY: Record<ProfileField, StepCopy> = {
+  ...LIVE_COPY,
+  first_name: { ...LIVE_COPY.first_name, title: 'What is your first name?', why: 'Dancers and organisers see it on your profile.' },
 };
+
+export const disabledReason = (field: ProfileField, answers: Answers, cityRequested: boolean): string | null =>
+  (field === 'first_name' ? firstNameProblem(answers.first_name) : liveReason(field, answers, cityRequested));

@@ -1,0 +1,8 @@
+/* The name question inside the real question flow (Dancer4Flow). px on purpose: phones set html to about 13.5px. */
+.nr-title { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 800; color: #fff; }
+.nr-error { margin: 0; font-size: 13.5px; line-height: 19px; font-weight: 600; color: #ff8f8f; }
+/* off means off: grey, not a dimmed orange that still looks tappable */
+button.nr-pill { min-height: 48px; font-size: 16px; }
+button.nr-pill[aria-disabled='true'], button.nr-pill:disabled { background: #262626; color: #8f8f8f; opacity: 1; box-shadow: none; }
+/* the page title steps back so the question is the first thing read */
+.nr-eyebrow { margin: 0; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #ababab; }

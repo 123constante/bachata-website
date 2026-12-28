@@ -1,9 +1,9 @@
 // Prototype only. Made-up data; nothing is sent anywhere.
-import { hide } from './stub';
-import { useState } from 'react';
+import { scene } from './stub';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import '@/index.css';
 import { AppChrome } from '@/components/AppChrome';
@@ -13,57 +13,157 @@ import { SearchProvider } from '@/components/search/SearchProvider';
 import { AuthProvider } from '@/hooks/useAuth';
 import CommunityPage from '@/modules/community-page/CommunityPage';
 import { Dancer4Flow } from '@/modules/organiser/home/onboarding/dancer4/Dancer4Flow';
-import type { ProfileCompletion } from '@/lib/profileCompletion';
+import type { ProfileCompletion, ProfileField } from '@/lib/profileCompletion';
+import { LONG_NAME, RAFFLE_NIGHT, VIEWERS, type Viewer } from './data';
+import { FirstNameField } from './FirstNameField';
+import { firstNameProblem } from './firstNameRule';
+import { Keyboard, KEYBOARD_HEIGHT } from './Keyboard';
+import { RaffleNameStep } from './RaffleNameStep';
+import './nameStep.css';
 
-const NAMES: Record<string, string> = { two: 'Al', ok: 'Ana', long: 'Anastasia-Maximiliana-Konstantinopoulou-Smith' };
-const CASES = {
-  name: [['two', '2 letters'], ['ok', '3 letters'], ['long', 'Too long']],
-  list: [['today', 'Today'], ['after', 'After']],
-} as const;
+type Case = {
+  id: string; group: string; label: string; screen: 'finish' | 'dancers' | 'raffle' | 'white';
+  typed?: string; savedName?: string; missing?: ProfileField[]; tap?: boolean; failSave?: boolean; keyboard?: boolean;
+  viewer?: Viewer; today?: boolean;
+};
+const ALL: ProfileField[] = ['first_name', 'based_city_id', 'dance_role', 'avatar_url'];
+const NEW = 'New dancer: first name';
+const BACK = 'Dancer saved as "D"';
+const LIST = 'Dancers page';
+const OTHER = 'Same field elsewhere';
+const CASES: Case[] = [
+  { id: 'name-empty', group: NEW, label: 'Nothing typed', screen: 'finish', typed: '', keyboard: true },
+  { id: 'name-1', group: NEW, label: '1 letter', screen: 'finish', typed: 'A', keyboard: true },
+  { id: 'name-2', group: NEW, label: '2 letters', screen: 'finish', typed: 'Al', keyboard: true },
+  { id: 'name-2-tapped', group: NEW, label: '2 letters, tapped Next', screen: 'finish', typed: 'Al', tap: true, keyboard: true },
+  { id: 'name-dots', group: NEW, label: 'Dots do not count', screen: 'finish', typed: 'J.R.', keyboard: true },
+  { id: 'name-ok', group: NEW, label: '3 letters', screen: 'finish', typed: 'Ana', keyboard: true },
+  { id: 'name-long', group: NEW, label: 'Too long', screen: 'finish', typed: LONG_NAME, keyboard: true },
+  { id: 'name-no-signal', group: NEW, label: 'No signal on save', screen: 'finish', typed: 'Ana', tap: true, failSave: true, keyboard: true },
+  { id: 'name-keyboard-down', group: NEW, label: 'Keyboard closed', screen: 'finish', typed: 'Al' },
+  { id: 'back-list', group: BACK, label: '1. Sees why they are not listed', screen: 'dancers', viewer: VIEWERS.shortName },
+  { id: 'back-name', group: BACK, label: '2. Fixes the name', screen: 'finish', typed: 'D', savedName: 'D', missing: ['first_name'], keyboard: true },
+  { id: 'back-done', group: BACK, label: '3. Back on the page, listed', screen: 'dancers', viewer: VIEWERS.justFixed },
+  { id: 'list-visitor', group: LIST, label: 'Visitor, after', screen: 'dancers', viewer: VIEWERS.visitor },
+  { id: 'list-two-left', group: LIST, label: 'Signed in, 2 things left', screen: 'dancers', viewer: VIEWERS.twoLeft },
+  { id: 'list-today', group: LIST, label: 'Visitor, today (for comparison)', screen: 'dancers', viewer: VIEWERS.visitor, today: true },
+  { id: 'raffle-tapped', group: OTHER, label: 'Raffle winner, 2 letters, tapped', screen: 'raffle', typed: 'Al', tap: true, keyboard: true },
+  { id: 'raffle-ok', group: OTHER, label: 'Raffle winner, 3 letters', screen: 'raffle', typed: 'Ana', keyboard: true },
+  { id: 'white-tapped', group: OTHER, label: 'Organiser adds a person (white)', screen: 'white', typed: 'Al', tap: true },
+];
 
-/** The same wrapper the Finish your profile page draws around the questions. */
-const NameStep = ({ typed }: { typed: string }) => (
+const params = new URLSearchParams(window.location.search);
+const SHOT = params.has('shot');
+
+/** The same wrapper the Finish your profile page draws around the questions; the page title steps back to a small line. */
+const FinishScreen = ({ c, onDone }: { c: Case; onDone: () => void }) => (
   <GlobalLayout showSubheader={false} showGradientBg={false}>
-    <div className="px-4 pb-24 pt-6">
+    <div className="px-4 pb-24 pt-4">
       <div className="mx-auto w-full max-w-md space-y-3">
-        <h1 className="text-lg font-bold text-foreground">Finish your profile</h1>
-        <div className="rounded-xl border border-border bg-card p-3" onSubmitCapture={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+        <h1 className="nr-eyebrow">Finish your profile</h1>
+        <div className="rounded-xl border border-border bg-card p-3">
           <Dancer4Flow
-            missing={['first_name', 'based_city_id', 'dance_role', 'avatar_url']}
-            profileId="p0"
-            prefill={{ first_name: typed, city_id: null }}
-            refetch={async () => ({}) as ProfileCompletion}
-            onDone={() => {}}
+            missing={c.missing ?? ALL}
+            profileId="p1"
+            prefill={{ first_name: c.typed || null, city_id: null }}
+            refetch={async () => ({ status: 'complete' }) as ProfileCompletion}
+            onDone={onDone}
+            {...({ savedName: c.savedName ?? null } as object)}
           />
         </div>
+        <Link to="/account/settings" className="flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-2">
+          Account settings (sign out or delete account)
+        </Link>
       </div>
     </div>
   </GlobalLayout>
 );
 
+const RaffleScreen = ({ c }: { c: Case }) => {
+  const [name, setName] = useState(c.typed ?? '');
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', paddingBottom: c.keyboard ? KEYBOARD_HEIGHT : 0, background: '#150a1c' }} data-raffle>
+      <RaffleNameStep value={name} onChange={setName} onContinue={() => {}}
+        chrome={{ index: 0, total: 3, intro: 'You won. Three quick questions so the organiser knows who to look for.', night: RAFFLE_NIGHT, onBack: () => {}, onBackToPick: () => {} }} />
+    </div>
+  );
+};
+
+/** A sketch of the white dashboard look (organiser, teacher and DJ screens): heading, the field, one big button. */
+const WhiteScreen = ({ c }: { c: Case }) => {
+  const [name, setName] = useState(c.typed ?? '');
+  const [tried, setTried] = useState(false);
+  return (
+    <div style={{ minHeight: '100vh', background: '#fff', color: '#1c2433', padding: '28px 20px', fontFamily: 'Outfit, Inter, system-ui, sans-serif' }} data-white>
+      <form style={{ maxWidth: 420, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (firstNameProblem(name)) setTried(true); }}>
+        <h1 style={{ margin: 0, fontSize: 24, lineHeight: 1.2, fontWeight: 700 }}>Add a person</h1>
+        <p style={{ margin: 0, fontSize: 15, color: '#5b6577' }}>Their first name, as dancers know them.</p>
+        <FirstNameField look="light" value={name} tried={tried} onChange={(v) => { setTried(false); setName(v); }} />
+        <button type="submit" style={{ height: 52, borderRadius: 12, border: 0, background: '#f0703a', color: '#1c1205', fontSize: 16, fontWeight: 700 }}>Add person</button>
+      </form>
+    </div>
+  );
+};
+
+/** A tap on "Finish my profile" in the drawing opens the name step. */
+const Follow = ({ onFinish }: { onFinish: () => void }) => {
+  const { pathname } = useLocation();
+  useEffect(() => { if (pathname === '/finish-profile') onFinish(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+};
+
+const Site = ({ path, children, onFinish }: { path: string; children: ReactNode; onFinish?: () => void }) => (
+  <QueryClientProvider client={new QueryClient()}>
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider><CityProvider><SearchProvider>
+        {onFinish && <Follow onFinish={onFinish} />}
+        <AppChrome>{children}</AppChrome>
+      </SearchProvider></CityProvider></AuthProvider>
+    </MemoryRouter>
+  </QueryClientProvider>
+);
+
 const App = () => {
-  const [screen, setScreen] = useState<keyof typeof CASES>('name');
-  const [kase, setCase] = useState<string>('two');
-  hide.unfinished = kase === 'after';
-  const pill = (on: boolean) => ({ minHeight: 40, padding: '0 12px', borderRadius: 20, border: '1px solid #888', background: on ? '#fff' : '#222', color: on ? '#000' : '#fff', fontSize: 13 });
+  const [id, setId] = useState(params.get('case') ?? CASES[0].id);
+  const at = Math.max(0, CASES.findIndex((k) => k.id === id));
+  const c = CASES[at];
+  scene.viewer = c.viewer ?? VIEWERS.visitor;
+  scene.hideUnfinished = !c.today;
+  scene.failSave = !!c.failSave;
+  scene.danaListed = c.id === 'back-done';
+
+  // "Tapped" cases: the drawing presses the button once, so the answer to a tap is on screen.
+  useEffect(() => {
+    if (!c.tap) return;
+    const t = setTimeout(() => document.querySelector<HTMLButtonElement>('[data-testid="dancer4"] button[type="submit"], [data-raffle] footer button, [data-white] button[type="submit"]')?.click(), 500);
+    return () => clearTimeout(t);
+  }, [c]);
+  useEffect(() => { window.scrollTo(0, 0); }, [id]);
+
+  const groups = [...new Set(CASES.map((k) => k.group))];
+  const arrow = { width: 44, height: 44, borderRadius: 10, border: '1px solid #555', background: '#1b1b1b', color: '#fff', fontSize: 18 } as const;
   return (
     <>
-      {/* A fresh cache per case, so the list is read again. */}
-      <QueryClientProvider key={`${screen}-${kase}`} client={new QueryClient()}>
-        <MemoryRouter initialEntries={[screen === 'list' ? '/dancers' : '/finish-profile']}>
-        <AuthProvider><CityProvider><SearchProvider>
-          <AppChrome>{screen === 'list' ? <CommunityPage /> : <NameStep typed={NAMES[kase] ?? ''} />}</AppChrome>
-        </SearchProvider></CityProvider></AuthProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-      <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 9999, background: '#000', borderTop: '1px solid #555', padding: 8, display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
-        <button type="button" style={pill(screen === 'name')} onClick={() => { setScreen('name'); setCase('two'); }}>Name step</button>
-        <button type="button" style={pill(screen === 'list')} onClick={() => { setScreen('list'); setCase('today'); }}>Dancers page</button>
-        <span style={{ flexBasis: '100%', height: 0 }} />
-        {CASES[screen].map(([c, label]) => <button key={c} type="button" style={pill(kase === c)} onClick={() => setCase(c)}>{label}</button>)}
+      <div key={c.id} style={SHOT ? undefined : { paddingTop: 57 }}>
+        {c.screen === 'finish' && <Site path="/finish-profile"><FinishScreen c={c} onDone={() => setId(c.savedName ? 'back-done' : 'list-visitor')} /></Site>}
+        {c.screen === 'dancers' && <Site path="/dancers" onFinish={() => setId(c.id === 'back-list' ? 'back-name' : 'name-empty')}><CommunityPage /></Site>}
+        {c.screen === 'raffle' && <RaffleScreen c={c} />}
+        {c.screen === 'white' && <WhiteScreen c={c} />}
       </div>
+      {c.keyboard && <Keyboard />}
+      {!SHOT && (
+        <div style={{ position: 'fixed', left: 0, right: 0, top: 0, zIndex: 9999, background: '#000', borderBottom: '1px solid #555', padding: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
+          <button type="button" aria-label="Previous case" style={arrow} onClick={() => setId(CASES[(at + CASES.length - 1) % CASES.length].id)}>&lsaquo;</button>
+          <select aria-label="Case" value={c.id} onChange={(e) => setId(e.target.value)} style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 10, border: '1px solid #555', background: '#1b1b1b', color: '#fff', fontSize: 14, padding: '0 8px' }}>
+            {groups.map((g) => <optgroup key={g} label={g}>{CASES.filter((k) => k.group === g).map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</optgroup>)}
+          </select>
+          <button type="button" aria-label="Next case" style={arrow} onClick={() => setId(CASES[(at + 1) % CASES.length].id)}>&rsaquo;</button>
+        </div>
+      )}
     </>
   );
 };
 
+// The case list, for the screenshot script.
+(window as unknown as { __cases: string[] }).__cases = CASES.map((k) => k.id);
 createRoot(document.getElementById('root')!).render(<App />);
