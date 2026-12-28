@@ -182,6 +182,10 @@
       "reason": "Dancer profile."
     },
     {
+      "name": "my_profile_finish_save_v2",
+      "reason": "Finish-your-profile answers on the caller's own dancer row; not an event edit."
+    },
+    {
       "name": "save_my_signin_email_v1",
       "reason": "Copies the dancer's own sign-in email to their private profile email; never public; not an event write."
     },
