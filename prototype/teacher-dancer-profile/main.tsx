@@ -11,10 +11,11 @@ import '@/modules/dancer-app/theme/gigPoster.css';
 import '@/modules/dancer-app/screens/onboarding/posterFonts.css';
 import '@/modules/teacher-way-in/teachWayIn.css';
 import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
-import { PosterCity, PosterLead, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
+import { PosterCity, PosterLead, PosterPartner, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 import type { PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 import { Finished, TeachList, TeachName, TeachYears } from '@/modules/teacher-way-in/views/Journey';
 import { PrivateArea, PrivateAsk, PrivateKinds, PrivateYesNo } from '@/modules/teacher-way-in/views/PrivateLessons';
+import { PartnerIdeal } from '@/modules/teacher-way-in/views/PartnerIdeal';
 import { ASK_WAYS, AT_HOME, areaNeeded, askHref, priceOf, type AskWay } from '@/modules/teacher-way-in/privateAsk';
 import { ALSO_CALLED, STYLE_NAMES, styleGroups } from '@/modules/areas/shared/teachingStyles';
 import { Header } from '@/modules/person-page/restore/Header';
@@ -100,11 +101,8 @@ const App = () => {
       : MADE_UP;
     return withPrice ? mine : { ...mine, fromPounds: null };
   };
-  const partnerScreen = (sheet: boolean) => poster(
-    <>
-      <PosterPartner answer={pd.answer} onAnswer={(a) => setPd({ ...pd, answer: a })} plain onContinue={() => (pd.answer === 'yes' ? at('psheet') : at('done'))} onSkip={() => { setPd({ ...pd, answer: null }); at('done'); }} />
-      {sheet ? <PosterPartnerSheet draft={pd} onChange={setPd} onClose={() => at('partner')} onSave={() => at('done')} onSkip={() => at('done')} /> : null}
-    </>,
+  const partnerScreen = () => poster(
+    <PosterPartner answer={pd.answer} onAnswer={(a) => setPd({ ...pd, answer: a })} plain onContinue={() => (pd.answer === 'yes' ? at('psheet') : at('done'))} onSkip={() => { setPd({ ...pd, answer: null }); at('done'); }} />,
   );
   const teacherPage = (withPrice: boolean) => (
     <MemoryRouter>
@@ -123,7 +121,7 @@ const App = () => {
   );
   return (
     <>
-      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{width:44px;flex:none;border-radius:8px;border:1px solid #666;background:#222;color:#fff}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh;display:flex;flex-direction:column}#stage>.teach-way{flex:1;min-height:calc(100dvh - 44px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-mid>.poster-signup-foot){min-height:calc(100dvh - 62px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-rows){height:calc(100dvh - 62px);min-height:0}#stage .dancer-app[data-look=poster] .poster-signup-sheet{top:104px}'}</style>
+      <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{width:44px;flex:none;border-radius:8px;border:1px solid #666;background:#222;color:#fff}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh;display:flex;flex-direction:column}#stage>.teach-way{flex:1;min-height:calc(100dvh - 44px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-mid>.poster-signup-foot){min-height:calc(100dvh - 62px)}#stage .dancer-app[data-look=poster] .poster-signup:has(.poster-signup-rows){height:calc(100dvh - 62px);min-height:0}'}</style>
       <div id="bar">
         <select aria-label="Screen" data-testid="screen" value={step} onChange={(e) => jump(e.target.value as Step)}>
           {STEPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -146,8 +144,8 @@ const App = () => {
         {step === 'p2' && <PrivateArea n={n} places={places} area={area} miles={miles} price={price} error={err} onArea={setArea} onMiles={setMiles} onPrice={(v) => { setErr(null); setPrice(v); }} onNext={() => (typedPrice === 'bad' ? setErr('Type the price as a whole number, like 40. Or leave it empty.') : next())} onBack={back} />}
         {step === 'p3' && <PrivateAsk n={n} way={way} values={values} error={err} onWay={(w) => { setErr(null); setWay(w); }} onValue={(w, v) => { setErr(null); setValues({ ...values, [w]: v }); }} onNext={() => (typedAsk ? next() : setErr(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.'))} onBack={back} />}
         {step === 'dyears' && poster(<PosterYears year={dyear} onPick={setDyear} plain onContinue={next} onSkip={() => { setDyear(null); next(); }} />)}
-        {step === 'partner' && partnerScreen(false)}
-        {step === 'psheet' && partnerScreen(true)}
+        {step === 'partner' && partnerScreen()}
+        {step === 'psheet' && <PartnerIdeal n={n} draft={pd} onChange={setPd} onNext={() => at('done')} onSkip={() => at('done')} onBack={back} />}
         {step === 'done' && <Finished name={name} city={city ?? 'London'} photo={photo} facts={facts} fresh={false} copied={copied} onShare={() => setCopied(true)} onSee={() => at('page')} onNotMe={() => {}} onMessage={() => {}} />}
         </div>}
       </div>
