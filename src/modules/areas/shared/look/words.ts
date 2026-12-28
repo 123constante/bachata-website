@@ -56,7 +56,7 @@ export interface Field {
   label: string;
   kind: FieldKind;
   /** page = needed before the public page shows; live = needed before events can go live. */
-  needed?: 'page' | 'live';
+  needed?: 'page' | 'area' | 'live';
   help?: string;
   placeholder?: string;
   /** Quick picks that write the same text as typing it. */
@@ -67,7 +67,7 @@ export interface Field {
 }
 export interface Section { title: string; fields: Field[] }
 
-export const NEEDED_WORDS = { page: 'Needed to show your page', live: REQUIRED_HINT } as const;
+export const NEEDED_WORDS = { page: 'Needed to show your page', area: 'Needed for your DJ area', live: REQUIRED_HINT } as const;
 export const LIST_MAX = LIST_MAX_ITEMS;
 export const ITEM_MAX = LIST_ITEM_MAX;
 
@@ -84,8 +84,8 @@ function detail(role: Role, key: string, shown: Pick<Field, 'kind'> & Partial<Fi
   };
 }
 
-/** The teacher page opens only with a photo and a city; the DJ page opens without them (pageLiveOf), so there they are optional. */
-const findYou = (needed?: 'page'): Section => ({ title: 'So people find you', fields: [
+/** Photo and city are needed for both: the teacher page opens only with them; the DJ area asks for them (the DJ page itself stays public without). */
+const findYou = (needed: 'page' | 'area'): Section => ({ title: 'So people find you', fields: [
   { key: 'photo', label: 'Your photo', kind: 'photo', needed },
   { key: 'city', label: 'Your city', kind: 'text', needed, placeholder: 'Start typing your city' },
 ] });
@@ -108,7 +108,7 @@ export const SECTIONS: Record<Role, { withPicker: Section[]; oldBoxes: Section[]
     { title: 'How students reach you', fields: REACH },
   ];
   const djTop: Section[] = [
-    findYou(),
+    findYou('area'),
     { title: 'Your DJ name and music', fields: [
       detail('dj', 'dj_name', { kind: 'text' }),
       detail('dj', 'genres', { kind: 'list', picks: ['Bachata', 'Kizomba', 'Salsa'] }),
@@ -144,7 +144,7 @@ export interface Measure { filled: number; total: number; next: string | null; l
 export function measure(sections: readonly Section[], d: Readonly<Record<string, unknown>>): Measure {
   const counted = sections.flatMap((s) => s.fields).filter((f) => !f.uncounted);
   const missing = counted.filter((f) => !isFilled(d[f.key]));
-  const order = [...missing.filter((f) => f.needed === 'page'), ...missing.filter((f) => f.needed === 'live'), ...missing.filter((f) => !f.needed)];
+  const order = [...missing.filter((f) => f.needed === 'page' || f.needed === 'area'), ...missing.filter((f) => f.needed === 'live'), ...missing.filter((f) => !f.needed)];
   const total = counted.length;
   const filled = total - missing.length;
   return {
