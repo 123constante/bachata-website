@@ -127,7 +127,7 @@ describe('the role go-live keys are the server list, and real editor fields', ()
 const none = () => undefined;
 const FORM: Omit<TeacherDetailsProps, 'role' | 'sections'> = {
   state: 'ready', back: 'Teacher', name: 'Ana', draft: {}, measure: { filled: 0, total: 1, line: '', next: null, pageLive: null },
-  dirty: false, saving: false, saveError: null, errors: {}, shake: false, fromDancer: false, foundNumber: null, lessons: [], uploading: false,
+  dirty: false, saving: false, saveError: null, errors: {}, shake: false, fromDancer: false, lessons: [], uploading: false,
   onChange: none, onSave: none, onBack: none, onPhoto: none, onLessons: none, onRetry: none, onSignIn: none, onFinishDancer: none,
 };
 
