@@ -106,7 +106,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const { data: home } = useP3Home();
   const myRoles = (home?.organisers ?? []).filter((o) => o.series.some((s) => s.id === ws.series.id)).map((o): string => o.role);
   const { isAdmin } = useIsAdmin();
-  const team = whenOn && !isAdmin && myRoles.length > 0 && !myRoles.some((r) => r === 'owner' || r === 'manager');
+  const contributor = !isAdmin && myRoles.length > 0 && !myRoles.some((r) => r === 'owner' || r === 'manager');
+  const team = whenOn && contributor;
   // Only the sign-in trip reopens the form by itself, and only while the add button is shown and not greyed.
   useEffect(() => { clearAddDateReopen(ws.series.id); }, [ws.series.id]);
   const { saveNow: saveOnly, fail, clearFail, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
@@ -218,7 +219,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     return r;
   };
   // Back from the sign-in trip of the dates list: the ticked dates were kept, so the list opens again.
-  useEffect(() => { if (flags.organiserExtraDate && weekly && hasKeptDates(ws.series.id)) setDatesOpen(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A tick later: opening it moves the browser history, which must not happen while the page is still mounting.
+  useEffect(() => { const t = setTimeout(() => { if (flags.organiserExtraDate && weekly && hasKeptDates(ws.series.id)) setDatesOpen(true); }); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // One answer to "what is left" for the whole page: the red marks, the button's number and its jump.
   const check = useGoLiveCheck(ws.series.id, draft);
   const prog = useDateProgramme(draft && picked ? picked.id : null);
@@ -409,7 +411,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         />
       )}
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
-      <DatesSheet open={datesOpen && !(whenOn && whenOpen)} loading={datesWait} onRetry={all.failed ? all.retry : undefined} onCancel={weekly && !team ? cancelSeveral : undefined} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={team ? undefined : addDate} minDate={today} ws={ws} onAddDate={extraOn && !every && !team ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
+      <DatesSheet open={datesOpen && !(whenOn && whenOpen)} loading={datesWait} onRetry={all.failed ? all.retry : undefined} onCancel={weekly && !contributor ? cancelSeveral : undefined} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={contributor ? undefined : addDate} minDate={today} ws={ws} onAddDate={extraOn && !every && !contributor ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
       {whenOn && whenOpen && (
         <WhenIsItSheet ws={ws} today={today} viewer={team ? 'team' : isAdmin ? 'admin' : 'organiser'} pastLink={pastLink} onClose={() => setWhenOpen(false)}
           buyers={flags.organiserMatchSelling ? (date, close) => (
