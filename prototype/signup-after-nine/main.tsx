@@ -130,7 +130,7 @@ function App() {
   const [run, setRun] = useState(0);
   return (
     <>
-      <style>{'.d-bar{display:flex;gap:6px;overflow-x:auto;padding:8px;background:#000;position:sticky;top:0;z-index:9999}.d-bar button{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #666;color:#fff;background:#222;font-size:13px}.d-bar button[aria-pressed=true]{background:#fff;color:#000}.d-note{margin:0;padding:8px 12px;background:#ffd54a;color:#000;font-size:12px}'}</style>
+      <style>{'.d-bar{display:flex;gap:6px;overflow-x:auto;padding:8px;background:#000;position:sticky;top:0;z-index:9999}.d-bar button{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #666;color:#fff;background:#222;font-size:13px}.d-bar button[aria-pressed=true]{background:#fff;color:#000}.d-note{margin:0;padding:8px 12px;background:#ffd54a;color:#000;font-size:12px}.d-bar{height:61px;box-sizing:border-box}.spf.pq{height:calc(100dvh - 61px)!important}'}</style>
       <div className="d-bar">
         {(Object.keys(CASES) as Case[]).map((k) => <button key={k} type="button" aria-pressed={k === name} onClick={() => { setName(k); setRun(run + 1); }}>{CASES[k].label}</button>)}
       </div>
