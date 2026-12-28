@@ -6,7 +6,7 @@ import type { ClaimCandidate, ClaimHint, ClaimableOrganiser } from './claimHint'
 import type { HomeSeriesFull } from './homeModel';
 import type { Json } from '@/integrations/supabase/types';
 import { parseDateDetail, parseWorkspace, type DateDetail, type SeriesWorkspace } from './seriesModel';
-import { upsertCommand, type CommandEnvelope, type OwnerCommand } from './seriesCommands';
+import { upsertCommand, type BulkCommand, type CommandEnvelope, type OwnerCommand } from './seriesCommands';
 import { parseProgramme, parseSaveResult, type PeopleRole, type Programme, type SaveResult, type WireSession } from './programmeModel';
 import {
   parseIncomingRequests,
@@ -408,6 +408,15 @@ export async function runDateCommands(envs: CommandEnvelope[]): Promise<CommandR
   const { data, error } = await supabase.rpc('organiser_date_commands_batch_v1', { p_envelopes: envs as unknown as Json, p_all_or_nothing: true });
   if (error) throw error;
   return allSaved(data, envs.length) as CommandResponse[];
+}
+
+/** Several dates of one event in one call, all or nothing (admin_bulk_occurrence_command_p5): the envelope targets the EVENT at its version. */
+export async function runBulkCommand(seriesId: string, version: number, command: BulkCommand, key: string): Promise<CommandResponse> {
+  const { data, error } = await supabase.rpc('admin_bulk_occurrence_command_p5', {
+    p_envelope: { target_id: seriesId, expected_version: version, idempotency_key: key, command },
+  });
+  if (error) throw error;
+  return (data ?? { ok: true }) as unknown as CommandResponse;
 }
 
 /**
