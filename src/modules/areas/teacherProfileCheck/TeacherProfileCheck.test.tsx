@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ProfileCompletion } from '@/lib/profileCompletion';
 
@@ -11,8 +11,19 @@ const h = vi.hoisted(() => ({
   save: vi.fn(),
   reset: vi.fn(),
   ensure: vi.fn(),
+  /** true = the real useProfileCompletion, on made-up server answers. */
+  real: false,
+  rpc: vi.fn(),
 }));
-vi.mock('@/hooks/useProfileCompletion', () => ({ useProfileCompletion: () => ({ ...h.completion, refetch: h.refetch }) }));
+vi.mock('@/hooks/useProfileCompletion', async () => {
+  const actual = await vi.importActual<typeof import('@/hooks/useProfileCompletion')>('@/hooks/useProfileCompletion');
+  return { useProfileCompletion: () => (h.real ? actual.useProfileCompletion() : { ...h.completion, refetch: h.refetch }) };
+});
+vi.mock('@/hooks/useAuth', async () => {
+  const actual = await vi.importActual<typeof import('@/hooks/useAuth')>('@/hooks/useAuth');
+  return { ...actual, useAuth: () => (h.real ? { user: { id: 'u1' } } : actual.useAuth()) };
+});
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpc(...a) }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: (...a: unknown[]) => h.save(...a) }));
 vi.mock('./ensureMyTeachingRole', () => ({ ensureMyTeachingRole: (...a: unknown[]) => h.ensure(...a) }));
 vi.mock('@/components/auth/AuthGuard', () => ({ AuthGuard: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
@@ -55,6 +66,8 @@ vi.mock('@/components/profile/AvatarUpload', async () => {
 });
 
 import AreaRoutes from '../home/AreaRoutes';
+import { TeacherAreaWithCheck } from './TeacherProfileCheck';
+import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 
 const ALL = ['first_name', 'based_city_id', 'dance_role', 'avatar_url'] as const;
 const qcWithSpy = () => {
@@ -78,12 +91,80 @@ const fillAll = (skip?: string) => {
 
 beforeEach(() => {
   h.ensure.mockReset().mockResolvedValue('created');
+  h.real = false;
+  h.rpc.mockReset();
   h.completion = { status: 'incomplete', missing: [...ALL], profileId: 'p1' };
   h.refetch.mockReset().mockResolvedValue({ status: 'complete', missing: [], profileId: 'p1' });
   h.save.mockReset().mockResolvedValue({});
   h.reset.mockReset();
 });
 afterEach(cleanup);
+
+describe('the first "who am I" read is slow, fails or has no signal (F8)', () => {
+  /** Reads the same answer inside the area, as the Switch pill does: a failed read is asked again when it mounts. */
+  const Pill = () => <i>{useProfileCompletion().status}</i>;
+  const at = (path: string) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}><TeacherAreaWithCheck><p data-testid="area">area</p><Pill /></TeacherAreaWithCheck></MemoryRouter>
+    </QueryClientProvider>
+  );
+  const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  const answer = (fn: string) => Promise.resolve({ data: fn === 'profile_complete_v1' ? true : 'p1', error: null });
+  const asked = () => h.rpc.mock.calls.filter((c) => c[0] === '_my_dancer_profile_id_v1').length;
+  beforeEach(() => { h.real = true; vi.useFakeTimers(); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); act(() => onlineManager.setOnline(true)); });
+
+  it('failed: the area opens and STAYS open, not a blank page and a new read for ever', async () => {
+    h.rpc.mockImplementation(() => new Promise((r) => { setTimeout(() => r({ data: null, error: { message: 'boom' } }), 50); }));
+    render(at('/account/t'));
+    await tick(60);
+    expect(screen.getByTestId('area')).toBeTruthy();
+    // The pill asks once more: the area stays on the screen while it does.
+    await tick(20);
+    expect(screen.getByTestId('area')).toBeTruthy();
+    await tick(2000);
+    expect(screen.getByTestId('area')).toBeTruthy();
+    expect(asked()).toBeLessThanOrEqual(2);
+  });
+
+  it.each(['/account/t', '/account/t/details'])('%s slow: pale loading, then Try again really asks again and the area opens', async (path) => {
+    h.rpc.mockImplementation(() => new Promise(() => {}));
+    render(at(path));
+    await tick(0);
+    const wait = screen.getByTestId('role-area-wait');
+    expect([wait.className, wait.dataset.look, wait.dataset.role]).toEqual(['th', 'pale', 'teacher']);
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    await tick(9000);
+    expect(wait.textContent).toContain('did not load');
+    const before = asked();
+    h.rpc.mockImplementation(answer);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await tick(10);
+    expect(asked()).toBe(before + 1);
+    expect(screen.getByTestId('area')).toBeTruthy();
+  });
+
+  it('no signal: says so at once, and opens by itself when the signal is back', async () => {
+    onlineManager.setOnline(false);
+    h.rpc.mockImplementation(answer);
+    render(at('/account/t'));
+    await tick(0);
+    expect(screen.getByTestId('role-area-wait').textContent).toContain('did not load');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    await act(async () => { onlineManager.setOnline(true); });
+    await tick(10);
+    expect(screen.getByTestId('area')).toBeTruthy();
+  });
+
+  it('the private lessons page keeps its own waiting screen', async () => {
+    h.rpc.mockImplementation(() => new Promise(() => {}));
+    render(at('/account/t/lessons'));
+    await tick(9000);
+    expect(screen.getByTestId('teacher-check-loading')).toBeTruthy();
+    expect(screen.queryByTestId('role-area-wait')).toBeNull();
+  });
+});
 
 describe('TeacherProfileCheck', () => {
   it('zoom waiting for a tap: the button reads Save and open my teacher area, disabled; uploading reads Uploading...', () => {
