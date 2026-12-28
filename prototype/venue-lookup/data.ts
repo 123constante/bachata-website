@@ -42,7 +42,7 @@ type Case = { label: string } & (
   | { kind: 'live' }
   | { kind: 'event'; full: boolean }
   | { kind: 'venue'; full: boolean }
-  | { kind: 'public'; page: 'event' | 'venue'; draw: string });
+  | { kind: 'public'; draw: string });
 
 // Journey order: the index page lists them like this.
 export const CASES: Record<string, Case> = {

@@ -1,4 +1,4 @@
-﻿import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+﻿import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { ReportProblemLink } from '@/lib/contactLinks';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -78,8 +78,6 @@ type BentoPageProps = {
   eventSlug?: string | null;
   /** Set only when served at its short address; makes the page's own URL the subdomain origin. */
   subdomainLabel?: string | null;
-  /** Drawing only (prototype/venue-lookup): the app never passes it. */
-  venueFacts?: { nearestLine: string | null; tile: ReactNode };
 };
 
 // Copy for the three non-ready states, surfaced through the shared pink-cover
@@ -206,7 +204,7 @@ const TileShimmer = () => (
   <div className="min-h-[24px] flex-1 animate-pulse rounded-md bg-white/20" />
 );
 
-export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug, subdomainLabel = null, venueFacts }: BentoPageProps) => {
+export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug, subdomainLabel = null }: BentoPageProps) => {
   const pageUrl = eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, slug: resolvedEventSlug, id: eventId });
   const { snapshot, pageModel } = useEventPage(eventId, occurrenceId);
   // Flag organiserExtraDate: a link to a removed extra date says so (screen) instead of silently showing the next night.
@@ -663,7 +661,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           <VenueBlock
             location={pageModel.location}
             showCityLine={showPromoInTop}
-            nearestLine={venueFacts?.nearestLine}
             eventId={eventId}
             occurrenceId={pageModel.identity.occurrenceId}
           />
@@ -979,7 +976,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         />
 
         <BentoGrid hiddenBlocks={hiddenBlocks} renderBlock={renderBlock} />
-        {venueFacts?.tile}
 
         {/* Tickets page: opened by the sticky bar's Buy tickets; same suppression as the bar. */}
         {ticketsOpen && flags.publicTicketing && state === 'ready' && eventId && !over && !occurrence?.isCancelled && !pageModel.page.isPaused && (

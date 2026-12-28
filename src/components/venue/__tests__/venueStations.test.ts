@@ -1,7 +1,6 @@
 // The station shapes saved on prod, 2026-12-28: lines null or a list, mode missing, airports, no minutes, 1 to 3 stations.
 import { describe, expect, it } from 'vitest';
 import { stationLine, transportNotes, venueStations } from '../venueStations';
-import { facilityLabels } from '../VenueFacilitiesCard';
 
 const at = (o: object) => ({ station: 'Bank', line_names: ['Central'], walking_distance_minutes: 4, mode: 'metro', ...o });
 const words = (...stations: object[]) => venueStations({ nearest_stations: stations }).map(stationLine);
@@ -25,10 +24,4 @@ describe('venue stations', () => {
     expect(transportNotes(raw)).toBeNull();
   });
   it('blank notes are not a row', () => { expect(transportNotes({ notes: '  ' })).toBeNull(); expect(transportNotes({ notes: ' Side door ' })).toBe('Side door'); });
-});
-
-it('typed tags show as written, and nothing shows until the list has loaded', () => {
-  const list = new Map([['mirrors', { label: 'Mirrors', emoji: null }]]);
-  expect(facilityLabels(['mirrors', 'Shoe corner', ' '], list).map((f) => f.label)).toEqual(['Mirrors', 'Shoe corner']);
-  expect(facilityLabels(['mirrors'], new Map())).toEqual([]);
 });

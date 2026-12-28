@@ -21,11 +21,9 @@ type VenueBlockProps = {
   // occurrence-level filtering (only suppress the specific occurrence the user
   // came from, not the entire recurring series).
   occurrenceId?: string | null;
-  // Drawing only: the nearest station in words. Set (even to null) when the venue tile below carries the other facts.
-  nearestLine?: string | null;
 };
 
-export const VenueBlock = ({ location, showCityLine = false, eventId = null, occurrenceId = null, nearestLine }: VenueBlockProps) => {
+export const VenueBlock = ({ location, showCityLine = false, eventId = null, occurrenceId = null }: VenueBlockProps) => {
   const hasVenueIdentity = Boolean(location.venueName || location.address);
   if (!hasVenueIdentity) return null;
 
@@ -93,12 +91,7 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
             />
           </div>
         )}
-        {nearestLine && (
-          <div className="mt-auto break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]" style={{ color: '#a59474' }}>
-            {nearestLine}
-          </div>
-        )}
-        {nearestLine === undefined && hasWalkingLine && (
+        {hasWalkingLine && (
           <div
             className="mt-auto text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]"
             style={{ color: '#a59474' }}
@@ -110,7 +103,7 @@ export const VenueBlock = ({ location, showCityLine = false, eventId = null, occ
           </div>
         )}
         {/* A blank fact draws no row, so an unknown never reads as "No parking". */}
-        {nearestLine === undefined && [['Parking', location.parking], ['Wheelchair', WHEELCHAIR_WORDS[location.wheelchair ?? '']]].map(([label, value]) => value && (
+        {[['Parking', location.parking], ['Wheelchair', WHEELCHAIR_WORDS[location.wheelchair ?? '']]].map(([label, value]) => value && (
           <div key={label} className="break-words text-[9px] font-bold uppercase leading-[1.35] tracking-[0.08em]" style={{ color: '#a59474' }}>
             {label}: {value}
           </div>

@@ -50,16 +50,15 @@ Written before editing. "KB" = has a text input, so it also gets a `-kb` picture
 | box-wheelchair | Small box: three choices, nothing to type | no |
 | box-photo | Small box: photo, nothing to type | no |
 
-## Public pages, "show everything" (14)
+## Public venue page (6)
 
-Seven made-up venues, each on the event page (`public-event-<name>`) and the venue page (`public-venue-<name>`), inside the real site header and footer. Pictures: `<case>.jpg` (top), `-more` (at the venue facts), `-page` (the whole page), `-320`.
+Made-up venues on the live venue page (`public-venue-<name>`), inside the real site header and footer. Pictures: `<case>.jpg` (top), `-more` (at the venue facts), `-page` (the whole page), `-320`.
 
 | Name | What it is |
 |---|---|
 | full | Everything filled |
-| none | Nothing filled: only name and address, and "No photos yet" on the venue page |
+| none | Nothing filled: only name and address, and "No photos yet" |
 | stations | 3 stations saved out of order, long transport notes |
 | videos | 3 videos, one upright |
-| tags | Long custom tags, one with no spaces |
 | no-photos | No photos |
 | one-photo | One photo |

@@ -4,8 +4,6 @@ interface VenueFacilitiesCardProps {
   facilitiesNew: string[] | null;
   floorType: string | null;
   capacity: number | null;
-  /** Also show tags typed by hand. The database drops those on save today. */
-  showCustom?: boolean;
 }
 
 const FLOOR_LABELS: Record<string, string> = {
@@ -26,30 +24,19 @@ export function floorLabel(raw: string): string {
   return FLOOR_LABELS[key] ?? raw.charAt(0).toUpperCase() + raw.slice(1).replace(/_/g, ' ');
 }
 
-const words = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
-
-/** Saved feature tags with their names; a tag not in the list is one somebody typed. Nothing until the list has loaded. */
-export function facilityLabels(keys: string[] | null, lookup: Map<string, { label: string; emoji: string | null }>) {
-  if (lookup.size === 0) return [];
-  return (keys ?? []).filter((k) => k?.trim()).map((key) => ({ key, emoji: null, label: words(key.trim()), ...lookup.get(key) }));
-}
-
 export default function VenueFacilitiesCard({
   facilitiesNew,
   floorType,
   capacity,
-  showCustom = false,
 }: VenueFacilitiesCardProps) {
-  const { lookup } = useFacilityLookup({ dancerFacingOnly: !showCustom });
+  const { lookup } = useFacilityLookup({ dancerFacingOnly: true });
 
   const topChips: { key: string; label: string }[] = [];
   if (floorType) topChips.push({ key: 'floor', label: floorLabel(floorType) });
   if (capacity) topChips.push({ key: 'cap', label: `~${capacity} capacity` });
 
   const facilityPills: { key: string; emoji: string | null; label: string }[] = [];
-  if (showCustom) {
-    facilityPills.push(...facilityLabels(facilitiesNew, lookup));
-  } else if (Array.isArray(facilitiesNew)) {
+  if (Array.isArray(facilitiesNew)) {
     for (const k of facilitiesNew) {
       const meta = lookup.get(k);
       if (!meta) continue;
@@ -100,7 +87,7 @@ export default function VenueFacilitiesCard({
             {facilityPills.map((p) => (
               <span
                 key={p.key}
-                className={`inline-flex items-center gap-1 border px-2.5 py-1 text-[12px] font-medium ${showCustom ? 'max-w-full rounded-[14px] [overflow-wrap:anywhere]' : 'rounded-full'}`}
+                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-medium"
                 style={{
                   background: 'var(--va-surface2)',
                   borderColor: 'var(--va-line)',

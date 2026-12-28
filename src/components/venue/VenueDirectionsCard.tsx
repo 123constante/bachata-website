@@ -5,15 +5,10 @@ import type { VenueStation } from './venueStations';
 
 interface VenueDirectionsCardProps {
   addressLine: string | null;
-  nearestStation: string | null;
-  nearestLines: string[];
-  walkMinutes: number | null;
-  /** How you arrive (metro/airport/taxi/…); absent → metro (TfL roundel kept). */
-  mode?: string | null;
   googleMapsHref?: string | null;
-  /** Every saved station, nearest first. Absent = only the first one, as above. */
-  stations?: VenueStation[];
-  transportNotes?: string | null;
+  /** Every saved station, nearest first. */
+  stations: VenueStation[];
+  transportNotes: string | null;
   onDirections: () => void;
   onCopy: () => void;
 }
@@ -29,18 +24,12 @@ function Roundel({ size = 34 }: { size?: number }) {
 
 export default function VenueDirectionsCard({
   addressLine,
-  nearestStation,
-  nearestLines,
-  walkMinutes,
-  mode,
   googleMapsHref,
   stations,
   transportNotes,
   onDirections,
   onCopy,
 }: VenueDirectionsCardProps) {
-  const rows: VenueStation[] =
-    stations ?? (nearestStation ? [{ station: nearestStation, lines: nearestLines, walkMinutes, mode: mode ?? null, type: '' }] : []);
   return (
     <div
       className="overflow-hidden rounded-[18px] border"
@@ -116,11 +105,11 @@ export default function VenueDirectionsCard({
           </p>
         ) : null}
 
-        {rows.map((row, i) => {
+        {stations.map((row, i) => {
           // metro (and the legacy default) keeps the TfL roundel; other modes get a
           // mode-appropriate icon + label so non-London venues read correctly.
           const meta = resolveTransportMode(row.mode, row.lines);
-          const roundel = meta.mode === 'metro' && (!stations || !row.type || row.type === 'Underground');
+          const roundel = meta.mode === 'metro' && (!row.type || row.type === 'Underground');
           return (
           <div
             key={`${row.station}-${i}`}
@@ -173,11 +162,9 @@ export default function VenueDirectionsCard({
                 ) : (
                   <meta.Icon className="h-5 w-5" style={{ color: 'var(--va-accent)' }} />
                 )}
-                {stations ? (
-                  <span className="text-[8.5px] font-bold uppercase leading-tight tracking-[0.1em]" style={{ color: 'var(--va-text2)' }}>
-                    About
-                  </span>
-                ) : null}
+                <span className="text-[8.5px] font-bold uppercase leading-tight tracking-[0.1em]" style={{ color: 'var(--va-text2)' }}>
+                  About
+                </span>
                 <span
                   className="text-[26px] font-extrabold leading-none"
                   style={{
@@ -191,7 +178,7 @@ export default function VenueDirectionsCard({
                   className="text-center text-[8.5px] font-bold uppercase leading-tight tracking-[0.1em]"
                   style={{ color: 'var(--va-text2)' }}
                 >
-                  {!meta.isWalk ? 'min away' : stations ? 'min walk' : 'min to venue'}
+                  {meta.isWalk ? 'min walk' : 'min away'}
                 </span>
               </div>
             ) : null}

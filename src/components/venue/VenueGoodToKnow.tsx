@@ -24,7 +24,7 @@ interface InfoTile {
   fullWidth?: boolean;
 }
 
-export function formatTime(raw: string): string {
+function formatTime(raw: string): string {
   // raw is HH:MM:SS from Postgres time type
   const [h, m] = raw.split(':').map(Number);
   if (isNaN(h) || isNaN(m)) return raw;

@@ -20,15 +20,11 @@ import { ownVenueKey } from '@/modules/organiser/shared/venueLookup';
 import { venueOptionsQueryKey } from '@/modules/organiser/shared/publicVenues';
 import { VenueBlock } from '@/modules/event-page/bento/blocks/VenueBlock';
 import VenueEntity from '@/pages/VenueEntity';
-import { BentoPage } from '@/modules/event-page/bento/BentoPage';
-import { VenueFactsTile } from '@/components/venue/VenueFactsTile';
-import { stationLine, venueStations } from '@/components/venue/venueStations';
 import { CASES, VENUE_ID, eventLocation, liveAnswer, livePlace, publicVenue } from './data';
-import { EVENT_ID, PUBLIC, eventSnapshot, facilityOptions, whatsOn } from './publicData';
+import { PUBLIC, facilityOptions, whatsOn } from './publicData';
 
-// The "show everything" cases, on both public pages.
-for (const page of ['event', 'venue'] as const)
-  for (const [draw, c] of Object.entries(PUBLIC)) CASES[`public-${page}-${draw}`] = { label: `Public ${page} page, ${c.label}`, kind: 'public', page, draw };
+// The public venue page with each shape of saved facts.
+for (const [draw, c] of Object.entries(PUBLIC)) CASES[`public-venue-${draw}`] = { label: `Public venue page, ${c.label}`, kind: 'public', draw };
 
 const name = new URLSearchParams(location.search).get('case');
 const current = name ? CASES[name] : undefined;
@@ -39,7 +35,7 @@ const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   if (!url.includes('mockup.invalid')) return realFetch(input, init);
-  const drawn = !shown ? undefined : url.includes('get_public_venue_by_venues_id') ? shown : url.includes('event_view_p5') ? eventSnapshot(shown)
+  const drawn = !shown ? undefined : url.includes('get_public_venue_by_venues_id') ? shown
     : url.includes('calendar_events_dto') ? whatsOn : url.includes('facility_options') ? facilityOptions : undefined;
   const body = drawn ?? (url.includes('/functions/v1/venue-lookup') ? liveAnswer : url.includes('get_public_venue_by_venues_id') && current?.kind === 'venue' ? publicVenue(current.full) : url.includes('/rpc/get_') ? null : []);
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
@@ -74,12 +70,8 @@ function Screen() {
     );
   }
   if (current.kind === 'venue') return <VenueEntity />;
-  if (current.kind === 'public') {
-    // AppChrome: the real site header and footer.
-    if (current.page === 'venue') return <AppChrome><VenueEntity everyFact /></AppChrome>;
-    const nearest = venueStations(shown?.transport_json)[0];
-    return <AppChrome><BentoPage eventId={EVENT_ID} occurrenceId={null} venueFacts={{ nearestLine: nearest ? stationLine(nearest) : null, tile: shown && <VenueFactsTile venue={shown} /> }} /></AppChrome>;
-  }
+  // AppChrome: the real site header and footer.
+  if (current.kind === 'public') return <AppChrome><VenueEntity /></AppChrome>;
   return (
     <GlobalLayout breadcrumbs={buildBreadcrumbs('event.detail', { entityName: 'Friday Bachata', eventType: 'social', isLoading: false })}>
       {current.kind === 'event' ? (
@@ -101,12 +93,11 @@ function Screen() {
 
 createRoot(document.getElementById('root')!).render(
   <AppProviders>
-    <MemoryRouter initialEntries={[current?.kind === 'venue' || (current?.kind === 'public' && current.page === 'venue') ? `/venue-entity/${VENUE_ID}` : current?.kind === 'public' ? `/event/${EVENT_ID}` : '/']}>
+    <MemoryRouter initialEntries={[current?.kind === 'venue' || current?.kind === 'public' ? `/venue-entity/${VENUE_ID}` : '/']}>
       <CityProvider>
         <SearchProvider>
           <Routes>
             <Route path="/" element={<Screen />} />
-            <Route path="/event/:id" element={<Screen />} />
             <Route path="/venue-entity/:id" element={<Screen />} />
           </Routes>
         </SearchProvider>

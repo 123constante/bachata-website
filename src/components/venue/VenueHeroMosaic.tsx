@@ -7,22 +7,12 @@ interface VenueHeroMosaicProps {
   onPhoto: (index: number) => void;
   /** Hero is showing an event flyer, not a venue photo (alt text only). */
   isFlyerFallback?: boolean;
-  /** Only tiles that hold a picture, and one honest line when there is none (P813). */
-  realPhotosOnly?: boolean;
 }
 
-const PLACEHOLDER_GRADIENTS = [
-  'linear-gradient(135deg,#7a2160 0%,#c42b7a 66%,#e0568f 100%)',
-  'linear-gradient(135deg,#241b3a,#46306e)',
-  'linear-gradient(135deg,#16283a,#264a6e)',
-];
-
-const PLACEHOLDER_LABELS = ['Main studio', 'Mirrored hall', 'On-site cafe'];
+const NO_PHOTOS_GRADIENT = 'linear-gradient(135deg,#241b3a,#46306e)';
 
 interface SlotProps {
-  src: string | null;
-  fallbackGrad: string;
-  fallbackLabel: string;
+  src: string;
   badge?: number;
   alt: string;
   onClick: () => void;
@@ -31,8 +21,6 @@ interface SlotProps {
 
 function PhotoSlot({
   src,
-  fallbackGrad,
-  fallbackLabel,
   badge,
   alt,
   onClick,
@@ -44,27 +32,18 @@ function PhotoSlot({
       onClick={onClick}
       className="relative flex h-full items-center justify-center overflow-hidden border-none p-0"
       style={{
-        background: src ? '#0E0F13' : fallbackGrad,
+        background: '#0E0F13',
         cursor: 'pointer',
         ...style,
       }}
       aria-label={alt}
     >
-      {src ? (
-        <img
-          src={optimizedImageUrl(src, 640)}
-          alt={alt}
-          className="absolute inset-0 h-full w-full object-cover"
-          loading="eager"
-        />
-      ) : (
-        <div className="flex flex-col items-center justify-center gap-1 opacity-70">
-          <ImageIcon className="h-5 w-5 text-white" aria-hidden="true" />
-          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
-            {fallbackLabel}
-          </span>
-        </div>
-      )}
+      <img
+        src={optimizedImageUrl(src, 640)}
+        alt={alt}
+        className="absolute inset-0 h-full w-full object-cover"
+        loading="eager"
+      />
       {badge && badge > 0 ? (
         <span
           className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-bold text-white backdrop-blur"
@@ -96,7 +75,6 @@ export default function VenueHeroMosaic({
   photos,
   onPhoto,
   isFlyerFallback = false,
-  realPhotosOnly = false,
 }: VenueHeroMosaicProps) {
   const { main, accent } = splitNameForAccent(name);
   const overflow = Math.max(0, photos.length - 3);
@@ -120,10 +98,11 @@ export default function VenueHeroMosaic({
         ) : null}
       </h1>
 
-      {realPhotosOnly && photos.length === 0 ? (
+      {/* Only real pictures get a tile: no made-up labels on empty ones (P813). */}
+      {photos.length === 0 ? (
         <div
           className="flex h-[120px] flex-col items-center justify-center gap-1"
-          style={{ background: PLACEHOLDER_GRADIENTS[1] }}
+          style={{ background: NO_PHOTOS_GRADIENT }}
         >
           <ImageIcon className="h-5 w-5 text-white/70" aria-hidden="true" />
           <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">No photos yet</span>
@@ -132,35 +111,28 @@ export default function VenueHeroMosaic({
       <div
         className="grid h-[240px] gap-[3px] md:h-[360px]"
         style={{
-          gridTemplateColumns: realPhotosOnly && photos.length === 1 ? '1fr' : '1.75fr 1fr',
+          gridTemplateColumns: photos.length === 1 ? '1fr' : '1.75fr 1fr',
           gridTemplateRows: '1fr 1fr',
           background: 'var(--va-bg)',
         }}
       >
         <PhotoSlot
-          src={photos[0] ?? null}
-          fallbackGrad={PLACEHOLDER_GRADIENTS[0]}
-          fallbackLabel="Cover photo"
+          src={photos[0]}
           alt={isFlyerFallback ? `${name} event poster` : `${name} cover photo`}
           onClick={() => onPhoto(0)}
           style={{ gridRow: '1 / span 2' }}
         />
-        {realPhotosOnly && photos.length < 2 ? null : <PhotoSlot
-          src={photos[1] ?? null}
-          fallbackGrad={PLACEHOLDER_GRADIENTS[1]}
-          fallbackLabel={PLACEHOLDER_LABELS[1]}
-          alt={`${name} photo 2`}
-          onClick={() => onPhoto(Math.min(1, photos.length - 1))}
-          style={realPhotosOnly && photos.length === 2 ? { gridRow: '1 / span 2' } : undefined}
-        />}
-        {realPhotosOnly && photos.length < 3 ? null : <PhotoSlot
-          src={photos[2] ?? null}
-          fallbackGrad={PLACEHOLDER_GRADIENTS[2]}
-          fallbackLabel={PLACEHOLDER_LABELS[2]}
-          badge={overflow}
-          alt={`${name} photo 3`}
-          onClick={() => onPhoto(Math.min(2, photos.length - 1))}
-        />}
+        {photos.length < 2 ? null : (
+          <PhotoSlot
+            src={photos[1]}
+            alt={`${name} photo 2`}
+            onClick={() => onPhoto(1)}
+            style={photos.length === 2 ? { gridRow: '1 / span 2' } : undefined}
+          />
+        )}
+        {photos.length < 3 ? null : (
+          <PhotoSlot src={photos[2]} badge={overflow} alt={`${name} photo 3`} onClick={() => onPhoto(2)} />
+        )}
       </div>
       )}
     </div>
