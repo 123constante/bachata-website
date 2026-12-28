@@ -14,7 +14,7 @@ export interface WhoPage { id: string; name: string; photo: string | null; town:
 export type WhoState = { s: 'loading' } | { s: 'error'; onRetry: () => void } | { s: 'ready'; pages: readonly WhoPage[] };
 
 /** Your pages first, then A to Z. */
-export const whoOrder = (pages: readonly WhoPage[]): WhoPage[] =>
+const whoOrder = (pages: readonly WhoPage[]): WhoPage[] =>
   [...pages].sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name, 'en-GB'));
 
 export function WhoIsItFor({ state, onPick }: { state: WhoState; onPick: (id: string) => void }) {

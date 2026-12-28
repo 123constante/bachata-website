@@ -33,6 +33,7 @@ import { DRAFT_STORE_KEY, blankCreate, parseStoredDraft, savePlan, withFirstDate
 import { applySessionChoices, flyerToDraft } from '../flyerToDraft';
 import { classifyFlyerAnswer, flyerHandoff, flyerHandoffFor, forgetFlyerHandoff, resetWords } from '../useFlyerRead';
 import { ROWS, TODAY, VENUES, mk, realReply } from './flyerReadFixtures';
+import { picked } from './howOften';
 
 const page = { id: 'org1', name: 'Latin Nights', slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] };
 let sent: Array<{ command: { kind: string; payload: Record<string, unknown> } }> = [];
@@ -103,14 +104,14 @@ describe('the entry and the flags', () => {
   ])('reader %s, p3 %s, self-serve %s -> entry %s', async (r, p, s, shown) => {
     setFlags(r, p, s);
     at();
-    await screen.findByTestId('p3-new-kinds');
+    await screen.findByTestId('p3-ask-next');
     expect(!!screen.queryByTestId('p3-new-flyer')).toBe(shown);
   });
 
   it('flag off = the kind step is byte-for-byte the flag-on one without the entry', async () => {
     setFlags(false);
     const off = at();
-    await screen.findByTestId('p3-new-kinds');
+    await screen.findByTestId('p3-ask-next');
     const offHtml = off.getByTestId('p3-new-kind').innerHTML;
     cleanup();
     setFlags(true);
@@ -158,7 +159,7 @@ describe('each reader answer has its screen and a way forward', () => {
     if (/fill it in yourself/i.test(card.textContent!)) expect(screen.getByTestId('p3-flyer-blank')).toBeTruthy();
     expect(!!screen.queryByTestId('p3-flyer-pick')).toBe(again);
     fireEvent.click(screen.getByTestId('p3-flyer-blank'));
-    expect(screen.getByTestId('p3-new-kinds')).toBeTruthy();
+    expect(screen.getByTestId('p3-ask-next')).toBeTruthy();
   });
 
   it('sends the re-encoded photo with the signed-in token, never the anon key', async () => {

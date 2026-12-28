@@ -40,6 +40,7 @@ import { organiserStatus } from '../../../shared/organiserStatus';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import { flags } from '@/lib/featureFlags';
 import { DRAFT_STORE_KEY } from '../model';
+import { picked } from './howOften';
 
 const pg = (id: string, name: string, lifecycle_status = 'live') => ({ id, name, lifecycle_status });
 const LONG = 'X'.repeat(60);
@@ -145,7 +146,7 @@ describe('screens (switch ON)', () => {
     expect(a.querySelector('[aria-hidden="true"]')?.textContent).toBe('LN');
     fireEvent.click(a);
     expect(where).toBe(P3_PATHS.createFor('a'));
-    expect((await screen.findByTestId('p3-new-for')).textContent).toBe('For Latin Nights');
+    expect(await screen.findByTestId('p3-ask-next')).toBeTruthy();
   });
   it('deep link ?at=form&kind= with 2 pages and no o: picker, a tap keeps kind and opens the form', async () => {
     homeState.pages = SETS['2 live'];
@@ -154,13 +155,12 @@ describe('screens (switch ON)', () => {
     expect(where).toBe(P3_PATHS.createStep('form', 'weekly', 'b'));
     expect(await screen.findByTestId('p3-new-form')).toBeTruthy();
   });
-  it('Back from the kind step after a pick returns to the picker (no loop); a stored draft is kept', async () => {
+  it('Cancel on step 1 after a pick goes to My events (the drawing); a stored draft is kept', async () => {
     homeState.pages = SETS['2 live'];
     window.sessionStorage.setItem(DRAFT_STORE_KEY, '{"kept":1}');
     show(P3_PATHS.createFor('a'));
-    fireEvent.click(await screen.findByText('Back'));
-    expect(where).toBe(P3_PATHS.create);
-    expect(await screen.findByTestId('p3-new-start-pick')).toBeTruthy();
+    fireEvent.click(await screen.findByText(/Cancel/));
+    expect(where).toBe(P3_PATHS.events);
     expect(window.sessionStorage.getItem(DRAFT_STORE_KEY)).toBe('{"kept":1}');
   });
   it('?at=page with a picked organiser page redirects to its kind step, not the old page question', async () => {
@@ -175,7 +175,7 @@ describe('screens (switch ON)', () => {
     expect(screen.queryByTestId('p3-new-for')).toBeNull();
     cleanup(); Object.assign(flags, { organiserLookCreate: true }); homeState.pages = SETS['2 live'];
     show(P3_PATHS.createFor('a'));
-    expect(await screen.findByTestId('p3-new-kind')).toBeTruthy(); // KindTilesStep: note not added (GAP, file cap)
+    expect(await screen.findByTestId('p3-new-kind')).toBeTruthy();
   });
   it('a 60-character organiser page name with no spaces wraps', async () => {
     homeState.pages = SETS['12'];
@@ -195,7 +195,7 @@ describe('failure list', () => {
   it('becomes blocked between picker and form: the form URL shows screen 2', async () => { homeState.pages = [pg('a', 'Latin Nights', 'paused'), pg('b', 'Salsa Club')]; show(P3_PATHS.createStep('form', 'weekly', 'a')); expect(await screen.findByTestId('p3-new-start-blocked')).toBeTruthy(); });
   it('2 pages then one removed: one-page path, no picker', async () => { homeState.pages = [pg('b', 'Salsa Club')]; show(P3_PATHS.createStep('form', 'weekly', 'a')); expect(await screen.findByTestId('p3-new-form')).toBeTruthy(); });
   it('reload on the picker shows the picker again', async () => { homeState.pages = SETS['3']; show(P3_PATHS.create); await screen.findByTestId('p3-new-start-pick'); cleanup(); show(P3_PATHS.create); expect(await screen.findByTestId('p3-new-start-pick')).toBeTruthy(); });
-  it('off again: switch OFF after a pick with o in the URL opens the old flow', async () => { sw.on = false; homeState.pages = SETS['2 live']; show(P3_PATHS.createFor('a')); await screen.findByTestId('p3-new-kind'); expect(screen.queryByTestId('p3-new-for')).toBeNull(); expect(screen.getByText('Cancel')).toBeTruthy(); });
+  it('off again: switch OFF after a pick with o in the URL opens the old flow', async () => { sw.on = false; homeState.pages = SETS['2 live']; show(P3_PATHS.createFor('a')); await screen.findByTestId('p3-new-kind'); expect(screen.queryByTestId('p3-new-for')).toBeNull(); expect(screen.getByText(/Cancel/)).toBeTruthy(); });
 });
 
 describe('pure parts', () => {

@@ -31,6 +31,7 @@ import { rawWorkspace } from '../../../events/__tests__/fixtures';
 import { DRAFT_STORE_KEY, RESULT_COPY, blankCreate } from '../model';
 import { useCreateSave } from '../useCreateSave';
 import { pickVenue } from '../../__tests__/pickVenue';
+import { howOften } from './howOften';
 
 const page = (id: string, name: string) => ({ id, name, slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: 'live', role: 'owner', latest_decision: null, series: [] });
 type Env = { target_id: string; expected_version?: number; idempotency_key: string; command: { kind: string; payload: Record<string, unknown> } };
@@ -170,7 +171,7 @@ describe('R2-2: a created draft left in storage never takes over the next New ev
   it('picking the same kind again starts blank (no jump to the old event)', async () => {
     window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(createdDraft('weekly')));
     mount(P3_PATHS.create);
-    fireEvent.click(await screen.findByTestId('p3-new-kind-weekly'));
+    await howOften('weekly');
     expect(((await screen.findByTestId('p3-new-name')) as HTMLInputElement).value).toBe('');
     expect(where()).toBe(form('weekly'));
   });

@@ -29,6 +29,7 @@ import { COPY, RESULT_COPY } from '../model';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
 import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
 import { pickVenue } from '../../__tests__/pickVenue';
+import { howOften, picked } from './howOften';
 
 const page = (id: string, name: string, lifecycle = 'live') => ({ id, name, slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: lifecycle, role: 'owner', latest_decision: null, series: [] });
 const VENUES = [
@@ -119,23 +120,18 @@ describe('0 / 1 / 2+ pages', () => {
     expect(screen.getByTestId('org-back').getAttribute('href')).toBe(P3_PATHS.events);
   });
 
-  it('one page: kind -> the form; deferred kinds are off with "Coming soon"', async () => {
+  it('one page: step 1 -> the form', async () => {
     at(P3_PATHS.create);
-    await screen.findByTestId('p3-new-kinds');
+    await screen.findByTestId('p3-ask-next');
     expect(screen.getByTestId('org-back').getAttribute('href')).toBe(P3_PATHS.events);
-    for (const k of ['course', 'festival', 'online']) {
-      const b = screen.getByTestId(`p3-new-kind-${k}`) as HTMLButtonElement;
-      expect(b.disabled).toBe(true);
-      expect(document.getElementById(b.getAttribute('aria-describedby')!)!.textContent).toBe('Coming soon');
-    }
-    fireEvent.click(screen.getByTestId('p3-new-kind-weekly'));
+    await howOften('weekly');
     expect(where()).toBe(form('weekly'));
   });
 
   it('two pages: kind -> which page -> the form for that page; Back from the form is the page step', async () => {
     pages = [page('org1', 'Latin Nights'), page('org2', 'Bachata Lab')];
     at(P3_PATHS.create);
-    fireEvent.click(await screen.findByTestId('p3-new-kind-monthly'));
+    await howOften('monthly');
     expect(where()).toBe(P3_PATHS.createStep('page', 'monthly', null));
   });
 

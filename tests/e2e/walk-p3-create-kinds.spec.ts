@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { ORG, ORG_NAME, OrganiserFake, json } from './helpers/organiserFake';
 
-// New event kind picker (brief p3-create-event-fix-2): all nine tiles at 390x844, 360x740 and 430x932. A
-// "Coming soon" pill must sit BELOW the tile's description in normal flow: their boxes never overlap, the pill
-// is not absolutely positioned, nothing in a tile is clipped by the tile, every tile is >= 44x44 and the page is
-// never wider than the viewport. Read-only: every RPC is fulfilled by the fake. P3 mounts only with BOTH flags:
+// New event step 1, "How often?" (docs/briefs/admin-create-flow.md, which removed the nine kind tiles this spec used to
+// measure): at 390x844, 360x640 and 320x640 every choice is >= 44x44 with its text inside it, no two choices overlap, Next
+// waits for an answer, and the page is never wider than the viewport.
+// Read-only: every RPC is fulfilled by the fake. P3 mounts only with BOTH flags:
 //   VITE_ENABLE_ORGANISER_SELF_SERVE=true VITE_ENABLE_ORGANISER_P3=true npx playwright test tests/e2e/walk-p3-create-kinds.spec.ts --project=chromium
 // Without VITE_ENABLE_ORGANISER_P3=true (the e2e gate's server today) each test skips at once, so in that gate
 // this spec checks nothing. Screenshots are written only with WALK_SHOTS=1, so a routine run never rewrites
@@ -13,11 +13,11 @@ import { ORG, ORG_NAME, OrganiserFake, json } from './helpers/organiserFake';
 const SHOTS = 'docs/design/p3-create-event/walk';
 const SIZES = [
   { width: 390, height: 844 },
-  { width: 360, height: 740 },
-  { width: 430, height: 932 },
+  { width: 360, height: 640 },
+  { width: 320, height: 640 },
 ];
 
-async function open(page: Page, path = `/account/p3/create?o=${ORG}`, ready = 'p3-new-kinds') {
+async function open(page: Page, path = `/account/p3/create?o=${ORG}`, ready = 'p3-ask-next') {
   const fake = new OrganiserFake({});
   await fake.install(page);
   await page.route('**/rest/v1/rpc/organiser_onboarding_status_v1*', (r) =>
@@ -37,49 +37,37 @@ async function open(page: Page, path = `/account/p3/create?o=${ORG}`, ready = 'p
 }
 
 for (const size of SIZES) {
-  test(`kind picker tiles at ${size.width}x${size.height}: pill below the text, nothing clipped`, async ({ page }) => {
+  test(`How often at ${size.width}x${size.height}: choices fit, nothing overlaps or spills sideways`, async ({ page }) => {
     if (process.env.P3_GEOMETRY_REQUIRED) expect(process.env.VITE_ENABLE_ORGANISER_P3, 'e2e-smoke.yml must set VITE_ENABLE_ORGANISER_P3=true').toBe('true');
     test.skip(process.env.VITE_ENABLE_ORGANISER_P3 !== 'true', 'organiserP3 is off: /account/p3 is not mounted');
     await page.setViewportSize(size);
     await open(page);
+    await expect(page.getByTestId('p3-new-for-line'), 'an organiser never sees the admin line').toHaveCount(0);
+    await expect(page.getByTestId('p3-ask-next')).toBeDisabled();
+    await page.getByRole('button', { name: 'Repeats' }).click();
+    await expect(page.getByTestId('p3-ask-next')).toBeDisabled();
     const r = await page.evaluate(() => {
-      const tiles = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="p3-new-kinds"] .p3-new-kind'));
       const problems: string[] = [];
-      let pills = 0;
-      for (const tile of tiles) {
-        const id = tile.dataset.testid ?? '?';
-        const t = tile.getBoundingClientRect();
-        if (t.width < 43.5 || t.height < 43.5) problems.push(`${id} tap ${Math.round(t.width)}x${Math.round(t.height)}`);
-        const kids = Array.from(tile.children) as HTMLElement[];
-        for (const k of kids) {
-          const b = k.getBoundingClientRect();
-          if (b.top < t.top - 0.5 || b.bottom > t.bottom + 0.5 || b.left < t.left - 0.5 || b.right > t.right + 0.5) problems.push(`${id} ${k.className} outside the tile`);
-          // a child's own content spilling out of its box (e.g. a fixed-height pill whose text wrapped); 2px absorbs rounding
-          if (k.scrollHeight > k.clientHeight + 2 || k.scrollWidth > k.clientWidth + 2) problems.push(`${id} ${k.className} content overflows its box`);
-        }
-        const pill = tile.querySelector<HTMLElement>('.p3-tag');
-        if (!pill) continue;
-        pills++;
-        const desc = tile.querySelector<HTMLElement>('.p3-new-kind-s')!;
-        if (getComputedStyle(pill).position === 'absolute' || getComputedStyle(pill).position === 'fixed') problems.push(`${id} pill is out of flow`);
-        if (kids.indexOf(pill) < kids.indexOf(desc)) problems.push(`${id} pill comes before the description`);
-        const p = pill.getBoundingClientRect();
-        const d = desc.getBoundingClientRect();
-        if (p.top < d.bottom - 0.5) problems.push(`${id} pill top ${p.top.toFixed(1)} above description bottom ${d.bottom.toFixed(1)}`);
-        // the pill's text itself (not just its box) stays below the description's last line
-        const range = document.createRange();
-        range.selectNodeContents(pill);
-        const text = range.getBoundingClientRect();
-        if (text.top < d.bottom - 0.5) problems.push(`${id} pill text top ${text.top.toFixed(1)} above description bottom ${d.bottom.toFixed(1)}`);
-        if (text.bottom > t.bottom + 0.5) problems.push(`${id} pill text below the tile`);
-      }
-      return { count: tiles.length, pills, problems, wide: document.documentElement.scrollWidth - window.innerWidth };
+      const all = Array.from(document.querySelectorAll<HTMLElement>('.p3-ask-choice'));
+      const boxes = all.map((c) => c.getBoundingClientRect());
+      all.forEach((c, i) => {
+        const id = c.textContent;
+        const b = boxes[i];
+        if (b.width < 43.5 || b.height < 43.5) problems.push(`${id} tap ${Math.round(b.width)}x${Math.round(b.height)}`);
+        if (c.scrollWidth > c.clientWidth + 2 || c.scrollHeight > c.clientHeight + 2) problems.push(`${id} text spills`);
+        boxes.slice(i + 1).forEach((o) => {
+          if (b.left < o.right - 0.5 && o.left < b.right - 0.5 && b.top < o.bottom - 0.5 && o.top < b.bottom - 0.5) problems.push(`${id} overlaps`);
+        });
+      });
+      return { count: all.length, problems, wide: document.documentElement.scrollWidth - window.innerWidth };
     });
-    expect.soft(r.count, 'nine kind tiles').toBe(9);
-    expect.soft(r.pills, 'at least one coming-soon tile to measure').toBeGreaterThan(0);
+    expect.soft(r.count, 'three answers and three gaps').toBe(6);
     expect.soft(r.wide, 'wider than the viewport').toBeLessThanOrEqual(0);
     expect.soft(r.problems).toEqual([]);
-    if (process.env.WALK_SHOTS === '1') await page.screenshot({ path: `${SHOTS}/00-kind-picker-${size.width}x${size.height}.png`, fullPage: true });
+    if (process.env.WALK_SHOTS === '1') await page.screenshot({ path: `${SHOTS}/00-how-often-${size.width}x${size.height}.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Every 2 weeks' }).click();
+    await page.getByTestId('p3-ask-next').click();
+    await expect(page).toHaveURL(/kind=weekly/);
   });
 }
 

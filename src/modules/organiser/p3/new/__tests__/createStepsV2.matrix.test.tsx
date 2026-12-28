@@ -45,6 +45,7 @@ import { keepFlyerHandoff, flyerHandoffFor, forgetFlyerHandoff } from '../useFly
 import { LANDED_PARAM } from '../useCreateSave';
 import { closeGate, getGate, subscribeGate } from '../../onboarding/gate';
 import { pickVenue } from '../../__tests__/pickVenue';
+import { howOften, nextButton, picked } from './howOften';
 
 const page = (id: string, name: string, lifecycle = 'live') => ({ id, name, slug: null, avatar_url: null, city_id: 'c1', lifecycle_status: lifecycle, role: 'owner', latest_decision: null, series: [] });
 const VENUES = [
@@ -133,17 +134,14 @@ describe('organiserLookCreate', () => {
     expect(screen.getByTestId('p3-new-go-live')).toBeTruthy();
   });
 
-  it('flag on, step 1: 3 tiles and a More kinds row; the rest are behind it', async () => {
+  it('flag on, step 1: "How often?" with nothing picked, then step 2', async () => {
     flags.organiserLookCreate = true;
     at(P3_PATHS.create);
-    await screen.findByTestId('p3-steps-kinds');
+    await screen.findByTestId('p3-ask-next');
     expect(document.body.textContent).toContain('step 1 of 4');
-    for (const k of ['one_date', 'weekly', 'workshop']) expect(screen.getByTestId(`p3-new-kind-${k}`)).toBeTruthy();
-    expect(screen.queryByTestId('p3-new-kind-monthly')).toBeNull();
-    fireEvent.click(screen.getByTestId('p3-steps-more'));
-    for (const k of ['monthly', 'class_party', 'other_dates']) expect((screen.getByTestId(`p3-new-kind-${k}`) as HTMLButtonElement).disabled).toBe(false);
-    for (const k of ['course', 'festival', 'online']) expect((screen.getByTestId(`p3-new-kind-${k}`) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByTestId('p3-new-kind-weekly'));
+    expect(picked()).toEqual([]);
+    expect(nextButton().disabled).toBe(true);
+    await howOften('weekly');
     expect(where()).toBe(step('weekly', 2));
   });
 
@@ -151,7 +149,7 @@ describe('organiserLookCreate', () => {
     flags.organiserLookCreate = true;
     pages = [page('org1', 'Latin Nights'), page('org2', 'Bachata Lab')];
     at(P3_PATHS.create);
-    fireEvent.click(await screen.findByTestId('p3-new-kind-one_date'));
+    await howOften('one_date');
     expect(where()).toBe(P3_PATHS.createStep('page', 'one_date', null));
     expect(await screen.findAllByTestId('p3-new-page-row')).toHaveLength(2);
   });
@@ -204,7 +202,7 @@ describe('organiserLookCreate', () => {
     click('p3-steps-next'); await screen.findByTestId('p3-steps-tickets');
     click('p3-steps-next'); await screen.findByTestId('p3-steps-review');
     fireEvent.click(screen.getByTestId('p3-new-save-draft'));
-    expect((await screen.findByTestId('p3-new-failed-error')).textContent).toContain('What you typed is still here');
+    expect((await screen.findByTestId('p3-new-failed-error')).textContent).toContain('Not saved. Your choices are still here.');
     fireEvent.click(screen.getByTestId('org-back'));
     await screen.findByTestId('p3-steps-tickets');
     fireEvent.click(screen.getByTestId('org-back'));
@@ -254,6 +252,14 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     fireEvent.click(await screen.findByTestId('p3-new-row-sessions'));
     expect(await screen.findByText('Teachers')).toBeTruthy();
     expect((await screen.findByTestId('p3-new-sess-prefill')).textContent).toContain('Teachers from Latin Nights.');
+  });
+
+  it('no class or party yet: the sessions line says nothing, only the add button and the reason', async () => {
+    seed({ sessions: [] });
+    at(step('one_date', 2));
+    const text = (await screen.findByTestId('p3-steps-details')).textContent!;
+    expect(text).not.toContain('no times yet');
+    expect(text).toContain('+ Add a class or party');
   });
 
   it('Sessions row says "Party, no times yet" when no session has times', async () => {
@@ -375,7 +381,7 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
   it('step 1 Cancel with typed input still opens the leave sheet', async () => {
     seed({ name: 'Salsa Sunday' });
     at(step('one_date', 1));
-    await screen.findByTestId('p3-steps-kinds');
+    await screen.findByTestId('p3-ask-next');
     fireEvent.click(screen.getByTestId('org-back'));
     expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
   });
@@ -392,16 +398,10 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
   it('step 1 Cancel goes through the leave sheet when something is typed, and is a plain leave when not', async () => {
     seed();
     at(step('one_date', 1));
-    await screen.findByTestId('p3-steps-kinds');
+    await screen.findByTestId('p3-ask-next');
     fireEvent.click(screen.getByTestId('org-back'));
     expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
     expect(where()).not.toBe(P3_PATHS.events);
-  });
-
-  it('step 1 shows the kind note', async () => {
-    at(P3_PATHS.create);
-    await screen.findByTestId('p3-steps-kinds');
-    expect(screen.getByTestId('p3-steps-kind-note').textContent).toBe(COPY.kindNote);
   });
 
   it('Go live under the new switch sends the same commands as the old form', async () => {

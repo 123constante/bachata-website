@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { HomeOrganiser } from '../../shared/selfServeApi';
+import { linkedOrganiserIds, type HomeOrganiser } from '../../shared/selfServeApi';
 import type { WhoPage } from './WhoIsItFor';
 
 /** Admin only: every organiser page an event can be for (admin RLS already allows the read). Writes nothing. */
@@ -55,10 +55,9 @@ export function pickedOrganiser(row: PickerRow, mine: readonly HomeOrganiser[]):
 
 /** Which organisers the saved event belongs to. Admins only: an owner's RLS does not give this read. */
 export async function readSeriesOrganisers(seriesId: string): Promise<string[]> {
-  const { data, error } = await supabase.from('event_series_p5' as never).select('organiser_ids').eq('id', seriesId).maybeSingle();
+  const { data, error } = await supabase.from('event_series_p5' as never).select('*').eq('id', seriesId).maybeSingle();
   if (error) throw error;
-  const ids = (data as { organiser_ids?: unknown } | null)?.organiser_ids;
-  return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : [];
+  return linkedOrganiserIds((data ?? {}) as Record<string, unknown>);
 }
 
 /** True when the event belongs to that organiser and nobody else. */

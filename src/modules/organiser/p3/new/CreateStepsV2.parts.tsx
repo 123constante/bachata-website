@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
+import { flags } from '@/lib/featureFlags';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { afterKind, changeKind, parseStoredDraft, DRAFT_STORE_KEY, type CreateDraft, type CreateKind } from '@/modules/organiser/p3/new/model';
 import { LANDED_PARAM, forgetStoredDraft, readEarlyResume } from '@/modules/organiser/p3/new/useCreateSave';
@@ -67,7 +68,7 @@ export function HowOftenStep({ organiserId, pageCount, current = null, busy = fa
     try { window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...d, ...(organiserId ? { organiserId } : {}) })); } catch { /* storage off: Next still works */ }
     if (current && d.kind === current.kind) onDraft?.(d);
     const to = afterKind(d.kind, organiserId, pageCount);
-    const url = to.includes('at=form') ? `${to}&step=2` : to;
+    const url = flags.organiserLookCreate && to.includes('at=form') ? `${to}&step=2` : to;
     navigate(kept?.created && sid ? `${url}&${LANDED_PARAM}=${encodeURIComponent(sid)}` : url);
   };
   if (flyerOpen) {
