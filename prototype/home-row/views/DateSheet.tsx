@@ -34,7 +34,7 @@ export function DateSheet({ days, today, picked, onPick, onClose }: {
   const arrow = 'flex h-[44px] w-[44px] items-center justify-center rounded-full text-foreground disabled:opacity-25';
   return createPortal(
     <div className="fixed inset-0 z-[2000] flex items-end bg-black/60" onClick={onClose}>
-      <div role="dialog" aria-label="Pick a date" className="w-full rounded-t-2xl bg-[#1c1226] p-3 pb-5 md:mx-auto md:max-w-sm" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-label="Pick a date" className="w-full rounded-t-2xl bg-[#1c1c1f] p-3 pb-5 md:mx-auto md:max-w-sm" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-1">
           <button type="button" aria-label="Previous month" disabled={here <= today.slice(0, 7)} onClick={() => step(-1)} className={arrow}><ChevronLeft className="h-5 w-5" /></button>
           <h2 className="flex-1 text-center text-sm font-bold text-foreground">

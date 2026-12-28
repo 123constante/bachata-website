@@ -1,0 +1,9 @@
+/* Charcoal instead of purple (owner click 2026-12-28). At build these values replace the ones in homeMap.css. */
+.home-map-fill.hm-look {
+  --hm-look-ground: 240 5% 7%;
+  --hm-look-card: 240 4% 14%;
+  --hm-look-dim: 240 5% 68%;
+  --hm-look-poster-dim: 240 4% 62%;
+}
+.hm-look .hm-poster-word { background: hsl(240 4% 16%); color: hsl(var(--hm-look-ink, 240 10% 95%)); }
+.hm-look .hm-poster-word[aria-pressed="true"] { background: hsl(var(--hm-look-amber)); color: #1a0d00; }
