@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { VenueFix, VenueFlow } from '@/modules/organiser/shared/VenueFlow';
+import { fetchOwnVenue, ownVenueKey, type OwnVenue } from '@/modules/organiser/shared/venueLookup';
 import { useVenueOptions, type VenueOption } from '@/modules/organiser/shared/publicVenues';
 import { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
-import { clearDraft, lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, venueAddEnabled, venueSaveInFlight, type MapResult, type Place } from '@/modules/organiser/shared/venueAdd';
+import { lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, venueAddEnabled, venueSaveInFlight, type MapResult } from '@/modules/organiser/shared/venueAdd';
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import type { PickedCity, SheetMode } from '@/modules/organiser/p3/v2/WhereSheet';
 import { flags } from '@/lib/featureFlags';
@@ -18,7 +21,7 @@ const HOW: { id: How; label: string; hint: string }[] = [
 const canPaste = () => typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function';
 const FIND = {
   title: 'Find it by', close: 'Close', back: 'Back', go: 'Find it', typeFirst: 'Type it first.', which: 'Which one is it?',
-  nothing: 'Nothing found. Try the postcode or a Google Maps link.', none: 'None of these', listed: 'already on Bachata Calendar', backToUsual: 'Back to usual venue',
+  none: 'None of these', listed: 'already on Bachata Calendar', backToUsual: 'Back to usual venue',
   saveFailed: <>Couldn&rsquo;t save the venue. Try again.</>, notListed: 'That venue isn\u2019t listed. Try another name or postcode.', noResult: 'No result for that. Add it as a new venue.',
 } as const;
 const DOT = ' \u00b7 ';
@@ -29,11 +32,18 @@ type Row = { key: string; name: string; sub: string; listed?: VenueOption; map?:
 const failedSave = (r: unknown): { error: string | null } | null =>
   r && typeof r === 'object' && (r as { ok?: unknown }).ok === false ? { error: (r as { error?: string | null }).error ?? null } : null;
 
+/** Only the person who created the venue the event has now gets this button. */
+function FixButton({ id, city, onOpen }: { id: string; city: string; onOpen: (v: OwnVenue) => void }) {
+  const own = useQuery({ queryKey: [...ownVenueKey(id), city], queryFn: () => fetchOwnVenue(id, city), staleTime: 0, retry: 1 });
+  return own.data ? <button type="button" className="vf-ghost" data-testid="vf-fix" onClick={() => { if (own.data) onOpen(own.data); }}>Fix venue details</button> : null;
+}
+
 /** SH-WHERE new look (ev-b3 v1): "Find it by" chooser, the typed input, "Which one is it?". New venues go to VenueAddSheet. */
 export function VenueFind({ current, currentName, mode, dateWords, changed, extra, onSave, onBack, onClose }: {
   current: string | null; currentName?: string | null; mode: SheetMode; dateWords: string; changed?: boolean; extra?: React.ReactNode;
   onSave: (venueId: string, picked?: PickedCity & { name?: string }) => void | Promise<unknown>; onBack?: () => void | Promise<unknown>; onClose: () => void;
 }) {
+  const [fixing, setFixing] = useState<OwnVenue | null>(null);
   const venues = useVenueOptions();
   const [how, setHow] = useState<How | null>(null);
   // One text per way, kept across Back and errors.
@@ -43,19 +53,15 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
   const [error, setError] = useState<React.ReactNode>(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
-  // Look on: the picked map result (or an empty place when nothing was found) the add sheet opens on, straight at "Is this it?".
-  const [addPlace, setAddPlace] = useState<Place | null>(null);
   const look = flags.organiserMatchEventPage;
   // Venue add off: only listed venues are searched, and nothing offers a new one.
   const addOn = venueAddEnabled();
-  const openAdd = (text: string, m?: MapResult) => {
+  const openAdd = (text: string) => {
     // P239: the last new venue is still being saved, so a second add would save it twice
     if (venueSaveInFlight()) { setError('Saving your last venue\u2026 Try again in a moment.'); return; }
     setAdding(text);
-    if (look) setAddPlace(m ? { name: m.name, street: m.street, city: m.city, postcode: m.postcode, lat: m.lat, lng: m.lng, ...(m.osm ? { osm: m.osm } : {}) }
-      : { name: how === 'name' ? text : '', street: '', city: '', postcode: '', lat: null, lng: null });
   };
-  const closeAdd = () => { setAdding(null); setAddPlace(null); };
+  const closeAdd = () => setAdding(null);
   const [saving, setSaving] = useState(false);
   const req = useRef(0);
   const box = useRef<HTMLInputElement>(null);
@@ -74,6 +80,8 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
     } finally { setSaving(false); }
   };
 
+  if (fixing) return <VenueFix venue={fixing} onClose={() => setFixing(null)} />;
+
   if (adding !== null) {
     const pickNew = async (v: { id: string; name: string; city_name: string | null }) => {
       await save(v.id, { city_name: v.city_name, name: v.name });
@@ -84,10 +92,15 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
       closeAdd(); setRows(null);
     };
     return (
-      <VenueAddSheet initialQuery={adding} look={look ? 'match' : undefined} initialPlace={look && addPlace ? addPlace : undefined}
-        onRestart={look ? () => { clearDraft(); closeAdd(); setRows(null); setHow(null); } : undefined} onClose={closeAdd}
+      <VenueAddSheet initialQuery={adding} onClose={closeAdd}
         onPickListed={(v) => { void pickListed(v); }} onPickNew={(v) => { void pickNew(v); }} onPickNearby={(v) => { void pickNew(v); }} />
     );
+  }
+
+  // The one-box finder and its card. "Venue name", "Postcode" and "Google Maps link" all open the same box.
+  if (look && addOn && how) {
+    const take = async (v: { id: string; name: string; city_name: string | null }) => { await save(v.id, { city_name: v.city_name, name: v.name }); setHow(null); };
+    return <VenueFlow paste={how === 'link'} onPickListed={(v) => take(v)} onPickNew={(v) => { void take(v); }} onPickNearby={(v) => { void take(v); }} onRestart={() => setHow(null)} onClose={onClose} />;
   }
 
   const find = async (given?: string) => {
@@ -120,9 +133,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
         .map((v) => ({ key: v.id, name: v.name, sub: `${area(v)}${DOT}${FIND.listed}`, listed: v })));
       found = [];
     }
-    if (!listed.length && !found.length) { if (!addOn) { setError(FIND.notListed); return; } if (look) { setError(FIND.nothing); return; } openAdd(text); return; }
-    // A link gives one place, so there is nothing to choose between: straight to "Is this it?".
-    if (look && how === 'link' && !listed.length && found.length === 1 && found[0].map) { openAdd(text, found[0].map); return; }
+    if (!listed.length && !found.length) { if (!addOn) { setError(FIND.notListed); return; } openAdd(text); return; }
     setRows([...listed, ...found]);
   };
   // "Paste link": one tap reads the copied link and looks it up. If the browser says no, the cursor goes in the box.
@@ -155,6 +166,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
         {!how && (
           <>
             {now && <p className="vf-why" data-testid="vf-now">Now: {now}</p>}
+            {now && look && addOn && current && !venues.isLoading && <FixButton id={current} city={cur?.city_name ?? ''} onOpen={setFixing} />}
             {mode === 'night' && <p className="vf-why">This changes {look ? dateWords.replace(/([A-Za-z]{3})[A-Za-z]*/g, '$1') : dateWords} only.</p>}
             <div className="vf-ways">
               {HOW.filter((h) => addOn || h.id !== 'link').map((h) => (
@@ -187,13 +199,13 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
             <div className="vf-sq" data-testid="vf-results">
               {rows.map((r) => (
                 <button key={r.key} type="button" data-testid="vf-row" disabled={saving}
-                  onClick={() => { if (r.listed) void save(r.listed.id); else openAdd(texts[how].trim(), r.map); }}>
+                  onClick={() => { if (r.listed) void save(r.listed.id); else openAdd(texts[how].trim()); }}>
                   {r.name}<span>{r.sub}</span>
                 </button>
               ))}
             </div>
             {error && <p className="vf-red" role="alert" data-testid="vf-error">{error}</p>}
-            {addOn && <button type="button" className="vf-ghost" data-testid="vf-none" onClick={() => { if (look) { setRows(null); setHow(null); } else openAdd(texts[how].trim()); }}>{FIND.none}</button>}
+            {addOn && <button type="button" className="vf-ghost" data-testid="vf-none" onClick={() => openAdd(texts[how].trim())}>{FIND.none}</button>}
           </>
         )}
         {how && !(look && rows) && <button type="button" className="vf-link" data-testid="vf-back" onClick={back}>{FIND.back}</button>}

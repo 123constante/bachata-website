@@ -25,27 +25,27 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 /** The main words of each frame (docs/briefs/ev-venue-desc-fixtures-c1-frames.md), checked after its taps. Differences are listed in eventVenueFixture.ts. */
 const CHOOSE = ['Find it by', 'Close', 'Now: The Vaults Bar, Soho', 'Venue name', 'Postcode', 'Google Maps link', 'Back'];
-const TYPED = (t: string) => [t, 'Close', 'Find it', 'Back'];
-const FORM = ['Add a venue', 'Close', 'Drag the pin if it\u2019s in the wrong spot', 'Name', 'Number and street', 'City', 'Postcode', 'Nearest station: ', 'Parking nearby: ', 'Website and phone', 'Photo', 'Floor, bar, cloakroom', 'Save venue', 'Start again'];
+// The approved finder (docs/plans/FEATURE-venue-lookup.md, S1): the three ways open the same one box.
+const TYPED = ['Find the venue', 'Close', 'Find it', 'In Google Maps, tap Share, then Copy link, and paste it here.'];
 const NIGHT = ['My events', 'Live now for', 'Beginners class', 'Improvers class', 'Social', 'Share Fri 11 Dec'];
 const WORDS: Record<VenueCase, string[]> = {
   'ev-v-venue-findby': [...CHOOSE, 'This changes Fri 11 Dec only.'],
   'ev-v-venue-findby-every': CHOOSE,
-  'ev-v-venue-name': TYPED('Venue name'),
-  'ev-v-venue-postcode': TYPED('Postcode'),
-  'ev-v-venue-link': TYPED('Google Maps link'),
-  'ev-v-venue-results': ['Which one is it?', 'Close', 'The Vaults Bar', 'Soho · already on Bachata Calendar', 'Sample Dance Rooms', '14 Example Road, E1 1AA', 'Vaults Basement', '2 Example Street, W1 1AA', 'None of these'],
-  'ev-v-venue-find-empty': ['Venue name', 'Close', 'Type it first.', 'Find it', 'Back'],
-  'ev-v-venue-nearby': ['Add a venue', 'Close', 'Is it The Vaults Bar?', 'We already have a venue 40 m away: The Vaults Bar, Soho.', 'Yes, use that one', 'No, it’s a different place'],
-  'ev-v-venue-none-of-these': [...CHOOSE, 'This changes Fri 11 Dec only.'],
-  'ev-v-venue-form': FORM,
-  'ev-v-venue-form-noname': [...FORM, 'Add the venue name to save.'],
-  'ev-v-venue-web': ['Website and phone', 'Close', 'Website', 'Phone', 'Dancers see the website and phone number on the venue page.', 'Done'],
+  'ev-v-venue-name': TYPED,
+  'ev-v-venue-postcode': TYPED,
+  'ev-v-venue-link': TYPED,
+  'ev-v-venue-results': ['Which one?', 'Close', 'The Vaults Bar', 'Soho \u00b7 already on Bachata Calendar', 'Sample Dance Rooms', '14 Example Road, E1 1AA', 'Vaults Basement', '2 Example Street, W1 1AA', 'None of these', 'Search wider', 'Overture Maps Foundation'],
+  'ev-v-venue-find-empty': ['Find the venue', 'Close', 'Type it first.', 'Find it'],
+  'ev-v-venue-nearby': ['Add a venue', 'Close', 'Is it The Vaults Bar?', 'We already have a venue 40 m away: The Vaults Bar, Soho.', 'Yes, use that one', 'No, it is a different place'],
+  'ev-v-venue-none-of-these': ['Type it in', 'Close', 'For venues the search cannot find, also outside London or abroad.', 'Namevaults', 'Save venue', 'Start again'],
+  'ev-v-venue-form': ['Name', 'Close', 'Done'],
+  'ev-v-venue-form-noname': ['Name', 'Close', 'Add the venue name to save.', 'Done'],
+  'ev-v-venue-web': ['Website and phone', 'Close', 'Website', 'Phone', 'Dancers see these. Use the venue\u2019s own public number.', 'Done'],
   'ev-v-venue-photo': ['Photo', 'Close', 'Add a photo', 'Done'],
-  'ev-v-venue-dancers': ['For dancers', 'Close', 'Step-free / wheelchair access', 'Floor', 'Wood', 'Sprung', 'Tiles', 'Concrete', 'Cloakroom', 'Bar', 'Free water', 'Skip any you don\u2019t know. Skipped ones don\u2019t show to dancers.', 'Done'],
+  'ev-v-venue-dancers': ['Wheelchair access', 'Close', 'Step-free', 'Some steps', 'Stairs only', 'Done'],
   'ev-v-venue-saved': NIGHT,
   'ev-v-venue-existing-saved': NIGHT,
-  'ev-v-venue-isthis': ['Is this it?', 'Close', 'Sample Dance Rooms', 'Street14 Example Road', 'PostcodeE1 1AA', 'Contact for dancers', 'Website', 'Phone', 'Yes, save venue', 'Change or add details', 'No, start again'],
+  'ev-v-venue-isthis': ['Is this it?', 'Close', 'Sample Dance Rooms', 'Street14 Example Road', 'PostcodeE1 1AA', 'Getting there', 'Station', 'Parking', 'Step-free', 'Contact for dancers', 'Website', 'Phone', 'Photo for dancers', 'Yes, save venue', 'Change the name', 'No, start again'],
 };
 
 async function walk(c: VenueCase) {

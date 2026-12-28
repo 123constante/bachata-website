@@ -67,17 +67,19 @@ describe('the card', () => {
     for (const r of ['street', 'city', 'postcode', 'website', 'phone']) expect(id(`row-${r}`).textContent).toContain('Not found');
     await saveIt(); expect(sent()).toMatchObject({ name: 'Bar X', address: '', postcode: '' });
   });
-  it('OpenStreetMap down is not a failed check: blank rows say not found', async () => {
+  it('P801: a source that could not be checked says so and offers Try again, never not found', async () => {
     invoke.mockResolvedValue(det({ degraded: true }));
     open(PIN_ONLY); await ready();
-    expect(id('row-street').textContent).toContain('Not found');
-    expect(screen.queryByTestId('venue-add-check-failed')).toBeNull();
+    expect(id('row-street').textContent).toContain('Not checked');
+    expect(document.body.textContent).not.toMatch(/not found/i);
+    expect(id('check-failed').textContent).toMatch(/Could not check/);
+    expect(id('check-again').textContent).toBe('Try again');
   });
   it('lookup down: rows say not checked, Try again asks again, save still works', async () => {
     invoke.mockResolvedValue({ data: null, error: { message: 'down' } });
     open(PIN_ONLY); await ready();
     expect(id('row-street').textContent).toContain('Not checked');
-    expect(id('check-failed').textContent).toMatch(/Couldn.t look up/);
+    expect(id('check-failed').textContent).toMatch(/Could not check/);
     const n = invoke.mock.calls.length;
     fireEvent.click(id('check-again'));
     await waitFor(() => expect(invoke.mock.calls.length).toBe(n + 1), { timeout: 3000 });

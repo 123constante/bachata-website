@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6.48.0/schema.json",
   "entry": [
+    "prototype/venue-lookup/main.tsx",
     "api/**/*.{ts,js,mjs}",
     "middleware.ts",
     "workers/{app,sharp-shim}.ts",
