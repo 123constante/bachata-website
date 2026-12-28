@@ -22,7 +22,7 @@ createRoot(document.getElementById('root')!).render(
           <CityProvider>
             <SearchProvider>
               <Routes>
-                <Route path="/city/:citySlug" element={<><GlobalHeader /><Index /></>} />
+                <Route path="/city/:citySlug" element={<><GlobalHeader /><div style={{ height: 60 }} /><Index /></>} />
                 <Route path="*" element={<p style={{ padding: 24 }}>This opens another page on the real site.</p>} />
               </Routes>
             </SearchProvider>
