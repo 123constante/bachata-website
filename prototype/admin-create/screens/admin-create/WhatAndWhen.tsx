@@ -9,12 +9,12 @@ import './whoFor.css';
  */
 export type What = 'class' | 'party';
 export type How = 'once' | 'repeats' | 'dates';
-export type Every = 'week' | 'month';
+export type Every = 'week' | 'fortnight' | 'month';
 
 /** The nearest kind the app already knows. */
 export function kindFor(what: readonly What[], how: How, every: Every): CreateKind {
   if (how === 'dates') return 'other_dates';
-  if (how === 'repeats') return every === 'week' ? 'weekly' : 'monthly';
+  if (how === 'repeats') return every === 'month' ? 'monthly' : 'weekly';
   if (what.length === 2) return 'class_party';
   return what[0] === 'class' ? 'workshop' : 'one_date';
 }
@@ -28,7 +28,7 @@ function Choice({ on, label, note, disabled, onClick }: { on: boolean; label: st
   );
 }
 
-export function WhatAndWhen({ onNext }: { onNext: (kind: CreateKind) => void }) {
+export function WhatAndWhen({ onNext }: { onNext: (kind: CreateKind, weeksApart: 1 | 2) => void }) {
   const [what, setWhat] = useState<What[]>([]);
   const [how, setHow] = useState<How | null>(null);
   const [every, setEvery] = useState<Every | null>(null);
@@ -54,11 +54,12 @@ export function WhatAndWhen({ onNext }: { onNext: (kind: CreateKind) => void }) 
         {how === 'repeats' && (
           <div className="p3-ask-row">
             <Choice on={every === 'week'} label="Every week" onClick={() => setEvery('week')} />
+            <Choice on={every === 'fortnight'} label="Every 2 weeks" onClick={() => setEvery('fortnight')} />
             <Choice on={every === 'month'} label="Every month" note="Like the first Saturday" onClick={() => setEvery('month')} />
           </div>
         )}
       </section>
-      {how === 'repeats' && what.includes('class') && (
+      {(how === 'repeats' || how === 'dates') && what.includes('class') && (
         <section className="p3-ask">
           <h3>How do dancers pay?</h3>
           <div className="p3-ask-row">
@@ -68,7 +69,7 @@ export function WhatAndWhen({ onNext }: { onNext: (kind: CreateKind) => void }) 
         </section>
       )}
       <p className="p3-ask-fest">Festival over several days? Coming soon.</p>
-      <button type="button" className="p3-start-main p3-ask-next" disabled={!ready} onClick={() => ready && onNext(kindFor(what, how, every ?? 'week'))}>Next</button>
+      <button type="button" className="p3-start-main p3-ask-next" disabled={!ready} onClick={() => ready && onNext(kindFor(what, how, every ?? 'week'), every === 'fortnight' ? 2 : 1)}>Next</button>
     </Shell>
   );
 }
