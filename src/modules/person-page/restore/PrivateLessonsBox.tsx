@@ -11,6 +11,12 @@ export type PrivateLessons = {
   miles: number | null;
   /** Whole pounds an hour. null = "Ask for price". */
   fromPounds: number | null;
+  /** One-tap facts the teacher chose; each row shows only when chosen. */
+  facts?: readonly string[];
+  /** Free, Discounted or Normal price. */
+  firstLesson?: string | null;
+  /** Lead, Follow or Both. */
+  teaches?: string | null;
   /** The teacher's chosen public contact, already checked. null = no button. */
   ask: { href: string; opens: string } | null;
 };
@@ -31,6 +37,9 @@ export function PrivateLessonsBox({ lessons }: { lessons: PrivateLessons | null 
       <Row label="Where" value={lessons.places.length ? <>{lessons.places.map((p) => <span key={p} style={{ display: 'block' }}>{placeText(p, lessons.miles)}</span>)}</> : null} />
       <Row label="Area" value={lessons.area} />
       <Row label="Price" value={lessons.fromPounds ? `From \u00A3${lessons.fromPounds} an hour` : 'Ask for price'} />
+      <Row label="First lesson" value={lessons.firstLesson ?? null} />
+      <Row label="Teaches" value={lessons.teaches === 'Both' ? 'Lead and follow' : lessons.teaches ?? null} />
+      <Row label="Good to know" value={lessons.facts?.length ? <>{lessons.facts.map((x) => <span key={x} style={{ display: 'block' }}>{x}</span>)}</> : null} />
       {ask ? (
         <div style={{ padding: '8px 0 12px' }}>
           <a

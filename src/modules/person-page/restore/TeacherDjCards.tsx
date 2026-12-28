@@ -60,13 +60,14 @@ function AboutBox({ about }: { about: About }) {
   );
 }
 
-function DetailsBox({ about }: { about: About }) {
+function DetailsBox({ about, whatsapp = null }: { about: About; whatsapp?: { label: string; href: string } | null }) {
   return (
     <Card title="Details">
       <Row label="Roots" value={about.from} />
       <Row label="Languages" value={about.languages} />
       <Row label="Instagram" value={about.instagram?.label ?? null} href={cleanHref(about.instagram?.href)} />
       <Row label="Website" value={about.website ? <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{about.website.label}</span> : null} href={cleanHref(about.website?.href)} />
+      <Row label="WhatsApp" value={whatsapp?.label ?? null} href={cleanHref(whatsapp?.href)} />
     </Card>
   );
 }
@@ -78,7 +79,7 @@ const leadNumber = (headline: string | null): string | null => (headline ? /^\d+
  * Teacher (Years teaching), Styles (own box, grouped like the dancer page: every bachata style under Bachata),
  * About me, Next classes, Details (S14). Nothing filled in: the one Teacher box line.
  */
-export function TeacherCards({ card, about, state, lessons = null }: { card: Teacher; about: About; state: ClassesState; /** The Private lessons box (PrivateLessonsBox.tsx), after Styles. Not passed = the page as before. */ lessons?: ReactNode }) {
+export function TeacherCards({ card, about, state, lessons = null, whatsapp = null }: { card: Teacher; about: About; state: ClassesState; /** The Private lessons box (PrivateLessonsBox.tsx), after Styles. Not passed = the page as before. */ lessons?: ReactNode; /** Teacher drawing: the dancer page's WhatsApp row in Details. Not passed = no row, the page as before. */ whatsapp?: { label: string; href: string } | null }) {
   const empty = !!card.emptyNote && state === 'loaded';
   const years = leadNumber(card.headline);
   return (
@@ -94,7 +95,7 @@ export function TeacherCards({ card, about, state, lessons = null }: { card: Tea
       {lessons}
       <AboutBox about={about} />
       {empty ? null : <Card title="Next classes"><NextList next={card.next} state={state} failed="Classes could not load." none={card.noClassesNote} /></Card>}
-      <DetailsBox about={about} />
+      <DetailsBox about={about} whatsapp={whatsapp} />
     </>
   );
 }

@@ -2,7 +2,7 @@
 // Props only, like Journey.tsx: nothing here saves. Typed text lives with the caller, so an error never clears it.
 import type { ReactNode } from 'react';
 import { Box, Go, Note, Quiet, Shell } from './Journey';
-import { ASK_WAYS, AT_HOME, LESSON_KINDS, LESSON_PLACES, TRAVEL_MILES, areaNeeded, type AskWay } from '../privateAsk';
+import { ASK_WAYS, AT_HOME, FIRST_LESSON, LESSON_FACTS, LESSON_KINDS, LESSON_PLACES, TEACH_ROLES, TRAVEL_MILES, areaNeeded, type AskWay } from '../privateAsk';
 
 type Common = { n?: number | string; busy?: boolean; extra?: ReactNode; error?: string | null; onNext: () => void; onBack: () => void };
 
@@ -13,6 +13,18 @@ const Label = ({ first, children }: { first?: boolean; children: ReactNode }) =>
 );
 const Small = ({ children }: { children: ReactNode }) => (
   <p style={{ margin: '0 0 12px', fontSize: 13, lineHeight: '18px', color: '#6b645b', overflowWrap: 'anywhere' }}>{children}</p>
+);
+
+/** Pick one or none: a second tap takes the pick away. */
+const One = ({ label, options, picked, onPick }: { label: string; options: readonly string[]; picked: string | null; onPick: (v: string | null) => void }) => (
+  <div role="group" aria-label={label}>
+    <Label>{label}</Label>
+    <div className="poster-signup-chips" style={{ gap: 8 }}>
+      {options.map((o) => (
+        <button key={o} type="button" aria-pressed={picked === o} className="poster-signup-o" onClick={() => onPick(picked === o ? null : o)} style={pill}>{o}</button>
+      ))}
+    </div>
+  </div>
 );
 
 const Ticks = ({ label, first, options, picked, onToggle }: { label: string; first?: boolean; options: readonly string[]; picked: readonly string[]; onToggle: (v: string) => void }) => (
@@ -41,23 +53,26 @@ export const PrivateYesNo = ({ n, answer, busy, extra, error, onAnswer, onNext, 
   </Shell>
 );
 
-/** Part 1 of 3: who the lessons are for and where. One or more of each. */
-export const PrivateKinds = ({ n, kinds, places, busy, extra, error, onKind, onPlace, onNext, onBack }: Common & { kinds: readonly string[]; places: readonly string[]; onKind: (v: string) => void; onPlace: (v: string) => void }) => {
+/** Part 1 of 3: who the lessons are for and where (one or more of each), then the optional one-tap facts. */
+export const PrivateKinds = ({ n, kinds, places, facts, teaches, busy, extra, error, onKind, onPlace, onFact, onTeach, onNext, onBack }: Common & { kinds: readonly string[]; places: readonly string[]; facts: readonly string[]; teaches: string | null; onKind: (v: string) => void; onPlace: (v: string) => void; onFact: (v: string) => void; onTeach: (v: string | null) => void }) => {
   const ready = kinds.length > 0 && places.length > 0;
   return (
     <Shell n={n} onBack={onBack} title="Who and where?" line="Private lessons, part 1 of 3. Tick all that fit.">
       <Ticks first label="Who do you teach?" options={LESSON_KINDS} picked={kinds} onToggle={onKind} />
       <Ticks label="Where?" options={LESSON_PLACES} picked={places} onToggle={onPlace} />
+      <Ticks label="Good to know (optional)" options={LESSON_FACTS} picked={facts} onToggle={onFact} />
+      <One label="I teach (optional)" options={TEACH_ROLES} picked={teaches} onPick={onTeach} />
+      <div style={{ height: 14 }} />
       {error ? <Note>{error}</Note> : null}
       {extra}
       <Go onClick={onNext} disabled={busy || !ready}>Continue</Go>
-      {ready ? null : <p className="poster-signup-why">Pick at least one of each to continue.</p>}
+      {ready ? null : <p className="poster-signup-why">Pick who and where to continue.</p>}
     </Shell>
   );
 };
 
-/** Part 2 of 3: the area (not asked when every lesson is online), how far for "Your home", and an optional price. */
-export const PrivateArea = ({ n, places, area, miles, price, busy, extra, error, onArea, onMiles, onPrice, onNext, onBack }: Common & { places: readonly string[]; area: string; miles: number | null; price: string; onArea: (v: string) => void; onMiles: (m: number | null) => void; onPrice: (v: string) => void }) => {
+/** Part 2 of 3: the area (not asked when every lesson is online), how far (only with "Your home"), an optional price and first lesson. */
+export const PrivateArea = ({ n, places, area, miles, price, first, busy, extra, error, onArea, onMiles, onPrice, onFirst, onNext, onBack }: Common & { places: readonly string[]; area: string; miles: number | null; price: string; first: string | null; onArea: (v: string) => void; onMiles: (m: number | null) => void; onPrice: (v: string) => void; onFirst: (v: string | null) => void }) => {
   const needArea = areaNeeded(places);
   const ready = !needArea || area.trim() !== '';
   return (
@@ -73,8 +88,10 @@ export const PrivateArea = ({ n, places, area, miles, price, busy, extra, error,
           </div>
         </div>
       ) : null}
-      <Box label="From, in pounds an hour (optional)" value={price} onChange={onPrice} inputMode="numeric" placeholder="40" />
+      <Box label="From, in pounds an hour (optional)" value={price} onChange={onPrice} inputMode="numeric" placeholder="60" />
       <Small>Leave it empty and your page says &ldquo;Ask for price&rdquo;.</Small>
+      <One label="First lesson (optional)" options={FIRST_LESSON} picked={first} onPick={onFirst} />
+      <div style={{ height: 14 }} />
       {error ? <Note>{error}</Note> : null}
       {extra}
       <Go onClick={onNext} disabled={busy || !ready}>Continue</Go>

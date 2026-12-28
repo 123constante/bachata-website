@@ -7,6 +7,10 @@ export const LESSON_PLACES = ['My studio', 'Your home', 'Online'] as const;
 export const AT_HOME = 'Your home';
 export const ONLINE = 'Online';
 export const TRAVEL_MILES = [3, 5, 10, 20] as const;
+/** Optional one-tap facts for the Private lessons box. */
+export const LESSON_FACTS = ['Complete beginners welcome', 'No partner needed'] as const;
+export const FIRST_LESSON = ['Free', 'Discounted', 'Normal price'] as const;
+export const TEACH_ROLES = ['Lead', 'Follow', 'Both'] as const;
 
 export type AskWay = 'whatsapp' | 'instagram' | 'email';
 
