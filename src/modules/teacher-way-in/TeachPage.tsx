@@ -20,7 +20,7 @@ import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import './teachWayIn.css';
 import { canSearch, claimListedPage, readPageState, reportPageTaken, searchUnclaimedTeachers, type ListedRole } from './api';
-import { NO_ANSWERS, TEACH_QUESTIONS_PATH, readTeachDraft, writeTeachDraft } from './draft';
+import { NO_ANSWERS, TEACH_QUESTIONS_PATH, readTeachDraft, typedOnly, writeTeachDraft } from './draft';
 import { TEACH_PATH, teachPageStateKey, teachYouHref } from './paths';
 import { forgetTeachState, keepTeachState, readTeachState, stepOf, type Intent, type TeachState, type TeachStep } from './teachState';
 import { EmailCode, FindYourself, IsThisYou, ToldUs, type Found } from './views/Journey';
@@ -149,7 +149,9 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
     const asked = kept?.q;
     const sameWay = !!asked && !asked.done && kept.listed === draft.listed && kept.profileId === draft.profileId;
     const q = sameWay ? asked : asked?.dup ? { ...NO_ANSWERS, years: asked.years, styles: asked.styles, priv: asked.priv } : null;
-    writeTeachDraft({ role, ...draft, ...(q ? { q } : {}) });
+    // The teacher + dancer journey: the whole of it, or what was typed when the page turned out to be another one.
+    const j = !kept?.j ? undefined : sameWay ? kept.j : asked?.dup ? typedOnly(kept.j) : undefined;
+    writeTeachDraft({ role, ...draft, ...(q ? { q } : {}), ...(j ? { j } : {}) });
     forgetTeachState();
     void queryClient.invalidateQueries();
     navigate(TEACH_QUESTIONS_PATH, { replace: true });

@@ -1,5 +1,6 @@
 // The teacher + dancer journey on /teach/questions: which question comes when, its counter, and what each answer saves.
 // Pure: no React, no calls. The compulsory questions come from the server's own list (my_profile_missing_v3).
+import { STYLE_NAMES } from '@/modules/areas/shared/teachingStyles';
 import { savedStyles } from './questionsState';
 import { AT_HOME, LESSON_FACTS, LESSON_KINDS, LESSON_PLACES, areaNeeded, askHref, priceOf, type AskWay } from './privateAsk';
 import { drawnOffer, drawnTaught, offerToSave } from './lessonsView';
@@ -99,7 +100,7 @@ export function areaProblem(j: JourneyAnswers, d: Details): string | null {
 
 /** The ticked styles; null = nothing to save. Sent once the teaching role is on. */
 export const stylesPatch = (j: JourneyAnswers, d: Details): Details =>
-  j.styles && j.styles.length > 0 && !same(j.styles, savedStyles(d)) ? { teaching_styles: j.styles } : {};
+  j.styles && j.styles.length > 0 && !same(j.styles, only(d.teaching_styles, STYLE_NAMES)) ? { teaching_styles: j.styles } : {};
 
 /** What leaving this question saves on the teacher side. {} = nothing. */
 export function lessonPatch(step: JourneyStep, j: JourneyAnswers, d: Details, years: number | null = null): Details {
@@ -108,8 +109,8 @@ export function lessonPatch(step: JourneyStep, j: JourneyAnswers, d: Details, ye
     case 'years':
       return changed({ years_teaching: years ?? undefined }, d);
     case 'private': {
-      const yes = lessonsAnswer(j, d) === 'yes';
-      return yes === (d.offers_private === true) ? {} : { offers_private: yes };
+      const answer = lessonsAnswer(j, d);
+      return answer === null || (answer === 'yes') === (d.offers_private === true) ? {} : { offers_private: answer === 'yes' };
     }
     case 'p1': {
       // Compared with the fixed words only: an old saved word is the server's to keep, never a change made here.
