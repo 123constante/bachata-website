@@ -432,7 +432,10 @@
     "src/modules/teacher-way-in/teacherDancerApi.ts",
     "src/modules/teacher-way-in/views/PartnerIdeal.tsx",
     "src/modules/teacher-way-in/views/PrivateLessons.tsx",
-    "src/pages/TeacherProfile.tsx"
+    "src/pages/TeacherProfile.tsx",
+    "src/modules/person-page/__tests__/restoreRolePages.test.tsx",
+    "src/modules/teacher-way-in/__tests__/LessonsPage.test.tsx",
+    "src/modules/teacher-way-in/__tests__/privateAsk.test.ts"
   ],
   "seamNotes": {
     "src/components/CommunitySpotlight.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",
@@ -820,7 +823,10 @@
     "src/modules/teacher-way-in/teacherDancerApi.ts": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
     "src/modules/teacher-way-in/views/PartnerIdeal.tsx": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
     "src/modules/teacher-way-in/views/PrivateLessons.tsx": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
-    "src/pages/TeacherProfile.tsx": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page"
+    "src/pages/TeacherProfile.tsx": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
+    "src/modules/person-page/__tests__/restoreRolePages.test.tsx": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
+    "src/modules/teacher-way-in/__tests__/LessonsPage.test.tsx": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page",
+    "src/modules/teacher-way-in/__tests__/privateAsk.test.ts": "teacher + dancer journey (website#3826, owner \"build this\" 2026-12-28): one sign-up for teachers, one private lessons picker, the lessons box on the teacher page"
   },
   "protected": [
     "src/pages/Account.tsx",
