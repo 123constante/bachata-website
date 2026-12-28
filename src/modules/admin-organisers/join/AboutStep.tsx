@@ -11,6 +11,7 @@ import type { DanceRoleValue } from '@/lib/auth-otp-routing';
 import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { PROFILE_FIELDS, listFieldLabels, type ProfileCompletion, type ProfileField } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
+import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { JOIN_COPY } from './joinCopy';
 import { nameIsCloseToOrganisation, type JoinPreview } from './joinModel';
 import { BTN, ErrorLine, FIELD, Lead, WHY } from './JoinScreens';
@@ -25,7 +26,7 @@ const fieldsToAsk = (completion: Pick<ProfileCompletion, 'missing'>): ProfileFie
 function buildAboutSave(fields: readonly ProfileField[], draft: Draft): SaveMyDancerProfileInput | null {
   const out: SaveMyDancerProfileInput = {};
   for (const f of fields) {
-    const v = draft[f].trim();
+    const v = f === 'first_name' ? cleanFirstName(draft[f]) : draft[f].trim();
     if (!v) return null;
     out[f] = v;
   }
@@ -53,9 +54,13 @@ export function AboutStep({ completion, preview, linked, claimFirst = false, onS
   });
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
   // While the photo is checked or uploaded nothing saves (the new photo would be lost).
   const [photoBusy, setPhotoBusy] = useState(false);
-  const set = (key: ProfileField, value: string) => setDraft((d) => ({ ...d, [key]: value }));
+  const set = (key: ProfileField, value: string) => {
+    if (key === 'first_name') setNameError(null);
+    setDraft((d) => ({ ...d, [key]: value }));
+  };
   const org = preview.organiserName;
   // Claim-first: a first name close to the organisation's name gets a SOFT prompt; it never blocks Continue.
   const nameIsOrg = claimFirst && fields.includes('first_name') && nameIsCloseToOrganisation(draft.first_name, org);
@@ -65,6 +70,9 @@ export function AboutStep({ completion, preview, linked, claimFirst = false, onS
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pending || saving || photoBusy) return;
+    const problem = pending.first_name ? firstNameProblem(pending.first_name) : null;
+    setNameError(problem);
+    if (problem) return;
     setSaving(true);
     setFailed(false);
     try {
@@ -91,8 +99,9 @@ export function AboutStep({ completion, preview, linked, claimFirst = false, onS
       {fields.includes('first_name') && (
         <div className="flex flex-col gap-1">
           <label htmlFor="join-first-name" className="text-[14px] font-semibold">{claimFirst ? JOIN_COPY.aboutYou.firstName : JOIN_COPY.about.firstName}</label>
-          <input id="join-first-name" autoComplete="given-name" className={FIELD} aria-describedby="join-first-name-help" value={draft.first_name} onChange={(e) => set('first_name', e.target.value)} data-testid="join-about-first-name" />
+          <input id="join-first-name" autoComplete="given-name" className={FIELD} aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'join-first-name-help join-first-name-error' : 'join-first-name-help'} value={draft.first_name} onChange={(e) => set('first_name', e.target.value)} data-testid="join-about-first-name" />
           <p id="join-first-name-help" className="text-[13px] text-muted-foreground">{claimFirst ? JOIN_COPY.aboutYou.firstNameHelp(org) : JOIN_COPY.about.firstNameHelp}</p>
+          {nameError && <ErrorLine id="join-first-name-error">{nameError}</ErrorLine>}
           {nameIsOrg && <p className="text-[13px] font-medium text-amber-600" role="status" id="join-about-name-is-org" data-testid="join-about-name-is-org">{JOIN_COPY.aboutYou.sameAsOrg(org)}</p>}
         </div>
       )}
