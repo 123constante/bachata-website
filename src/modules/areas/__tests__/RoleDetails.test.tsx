@@ -24,8 +24,8 @@ vi.mock('@/components/profile/AvatarUpload', () => ({
   ),
 }));
 vi.mock('@/components/ui/city-picker', () => ({
-  CityPicker: ({ onChange, value }: { onChange: (id: string) => void; value?: string }) => (
-    <div data-testid="stub-city" data-city={value ?? ''}><input aria-label="Your city" /><button type="button" onClick={() => onChange('c2')}>pick Leeds</button></div>
+  CityPicker: ({ onChange, value, anyCity }: { onChange: (id: string) => void; value?: string; anyCity?: boolean }) => (
+    <div data-testid="stub-city" data-city={value ?? ''} data-any={String(!!anyCity)}><input aria-label="Your city" /><button type="button" onClick={() => onChange('c2')}>pick Leeds</button></div>
   ),
 }));
 
@@ -736,6 +736,11 @@ describe('photo and city', () => {
     tap('remove photo');
     expect(screen.getByTestId('err-photo').textContent).toBe('Your photo stays until you pick another.');
     expect(saveBtn().disabled).toBe(true);
+  });
+  it('the city list searches every city, not only the switched-on ones', async () => {
+    dancer = { ...dancer, based_city_id: null };
+    await open();
+    expect(screen.getByTestId('stub-city').getAttribute('data-any')).toBe('true');
   });
   it('a city typed and not picked is not an answer, and the form says to pick one; a picked one is saved', async () => {
     dancer = { ...dancer, based_city_id: null };
