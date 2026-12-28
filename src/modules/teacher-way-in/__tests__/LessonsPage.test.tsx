@@ -103,6 +103,20 @@ describe('on its own address', () => {
     open();
     await heading('details page');
   });
+  it('Back while a save runs: the late answer does not move the person again', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    open('/account/t/details');
+    fireEvent.click(await screen.findByTestId('private-lessons-link'));
+    await heading('Private lessons?');
+    h.answers.my_teacher_lessons_save_v1 = new Promise((r) => { answer = r; });
+    fireEvent.click(screen.getByTestId('private-yes')); tap('Continue');
+    await waitFor(() => expect(lessons()).toEqual([{ offers_private: true }]));
+    await act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 30)); });
+    await heading('details page');
+    await act(async () => { answer(ok({ ok: true, changed_keys: [] })); await new Promise((r) => setTimeout(r, 30)); });
+    expect(window.location.pathname).toBe('/account/t/details');
+    expect(step()).toBeNull();
+  });
   it('"No" is saved and ends there', async () => {
     h.details = { ...NEW_KEYS, offers_private: true };
     open(); await heading('Private lessons?');

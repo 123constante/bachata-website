@@ -22,6 +22,9 @@ vi.mock('@/components/layout/GlobalFooter', () => ({ GlobalFooter: () => <footer
 vi.mock('@/components/GlobalBackground', () => ({ GlobalBackground: () => null }));
 vi.mock('@/components/profile/ProfileCompletionChrome', () => ({ default: () => <div data-testid="completion-chrome" /> }));
 
+vi.mock('@/modules/teacher-way-in/JourneyGate', () => ({ default: ({ uid }: { uid: string }) => <div data-testid="journey-gate">{uid}</div> }));
+
+import { flags } from '@/lib/featureFlags';
 import { AppChrome } from '@/components/AppChrome';
 import { bannerModel } from '@/lib/profileCompletion';
 
@@ -56,6 +59,19 @@ describe('AppChrome on /app/*', () => {
     h.user = { id: 'u1' };
     renderAt('/app/home');
     expect(await screen.findByTestId('completion-chrome')).toBeTruthy();
+  });
+});
+
+describe('the teacher journey on the next visit', () => {
+  const set = (on: boolean) => { Object.assign(flags as unknown as Record<string, boolean>, { teacherDancer: on, teacherWayIn: on }); };
+  afterEach(() => set(false));
+  it.each([[true, 'u1', true], [true, null, false], [false, 'u1', false]])('switches on=%s, signed in as %s: mounted %s', async (on, id, mounted) => {
+    set(on);
+    h.user = id ? { id } : null;
+    renderAt('/account');
+    if (id) await screen.findByTestId('completion-chrome');
+    if (mounted) expect((await screen.findByTestId('journey-gate')).textContent).toBe('u1');
+    else expect(screen.queryByTestId('journey-gate')).toBeNull();
   });
 });
 

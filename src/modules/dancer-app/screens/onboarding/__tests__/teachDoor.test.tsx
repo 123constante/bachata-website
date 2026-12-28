@@ -60,6 +60,19 @@ describe('Teacher ticked in the sign-up', () => {
     expect(h.open).toHaveBeenCalledWith({ uid: 'u-teach', way: 'add', back: '/app/welcome' });
     expect(h.pending).toHaveBeenCalledWith('u-teach');
   });
+  it('the ticks could not be saved: the same question stays and nothing of the journey begins', async () => {
+    const r = open('/app/welcome', { buyer_roles: [] });
+    await find('onboarding-roles');
+    fireEvent.click(screen.getByTestId('onboarding-role-teacher'));
+    r.backend.failNextWith('unknown');
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    await waitFor(() => expect(saved(r)).toBe(1));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.getByTestId('onboarding-roles')).toBeTruthy();
+    expect(r.location()).toBe('/app/welcome');
+    expect(h.open).not.toHaveBeenCalled();
+    expect(h.pending).not.toHaveBeenCalled();
+  });
   it('the door has no answer: the questions here go on, as today', async () => {
     h.open.mockResolvedValue(null);
     const r = await tick(['teacher']);

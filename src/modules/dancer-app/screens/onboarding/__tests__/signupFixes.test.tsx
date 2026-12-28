@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** P773, P774, P776, P777: the dancer sign-up breakages the teacher way in also walks through. */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 const state = vi.hoisted(() => {

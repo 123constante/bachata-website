@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Every way into the teacher journey goes through journeyDoor: who is asked, who never is, and once per visit. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
@@ -69,6 +69,29 @@ describe('who is asked', () => {
     set?.();
     expect(await door.openJourney({ uid: 'u1', way, back: '/app' })).toBe(asked ? '/teach/questions' : null);
     expect(draft() !== null).toBe(asked);
+  });
+  it('the role came on, then an admin switched it off: the old "not finished" note does not bring the questions back', async () => {
+    door.markPending('u1');
+    h.missing.mockResolvedValue([]);
+    expect(await door.openJourney({ uid: 'u1', way: 'visit', back: '/' })).toBeNull();
+    h.roles.mockResolvedValue(dancer);
+    h.missing.mockResolvedValue(['whatsapp']);
+    expect(await door.openJourney({ uid: 'u1', way: 'visit', back: '/' })).toBeNull();
+  });
+  it('no answer within 8 seconds: goes on as today', async () => {
+    await import('../journeyDue');
+    vi.useFakeTimers();
+    try {
+      h.roles.mockReturnValue(new Promise(() => undefined));
+      const got = vi.fn();
+      void door.journeyDue('u1', 'visit').then(got);
+      await vi.advanceTimersByTimeAsync(7_900);
+      expect(got).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(got).toHaveBeenCalledWith(null);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('switch off: nothing is read', async () => {
     h.flags.teacherDancer = false;
@@ -162,6 +185,34 @@ describe('the next visit', () => {
     expect(at()).toBe('/account/my-tickets');
     // Nothing was asked yet: the next account page of the same visit asks.
     act(() => go('/account/settings'));
+    await waitFor(() => expect(at()).toBe('/teach/questions'));
+  });
+  it.each([
+    ['typing on a home page', '/city/london', () => fireEvent.input(document.querySelector('input')!, { target: { value: 'Sal' } })],
+    ['a tap on the settings page', '/account/settings', () => fireEvent.click(document.querySelector('input')!)],
+  ])('%s while it was read: not pulled off, asked on the next account page', async (_n, path, touch) => {
+    let answer: (v: unknown) => void = () => undefined;
+    h.roles.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    render(<input />);
+    await mount(path);
+    await waitFor(() => expect(h.roles).toHaveBeenCalledTimes(1));
+    touch();
+    await act(async () => { answer(teacher); });
+    await waitFor(() => expect(h.missing).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(at()).toBe(path);
+    expect(draft()).toBeNull();
+    act(() => go('/account/areas'));
+    await waitFor(() => expect(at()).toBe('/teach/questions'));
+  });
+  it('a tap on a home page is not an edit: the questions open', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    h.roles.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    render(<input />);
+    await mount('/city/london');
+    await waitFor(() => expect(h.roles).toHaveBeenCalledTimes(1));
+    fireEvent.click(document.querySelector('input')!);
+    await act(async () => { answer(teacher); });
     await waitFor(() => expect(at()).toBe('/teach/questions'));
   });
   it('an event’s own address: "/" is the event page there, so nobody is moved', async () => {

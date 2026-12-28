@@ -126,6 +126,55 @@ describe('which journey', () => {
   });
 });
 
+describe('what the phone remembers after the tab is closed', () => {
+  const closeTab = () => { cleanup(); sessionStorage.clear(); };
+  it('styles ticked before there is a teaching role are still ticked', async () => {
+    h.missing = ['photo']; person({ ...MINE, avatar_url: null }); draft(false); open();
+    await heading('What do you teach?'); tick('Salsa');
+    closeTab(); draft(false); open();
+    await heading('What do you teach?');
+    expect(screen.getByRole('checkbox', { name: 'Salsa' }).getAttribute('aria-checked')).toBe('true');
+    tap('Continue'); await heading('Show us your face');
+  });
+  it('years skipped and "No" to private lessons are not asked again', async () => {
+    person({ ...MINE, whatsapp: '+44 7700 900123' }); h.details = { teaching_styles: ['Salsa'] }; draft(true); open();
+    await heading('How long have you taught?'); tap('Skip for now');
+    await heading('Private lessons?'); pick('private-no'); tap('Continue');
+    await heading('Your page is live');
+    closeTab(); h.details = { teaching_styles: ['Salsa'], offers_private: false }; draft(true); open();
+    await heading('Your page is live');
+  });
+  it('"not finished" is only noted while the server cannot know: no teaching role yet', async () => {
+    const mark = () => localStorage.getItem('teach.pending:u1');
+    h.missing = ['whatsapp']; person(MINE); draft(true); open();
+    await heading('What is your WhatsApp?'); expect(mark()).toBeNull();
+    closeTab(); draft(false); open();
+    await heading('What do you teach?'); expect(mark()).not.toBeNull();
+    // Every must-answer question is done: the role is made, the server's list is enough from here.
+    tick('Salsa'); tap('Continue'); await heading('What is your WhatsApp?');
+    fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '+44 7700 900123' } }); h.missing = []; tap('Continue');
+    await heading('How long have you taught?');
+    expect(sent('ensure_my_teaching_role_v2')).toHaveLength(1);
+    expect(mark()).toBeNull();
+  });
+});
+
+describe('the last check gets no answer: Try again, never "Your page is live"', () => {
+  it.each<[string, () => void, () => void]>([
+    ['the missing list', () => { h.answers.my_profile_missing_v3 = OFFLINE; }, () => { h.answers.my_profile_missing_v3 = undefined; }],
+    ['the public page', () => { h.teacher.mockRejectedValue(new Error('Failed to fetch')); }, () => { h.teacher.mockResolvedValue({ id: PID, first_name: 'Carlos', surname: 'Mendes', city: { name: 'London' }, languages: [], teaching_styles: ['Salsa'] }); }],
+  ])('%s', async (_n, down, up) => {
+    person({ ...MINE, whatsapp: '+44 7700 900123' }); h.details = { teaching_styles: ['Salsa'], years_teaching: 3 }; draft(true); open();
+    await heading('Private lessons?'); down(); pick('private-no'); tap('Continue');
+    await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByRole('heading', { name: 'Your page is live' })).toBeNull();
+    up(); tap('Try again');
+    await heading('Your page is live');
+    // The answer itself went once.
+    expect(lessons()).toEqual([{ offers_private: false }]);
+  });
+});
+
 describe('the whole journey of a new person', () => {
   it('nine must-answer questions, then the extras; each answer is saved when its question is left', async () => {
     h.missing = ['first_name', 'dance_role', 'photo', 'nationality', 'start_year', 'partner'];
