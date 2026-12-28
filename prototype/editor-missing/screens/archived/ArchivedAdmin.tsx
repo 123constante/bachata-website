@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import type { EventPageView } from '@/modules/organiser/p3/data/eventPage';
+import { ADMIN_HREF } from '@/modules/organiser/shared/effectiveRole';
 import { L } from '@/modules/organiser/p3/model';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { AdminOnly } from '@/modules/organiser/p3/v2/AdminOnly';
@@ -22,9 +23,11 @@ export type RestoreStep =
 
 const nights = (n: number) => `${n} ${n === 1 ? 'night' : 'nights'}`;
 
-export function ArchivedAdmin({ v, ws, place, canRestore, step, onStep, onRestore }: {
+export function ArchivedAdmin({ v, ws, who, place, canRestore, step, onStep, onRestore }: {
   v: EventPageView;
   ws: EventWorkspace;
+  /** The organiser names the admin bar shows. */
+  who: string;
   place: string | null;
   /** The server's answer: a past night can be proved. */
   canRestore: boolean;
@@ -43,6 +46,11 @@ export function ArchivedAdmin({ v, ws, place, canRestore, step, onStep, onRestor
   ];
   return (
     <div className="p3-screen" data-testid="p3-event-archived-admin">
+      <div className="ap-admin-bar" role="region" aria-label="Admin">
+        <span className="ap-admin-tag">ADMIN</span>
+        <span className="ap-admin-words">{who}</span>
+        <a className="ap-admin-back" href={ADMIN_HREF}>Back to admin</a>
+      </div>
       <Link className="p3-link" to={P3_PATHS.events}>&larr; {L.allEvents}</Link>
       <div className="p3-card p3-head">
         {v.cover && !broken && <img className="p3-cover" src={v.cover} alt="" onError={() => setBroken(true)} />}
@@ -54,7 +62,7 @@ export function ArchivedAdmin({ v, ws, place, canRestore, step, onStep, onRestor
         <p className="p3-row-s">{v.shape}{place ? ` · ${place}` : ''}</p>
       </div>
 
-      <section className="p3-card" aria-label="Archived">
+      <section className="p3-card" style={{ marginTop: 12 }} aria-label="Archived">
         <p className="p3-row-t">Archived. Dancers can&rsquo;t see it.</p>
         <p className="p3-row-s">You can look, but not change anything.</p>
         {canRestore
@@ -72,7 +80,9 @@ export function ArchivedAdmin({ v, ws, place, canRestore, step, onStep, onRestor
         ))}
       </div>
 
-      <AdminOnly ws={ws} />
+      <div className="ev2 ev2-look">
+        <AdminOnly ws={ws} />
+      </div>
 
       <V2Sheet open={step.kind !== 'closed'} title={step.kind === 'done' ? 'Restored' : step.kind === 'refused' ? 'Cannot restore' : 'Restore as finished'} onClose={close}>
         {step.kind === 'confirm' && (

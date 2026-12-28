@@ -16,7 +16,7 @@ function Scene({ c }: { c: Case }) {
   const [step, setStep] = useState<RestoreStep>(c.step);
   if (!ws.data) return <p style={{ padding: 24 }}>Loading the event&hellip;</p>;
   return (
-    <ArchivedAdmin v={eventPageOf(ws.data, londonTodayKey())} ws={ws.data} place="Demo Hall" canRestore={c.canRestore}
+    <ArchivedAdmin v={{ ...eventPageOf(ws.data, londonTodayKey()), kindWord: 'Social' }} ws={ws.data} who="Ada Demo Crew" place="Demo Hall" canRestore={c.canRestore}
       step={step} onStep={setStep}
       onRestore={() => setStep({ kind: 'done', result: { lastNight: 'Sat 14 Nov', happened: 12, neverRan: 2, comingCancelled: 3 } })} />
   );
