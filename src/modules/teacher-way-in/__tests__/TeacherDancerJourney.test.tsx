@@ -254,9 +254,11 @@ describe('a claimed page', () => {
     window.history.pushState({ idx: 4 }, '', href); mount();
     await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
     await heading('Private lessons?'); pick('private-no'); tap('Continue');
-    await heading('Your page is live');
+    // The jump back over the questions lands a moment later.
+    await act(async () => { await vi.waitFor(() => expect((window.history.state as { idx: number }).idx).not.toBe(5)); await new Promise((r) => setTimeout(r, 30)); });
     expect(window.location.pathname).toBe('/teach/questions');
     expect((window.history.state as { idx: number }).idx).toBe(4);
+    await heading('Your page is live');
   });
   it('the teaching role was switched off: the finished screen says so', async () => {
     h.answers.my_teacher_lessons_save_v1 = refused('no_teacher_role'); h.answers.ensure_my_teaching_role_v2 = ok({ ok: true, status: 'incomplete' });
