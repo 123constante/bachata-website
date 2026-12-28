@@ -139,7 +139,7 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
   const req = useRef(draft?.requestId || newRequestId());
   const sent = useRef(draft?.sent);
   const seq = useRef(0); const aSeq = useRef(0); const lock = useRef(false); const gone = useRef(false); const uploaded = useRef('');
-  useEffect(() => { gone.current = false; return () => { gone.current = true; seq.current++; aSeq.current++; }; }, []);
+  useEffect(() => { const s = seq; const a = aSeq; gone.current = false; return () => { gone.current = true; s.current++; a.current++; }; }, []);
 
   // Kept until saved: the words in the box, and a card once something on it is the person's own (or a try may have landed).
   const mine = !!card && (mode === 'typed' || !!card.pinHand || Object.values(card.facts).some((f) => f.hand));
@@ -246,9 +246,10 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
     if (!card || lock.current) return;
     if (venueSaveInFlight()) { setError(SAVING_LAST); return; }
     lock.current = true; setSaving(true); setError(null);
+    let flagged = false; // only the sheet that raised the shared flag may lower it
     try {
       if (!card.pin) { await place(card); return; }
-      setVenueSaveInFlight(true);
+      setVenueSaveInFlight(true); flagged = true;
       const p = venuePayload(card, undefined, sent.current);
       const a: Attempt = { ...p, requestId: req.current, differentPlace, sent: sent.current };
       const r = await saveVenue(a);
@@ -263,7 +264,7 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
       }
       if (gone.current) { keep(); return; }
       if (r.kind === 'nearby' && r.venues?.length) setDup(r.venues); else { setError(r.message ?? null); if (r.kind !== 'error') setError('Couldn\u2019t save the venue. What you typed is kept. Try again.'); }
-    } finally { lock.current = false; setVenueSaveInFlight(false); if (!gone.current && !finished.current) setSaving(false); }
+    } finally { lock.current = false; if (flagged) setVenueSaveInFlight(false); if (!gone.current && !finished.current) setSaving(false); }
   };
   const retryPhoto = async () => {
     if (!saved || lock.current) return;
