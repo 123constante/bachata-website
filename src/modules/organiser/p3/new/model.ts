@@ -359,10 +359,6 @@ export function whenLine(d: CreateDraft, today: string): string {
 
 export const repeatLine = (d: CreateDraft, today: string): string => `${patternWords(d.repeat)}, ${endWords(d.repeat, today)}`;
 
-/** "class", "party" or "class and party": what was already picked, so later screens ask only for its times. */
-export const pickedWords = (sessions: readonly SessForm[]): string =>
-  [...new Set(sessions.map((s) => (TYPE_LABEL[s.type ?? ''] ?? 'Session').toLowerCase()))].join(' and ');
-
 export function sessionsLine(d: CreateDraft): string {
   if (!d.sessions.length) return 'Add at least one session with its times';
   return d.sessions.map((s) => `${s.title.trim() || (TYPE_LABEL[s.type ?? ''] ?? 'Session')}${s.start && s.end ? ` ${s.start}\u2013${s.end}` : ', no times yet'}`).join('; ');

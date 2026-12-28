@@ -18,7 +18,7 @@ import { latestTeachers } from '@/modules/organiser/p3/new/lastTeachers';
 import { SessionsSheetLook } from '@/modules/organiser/p3/new/SessionsSheetLook';
 import {
   COPY, RESULT_COPY, addChosenDate, backOf, blankCreate, chosenDates, descriptionLine, draftBlock, isUntouched, leaveSheetNeeded, leaveWords, liveBlock, notSavedLine,
-  pickedWords, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, togglePay, whenLine, withFirstDate, DRAFT_STORE_KEY, NAME_MAX,
+  priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, togglePay, whenLine, withFirstDate, DRAFT_STORE_KEY, NAME_MAX,
   type CreateDraft, type CreateKind, type KindInfo,
 } from '@/modules/organiser/p3/new/model';
 import { LANDED_PARAM, forgetStoredDraft, readEarlyResume, useCreateSave, type EarlyResume } from '@/modules/organiser/p3/new/useCreateSave';
@@ -350,8 +350,9 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
         {problems.when && <p className="p3-note wk-problem" data-testid="p3-new-when-problem">{problems.when}</p>}
         <div>
           {!noTimes && <button type="button" className="nnt-block wk-block" onClick={() => setSheet('sessions')} disabled={busy}><b>{sessionsLine(d)}</b></button>}
-          <button type="button" className="nb-add" onClick={() => setSheet('sessions')} disabled={busy} data-testid="p3-new-row-sessions">{!d.sessions.length ? '+ Add a class or party' : noTimes ? `+ Add ${pickedWords(d.sessions)} times` : 'Change classes and parties'}</button>
+          <button type="button" className="nb-add" onClick={() => setSheet('sessions')} disabled={busy} data-testid="p3-new-row-sessions">{noTimes ? '+ Add a class or party' : 'Change classes and parties'}</button>
           {(!d.sessions.length || d.sessions.some((x) => !x.start || !x.end)) && <p className="nb-why wk-say" data-testid="p3-new-sess-need">Add a start and end time before going live.</p>}
+          {noTimes && d.sessions.length > 0 && <p className="p3-note">{sessionsLine(d)}</p>}
           {mark('sessions')}
           {showTicks && (
             <div data-testid="p3-new-ticks">
