@@ -74,6 +74,7 @@ for (const [w, h] of [[1280, 800], [390, 844], [320, 640]]) {
       if (sp > 0) fail(`spill ${w} ${c.id}: ${sp}px sideways`);
       console.log(`CASE ${w} ${c.id} [${c.file}] spill=${sp} height=${await page.evaluate(() => document.body.scrollHeight)}`);
       const text = await page.evaluate(() => document.body.innerText);
+      if (c.id === 'admin-ended') console.log('TEXT ' + w + ' ' + text.replace(/\n+/g, ' | ').slice(0, 600));
       for (const word of c.shows ?? []) {
         const ok = text.includes(word);
         console.log(`SHOWS ${w} ${c.id} ${ok ? 'found' : 'MISSING'}: ${word}`);

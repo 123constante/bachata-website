@@ -33,4 +33,11 @@
 .ap-admin .r4-exit,
 .ap-admin .r4-tabs,
 .ap-admin .evs-back { display: none !important; }
-.ap-column .ev2-sheet { position: absolute; inset: 0; }
+
+/* The organiser frame is a full-window fixed layer on the live site. Here it sits inside the column; the transform
+   keeps its own fixed bars (foot, save bar) inside it. */
+.ap-column .p3-theme.p3-frame { position: relative; inset: auto; z-index: auto; height: calc(100vh - 44px); transform: translateZ(0); overflow: hidden; }
+/* Sheets attach to the page body, so they are narrowed to the column from outside (panel 220 + gap 16 + column 560). */
+@media (min-width: 900px) {
+  body:has(.ap-admin) :is(.ev2-sheet, .md-scrim, .adf, .adp-scrim, .p3-scrim, .nb-fail) { left: calc(50% - 162px); right: calc(50% - 398px); }
+}
