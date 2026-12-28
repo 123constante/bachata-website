@@ -23,10 +23,14 @@ const byId = new Map(all.map((c) => [c.id, c]));
 
 // Every /rpc/ call from the screens goes here. A screen registers its own answers via shared/rpc.ts.
 // The event page puts the picture store's address before a picture that has none: take it off a made-up picture.
+// React sets src twice: as an attribute, then as a property.
+const plainSrc = (v: unknown) => String(v).replace(/^https:\/\/mockup\.invalid\/.*?(?=data:|blob:)/, '');
 const setAttr = Element.prototype.setAttribute;
 HTMLImageElement.prototype.setAttribute = function (name: string, value: string) {
-  setAttr.call(this, name, name === 'src' ? String(value).replace(/^https:\/\/mockup\.invalid\/.*?(?=data:|blob:)/, '') : value);
+  setAttr.call(this, name, name === 'src' ? plainSrc(value) : value);
 };
+const srcProp = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+Object.defineProperty(HTMLImageElement.prototype, 'src', { ...srcProp, set(v: string) { srcProp.set!.call(this, plainSrc(v)); } });
 
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {

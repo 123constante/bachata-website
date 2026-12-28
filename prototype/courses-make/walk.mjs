@@ -83,7 +83,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
       console.log(`CASE ${w} ${c.as ?? c.id} [${c.file}] spill=${sp} `);
       // A create screen lies over the whole site: read only that screen and the sheets on it.
       const text = await page.evaluate(() => {
-        const over = [...document.querySelectorAll('.p3-frame, .p3-portal')];
+        const over = [...document.querySelectorAll('.p3-frame, .p3-portal, .pm-picker')];
         return over.length ? over.map((el) => el.innerText).join('\n') : document.body.innerText;
       });
       for (const word of c.shows ?? []) {

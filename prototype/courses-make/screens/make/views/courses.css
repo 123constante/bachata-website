@@ -35,3 +35,4 @@
 .wk .nb-root .cm-people .flab { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #1d0a03; }
 .wk .nb-root .cm-people .pm-rows { padding: 0; }
 .cm-set:disabled ~ .p3-tray .p3-link { opacity: .5; }
+.cm-dates button:disabled { opacity: .5; }
