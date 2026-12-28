@@ -7,9 +7,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 type User = { id: string; email: string } | null;
-const h = vi.hoisted(() => ({ rpc: vi.fn(), user: { id: 'u1', email: 'me@x.example' } as { id: string; email: string } | null, authLoading: false }));
+const h = vi.hoisted(() => ({ rpc: vi.fn(), signOut: vi.fn(), user: { id: 'u1', email: 'me@x.example' } as { id: string; email: string } | null, authLoading: false }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready', isLoading: h.authLoading }) }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready', isLoading: h.authLoading, signOut: h.signOut }) }));
 vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
 vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 // The uploader and the city list have their own suites: stand-ins say what the form is told.
@@ -34,6 +34,7 @@ import DjProfilePage from '../dj/DjProfilePage';
 import DjAreaPage from '../dj/DjAreaPage';
 import { flags } from '@/lib/featureFlags';
 import { ROLE_ERROR_COPY } from '../shared/errorCopy';
+import { refusalFor } from '../teacher/finish/finishModel';
 import type { Role } from '../shared/fieldRegistry';
 
 const DETAILS: Record<Role, Record<string, unknown>> = {
@@ -57,6 +58,7 @@ let held: Role[];
 beforeEach(() => {
   h.user = { id: 'u1', email: 'me@x.example' };
   h.authLoading = false;
+  h.signOut.mockReset().mockResolvedValue('signed-out');
   answers = {};
   dancer = { ...DANCER };
   details = { teacher: { ...DETAILS.teacher }, dj: { ...DETAILS.dj } };
@@ -169,7 +171,7 @@ describe('when a save fails', () => {
   it('the dancer part is refused: the rest is saved, the field is marked, and Save again sends only that part', async () => {
     answers.save_my_dancer_profile_v2 = fail('invalid_url', 'website_url');
     await open();
-    type('website', 'nope');
+    type('website', 'https://nope.example');
     type('partner_role', 'Both');
     press();
     const error = await screen.findByTestId('save-error');
@@ -177,7 +179,7 @@ describe('when a save fails', () => {
     expect(error.textContent).toContain('Not saved: Website.');
     expect(screen.getByTestId('err-website').textContent).toBe('Start your website with https://');
     await waitFor(() => expect(document.activeElement).toBe(box('website')));
-    expect(box('website').value).toBe('nope');
+    expect(box('website').value).toBe('https://nope.example');
     expect(savedToast()).toBe(false);
     answers.save_my_dancer_profile_v2 = undefined;
     type('website', 'https://ana.example');
@@ -233,6 +235,188 @@ describe('when a save fails', () => {
   });
 });
 
+describe('the red box goes when it is no longer true', () => {
+  const refused = async () => {
+    answers.save_my_dancer_profile_v2 = fail('boom');
+    await open();
+    type('bio', 'Hello');
+    press();
+    await screen.findByTestId('save-error');
+  };
+  it('changing the detail that failed clears it', async () => {
+    await refused();
+    type('bio', 'Hello again');
+    expect(screen.queryByTestId('save-error')).toBeNull();
+  });
+  it('putting it back clears it', async () => {
+    await refused();
+    type('bio', 'I teach');
+    expect(screen.queryByTestId('save-error')).toBeNull();
+    expect(saveBtn().disabled).toBe(true);
+  });
+  it('changing another detail does not', async () => {
+    await refused();
+    type('partner_role', 'Both');
+    expect(screen.getByTestId('save-error')).toBeTruthy();
+  });
+  it('"Keep the old number" clears a refused number and its box', async () => {
+    dancer = { ...dancer, whatsapp: '+44 7700 900123' };
+    answers.save_my_dancer_profile_v2 = fail('invalid_phone');
+    await open();
+    tap('Use a different one');
+    type('whatsapp', '+44 7700 900999');
+    press();
+    await screen.findByTestId('save-error');
+    tap('Keep the old number');
+    expect(screen.queryByTestId('save-error')).toBeNull();
+    expect(screen.queryByTestId('err-whatsapp')).toBeNull();
+  });
+});
+
+describe('every clear mistake is marked in one try', () => {
+  it('Instagram, website and WhatsApp together, and nothing is sent', async () => {
+    await open();
+    type('instagram', 'not a name!');
+    type('website', 'nope');
+    type('whatsapp', '12345');
+    press();
+    expect((await screen.findByTestId('err-instagram')).textContent).toBe(refusalFor('invalid_handle').text);
+    expect(screen.getByTestId('err-website').textContent).toBe(refusalFor('invalid_url', 'website_url').text);
+    expect(screen.getByTestId('err-whatsapp').textContent).toBe('Use the number with its country code, like +44 7700 900123.');
+    expect(sent('save_my_dancer_profile_v2')).toEqual([]);
+    expect([box('instagram').value, box('website').value, box('whatsapp').value]).toEqual(['not a name!', 'nope', '12345']);
+  });
+});
+
+describe('a role chosen and not saved yet: Save works with nothing changed', () => {
+  const chosen = (role: Role) => {
+    held = [];
+    answers.my_profile_progress_v1 = ok({ percent: 50, required_left: 0, publish_ready: true, declined: [], steps: [{ area: role, field: 'x', required: false, done: false }] });
+  };
+  const ensured = () => h.rpc.mock.calls.filter((c) => c[0] === 'ensure_my_teaching_role_v1').length;
+  const status = (s: string) => { answers.ensure_my_teaching_role_v1 = ok({ ok: true, status: s }); };
+
+  it('teacher: switches the role on, then says Saved and page live; nothing else is sent', async () => {
+    chosen('teacher');
+    status('created');
+    await open();
+    expect(saveBtn().disabled).toBe(false);
+    expect(screen.queryByTestId('save-reason')).toBeNull();
+    const e = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(false);
+    held = ['teacher'];
+    press();
+    await waitFor(() => expect(savedToast()).toBe(true));
+    expect(ensured()).toBe(1);
+    expect(screen.getByTestId('measure').textContent).toContain('page live');
+    expect([...sent('save_my_role_v1'), ...sent('save_my_dancer_profile_v2')]).toEqual([]);
+    expect(saveBtn().disabled).toBe(true);
+  });
+  it.each<[string, string, RegExp, 'Message us' | null]>([
+    ['exists but still off = an admin switched it off', 'exists', /switched off/, 'Message us'],
+    ['possible duplicate', 'possible_duplicate', /already be listed as a teacher/, 'Message us'],
+    ['not a teacher', 'not_teacher', /could not switch your teacher page on/, 'Message us'],
+    ['created but still off', 'created', /not on yet/, null],
+  ])('teacher, %s: a plain message, never Saved', async (_n, s, said, link) => {
+    chosen('teacher');
+    status(s);
+    await open();
+    press();
+    const error = await screen.findByTestId('save-error');
+    expect(error.textContent).toMatch(said);
+    expect(!!within(error).queryByRole('link', { name: 'Message us' })).toBe(link !== null);
+    expect(savedToast()).toBe(false);
+    expect(saveBtn().disabled).toBe(false);
+  });
+  it('teacher, the profile is not finished: marks what is missing', async () => {
+    chosen('teacher');
+    status('incomplete');
+    dancer = { ...dancer, avatar_url: null, based_city_id: null };
+    await open();
+    press();
+    expect((await screen.findByTestId('err-photo')).textContent).toBe('Please add a photo.');
+    expect(screen.getByTestId('err-city').textContent).toBe('Please pick your city.');
+    expect(savedToast()).toBe(false);
+  });
+  it('teacher, photo and city are there but the profile is not finished: the way to finish it', async () => {
+    chosen('teacher');
+    status('incomplete');
+    await open();
+    press();
+    fireEvent.click(within(await screen.findByTestId('save-error')).getByRole('button', { name: 'Finish your dancer profile' }));
+    expect(where()).toBe('/finish-profile');
+  });
+  it('teacher, no signal: says it is not on yet, never Saved', async () => {
+    chosen('teacher');
+    answers.ensure_my_teaching_role_v1 = fail('Failed to fetch');
+    await open();
+    press();
+    expect((await screen.findByTestId('save-error', {}, { timeout: 4000 })).textContent).toMatch(/not on yet/);
+    expect(savedToast()).toBe(false);
+  });
+  it('teacher, the sign-in ran out: says so and offers Sign in', async () => {
+    chosen('teacher');
+    await open();
+    answers.ensure_my_teaching_role_v1 = fail('JWT expired');
+    answers.my_roles_v1 = fail('JWT expired');
+    press();
+    const error = await screen.findByTestId('save-error', {}, { timeout: 4000 });
+    expect(error.textContent).toContain('You are signed out.');
+    expect(within(error).getByRole('button', { name: 'Sign in' })).toBeTruthy();
+  });
+  it('teacher, only the bio saved and the server switched the role on: live at once, no second call', async () => {
+    chosen('teacher');
+    await open();
+    expect(screen.getByTestId('measure').textContent).toContain('page hidden');
+    type('bio', 'My first bio');
+    held = ['teacher'];
+    press();
+    await waitFor(() => expect(screen.getByTestId('measure').textContent).toContain('page live'));
+    await waitFor(() => expect(savedToast()).toBe(true));
+    expect(ensured()).toBe(0);
+  });
+  it('teacher, only the bio saved and the role still off: switches it on too', async () => {
+    chosen('teacher');
+    status('possible_duplicate');
+    await open();
+    type('bio', 'My first bio');
+    press();
+    const error = await screen.findByTestId('save-error');
+    expect(error.textContent).toContain('Saved: Short bio.');
+    expect(error.textContent).toContain('already be listed');
+    expect(box('bio').value).toBe('My first bio');
+    expect(savedToast()).toBe(false);
+  });
+  it('DJ, only the bio saved: the roles are read again, so the header is true at once', async () => {
+    chosen('dj');
+    await open('dj');
+    type('bio', 'My first bio');
+    held = ['dj'];
+    press();
+    await waitFor(() => expect(screen.getByTestId('measure').textContent).toContain('page live'));
+  });
+  it('DJ: nothing is sent; it says what to add, in place, and a real detail then saves', async () => {
+    chosen('dj');
+    await open('dj');
+    expect(saveBtn().disabled).toBe(false);
+    press();
+    expect((await screen.findByTestId('err-dj_name')).textContent).toBe('Add one DJ detail, such as your DJ name, then save.');
+    await waitFor(() => expect(document.activeElement).toBe(box('dj_name')));
+    expect(savedToast()).toBe(false);
+    expect([...sent('save_my_role_v1'), ...sent('save_my_dancer_profile_v2')]).toEqual([]);
+    type('pricing', 'From 100');
+    expect(screen.queryByTestId('err-dj_name')).toBeNull();
+    press();
+    await waitFor(() => expect(sent('save_my_role_v1')).toEqual([{ pricing: 'From 100' }]));
+  });
+  it('the page is live when only the dancer profile knows the person', async () => {
+    answers.my_role_details_v1 = ok({ role: 'teacher', person_id: null, details: details.teacher });
+    await open();
+    expect(screen.getByTestId('measure').textContent).toContain('page live');
+  });
+});
+
 describe('the six situations', () => {
   it('signed out: one state, one action that comes straight back; nothing is read', async () => {
     h.user = null;
@@ -249,7 +433,43 @@ describe('the six situations', () => {
     await open();
     type('partner_role', 'Both');
     press();
-    expect((await screen.findByTestId('save-error')).textContent).toContain(ROLE_ERROR_COPY.not_signed_in);
+    expect((await screen.findByTestId('save-error')).textContent).toContain('You are signed out. Sign in again. Everything you typed is kept.');
+    expect(box('partner_role').value).toBe('Both');
+  });
+  it('the sign-in ran out (JWT expired): says so, Sign in signs out first, and the typed text comes back with no Discard sheet', async () => {
+    answers.save_my_dancer_profile_v2 = fail('JWT expired');
+    answers.save_my_role_v1 = fail('JWT expired');
+    const v = await open();
+    type('bio', 'Typed before');
+    type('partner_role', 'Both');
+    press();
+    const error = await screen.findByTestId('save-error');
+    expect(error.textContent).toContain('You are signed out. Sign in again. Everything you typed is kept.');
+    // Another change does not hide the way back in.
+    type('bio', 'Typed before and after');
+    h.signOut.mockImplementation(async () => { h.user = null; v.qc.clear(); v.again(); return 'signed-out'; });
+    fireEvent.click(within(screen.getByTestId('save-error')).getByRole('button', { name: 'Sign in' }));
+    await screen.findByTestId('blocked');
+    expect(screen.queryByTestId('discard-sheet')).toBeNull();
+    expect(h.signOut).toHaveBeenCalledTimes(1);
+    answers = {};
+    h.user = { id: 'u1', email: 'me@x.example' };
+    v.again();
+    await screen.findByTestId('save');
+    expect([box('bio').value, box('partner_role').value]).toEqual(['Typed before and after', 'Both']);
+    press();
+    await waitFor(() => expect(sent('save_my_dancer_profile_v2').at(-1)).toEqual({ bio: 'Typed before and after' }));
+  });
+  it('Sign in that cannot sign out (no signal): says so, the text and the button stay', async () => {
+    answers.save_my_role_v1 = fail('JWT expired');
+    await open();
+    type('partner_role', 'Both');
+    press();
+    await screen.findByTestId('save-error');
+    h.signOut.mockResolvedValue('failed');
+    fireEvent.click(within(screen.getByTestId('save-error')).getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(screen.getByTestId('save-error').textContent).toContain('Check your connection'));
+    expect(within(screen.getByTestId('save-error')).getByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(box('partner_role').value).toBe('Both');
   });
   it('the sign-in ends while typing: the same person gets the typed text back; another person never does', async () => {
@@ -487,7 +707,35 @@ describe('WhatsApp: a stored number goes public only on a plain yes', () => {
   });
 });
 
+describe('WhatsApp: a number typed the UK way', () => {
+  it('07700 900124 is sent with its country code', async () => {
+    await open();
+    type('whatsapp', '07700 900124');
+    press();
+    await waitFor(() => expect(sent('save_my_dancer_profile_v2')).toEqual([{ whatsapp: '+447700900124' }]));
+  });
+  it('refused by the server: the box is marked with what to type, and keeps the number', async () => {
+    answers.save_my_dancer_profile_v2 = fail('invalid_phone');
+    await open();
+    type('whatsapp', '+999 1234 5678');
+    press();
+    expect((await screen.findByTestId('err-whatsapp')).textContent).toBe('Use the number with its country code, like +44 7700 900123.');
+    expect(box('whatsapp').value).toBe('+999 1234 5678');
+  });
+});
+
 describe('what the form shows', () => {
+  it('lessons: said no is never headed "Add private lessons"', async () => {
+    const f = flags as unknown as Record<string, boolean>;
+    const was = f.teacherDancer;
+    f.teacherDancer = true;
+    details.teacher = { ...details.teacher, ask_choice: null, offers_private: false };
+    await open();
+    f.teacherDancer = was;
+    const row = screen.getByTestId('lessons').textContent;
+    expect(row).toContain('You said you do not give private lessons.');
+    expect(row).not.toContain('Add private lessons');
+  });
   it('the account email is shown to its owner, cannot be typed over, and is never sent', async () => {
     await open();
     expect(screen.getByTestId('account-email').textContent).toBe('me@x.example');
