@@ -6,5 +6,6 @@
  { "id": "admin-no-upcoming", "shows": ["ADMIN"] },
  { "id": "admin-cancelled", "shows": ["ADMIN"] },
  { "id": "admin-night", "shows": ["ADMIN"] },
- { "id": "admin-ended" }
+ { "id": "admin-sheet-add", "shows": ["ADMIN"], "taps": ["[data-testid=nb-add]"] },
+ { "id": "admin-sheet-venue", "shows": ["ADMIN"], "taps": ["[data-testid=nb-chip-venue]"] }
 ]

@@ -28,7 +28,8 @@ export const SCENES: Scene[] = [
     { date: addDays(TODAY, 3), byHand: true },
   ] },
   { id: 'admin-night', label: 'Opens one night (?night=)', seriesId: 'admin-series-night', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), night: nights(3)[1].date },
-  { id: 'admin-ended', label: 'Finished event (S1: old editor)', seriesId: 'admin-series-ended', name: 'Example Old Night', organisers: ['Ada Demo Crew'], status: 'archived', dates: past(4) },
+  { id: 'admin-sheet-add', label: 'Sheet: add a class or party', seriesId: 'admin-series-admin-sheet-add', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), night: nights(3)[0].date },
+  { id: 'admin-sheet-venue', label: 'Sheet: venue', seriesId: 'admin-series-admin-sheet-venue', name: 'Example Saturday Social', organisers: ['Ada Demo Crew'], status: 'live', dates: nights(3), night: nights(3)[0].date },
 ];
 
 export const sceneOf = (caseId: string): Scene | undefined => SCENES.find((s) => s.id === caseId);

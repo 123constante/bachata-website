@@ -1,7 +1,7 @@
 // MOCKUP ONLY. The database answers the REAL screens read, with made-up data (shared/rpc.ts registers them).
 // Anything not answered here returns null (the harness default); a screen that needs more says so in the report.
 import { onRpc } from '../../shared/rpc';
-import { sceneBySeries, workspaceRaw } from './data';
+import { SCENES, sceneBySeries, workspaceRaw } from './data';
 
 // The admin check the website asks (useIsAdmin): yes, for this drawing's admin session.
 onRpc('admin_is_admin', () => true);
@@ -14,3 +14,22 @@ onRpc('admin_event_workspace_p5', (args) => {
 
 // The organiser home: empty for an admin (today's behaviour, the gap in the spec: admin has no pages of their own).
 onRpc('organiser_home_v1', () => ({ today: '', organisers: [] }));
+
+// Raffle: every upcoming date open to set, raffle off.
+onRpc('organiser_raffle_nights_v1', (args) => {
+  const s = sceneBySeries((args as { p_series_id?: string } | undefined)?.p_series_id);
+  return {
+    ok: true,
+    series_id: s.seriesId,
+    can_edit: true,
+    nights: s.dates.map((d) => ({ occurrence_id: `occ-${d.date}`, date: d.date, chip: d.cancelled ? 'cancelled' : 'open', raffle_on: false, can_set: !d.cancelled })),
+  };
+});
+
+// One date's classes and parties: none yet.
+onRpc('organiser_get_occurrence_programme_v1', (args) => {
+  const id = (args as { p_occurrence_id?: string } | undefined)?.p_occurrence_id ?? '';
+  const date = id.replace(/^occ-/, '');
+  const s = SCENES.find((x) => x.dates.some((d) => d.date === date));
+  return { occurrence_id: id, series_id: s?.seriesId ?? null, occurrence_date: date, version: 1, editable: true, sessions: [], session_people: [] };
+});
