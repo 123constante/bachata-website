@@ -1,0 +1,51 @@
+# Spec: signup-after-nine/mytickets (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1390.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.d-bar @ 0,0,390,61: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); pad 8px; gap 6px; display flex; align start
+- button "After paying" @ 8,8,100.9,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "Older member" @ 114.9,8,114,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "1 left" @ 234.9,8,54.3,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "My tickets" @ 295.2,8,89,45: font 13px/19.5px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 255, 255); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- button "Skip screens" @ 390.2,8,104.9,45: font 13px/19.5px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; pad 0px 12px; display block; align center
+- div.min-h-screen.text-foreground.overflow-x-clip.relative @ 0,61,390,1329.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.fixed.inset-0.-z-10.pointer-events-none @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.sticky.top-[var(--app-header-h,60px)].z-10.min-h-9.px-4.bg-background/80.backdrop-blur-sm.flex.items-center.justify-between @ 0,61,390,30.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.8); pad 0px 13.572px; display flex; align start
+- div.flex.items-center.gap-1.5.min-w-0.pointer-events-auto @ 13.6,62.7,252.5,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 5.0895px; display flex; align start
+- div.px-4.py-1.5.md:py-3.max-w-7xl.mx-auto @ 13.6,62.7,252.5,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 5.0895px 13.572px; display block; align start
+- nav @ 27.1,67.8,225.4,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- ol.flex.flex-wrap.items-center.gap-1.5.break-words.text-sm.text-muted-foreground.sm:gap-2.5 @ 27.1,67.8,225.4,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- li.inline-flex.items-center.gap-1.5 @ 27.1,67.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- a.transition-colors.hover:text-foreground.flex.items-center.gap-1.text-muted-foreground.hover:text-primary.transition-colors @ 27.1,67.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 3.393px; display flex; align start
+- svg @ 27.1,70.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- path @ 31.6,76.3,3,4.5: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- path @ 28.6,71.3,8.9,9.4: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- span "Home" @ 42.4,67.8,33.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- li.[&>svg]:size-3.5 @ 80.7,70.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display list-item; align start
+- svg @ 80.7,70.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display block; align start
+- path @ 85.2,73.3,3,5.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display inline; align start
+- li.inline-flex.items-center.gap-1.5 @ 97.7,67.8,74.4,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- a.transition-colors.hover:text-foreground.text-muted-foreground.hover:text-primary.transition-colors.truncate.max-w-[100px].md:max-w-none "Your account" @ 97.7,67.8,74.4,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- li.[&>svg]:size-3.5 @ 177.1,70.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display list-item; align start
+- svg @ 177.1,70.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display block; align start
+- path @ 181.6,73.3,3,5.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display inline; align start
+- li.inline-flex.items-center.gap-1.5 @ 194.1,67.8,58.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- span.text-foreground.font-medium.truncate.max-w-[150px].md:max-w-none "My tickets" @ 194.1,67.8,58.5,17: font 11.8755px/16.965px w500 ls normal; color rgb(255, 255, 255); display block; align start
+- div.mx-auto.w-full.max-w-[430px].px-3.py-3 @ 0,91.5,390,1298.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 10.179px; display block; align start
+- h1.mb-2.text-[17px].font-semibold "My tickets" @ 10.2,101.7,369.7,18.7: font 17px/18.7px w600 ls -0.68px; color rgb(177, 141, 78); margin 0px 0px 6.786px; display block; align start
+- ul.space-y-2 @ 10.2,127.2,369.7,392.8: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- li.rounded-md.p-3.text-[14px] @ 10.2,127.2,369.7,392.8: font 14px/21px w400 ls normal; color rgb(217, 202, 171); bg rgb(26, 45, 39); border 1px solid rgba(177, 141, 78, 0.18); radius 8.179px; pad 10.179px; display list-item; align start
+- div.flex.items-start.justify-between.gap-2 @ 21.3,138.3,347.3,18.8: font 14px/21px w400 ls normal; color rgb(217, 202, 171); gap 6.786px; display flex; align start
+- h3.text-[15px].font-semibold.leading-tight.line-clamp-2 "Sensual Saturdays" @ 21.3,138.3,129.7,18.8: font 15px/18.75px w600 ls -0.3px; color rgb(217, 202, 171); display flow-root; align start
+- p.mt-1.text-[13px] "Thu 31 Dec" @ 21.3,160.5,347.3,21.1: font 13px/21.125px w400 ls normal; color rgb(217, 202, 171); margin 3.393px 0px 0px; display block; align start
+- p.text-[12px] "Party · Order o1" @ 21.3,181.6,347.3,19.5: font 12px/19.5px w400 ls normal; color rgb(162, 150, 124); display block; align start
+- div.mt-2 @ 21.3,207.9,347.3,301: font 14px/21px w400 ls normal; color rgb(217, 202, 171); margin 6.786px 0px 0px; display block; align start
+- div.rounded-md.bg-white.p-2 @ 21.3,207.9,347.3,253.6: font 14px/21px w400 ls normal; color rgb(217, 202, 171); bg rgb(255, 255, 255); radius 8.179px; pad 6.786px; display block; align start
+- svg @ 75,214.7,240,240: font 14px/21px w400 ls normal; color rgb(217, 202, 171); radius 6.179px; margin 0px 46.875px; display block; align start
+- rect @ 75,214.7,240,240: font 14px/21px w400 ls normal; color rgb(217, 202, 171); display inline; align start
+- path @ 96.3,236,197.3,197.3: font 14px/21px w400 ls normal; color rgb(217, 202, 171); display inline; align start
+- button.mt-1.min-h-[44px].w-full.rounded-md.px-3.text-[14px].underline "Hide QR code" @ 21.3,464.8,347.3,44: font 14px/21px w400 ls normal; color rgb(217, 202, 171); radius 8.179px; pad 0px 10.179px; margin 3.393px 0px 0px; display inline-block; align center
+- div.mt-poster-box @ 10.2,536,369.7,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(32, 34, 38); margin 16px 0px 0px; display block; align start
+- div.dt-join @ 10.2,536,369.7,175: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 20px; pad 18px 16px 14px; display block; align start
+- h2.dt-join-title "7 things left" @ 28.2,556,333.7,33: font 30px/33px w800 ls -0.6px; color rgb(21, 19, 17); margin 0px 0px 8px; display block; align start
+- p.dt-join-body "What do we call you?" @ 28.2,597,333.7,26: font 16px/26px w400 ls normal; color rgb(21, 19, 17); margin 0px 0px 18px; display block; align start
+- button.dt-go "Start" @ 28.2,641,333.7,54: font 17px/25.5px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; display block; align center
