@@ -280,7 +280,7 @@ export function commandFor(step: PersonStep, d: PersonDraft, held: PersonDraft):
   switch (step) {
     case 'name': {
       const v = cleanFirstName(d.first_name);
-      return v && v !== held.first_name.trim() ? { kind: 'dancer', patch: { first_name: v } } : null;
+      return v && v !== cleanFirstName(held.first_name) ? { kind: 'dancer', patch: { first_name: v } } : null;
     }
     case 'photo':
       return d.avatar_url && d.avatar_url !== held.avatar_url ? { kind: 'dancer', patch: { avatar_url: d.avatar_url } } : null;
