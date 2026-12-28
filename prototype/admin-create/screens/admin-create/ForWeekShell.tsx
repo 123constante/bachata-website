@@ -10,7 +10,7 @@ export function WeekShell(props: ComponentProps<typeof Real>) {
   const forPage = useContext(ForContext);
   if (!forPage) return <Real {...props} />;
   // Back from the kind step goes to "Who is it for?", not out to My events.
-  const toWho = props.title === 'What kind of night?' && props.backTestId === 'org-back' && props.back === 'Cancel';
+  const toWho = props.title === 'Your event' && props.back === 'Cancel';
   return (
     <Real {...props} {...(toWho ? { back: 'Back', to: P3_PATHS.create } : {})}>
       <ForLine forPage={forPage} />

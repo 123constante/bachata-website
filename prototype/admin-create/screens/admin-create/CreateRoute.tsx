@@ -1,9 +1,10 @@
 // MOCKUP ONLY. Route `create` for an admin: "Who is it for?" first, then the REAL create steps with "For X".
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { CreateStepsV2, KindTilesStep } from '@/modules/organiser/p3/new/CreateStepsV2';
+import { CreateStepsV2 } from '@/modules/organiser/p3/new/CreateStepsV2';
 import { buildableKind } from '@/modules/organiser/p3/new/model';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
+import { WhatAndWhen } from './WhatAndWhen';
 import { WhoIsItFor, type WhoState } from './WhoIsItFor';
 import { ForContext } from './forStore';
 import { PAGES, type Scene } from './data';
@@ -31,7 +32,7 @@ export function CreateRoute({ scene }: { scene: Scene }) {
     <ForContext.Provider value={{ name: page.name, error: scene.error ?? null, onChange: () => navigate(P3_PATHS.create, { state: { from: location.search } }) }}>
       {kind
         ? <CreateStepsV2 key={`${kind.kind}|${organiser.id}`} kind={kind} organiser={organiser} pageCount={1} />
-        : <KindTilesStep organiserId={organiser.id} pageCount={1} current={null} />}
+        : <WhatAndWhen onNext={(k) => navigate(`${P3_PATHS.createStep('form', k, organiser.id)}&step=2`)} />}
     </ForContext.Provider>
   );
 }
