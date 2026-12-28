@@ -32,7 +32,7 @@ const third = addDaysToKey(FIRST, 14);
 const picked = [0, 2, 7, 9].map((n) => addDaysToKey(FIRST, n));
 
 /** A course left unfinished: what was typed, the screen it was left on, and whether the site has it as a draft. */
-export interface Left { course: CourseMake; at: Step; server: boolean }
+export interface Left { course: CourseMake; at: Step; server: boolean; /** The draft on the site does not have the newest changes. */ ahead?: boolean }
 
 export type Screen = 'start' | Step | 'done' | 'drafts' | 'public';
 export type Look = 'tile' | 'ask' | 'after';
@@ -53,6 +53,10 @@ export interface Scene {
   /** What the site answers to the next save. */
   reply?: 'error' | 'signedout';
   refused?: 'draft' | 'publish';
+  /** The tap that is saving or failed. Next or Publish when not said. */
+  act?: 'next' | 'later';
+  /** The site has an older draft than this phone. */
+  ahead?: boolean;
   /** What the result screen says was saved. */
   result?: 'live' | 'draft' | 'phone';
   /** A course left unfinished before this case opens. */
@@ -101,6 +105,8 @@ export const SCENES: readonly Scene[] = [
   { id: 'dates-error-times', label: '2 Dates: ends before it starts', screen: 'dates', course: { ...dated, end: '18:30' }, tried: true },
   { id: 'dates-no-times', label: '2 Dates: no times', screen: 'dates', course: { ...dated, start: '', end: '' }, tried: true },
   { id: 'dates-error-one', label: '2 Dates: only one class', screen: 'dates', course: { ...dated, pattern: 'picked', picked: picked.slice(0, 1) }, tried: true },
+  { id: 'dates-picked-passed', label: '2 Dates: a picked date has passed', screen: 'dates', course: { ...dated, pattern: 'picked', picked: [addDaysToKey(TODAY, -3), ...picked] }, tried: true },
+  { id: 'dates-picked-none', label: '2 Dates: dates I pick, none yet', screen: 'dates', course: { ...named, pattern: 'picked', start: '19:30', end: '20:30' } },
   { id: 'dates-saving', label: '2 Dates: saving', screen: 'dates', course: dated, status: 'saving' },
   { id: 'dates-no-signal', label: '2 Dates: no signal', screen: 'dates', course: dated, status: 'offline' },
 
@@ -125,6 +131,11 @@ export const SCENES: readonly Scene[] = [
   { id: 'price-ticket-link', label: '4 Price: ticket link picked, no link', screen: 'price', course: { ...full, pay: ['ticket_link'], link: '' }, tried: true },
   { id: 'price-missing', label: '4 Price: something missing', screen: 'price', course: { ...full, venue: null, cover: null, pay: [] }, tried: true },
   { id: 'price-not-live', label: '4 Price: publish failed', screen: 'price', course: full, status: 'error' },
+  { id: 'price-draft-error', label: '4 Price: draft not saved', screen: 'price', course: full, status: 'error', act: 'later' },
+  { id: 'price-draft-fails', label: '4 Price: next save fails once (tap Save as draft)', screen: 'price', course: full, reply: 'error' },
+  { id: 'price-draft-saving', label: '4 Price: saving a draft', screen: 'price', course: full, status: 'saving', act: 'later' },
+  { id: 'price-zero', label: '4 Price: 0 typed', screen: 'price', course: { ...full, price: '0' }, tried: true },
+  { id: 'price-all-missing', label: '4 Price: everything missing', screen: 'price', course: { ...blank, pay: ['ticket_link'] }, tried: true },
   { id: 'price-signed-out', label: '4 Price: signed out', screen: 'price', course: full, status: 'signedout' },
   { id: 'price-saving', label: '4 Price: publishing', screen: 'price', course: full, status: 'saving' },
   { id: 'price-no-signal', label: '4 Price: no signal', screen: 'price', course: full, status: 'offline' },
@@ -132,6 +143,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'done-live', label: 'Result: live', screen: 'done', course: full },
   { id: 'done-draft', label: 'Result: saved as a draft', screen: 'done', course: { ...named, ...DATES, venue: null }, result: 'draft' },
   { id: 'done-phone', label: 'Result: only on this phone', screen: 'done', course: { ...blank, name: NAME.name }, result: 'phone' },
+  { id: 'done-ahead', label: 'Result: newest changes only on this phone', screen: 'done', course: full, result: 'phone', ahead: true },
   { id: 'resume-new', label: 'Back in New event: carry on', screen: 'start', look: 'tile', course: blank, left: { course: named, at: 'dates', server: false } },
   { id: 'resume-drafts', label: 'Back in My events: Drafts', screen: 'drafts', course: blank, left: { course: taught, at: 'teacher', server: true } },
   { id: 'page-filled', label: 'Course page dancers see', screen: 'public', course: full },

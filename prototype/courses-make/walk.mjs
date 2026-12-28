@@ -2,6 +2,7 @@
 // Per case (all optional): "taps" = steps in order. A string is a selector; a plain word (no CSS/text prefix) is
 // clicked as text=<word>. An object {"type":[selector,text]} types text into a field.
 // "shows" = words that must be on screen. "gone" = words that must NOT be on screen (a saved or hidden thing).
+// "focus" = selector of the field that must hold the cursor, whole on screen and clear of the bar at the bottom.
 // Screenshots go to <outDir>/shots/ as jpeg files (the log only names them, so it stays readable).
 // Last line: "WALK DONE cases=<case runs> failed=<n>" (one run = one case at one width).
 import { chromium } from '@playwright/test';
@@ -98,6 +99,18 @@ await Promise.all([0, 1, 2, 3].map(async () => {
         const there = text.includes(word);
         console.log(`GONE ${w} ${c.as ?? c.id} ${there ? 'PRESENT' : 'absent'}: ${word}`);
         if (there) fail(`still shown ${w} ${c.as ?? c.id}: ${word}`);
+      }
+      if (c.focus) {
+        const at = await page.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          const on = document.activeElement;
+          if (!el || !(el === on || el.contains(on))) return `cursor is in ${on?.id || on?.tagName}`;
+          const b = (on.closest('.nb-add') ?? on).getBoundingClientRect();
+          const floor = document.querySelector('.p3-tray')?.getBoundingClientRect().top ?? innerHeight;
+          return b.top >= 0 && b.bottom <= floor ? 'ok' : `off screen: ${Math.round(b.top)} to ${Math.round(b.bottom)}, bar at ${Math.round(floor)}`;
+        }, c.focus);
+        console.log(`FOCUS ${w} ${c.as ?? c.id} ${c.focus} ${at}`);
+        if (at !== 'ok') fail(`focus ${w} ${c.as ?? c.id} ${c.focus}: ${at}`);
       }
       await shot(page, `${w}-${c.as ?? c.id}-top`);
       // The rest of a long page, one phone screen at a time (390 only: 320 is the sideways check).

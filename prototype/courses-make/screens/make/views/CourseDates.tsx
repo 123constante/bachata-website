@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Field } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
-import { COUNT_MAX, COUNT_MIN, WORDS, addingBad, classRows, classesWord, clock, dayWords, monthlyWords, patternWords, switchPattern, timesBad, unusedSkips, type CourseMake, type Pattern } from '../courseMake';
+import { COUNT_MAX, COUNT_MIN, WORDS, addingBad, classId, classRows, classesWord, clock, dayWords, monthlyWords, patternWords, pickedPassed, switchPattern, timesBad, unusedSkips, type CourseMake, type Pattern } from '../courseMake';
 import { CourseStep, Picks, Problem, type StepProps } from './parts';
 
 type Value = Pick<CourseMake, 'pattern' | 'first' | 'count' | 'start' | 'end' | 'skipped' | 'picked' | 'adding'>;
@@ -34,16 +34,19 @@ export function CourseDates({ course, today, tried, asked = false, onChange, ...
     onChange(switchPattern(c, pattern));
   };
   const wrongTimes = timesBad(c);
+  /** Dates I pick, Next tapped with too few on the list. */
+  const few = tried && picks && dates.length < COUNT_MIN;
+  const oldPick = pickedPassed(c, today);
   return (
     <CourseStep {...step} step={3} title="Dates">
       <div>
         <p className="wk-head">{asked && !changing ? 'How often' : 'How often?'}</p>
         {asked && c.pattern && !changing ? (
-          <div className="nnt-block wk-block wk-person" style={{ margin: 0 }}>
+          <div id="cm-pattern" className="nnt-block wk-block wk-person" style={{ margin: 0 }}>
             <span><b>{EVERY.find((e) => e.key === c.pattern)?.label}</b></span>
             <button type="button" className="nb-cancel" style={{ color: '#b9481a' }} aria-label="Change how often" onClick={() => setChanging(true)}>Change</button>
           </div>
-        ) : <Picks label="How often?" items={EVERY} on={c.pattern ? [c.pattern] : []} onPick={pick} />}
+        ) : <Picks id="cm-pattern" label="How often?" items={EVERY} on={c.pattern ? [c.pattern] : []} onPick={pick} />}
         {tried && !c.pattern && <Problem>Pick how often.</Problem>}
       </div>
 
@@ -80,12 +83,13 @@ export function CourseDates({ course, today, tried, asked = false, onChange, ...
       )}
 
       {picks && (
-        <div className={addProblem ? 'cm-bad' : undefined}>
+        <div className={addProblem || (few && !c.adding) ? 'cm-bad' : undefined}>
           <Field label={c.picked.length ? 'Add another class' : 'Add the first class'} htmlFor="cm-add">
             <input id="cm-add" type="date" className="p3-in" min={today} value={c.adding} onChange={(e) => onChange({ adding: e.target.value })} />
           </Field>
           {addProblem ? <Problem>{addProblem}</Problem>
             : c.adding ? <p className="p3-note">{`Next adds ${dayWords(c.adding)} too.`}</p>
+              : few ? <Problem>{WORDS.count}</Problem>
               : came ? <p className="p3-note">These are the dates you had. Add or remove any.</p>
                 : !c.picked.length && <p className="p3-note">Twice a week? Pick Every week first, then come back here and add the other days.</p>}
           <button type="button" className="nb-add" style={{ marginTop: 8 }} disabled={!c.adding || !!addProblem} onClick={() => onChange({ picked: [...c.picked, c.adding].sort(), adding: '' })}>+ Add this date</button>
@@ -98,13 +102,13 @@ export function CourseDates({ course, today, tried, asked = false, onChange, ...
             <b>{dates.length > 1 ? `${classesWord(dates.length)} \u00b7 ends ${dayWords(last)}` : classesWord(dates.length)}</b>
             <small>{[patternWords(c), c.start && c.end ? `${clock(c.start)} to ${clock(c.end)}` : null].filter(Boolean).join(', ')}</small>
           </div>
-          {tried && picks && dates.length < COUNT_MIN && <Problem>{WORDS.count}</Problem>}
+          {oldPick && <Problem>{`${dayWords(oldPick)} has passed. Remove it.`}</Problem>}
           {noFit.length > 0 && <p className="p3-note cm-moved" role="status">{`You skipped ${noFit.map(dayWords).join(', ')}. That is not a class day now, so skip the right week below.`}</p>}
           <ul className="cm-dates" aria-label="Every class">
             {rows.map((r) => (
-              <li key={r.date} className={r.n === null ? 'cm-off' : undefined}>
+              <li key={r.date} id={classId(r.date)} className={r.n === null ? 'cm-off' : r.date < today ? 'cm-passed' : undefined}>
                 <b>{dayWords(r.date)}</b>
-                <span>{r.n === null ? 'No class' : `Class ${r.n}`}</span>
+                <span>{r.n === null ? 'No class' : r.date < today ? 'Passed' : `Class ${r.n}`}</span>
                 {picks
                   ? <button type="button" aria-label={`Remove ${dayWords(r.date)}`} onClick={() => onChange({ picked: c.picked.filter((d) => d !== r.date) })}>Remove</button>
                   : r.n === null

@@ -52,7 +52,20 @@ const PAGE_CHANGES = {
   'src/modules/going/goingCopy.ts': [
     ["cancelled: 'The organiser cancelled this night.',", "cancelled: 'The organiser cancelled this class.',"],
   ],
+  // A cancelled course says "This course"; every other event keeps "This event".
+  'src/modules/event-page/bento/EventCancelledBanner.tsx': [
+    ['  reasonLabel?: string | null;\n', '  reasonLabel?: string | null;\n  isCourse?: boolean;\n'],
+    ['({ reasonLabel }: EventCancelledBannerProps)', '({ reasonLabel, isCourse = false }: EventCancelledBannerProps)'],
+    ['            This event has been cancelled\n', "            {isCourse ? 'This course' : 'This event'} has been cancelled\n"],
+  ],
+  'src/modules/event-page/bento/blocks/CoverBlock.tsx': [
+    ['  isCancelled?: boolean;\n', '  isCancelled?: boolean;\n  isCourse?: boolean;\n'],
+    ['  isCancelled = false,\n', '  isCancelled = false,\n  isCourse = false,\n'],
+    ['                This event will not take place\n', "                {isCourse ? 'This course' : 'This event'} will not take place\n"],
+  ],
   'src/modules/event-page/bento/BentoPage.tsx': [
+    ['              <EventCancelledBanner\n', '              <EventCancelledBanner\n                isCourse={isMultiDateType}\n'],
+    ['            isCancelled={pageModel.page.isCancelled}\n          />', '            isCancelled={pageModel.page.isCancelled}\n            isCourse={isMultiDateType}\n          />'],
     // V2: a finished course's date tile says Finished, not "No date announced yet".
     ['            isEnded={isEnded}\n', '            isEnded={isEnded || snapshot?.course?.finished === true}\n'],
     ["import { parsePayment, payBarWords } from '@/lib/paymentMethods';", "import { parsePayment, payBarWords, paymentText } from '@/lib/paymentMethods';"],

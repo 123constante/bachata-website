@@ -1,6 +1,6 @@
 // MOCKUP ONLY. An organiser makes a course: step 1 (three looks), four course screens, the result and the page dancers see,
 // inside the real shell, header and footer. Tapping walks the whole journey; each case only says where it starts.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { SiteFrame } from '../../shared/Frame';
 import { onRpc, onTable } from '../../shared/rpc';
@@ -11,9 +11,10 @@ import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { DraftsBox } from '@/modules/organiser/p3/r4/DraftsBox';
 import { StartScreen } from '@/modules/organiser/p3/new/StartGate';
 import { QUOTA_COPY } from '@/modules/organiser/p3/new/serverDraft';
-import { canBeDraft, classDates, classesWord, COUNT_MAX, COUNT_MIN, firstMissing, isBlank, missingFor, switchPattern, withAdding, WORDS, wrongOn, type CourseMake, type Status, type Step } from './courseMake';
+import { canBeDraft, classDates, classesWord, firstMissing, firstWrong, isBlank, missingFor, switchPattern, withAdding, type CourseMake, type Missing, type Status, type Step } from './courseMake';
 import { ORG, blank, SCENES, TEACHERS, TODAY, VENUES, pageAnswer, programmeAnswer, sceneOf, type Left, type Scene, type Screen } from './data';
 import { CarryOn } from './views/parts';
+import { showField } from './views/showField';
 import { StartTile } from './views/StartTile';
 import { StartAsk } from './views/StartAsk';
 import { StartAfter } from './views/StartAfter';
@@ -55,7 +56,7 @@ let keys = 0;
 const newKey = () => { keys += 1; return `00000000-0000-4000-9400-${String(keys).padStart(12, '0')}`; };
 const keep = (k: Kept) => { lefts = [k, ...lefts.filter((l) => l.key !== k.key)]; };
 const drop = (key: string) => { lefts = lefts.filter((l) => l.key !== key); };
-const leftLine = (l: Left) => { const n = classDates(l.course).length; return `${l.server ? 'Not live yet' : 'Only on this phone'} \u00b7 ${n ? classesWord(n) : 'No dates yet'}`; };
+const leftLine = (l: Left) => { const n = classDates(l.course).length; return `${l.ahead ? 'Newest changes only on this phone' : l.server ? 'Not live yet' : 'Only on this phone'} \u00b7 ${n ? classesWord(n) : 'No dates yet'}`; };
 const leftName = (l: Left) => l.course.name.trim() || 'No name yet';
 
 // ---- the journey -----------------------------------------------------------------------------
@@ -82,10 +83,15 @@ function Make({ scene, open }: { scene: Scene;
   const [badPicture, setBadPicture] = useState<string | null>(scene.badPicture ? 'That photo is over 10 MB. Pick a smaller one. JPEG, PNG or WebP.' : null);
   const [result, setResult] = useState<Result>(scene.result ?? 'live');
   /** A draft on the site, not only on this phone (SD1). */
-  const [server, setServer] = useState(open ? open.server : !back && (scene.screen === 'teacher' || scene.screen === 'price') && canBeDraft(scene.course));
+  const [server, setServer] = useState(open ? open.server : !back && (!!scene.ahead || ((scene.screen === 'teacher' || scene.screen === 'price') && canBeDraft(scene.course))));
   /** Typed since the last save to the site. */
-  const [typed, setTyped] = useState(false);
+  const [typed, setTyped] = useState(open ? !!open.ahead : !back && !!scene.ahead);
+  const ahead = server && typed;
   const [refused, setRefused] = useState<'draft' | 'publish' | null>(scene.refused ?? null);
+  const [act, setAct] = useState<'next' | 'later'>(scene.act ?? 'next');
+  /** Where to scroll after the next draw: a field, or the top (null). A new object each time, so the same field works twice. */
+  const [jump, setJump] = useState<{ to: string | null } | null>(null);
+  useEffect(() => { if (jump) showField(jump.to); }, [jump]);
   const [backIn, setBackIn] = useState(false);
   const [asked, setAsked] = useState(!!scene.asked);
   /** What the made-up site answers to the next save. */
@@ -93,19 +99,15 @@ function Make({ scene, open }: { scene: Scene;
   const [at0, setAt0] = useState<Step>('name');
   const change = (p: Partial<CourseMake>) => { setTyped(true); setCourse((c) => ({ ...c, ...p })); };
   const stuck = status === 'offline' || status === 'signedout';
-  const go = (s: Screen) => { setScreen(s); setTried(false); setBackIn(false); setRefused(null); if (!stuck) setStatus('idle'); scrollTo(0, 0); };
+  const go = (s: Screen) => { setScreen(s); setTried(false); setBackIn(false); setRefused(null); if (!stuck) setStatus('idle'); setJump({ to: null }); };
+  /** One line of "Before it can go live": its screen, at its field. */
+  const fix = (m: Missing) => { if (m.step !== screen) go(m.step); setTried(true); setJump({ to: m.field }); };
   const at = ORDER.indexOf(screen as Step);
 
-  const stopsHere = (c: CourseMake): boolean => {
-    if (screen === 'name') return !c.name.trim();
-    if (screen === 'dates') {
-      const n = classDates(c).length;
-      return !c.pattern || n < COUNT_MIN || n > COUNT_MAX || !c.start || !c.end || wrongOn('dates', c, TODAY);
-    }
-    return screen === 'price' && wrongOn('price', c, TODAY);
-  };
-  const save = (then: () => void) => {
-    setStatus('saving'); setRefused(null); setBackIn(false);
+  /** The tap stops here: say what is wrong and go to it. An older "could not save" is no longer the news. */
+  const stopAt = (to: string | null) => { setTried(true); if (status === 'error') setStatus('idle'); setJump({ to }); };
+  const save = (tap: 'next' | 'later', then: () => void) => {
+    setAct(tap); setStatus('saving'); setRefused(null); setBackIn(false);
     setTimeout(() => {
       if (reply) { setStatus(reply); setReply(undefined); return; }
       setStatus('idle'); then();
@@ -114,29 +116,31 @@ function Make({ scene, open }: { scene: Scene;
   const next = () => {
     const c = withAdding(course, TODAY);
     setCourse(c);
-    if (stopsHere(c)) { setTried(true); return; }
+    const wrong = firstWrong(screen as Step, c, TODAY, 'next');
+    if (wrong) { stopAt(wrong); return; }
     if (screen !== 'price') {
       // Before it can be a draft, and with no signal, it is kept on this phone: nothing to wait for.
       if (status === 'offline' || !canBeDraft(c)) { go(ORDER[at + 1]); return; }
-      save(() => { setServer(true); setTyped(false); go(ORDER[at + 1]); });
+      save('next', () => { setServer(true); setTyped(false); go(ORDER[at + 1]); });
       return;
     }
-    if (missingFor(c, TODAY).length) { setTried(true); scrollTo(0, 0); return; }
+    if (missingFor(c, TODAY).length) { stopAt(null); return; }
     if (status === 'offline') { setRefused('publish'); return; }
-    save(() => { drop(key); setResult('live'); go('done'); });
+    save('next', () => { drop(key); setResult('live'); go('done'); });
   };
-  const leave = (c: CourseMake, onSite: boolean) => { setAt0(screen as Step); keep({ key, course: c, at: screen as Step, server: onSite || server }); if (onSite) { setServer(true); setTyped(false); } setResult(onSite ? 'draft' : 'phone'); go('done'); };
+  const leave = (c: CourseMake, onSite: boolean) => { setAt0(screen as Step); keep({ key, course: c, at: screen as Step, server: onSite || server, ahead: !onSite && ahead }); if (onSite) { setServer(true); setTyped(false); } setResult(onSite ? 'draft' : 'phone'); go('done'); };
   const later = () => {
     const c = withAdding(course, TODAY);
     setCourse(c);
-    if (wrongOn(screen as Step, c, TODAY)) { setTried(true); return; }
+    const wrong = firstWrong(screen as Step, c, TODAY, 'later');
+    if (wrong) { stopAt(wrong); return; }
     // Not enough for a draft on the site yet, so "saved" can only mean this phone.
     if (!canBeDraft(c)) { leave(c, false); return; }
-    if (status === 'offline') { if (refused) leave(c, false); else setRefused('draft'); return; }
-    save(() => leave(c, true));
+    if (status === 'offline') { if (server && !typed) leave(c, true); else if (refused) leave(c, false); else setRefused('draft'); return; }
+    save('later', () => leave(c, true));
   };
   const step = {
-    status, refused, backIn, saved: isBlank(course) ? null : server && !typed ? WORDS.asDraft : WORDS.onPhone, onNext: next, onLater: later,
+    status, act, refused, backIn, saved: isBlank(course) ? null : ahead ? 'ahead' as const : server ? 'site' as const : 'phone' as const, onNext: next, onLater: later,
     onSignIn: () => { setStatus('idle'); setBackIn(true); },
     onBack: () => go(at > 0 ? ORDER[at - 1] : 'start'),
   };
@@ -150,8 +154,8 @@ function Make({ scene, open }: { scene: Scene;
     const isCourse = start.how === 'course' || start.what === 'course';
     const props = {
       value: start, status, onChange: setStart, onFlyer: () => undefined, onSignIn: () => setStatus('idle'),
-      onBack: () => { if (!isBlank(course)) keep({ key, course, at: at0, server }); navigate(P3_PATHS.events); },
-      left: again.filter((l) => l.key !== key).map((l) => ({ key: l.key, name: leftName(l), line: leftLine(l), onOpen: () => { setKey(l.key); setCourse(l.course); setServer(l.server); go(l.at); } })),
+      onBack: () => { if (!isBlank(course)) keep({ key, course, at: at0, server, ahead }); navigate(P3_PATHS.events); },
+      left: again.filter((l) => l.key !== key).map((l) => ({ key: l.key, name: leftName(l), line: leftLine(l), onOpen: () => { setKey(l.key); setCourse(l.course); setServer(l.server); setTyped(!!l.ahead); go(l.at); } })),
       stop: scene.stop ? { ...STOPS[scene.stop], onTap: () => navigate(P3_PATHS.events) } : undefined,
       onNext: () => {
         if (!isCourse) { navigate('/drawn-elsewhere'); return; }
@@ -176,9 +180,9 @@ function Make({ scene, open }: { scene: Scene;
   }
   if (screen === 'dates') return <CourseDates {...step} course={course} today={TODAY} tried={tried} asked={asked} onChange={change} />;
   if (screen === 'teacher') return <CourseTeacher {...step} value={course} onChange={change} />;
-  if (screen === 'price') return <CoursePrice {...step} course={course} onChange={change} tried={tried} missing={missingFor(course, TODAY)} onFix={go} />;
+  if (screen === 'price') return <CoursePrice {...step} course={course} onChange={change} tried={tried} missing={missingFor(course, TODAY)} onFix={fix} />;
   return (
-    <CourseDone course={course} result={result} onEvents={() => navigate(P3_PATHS.events)} onEdit={() => go(firstMissing(course, TODAY))}
+    <CourseDone course={course} result={result} ahead={ahead} onEvents={() => navigate(P3_PATHS.events)} onEdit={() => go(firstMissing(course, TODAY))}
       onShare={() => { void navigator.share?.({ title: course.name }).catch(() => undefined); }}
       onSee={() => navigate(`/event/${openPage(course)}`)} />
   );

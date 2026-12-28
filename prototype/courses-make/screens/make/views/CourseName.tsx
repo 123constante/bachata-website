@@ -29,7 +29,7 @@ export function CourseName({ value: v, onChange, tried, badPicture, onPicture, .
         </div>
         <div>
           <div className="nb-chips">
-            <button type="button" className={chip(!!v.venue)} onClick={() => setSheet('venue')}>Venue</button>
+            <button type="button" id="cm-venue" className={chip(!!v.venue)} onClick={() => setSheet('venue')}>Venue</button>
             <button type="button" className={chip(!!v.description.trim())} onClick={() => setSheet('description')}>Description</button>
           </div>
           <p className="p3-note">{v.venue ? [v.venue.name, v.venue.place, v.venue.cityName].filter(Boolean).join(', ') : 'No venue yet'}</p>
@@ -39,7 +39,7 @@ export function CourseName({ value: v, onChange, tried, badPicture, onPicture, .
           {v.cover && <img className="p3-cover" src={v.cover} alt="Your cover" />}
           <label className={v.cover ? 'nb-add cm-gap' : 'nb-add'}>
             {v.cover ? 'Choose a different photo' : '+ Add a photo'}
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) onPicture(f); e.target.value = ''; }} />
+            <input id="cm-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) onPicture(f); e.target.value = ''; }} />
           </label>
           {v.cover && <button type="button" className="nb-cancel" onClick={() => onChange({ cover: null })}>Remove photo</button>}
           {badPicture ? <Problem>{badPicture}</Problem> : <p className="p3-note">{v.cover ? `${COPY.photoNote} Needed to go live.` : `A flyer is required to go live. ${COPY.photoNote}`}</p>}

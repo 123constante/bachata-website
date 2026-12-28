@@ -1,7 +1,7 @@
 import { Field } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
 import { PAYMENT_LABEL, PAYMENT_METHODS } from '@/modules/organiser/events/paymentModel';
 import { togglePay } from '@/modules/organiser/p3/new/model';
-import { WORDS, classDates, classesWord, dayWords, isFree, linkBad, priceBad, ticketLinkMissing, type CourseMake, type Late, type Missing, type Step } from '../courseMake';
+import { WORDS, classDates, classesWord, dayWords, isFree, isZero, linkBad, priceBad, ticketLinkMissing, type CourseMake, type Late, type Missing } from '../courseMake';
 import { CourseStep, Picks, Problem, type StepProps } from './parts';
 
 type Value = Pick<CourseMake, 'price' | 'onePrice' | 'late' | 'upTo' | 'pay' | 'link'>;
@@ -10,7 +10,7 @@ type Value = Pick<CourseMake, 'price' | 'onePrice' | 'late' | 'upTo' | 'pay' | '
 export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...step }: StepProps & {
   course: CourseMake; onChange: (p: Partial<Value>) => void; tried: boolean;
   /** What stops Publish, shown once it was tapped. */
-  missing: Missing[]; onFix: (s: Step) => void;
+  missing: Missing[]; onFix: (m: Missing) => void;
 }) {
   const dates = classDates(c);
   const free = isFree(c);
@@ -25,7 +25,7 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...ste
             <input id={`cm-${key}`} className="p3-in" inputMode="decimal" autoComplete="off" value={c[key]} aria-invalid={bad} onChange={(e) => onChange({ [key]: e.target.value })} />
           </div>
         </Field>
-        {bad ? <Problem>{WORDS.price}</Problem> : <p className="p3-note">{note}</p>}
+        {bad ? <Problem>{!isZero(c[key]) ? WORDS.price : key === 'price' ? WORDS.priceZero : WORDS.onePriceZero}</Problem> : <p className="p3-note">{note}</p>}
       </div>
     );
   };
@@ -37,12 +37,12 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...ste
       {tried && missing.length > 0 && (
         <div className="nnt-block wk-block cm-need" role="alert">
           <b>Before it can go live</b>
-          {missing.map((m) => <button type="button" key={m.words} onClick={() => onFix(m.step)}><span>{m.words}</span><span aria-hidden="true">&rsaquo;</span></button>)}
+          {missing.map((m) => <button type="button" key={m.words} onClick={() => onFix(m)}><span>{m.words}</span><span aria-hidden="true">&rsaquo;</span></button>)}
         </div>
       )}
       <div>
         <p className="wk-head">How do dancers pay?</p>
-        <Picks label="How do dancers pay?" items={PAYMENT_METHODS.map((key) => ({ key, label: PAYMENT_LABEL[key] }))} on={c.pay} onPick={(m) => onChange({ pay: togglePay(c.pay, m) })} />
+        <Picks id="cm-pay" label="How do dancers pay?" items={PAYMENT_METHODS.map((key) => ({ key, label: PAYMENT_LABEL[key] }))} on={c.pay} onPick={(m) => onChange({ pay: togglePay(c.pay, m) })} />
         <p className="p3-note">{free ? (c.price.trim() ? 'Shows as Free. The price you typed comes back if you take Free off.' : 'Shows as Free on the course.') : 'Pick every way that works. Free stands on its own.'}</p>
       </div>
       {!free && money('price', 'Whole course', c.price ? `One price for all ${classesWord(dates.length)}.` : 'You can skip this and add a price later.')}
