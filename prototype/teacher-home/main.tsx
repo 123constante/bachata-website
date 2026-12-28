@@ -9,6 +9,7 @@ import '@fontsource-variable/inter';
 import '@/index.css';
 import '@/modules/dancer-app/theme/dancer.css';
 import './look.css';
+import './look-soft.css';
 import { GlobalFooter } from '@/components/layout/GlobalFooter';
 import DancerBell from '@/modules/dancer-app/shell/DancerBell';
 import { Copy } from 'lucide-react';
@@ -39,6 +40,8 @@ const App = () => {
   const [screen, setScreen] = useState<Screen>('dancer');
   const [kase, setKase] = useState('dancerOnly');
   const [role, setRole] = useState<TeachRole>('teacher');
+  const [look, setLook] = useState<'pale' | 'dark'>('pale');
+  useEffect(() => { document.documentElement.dataset.look = look; }, [look]);
   const [acct, setAcct] = useState<Acct>('dancerOnly');
   const [saved, setSaved] = useState<Draft>(DRAFTS.most);
   const [draft, setDraft] = useState<Draft>(DRAFTS.most);
@@ -173,6 +176,10 @@ const App = () => {
         <select aria-label="Words" data-testid="words" value={role} style={{ flex: '0 0 84px' }} onChange={(e) => show(screen, kase, e.target.value as TeachRole, true)}>
           <option value="teacher">Teacher</option>
           <option value="dj">DJ</option>
+        </select>
+        <select aria-label="Look" data-testid="look" value={look} style={{ flex: '0 0 66px' }} onChange={(e) => setLook(e.target.value as 'pale' | 'dark')}>
+          <option value="pale">Pale soft</option>
+          <option value="dark">Dark soft</option>
         </select>
         <button type="button" aria-label="Next situation" data-testid="next" onClick={next}>&rsaquo;</button>
       </div>

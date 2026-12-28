@@ -1,0 +1,109 @@
+/* Two soft looks for the owner to compare (2026-12-28): "Pale soft" and "Dark soft".
+   Same layout and words in both; only colours, edges and shadows change. This layer sits on top of
+   look.css and, by owner request, overrides the plain-white dashboard rule for this drawing only.
+   Legibility rules kept: text 4.5:1 or better, control edges 3:1 or better, one solid main button. */
+html[data-look="pale"] .th {
+  --bg: #e4e9e6; --inset: #d9dfdb; --hair: #cbd3ce; --track: #c2cbc6;
+  --ink: #1b2320; --mut: #4a5450; --edge: #6c7973; --disfg: #56605c;
+  --go: #f0703a; --go-ink: #1a1208; --go-edge: #a8400f; --ring: #b5461a; --glow: rgba(240, 112, 58, 0.55);
+  --ok: #125c31; --ok-tint: #cfe6d7; --warn: #6b4500; --warn-tint: #f3e3b5; --bad: #a11c12; --bad-tint: #f6d9d5;
+  --on-role: #ffffff; --tip-bg: #1b2320; --tip-fg: #ffffff; --tip-b: #d9c2ff;
+  --sd: rgba(133, 150, 142, 0.55); --sl: rgba(255, 255, 255, 0.95); --bar-veil: rgba(228, 233, 230, 0.94);
+  color-scheme: light;
+}
+html[data-look="dark"] .th {
+  --bg: #1d1d27; --inset: #15151d; --hair: #2c2c3a; --track: #34344a;
+  --ink: #f3f2f8; --mut: #b1b0c2; --edge: #7c7c93; --disfg: #a3a2b5;
+  --go: #ff7d4a; --go-ink: #1a1208; --go-edge: #ffb08c; --ring: #ff7d4a; --glow: rgba(255, 125, 74, 0.6);
+  --ok: #7fe0a6; --ok-tint: #1f3a2c; --warn: #f2c867; --warn-tint: #3d3319; --bad: #ff9a8f; --bad-tint: #43201d;
+  --on-role: #1d1d27; --tip-bg: #f3f2f8; --tip-fg: #1d1d27; --tip-b: #5a2aa8;
+  --sd: rgba(0, 0, 0, 0.6); --sl: rgba(255, 255, 255, 0.06); --bar-veil: rgba(29, 29, 39, 0.94);
+  color-scheme: dark;
+}
+html[data-look] .th {
+  --line: var(--hair); --soft: var(--inset); --role-tint: var(--inset);
+  --up: 8px 8px 18px var(--sd), -8px -8px 18px var(--sl);
+  --up-s: 4px 4px 9px var(--sd), -4px -4px 9px var(--sl);
+  --in: inset 3px 3px 7px var(--sd), inset -3px -3px 7px var(--sl);
+  background: var(--bg); color: var(--ink);
+}
+html[data-look="pale"] .th[data-role="dancer"], html[data-look="pale"] .th [data-role="dancer"] { --role: #1f4fb0; --role-tint: var(--inset); }
+html[data-look="pale"] .th[data-role="teacher"], html[data-look="pale"] .th [data-role="teacher"] { --role: #6a36b8; --role-tint: var(--inset); }
+html[data-look="pale"] .th[data-role="dj"], html[data-look="pale"] .th [data-role="dj"] { --role: #a02459; --role-tint: var(--inset); }
+html[data-look="pale"] .th[data-role="organiser"], html[data-look="pale"] .th [data-role="organiser"] { --role: #8f4409; --role-tint: var(--inset); }
+html[data-look="dark"] .th[data-role="dancer"], html[data-look="dark"] .th [data-role="dancer"] { --role: #9dbcff; --role-tint: var(--inset); }
+html[data-look="dark"] .th[data-role="teacher"], html[data-look="dark"] .th [data-role="teacher"] { --role: #c1a8ff; --role-tint: var(--inset); }
+html[data-look="dark"] .th[data-role="dj"], html[data-look="dark"] .th [data-role="dj"] { --role: #ff9cc6; --role-tint: var(--inset); }
+html[data-look="dark"] .th[data-role="organiser"], html[data-look="dark"] .th [data-role="organiser"] { --role: #ffb37a; --role-tint: var(--inset); }
+
+/* Springy press, off for people who ask for less motion */
+html[data-look] .th button { transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease; }
+html[data-look] .th button:not(:disabled):active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-look] .th button { transition: none; }
+  html[data-look] .th button:not(:disabled):active { transform: none; }
+}
+
+/* Area bar, bell, Switch button */
+html[data-look] .th-bar { background: var(--bg); border-bottom: 0; box-shadow: 0 8px 16px -10px var(--sd); position: relative; z-index: 2; }
+html[data-look] .th-bar-in { height: 68px; }
+html[data-look] .th-home, html[data-look] .th-top-back, html[data-look] .th-icon-btn, html[data-look] .th-x { border-radius: 50%; box-shadow: var(--up-s); color: var(--ink); }
+html[data-look] .th-home { justify-content: center; width: 48px; height: 44px; border-radius: 999px; }
+html[data-look] .th-top-back { margin-left: 0; margin-right: 8px; }
+html[data-look] .th-x { margin-right: 0; margin-top: 4px; }
+html[data-look] .th .th-bell { --card: var(--bg); --fg: var(--ink); --line: var(--edge); color: var(--ink) !important; }
+html[data-look] .th .th-bell [data-testid="dancer-bell-button"] { border-radius: 50%; box-shadow: var(--up-s); color: var(--ink); }
+html[data-look] .th-pill { background: var(--bg); border: 1.5px solid var(--role); box-shadow: var(--up-s); height: 50px; }
+html[data-look] .th-pill-face, html[data-look] .th-face, html[data-look] .th-area-face { color: var(--on-role); }
+html[data-look] .th-pill-dot, html[data-look] .th-pill-also i { border-color: var(--bg); }
+html[data-look] .th-hint { background: var(--tip-bg); color: var(--tip-fg); border-radius: 18px; top: 64px; box-shadow: 0 10px 24px -8px var(--sd); }
+html[data-look] .th-hint::before { background: var(--tip-bg); }
+html[data-look] .th-hint b { color: var(--tip-b); }
+html[data-look] .th-hint button { color: var(--tip-fg); }
+
+/* The one main button: solid, warm, a little glow. Disabled is flat, dashed and grey. */
+html[data-look] .th .th-go { background-color: var(--go) !important; background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%) !important; border: 1.5px solid var(--go-edge) !important; border-radius: 999px; min-height: 56px; box-shadow: 0 12px 24px -10px var(--glow), var(--up-s); }
+html[data-look] .th .th-go:disabled { opacity: 1; background-color: var(--inset) !important; background-image: none !important; color: var(--disfg) !important; border: 1.5px dashed var(--edge) !important; box-shadow: var(--in); }
+html[data-look] .th-quiet { text-decoration-color: var(--edge); }
+html[data-look] .th-quiet:disabled { opacity: 1; color: var(--disfg); text-decoration: none; }
+
+/* Raised cards */
+html[data-look] .th-card, html[data-look] .th-pagerow { background: var(--bg); border: 0; border-radius: 26px; box-shadow: var(--up); }
+html[data-look] .th-pagerow { padding: 14px 16px 6px; }
+html[data-look] .th-row { border-top-color: var(--hair); }
+html[data-look] .th-field { border-top-color: var(--hair); }
+html[data-look] .th-tag { background: var(--inset); color: var(--mut); box-shadow: var(--in); }
+html[data-look] .th-tag[data-tone="ok"] { background: var(--ok-tint); color: var(--ok); box-shadow: none; }
+html[data-look] .th-tag[data-tone="warn"] { background: var(--warn-tint); color: var(--warn); box-shadow: none; }
+html[data-look] .th-tag[data-tone="role"] { background: var(--inset); color: var(--role); }
+html[data-look] .th-tag[data-tone="here"] { background: var(--role); color: var(--on-role); box-shadow: none; }
+html[data-look] .th-date { background: var(--inset); box-shadow: var(--in); border-radius: 14px; }
+html[data-look] .th-soon { border-color: var(--edge); border-radius: 26px; }
+html[data-look] .th-soon-ico, html[data-look] .th-area-ico { background: var(--inset); box-shadow: var(--in); }
+html[data-look] .th-skel { background: linear-gradient(90deg, var(--inset) 0%, var(--hair) 50%, var(--inset) 100%); background-size: 200% 100%; border-radius: 18px; }
+html[data-look] .th-fromprofile { color: var(--warn); }
+html[data-look] .th-sharebox { background: var(--inset); box-shadow: var(--in); border-radius: 18px; }
+html[data-look] .th-item { background: var(--inset); box-shadow: var(--in); border-radius: 999px; }
+
+/* Pressed-in fields, pill ticks */
+html[data-look] .th .th-input { background: var(--inset) !important; border: 1.5px solid var(--edge); border-radius: 16px; box-shadow: var(--in); }
+html[data-look] .th .th-input::placeholder { color: var(--mut); opacity: 1; }
+html[data-look] .th .th-input:focus { border-color: var(--role); outline: 2px solid var(--role); outline-offset: 1px; }
+html[data-look] .th .th-input[aria-invalid="true"] { border-color: var(--bad); }
+html[data-look] .th .th-chip { background: var(--bg) !important; border: 1.5px solid var(--edge) !important; box-shadow: var(--up-s); color: var(--ink); }
+html[data-look] .th .th-chip[aria-pressed="true"] { background: var(--inset) !important; border-color: var(--role) !important; box-shadow: var(--in); color: var(--role); }
+html[data-look] .th .th-add, html[data-look] .th .th-step { background: var(--bg); border: 1.5px solid var(--edge) !important; border-radius: 16px; box-shadow: var(--up-s); }
+html[data-look] .th .th-add:disabled { border-style: dashed !important; color: var(--disfg); box-shadow: none; }
+html[data-look] .th-savebar { background: var(--bar-veil); border-top: 0; box-shadow: 0 -10px 18px -12px var(--sd); }
+
+/* Sheets and area rows */
+html[data-look] .th-sheet { background: var(--bg); border-radius: 30px 30px 0 0; }
+html[data-look] .th-grab { background: var(--edge); }
+html[data-look] .th .th-area { background: var(--bg) !important; border: 1.5px solid var(--edge) !important; border-radius: 22px; box-shadow: var(--up-s); }
+html[data-look] .th .th-area[aria-current="true"] { background: var(--inset) !important; border: 2px solid var(--role) !important; box-shadow: var(--in); }
+html[data-look] .th .th-area[data-add="true"] { background: var(--bg) !important; border: 1.5px dashed var(--role) !important; box-shadow: none; }
+html[data-look] .th-toast span { background: var(--ok); color: var(--bg); box-shadow: 0 10px 22px -8px var(--sd); }
+
+/* The ring fills with the one measure; a glow only on the filled part */
+html[data-look] .th-ring-track { stroke: var(--track); }
+html[data-look] .th-ring-fill { stroke: var(--ring); filter: drop-shadow(0 0 4px var(--glow)); }

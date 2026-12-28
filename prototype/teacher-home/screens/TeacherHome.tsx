@@ -1,7 +1,7 @@
 // Teacher home (/account/t) and DJ home (/account/dj): shows only what it is given.
 // One job: tell people where you are on next. One orange button, picked by `main`.
 import { ArrowUpRight, ChevronRight, GraduationCap, Headphones, Plus, Share2 } from 'lucide-react';
-import { Face, Go, Quiet, Skeleton, StateCard, Tag, BLOCKED } from '../parts';
+import { Face, Go, Quiet, Ring, Skeleton, StateCard, Tag, BLOCKED } from '../parts';
 import { WORDS, gigWhen, moreDates, type Gig, type TeachRole } from '../data';
 
 export type HomeState = 'ready' | 'loading' | 'error' | 'signedOut' | 'noProfile' | 'notAdded' | 'saidNo';
@@ -89,7 +89,7 @@ export function TeacherHome(p: TeacherHomeProps) {
       {/* 2. Your page in one row: who people see, live or hidden, and THE one measure */}
       <section className="th-pagerow" data-testid="page-card">
         <div className="th-page-top">
-          <Face photo={p.photo} name={p.name} className="th-face th-face-s" />
+          <Ring filled={p.pageLive === null || p.detailsFailed ? 0 : p.measure.filled} total={p.measure.total}><Face photo={p.photo} name={p.name} className="th-face th-face-s" /></Ring>
           <div style={{ minWidth: 0, flex: 1 }}>
             <p className="th-name">{p.name}</p>
             {p.pageLive === null || p.detailsFailed

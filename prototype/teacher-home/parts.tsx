@@ -19,6 +19,21 @@ export const Tag = ({ tone, children }: { tone?: 'ok' | 'warn' | 'role' | 'here'
 export const Face = ({ photo, name, className = 'th-face' }: { photo?: string; name: string; className?: string }) =>
   photo ? <img className={className} src={photo} alt="" /> : <span className={className} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>;
 
+/** A soft ring that fills with THE one measure. The words beside it say the same thing, so it is hidden from screen readers. */
+export const Ring = ({ filled, total, size = 60, children }: { filled: number; total: number; size?: number; children?: ReactNode }) => {
+  const r = (size - 6) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="th-ring" style={{ width: size, height: size }} data-testid="ring">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle className="th-ring-track" cx={size / 2} cy={size / 2} r={r} />
+        {filled > 0 && total > 0 ? <circle className="th-ring-fill" cx={size / 2} cy={size / 2} r={r} strokeDasharray={`${c * Math.min(1, filled / total)} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
+      </svg>
+      {children}
+    </span>
+  );
+};
+
 /** Top of every area screen: back link, which area this is, the screen's name. */
 export const Masthead = ({ back, onBack, eyebrow, title, lead, backDisabled }: { back?: string; onBack?: () => void; eyebrow: string; title: string; lead?: ReactNode; backDisabled?: boolean }) => (
   <div className="th-col th-mast">

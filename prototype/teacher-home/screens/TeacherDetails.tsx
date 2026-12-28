@@ -3,7 +3,7 @@
 // details and the public page (D3); the fields and their order come in as `sections`.
 import { useState } from 'react';
 import { Camera, Check, ChevronLeft, ChevronRight, Minus, Plus, X } from 'lucide-react';
-import { Face, Go, Quiet, Skeleton, StateCard, Tag, BLOCKED } from '../parts';
+import { Face, Go, Quiet, Ring, Skeleton, StateCard, Tag, BLOCKED } from '../parts';
 import { ITEM_MAX, LIST_MAX, NEEDED_WORDS, STYLE_GROUPS, WORDS, isFilled, type Draft, type Field, type Section, type TeachRole } from '../data';
 
 export interface TeacherDetailsProps {
@@ -129,6 +129,7 @@ export function TeacherDetails(p: TeacherDetailsProps) {
         <h1>{w.detailsTitle}</h1>
         {p.state === 'ready' ? <p className="th-row-sub" data-testid="measure">{p.measure.line} &middot; {p.measure.pageLive ? 'page live' : 'page hidden'}</p> : null}
       </div>
+      {p.state === 'ready' ? <Ring filled={p.measure.filled} total={p.measure.total} size={40} /> : null}
     </div>
   );
   const wrap = (body: JSX.Element) => <div data-testid="teacher-details">{head}<div className="th-col th-body" style={{ paddingTop: 8, paddingBottom: 0, gap: 16 }}>{body}</div></div>;
@@ -148,7 +149,7 @@ export function TeacherDetails(p: TeacherDetailsProps) {
       case 'photo':
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            {isFilled(d.photo) ? <Face photo={p.photo} name={p.name} /> : <span className="th-face" style={{ background: '#f6f5f3', color: '#5f6368', border: '1.5px dashed #cfcbc6' }}><Camera size={22} aria-hidden="true" /></span>}
+            {isFilled(d.photo) ? <Face photo={p.photo} name={p.name} /> : <span className="th-face" style={{ background: 'var(--soft)', color: 'var(--mut)', border: '1.5px dashed var(--edge, #cfcbc6)' }}><Camera size={22} aria-hidden="true" /></span>}
             <button type="button" className="th-add" style={{ height: 48 }} onClick={p.onPhoto} disabled={p.uploading} data-testid="photo">{p.uploading ? 'Uploading\u2026' : isFilled(d.photo) ? 'Change photo' : 'Add a photo'}</button>
           </div>
         );
@@ -203,7 +204,7 @@ export function TeacherDetails(p: TeacherDetailsProps) {
           <button type="button" className="th-linkrow" onClick={p.onLessons} data-testid="lessons">
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{p.lessons && p.lessons.length ? 'Change your private lessons' : 'Add private lessons'}</span>
-              <span style={{ display: 'block', fontSize: 14, color: '#5f6368' }}>{p.lessons === null ? 'You said you do not give private lessons.' : p.lessons.length ? p.lessons.join(' \u00b7 ') : 'Not added yet. Students can ask you from your page.'}</span>
+              <span style={{ display: 'block', fontSize: 14, color: 'var(--mut)' }}>{p.lessons === null ? 'You said you do not give private lessons.' : p.lessons.length ? p.lessons.join(' \u00b7 ') : 'Not added yet. Students can ask you from your page.'}</span>
             </span>
             <ChevronRight size={20} aria-hidden="true" />
           </button>

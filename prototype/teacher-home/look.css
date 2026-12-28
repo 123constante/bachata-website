@@ -210,3 +210,10 @@ textarea.th-input { height: 112px; padding: 12px 14px; resize: vertical; }
 .th-pagerow { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0 4px; }
 .th-face-s { width: 44px; height: 44px; }
 .th h1.th-hero-num { margin: 0; font-size: inherit; font-weight: inherit; }
+
+/* The ring around the one measure */
+.th-ring { position: relative; display: grid; place-items: center; flex: none; }
+.th-ring svg { position: absolute; inset: 0; }
+.th-ring circle { fill: none; stroke-width: 4; stroke-linecap: round; }
+.th-ring-track { stroke: #e7e5e4; }
+.th-ring-fill { stroke: var(--go); }
