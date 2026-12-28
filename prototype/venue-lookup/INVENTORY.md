@@ -49,3 +49,16 @@ Written before editing. "KB" = has a text input, so it also gets a `-kb` picture
 | box-phone | Same box, typing the phone | yes |
 | box-wheelchair | Small box: three choices, nothing to type | no |
 | box-photo | Small box: photo, nothing to type | no |
+
+## Public venue page (6)
+
+Made-up venues on the live venue page (`public-venue-<name>`), inside the real site header and footer. Pictures: `<case>.jpg` (top), `-more` (at the venue facts), `-page` (the whole page), `-320`.
+
+| Name | What it is |
+|---|---|
+| full | Everything filled |
+| none | Nothing filled: only name and address, and "No photos yet" |
+| stations | 3 stations saved out of order, long transport notes |
+| videos | 3 videos, one upright |
+| no-photos | No photos |
+| one-photo | One photo |

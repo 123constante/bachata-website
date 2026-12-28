@@ -19,7 +19,7 @@ const FLOOR_LABELS: Record<string, string> = {
   tile: 'Tile floor',
 };
 
-function floorLabel(raw: string): string {
+export function floorLabel(raw: string): string {
   const key = raw.toLowerCase().replace(/[\s-]+/g, '_');
   return FLOOR_LABELS[key] ?? raw.charAt(0).toUpperCase() + raw.slice(1).replace(/_/g, ' ');
 }
