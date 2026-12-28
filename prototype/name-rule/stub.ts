@@ -24,5 +24,6 @@ window.fetch = async (input) => {
   if (url.includes('dancer_directory_hidden_ids_v1')) data = scene.hideUnfinished ? PEOPLE.flatMap((_, i) => (finished(i) ? [] : [`p${i}`])) : [];
   if (url.includes('get_public_people_badges_v1')) data = rows().filter((r) => r.role === 'dancer').map((r) => ({ id: r.profile_id, roles: ['dancing'] }));
   if (url.includes('/rest/v1/cities')) data = CITIES;
+  if (url.includes('search_cities_any_v1')) data = CITIES.slice(0, 5).map((c) => ({ city_id: c.id, city_name: c.name }));
   return new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });
 };

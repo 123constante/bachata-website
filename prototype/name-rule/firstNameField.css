@@ -21,6 +21,24 @@
   --fnf-was-bg: #fff4ec; --fnf-was-line: #f6c9b0; --fnf-was-fg: #5a2a10;
 }
 
+/* poster: the cream sign-up questions. Same box as their other inputs (.poster-signup-f): ink line, hard shadow, cream paper. */
+.fnf[data-look='poster'] {
+  --fnf-h: 56px; --fnf-r: 14px; --fnf-size: 17px; --fnf-weight: 600; --fnf-bw: 2px;
+  --fnf-bg: #fffaf0; --fnf-fg: #151311; --fnf-ph: #6b645b; --fnf-line: #151311; --fnf-focus: #151311;
+  --fnf-quiet: #6b645b; --fnf-guide: #151311; --fnf-error: #b3200f; --fnf-ok: #1d6b3a;
+  --fnf-pip: #fffaf0; --fnf-pip-on: #e23a24;
+  gap: 8px; margin: 0 0 10px;
+}
+.fnf[data-look='poster'] .fnf-box { box-shadow: 3px 3px 0 #151311; }
+.fnf[data-look='poster'] .fnf-box:focus-within { box-shadow: 3px 3px 0 #151311, 0 0 0 3px #fde3dd; }
+.fnf[data-look='poster'][data-tone='error'] .fnf-box { border-color: #b3200f; box-shadow: 3px 3px 0 #b3200f; }
+.fnf[data-look='poster'] .fnf-input { padding-left: 16px; }
+.fnf[data-look='poster'] .fnf-pips { gap: 6px; }
+.fnf[data-look='poster'] .fnf-pips i { box-sizing: border-box; width: 12px; height: 12px; border: 2px solid #151311; }
+.fnf[data-look='poster'] .fnf-tick { width: 26px; height: 26px; border: 2px solid #151311; color: #fffaf0; }
+.fnf[data-look='poster'] .fnf-hint { min-height: 20px; font-size: 15px; line-height: 20px; }
+.fnf[data-look='poster'] .fnf-count { font-size: 14px; }
+
 .fnf-was { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--fnf-was-line); background: var(--fnf-was-bg); color: var(--fnf-was-fg); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .fnf-was b { font-weight: 700; }
 

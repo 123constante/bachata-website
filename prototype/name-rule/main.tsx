@@ -18,38 +18,42 @@ import { LONG_NAME, RAFFLE_NIGHT, VIEWERS, type Viewer } from './data';
 import { FirstNameField } from './FirstNameField';
 import { firstNameProblem } from './firstNameRule';
 import { Keyboard, KEYBOARD_HEIGHT } from './Keyboard';
+import { PosterNameScreen } from './PosterNameScreen';
 import { RaffleNameStep } from './RaffleNameStep';
 import './nameStep.css';
 
 type Case = {
-  id: string; group: string; label: string; screen: 'finish' | 'dancers' | 'raffle' | 'white';
-  typed?: string; savedName?: string; missing?: ProfileField[]; tap?: boolean; failSave?: boolean; keyboard?: boolean;
+  id: string; group: string; label: string; screen: 'poster' | 'finish' | 'dancers' | 'raffle' | 'white';
+  typed?: string; savedName?: string; missing?: ProfileField[]; tap?: boolean; failSave?: boolean; keyboard?: boolean; step?: 'name' | 'city';
   viewer?: Viewer; today?: boolean;
 };
 const ALL: ProfileField[] = ['first_name', 'based_city_id', 'dance_role', 'avatar_url'];
-const NEW = 'New dancer: first name';
+const NEW = 'New dancer: question 2 of 9';
 const BACK = 'Dancer saved as "D"';
 const LIST = 'Dancers page';
 const OTHER = 'Same field elsewhere';
 const CASES: Case[] = [
-  { id: 'name-empty', group: NEW, label: 'Nothing typed', screen: 'finish', typed: '', keyboard: true },
-  { id: 'name-1', group: NEW, label: '1 letter', screen: 'finish', typed: 'A', keyboard: true },
-  { id: 'name-2', group: NEW, label: '2 letters', screen: 'finish', typed: 'Al', keyboard: true },
-  { id: 'name-2-tapped', group: NEW, label: '2 letters, tapped Next', screen: 'finish', typed: 'Al', tap: true, keyboard: true },
-  { id: 'name-dots', group: NEW, label: 'Dots do not count', screen: 'finish', typed: 'J.R.', keyboard: true },
-  { id: 'name-ok', group: NEW, label: '3 letters', screen: 'finish', typed: 'Ana', keyboard: true },
-  { id: 'name-long', group: NEW, label: 'Too long', screen: 'finish', typed: LONG_NAME, keyboard: true },
-  { id: 'name-no-signal', group: NEW, label: 'No signal on save', screen: 'finish', typed: 'Ana', tap: true, failSave: true, keyboard: true },
-  { id: 'name-keyboard-down', group: NEW, label: 'Keyboard closed', screen: 'finish', typed: 'Al' },
+  { id: 'name-rest', group: NEW, label: 'Arrives, nothing typed', screen: 'poster', typed: '' },
+  { id: 'name-1', group: NEW, label: '1 letter', screen: 'poster', typed: 'A', keyboard: true },
+  { id: 'name-2', group: NEW, label: '2 letters', screen: 'poster', typed: 'Al', keyboard: true },
+  { id: 'name-2-tapped', group: NEW, label: '2 letters, tapped Continue', screen: 'poster', typed: 'Al', tap: true, keyboard: true },
+  { id: 'name-dots', group: NEW, label: 'Dots do not count', screen: 'poster', typed: 'J.R.', keyboard: true },
+  { id: 'name-ok', group: NEW, label: '3 letters', screen: 'poster', typed: 'Ana', keyboard: true },
+  { id: 'name-long', group: NEW, label: 'Too long', screen: 'poster', typed: LONG_NAME, keyboard: true },
+  { id: 'name-no-signal', group: NEW, label: 'No signal on save', screen: 'poster', typed: 'Ana', tap: true, failSave: true, keyboard: true },
+  { id: 'name-keyboard-down', group: NEW, label: 'Keyboard closed, tapped Continue', screen: 'poster', typed: 'Al', tap: true },
+  { id: 'name-next', group: NEW, label: 'Saved: on to the city question', screen: 'poster', step: 'city' },
   { id: 'back-list', group: BACK, label: '1. Sees why they are not listed', screen: 'dancers', viewer: VIEWERS.shortName },
-  { id: 'back-name', group: BACK, label: '2. Fixes the name', screen: 'finish', typed: 'D', savedName: 'D', missing: ['first_name'], keyboard: true },
-  { id: 'back-done', group: BACK, label: '3. Back on the page, listed', screen: 'dancers', viewer: VIEWERS.justFixed },
+  { id: 'back-name', group: BACK, label: '2. Asked for the full name', screen: 'poster', typed: 'D', savedName: 'D', keyboard: true },
+  { id: 'back-name-typed', group: BACK, label: '3. Types it', screen: 'poster', typed: 'Dana', savedName: 'D', keyboard: true },
+  { id: 'back-done', group: BACK, label: '4. Back on the page, listed', screen: 'dancers', viewer: VIEWERS.justFixed },
   { id: 'list-visitor', group: LIST, label: 'Visitor, after', screen: 'dancers', viewer: VIEWERS.visitor },
   { id: 'list-two-left', group: LIST, label: 'Signed in, 2 things left', screen: 'dancers', viewer: VIEWERS.twoLeft },
   { id: 'list-today', group: LIST, label: 'Visitor, today (for comparison)', screen: 'dancers', viewer: VIEWERS.visitor, today: true },
   { id: 'raffle-tapped', group: OTHER, label: 'Raffle winner, 2 letters, tapped', screen: 'raffle', typed: 'Al', tap: true, keyboard: true },
   { id: 'raffle-ok', group: OTHER, label: 'Raffle winner, 3 letters', screen: 'raffle', typed: 'Ana', keyboard: true },
   { id: 'white-tapped', group: OTHER, label: 'Organiser adds a person (white)', screen: 'white', typed: 'Al', tap: true },
+  { id: 'fallback-dark', group: OTHER, label: 'Old dark question page (rare fallback)', screen: 'finish', typed: 'Al', tap: true, keyboard: true },
 ];
 
 const params = new URLSearchParams(window.location.search);
@@ -135,7 +139,17 @@ const App = () => {
   // "Tapped" cases: the drawing presses the button once, so the answer to a tap is on screen.
   useEffect(() => {
     if (!c.tap) return;
-    const t = setTimeout(() => document.querySelector<HTMLButtonElement>('[data-testid="dancer4"] button[type="submit"], [data-raffle] footer button, [data-white] button[type="submit"]')?.click(), 500);
+    const t = setTimeout(() => document.querySelector<HTMLButtonElement>('[data-testid="onboarding-continue"], [data-testid="dancer4"] button[type="submit"], [data-raffle] footer button, [data-white] button[type="submit"]')?.click(), 500);
+    return () => clearTimeout(t);
+  }, [c]);
+  // Keyboard up means the box has the cursor, after what is typed.
+  useEffect(() => {
+    if (!c.keyboard || c.screen !== 'poster') return;
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLInputElement>('[data-testid="first-name-input"]');
+      el?.focus({ preventScroll: true });
+      el?.setSelectionRange(el.value.length, el.value.length);
+    }, 120);
     return () => clearTimeout(t);
   }, [c]);
   useEffect(() => { window.scrollTo(0, 0); }, [id]);
@@ -145,8 +159,12 @@ const App = () => {
   return (
     <>
       <div key={c.id} style={SHOT ? undefined : { paddingTop: 57 }}>
+        {c.screen === 'poster' && (
+          <PosterNameScreen typed={c.typed ?? ''} savedName={c.savedName ?? null} step={c.step ?? 'name'} failSave={!!c.failSave}
+            onBack={() => {}} onSaved={() => setId(c.savedName ? 'back-done' : 'name-next')} />
+        )}
         {c.screen === 'finish' && <Site path="/finish-profile"><FinishScreen c={c} onDone={() => setId(c.savedName ? 'back-done' : 'list-visitor')} /></Site>}
-        {c.screen === 'dancers' && <Site path="/dancers" onFinish={() => setId(c.id === 'back-list' ? 'back-name' : 'name-empty')}><CommunityPage /></Site>}
+        {c.screen === 'dancers' && <Site path="/dancers" onFinish={() => setId(c.id === 'back-list' ? 'back-name' : 'name-rest')}><CommunityPage /></Site>}
         {c.screen === 'raffle' && <RaffleScreen c={c} />}
         {c.screen === 'white' && <WhiteScreen c={c} />}
       </div>

@@ -1,0 +1,6 @@
+/* The name step on the cream sign-up questions. px on purpose: phones set html to about 13.5px. */
+/* Off, but a tap still answers: same grey as the frame's own :disabled button. */
+.dancer-app[data-look="poster"] .poster-signup-go[aria-disabled="true"] { box-shadow: none; border-color: #b9b0a0; background: #d8d0c1; color: #6b645b; }
+/* While the box has the keyboard, the button sits under the box: the bottom of the screen is behind the keyboard. */
+.dancer-app[data-look="poster"] .poster-signup:has(.fnf-input:focus) .poster-signup-mid > .poster-signup-foot { margin-top: 2px; }
+.dancer-app[data-look="poster"] .poster-signup-mid > p .nr-saved { font-weight: 700; color: #151311; overflow-wrap: anywhere; }

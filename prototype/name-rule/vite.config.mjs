@@ -44,6 +44,27 @@ const DANCER4 = [
   ["{saving ? 'Saving\\u2026' : isLast ? 'Finish' : 'Next'}", "{saving ? 'Saving\\u2026' : error ? 'Try again' : isLast ? (total === 1 ? 'Save my name' : 'Finish') : 'Next'}"],
 ];
 
+// The cream sign-up name step (PosterSteps.tsx): the same small additions, in that screen's own look.
+const POSTER = [
+  ["import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';", `import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';\nimport { FirstNameField } from ${at('FirstNameField')};\nimport { cleanFirstName, firstNameProblem as nameProblem } from ${at('firstNameRule')};`],
+  // the button can be "soft off": grey, but a tap still gets an answer by the box
+  ['goId, onGo, after }: { after?: ReactNode;', 'goId, onGo, after, soft }: { soft?: boolean; after?: ReactNode;'],
+  ['disabled={disabled || busy} aria-busy={busy || undefined} onClick={onGo}>', 'disabled={(disabled && !soft) || busy} aria-disabled={(soft && disabled) || undefined} onMouseDown={soft ? (e) => e.preventDefault() : undefined} aria-busy={busy || undefined} onClick={onGo}>'],
+  ['        {disabled ? why : null}', '        {disabled && !soft ? why : null}'],
+  // the new rule; the reason shows only after a tap
+  ["  const problem = firstNameProblem(first, 'Enter your first name to continue.');", `  const problem = nameProblem(first);
+  const [tried, setTried] = useState(false);
+  const saved = profile.first_name ? cleanFirstName(profile.first_name) : '';
+  const refused = saved !== '' && nameProblem(saved) !== null;`],
+  ['    typed.current = true;\n    setFirstState(v);', '    typed.current = true;\n    setTried(false);\n    setFirstState(v);'],
+  ['    if (ready && !busy) onSubmit({ first_name: first.trim() });', '    if (!ready) return setTried(true);\n    if (!busy) onSubmit({ first_name: cleanFirstName(first) });'],
+  // a dancer saved with a short name is told why they are asked again, in the heading
+  [': <Head title="What do we call you?" line="Your first name is enough." />}', ': refused ? <Head title="Type your full first name" line={<>Your name is saved as <span className="nr-saved">&ldquo;{saved}&rdquo;</span>. Names now need 3 letters or more.</>} /> : <Head title="What do we call you?" line="Your first name is enough." />}'],
+  // the one field in place of the plain box; guidance sits under the box, above the keyboard
+  ['      <input id="ob-first" className="poster-signup-f" aria-label="First name" placeholder="First name" autoComplete="given-name" enterKeyHint="next" value={first} onChange={(e) => setFirst(e.target.value)} onKeyDown={onEnter} />\n      <Foot error={error} plain={plain} busy={busy} disabled={!ready} why={problem} onGo={submit} />',
+   '      <FirstNameField id="ob-first" look="poster" value={first} tried={tried} onChange={setFirst} onEnter={submit} quietText="At least 3 letters." />\n      <Foot soft error={error} plain={plain} busy={busy} disabled={!ready} why={problem} onGo={submit} />'],
+];
+
 const COMMUNITY = [
   ["import './community.css';", `import './community.css';\nimport { ListedSlot } from ${at('ListedSlot')};`],
   [`          <div className="cm-ctas">
@@ -69,6 +90,7 @@ export default defineConfig({
         const file = id.split('?')[0].replace(/\\/g, '/');
         if (file.endsWith('/dancer4/Dancer4Flow.tsx')) return swap(file, code, DANCER4);
         if (file.endsWith('/community-page/CommunityPage.tsx')) return swap(file, code, COMMUNITY);
+        if (file.endsWith('/screens/onboarding/PosterSteps.tsx')) return swap(file, code, POSTER);
         return null;
       },
     },
