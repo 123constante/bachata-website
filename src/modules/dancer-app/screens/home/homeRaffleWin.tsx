@@ -122,7 +122,7 @@ const CurrentWins = ({ cards, fresh, onRetry, onShare }: { cards: RaffleWinCard[
         wonLine={won ? `Free entry to ${soonest.title}. This is your ticket.` : undefined}
         onShare={() => { onShare?.(); void shareWin(soonest.title, () => setToast(COPIED)); }} />
       {toast && <div role="status" data-testid="gt-toast" style={{ fontSize: 14, fontWeight: 600 }}>{toast}</div>}
-      {cards.filter((c) => !isKnown(c)).map((c) => <GoldenWin key={c.qrToken} card={c} fresh={false} onRetry={onRetry} onReload={onRetry} />)}
+      {cards.filter((c) => c.night === null).map((c) => <GoldenWin key={c.qrToken} card={c} fresh={false} onRetry={onRetry} onReload={onRetry} />)}
     </div>
   );
 };
