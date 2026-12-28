@@ -291,3 +291,14 @@ h2.v2-card-h { display: block; color: #1a1a1a; visibility: visible; }
 .ev2 .plist { margin: 6px 0 0; font-size: 13px; color: #696969; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-variant-numeric: tabular-nums; }
 .ev2 .v2-fixline:focus-visible { text-decoration: underline; }
 .ev2-sheet-close-word { min-height: 40px; min-width: 52px; padding: 0; border: 0; background: none; color: #b9481a; font: 600 19px/25.65px "Inter Variable", system-ui, sans-serif; cursor: pointer; }
+/* The card at the top of one date (DateCard.tsx). */
+.ev2 .dc-card { flex: 0 0 auto; padding: 10px 14px; background: #FFF1D6; color: #5C3900; font: 500 14px/1.35 Inter, system-ui, sans-serif; overflow-wrap: anywhere; }
+.ev2 .dc-title { margin: 0; font-weight: 700; }
+.ev2 .dc-numbers { margin: 2px 0 8px; }
+.ev2 .dc-moves { display: flex; flex-wrap: wrap; gap: 6px; }
+.ev2 .dc-btn { flex: 1 1 auto; min-height: 44px; padding: 0 12px; border: 1px solid #111111; border-radius: 8px; background: #FFFFFF; color: #111111; font: 600 14px Inter, system-ui, sans-serif; }
+.ev2 .dc-btn:disabled, .ev2 .dc-link:disabled { opacity: .5; }
+.ev2 .dc-changes { list-style: none; margin: 8px 0 0; padding: 0; }
+.ev2 .dc-changes li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #E8C988; }
+.ev2 .dc-link { min-height: 44px; border: 0; background: transparent; color: #111111; text-decoration: underline; white-space: nowrap; font: inherit; }
+.ev2-sheet .dc-err { margin: 0 0 10px; color: #8A1C1C; font: 500 14px/1.4 Inter, system-ui, sans-serif; }

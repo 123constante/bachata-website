@@ -4,11 +4,19 @@ import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import { dateDetailQueryKey, fetchDateDetail, fetchOccurrenceProgramme, setNightNoDoor } from '../../shared/selfServeApi';
+import { dateDetailQueryKey, fetchDateDetail, fetchOccurrenceProgramme, occurrenceProgrammeQueryKey, setNightNoDoor } from '../../shared/selfServeApi';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { shortDay } from './eventStatusModel';
 import { fullDate } from '../../shared/dateWords';
-import { upsertCommand } from '../../shared/seriesCommands';
+import { moveDateCommand, ownerPassesFromStored, resetTimeCommand, upsertCommand } from '../../shared/seriesCommands';
+import { fetchNightPrices, ticketKeys } from '../../tickets/ticketsApi';
+import { setNightPrices } from '../../tickets/ticketsBatch';
+import { copySources } from '../../flows/change/changeModel';
+import { commandErrorMessage, isNetworkFailure } from '../../shared/selfServeErrors';
+import { peopleCountsOf } from '../model';
+import { DateCard, type DateChange } from './DateCard';
+import { factsToCopy, pricesToCopy, rowsLike } from './copyDate';
+import { MoveDateSheet, isPeopleRefusal, type MoveReply } from './MoveDateSheet';
 import type { WorkspaceDate } from '../../shared/seriesModel';
 import { buildPayload, isEditableRole, notEditableCopy, sessionLevels, toDraft, validateProgramme, type DraftSession, type PeopleRole, type Programme } from '../../shared/programmeModel';
 import { addSession, allItems, buildDays, profileTypeOf, programCommand, removeSession, updateItem, validateTree, type PItem, type PTree } from '../../events/programmeSeriesModel';
@@ -22,7 +30,7 @@ import { useSeriesTypes } from '../tickets/data';
 import { venueOverridePatch } from '../../dates/venueOverride';
 import { dateGalleryOf, dateGalleryPatch } from '../data/dateFields';
 import { DATE_COPY } from '../data/dates';
-import { draftsOf, roomNameOf, roomsShown, seriesTree, storedRoomId, useDateProgramme, useVenueRooms, type SessForm } from '../data/sessions';
+import { draftsOf, itemOf, roomNameOf, roomsShown, seriesTree, storedRoomId, useDateProgramme, useVenueRooms, type SessForm } from '../data/sessions';
 import { NightTimeline } from '../new/SheetSession';
 import { Avatar } from './PeoplePickerScreen';
 import { classInvitesKey, fetchUnclaimedTeachers, invitesForClass, listClassInvites, unclaimedKey } from './ClassInvites';
@@ -82,6 +90,9 @@ const oneOffDraftRows = (tree: PTree, prog: Programme | undefined, dateChanged: 
 export const draftRows = (ws: EventWorkspace, view: 'every' | 'oneOff' | 'night', prog: Programme | undefined): DraftSession[] =>
   view === 'every' ? shownRows(seriesRows(seriesTree(ws))) : view === 'oneOff' ? oneOffDraftRows(seriesTree(ws), prog, ws.dates.some((d) => d.id === prog?.occurrenceId && d.session_overrides_count > 0)) : prog ? shownRows(draftsOf(prog)) : [];
 const DATE_ONLY = 'Open and save this class';
+const NOT_SENT = 'Not saved. Your choices are still here.';
+/** A refusal in the server's plain words; no answer at all in the card's own. */
+const wordsOf = (r: Awaited<ReturnType<OnSave>>): string => (r.raw?.network ? NOT_SENT : r.error || NOT_SAVED_TEXT);
 /** The cards that stop go live, by index: no start time (on the date or on the event), an end equal to the start, or a class the event itself does not have. */
 export function badClassesOf(rows: readonly DraftSession[], tree: PTree, classMissing: boolean): BadClass[] {
   return rows.flatMap((r, index): BadClass[] => {
@@ -503,12 +514,139 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const Chip = ({ id, label, onOpen, bad, place, wait }: { id: string; label: string; onOpen: () => void; bad?: string | null; place?: string; wait?: boolean }) => (
     <button type="button" className="nb-chip disabled:opacity-50" disabled={wait} data-testid={`nb-chip-${id}`} data-left={bad ? place : undefined} onClick={onOpen}>{bad ?? label}</button>
   );
+
+  // The card at the top of one date of a repeating event or a course.
+  const [moving, setMoving] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const canChange = date.lifecycle_status === 'scheduled' && date.occurrence_date >= today && !['ended', 'cancelled', 'archived'].includes(s.lifecycle_status ?? '');
+  const reread = () => {
+    void qc.invalidateQueries({ queryKey: dateDetailQueryKey(date.id, uid) });
+    void qc.invalidateQueries({ queryKey: occurrenceProgrammeQueryKey(date.id) });
+  };
+  /** One card save at a time; every one reads the date again after it. */
+  const cardSave = async <T,>(run: () => Promise<T>, busyReply: T): Promise<T> => {
+    if (doneBusy.current) return busyReply;
+    doneBusy.current = true; setWorking(true); setProblem(null); setCopied(null);
+    try { return await run(); } finally { doneBusy.current = false; setWorking(false); reread(); }
+  };
+  const booked = { guest_list: date.guest_list ?? 0, going: date.going ?? 0, tickets: date.tickets_sold ?? 0 };
+  const total = booked.guest_list + booked.going + booked.tickets;
+  const numbers = [date.tickets_sold, date.going, date.guest_list].every((n) => n === undefined) ? null : [
+    booked.tickets ? `${booked.tickets} ${booked.tickets === 1 ? 'ticket' : 'tickets'} sold` : '', booked.going ? `${booked.going} going` : '', booked.guest_list ? `${booked.guest_list} on the guest list` : '',
+  ].filter(Boolean);
+  /** People on the date are shown, with who gets an email, before anything is sent; the server's own refusal is the net under it. */
+  const sendMove = (to: string, acknowledge: boolean): Promise<MoveReply> => cardSave(async (): Promise<MoveReply> => {
+    if (!acknowledge && total > 0) return { ok: false, error: null, people: { counts: { ...booked, total } } };
+    const step: WriteStep = { part: V2.whenSheet.date, target: 'occurrence', id: date.id, version: date.version, command: moveDateCommand(to, acknowledge), order: 1 };
+    const r = await onSave([step], [{ to_date: date.occurrence_date }], V2.whenSheet.saved, acknowledge ? { noUndo: true } : undefined);
+    if (r.ok) { setMoving(false); return { ok: true, text: V2.whenSheet.saved }; }
+    if (!acknowledge && isPeopleRefusal(r.raw?.text ?? r.error)) return { ok: false, error: null, people: { counts: peopleCountsOf({ message: r.raw?.text }) } };
+    return { ok: false, error: r.busy ? null : wordsOf(r) };
+  }, { ok: false, error: null });
+
+  const venueName = (id: string | null | undefined) => (id ? venues.data?.find((v) => v.id === id)?.name ?? 'another venue' : 'not set');
+  const priceWords = (raw: unknown) => { const p = ownerPassesFromStored(raw)?.[0]?.price; return p == null ? 'its own prices' : `\u00a3${p}`; };
+  const span = (x: { start: string; end: string }) => [x.start, x.end].filter(Boolean).map((t) => t.slice(0, 5)).join('-') || 'no time';
+  const timed = date.session_overrides_count > 0 ? original.flatMap((r) => {
+    const it = r.removed || typeof r.original?.series_item_id !== 'string' ? null : itemOf(usualTree, `i:${r.original.series_item_id}`);
+    return it && span(it) !== span(r) ? [{ now: span(r), was: span(it) }] : [];
+  }) : [];
+  const priceKeys = ownedKeys(date, 'price');
+  const lines: (DateChange & { fact: 'where' | 'price' | 'flyer' | 'about' | 'time'; key?: string })[] = !dt ? [] : [
+    ...(own.where ? [{ fact: 'where' as const, label: 'Venue', now: venueName(dt.venueId), was: venueName(s.default_venue_id) }] : []),
+    ...(timed.length ? [{ fact: 'time' as const, label: 'Times', now: timed.map((t) => t.now).join(', '), was: timed.map((t) => t.was).join(', ') }] : []),
+    ...(priceKeys.includes('passes') ? [{ fact: 'price' as const, key: 'passes', label: 'Price', now: priceWords(dt.passesOverride), was: s.passes ? priceWords(s.passes) : 'not set' }] : []),
+    ...(priceKeys.includes('ticket_url') ? [{ fact: 'price' as const, key: 'ticket_url', label: 'Ticket link', now: 'its own', was: 'the usual one' }] : []),
+    ...(own.flyer ? [{ fact: 'flyer' as const, label: 'Flyer', now: 'its own', was: 'the usual one' }] : []),
+    ...(own.about ? [{ fact: 'about' as const, label: 'Description', now: 'its own', was: 'the usual one' }] : []),
+  ];
+  /** Sends only what the tapped line shows. The line is drawn from the saved date, so it goes only once the save is in. */
+  const lineBack = (label: string) => cardSave(async () => {
+    const line = lines.find((l) => l.label === label);
+    if (!line) return;
+    const { fact, key } = line;
+    const b = fact === 'time' ? { step: { part: V2.nightSessions, target: 'occurrence' as const, id: date.id, version: date.version, command: resetTimeCommand(), order: 1 as const }, before: null }
+      : backToUsualStep(key ? { ...date, override_keys: [key] } : date, fact, dt, V2.nightAbout);
+    if (!b) return;
+    if (fact === 'where') {
+      const a = await askVenue(s.default_venue_id, undefined, !!b.before);
+      if (a.go === false) { if (a.error) setProblem(a.error); return; }
+    }
+    const r = await onSave([b.step], [b.before], V2.backToUsualFor(dateWords), b.before ? undefined : { noUndo: true });
+    if (!r.ok) { if (!r.busy) setProblem(wordsOf(r)); return; }
+    if (fact === 'where') offerFlyer();
+  }, undefined);
+
+  /** Makes this date the same as another one. Both are read fresh, so a second try after a part-done copy sends only what is left. */
+  const copyFrom = (fromId: string): Promise<string | null> => cardSave(async () => {
+    const done: string[] = [];
+    const failed = (left2: string[], why: string) => (done.length ? `Copied: ${done.join(', ')}. Not copied: ${left2.join(', ')}. ${why}` : why);
+    let left2: string[] = [];
+    try {
+      const read = (id: string) => Promise.all([fetchDateDetail(id, viewerRole), fetchOccurrenceProgramme(id), fetchNightPrices(id)]);
+      const [[src, srcProg, srcPrices], [to, toProg, toPrices]] = await Promise.all([read(fromId), read(date.id)]);
+      if (!toProg.editable) return notEditableCopy(toProg.notEditableReason);
+      // "not_allowed" is also the answer for an event with no ticket types: nothing to copy there.
+      if ([srcPrices, toPrices].some((p) => !p.ok && p.reason !== 'not_allowed')) return NOT_SENT;
+      const facts = factsToCopy(src, to);
+      const prices = pricesToCopy(srcPrices, toPrices);
+      const was = buildPayload(draftsOf(toProg));
+      const rowsNow = rowsLike(draftsOf(srcProg), draftsOf(toProg));
+      const classes = JSON.stringify(buildPayload(rowsNow)) !== JSON.stringify(was);
+      left2 = [...(prices.changes.length ? ['ticket prices'] : []), ...facts.words, ...(classes ? ['classes and times'] : [])];
+      if (!left2.length) return 'This date is already the same as that one.';
+      if (prices.locked) return 'Only the owner can change ticket prices, so nothing was copied.';
+      const check = classes ? validateProgramme(rowsNow) : null;
+      const bad = check?.rows[0]?.message ?? check?.programme[0];
+      if (bad) return bad;
+      const venueMoves = 'venue_id' in facts.payload;
+      if (venueMoves) {
+        // Without the venue's own row its city is not known, and the date would lose it.
+        if (src.venueOverride && !venues.data?.some((v) => v.id === src.venueOverride)) return 'Could not read the venue of that date. Nothing was copied. Try again.';
+        const a = await askVenue(src.venueOverride ?? s.default_venue_id, undefined, false);
+        if (a.go === false) return a.error;
+        Object.assign(facts.payload, await venueOverridePatch(src.venueOverride, venues.data));
+      }
+      if (prices.changes.length) {
+        const sent = await setNightPrices(date.id, prices.changes);
+        const bad2 = sent.find((p) => !p.ok);
+        void qc.invalidateQueries({ queryKey: ticketKeys.all });
+        if (bad2) { if (sent.some((p) => p.saved)) done.push('some ticket prices'); return failed(left2, bad2.lost ? NOT_SENT : NOT_SAVED_TEXT); }
+        done.push(left2.shift()!);
+      }
+      const steps: WriteStep[] = [
+        ...(facts.words.length ? [{ part: V2.nightAbout, target: 'occurrence' as const, id: date.id, version: to.version, command: { kind: 'occurrence.set_override' as const, payload: facts.payload }, order: 1 as const }] : []),
+        ...(classes ? [{ part: V2.nightSessions, target: 'programme' as const, id: date.id, version: toProg.version, command: null, payload: buildPayload(rowsNow), order: 2 as const }] : []),
+      ];
+      const r = steps.length ? await onSave(steps, [], undefined, { noUndo: true, quiet: true }) : { ok: true, error: null };
+      if (!r.ok) {
+        if (facts.words.length && (r.landed ?? 0) > 0) done.push(...left2.splice(0, facts.words.length));
+        return failed(left2, r.busy ? NOT_SAVED_TEXT : wordsOf(r));
+      }
+      setCopied(`Copied from ${shortDay(src.date)}: ${[...done, ...left2].join(', ')}.`);
+      if (venueMoves) offerFlyer();
+      return null;
+    } catch (e) { return failed(left2, isNetworkFailure(e) ? NOT_SENT : commandErrorMessage(e)); }
+  }, NOT_SAVED_TEXT);
+
+  const ready = known && (!!prog.data || !!why);
+  const cancelArea = <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />;
+  const onCard = evp && mine && !festival;
+  const card = onCard && (
+    <DateCard label={dateWords} numbers={numbers} canChange={canChange} disabled={!ready || !!busy || working} note={copied} changes={lines}
+      line={ready ? null : detail.isError || prog.isError ? 'This date did not load. Reload the page.' : 'Loading this date\u2026'}
+      others={copySources(ws.dates.filter((d) => d.lifecycle_status !== 'cancelled'), date.id).map((d) => ({ id: d.id, label: fullDate(d.occurrence_date, today) }))}
+      onMove={() => setMoving(true)} onBack={(l) => void lineBack(l)} onCopy={copyFrom}>
+      {cancelArea}
+    </DateCard>
+  );
   // New look: a cancelled date shows only the cancelled block (and the buyers when tickets were sold).
   if (evp && date.lifecycle_status === 'cancelled') {
     const refundOn = flags.organiserRefundOnNight && flags.organiserTicketing && flags.organiserCancelRefund;
     return (
       <div className="nb-root" data-testid="night-body">
-        <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
+        {card || cancelArea}
         {refundOn && (oneOff
           // one-off: children also hold the one-off rows (name, date, music, organisers, end card), so they always stay
           ? <><R4NightRefund key={date.id} look="night" seriesId={s.id} occurrenceId={date.id} date={date.occurrence_date} />{soldCount > 0 && children}</>
@@ -521,6 +659,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   }
   return (
     <div className="nb-root" data-testid="night-body">
+      {card}
       {hiddenFlyer && (
         <FlyerHiddenCard flyerUrl={hiddenFlyer} onAdd={() => venueChange.replaceFlyer(flyerAsk(null), hiddenFlyer)}
           onRight={() => { setProblem(null); void venueChange.flyerIsRight(here).then((p) => { if (p) setProblem(p); }); }} />
@@ -563,7 +702,11 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
         )}
       </div>
       {changed && !blocked && !ownsUnresettable(date) && canUndo(date, today, s.lifecycle_status) && <NightUndo ws={ws} date={date} onSave={saveUndo} onUndone={() => (onUndone ? onUndone(date.id) : setUndoneId(date.id))} />}
-      <NightCancelled {...slot} onPutBack={() => setBackOnId(date.id)} busy={busy} reason={dt?.cancellationReason} onCancelNight={onCancelNight} onBringBack={onBringBack} />
+      {!onCard && cancelArea}
+      {moving && (
+        <MoveDateSheet today={today} current={date.occurrence_date} weekday={long.split(' ')[0]} taken={new Set(ws.dates.filter((d) => d.id !== date.id).map((d) => d.occurrence_date))}
+          onSend={sendMove} onClose={() => setMoving(false)} />
+      )}
       {after}
       {editing && (
         <SessionSheetV2 row={editing.row} count={flags.organiserMatchEventPage ? running : rows.length} ctx={rowToEvent(editing.row) ? 'usual' : 'night'} dayLabel={flags.organiserMatchEventPage ? shortDay(date.occurrence_date) : long}
