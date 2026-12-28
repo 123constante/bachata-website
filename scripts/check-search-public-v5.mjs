@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * CI contract check for the search_public_v5 RPC (replaces check-search-public-v3).
+ * CI contract check for the live site-search RPC (LIVE_SEARCH_FN in lib/live-search.mjs,
+ * today search_public_v7). The filename keeps its old v5 so CI links and history hold.
  * Verifies:
  *   1. The RPC exists and is callable as anon.
- *   2. It returns a jsonb object with the EIGHT expected section arrays
- *      (events, organisers, teachers, djs, dancers, venues, vendors, cities)
+ *   2. It returns a jsonb object with the SIX expected section arrays
+ *      (events, organisers, people, venues, vendors, cities)
  *      plus total_count (number) and a did_you_mean key (string | null).
+ *   2b. `people` (which replaced teachers / djs / dancers) holds one row per person,
+ *      each with a known role, and "bachata" finds at least one.
  *   3. Empty query returns total_count = 0 with all-empty sections.
  *   4. Nonsense query returns total_count = 0 and a null did_you_mean.
  *   5. Default p_include_past=false returns only upcoming events (start-anchored
@@ -27,8 +30,7 @@
  * Local:  node scripts/check-search-public-v5.mjs   (reads .env)
  * CI:     env vars VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY.
  *
- * Admin migration 20260826002000_search_public_v5; see
- * .github/workflows/db-contract-check.yml.
+ * See .github/workflows/db-contract-check.yml.
  */
 import fs from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
@@ -38,6 +40,7 @@ import {
   describeEvents,
 } from './lib/search-past-leak.mjs';
 import { rpcWithRetry, exitTransient } from './lib/rpc-retry.mjs';
+import { LIVE_SEARCH_FN, SEARCH_SECTION_CAP, peopleFaults } from './lib/live-search.mjs';
 
 function loadEnv() {
   const env = { ...process.env };
@@ -72,7 +75,7 @@ const sb = createClient(url, key, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const SECTION_KEYS = ['events', 'organisers', 'teachers', 'djs', 'dancers', 'venues', 'vendors', 'cities'];
+const SECTION_KEYS = ['events', 'organisers', 'people', 'venues', 'vendors', 'cities'];
 
 function assertShape(payload, label) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -83,6 +86,8 @@ function assertShape(payload, label) {
       throw new Error(`${label}: section '${k}' must be an array, got ${JSON.stringify(payload[k])}`);
     }
   }
+  const faults = peopleFaults(payload.people);
+  if (faults.length > 0) throw new Error(`${label}: ${faults.slice(0, 3).join('; ')}`);
   if (typeof payload.total_count !== 'number') {
     throw new Error(`${label}: total_count must be a number, got ${typeof payload.total_count}`);
   }
@@ -96,9 +101,9 @@ function assertShape(payload, label) {
 
 async function callRpc(args, label) {
   try {
-    return await rpcWithRetry(sb, 'search_public_v5', args);
+    return await rpcWithRetry(sb, LIVE_SEARCH_FN, args);
   } catch (e) {
-    exitTransient(e, `search_public_v5 (${label})`);
+    exitTransient(e, label);
     console.error(`${label}: RPC error: ${e.message}`);
     process.exit(2);
   }
@@ -107,17 +112,20 @@ async function callRpc(args, label) {
 // Test 1: a known query that should match production data.
 const known = await callRpc(
   { p_query: 'bachata', p_city_slug: null, p_section_limit: 5 },
-  'search_public_v5("bachata")',
+  `${LIVE_SEARCH_FN}("bachata")`,
 );
 assertShape(known, 'bachata');
 if (known.total_count === 0) {
   throw new Error('bachata query returned total_count=0 - DB has lost all bachata content?');
 }
+if (known.people.length === 0) {
+  throw new Error('bachata query returned no people - the people checks above ran over nothing');
+}
 
 // Test 2: empty query returns all-empty sections.
 const emptyResult = await callRpc(
   { p_query: '', p_city_slug: null, p_section_limit: 5 },
-  'search_public_v5("")',
+  `${LIVE_SEARCH_FN}("")`,
 );
 assertShape(emptyResult, 'empty-query');
 if (emptyResult.total_count !== 0) {
@@ -132,7 +140,7 @@ for (const k of SECTION_KEYS) {
 // Test 3: nonsense query returns empty sections AND a null did_you_mean.
 const bogusResult = await callRpc(
   { p_query: 'zzxqwlllk', p_city_slug: null, p_section_limit: 5 },
-  'search_public_v5("zzxqwlllk")',
+  `${LIVE_SEARCH_FN}("zzxqwlllk")`,
 );
 assertShape(bogusResult, 'bogus');
 if (bogusResult.total_count !== 0) {
@@ -145,14 +153,14 @@ if (bogusResult.did_you_mean !== null) {
 // Test 4: city scope works.
 const londonResult = await callRpc(
   { p_query: 'bachata', p_city_slug: 'london-gb', p_section_limit: 5 },
-  'search_public_v5("bachata","london-gb")',
+  `${LIVE_SEARCH_FN}("bachata","london-gb")`,
 );
 assertShape(londonResult, 'bachata+london');
 
 // Test 5: default (p_include_past=false) returns only upcoming events.
 const upcomingOnly = await callRpc(
   { p_query: 'bachata', p_city_slug: null, p_section_limit: 12 },
-  'search_public_v5("bachata",upcoming)',
+  `${LIVE_SEARCH_FN}("bachata",upcoming)`,
 );
 assertShape(upcomingOnly, 'upcoming-only');
 // The RPC's upcoming filter is anchored on the event's END:
@@ -201,7 +209,7 @@ if (leakedNarrow.length > 0) {
 // Test 6: p_include_past=true returns >= the upcoming-only count.
 const includePast = await callRpc(
   { p_query: 'bachata', p_city_slug: null, p_section_limit: 12, p_include_past: true },
-  'search_public_v5("bachata",include_past)',
+  `${LIVE_SEARCH_FN}("bachata",include_past)`,
 );
 assertShape(includePast, 'include-past');
 if (includePast.events.length < upcomingOnly.events.length) {
@@ -241,10 +249,10 @@ if (includePast.events.length < upcomingOnly.events.length) {
 // default view 0/0/0/0/0. For "bachata" those 10 sit at result positions 12-42,
 // nowhere near the truncation boundary. Past events also accumulate
 // monotonically as the calendar moves, so (a) only strengthens with time.
-const PROBE_LIMIT = 50; // the RPC's own ceiling -- asking for more is a no-op
+const PROBE_LIMIT = SEARCH_SECTION_CAP;
 const upcomingWide = await callRpc(
   { p_query: 'bachata', p_city_slug: null, p_section_limit: PROBE_LIMIT },
-  'search_public_v5("bachata",upcoming,wide)',
+  `${LIVE_SEARCH_FN}("bachata",upcoming,wide)`,
 );
 assertShape(upcomingWide, 'upcoming-wide');
 const includePastWide = await callRpc(
@@ -254,7 +262,7 @@ const includePastWide = await callRpc(
     p_section_limit: PROBE_LIMIT,
     p_include_past: true,
   },
-  'search_public_v5("bachata",include_past,wide)',
+  `${LIVE_SEARCH_FN}("bachata",include_past,wide)`,
 );
 assertShape(includePastWide, 'include-past-wide');
 
@@ -321,7 +329,7 @@ if (endedInDefault.length > 0) {
   }
   const byName = await callRpc(
     { p_query: ended.name.trim(), p_city_slug: null, p_section_limit: PROBE_LIMIT },
-    `search_public_v5("${ended.name.trim()}")`,
+    `${LIVE_SEARCH_FN}("${ended.name.trim()}")`,
   );
   assertShape(byName, 'ended-by-name');
   const echoed = byName.events.find((e) => e.id === ended.id);
@@ -363,7 +371,7 @@ if (endedInDefault.length > 0) {
 // Test 7: fuzzy / typo tolerance -- a near-miss resolves to results OR a suggestion.
 const fuzzy = await callRpc(
   { p_query: 'bachatta', p_city_slug: null, p_section_limit: 5 },
-  'search_public_v5("bachatta")',
+  `${LIVE_SEARCH_FN}("bachatta")`,
 );
 assertShape(fuzzy, 'fuzzy');
 if (fuzzy.total_count <= 0 && typeof fuzzy.did_you_mean !== 'string') {
@@ -375,7 +383,7 @@ const baseEvents = upcomingOnly.events.length;
 if (baseEvents > 0) {
   const filtered = await callRpc(
     { p_query: 'bachata', p_city_slug: null, p_section_limit: 12, p_event_type: ['festival'] },
-    'search_public_v5("bachata",etype=festival)',
+    `${LIVE_SEARCH_FN}("bachata",etype=festival)`,
   );
   assertShape(filtered, 'etype-filter');
   if (filtered.events.length > baseEvents) {

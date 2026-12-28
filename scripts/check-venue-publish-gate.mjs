@@ -3,8 +3,7 @@
  * CI contract check for the canonical venue publish-state visibility gate.
  *
  * Calls public.check_venue_publish_gate_contract_v1() and exits non-zero if any
- * venue-as-destination read path (get_public_venues_list_v3,
- * get_public_venue_by_venues_id, get_venue_detail, search_public_v5) has drifted
+ * venue-as-destination read path it lists (the RPC returns them as `checked`) has drifted
  * off the canonical predicate public.venue_is_public(publish_state) — statically
  * (incl. both search gates, IN/ANY/reversed/IS-DISTINCT literal forms) and
  * behaviourally (executes each read path and asserts the gate holds).
@@ -17,7 +16,14 @@
  * as deferred follow-up debt in the admin migration that shipped v4
  * (20260909180000); not closed here.
  *
- * The guard's behavioural leg executes search_public_v5 + the directory RPC; a
+ * LIVE SEARCH LEG (2026-12-28): the RPC's own target list lives in the admin repo and
+ * names a retired search. So this script also asks the live one (LIVE_SEARCH_FN) as anon:
+ * every venue it returns for a set of broad words must be public (in get_public_venues_list_v4,
+ * or readable through get_public_venue_by_venues_id). It sees a leaked draft only if one of those words matches
+ * it (4 of the 11 drafts did on 2026-12-28); the static read of the search body still
+ * needs the admin RPC to name the live function.
+ *
+ * The guard's behavioural leg executes search + the directory RPC; a
  * cold backend could transiently hit the anon 3s statement_timeout (57014). That
  * is infra flakiness, not gate drift, so we retry once before failing.
  *
@@ -35,6 +41,8 @@
  */
 import fs from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
+import { rpcWithRetry, exitTransient } from './lib/rpc-retry.mjs';
+import { LIVE_SEARCH_FN, SEARCH_SECTION_CAP, venuesOutsideDirectory } from './lib/live-search.mjs';
 
 function loadEnv() {
   const env = { ...process.env };
@@ -110,6 +118,37 @@ if (!data?.ok) {
   for (const e of errs) console.error(`  - ${e}`);
   process.exit(1);
 }
+
+const VENUE_WORDS = ['road', 'street', 'london', 'bar', 'studio'];
+let directory;
+const outside = [];
+const found = new Map();
+try {
+  directory = await rpcWithRetry(sb, 'get_public_venues_list_v4');
+  for (const word of VENUE_WORDS) {
+    const res = await rpcWithRetry(sb, LIVE_SEARCH_FN, { p_query: word, p_section_limit: SEARCH_SECTION_CAP });
+    for (const v of res.venues) found.set(v.id, v);
+  }
+  // The API caps a list at 100 rows, so absence from the list is only a suspicion: the
+  // gated single-venue read decides (null = not public).
+  for (const v of venuesOutsideDirectory([...found.values()], directory)) {
+    if ((await rpcWithRetry(sb, 'get_public_venue_by_venues_id', { p_venue_id: v.id })) === null) outside.push(v);
+  }
+} catch (e) {
+  exitTransient(e, 'venue publish-gate (live search)');
+  console.error(`live search leg failed: ${e.message}`);
+  process.exit(2);
+}
+if (found.size === 0) {
+  console.error(`\nFAIL: ${LIVE_SEARCH_FN} returned no venue for any of ${VENUE_WORDS.join(', ')} -- the venue gate was not tested.`);
+  process.exit(1);
+}
+if (outside.length) {
+  console.error(`\nFAIL: ${LIVE_SEARCH_FN} returned ${outside.length} venue(s) that are not public:`);
+  for (const v of outside) console.error(`  - ${v.id}`);
+  process.exit(1);
+}
+console.log(`\nLive search: ${found.size} venue(s) from ${LIVE_SEARCH_FN}, all public (directory lists ${directory.length}).`);
 
 const notes = Array.isArray(data?.notes) ? data.notes : [];
 if (notes.length) {
