@@ -63,26 +63,26 @@ describe('Teacher ticked in the sign-up', () => {
   it('the door has no answer: the questions here go on, as today', async () => {
     h.open.mockResolvedValue(null);
     const r = await tick(['teacher']);
-    await find('onboarding-styles');
+    await find('onboarding-name');
     expect(r.location()).toBe('/app/welcome');
   });
   it('Organiser too: organiser first, the teacher questions on the next visit', async () => {
     await tick(['teacher', 'organiser']);
-    await find('onboarding-styles');
+    await find('onboarding-name');
     expect(h.open).not.toHaveBeenCalled();
     expect(h.pending).toHaveBeenCalledWith('u-teach');
     expect(h.visit).toHaveBeenCalledWith('u-teach');
   });
   it('on the way to a class or event: that first, the teacher questions on the next visit', async () => {
     await tick(['teacher'], '/app/welcome?returnTo=%2Fevent%2Fe1');
-    await find('onboarding-styles');
+    await find('onboarding-name');
     expect(h.open).not.toHaveBeenCalled();
     expect(h.pending).toHaveBeenCalledWith('u-teach');
   });
   it.each([['not a teacher', true, 'dj'], ['switch off', false, 'teacher']] as const)('%s: nothing new', async (_n, on, role) => {
     h.on = on;
     await tick([role]);
-    await find('onboarding-styles');
+    await find('onboarding-name');
     expect(h.open).not.toHaveBeenCalled();
     expect(h.pending).not.toHaveBeenCalled();
   });
