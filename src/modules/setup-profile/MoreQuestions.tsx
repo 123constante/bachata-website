@@ -33,6 +33,8 @@ export interface MoreQuestionsProps {
   text?: string;
   onText?: (next: string) => void;
   input?: { type?: string; placeholder: string; autoComplete?: string };
+  /** Anything more under the answer, e.g. a second optional box. Not passed = nothing, as before. */
+  below?: ReactNode;
   /** An on/off row under the typed answer. */
   toggle?: { label: string; on: boolean; onToggle: () => void };
   onBack: () => void;
@@ -48,7 +50,7 @@ export interface MoreQuestionsProps {
 
 export function MoreQuestions({
   step, count, title, lead, reason, kind, options = [], mark, search, picked = [], onPick, groups = [], groupPicked = {}, onGroupPick,
-  text = '', onText, input, toggle, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null,
+  text = '', onText, input, toggle, below, onBack, onContinue, onSkip, loading = false, onReload, saving = false, error = null,
 }: MoreQuestionsProps) {
   const [query, setQuery] = useState('');
   // A line typed but not yet added is the parent's text, so Back and return keep it.
@@ -119,6 +121,7 @@ export function MoreQuestions({
         {toggle && (
           <button type="button" role="switch" aria-checked={toggle.on} className={toggle.on ? 'f sel' : 'f'} onClick={toggle.onToggle}>{toggle.label}: {toggle.on ? 'On' : 'Off'}</button>
         )}
+        {below}
       </div>
       {error && <p role="alert" className="err">{error}</p>}
       <button type="submit" className={off ? 'go off' : 'go'} disabled={off}>{saving ? 'Saving\u2026' : 'Continue'}</button>

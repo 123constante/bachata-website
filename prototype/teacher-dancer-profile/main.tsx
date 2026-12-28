@@ -90,6 +90,10 @@ const App = () => {
     return c ? <span aria-hidden="true" style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, marginRight: 10 }}><FlagIcon country={c} style={{ width: 28, height: 19, borderRadius: 3, fontSize: 20 }} /></span> : null;
   };
   const [wa, setWa] = useState('');
+  /** Optional Instagram name, asked under WhatsApp at question 9; kept here so Back and errors never clear it. */
+  const [insta, setInsta] = useState('');
+  const instaName = insta.trim().replace(/^@/, '');
+  const instaOk = insta.trim() !== '' && askHref('instagram', insta) !== null;
   // Dance partner: the app's own draft shape.
   const [pd, setPd] = useState<PartnerDraftV3>({ answer: null, kinds: [], role: null, years: null, details: '' });
 
@@ -97,7 +101,7 @@ const App = () => {
   const tag = STEPS[i][2];
   const n = typeof tag === 'string' ? `Extra ${tag.slice(1)} of ${pd.answer === 'yes' ? 3 : 2}` : tag;
   /** Saved contacts the ask-button screen may reuse: the WhatsApp from question 9 and a saved Instagram. Never the sign-in email or phone. */
-  const savedContacts = step === 'p3b' ? {} : { whatsapp: wa.trim() || '+44 7700 900123', instagram: '@carlosmendes' };
+  const savedContacts = step === 'p3b' ? {} : { whatsapp: wa.trim() || '+44 7700 900123', instagram: instaOk ? `@${instaName}` : '' };
   const afterPrivate = () => at(pd.answer === 'yes' ? 'psheet' : 'done');
   const go = (at: number) => { window.scrollTo(0, 0); setCopied(false); setErr(null); setStep(STEPS[Math.max(0, Math.min(at, STEPS.length - 1))][0]); };
   const at = (k: Step) => go(STEPS.findIndex(([s]) => s === k));
@@ -105,6 +109,8 @@ const App = () => {
   const jump = (k: Step) => {
     if (k === 'p1' || k === 'p2' || k === 'p3' || k === 'p3b') setPriv('yes');
     if (k === 'p3' || k === 'p3b') setWay(null);
+    // Picker only: the saved case and the page screens open with a made-up Instagram when none was typed.
+    if ((k === 'p3' || k === 'page' || k === 'pageask') && !insta.trim()) setInsta('@carlosmendes');
     if (k === 'p2' && !places.length) { setKinds((x) => (x.length ? x : ['One-to-one'])); setPlaces(['My studio', AT_HOME]); }
     if (k === 'psheet') setPd((d) => ({ ...d, answer: 'yes' }));
     at(k);
@@ -145,7 +151,7 @@ const App = () => {
           <Tabs roles={['dancer', 'teacher']} current="teacher" slug="made-up" />
           <TeacherCards
             card={{ kind: 'teacher', title: 'Teacher', headline: `${years || '6'} years teaching`, styles: styles.length ? styles : ['Sensual bachata', 'Dominican bachata'], next: [{ eventId: 'made-up', day: '14', month: 'JAN', date: 'Thursday 14 Jan', time: '19:30', name: 'Bachata Thursdays', venue: 'Made-up Studio' }], noClassesNote: 'No classes coming up', emptyNote: null }}
-            about={{ bio: 'I teach bachata in small groups and one-to-one. (Made-up text.)', from: null, languages: 'English, Portuguese', instagram: null, website: null }}
+            about={{ bio: 'I teach bachata in small groups and one-to-one. (Made-up text.)', from: null, languages: 'English, Portuguese', instagram: instaOk ? { label: `@${instaName}`, href: `https://www.instagram.com/${instaName}/` } : null, website: null }}
             state="loaded"
             lessons={<PrivateLessonsBox lessons={lessons(withPrice)} />}
             whatsapp={{ label: wa.trim() || '+44 7700 900123', href: askHref('whatsapp', wa)?.split('?')[0] ?? 'https://wa.me/447700900123' }}
@@ -180,7 +186,11 @@ const App = () => {
         {(step === 'p3' || step === 'p3b') && <PrivateAsk n={n} way={way} saved={savedContacts} values={values} error={err} onWay={(w) => { setErr(null); setWay(w); }} onValue={(w, v) => { setErr(null); setValues({ ...values, [w]: v }); }} onNext={() => (typedAsk ? afterPrivate() : setErr(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.'))} onBack={back} />}
         {step === 'nation' && <MoreQuestions step="nationality" {...WORDS.nationality} count={`${n} of 9`} options={countries?.options ?? []} loading={!countries} mark={flagOf} picked={nation ? [nation] : []} onPick={setNation} onBack={back} onContinue={next} />}
         {step === 'dyears' && poster(<PosterYears year={dyear} onPick={setDyear} plain onContinue={next} />)}
-        {step === 'wa' && <MoreQuestions step="whatsapp" {...WORDS.whatsapp} lead="Students see this number on your page." count={`${n} of 9`} text={wa} onText={(v) => { setErr(null); setWa(v); }} error={err} onBack={back} onContinue={() => (askHref('whatsapp', wa) ? next() : setErr('Type the number with its country code, like +44 7700 900123.'))} />}
+        {step === 'wa' && <MoreQuestions step="whatsapp" {...WORDS.whatsapp} lead="Students see this number on your page." count={`${n} of 9`} text={wa} onText={(v) => { setErr(null); setWa(v); }} below={<>
+          <p style={{ margin: '14px 0 8px', fontSize: 15, lineHeight: '21px', fontWeight: 700, color: '#151311' }}>Instagram (optional)</p>
+          <input className="f" type="text" autoCapitalize="none" autoComplete="off" aria-label="Instagram name (optional)" placeholder="@yourname" value={insta} onChange={(e) => { setErr(null); setInsta(e.target.value); }} />
+          <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#6b645b' }}>Students see it on your page.</p>
+        </>} error={err} onBack={back} onContinue={() => (!askHref('whatsapp', wa) ? setErr('Type the number with its country code, like +44 7700 900123.') : insta.trim() && !instaOk ? setErr(ASK_WAYS.find((a) => a.way === 'instagram')!.bad) : next())} />}
         {step === 'partner' && partnerScreen()}
         {step === 'psheet' && <PartnerIdeal n={n} draft={pd} onChange={setPd} onNext={() => at('done')} onSkip={() => at('done')} onBack={back} />}
         {step === 'done' && <Finished name={name} city={city ?? 'London'} photo={photo} facts={facts} page={teacherPage(priv !== 'yes' || price.trim() !== '', true)} fresh={false} copied={copied} onShare={() => setCopied(true)} onSee={() => at('page')} onNotMe={() => {}} onMessage={() => {}} />}
