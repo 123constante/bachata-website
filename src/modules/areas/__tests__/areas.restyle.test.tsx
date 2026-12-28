@@ -53,9 +53,7 @@ function mount(ui: ReactElement, at = '/here') {
 describe('D120: every person-area route shows the "Bachata Calendar" home link', () => {
   it.each([
     ['/account/areas', () => <YourAreasPage />],
-    ['/account/t', () => <TeacherAreaPage />],
     ['/account/t/details', () => <TeacherProfilePage />],
-    ['/account/dj', () => <DjAreaPage />],
     ['/account/dj/details', () => <DjProfilePage />],
   ] as [string, () => ReactElement][])('%s', async (_path, page) => {
     mount(page());
@@ -63,6 +61,16 @@ describe('D120: every person-area route shows the "Bachata Calendar" home link',
     expect(link.getAttribute('href')).toBe('/');
     expect(link.textContent).toBe('Bachata Calendar');
     expect(link.className).toMatch(/h-\[44px\]/);
+  });
+  // The drawn bar has a calendar icon, so the words are its label. 44px tall: .th-home in look/teacherArea.css.
+  it.each([
+    ['/account/t', () => <TeacherAreaPage />],
+    ['/account/dj', () => <DjAreaPage />],
+  ] as [string, () => ReactElement][])('%s', async (_path, page) => {
+    mount(page());
+    const link = await screen.findByRole('link', { name: 'Bachata Calendar' });
+    expect(link.getAttribute('href')).toBe('/');
+    expect(link.className).toContain('th-home');
   });
   it('is exported for slice B', () => {
     mount(<SiteHomeLink />);

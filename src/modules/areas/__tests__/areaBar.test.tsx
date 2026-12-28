@@ -120,7 +120,7 @@ describe('area bar', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(screen.getByTestId('area-role-word').textContent).toBe(role === 'dj' ? 'DJ' : 'Teacher');
+    expect(screen.getByTestId(`${role}-area`).getAttribute('data-role')).toBe(role);
   });
 
   it.each(['teacher', 'dj'] as const)('RoleProfilePage passes %s to the frame', (role) => {

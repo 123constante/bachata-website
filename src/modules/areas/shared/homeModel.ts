@@ -5,6 +5,7 @@ import { londonDateParts } from '@/modules/organiser/ui';
 import { pageIsLive } from '../teacher/finish/finishModel';
 import type { LineupSeries } from './LineupList';
 import { SECTIONS, WORDS, measure, type Gig, type Measure, type Role } from './look/words';
+import { completenessLine } from './roleModel';
 import type { HomeMain, HomeState } from './screens/TeacherHome';
 
 type Row = Readonly<Record<string, unknown>>;
@@ -48,10 +49,11 @@ export function pageLiveOf(role: Role, held: boolean, personId: string | null, d
   return role === 'dj' || pageIsLive({ avatar_url: text(dancer?.avatar_url), based_city_id: text(dancer?.based_city_id) });
 }
 
-/** The one measure over the role details plus the photo and city of the dancer profile. */
-export function homeMeasure(role: Role, picker: boolean, details: Row | undefined, dancer: Row | undefined): Measure {
+/** The one measure: the role details plus the photo and city. An area the server calls Complete never reads "No details". */
+export function homeMeasure(role: Role, picker: boolean, details: Row | undefined, dancer: Row | undefined, complete = false): Measure {
   const sections = SECTIONS[role][picker ? 'withPicker' : 'oldBoxes'];
-  return measure(sections, { ...details, photo: dancer?.avatar_url, city: dancer?.based_city_id });
+  const m = measure(sections, { ...details, photo: dancer?.avatar_url, city: dancer?.based_city_id });
+  return complete && m.filled === 0 ? { ...m, line: completenessLine({ ...m, percent: 0 }, { complete }) } : m;
 }
 
 /** The name people see: a DJ's own DJ name first, then the person's public name. null = none known. */

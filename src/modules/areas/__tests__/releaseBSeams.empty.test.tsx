@@ -16,7 +16,7 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: (.
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
 import DjAreaPage from '../dj/DjAreaPage';
 import YourAreasPage from '../home/YourAreasPage';
-import { LINEUP_EMPTY_BODY, LINEUP_EMPTY_TITLE } from '../shared/LineupList';
+import { WORDS } from '../shared/look/words';
 import { AREA_ROLES } from '../home/rolesApi';
 import { SwitcherAreas } from '../home/SwitcherAreas';
 import { AREA_HREF, NOT_HELD_WORDS, OPEN_LABEL } from '../home/areaStatus';
@@ -44,6 +44,7 @@ beforeEach(() => {
   h.rpc.mockReset().mockImplementation((fn: string, args?: { p_role?: 'teacher' | 'dj' }) => {
     if (fn === 'my_role_details_v1') return ok({ role: args!.p_role, person_id: 'p1', details: EMPTY[args!.p_role!] });
     if (fn === 'my_lineup_appearances_v1') return ok([]);
+    if (fn === 'my_dancer_edit_v1') return ok({ profile_id: 'p1', first_name: 'Ana', avatar_url: null, based_city_id: null });
     if (fn === 'my_roles_v1') return ok([
       { role: 'dancer', active: true, complete: false },
       { role: 'teacher', active: false, complete: false },
@@ -60,7 +61,7 @@ function mount(ui: ReactElement) {
   return render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 }
 
-describe('(a) a new sign-up who chose Teacher / DJ: the area renders an empty state with ONE action', () => {
+describe('(a) a new sign-up who chose Teacher / DJ: the area renders an empty state with ONE main action', () => {
   it.each([
     ['teacher', <TeacherAreaPage />, 'No details added yet'],
     ['dj', <DjAreaPage />, 'No details added yet'],
@@ -74,12 +75,13 @@ describe('(a) a new sign-up who chose Teacher / DJ: the area renders an empty st
       ));
     }
     mount(ui);
-    expect((await screen.findByTestId('completeness-line')).textContent).toBe(line);
+    expect((await screen.findByTestId('measure')).textContent).toBe(line);
     // The one action, in words; the line-up card says what will fill it.
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Edit details']);
-    expect(await screen.findByText(LINEUP_EMPTY_TITLE)).toBeTruthy();
-    expect(screen.getByText(LINEUP_EMPTY_BODY)).toBeTruthy();
-    expect(screen.queryByTestId('blocked-state')).toBeNull();
+    expect(within(screen.getByTestId('teacher-home')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Finish your page', 'Edit details']);
+    const words = WORDS[role as 'teacher' | 'dj'];
+    expect(await screen.findByText(words.emptyHead)).toBeTruthy();
+    expect(screen.getByText(words.emptyDo)).toBeTruthy();
+    expect(screen.queryByTestId('blocked')).toBeNull();
     expect(screen.queryByTestId('details-error')).toBeNull();
   });
 });

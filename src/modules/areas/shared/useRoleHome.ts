@@ -73,7 +73,7 @@ export function useRoleHome(role: Role, paths: { profile: string; blocked: Block
   const dancerId = dancer.data?.profile_id;
   const personId = details.data?.personId ?? (typeof dancerId === 'string' ? dancerId : null);
   const pageLive = pageLiveOf(role, row?.active === true, personId, dancer.data);
-  const measured = homeMeasure(role, flags.teacherDancer, mine, dancer.data);
+  const measured = homeMeasure(role, flags.teacherDancer, mine, dancer.data, row?.complete === true);
   const name = homeName(role, mine, dancer.data);
   const photo = dancer.data?.avatar_url;
   const series = lineup.data ? groupLineup(lineup.data) : [];
