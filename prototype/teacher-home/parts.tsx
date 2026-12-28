@@ -52,7 +52,7 @@ export const Sheet = ({ title, sub, onClose, children, testid, role }: { title: 
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="th th-veil" data-role={role} onClick={onClose} style={{ background: 'rgba(0,0,0,0.5)' }}>
+    <div className="th th-veil" data-look={document.documentElement.dataset.look} data-role={role} onClick={onClose} style={{ background: 'rgba(0,0,0,0.5)' }}>
       <div className="th-sheet" role="dialog" aria-modal="true" aria-label={title} data-testid={testid} onClick={(e) => e.stopPropagation()}>
         <div className="th-grab" aria-hidden="true" />
         <div className="th-sheet-head">
@@ -86,4 +86,4 @@ export const Skeleton = ({ rows = 3, label }: { rows?: number; label: string }) 
   </div>
 );
 
-export const Toast = ({ children }: { children: ReactNode }) => <div className="th th-toast" style={{ background: 'transparent' }} role="status"><span>{children}</span></div>;
+export const Toast = ({ children }: { children: ReactNode }) => <div className="th th-toast" data-look={document.documentElement.dataset.look} style={{ background: 'transparent' }} role="status"><span>{children}</span></div>;

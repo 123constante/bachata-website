@@ -117,6 +117,19 @@ for (const width of [390, 320]) {
   await pick('areas', 'teacher'); await page.click('[data-testid=area-teacher]'); await page.waitForSelector('[data-testid=teacher-home]');
   await page.click('[data-testid=switch]'); await page.click('[data-testid=all-areas]'); await page.waitForSelector('[data-testid=your-areas]'); await snap('j6-areas-from-teacher');
   await page.click('[data-testid=area-dj]'); await snap('j6-do-you-dj', false);
+  // The dancer bar is the live one: no look may reach it. Same styles and same picture with the looks taken off.
+  await pick('dancer', 'teacher', 'teacher');
+  await page.click('[data-testid=switch-hint] button', { timeout: 500 }).catch(() => {});
+  const sig = () => page.evaluate(() => [...document.querySelectorAll('[data-testid=area-bar], [data-testid=area-bar] *')].map((el) => { const c = getComputedStyle(el); const b = el.getBoundingClientRect(); return [el.tagName, Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height), c.color, c.backgroundColor, c.backgroundImage, c.border, c.borderRadius, c.boxShadow, c.font, c.transition, c.transform, c.opacity, c.filter].join('~'); }).join('\n'));
+  const barShot = async (name) => { const box = await page.locator('[data-testid=area-bar]').boundingBox(); return page.screenshot({ path: path.join(outDir, `${width}-${name}.png`), clip: box }); };
+  if (await page.locator('[data-testid=area-bar]').evaluate((el) => !!el.closest('.th'))) problems.push(`${width} the dancer bar sits inside the drawing's styles`);
+  const sigPale = await sig(); const picPale = await barShot('dancer-bar-pale');
+  await page.selectOption('[data-testid=look]', 'dark'); const sigDark = await sig(); const picDark = await barShot('dancer-bar-dark');
+  await page.evaluate(() => { document.querySelectorAll('[data-look]').forEach((el) => el.removeAttribute('data-look')); for (const sheet of document.styleSheets) { try { for (let i = sheet.cssRules.length - 1; i >= 0; i--) if (/\.th\b|\.th-/.test(sheet.cssRules[i].selectorText || '')) sheet.deleteRule(i); } catch { /* not ours */ } } });
+  const sigBare = await sig(); const picBare = await barShot('dancer-bar-unthemed');
+  if (sigPale !== sigBare || sigDark !== sigBare) problems.push(`${width} a look changes the dancer bar's styles`);
+  if (!picPale.equals(picBare) || !picDark.equals(picBare)) problems.push(`${width} the dancer bar picture differs from the unthemed one`);
+  await page.reload(); await page.waitForSelector('[data-testid=look]');
   // The dark look: the same screens again, same checks (spill, console, contrast).
   await page.waitForTimeout(3200);
   lookNow = 'dark';

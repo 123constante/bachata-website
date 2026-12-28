@@ -18,6 +18,7 @@ import { AREAS, DRAFTS, ERROR_FALLBACK, LESSON_SUMMARY, ME, SECTIONS, WORDS, are
 import { TeacherHome, type HomeMain, type HomeState } from './screens/TeacherHome';
 import { TeacherDetails } from './screens/TeacherDetails';
 import { AreaBar, SwitchSheet } from './screens/SwitchSheet';
+import { DancerBar } from './screens/DancerBar';
 import { YourAreas } from './screens/YourAreas';
 import photo from './face.jpg';
 import dancerHome from './dancer-home.jpg';
@@ -41,7 +42,7 @@ const App = () => {
   const [kase, setKase] = useState('dancerOnly');
   const [role, setRole] = useState<TeachRole>('teacher');
   const [look, setLook] = useState<'pale' | 'dark'>('pale');
-  useEffect(() => { document.documentElement.dataset.look = look; }, [look]);
+  document.documentElement.dataset.look = look;
   const [acct, setAcct] = useState<Acct>('dancerOnly');
   const [saved, setSaved] = useState<Draft>(DRAFTS.most);
   const [draft, setDraft] = useState<Draft>(DRAFTS.most);
@@ -156,7 +157,20 @@ const App = () => {
   };
   const addPhoto = () => { setUploading(true); setTimeout(() => { setUploading(false); setDraft((d) => ({ ...d, photo: 'yes' })); }, 1200); };
 
-  const bar = (
+  const openSwitch = () => { setHint(false); setSwitchOpen(true); };
+  const siteHome = () => guard(() => setNote('This goes back to the Bachata Calendar home page. It is not part of this drawing.'));
+  // The dancer area keeps its live top bar, outside the drawing's styles. Only the first-visit tip is ours.
+  const liveBar = current === 'dancer' ? (
+    <div style={{ paddingTop: 44 }}><DancerBar firstName={ME.first} photo={photo} signedOut={kase === 'signedOut'} bell={<DancerBell />} onOpen={openSwitch} onSiteHome={siteHome} /></div>
+  ) : null;
+  const bar = current === 'dancer' ? (hint && kase !== 'signedOut' ? (
+    <div style={{ position: 'relative' }}>
+      <div className="th-hint" role="status" data-testid="switch-hint" style={{ top: 8 }}>
+        <span>You also have a <b>Teacher area. Tap here to go there.</b></span>
+        <button type="button" onClick={() => setHint(false)} aria-label="Close this tip">&times;</button>
+      </div>
+    </div>
+  ) : null) : (
     <AreaBar current={current} name={current === 'dancer' ? ME.name : myName} photo={photo} dot={rows.some((r) => r.have === 'added' && r.role !== current && !!r.left)}
       onOpen={() => { setHint(false); setSwitchOpen(true); }} onSiteHome={() => guard(() => setNote('This goes back to the Bachata Calendar home page. It is not part of this drawing.'))}
       signedOut={kase === 'signedOut'} bell={<div data-profile="dancer" className="dancer-app th-bell"><DancerBell /></div>}
@@ -184,7 +198,8 @@ const App = () => {
         <button type="button" aria-label="Next situation" data-testid="next" onClick={next}>&rsaquo;</button>
       </div>
 
-      <div id="stage" className="th" data-role={current} data-screen={screen} data-case={kase}>
+      {liveBar}
+      <div id="stage" className="th" data-look={screen === 'dancer' ? undefined : look} style={liveBar ? { paddingTop: 0 } : undefined} data-role={current} data-screen={screen} data-case={kase}>
         {screen === 'dancer' ? (
           <>
             {bar}
