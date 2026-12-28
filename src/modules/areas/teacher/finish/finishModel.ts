@@ -13,6 +13,14 @@ export interface FinishPerson {
   based_city_id: string | null;
 }
 
+const s = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+/** The dancer profile as this form reads it: an unexpected shape reads as not set. */
+export const toFinishPerson = (d: Readonly<Record<string, unknown>>): FinishPerson => ({
+  bio: s(d.bio), instagram: s(d.instagram), website_url: s(d.website_url), whatsapp: s(d.whatsapp),
+  show_whatsapp_publicly: d.show_whatsapp_publicly === true, hide_surname_publicly: d.hide_surname_publicly === true,
+  avatar_url: s(d.avatar_url), based_city_id: s(d.based_city_id),
+});
+
 /** Banner shows when any of bio, photo or city is missing. */
 export const needsFinish = (p: Pick<FinishPerson, 'bio' | 'avatar_url' | 'based_city_id'>): boolean =>
   !p.bio?.trim() || !p.avatar_url || !p.based_city_id;

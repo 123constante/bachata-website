@@ -1,0 +1,123 @@
+// The teacher and DJ details form, worked out from two stores: the dancer profile (photo, city, bio, links, WhatsApp)
+// and the role details. Pure: no reads, no React. One form, one Save; each store is sent only what changed in it.
+import { buildAboutDelta, buildPhotoCityDelta, publicUnconfirmed, type AboutForm, type FinishPerson } from '../teacher/finish/finishModel';
+import { SECTIONS, type Section, type Role } from './look/words';
+import { charLength, diffPatch, toDraft, withPendingDraft, type Details, type Draft, type DraftValue } from './roleModel';
+
+/** What the person changed and has not saved: only the keys they touched. */
+export type Edits = Record<string, DraftValue>;
+/** Text typed in a list box and not added yet, by detail. */
+export type Pending = Record<string, string>;
+
+/** The bio length the form asks for. The server takes more, and an older, longer bio is never cut. */
+export const BIO_MAX = 280;
+
+const str = (v: DraftValue | undefined): string => (typeof v === 'string' ? v : '');
+
+/** What both stores hold now, as the form shows it. */
+export function heldDraft(role: Role, details: Details, person: FinishPerson): Draft {
+  return {
+    ...toDraft(role, details),
+    photo: person.avatar_url ?? '',
+    city: person.based_city_id ?? '',
+    bio: person.bio ?? '',
+    instagram: person.instagram ?? '',
+    website: person.website_url ?? '',
+    whatsapp: '',
+    whatsapp_choice: 'ask',
+    whatsapp_public: null,
+    hide_surname: person.hide_surname_publicly,
+  };
+}
+
+/** Which form keys belong to each dancer profile key. */
+const FORM_KEYS: Record<string, readonly string[]> = {
+  avatar_url: ['photo'],
+  based_city_id: ['city'],
+  bio: ['bio'],
+  instagram: ['instagram'],
+  website_url: ['website'],
+  whatsapp: ['whatsapp', 'whatsapp_choice', 'whatsapp_public'],
+  show_whatsapp_publicly: ['whatsapp', 'whatsapp_choice', 'whatsapp_public'],
+  hide_surname_publicly: ['hide_surname'],
+};
+
+function aboutForm(d: Draft): AboutForm {
+  const choice = str(d.whatsapp_choice);
+  const number = choice === 'hide' ? '' : str(d.whatsapp);
+  const confirmed = choice === 'use';
+  return {
+    bio: str(d.bio),
+    instagram: str(d.instagram),
+    website: str(d.website),
+    whatsapp: number,
+    whatsappChoice: number.trim() === '' ? 'none' : confirmed ? 'confirmed' : 'typed',
+    // Shown on the page only after a plain yes: "Yes, use it", or Yes under a typed number.
+    showContact: confirmed || d.whatsapp_public === true,
+    hideSurname: d.hide_surname === true,
+    unpublish: choice === 'hide' || choice === 'other',
+  };
+}
+
+/** The dancer profile keys to send: only details touched on this form, and only when the value really differs. */
+export function dancerPatch(edits: Edits, held: Draft, person: FinishPerson): Record<string, unknown> {
+  const d = { ...held, ...edits };
+  const all = { ...buildAboutDelta(aboutForm(d), person), ...buildPhotoCityDelta(str(d.photo), str(d.city), person) };
+  const touched = (k: string) => (FORM_KEYS[k] ?? []).some((f) => f in edits && edits[f] !== held[f]);
+  return Object.fromEntries(Object.entries(all).filter(([k]) => touched(k)));
+}
+
+/** The role keys to send. Text typed in a list box and not added yet counts as added. */
+export const rolePatch = (role: Role, details: Details, draft: Draft, pending: Pending): Record<string, unknown> =>
+  diffPatch(role, details, withPendingDraft(role, draft, pending));
+
+/** Form keys a sent dancer patch covers. */
+export const dancerFormKeys = (patch: Record<string, unknown>): string[] => [...new Set(Object.keys(patch).flatMap((k) => FORM_KEYS[k] ?? []))];
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** After a store took its part: drop what it now holds, and keep anything typed again while it was saving. */
+export function dropSaved<T extends Edits | Pending>(now: T, sent: T, keys: readonly string[]): T {
+  return Object.fromEntries(Object.entries(now).filter(([k, v]) => !(keys.includes(k) && same(v, sent[k])))) as T;
+}
+
+/** A longer bio saved earlier may stay as long as it is; it only cannot grow. */
+export function bioError(patch: Record<string, unknown>, person: FinishPerson): string | null {
+  if (typeof patch.bio !== 'string') return null;
+  const n = charLength(patch.bio);
+  const most = Math.max(BIO_MAX, charLength(person.bio?.trim() ?? ''));
+  return n > most ? `Your bio is ${n} characters. Shorten it to ${most} or fewer.` : null;
+}
+
+/** The drawn form, plus the surname choice the page already had. No account email = no email row. */
+export function detailsSections(role: Role, picker: boolean, email: string | null): Section[] {
+  return SECTIONS[role][picker ? 'withPicker' : 'oldBoxes'].map((s, i) => ({
+    ...s,
+    fields: [
+      ...s.fields.filter((f) => f.key !== 'email' || !!email),
+      ...(i === 0 ? [{ key: 'hide_surname', label: 'Hide my surname on my public page', kind: 'yesno' as const, uncounted: true }] : []),
+    ],
+  }));
+}
+
+/** The names of these details, in the order the form shows them. */
+export function labelsOf(sections: readonly Section[], keys: readonly string[]): string {
+  return sections.flatMap((s) => s.fields).filter((f) => keys.includes(f.key)).map((f) => f.label).join(', ');
+}
+
+/** The first detail with an error, in the order the form shows them. */
+export const firstBad = (sections: readonly Section[], errors: Record<string, string>): string | null =>
+  sections.flatMap((s) => s.fields).find((f) => errors[f.key])?.key ?? null;
+
+const words = (v: unknown): string => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').join(', ') : '');
+
+/** What is saved about private lessons. null = said no; [] = not added yet. */
+export function lessonsLines(d: Details): string[] | null {
+  if (d.offers_private === false) return null;
+  if (d.offers_private !== true) return [];
+  const lines = [words(d.private_lesson_types), words(d.private_lesson_locations)].filter(Boolean);
+  return [...(lines.length ? lines : ['You give private lessons.']), typeof d.from_price_gbp === 'number' ? `From \u00A3${d.from_price_gbp}` : 'Ask for price'];
+}
+
+/** Is the stored WhatsApp number on the public page now? */
+export const numberIsPublic = (p: FinishPerson): boolean => publicUnconfirmed(p, 'none');
