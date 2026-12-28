@@ -1,9 +1,27 @@
-/* Charcoal instead of purple (owner click 2026-12-28). At build these values replace the ones in homeMap.css. */
+/* Charcoal and soft 3D filter row "B: dark pill" (owner clicks 2026-12-28). At build these replace the matching rules in homeMap.css. */
 .home-map-fill.hm-look {
-  --hm-look-ground: 240 5% 7%;
-  --hm-look-card: 240 4% 14%;
-  --hm-look-dim: 240 5% 68%;
-  --hm-look-poster-dim: 240 4% 62%;
+  --hm-look-ground: 230 10% 11%;
+  --hm-look-card: 232 10% 16%;
+  --hm-look-dim: 235 7% 68%;
+  --hm-look-poster-dim: 235 6% 62%;
 }
-.hm-look .hm-poster-word { background: hsl(240 4% 16%); color: hsl(var(--hm-look-ink, 240 10% 95%)); }
-.hm-look .hm-poster-word[aria-pressed="true"] { background: hsl(var(--hm-look-amber)); color: #1a0d00; }
+.home-map-fill.hm-look .hm-poster-row {
+  position: relative; gap: 0; height: 58px; box-sizing: border-box; padding: 5px; margin: 10px 0 12px; border-radius: 30px;
+  background: #17181d; box-shadow: inset 5px 5px 11px #0b0c0f, inset -3px -3px 8px #2a2c35;
+}
+/* The raised pill slides under whichever of the first three words is pressed (Festivals opens another page). */
+.home-map-fill.hm-look .hm-poster-row::after {
+  content: ""; position: absolute; z-index: -1; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 4); border-radius: 24px; opacity: 0;
+  background: linear-gradient(145deg, #282a33, #1d1e25); box-shadow: 4px 4px 9px #0a0b0e, -2px -2px 6px #2d2f39;
+  transition: transform .28s cubic-bezier(.3,1.25,.5,1), opacity .2s;
+}
+.home-map-fill.hm-look .hm-poster-row:has(> :nth-child(1)[aria-pressed="true"])::after { opacity: 1; transform: none; }
+.home-map-fill.hm-look .hm-poster-row:has(> :nth-child(2)[aria-pressed="true"])::after { opacity: 1; transform: translateX(100%); }
+.home-map-fill.hm-look .hm-poster-row:has(> :nth-child(3)[aria-pressed="true"])::after { opacity: 1; transform: translateX(200%); }
+.home-map-fill.hm-look .hm-poster-row .hm-poster-word,
+.home-map-fill.hm-look .hm-poster-row .hm-poster-word[aria-pressed="true"] {
+  background: none; box-shadow: none; transform: none; animation: none; border-radius: 24px; min-height: 48px; text-decoration: none; color: #9a9ba7;
+}
+.home-map-fill.hm-look .hm-poster-row .hm-poster-word[aria-pressed="true"] { color: #fff; }
+.home-map-fill.hm-look .hm-poster-row .hm-poster-word::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .home-map-fill.hm-look .hm-poster-row::after { transition: none; } }
