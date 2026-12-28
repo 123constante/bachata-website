@@ -9,7 +9,7 @@ const refusal = { code: 'P0001', message: 'viewer_role_mismatch: stated organise
 const asked = () => rpc.mock.calls.map(([name, args]) => `${name}:${args.p_viewer.role}`);
 
 describe('date read by an admin who does not run the event', () => {
-  beforeEach(() => rpc.mockReset());
+  beforeEach(() => { rpc.mockReset(); });
 
   it('single read: asks again as admin', async () => {
     rpc.mockImplementation(async (_n, args) => (args.p_viewer.role === 'admin' ? { data: {}, error: null } : { data: null, error: refusal }));
