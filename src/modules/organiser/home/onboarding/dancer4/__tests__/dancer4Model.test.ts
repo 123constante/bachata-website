@@ -53,7 +53,7 @@ describe('one mapping of words per field', () => {
   it.each(ALL)('%s: a disabled primary always states why; enabled states none', (f) => {
     expect(disabledReason(f, EMPTY_ANSWERS, false)).toBe(STEP_COPY[f].disabledReason);
     expect(disabledReason(f, { ...EMPTY_ANSWERS, [f]: '   ' }, false)).not.toBeNull();
-    expect(disabledReason(f, { ...EMPTY_ANSWERS, [f]: 'x' }, false)).toBeNull();
+    expect(disabledReason(f, { ...EMPTY_ANSWERS, [f]: 'xyz' }, false)).toBeNull();
   });
   it('after a city request the reason says to pick the nearest city', () => {
     expect(disabledReason('based_city_id', EMPTY_ANSWERS, true)).toBe(CITY_REQUESTED_DISABLED_REASON);

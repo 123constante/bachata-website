@@ -7,6 +7,7 @@ import {
 } from "@/lib/authRouting";
 import { NO_PROFILE_MESSAGE, dancerMessageUsUrl } from "@/lib/contactLinks";
 import { isAccountPath } from "@/lib/accountRouting";
+import { firstNameProblem } from "@/modules/dancer-app/firstNameRule";
 
 /**
  * "Is this person's dancer profile finished?" -- the ONE client mapping of that
@@ -36,10 +37,15 @@ export const PROFILE_FIELD_LABEL: Record<ProfileField, string> = {
 
 export type ProfileRow = Partial<Record<ProfileField, string | null>>;
 
-/** Mirrors profile_complete_v1: a value counts only when it is non-empty after trimming. No row = all missing. */
+/** Mirrors profile_complete_v1: a value counts only when it is non-empty after trimming. No row = all missing.
+ *  A first name counts only when the one first-name rule passes, so a short saved name is asked again. */
 export const missingProfileFields = (row: ProfileRow | null | undefined): ProfileField[] => {
   if (!row) return [...PROFILE_FIELDS];
-  return PROFILE_FIELDS.filter((field) => !(typeof row[field] === "string" && row[field]!.trim().length > 0));
+  return PROFILE_FIELDS.filter((field) => {
+    const value = row[field];
+    if (typeof value !== "string" || !value.trim()) return true;
+    return field === "first_name" && firstNameProblem(value) !== null;
+  });
 };
 
 export type ProfileCompletionStatus =

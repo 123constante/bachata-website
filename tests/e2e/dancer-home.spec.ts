@@ -176,7 +176,7 @@ test.describe('flows @390', () => {
     await page.getByTestId('header-account-link').click();
     await expectGated(page, '/account');
     await expect(page.getByTestId('dancer4-progress')).toHaveText('Step 1 of 4');
-    await expect(page.getByTestId('dancer4-title')).toHaveText('Your first name');
+    await expect(page.getByTestId('dancer4-title')).toHaveText('What is your first name?');
     await expect(page.getByLabel('First name')).toBeVisible();
     await expect(page.getByRole('radiogroup')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
