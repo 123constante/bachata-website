@@ -1,6 +1,7 @@
 // Type of event, Stop repeating and Number of classes.
 // Presentational: what each sends is passed in (onChange, onStop, onSave); without it the answer is "Not saved".
 import { useState } from 'react';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { fullDate } from '../../shared/dateWords';
 import type { EventWorkspace } from '../../events/eventModel';
 import { V2Sheet } from './V2Sheet';
@@ -25,11 +26,12 @@ export function kindOfEvent(ws: EventWorkspace): EventKind {
   return ws.series.recurrence_rule || (ws.dates ?? []).length > 1 ? 'repeats' : 'once';
 }
 
-export function KindSheet({ ws, today, admin, onClose, onChange }: {
-  ws: EventWorkspace; today: string; admin?: boolean; onClose: () => void;
+export function KindSheet({ ws, today, onClose, onChange }: {
+  ws: EventWorkspace; today: string; onClose: () => void;
   onChange?: (to: EventKind, keep: string | null, classes: number | null) => Promise<ToolResult>;
 }) {
   const now = kindOfEvent(ws);
+  const { isAdmin: admin } = useIsAdmin();
   const [to, setTo] = useState<EventKind | null>(null);
   const [keep, setKeep] = useState<string | null>(null);
   const [classes, setClasses] = useState('6');

@@ -14,6 +14,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 import type { WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { StopRepeatSheet } from './TypeTools';
 import { CancelAllSheet, DayTicketOrders, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet, canOpenDayOrders } from './EventStatusSheets';
 import { pauseNights, pausedToast, seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
@@ -61,6 +62,7 @@ export function EventStatus(p: Props) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const home = useOrganiserHome();
+  const { isAdmin } = useIsAdmin();
   const reasons = useCancelReasons();
   const [open, setOpen] = useState<Open>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +72,8 @@ export function EventStatus(p: Props) {
   const [pauseFail, setPauseFail] = useState<{ text: string; network: boolean } | null>(null);
 
   const allowed = (home.data?.organisers ?? []).some((o) => (o.role === 'owner' || o.role === 'manager') && o.series.some((x) => x.id === s.id));
-  if (!allowed) return null;
+  // Acting as: an admin counts as owner (owner click 2026-12-28).
+  if (!allowed && !isAdmin) return null;
 
   const today = londonTodayKey();
   const name = s.name ?? '';

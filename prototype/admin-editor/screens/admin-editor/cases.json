@@ -18,11 +18,11 @@
  {"id":"admin-dates","as":"dates-move","shows":["By how many days?","They are not told automatically"],"taps":["[data-testid=evs-all-dates]","[data-testid=dates-select]","[data-testid=dates-row] >> nth=1","[data-testid=dates-row] >> nth=2","[data-testid=dates-move]"]},
  {"id":"admin-dates","as":"dates-none","shows":["No date found"],"taps":["[data-testid=evs-all-dates]",{"type":["[data-testid=dates-find]","zzz"]}]},
  {"id":"admin-type","as":"type-row","shows":["Type of event"],"taps":[]},
- {"id":"admin-type","as":"type-sheet","shows":["Nothing changes until"],"taps":["[data-testid=row-kind] button >> nth=0"]},
- {"id":"admin-type","as":"type-once","shows":["Which date stays?","What changes"],"taps":["[data-testid=row-kind] button >> nth=0","[data-testid=kind-once]","[data-testid=kind-keep] >> nth=0"]},
- {"id":"admin-type","as":"type-course","shows":["How many classes?"],"taps":["[data-testid=row-kind] button >> nth=0","[data-testid=kind-course]"]},
+ {"id":"admin-type","as":"type-sheet","shows":["Nothing changes until"],"taps":["[data-testid=nb-fact-kind]"]},
+ {"id":"admin-type","as":"type-once","shows":["Which date stays?","What changes"],"taps":["[data-testid=nb-fact-kind]","[data-testid=kind-once]","[data-testid=kind-keep] >> nth=0"]},
+ {"id":"admin-type","as":"type-course","shows":["How many classes?"],"taps":["[data-testid=nb-fact-kind]","[data-testid=kind-course]"]},
  {"id":"admin-type","as":"stop-sheet","shows":["Ticked dates stay"],"taps":["[data-testid=evs-link]","[data-testid=evs-stop-repeating]"]},
  {"id":"admin-type","as":"stop-untick","shows":["have bookings","Why are you cancelling?"],"taps":["[data-testid=evs-link]","[data-testid=evs-stop-repeating]","[data-testid=stop-keep] >> nth=2","[data-testid=stop-keep] >> nth=3"]},
- {"id":"admin-course","as":"classes-sheet","shows":["How many classes?"],"taps":["[data-testid=row-classes] button >> nth=0"]},
- {"id":"admin-course","as":"classes-more","shows":["added at the end"],"taps":["[data-testid=row-classes] button >> nth=0",{"type":["[data-testid=classes-count]","8"]}]}
+ {"id":"admin-course","as":"classes-sheet","shows":["How many classes?"],"taps":["[data-testid=nb-fact-classes]"]},
+ {"id":"admin-course","as":"classes-more","shows":["added at the end"],"taps":["[data-testid=nb-fact-classes]",{"type":["[data-testid=classes-count]","8"]}]}
 ]

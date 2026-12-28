@@ -428,6 +428,8 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
             oneOff ? { id: 'date', label: 'Date', value: V2.addADate, onOpen: () => openFix('dates') }
               : { id: 'repeats', label: E.repeats, value: words?.value ?? repeatsWord ?? weeklyWord, onOpen: () => setSheet('repeats') },
             { id: 'organisers', label: E.organisers, value: orgs, onOpen: () => setSheet('orgs') },
+            ...(s.format === 'course' ? [{ id: 'classes', label: 'Number of classes', value: String(ws.classCount ?? ''), onOpen: () => setSheet('classes') }] : []),
+            { id: 'kind', label: 'Type of event', value: KIND_WORD[kindOfEvent(ws)], onOpen: () => setSheet('kind') },
           ]}>
           {inRouter && <EventLinks seriesId={s.id} onAddDate={onOpenDates} settings={oneOff || s.format !== 'recurring'} />}
         </EveryShell>
