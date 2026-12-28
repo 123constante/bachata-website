@@ -94,7 +94,7 @@ describe('flag on', () => {
     serve(read({ series_raffle_audience: 'anyone', series_raffle_audience_admin_set: true }));
     wrap();
     await screen.findByTestId('raffle-audience');
-    expect(screen.getByTestId('raffle-audience-label').textContent).toBe('Who can win (set by Bachata Calendar)');
+    expect(screen.getByTestId('raffle-audience-label').textContent).toBe('Who can win: Set in the raffle list');
     const a = screen.getByText('New people only') as HTMLButtonElement;
     const b = screen.getByText('Anyone') as HTMLButtonElement;
     expect(a.disabled && b.disabled).toBe(true);
