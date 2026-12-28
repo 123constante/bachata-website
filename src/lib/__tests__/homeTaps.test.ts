@@ -30,15 +30,31 @@ afterEach(() => {
 
 describe('recordHomeTap', () => {
   it('sends a kind once per page load, with the user agent', async () => {
-    recordHomeTap('event_row');
-    recordHomeTap('event_row');
-    recordHomeTap('event_row');
+    recordHomeTap('map_card');
+    recordHomeTap('map_card');
+    recordHomeTap('map_card');
     await settle();
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith('record_home_tap_v1', {
-      p_kind: 'event_row',
+      p_kind: 'map_card',
       p_user_agent: navigator.userAgent,
     });
+  });
+
+  it('sends event_row with keepalive, so leaving the page does not cancel it', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://db.example/');
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'anon');
+    const fetchMock = vi.fn().mockResolvedValue({});
+    vi.stubGlobal('fetch', fetchMock);
+    recordHomeTap('event_row');
+    recordHomeTap('event_row');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://db.example/rest/v1/rpc/record_home_tap_v1');
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ keepalive: true, method: 'POST' });
+    await settle();
+    expect(rpc).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('still sends a second kind', async () => {

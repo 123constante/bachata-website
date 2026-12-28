@@ -17,9 +17,26 @@ function isHomeTapKind(value: unknown): value is HomeTapKind {
 }
 
 const sent = new Set<HomeTapKind>();
+// The signed-in token, read ahead of the tap so admin visits are still dropped.
+let token: string | undefined;
+
+/** An event row leaves the page, which cancels an ordinary request: send it now, with keepalive. */
+function sendLeavingTap(kind: HomeTapKind): void {
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+  if (!url || !key) return;
+  void fetch(url.replace(/\/$/, '') + '/rest/v1/rpc/record_home_tap_v1', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${token ?? key}` },
+    body: JSON.stringify({ p_kind: kind, p_user_agent: navigator.userAgent }),
+    keepalive: true,
+    credentials: 'omit',
+  }).catch(() => undefined);
+}
 
 export function resetHomeTapsForTests(): void {
   sent.clear();
+  token = undefined;
 }
 
 // The generated types do not carry this function yet, so the call is narrowed here only.
@@ -33,6 +50,7 @@ export function recordHomeTap(kind: HomeTapKind): void {
   if (!flags.enableEventTracking) return;
   if (typeof navigator === 'undefined' || navigator.webdriver) return;
   sent.add(kind);
+  if (kind === 'event_row') return sendLeavingTap(kind);
   // getSupabase(), not a static client import: vendor-supabase stays out of the
   // first-load graph (puller ratchet).
   void getSupabase()
@@ -54,5 +72,9 @@ export function listenHomeTaps(root: HTMLElement): () => void {
     if (isHomeTapKind(value)) recordHomeTap(value);
   };
   root.addEventListener('click', onClick);
+  void getSupabase()
+    .then((supabase) => supabase.auth.getSession())
+    .then(({ data }) => { token = data.session?.access_token; })
+    .catch(() => undefined);
   return () => root.removeEventListener('click', onClick);
 }
