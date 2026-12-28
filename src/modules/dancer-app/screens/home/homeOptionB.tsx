@@ -55,7 +55,9 @@ const FocusBody = ({ f }: { f: HomeFocus }) => (
       <>
         <Kicker>Next night</Kicker>
         <h2 style={{ fontSize: 20, fontWeight: 800, margin: 0, overflowWrap: 'anywhere' }}>{f.night.name}</h2>
+        {f.night.seriesName && <p className="da-muted" style={{ margin: 0, fontSize: 13, overflowWrap: 'anywhere' }} data-testid="home-night-series">{f.night.seriesName}</p>}
         <p style={{ margin: 0, fontSize: 15 }}>{f.night.inDays}{f.night.place ? `, ${f.night.place}` : ''}</p>
+        {f.night.address && <p className="da-muted" style={{ margin: 0, fontSize: 14, overflowWrap: 'anywhere' }} data-testid="home-night-address">{f.night.address}</p>}
         {f.night.tag && <Kicker>{f.night.tag}</Kicker>}
         <Link to={f.night.href ?? nightsPath} data-testid="home-b-cta" style={{ ...buttonStyle, textAlign: 'center' }}>Open the night</Link>
       </>
