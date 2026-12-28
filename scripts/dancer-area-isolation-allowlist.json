@@ -9,7 +9,8 @@
     "prototype/photo-nudge/",
     "prototype/profile-tap/",
     "docs/design/profile-tap/",
-    "prototype/teacher-dancer-profile/"
+    "prototype/teacher-dancer-profile/",
+    "prototype/signup-after-nine/"
   ],
   "seams": [
     "src/components/CommunitySpotlight.tsx",
@@ -48,6 +49,9 @@
     "src/modules/setup-profile/profileFinishApi.ts",
     "src/modules/setup-profile/useMoreQuestions.ts",
     "src/modules/setup-profile/skippedQuestions.ts",
+    "src/modules/setup-profile/questionOrder.ts",
+    "src/modules/setup-profile/moreQuestionDraft.ts",
+    "src/modules/setup-profile/__tests__/questionOrder.table.test.ts",
     "src/modules/organiser/p3/onboarding/__tests__/goLive.matrix.test.tsx",
     "src/pages/__tests__/RaffleWin.beenTo.test.tsx",
     "src/modules/organiser/p3/events/raffle/raffleApi.ts",
@@ -493,6 +497,9 @@
     "src/modules/setup-profile/moreQuestionData.ts": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
     "src/modules/setup-profile/profileFinishApi.ts": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
     "src/modules/organiser/p3/onboarding/__tests__/goLive.matrix.test.tsx": "who needs what (website#3652): the must-answer questions after an organiser page goes live",
+    "src/modules/setup-profile/questionOrder.ts": "sign-up questions PR 1 (website#3849): the one question order and door link, shared by the dancer app, ticket pages and finish-profile",
+    "src/modules/setup-profile/moreQuestionDraft.ts": "website#3849: typed question answers kept in this tab",
+    "src/modules/setup-profile/__tests__/questionOrder.table.test.ts": "website#3849: table test for questionOrder",
     "src/modules/setup-profile/skippedQuestions.ts": "who needs what (website#3652): questions already answered with Not now, shared with the dancer-app onboarding",
     "src/modules/setup-profile/useMoreQuestions.ts": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
     "src/pages/__tests__/RaffleWin.beenTo.test.tsx": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",

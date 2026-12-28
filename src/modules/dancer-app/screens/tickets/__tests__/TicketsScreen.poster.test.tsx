@@ -19,6 +19,9 @@ vi.mock('@/modules/tickets/myTicketsApi', () => ({ fetchMyTickets, fetchOrderQr 
 vi.mock('@/modules/tickets/ticketCheckoutApi', () => ({ readOrderStatus }));
 vi.mock('@/modules/tickets/TicketQrCode', () => ({ default: () => <svg data-testid="ticket-qr" /> }));
 // The lead/follow card reads the profile (needs a query client); its own file is TicketRoleCard.test.tsx.
+const left = vi.hoisted(() => ({ now: null as unknown, asked: [] as boolean[] }));
+// The box's two reads have their own file (screens/__tests__/questionDoors.test.tsx); here only what they answer.
+vi.mock('../useThingsLeft', () => ({ useThingsLeft: (enabled: boolean) => { left.asked.push(enabled); return enabled ? left.now : null; } }));
 vi.mock('../TicketRoleCard', () => ({ TicketRoleCard: () => null }));
 
 import TicketsScreen, { FINISH_BAR } from '../TicketsScreen';
@@ -37,10 +40,12 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
 const own = (tickets: unknown[]) => fetchMyTickets.mockResolvedValue({ kind: 'ok', reply: { tickets, truncated: false, totalCount: tickets.length } });
 
 const Where = () => { const l = useLocation(); return <div data-testid="where">{`${l.pathname}${l.search}`}</div>; };
-const mount = (incomplete = true, url = '/app/tickets') =>
-  render(
+const SEVEN = { kind: 'box', left: 7, next: 'What do we call you?' };
+const mount = (incomplete = true, url = '/app/tickets', viewOnly = false, things: unknown = incomplete ? SEVEN : null) => {
+  left.now = things;
+  return render(
     <MemoryRouter initialEntries={[url]}>
-      <ProfileSheetProvider incomplete={incomplete} viewOnly={false}>
+      <ProfileSheetProvider incomplete={incomplete} viewOnly={viewOnly}>
         <Routes>
           <Route path="/app/tickets" element={<TicketsScreen />} />
           <Route path="*" element={<Where />} />
@@ -48,6 +53,7 @@ const mount = (incomplete = true, url = '/app/tickets') =>
       </ProfileSheetProvider>
     </MemoryRouter>,
   );
+};
 const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 beforeEach(() => {
@@ -84,13 +90,40 @@ describe('flag ON + complete profile: unchanged', () => {
   });
 });
 
+describe('flag ON: the box follows what is left', () => {
+  it('basics done, musts missing: small QR, then the box; no locked Home', async () => {
+    own([row('1')]);
+    mount(false, '/app/tickets?o=order-1', false, { kind: 'box', left: 1, next: 'Looking for a dance partner?' });
+    readOrderStatus.mockResolvedValue({ kind: 'error' });
+    expect(screen.getByText('1 thing left')).toBeTruthy();
+    expect(screen.getByText('Looking for a dance partner?')).toBeTruthy();
+    expect(screen.queryByTestId('tickets-home-peek')).toBeNull();
+    fireEvent.click(screen.getByTestId('tickets-profile-start'));
+    expect(screen.getByTestId('where').textContent).toBe('/app/welcome?returnTo=%2Fapp%2Ftickets%3Fo%3Dorder-1&ask=1');
+  });
+  it('read pending or failed: the ticket, no box', async () => {
+    own([row('1')]);
+    mount(true, '/app/tickets', false, null);
+    expect(await screen.findByTestId('tickets-mini')).toBeTruthy();
+    expect(screen.queryByTestId('tickets-profile-box')).toBeNull();
+  });
+  it('view-only: the ticket, no box, nothing read', async () => {
+    left.asked = [];
+    own([row('1')]);
+    mount(true, '/app/tickets', true);
+    expect(await screen.findByTestId('tickets-mini')).toBeTruthy();
+    expect(screen.queryByTestId('tickets-profile-box')).toBeNull();
+    expect(left.asked.every((x) => !x)).toBe(true);
+  });
+});
+
 describe('flag ON + unfinished profile', () => {
   it('one ticket: small QR, then the box; one tap opens the door view, nothing asked first', async () => {
     own([row('1')]);
     mount();
     const mini = await screen.findByTestId('tickets-mini');
     expect(screen.getByText(POSTER_COPY.tapToShow)).toBeTruthy();
-    expect(screen.getByText(POSTER_COPY.boxTitle)).toBeTruthy();
+    expect(screen.getByText('7 things left')).toBeTruthy();
     expect(mini.compareDocumentPosition(screen.getByTestId('tickets-profile-box')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId('tickets-finish-bar')).toBeNull();
     fireEvent.click(mini);
@@ -103,7 +136,7 @@ describe('flag ON + unfinished profile', () => {
   it('Start goes to the welcome flow and back to tickets', async () => {
     mount();
     fireEvent.click(await screen.findByTestId('tickets-profile-start'));
-    expect(screen.getByTestId('where').textContent).toBe('/app/welcome?returnTo=%2Fapp%2Ftickets');
+    expect(screen.getByTestId('where').textContent).toBe('/app/welcome?returnTo=%2Fapp%2Ftickets&ask=1');
   });
 
   it('several tickets: nearest night first, "+N more tickets" shows the others', async () => {

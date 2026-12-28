@@ -6,10 +6,11 @@ import { sendGoingIntentNow } from '@/modules/going/goingIntent';
 import { MoreQuestions } from './MoreQuestions';
 import { COUNT_NAME, FIXED_OPTIONS, PARTNER_GROUPS, WORDS, isLoaded, loadOptions, payloadFor, type Typed } from './moreQuestionData';
 import { PHONE_TAKEN, finishSaveError, saveProfileFinish, type ExtraKey, type MoreKey, type MustKey } from './profileFinishApi';
+import { clearMoreDraft, readMoreDraft, writeMoreDraft } from './moreQuestionDraft';
 import { rememberSkipped } from './skippedQuestions';
 
 type Props = {
-  /** The unanswered must-answer questions, read once when the flow opens. No "Not now". */
+  /** The unanswered must-answer questions, read once when the flow opens. No "Skip". */
   missing: readonly MustKey[];
   /** The questions that can be skipped, asked after them. */
   extras?: readonly ExtraKey[];
@@ -25,6 +26,19 @@ const MANY: readonly MoreKey[] = ['languages', 'styles', 'songs', 'achievements'
 const toggleIn = (list: readonly string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 const EMPTY: Typed = { picks: {}, texts: {}, partner: {}, showWhatsApp: false };
 
+/** What was typed before a reload or a failed save, for the questions asked now. */
+const restore = (userId: string | undefined, keys: readonly MoreKey[]): Typed => {
+  const t: Typed = { ...EMPTY, picks: {}, texts: {} };
+  for (const k of keys) {
+    const d = readMoreDraft(userId, k);
+    if (d?.picks) t.picks[k] = d.picks;
+    if (d?.text) t.texts[k] = d.text;
+    if (k === 'partner' && d?.partner) t.partner = d.partner;
+    if (k === 'whatsapp' && d?.showWhatsApp) t.showWhatsApp = true;
+  }
+  return t;
+};
+
 /** The questions after the first four, one per screen. Each Continue saves its own answer, so a reload asks only what is left. */
 export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeave }: Props) {
   const { user } = useAuth();
@@ -33,8 +47,8 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const [start] = useState(() => ({ extras: [...extras], before }));
   const [idx, setIdx] = useState(0);
   // The ref is what a save reads: Continue adds a half-typed song and saves in the same tap.
-  const latest = useRef<Typed>(EMPTY);
-  const [typed, setTyped] = useState<Typed>(EMPTY);
+  const [typed, setTyped] = useState<Typed>(() => restore(userId, [...missing, ...extras]));
+  const latest = useRef<Typed>(typed);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
@@ -76,6 +90,8 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const change = (next: Partial<Typed>) => {
     latest.current = { ...latest.current, ...next };
     setTyped(latest.current);
+    const { picks, texts, partner, showWhatsApp } = latest.current;
+    writeMoreDraft(userId, key, { picks: picks[key], text: texts[key], ...(key === 'partner' ? { partner } : {}), ...(key === 'whatsapp' ? { showWhatsApp } : {}) });
   };
   const pick = (id: string) => {
     const { picks } = latest.current;
@@ -117,6 +133,7 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
         sent.current[key] = print;
       }
       count(key, 'ok');
+      clearMoreDraft(userId, key);
     } catch (e) {
       // WhatsApp stopped applying to this account since the read: nothing to answer, so never a dead end.
       if (key !== 'whatsapp' || !(e instanceof Error) || !e.message.includes('whatsapp_not_allowed')) {
@@ -136,6 +153,14 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
     count(key, 'skipped');
     rememberSkipped(userId, key);
     forward(steps.length);
+  };
+
+  /** "Skip the rest": every optional question from this one on is remembered as skipped, and the questions end. */
+  const skipRest = () => {
+    if (busy.current) return;
+    count(key, 'skipped');
+    rememberSkipped(userId, ...steps.slice(idx));
+    onDone();
   };
 
   const words = WORDS[key];
@@ -161,6 +186,7 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
       toggle={key === 'whatsapp' ? { label: 'Show my WhatsApp on my page', on: typed.showWhatsApp, onToggle: () => change({ showWhatsApp: !latest.current.showWhatsApp }) } : undefined}
       onBack={() => window.history.back()}
       onSkip={must ? undefined : skip}
+      onSkipRest={must ? undefined : skipRest}
       onContinue={() => void next()}
       saving={saving}
       error={error}

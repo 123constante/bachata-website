@@ -7,6 +7,8 @@ vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 vi.mock('../gigPosterFlag', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), GIG_POSTER_ENABLED: true }));
 vi.mock('../../screens/home/layoutCFlag', () => ({ DANCER_LAYOUT_C_ENABLED: true }));
+// The ticket box's read of what is left: no musts.
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: async () => ({ data: { profile_id: 'p1', missing: [], values: {}, not_saved: [] }, error: null }) }));
 vi.mock('../bellFlag', () => ({ DANCER_BELL_ENABLED: false }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
