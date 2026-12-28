@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import '@/index.css';
+import { AppChrome } from '@/components/AppChrome';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
@@ -49,9 +50,11 @@ const App = () => {
     <>
       {/* A fresh cache per case, so the list is read again. */}
       <QueryClientProvider key={`${screen}-${kase}`} client={new QueryClient()}>
+        <MemoryRouter initialEntries={[screen === 'list' ? '/dancers' : '/finish-profile']}>
         <AuthProvider><CityProvider><SearchProvider>
-          {screen === 'list' ? <CommunityPage /> : <NameStep typed={NAMES[kase] ?? ''} />}
+          <AppChrome>{screen === 'list' ? <CommunityPage /> : <NameStep typed={NAMES[kase] ?? ''} />}</AppChrome>
         </SearchProvider></CityProvider></AuthProvider>
+        </MemoryRouter>
       </QueryClientProvider>
       <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 9999, background: '#000', borderTop: '1px solid #555', padding: 8, display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
         <button type="button" style={pill(screen === 'name')} onClick={() => { setScreen('name'); setCase('two'); }}>Name step</button>
@@ -63,4 +66,4 @@ const App = () => {
   );
 };
 
-createRoot(document.getElementById('root')!).render(<MemoryRouter initialEntries={['/dancers']}><App /></MemoryRouter>);
+createRoot(document.getElementById('root')!).render(<App />);

@@ -17,6 +17,7 @@ export default defineConfig({
   resolve: { alias: { '@': path.join(root, 'src') } },
   css: { postcss: root },
   define: {
+    'import.meta.env.VITE_ENABLE_HOME_POLISH': '"true"',
     'import.meta.env.VITE_ENABLE_TEACHER_DETAIL': '"true"',
     'import.meta.env.VITE_ENABLE_ORGANISERS_DIRECTORY': '"true"',
     'import.meta.env.VITE_SUPABASE_URL': '"https://mockup.invalid"',
