@@ -71,3 +71,7 @@
 }
 @keyframes fnfPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes fnfNudge { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+/* poster: the focus ring belongs to the whole box, never to the input inside it */
+.dancer-app[data-look="poster"] .fnf[data-look='poster'] .fnf-input,
+.dancer-app[data-look="poster"] .fnf[data-look='poster'] .fnf-input:focus,
+.dancer-app[data-look="poster"] .fnf[data-look='poster'] .fnf-input:focus-visible { outline: 0 !important; box-shadow: none !important; border: 0 !important; }
