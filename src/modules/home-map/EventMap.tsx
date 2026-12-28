@@ -77,6 +77,7 @@ import { cn } from '@/lib/utils';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { cancelledLabel } from '@/lib/cancelLabel';
 import { MapDisposer } from '@/lib/leaflet-safety';
+import { recordHomeTap } from '@/lib/homeTaps';
 import type { MapEvent } from './mapTypes';
 import { fitBox, padBox } from './nearFit';
 import {
@@ -550,6 +551,11 @@ export default function EventMap({
       if (mono) mono.style.display = '';
     };
     elRef.current.addEventListener('error', onCoverError, true);
+
+    // Home tap counter: first pointer on the small (teaser) map, a drag included.
+    // Capture phase so Leaflet cannot swallow it; recordHomeTap sends it once.
+    const onFirstTouch = () => recordHomeTap('map_touch');
+    if (teaser) elRef.current.addEventListener('pointerdown', onFirstTouch, true);
 
     // TWO layers, because Esri's Dark Gray Canvas is a PAIR: the Base service is
     // opaque terrain with NO place names, and the labels live in a separate
@@ -1027,6 +1033,7 @@ export default function EventMap({
     return () => {
       sizeObs?.disconnect();
       elRef.current?.removeEventListener('error', onCoverError, true);
+      elRef.current?.removeEventListener('pointerdown', onFirstTouch, true);
 
       // dispose() cancels any pending timeouts AND marks the map dead, so a
       // deferred call (e.g. flyTo's openPopup) scheduled just before unmount
