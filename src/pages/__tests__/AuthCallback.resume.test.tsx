@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   restore: null as string | null,
   arm: false,
   hint: false,
+  teacherDancer: false,
   terms: vi.fn(),
 }));
 const getSession = vi.hoisted(() => vi.fn());
@@ -56,7 +57,7 @@ vi.mock('@/hooks/useProfileCompletion', () => ({
     return { status: h.completion, missing: h.missing, profileId: 'p1' };
   },
 }));
-vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true, get dancerSignupPoster() { return h.poster; }, signinDoors: false, get resumeOnSignIn() { return h.resume; }, get eventSignupQuestions() { return h.bridge; }, get organiserDoor() { return h.door; }, get signinHint() { return h.hint; } } }));
+vi.mock('@/lib/featureFlags', () => ({ flags: { organiserSelfServe: true, get dancerSignupPoster() { return h.poster; }, signinDoors: false, get resumeOnSignIn() { return h.resume; }, get eventSignupQuestions() { return h.bridge; }, get organiserDoor() { return h.door; }, get signinHint() { return h.hint; }, get teacherDancer() { return h.teacherDancer; } } }));
 const teach = vi.hoisted(() => ({ due: vi.fn() }));
 vi.mock('@/modules/teacher-way-in/journeyDoor', () => ({ journeyDue: teach.due }));
 vi.mock('@/modules/teacher-claim/claimAnyoneFlag', () => ({ CLAIM_ANYONE_ENABLED: false }));
@@ -87,7 +88,7 @@ const mount = (entry: string) =>
 const landed = async () => (await waitFor(() => screen.getByTestId('landed'))).textContent;
 
 beforeEach(() => {
-  h.poster = true; h.resume = true; h.bridge = true; h.allowed = true; h.missing = QUESTIONS; h.door = false; h.completion = 'incomplete'; h.restore = null; h.arm = false; h.hint = false; h.terms.mockReset().mockResolvedValue(true);
+  h.poster = true; h.resume = true; h.bridge = true; h.allowed = true; h.missing = QUESTIONS; h.door = false; h.completion = 'incomplete'; h.restore = null; h.arm = false; h.hint = false; h.teacherDancer = false; h.terms.mockReset().mockResolvedValue(true);
   teach.due.mockReset().mockResolvedValue(null);
   n += 1;
   Object.assign(user, OLD_ACCOUNT, { id: `u${n}`, user_metadata: {} });
@@ -197,9 +198,43 @@ describe('resume at sign-in: door x account state x destination', () => {
   });
 
   it('a teacher with a compulsory blank is left to the teacher journey: straight to where they were going', async () => {
+    h.teacherDancer = true;
     teach.due.mockResolvedValue({ hasRole: true, missing: ['whatsapp'] });
     mount(cb('/event/e1'));
     expect(await landed()).toBe('/event/e1');
+  });
+
+  it('a teacher with a blank who also runs a page keeps the organiser landing', async () => {
+    h.teacherDancer = true;
+    h.door = true;
+    user.user_metadata = { user_type: 'organiser' };
+    teach.due.mockResolvedValue({ hasRole: true, missing: ['whatsapp'], organiser: true });
+    mount(cb(null, '&mode=signin'));
+    expect(await landed()).toBe('/account/continue');
+  });
+
+  it.each([['nothing to ask, or the read failed', async () => null], ['a slow read', () => new Promise(() => {})]])('teacher journey on, %s: the bring-back as before', async (_n, read) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    h.teacherDancer = true;
+    teach.due.mockImplementation(read);
+    mount(cb('/event/e1'));
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(await landed()).toBe(ask('/event/e1'));
+  });
+
+  it('teacher journey switched off: never asked about, the bring-back as before', async () => {
+    teach.due.mockResolvedValue({ hasRole: true, missing: ['whatsapp'] });
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe(ask('/event/e1'));
+    expect(teach.due).not.toHaveBeenCalled();
+  });
+
+  it.each([CLAIM, '/claim/teacher-link/abc', '/invite?token=t1', '/join/class/t1', '/door/8b1f6f0e-3c59-4c57-9f0f-1a2b3c4d5e6f'])('teacher journey on, heading to %s: lands there, nothing read', async (to) => {
+    h.teacherDancer = true;
+    teach.due.mockResolvedValue({ hasRole: true, missing: ['whatsapp'] });
+    mount(cb(to));
+    expect(await landed()).toBe(to);
+    expect(teach.due).not.toHaveBeenCalled();
   });
 
   it('no storage (in-app browser): still asked, and only once', async () => {

@@ -16,7 +16,8 @@ export const journeyOn = (): boolean => flags.teacherDancer && flags.teacherWayI
  * visit = nobody asked for it: the strictest rule (organiser setup first, once per visit).
  */
 export type JourneyWay = 'add' | 'link' | 'visit';
-export type JourneyDue = { hasRole: boolean; missing: string[] };
+/** organiser = holds an organiser role too: /account sends them to their organiser home. */
+export type JourneyDue = { hasRole: boolean; missing: string[]; organiser?: boolean };
 /** back = where Back on the first question goes. next = where the end goes instead of the finished page. */
 export type JourneyDoor = { uid: string | null | undefined; way: JourneyWay; back: string; next?: string };
 

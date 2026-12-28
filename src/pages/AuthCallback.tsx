@@ -405,7 +405,9 @@ const AuthCallback = () => {
         try {
           const left = await withTimeout(readResume());
           // A teacher with a compulsory blank: the teacher journey asks (next visit, or the teacher area), never this one.
-          const teaches = left !== "timeout" && left && !landed.current && !!(await journeyDue(user.id, "link"));
+          // Slow, failed or switched off (flags.teacherDancer) = the bring-back as it was.
+          const due = flags.teacherDancer && left !== "timeout" && left && !landed.current ? await withTimeout(journeyDue(user.id, "link")) : null;
+          const teaches = !!due && due !== "timeout";
           if (left !== "timeout" && left && !teaches && !landed.current && takeResume(user)) resume.current = left;
         } catch { /* today's landing */ }
       }

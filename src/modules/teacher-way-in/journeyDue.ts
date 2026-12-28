@@ -22,5 +22,5 @@ export async function readDue(uid: string, way: JourneyWay): Promise<JourneyDue 
   if (missing === 'absent') return null;
   // A teacher with every compulsory answer is left alone; the extras alone never open the questions.
   if (hasRole && stepsFor(missing).length === 0) return null;
-  return { hasRole, missing };
+  return { hasRole, missing, organiser: !!holds('organiser') };
 }

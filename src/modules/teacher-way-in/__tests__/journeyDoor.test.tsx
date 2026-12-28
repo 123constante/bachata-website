@@ -8,8 +8,10 @@ const h = vi.hoisted(() => ({
   flags: { teacherDancer: true, teacherWayIn: true },
   roles: vi.fn(), intent: vi.fn(), admin: vi.fn(), missing: vi.fn(),
   user: { id: 'u1' } as { id: string } | null,
+  host: 'www.bachatacalendar.co.uk',
 }));
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
+vi.mock('@/lib/signedInHint', async (real) => ({ ...(await real<object>()), currentHost: () => h.host }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user }) }));
 vi.mock('@/modules/areas/home/rolesApi', () => ({ fetchMyRoles: h.roles, fetchMyRoleIntent: h.intent }));
 vi.mock('@/modules/admin-organisers/adminApi', () => ({ fetchIsAdmin: h.admin }));
@@ -28,6 +30,7 @@ beforeEach(async () => {
   localStorage.clear();
   Object.assign(h.flags, { teacherDancer: true, teacherWayIn: true });
   h.user = { id: 'u1' };
+  h.host = 'www.bachatacalendar.co.uk';
   h.roles.mockReset().mockResolvedValue(teacher);
   h.intent.mockReset().mockResolvedValue({ roles: ['teacher'], declined: [] });
   h.admin.mockReset().mockResolvedValue(false);
@@ -148,6 +151,44 @@ describe('the next visit', () => {
     await act(async () => { answer(teacher); });
     await settle();
     expect(at()).toBe('/account/my-tickets');
+    // Nothing was asked yet: the next account page of the same visit asks.
+    act(() => go('/account/settings'));
+    await waitFor(() => expect(at()).toBe('/teach/questions'));
+  });
+  it('an event’s own address: "/" is the event page there, so nobody is moved', async () => {
+    h.host = 'thursday.bachatacalendar.co.uk';
+    await mount('/');
+    await settle();
+    expect(at()).toBe('/');
+    expect(h.roles).not.toHaveBeenCalled();
+  });
+  it('teacher + organiser on /account: left to go on to the organiser home, asked on a later page', async () => {
+    h.roles.mockResolvedValue([row('organiser', true, true), row('teacher', true)]);
+    await mount('/account');
+    await settle();
+    expect(at()).toBe('/account');
+    act(() => go('/account/o/x'));
+    await settle();
+    expect(at()).toBe('/account/o/x');
+    act(() => go('/city/london'));
+    await waitFor(() => expect(at()).toBe('/teach/questions'));
+  });
+  it('the finish-profile hop after a first sign-in is called off, so it cannot pull them out', async () => {
+    const auth = await import('@/lib/auth-otp-routing');
+    auth.armPostLoginPrompt();
+    await mount('/app');
+    await waitFor(() => expect(at()).toBe('/teach/questions'));
+    expect(auth.isPostLoginPromptArmed()).toBe(false);
+  });
+  it.each([['the missing list fails', () => h.missing.mockRejectedValue(new Error('x'))], ['the roles read fails', () => h.roles.mockRejectedValue(new Error('x'))], ['an admin', () => h.admin.mockResolvedValue(true)],
+    ['a teacher role switched off', () => h.roles.mockResolvedValue(dancer)]])('%s: stays, and the hop is left as it was', async (_n, set) => {
+    set();
+    const auth = await import('@/lib/auth-otp-routing');
+    auth.armPostLoginPrompt();
+    await mount('/app');
+    await settle();
+    expect(at()).toBe('/app');
+    expect(auth.isPostLoginPromptArmed()).toBe(true);
   });
 });
 
