@@ -233,7 +233,7 @@ export const moreWords = (c: WhenChoices, today: string): string | null => {
   if (!hasMore(c)) return null;
   const d = draftOfChoices(c);
   const words = d.freq === 'weekly' && d.interval === 2 && d.weekdays.length === 1 ? `Every other ${WEEKDAY_NAMES[d.weekdays[0]]}` : patternWords(d);
-  return d.end === 'none' ? words : `${words}, ${endWords(d, today)}`;
+  return d.end === 'none' ? words : `${words}, ${endWords(d, today).replace(/ times?$/, (m) => (m.endsWith('s') ? ' nights' : ' night'))}`;
 };
 
 const sameMore = (a: MoreChoices, b: MoreChoices) =>
