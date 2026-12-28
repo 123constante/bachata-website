@@ -74,7 +74,11 @@ describe('the reminder banner', () => {
   it.each(['/app', '/app/home', '/app/welcome', '/APP/me'])('is hidden on %s', (pathname) => {
     expect(bannerModel(incomplete, { dismissed: false, pathname })).toBeNull();
   });
-  it.each(['/dancers', '/application', '/'])('still shows on %s', (pathname) => {
+  // The Dancers page says it itself now: its own "You are not on this page yet" card (community-page/ListedSlot).
+  it('is hidden on /dancers', () => {
+    expect(bannerModel(incomplete, { dismissed: false, pathname: '/dancers' })).toBeNull();
+  });
+  it.each(['/dancers/ana', '/application', '/'])('still shows on %s', (pathname) => {
     expect(bannerModel(incomplete, { dismissed: false, pathname })).not.toBeNull();
   });
 });
