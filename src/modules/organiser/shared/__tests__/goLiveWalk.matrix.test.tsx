@@ -145,7 +145,10 @@ describe.each(['teacher', 'dj'] as Role[])('%s details editor (finding 3)', (rol
         expect(box.textContent).not.toMatch(/optional/i);
         expect(box.textContent).toContain(REQUIRED_HINT);
       } else {
-        expect(box.textContent).toMatch(/\(optional\)/);
+        // A detail alone in its section wears the section title: that one says "Needed" only when it is needed.
+        const alone = sections.some((s) => s.fields.length === 1 && s.fields[0].key === f.key);
+        if (alone) expect(box.closest('section')?.textContent).not.toMatch(/Needed/);
+        else expect(box.textContent).toMatch(/\(optional\)/);
       }
     }
   });

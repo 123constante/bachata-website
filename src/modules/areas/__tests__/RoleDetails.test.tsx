@@ -313,9 +313,9 @@ describe('the six situations', () => {
     f.teacherDancer = true;
     details.teacher = { ...details.teacher, ask_choice: null };
     await open();
-    f.teacherDancer = was;
     type('bio', 'Typed');
     fireEvent.click(screen.getByTestId('lessons'));
+    f.teacherDancer = was;
     expect(await screen.findByTestId('discard-sheet')).toBeTruthy();
   });
   it('no dancer profile: one state that sends the person to finish it', async () => {

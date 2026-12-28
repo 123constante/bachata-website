@@ -274,6 +274,8 @@ describe.each([
     await waitFor(() => expect(container.querySelector('[role="status"]:not([aria-live])')).toBeNull());
     const targets = Array.from(container.querySelectorAll('button, a, input, textarea'));
     expect(targets.length).toBeGreaterThan(1);
-    for (const el of targets) expect({ el: el.outerHTML.slice(0, 80), ok: tall(el.getAttribute('class') ?? '') }).toMatchObject({ ok: true });
+    // The cross on a list item is sized through its item (.th-item button).
+    expect(CSS).toMatch(/^:where\(\.th\) \.th-item button \{ width: 44px; height: 44px;/m);
+    for (const el of targets) expect({ el: el.outerHTML.slice(0, 80), ok: !!el.closest('.th-item') || tall(el.getAttribute('class') ?? '') }).toMatchObject({ ok: true });
   });
 });
