@@ -113,7 +113,7 @@ function Questions({ onBackFromFirst, onLeaving, ...flowProps }: PosterQuestions
   const copy = POSTER_COPY[field];
   const off = reason !== null || saving || photoBusy;
   const inHand = field === 'avatar_url' && photoBusy;
-  const shownReason = reason === null ? null : field === 'based_city_id' && q.cityRequested ? reason : copy.reason;
+  const shownReason = reason === null ? null : (field === 'based_city_id' && q.cityRequested) || (field === 'first_name' && answers.first_name.trim()) ? reason : copy.reason;
   const submit = async () => {
     if (off || tapped.current) return;
     tapped.current = true;
