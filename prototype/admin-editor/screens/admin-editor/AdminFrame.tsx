@@ -21,7 +21,8 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
   const scene = sceneOf(caseId);
   const rows = ws.data ? upcomingRows(ws.data.dates ?? [], londonTodayKey()) : [];
   const selected = new URLSearchParams(search).get('night');
-  const selectedRow = rows.find((r) => r.id === selected);
+  // ?night= carries a date (a shared link) or a date's id (a tap in the panel).
+  const selectedRow = rows.find((r) => r.id === selected || r.date === selected);
   const all = () => {
     navigate(pathname);
     setTimeout(() => document.querySelector<HTMLElement>('[data-testid=evs-all-dates]')?.click(), 100);
@@ -44,12 +45,13 @@ export function AdminFrame({ caseId, children }: { caseId: string; children: Rea
     <div className="ap-admin" data-testid="ap-admin">
       <AdminBar words={adminBarWords(scene?.organisers ?? [])} backHref="/admin" status={STATE_WORD[state]} onStatus={() => setSheet('status')} />
       <div className="ap-cols">
-        <DatesPanel rows={rows} selectedId={selected} onPick={(id) => navigate(id ? `${pathname}?night=${encodeURIComponent(id)}` : pathname)} onAll={all} />
+        <DatesPanel rows={rows} selectedId={selectedRow?.id ?? null} onPick={(id) => navigate(id ? `${pathname}?night=${encodeURIComponent(id)}` : pathname)} onAll={all} />
         <div className="ap-column">
           {selectedRow && <p className="ap-scope" role="status" data-testid="ap-scope">Only {selectedRow.label}. Other dates stay the same.</p>}
           {done && <p className="as-done" role="status">{done}</p>}
           {(state === 'ended' || state === 'archived') && !done && <BringBackCard state={state} onBack={(to) => finish(to, to === 'live' ? 'It is back on.' : to === 'draft' ? 'Back as a draft. Set its dates, then put it live.' : 'It shows as finished.')} />}
-          {children}
+          {/* The organiser screen sends an admin with no pages away from an off-the-site event: the card stands alone. */}
+          {scene?.status !== 'archived' && children}
         </div>
       </div>
       {sheet === 'status' && <StatusSheet state={state} repeats={!scene?.picked} onMove={move} onClose={() => setSheet(null)} />}
