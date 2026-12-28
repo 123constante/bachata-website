@@ -53,8 +53,10 @@ const withUkCode = (typed: string): string => {
 
 /** The number to send. The stored number typed the home way is that same number, not a change. */
 function numberToSend(typed: string, stored: string | null): string {
-  const n = withUkCode(typed);
-  return n !== typed && stored && stripPhonePunct(withUkCode(stored)) === n ? stored : n;
+  // The server refuses dots, so they go as spaces.
+  const undotted = typed.replace(/\./g, ' ');
+  const n = withUkCode(undotted);
+  return n !== undotted && stored && stripPhonePunct(withUkCode(stored)) === n ? stored : n;
 }
 
 function aboutForm(d: Draft, stored: string | null): AboutForm {
@@ -73,7 +75,7 @@ function aboutForm(d: Draft, stored: string | null): AboutForm {
 }
 
 /** The dancer profile keys to send: only details touched on this form, and only when the value really differs. */
-export function dancerPatch(edits: Edits, held: Draft, person: FinishPerson): Record<string, unknown> {
+export function dancerPatch(edits: Edits, held: Draft, person: FinishPerson, role: Role): Record<string, unknown> {
   const d = { ...held, ...edits };
   const all = { ...buildAboutDelta(aboutForm(d, person.whatsapp), person), ...buildPhotoCityDelta(str(d.photo), str(d.city), person) };
   // Emptying a box that held a number removes the number. A box that was blank removes nothing.
@@ -81,6 +83,9 @@ export function dancerPatch(edits: Edits, held: Draft, person: FinishPerson): Re
     all.whatsapp = null;
     if (person.show_whatsapp_publicly) all.show_whatsapp_publicly = false;
   }
+  // A hidden number stays hidden after a teacher edit: the teacher page shows it anyway, and the flag would also put it
+  // on the DJ page. Only the DJ form turns it on.
+  if (role === 'teacher' && person.whatsapp?.trim() && !person.show_whatsapp_publicly) delete all.show_whatsapp_publicly;
   const touched = (k: string) => (FORM_KEYS[k] ?? []).some((f) => f in edits && edits[f] !== held[f]);
   return Object.fromEntries(Object.entries(all).filter(([k]) => touched(k)));
 }
