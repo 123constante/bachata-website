@@ -1,8 +1,10 @@
 // The admin-only group at the end of the editor: the event's history, and Copy this event.
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { duplicateSeries, runSeriesCommand } from '../../shared/selfServeApi';
+import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { commandErrorMessage, isNetworkFailure } from '../../shared/selfServeErrors';
 import { envelope, newIdempotencyKey, upsertCommand } from '../../shared/seriesCommands';
 import { historyDays } from '../data/history';
@@ -26,6 +28,7 @@ type Phase = { kind: 'ask' | 'busy' } | { kind: 'failed'; text: string } | { kin
 
 function CopyEvent({ ws }: { ws: EventWorkspace }) {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'ask' });
   const going = useRef(false);
@@ -44,11 +47,12 @@ function CopyEvent({ ws }: { ws: EventWorkspace }) {
       made = true;
       const rest = copyRest(ws);
       if (rest) await runSeriesCommand(envelope(id, 1, upsertCommand(rest), keys.current.rest));
+      invalidatePublicEventCaches(qc);
       keys.current = null;
       setPhase({ kind: 'done', id });
     } catch (e) {
       const why = isNetworkFailure(e) ? 'We could not reach the server.' : commandErrorMessage(e);
-      setPhase({ kind: 'failed', text: made ? `The copy is made, but its prices, photos and videos are not in it yet. ${why} Try again to finish it.` : `${why} Try again: you will never get two copies.` });
+      setPhase({ kind: 'failed', text: made ? `The copy is made, but its prices, photos and videos are not in it yet. ${why} Try again to finish it.` : `${why} Try again: this will not make a second copy.` });
     } finally { going.current = false; }
   };
   const close = () => { setOpen(false); setPhase((p) => (p.kind === 'done' ? { kind: 'ask' } : p)); };
@@ -59,7 +63,7 @@ function CopyEvent({ ws }: { ws: EventWorkspace }) {
         {phase.kind === 'done' ? (
           <>
             <p className="as-ask" role="status" data-testid="admin-copy-done">Copied. The copy is a draft, so nobody can see it yet.</p>
-            <button type="button" className="as-go" onClick={() => navigate(P3_PATHS.event(phase.id))} data-testid="admin-copy-open">Open the copy</button>
+            <button type="button" className="as-go" onClick={() => { close(); navigate(P3_PATHS.event(phase.id)); }} data-testid="admin-copy-open">Open the copy</button>
           </>
         ) : (
           <>

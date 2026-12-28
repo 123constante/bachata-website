@@ -61,7 +61,7 @@ function NextNight({ seriesId, n, locked, isAdmin }: { seriesId: string; n: Raff
     <div className="in" data-testid="raffle-next">
       <p className="lbl">Next event: {formatKeyDayLabel(n.date) ?? n.date}</p>
       <p className="mut" style={{ fontSize: 14, marginBottom: 8 }}>These two are for this date only.</p>
-      {locked && isAdmin && <p className="mut" data-testid="raffle-next-locked">{UNLOCK_FIRST}</p>}
+      {locked && isAdmin && <p className="mut" style={{ marginBottom: 8 }} data-testid="raffle-next-locked">{UNLOCK_FIRST}</p>}
       {n.winnerRole !== 'absent' && (
         <div role="group" aria-label="Leader or follower can win" style={{ marginBottom: 12 }}>
           <p style={{ fontSize: 15, marginBottom: 4 }}>Leader or follower can win</p>
