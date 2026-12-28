@@ -3,7 +3,7 @@
 // the sheet says who each area is for, so "Dancer" and "Teacher" read as two places.
 import { ArrowLeftRight, ArrowUpRight, Calendar, CalendarDays, ChevronRight, GraduationCap, Headphones, Plus, User, X } from 'lucide-react';
 import { Face, Quiet, Sheet, Skeleton, Tag } from '../parts';
-import { AREAS, type AreaRow, type Role } from '../data';
+import { AREAS, areaStatus, type AreaRow, type Role } from '../data';
 
 export const AREA_ICON = { dancer: User, organiser: CalendarDays, teacher: GraduationCap, dj: Headphones } as const;
 
@@ -95,7 +95,7 @@ export function SwitchSheet(p: SwitchSheetProps) {
                     <span className="th-area-name">{AREAS[r.role].area}</span>
                     <span className="th-area-who">{r.name}</span>
                     <span className="th-area-what">{AREAS[r.role].what}</span>
-                    {r.left ? <span className="th-area-left"><i aria-hidden="true" />{r.left} {r.left === 1 ? 'answer' : 'answers'} left &middot; Finish your profile</span> : null}
+                    {r.left ? <span className="th-area-left"><i aria-hidden="true" />{areaStatus(r)?.words} &middot; Finish your profile</span> : null}
                   </span>
                   {here ? <Tag tone="here">You are here</Tag> : <span className="th-area-act">Go<ChevronRight size={18} aria-hidden="true" /></span>}
                 </button>

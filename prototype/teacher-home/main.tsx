@@ -15,7 +15,7 @@ import { SearchProvider } from '@/components/search/SearchProvider';
 import { AuthProvider } from '@/hooks/useAuth';
 import { Copy } from 'lucide-react';
 import { Go, Quiet, Sheet, StateCard, Toast, BLOCKED } from './parts';
-import { AREAS, DRAFTS, ERROR_FALLBACK, LESSON_SUMMARY, ME, SECTIONS, WORDS, areasFor, makeGigs, measure, pageShareText, shareText, type Draft, type Gig, type Role, type TeachRole } from './data';
+import { AREAS, DRAFTS, ERROR_FALLBACK, LESSON_SUMMARY, ME, SECTIONS, WORDS, areasFor, leftOf, makeGigs, measure, pageShareText, shareText, type Draft, type Gig, type Role, type TeachRole } from './data';
 import { TeacherHome, type HomeMain, type HomeState } from './screens/TeacherHome';
 import { TeacherDetails } from './screens/TeacherDetails';
 import { AreaBar, SwitchSheet } from './screens/SwitchSheet';
@@ -44,6 +44,8 @@ const App = () => {
   const [acct, setAcct] = useState<Acct>('dancerOnly');
   const [saved, setSaved] = useState<Draft>(DRAFTS.most);
   const [draft, setDraft] = useState<Draft>(DRAFTS.most);
+  /** The saved details of each teaching area, so the Switch sheet and Your areas read the same status as its home. */
+  const [savedBy, setSavedBy] = useState<Record<TeachRole, Draft>>({ teacher: DRAFTS.most, dj: DRAFTS.most });
   const [fromDancer, setFromDancer] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
   const [doYou, setDoYou] = useState<TeachRole | null>(null);
@@ -64,12 +66,16 @@ const App = () => {
   useEffect(() => { if (!shake) return; const t = setTimeout(() => setShake(false), 350); return () => clearTimeout(t); }, [shake]);
 
   /** Jump straight to a screen and situation (the pickers, and every journey step). */
-  const show = (s: Screen, k: string, r: TeachRole = role) => {
+  const show = (s: Screen, k: string, r: TeachRole = role, fresh = false) => {
     setScreen(s); setKase(k); setRole(r);
     setSwitchOpen(s === 'dancer' && (k === 'loading' || k === 'error'));
     setDoYou(null); setLeave(null); setShare(null); setNote(null); setShowAll(false);
     setSaving(false); setSaveError(null); setErrors({}); setUploading(false); setFromDancer(false); setHint(s === 'dancer' && k === 'teacher');
-    if (s === 'dancer' || s === 'areas') { if (['dancerOnly', 'teacher', 'all4', 'saidNo'].includes(k)) setAcct(k as Acct); }
+    if (s === 'dancer' || s === 'areas') {
+      if (['dancerOnly', 'teacher', 'all4', 'saidNo'].includes(k)) setAcct(k as Acct);
+      const keep = screen === 'home' || screen === 'details' ? { ...savedBy, [role]: saved } : savedBy;
+      setSavedBy(fresh ? { teacher: k === 'all4' ? DRAFTS.full : DRAFTS.most, dj: DRAFTS.most } : keep);
+    }
     if (s === 'home') {
       const d = k === 'hidden' ? DRAFTS.hidden : k === 'new' ? NEWBIE : k === 'empty' || k === 'max' ? DRAFTS.full : DRAFTS.most;
       setSaved(d); setDraft(d);
@@ -83,7 +89,7 @@ const App = () => {
     }
     window.scrollTo(0, 0);
   };
-  const next = () => { const i = ALL.findIndex(([s, c]) => s === screen && c === kase); const [s, c] = ALL[(i + 1) % ALL.length]; show(s, c); };
+  const next = () => { const i = ALL.findIndex(([s, c]) => s === screen && c === kase); const [s, c] = ALL[(i + 1) % ALL.length]; show(s, c, role, true); };
 
   const sections = SECTIONS[role][kase === 'oldBoxes' ? 'oldBoxes' : 'withPicker'];
   const dirty = !same(saved, draft);
@@ -91,7 +97,8 @@ const App = () => {
   const mDraft = useMemo(() => measure(sections, draft), [sections, draft]);
   const inArea = screen === 'home' || screen === 'details';
   const acctNow: Acct = inArea && (kase === 'notAdded' || kase === 'saidNo') ? (kase === 'saidNo' ? 'saidNo' : 'dancerOnly') : inArea && role === 'dj' ? 'all4' : inArea && (acct === 'dancerOnly' || acct === 'saidNo') ? 'teacher' : acct;
-  const rows = areasFor(acctNow, photo);
+  const leftFor = (r: TeachRole) => leftOf(inArea && r === role ? mSaved : measure(SECTIONS[r].withPicker, savedBy[r]));
+  const rows = areasFor(acctNow, photo, { teacher: leftFor('teacher'), dj: leftFor('dj') });
   const current: Role = screen === 'dancer' ? 'dancer' : screen === 'areas' ? (cameFrom ?? 'dancer') : role;
   const myName = role === 'dj' && typeof saved.dj_name === 'string' && saved.dj_name ? saved.dj_name : ME.name;
 
@@ -117,7 +124,12 @@ const App = () => {
     setCameFrom(screen === 'dancer' ? 'dancer' : screen === 'areas' ? cameFrom : role);
     if (r === 'dancer') show('dancer', acct);
     else if (r === 'organiser') setNote('This opens the organiser area. It is not part of this drawing.');
-    else show('home', r === 'dj' ? 'one' : 'many', r);
+    else {
+      const keep = inArea && r === role ? saved : savedBy[r];
+      const m = measure(SECTIONS[r].withPicker, keep);
+      show('home', !m.pageLive ? 'hidden' : m.liveMissing.length ? 'new' : r === 'dj' ? 'one' : 'many', r);
+      setSaved(keep); setDraft(keep);
+    }
   };
   const addArea = (r: Role) => {
     if (r === 'teacher' || r === 'dj') { setSwitchOpen(false); setDoYou(r); }
@@ -154,13 +166,13 @@ const App = () => {
     <>
       <style>{'#bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:2147483000;display:flex;gap:4px;padding:4px;box-sizing:border-box;background:#222}#bar button{width:44px;flex:none;border-radius:8px;border:1px solid #666;background:#222;color:#fff}#bar select{flex:1;min-width:0;border-radius:8px;border:1px solid #666;background:#222;color:#fff;font-size:13px}#stage{padding-top:44px;min-height:100vh;background:#fff}body{margin:0;background:#fff}'}</style>
       <div id="bar">
-        <select aria-label="Screen" data-testid="screen" value={screen} onChange={(e) => show(e.target.value as Screen, CASES[e.target.value as Screen][0][0])}>
+        <select aria-label="Screen" data-testid="screen" value={screen} onChange={(e) => show(e.target.value as Screen, CASES[e.target.value as Screen][0][0], role, true)}>
           {SCREENS.map(([k, l], i) => <option key={k} value={k}>{i + 1}. {l}</option>)}
         </select>
-        <select aria-label="Situation" data-testid="case" value={kase} onChange={(e) => show(screen, e.target.value)}>
+        <select aria-label="Situation" data-testid="case" value={kase} onChange={(e) => show(screen, e.target.value, role, true)}>
           {CASES[screen].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
-        <select aria-label="Words" data-testid="words" value={role} style={{ flex: '0 0 84px' }} onChange={(e) => show(screen, kase, e.target.value as TeachRole)}>
+        <select aria-label="Words" data-testid="words" value={role} style={{ flex: '0 0 84px' }} onChange={(e) => show(screen, kase, e.target.value as TeachRole, true)}>
           <option value="teacher">Teacher</option>
           <option value="dj">DJ</option>
         </select>

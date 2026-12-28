@@ -3,7 +3,7 @@
 // whether you have it, and one action each. No orange button: every row is equal.
 import { ChevronRight, Plus } from 'lucide-react';
 import { Face, Masthead, Skeleton, StateCard, Tag, BLOCKED } from '../parts';
-import { AREAS, type AreaRow, type Role } from '../data';
+import { AREAS, areaStatus, type AreaRow, type Role } from '../data';
 import { AREA_ICON } from './SwitchSheet';
 
 export interface YourAreasProps {
@@ -20,12 +20,11 @@ export interface YourAreasProps {
   onFinishDancer: () => void;
 }
 
-const status = (r: AreaRow) =>
-  r.have === 'no' ? <Tag>You said no</Tag>
-    : r.have === 'none' ? <Tag>Not added</Tag>
-    : r.left === null ? null
-    : r.left === 0 ? <Tag tone="ok">Complete</Tag>
-    : <Tag tone="warn">{r.left === 1 ? '1 thing left' : `${r.left} things left`}</Tag>;
+/** The words and colour come from the one shared areaStatus(). */
+const status = (r: AreaRow) => {
+  const st = areaStatus(r);
+  return st ? <Tag tone={st.tone ?? undefined}>{st.words}</Tag> : null;
+};
 
 function Row({ r, from, onOpen, onAdd }: { r: AreaRow; from: Role | null; onOpen: (role: Role) => void; onAdd: (role: Role) => void }) {
   const Icon = AREA_ICON[r.role];

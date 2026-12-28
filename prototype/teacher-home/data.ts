@@ -36,9 +36,10 @@ export interface Gig {
   hasPage: boolean;
 }
 
-const EVENTS = ['Sensual Sundays', 'Bachata Brixton', 'Friday Fuego', 'La Clave Social', 'Camden Bachata Lab', 'Dominican Roots Night', 'Soho Sensual', 'Hackney Bachata Club', 'Bachata by the River', 'Midweek Sensual', 'Peckham Social', 'Shoreditch Bachata', 'Sunset Bachata', 'North London Social'];
+const EVENTS = ['Sensual Sundays', 'Bachata Brixton', 'Fuego Nights', 'La Clave Social', 'Camden Bachata Lab', 'Dominican Roots Night', 'Soho Sensual', 'Hackney Bachata Club', 'Bachata by the River', 'Midweek Sensual', 'Peckham Social', 'Shoreditch Bachata', 'Sunset Bachata', 'North London Social'];
 const SESSIONS = ['Beginners class', 'Improvers class', 'Sensual workshop', 'Footwork drills', undefined, 'Ladies styling'];
-const DOW = ['Fri', 'Sat', 'Sun', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** n events whose dates add up to `dates` (prod: 19 teachers have more than 10 dates, the most is 105). */
 export function makeGigs(n: number, dates: number, role: TeachRole = 'teacher'): Gig[] {
@@ -46,13 +47,14 @@ export function makeGigs(n: number, dates: number, role: TeachRole = 'teacher'):
   let spare = dates - base * n;
   return Array.from({ length: n }, (_, i) => {
     const count = base + (spare-- > 0 ? 1 : 0);
-    const d = 2 + i * 2;
+    // real calendar dates from Sunday 3 January 2027, so the weekday always matches the date
+    const at = new Date(Date.UTC(2027, 0, 3 + i * 2));
     return {
       id: `g${i}`,
       event: EVENTS[i % EVENTS.length],
-      dow: DOW[i % DOW.length],
-      day: String(d > 31 ? d - 31 : d),
-      month: d > 31 ? 'Feb' : 'Jan',
+      dow: DOW[at.getUTCDay()],
+      day: String(at.getUTCDate()),
+      month: MON[at.getUTCMonth()],
       session: role === 'dj' ? (i % 2 ? 'Main room' : undefined) : SESSIONS[i % SESSIONS.length],
       more: count - 1,
       hasPage: i % 7 !== 4,
@@ -203,14 +205,27 @@ export const LESSON_SUMMARY = ['One-to-one, Couples', 'My studio', 'From \u00a34
 export const ME = { first: 'Carlos', name: 'Carlos Mendes' };
 
 /** The account's areas for each drawn situation. */
-export function areasFor(kind: 'dancerOnly' | 'teacher' | 'all4' | 'saidNo', photo: string): AreaRow[] {
-  const dancer: AreaRow = { role: 'dancer', name: ME.name, photo, have: 'added', left: kind === 'all4' ? 0 : 2 };
+/** How many counted details are still empty: the number every screen shows for an area (D6). */
+export const leftOf = (m: { filled: number; total: number }) => m.total - m.filled;
+
+/** THE one status of an area, used by the Switch sheet and Your areas. "Complete" only when the home says all added. */
+export function areaStatus(r: AreaRow): { tone: 'ok' | 'warn' | null; words: string } | null {
+  if (r.have === 'no') return { tone: null, words: 'You said no' };
+  if (r.have === 'none') return { tone: null, words: 'Not added' };
+  if (r.left === null) return null;
+  if (r.left === 0) return { tone: 'ok', words: 'Complete' };
+  return { tone: 'warn', words: r.left === 1 ? '1 thing left' : `${r.left} things left` };
+}
+
+/** `left` comes from measure() on that area's saved details, never typed by hand. The dancer area is the fixed picture (2 left). */
+export function areasFor(kind: 'dancerOnly' | 'teacher' | 'all4' | 'saidNo', photo: string, left: { teacher: number; dj: number }): AreaRow[] {
+  const dancer: AreaRow = { role: 'dancer', name: ME.name, photo, have: 'added', left: 2 };
   const none = (role: Role): AreaRow => ({ role, name: ME.name, have: 'none', left: null });
   if (kind === 'dancerOnly') return [dancer, none('organiser'), none('teacher'), none('dj')];
   if (kind === 'saidNo') return [dancer, none('organiser'), { ...none('teacher'), have: 'no' }, { ...none('dj'), have: 'no' }];
-  const teacher: AreaRow = { role: 'teacher', name: ME.name, photo, have: 'added', left: kind === 'all4' ? 0 : 3 };
+  const teacher: AreaRow = { role: 'teacher', name: ME.name, photo, have: 'added', left: left.teacher };
   if (kind === 'teacher') return [dancer, none('organiser'), teacher, none('dj')];
-  return [dancer, { role: 'organiser', name: 'Sensual Sundays London', have: 'added', left: 0 }, teacher, { role: 'dj', name: 'DJ Carlito', photo, have: 'added', left: 2 }];
+  return [dancer, { role: 'organiser', name: 'Sensual Sundays London', have: 'added', left: 0 }, teacher, { role: 'dj', name: 'DJ Carlito', photo, have: 'added', left: left.dj }];
 }
 
 export const ERROR_FALLBACK = 'This did not save. Check your connection, then try again. Nothing you typed is lost.';
