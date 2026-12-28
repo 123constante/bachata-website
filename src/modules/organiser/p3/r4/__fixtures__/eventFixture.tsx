@@ -258,6 +258,12 @@ function useStubbedRpc(c: EventFixtureCase | null, qc: QueryClient | null, userI
         const own = venueRpc(String(fn), args, qc, { ...aboutCtx, userId });
         if (own) return Promise.resolve(own);
       }
+      // Nobody holds a place and no flyer is hidden, unless a walk says otherwise (window.__fxVenueCheck).
+      if (fn === 'organiser_venue_change_check_v1') {
+        const say = (window as unknown as { __fxVenueCheck?: (a: unknown) => unknown }).__fxVenueCheck;
+        return Promise.resolve(say ? say(args) : { data: { ok: true, holders: 0, guest_list: 0, holders_all: 0, own_venue_dates: 0, flyer_url: null, flyer_hidden: false }, error: null });
+      }
+      if (fn === 'event_flyer_is_right_v1') return Promise.resolve({ data: { ok: true }, error: null });
       if (fn === 'series_command_p5' || fn === 'occurrence_command_p5') {
         const kind = String((args as { p_envelope?: { command?: { kind?: string } } })?.p_envelope?.command?.kind ?? '');
         if (c === 'ev-remove-sold' && kind === 'series.remove') return Promise.resolve({ data: null, error: { message: 'series_has_sales tickets 2026-12-18', code: 'P0001' } });

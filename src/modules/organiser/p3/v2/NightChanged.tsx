@@ -177,7 +177,7 @@ export function NightUndo({ ws, date, onSave, onUndone }: { ws: EventWorkspace; 
       const facts = factsDone.current ? null : factsUndoStep(date, detail);
       if (facts) {
         const r = await onSave([facts.step], [facts.before], NC.undone(day, weekday), { noUndo: true, quiet: true });
-        if (!r.ok) { setError(NC.factsFailed); return; }
+        if (!r.ok) { if (!r.busy) setError(NC.factsFailed); return; } // busy: nothing was sent, by choice
         factsDone.current = true;
       }
       // the programme is read again now: the first write moved the date's version

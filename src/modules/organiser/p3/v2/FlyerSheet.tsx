@@ -31,11 +31,13 @@ export function countWord(urls: string[]): string {
  * SH-FLY (today's look; the flag organiserMatchEventPage swaps in FlyerSheetMatch below): flyer + gallery. Controlled; `onFlyer(url|null)` and `onGallery(next, label)` are the caller's writes
  * (night override today; series defaults in slices 10 / 11, NOT built here). Resolves { ok } like OnSave.
  */
-function FlyerSheetToday({ seriesId, flyer, gallery, mode, dateWords, dayName, changed, onFlyer, onGallery, onBackToUsual, onClose }: {
+function FlyerSheetToday({ seriesId, flyer, gallery, mode, dateWords, dayName, changed, onFlyer, onGallery, onBackToUsual, onFailed, onClose }: {
   seriesId: string; flyer: string | null; gallery: string[]; mode: SheetMode; dateWords: string; dayName: string; changed?: boolean;
   onFlyer: (url: string | null, label: string) => void | Promise<unknown>;
   onGallery: (next: string[], label: string) => void | Promise<unknown>;
   onBackToUsual?: () => void | Promise<unknown>; onClose: () => void;
+  /** A picture did not upload or save: the caller shows it (the "Your flyer" sheet), instead of the line here. */
+  onFailed?: () => void;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,7 @@ function FlyerSheetToday({ seriesId, flyer, gallery, mode, dateWords, dayName, c
     const file = files?.[0];
     if (!file) return;
     setBusy(true); setErr(null);
-    try { await onFlyer(await uploadEventPicture(seriesId, file), label); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    try { await onFlyer(await uploadEventPicture(seriesId, file), label); } catch (e) { onFailed?.(); setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
   const addPhotos = async (files: FileList | null) => {
     const picked = Array.from(files ?? []).slice(0, Math.max(0, MAX_GALLERY - gallery.length));
@@ -141,7 +143,7 @@ export function FlyerSheet(props: FlyerProps) {
 type View = { k: 'grid' } | { k: 'main' } | { k: 'tile'; i: number } | { k: 'add' };
 
 /** One grid: the flyer is "Main", the gallery follows. Every write is the caller's (onFlyer / onGallery); an untouched sheet sends nothing. */
-function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, changed, onFlyer, onGallery, onBoth, onBackToUsual, onClose }: FlyerProps) {
+function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, changed, onFlyer, onGallery, onBoth, onBackToUsual, onFailed, onClose }: FlyerProps) {
   const [view, setView] = useState<View>({ k: 'grid' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -187,6 +189,7 @@ function FlyerSheetMatch({ seriesId, flyer, gallery, mode, dateWords, changed, o
       if (!flyer) await both(urls[0], [...gallery, ...urls.slice(1)]);
       else await onGallery([...gallery, ...urls], label);
     }, { k: 'grid' });
+    if (!ok) onFailed?.();
     if (ok && all.length > picked.length) setNote(FLY.added(picked.length, all.length - picked.length, LIMIT));
   };
 
