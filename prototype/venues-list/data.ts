@@ -1,6 +1,6 @@
 // DRAWING ONLY: every venue, event, time and picture here is made up. Station names are real London stations.
 // The screen file never imports this; main.tsx hands it in as props, the way the live page will hand in real data.
-import type { VenueArea, VenueEventDay, VenueFace, VenueLink } from './screens/VenuesScreen';
+import type { VenueArea, VenueEventDay, VenueFace, VenueLink } from '@/modules/venues-list/VenuesScreen';
 
 /** The drawing's "today" (a Monday), so the date strip reads Today 28 ... Sun 3 as the approved drawing does. */
 export const TODAY = '2026-12-28';

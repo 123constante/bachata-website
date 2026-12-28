@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
   directory: vi.fn(),
 }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
-vi.mock('@/modules/people-directory/PeopleChips', () => ({ PeopleChips: () => null }));
+vi.mock('@/modules/people-directory/PeopleChips', () => ({ PeopleChips: () => null, peopleChipRows: () => [] }));
 vi.mock('@/lib/seo', () => ({ useSeo: () => {}, buildSeoForRoute: () => ({}) }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: null }) }));
 vi.mock('@/integrations/supabase/client', () => {
@@ -100,9 +100,10 @@ describe('hunt_w3_b20_fixed venues outside London', () => {
     const { container } = mount(`/city/${slug}/venues`, '/city/:slug/venues', <Venues />);
     await screen.findByText(`Room ${name}`);
     expect(container.textContent).not.toContain('London');
-    expect(screen.queryByText('Area')).toBeNull();
-    expect(container.textContent).not.toContain('by area');
-    expect(screen.getByRole('button', { name: new RegExp(`^${name}\\s*1`) })).toBeTruthy();
+    // The page of 2026-12-28 has an area picker for London only; the city's name heads the list.
+    expect(screen.queryByRole('group', { name: 'Pick an area' })).toBeNull();
+    expect(container.textContent).not.toContain('your area');
+    expect(screen.getByRole('heading', { name: `Coming up ${name}` })).toBeTruthy();
   });
 });
 

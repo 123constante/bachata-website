@@ -13,7 +13,7 @@ import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
 import { AuthProvider } from '@/hooks/useAuth';
 import ListingRequestForm from '@/components/ListingRequestForm';
-import { VenuesScreen, type VenuesScreenProps } from './screens/VenuesScreen';
+import { VenuesScreen, type VenuesScreenProps } from '@/modules/venues-list/VenuesScreen';
 import { CARDS, LINKS, LONDON, MANCHESTER, TODAY, TODAY_WITH_TONIGHT } from './data';
 
 const CASES = {

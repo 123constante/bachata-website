@@ -2,7 +2,7 @@
 
 Drawing only. Made-up data (`data.ts`); nothing is fetched or saved. Never part of the live build.
 
-- Screen files that move into the app unchanged: `screens/VenuesScreen.tsx`, `screens/venues.css`.
+- Screen files that move into the app unchanged: moved to `src/modules/venues-list/`.
 - Wiring that stays here: `main.tsx` (real site header and footer, case picker under the footer), `mockAuth.tsx`
   (signed-out visitor), `stub.ts` (no request leaves the page).
 - Build and screenshots (on the Dell): `node prototype/venues-list/build.mjs <out>` then

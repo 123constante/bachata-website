@@ -81,6 +81,8 @@ export interface PublicVenueListItem {
    *  rows -> treated as metro. Drives the card's icon/wording. */
   nearest_station_mode: string | null;
   day_pattern: string[];
+  /** London today to +6, festival days expanded; absent until the admin change is live. time null = not set yet. */
+  week_events?: Array<{ date: string; time: string | null; name: string | null }> | null;
   address: string | null;
   postcode: string | null;
 }

@@ -11,7 +11,7 @@ const CASES: Array<[string, RegExp[]]> = [
   ['components/seo/classes/ClassesTwoDoors.tsx', [/top-\[60px\]/, /scroll-mt-\[60px\]/]],
   ['components/search/HeaderSearch.tsx', [/top-\[60px\]/]],
   ['pages/FestivalDetail.tsx', [/top-\[60px\] z-30/]],
-  ['pages/Venues.tsx', [/top-\[60px\]/]],
+  ['modules/venues-list/venues.css', [/top:\s*60px/, /100s?vh - 60px/]],
   ['pages/Organisers.tsx', [/100s?vh - 60px/]],
   ['index.css', [/100s?vh - 60px/]],
   ['components/layout/GlobalLayout.tsx', [/top-\[101px\]/, /top-\[181px\]/]],

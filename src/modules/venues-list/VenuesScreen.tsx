@@ -1,12 +1,15 @@
 // Public Venues list: the screen only. Everything it shows arrives as props; its own state is what the
 // visitor has picked or opened. The picked area and date live in the address, so a reload or Back keeps them.
 // Values live in venues.css.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import './venues.css';
+
+// A plain effect on the server, where layout effects warn (same shim as src/components/ScrollToTop.tsx).
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export type VenueArea = 'Central' | 'North' | 'East' | 'West' | 'South' | 'Elsewhere';
 /** One event day at a venue. date is the London day it starts (YYYY-MM-DD); time is HH:MM, or null when not set yet. */
@@ -97,12 +100,15 @@ function Walk({ v }: { v: VenueFace }) {
   return <span className="wk">{w.slice(0, k + 1)}<span className="wl">{w.slice(k + 1)}<Feet /></span></span>;
 }
 
-function Photo({ src, children }: { src: string | null; children?: ReactNode }) {
+/** How a photo loads: the first two cards at once, the rest when near the screen, a hidden row's not at all. */
+type Load = 'eager' | 'lazy' | 'none';
+const loadOf = (i: number): Load => (i < 2 ? 'eager' : 'lazy');
+function Photo({ src, load = 'lazy', children }: { src: string | null; load?: Load; children?: ReactNode }) {
   const [broken, setBroken] = useState(false);
   return (
     <span className="ph">
-      {src && !broken
-        ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+      {src && !broken && load !== 'none'
+        ? <img src={src} alt="" loading={load} decoding="async" onError={() => setBroken(true)} />
         : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7 8v.01M7 12v.01M7 16v.01M16 14v.01M16 17v.01" /></svg>}
       {children}
     </span>
@@ -110,10 +116,10 @@ function Photo({ src, children }: { src: string | null; children?: ReactNode }) 
 }
 
 /** Card = photo, venue, event, walk line. "tonight" adds the marker on the photo; "next" is the line for a venue that usually has an event that weekday. */
-function Card({ v, e, tonight, next }: { v: VenueFace; e: VenueEventDay; tonight?: boolean; next?: string }) {
+function Card({ v, e, load, tonight, next }: { v: VenueFace; e: VenueEventDay; load: Load; tonight?: boolean; next?: string }) {
   return (
     <Link to={v.href} className="vl-card">
-      <Photo src={v.photo}>
+      <Photo src={v.photo} load={load}>
         {tonight && <em className="vl-ton">Tonight{e.time ? <> &middot; from {e.time}</> : null}</em>}
       </Photo>
       <span className="bd">
@@ -181,15 +187,33 @@ function PinnedWeek(p: WeekProps) {
   );
 }
 
-// In memory only: Back finds "Show more" and the open Quiet venues list as they were; a reload starts fresh.
-const kept = { more: FIRST, open: false };
+// In memory only, for the history entry named by key: Back finds the scroll position, "Show more" and the open
+// Quiet venues list as they were; a reload or a new visit starts fresh.
+const kept = { key: '', y: 0, more: FIRST, open: false };
 
 export function VenuesScreen(p: VenuesScreenProps) {
   const [params, setParams] = useSearchParams();
-  const [more, setMore] = useState(kept.more);
-  const [open, setOpen] = useState(kept.open);
+  const { key } = useLocation();
+  const cameBack = useNavigationType() === 'POP' && kept.key === key;
+  const [from] = useState(() => (cameBack ? { ...kept } : { y: 0, more: FIRST, open: false }));
+  const [more, setMore] = useState(from.more);
+  const [open, setOpen] = useState(from.open);
   const [telling, setTelling] = useState(false);
-  useEffect(() => { kept.more = more; kept.open = open; }, [more, open]);
+  // Runs after ScrollToTop's reset, once the rows are there to scroll to; left alone if the visitor has already moved.
+  const owedY = useRef(from.y);
+  useIsoLayoutEffect(() => {
+    if (p.state !== 'ok' || !owedY.current) return;
+    if (window.scrollY === 0) window.scrollTo(0, owedY.current);
+    owedY.current = 0;
+  }, [p.state]);
+  useEffect(() => { kept.key = key; kept.more = more; kept.open = open; }, [key, more, open]);
+  useEffect(() => {
+    // While a position is still owed (rows loading), keep that one, so leaving early does not lose it.
+    const save = () => { kept.y = owedY.current || window.scrollY; };
+    save();
+    window.addEventListener('scroll', save, { passive: true });
+    return () => window.removeEventListener('scroll', save);
+  }, []);
 
   const t = dayNo(p.today);
   const askedArea = params.get('area') as VenueArea | null;
@@ -248,26 +272,27 @@ export function VenuesScreen(p: VenuesScreenProps) {
       <>
         {head(day === 0 ? (hit.length ? 'Tonight' : 'Today') : day === 1 ? 'Tomorrow' : wd, hit.length)}
         {hit.length > 0
-          ? hit.map((r) => <Card key={r.v.key} v={r.v} e={r.e} tonight={day === 0} />)
+          ? hit.map((r, i) => <Card key={r.v.key} v={r.v} e={r.e} load={loadOf(i)} tonight={day === 0} />)
           : <p className="vl-none">No venue has an event {day === 0 ? 'today' : `on ${wd.slice(0, 3)} ${shortDate(d)}`}{area ? ` in ${where}` : ''}.</p>}
         {usual.length > 0 && <div className="vl-sub">Usually dances {wd}s</div>}
-        {usual.map((r) => <Card key={r.v.key} v={r.v} e={r.e} next={`${weekday(r.day).slice(0, 3)} ${shortDate(r.day)}`} />)}
+        {usual.map((r, i) => <Card key={r.v.key} v={r.v} e={r.e} load={loadOf(hit.length + i)} next={`${weekday(r.day).slice(0, 3)} ${shortDate(r.day)}`} />)}
       </>
     );
   } else {
     // Coming up: day headings. Every venue with an event tonight shows; later days show the first few, then "Show more".
+    // The rest stay in the page, hidden, so every venue link is there.
     const tonight = rows.filter((r) => r.day === t).length;
-    const shown = rows.slice(0, tonight + more);
+    const shown = tonight + more;
     list = (
       <>
         {head('Coming up', busy.size)}
-        {shown.map((r, i) => (
-          <div key={`${r.v.key}-${r.day}`} style={{ display: 'contents' }}>
-            {(i === 0 || shown[i - 1].day !== r.day) && <h3 className="vl-dh">{dayWord(r.day)}</h3>}
-            <Card v={r.v} e={r.e} tonight={r.day === t} />
+        {rows.map((r, i) => (
+          <div key={`${r.v.key}-${r.day}`} hidden={i >= shown} style={i < shown ? { display: 'contents' } : undefined}>
+            {(i === 0 || rows[i - 1].day !== r.day) && <h3 className="vl-dh">{dayWord(r.day)}</h3>}
+            <Card v={r.v} e={r.e} load={i < shown ? loadOf(i) : 'none'} tonight={r.day === t} />
           </div>
         ))}
-        {rows.length > shown.length && <button type="button" className="vl-more" onClick={() => setMore((m) => m + 10)}>Show more venues</button>}
+        {rows.length > shown && <button type="button" className="vl-more" onClick={() => setMore((m) => m + 10)}>Show more venues</button>}
         {rows.length === 0 && <p className="vl-none">No venue in {where} has an event coming up.</p>}
       </>
     );
@@ -321,11 +346,11 @@ export function VenuesScreen(p: VenuesScreenProps) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
           </button>
         )}
-        {open && quiet.length > 0 && (
-          <div className="vl-list">
+        {quiet.length > 0 && (
+          <div className="vl-list" hidden={!open}>
             {quiet.map((v) => (
               <Link key={v.key} to={v.href} className="vl-row q">
-                <Photo src={v.photo} />
+                <Photo src={v.photo} load={open ? 'lazy' : 'none'} />
                 <span className="x"><b className="nm">{v.name}</b><Walk v={v} /></span>
               </Link>
             ))}
