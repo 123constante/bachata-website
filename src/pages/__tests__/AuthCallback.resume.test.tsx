@@ -117,6 +117,7 @@ const CLAIM = `/claim/${'a'.repeat(64)}`;
 type Row = [door: string, state: string, heading: string, at: string, want: string, set?: () => void];
 const photoOnly = () => { h.missing = ['avatar_url']; };
 const complete = () => { h.completion = 'complete'; };
+const mustsLeft = () => { complete(); h.more = { missing: ['nationality'], values: {} }; };
 const first = () => Object.assign(user, NEW_ACCOUNT);
 const thin = () => maybeSingle.mockResolvedValue({ data: { id: 'p1', first_name: null, based_city_id: null, dance_role: null }, error: null });
 const ROWS: Row[] = [
@@ -154,8 +155,8 @@ const ROWS: Row[] = [
   ['class invite', 'unfinished', 'a class invite', cb('/join/class/t1'), '/join/class/t1'],
   ['ambassador link', 'unfinished', 'an ambassador link', cb('/join/a/c1'), '/join/a/c1'],
   ['ticket checkout', 'unfinished', 'their tickets', cb('/app/tickets', '&mode=tickets'), '/app/tickets'],
-  ['ticket box sign-in', 'musts left', 'the event they are buying for', cb('/event/e1?buying=1', '&mode=signin'), '/event/e1?buying=1', complete],
-  ['teacher way in', 'musts left', '/teach', cb('/teach', '&mode=signin'), '/teach', complete],
+  ['ticket box sign-in', 'musts left', 'the event they are buying for', cb('/event/e1?buying=1', '&mode=signin'), '/event/e1?buying=1', mustsLeft],
+  ['teacher way in', 'musts left', '/teach', cb('/teach', '&mode=signin'), '/teach', mustsLeft],
 ];
 
 describe('resume at sign-in: door x account state x destination', () => {
@@ -178,7 +179,7 @@ describe('resume at sign-in: door x account state x destination', () => {
 
   it('ticket box sign-in on an event subdomain: straight back to buying, no question', async () => {
     h.hint = true;
-    complete();
+    mustsLeft();
     const leave = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
     mount(cb(`${EVENT}?buying=1`, '&mode=signin'));
     await waitFor(() => expect(leave).toHaveBeenCalledWith(`${EVENT}?buying=1`));
