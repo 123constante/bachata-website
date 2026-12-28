@@ -60,7 +60,7 @@ const goBack = () => act(async () => { window.history.back(); await new Promise(
 const kept = () => JSON.parse(sessionStorage.getItem('teach.draft') ?? 'null');
 
 type Case = {
-  step: JourneyStep; title: string; plan: JourneyStep[]; answer: () => void | Promise<unknown>; shown: () => void;
+  step: JourneyStep; title: string; plan: JourneyStep[]; answer: () => unknown; shown: () => void;
   j?: JourneyAnswers; details?: Record<string, unknown>; profile?: Parameters<typeof makeProfile>[0];
 };
 const YES = { answer: 'yes' as const, kinds: [], role: null, years: null, details: '' };
@@ -173,7 +173,7 @@ const pageRow = (d: Record<string, unknown>, whatsapp: string | null) => ({
 });
 
 describe.each(SHAPES)('stored shape: $name', (s) => {
-  const d = { ...s.d, teaching_styles: ['Bachata', 'Salsa', 'Latin Commercial Heels'] };
+  const d: Record<string, unknown> = { ...s.d, teaching_styles: ['Bachata', 'Salsa', 'Latin Commercial Heels'] };
   it('asks only what is blank and shows only what the boxes can hold', () => {
     expect(planJourney([], { details: d, whatsapp: null }, true)).toEqual(s.asks);
     expect(lessonsAnswer({}, d)).toBe(s.answer ?? null);
