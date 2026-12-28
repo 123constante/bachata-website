@@ -293,6 +293,7 @@ describe('a role chosen and not saved yet: Save works with nothing changed', () 
     held = [];
     answers.my_profile_progress_v1 = ok({ percent: 50, required_left: 0, publish_ready: true, declined: [], steps: [{ area: role, field: 'x', required: false, done: false }] });
   };
+  const ADD_ONE = 'Add one DJ detail, such as your DJ name, then save.';
   const ensured = () => h.rpc.mock.calls.filter((c) => c[0] === 'ensure_my_teaching_role_v1').length;
   const status = (s: string) => { answers.ensure_my_teaching_role_v1 = ok({ ok: true, status: s }); };
 
@@ -398,10 +399,11 @@ describe('a role chosen and not saved yet: Save works with nothing changed', () 
   });
   it('DJ: nothing is sent; it says what to add, in place, and a real detail then saves', async () => {
     chosen('dj');
+    details.dj = { ...details.dj, dj_name: null };
     await open('dj');
     expect(saveBtn().disabled).toBe(false);
     press();
-    expect((await screen.findByTestId('err-dj_name')).textContent).toBe('Add one DJ detail, such as your DJ name, then save.');
+    expect((await screen.findByTestId('err-dj_name')).textContent).toBe(ADD_ONE);
     await waitFor(() => expect(document.activeElement).toBe(box('dj_name')));
     expect(savedToast()).toBe(false);
     expect([...sent('save_my_role_v1'), ...sent('save_my_dancer_profile_v2')]).toEqual([]);
@@ -409,6 +411,74 @@ describe('a role chosen and not saved yet: Save works with nothing changed', () 
     expect(screen.queryByTestId('err-dj_name')).toBeNull();
     press();
     await waitFor(() => expect(sent('save_my_role_v1')).toEqual([{ pricing: 'From 100' }]));
+  });
+  it('DJ with a DJ name already there: the words fit a filled box', async () => {
+    chosen('dj');
+    await open('dj');
+    expect(box('dj_name').value).toBe('DJ Luna');
+    press();
+    expect((await screen.findByTestId('err-dj_name')).textContent).toBe('Add or change one DJ detail, then save.');
+    type('pricing', 'From 100');
+    expect(screen.queryByTestId('err-dj_name')).toBeNull();
+  });
+  it('DJ, only the bio saved and the page still off: the bio is saved, and it says what switches the page on', async () => {
+    chosen('dj');
+    details.dj = { ...details.dj, dj_name: null };
+    await open('dj');
+    type('bio', 'My first bio');
+    press();
+    const error = await screen.findByTestId('save-error');
+    expect(error.textContent).toBe('Saved: Short bio. Your DJ page is not on yet.');
+    expect(screen.getByTestId('err-dj_name').textContent).toBe(ADD_ONE);
+    expect(savedToast()).toBe(false);
+    expect(sent('save_my_dancer_profile_v2')).toEqual([{ bio: 'My first bio' }]);
+  });
+  it('DJ, first detail saved: Save stays shut until the page is known to be on, then has nothing to do', async () => {
+    chosen('dj');
+    await open('dj');
+    let late!: (r: Res) => void;
+    answers.my_roles_v1 = new Promise<Res>((r) => { late = r; });
+    type('pricing', 'From 100');
+    press();
+    await waitFor(() => expect(sent('save_my_role_v1')).toHaveLength(1));
+    await settle();
+    expect(saveBtn().disabled).toBe(true);
+    await act(async () => { late(ok([{ role: 'dj', active: true, complete: false }])); });
+    await waitFor(() => expect(savedToast()).toBe(true));
+    expect(saveBtn().disabled).toBe(true);
+    expect(screen.queryByTestId('err-dj_name')).toBeNull();
+  });
+  it('DJ, first detail saved but the roles cannot be read again: Saved, and Save has nothing to do', async () => {
+    chosen('dj');
+    await open('dj');
+    answers.my_roles_v1 = fail('Failed to fetch');
+    type('pricing', 'From 100');
+    press();
+    await waitFor(() => expect(savedToast()).toBe(true));
+    expect(saveBtn().disabled).toBe(true);
+    expect(screen.queryByTestId('save-error')).toBeNull();
+  });
+  it.each(['teacher', 'dj'] as const)('%s, a detail saved but an admin switched the page off: says so, never a plain Saved', async (role) => {
+    chosen(role);
+    await open(role);
+    type(role === 'dj' ? 'pricing' : 'partner_role', 'Both');
+    press();
+    const error = await screen.findByTestId('save-error');
+    expect(error.textContent).toContain('Saved: ');
+    expect(error.textContent).toContain(`Your ${role === 'dj' ? 'DJ' : 'teacher'} page is switched off.`);
+    expect(within(error).getByRole('link', { name: 'Message us' })).toBeTruthy();
+    expect(savedToast()).toBe(false);
+  });
+  it('teacher, the answer to switching on is lost but the page is on: Saved, no error', async () => {
+    chosen('teacher');
+    answers.ensure_my_teaching_role_v1 = fail('Failed to fetch');
+    await open();
+    held = ['teacher'];
+    press();
+    await waitFor(() => expect(savedToast()).toBe(true), { timeout: 4000 });
+    expect(ensured()).toBeGreaterThan(0);
+    expect(screen.queryByTestId('save-error')).toBeNull();
+    expect(screen.getByTestId('measure').textContent).toContain('page live');
   });
 });
 
@@ -440,6 +510,8 @@ describe('the six situations', () => {
     press();
     const error = await screen.findByTestId('save-error');
     expect(error.textContent).toContain('You are signed out. Sign in again. Everything you typed is kept.');
+    // The link in the email opens a new page, without what was typed: say to use the code.
+    expect(error.textContent).toContain('Use the code we email you, not the link.');
     // Another change does not hide the way back in.
     type('bio', 'Typed before and after');
     h.signOut.mockImplementation(async () => { h.user = null; v.qc.clear(); v.again(); return 'signed-out'; });
@@ -463,7 +535,7 @@ describe('the six situations', () => {
     await screen.findByTestId('save-error');
     h.signOut.mockResolvedValue('failed');
     fireEvent.click(within(screen.getByTestId('save-error')).getByRole('button', { name: 'Sign in' }));
-    await waitFor(() => expect(screen.getByTestId('save-error').textContent).toContain('Check your connection'));
+    await waitFor(() => expect(screen.getByTestId('save-error').textContent).toMatch(/Check your connection.*Use the code we email you, not the link\./));
     expect(within(screen.getByTestId('save-error')).getByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(box('partner_role').value).toBe('Both');
   });
@@ -658,6 +730,13 @@ describe('photo and city', () => {
     expect(screen.queryByTestId('err-photo')).toBeNull();
     press();
     await waitFor(() => expect(sent('save_my_dancer_profile_v2')).toEqual([{ avatar_url: 'https://x.example/new.jpg' }]));
+  });
+  it('DJ: Remove keeps the stored photo, and never says the page needs one', async () => {
+    await open('dj');
+    fireEvent.click(screen.getByTestId('photo'));
+    tap('remove photo');
+    expect(screen.getByTestId('err-photo').textContent).toBe('Your photo stays until you pick another.');
+    expect(saveBtn().disabled).toBe(true);
   });
   it('a city typed and not picked is not an answer, and the form says to pick one; a picked one is saved', async () => {
     dancer = { ...dancer, based_city_id: null };
