@@ -10,7 +10,7 @@
  * providers and readers share ONE context object. This file must not import
  * @/hooks/useAuth itself.
  */
-export type TestUser = { id: string; email?: string; is_anonymous?: boolean };
+export type TestUser = { id: string; email?: string; created_at?: string; is_anonymous?: boolean };
 
 export const testAuth: {
   user: TestUser | null;

@@ -10,6 +10,7 @@ import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { questionsHref } from '@/modules/setup-profile/questionOrder';
 import { useProfileSheet } from '../../shell/profileSheet';
 import { DANCER_HOME } from '../../shell/routes';
+import { DANCER_LAYOUT_C_ENABLED } from '../home/layoutCFlag';
 import { AccountLinkPanel } from './AccountLinkPanel';
 const TicketsEmailEntry = lazyWithRetry(() => import('./TicketsEmailEntry'));
 import PhotoNudgeCard from '../photo/PhotoNudgeCard';
@@ -48,8 +49,12 @@ export default function TicketsScreen() {
 
 /** Sign-up poster on: what is still unanswered decides the box (and the small QR above it). View-only is asked nothing. */
 function PosterTicketsBody() {
-  const { viewOnly } = useProfileSheet();
-  return <TicketsBody left={useThingsLeft(!viewOnly)} />;
+  const { viewOnly, incomplete } = useProfileSheet();
+  const { search } = useLocation();
+  const left = useThingsLeft(!viewOnly);
+  // Layout C has no Tickets tab: with nothing left to answer Home carries the ticket card (the query, e.g. ?o=, kept).
+  if (DANCER_LAYOUT_C_ENABLED && !viewOnly && !incomplete && left === null) return <Navigate to={`${DANCER_HOME}${search}`} replace />;
+  return <TicketsBody left={left ?? null} />;
 }
 
 function TicketsBody({ left }: { left: ThingsLeft | null }) {

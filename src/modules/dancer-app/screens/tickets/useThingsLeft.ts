@@ -12,17 +12,18 @@ import { myDancerEditKey } from '../../api/useMyDancerEdit';
 export type ThingsLeft = { kind: 'photo' } | { kind: 'box'; left: number; next: string };
 
 /**
- * The basics and musts this person has not answered. Null = no box: nothing left, a read still on its way or failed, or
- * `enabled` false (signed out, view-only). The basics come from the shared profile read, so a tap on lead or follow
+ * The basics and musts this person has not answered. Null = no box: nothing left, a read that failed, or `enabled` false
+ * (signed out, view-only). Undefined = still reading: no box yet. The basics come from the shared profile read, so a tap on lead or follow
  * counts at once; the musts are the server's list, read again on each visit.
  */
-export const useThingsLeft = (enabled: boolean): ThingsLeft | null => {
+export const useThingsLeft = (enabled: boolean): ThingsLeft | null | undefined => {
   const { user } = useAuth();
   const on = enabled && Boolean(user?.id);
   const profile = useQuery({ queryKey: myDancerEditKey(user?.id), queryFn: fetchMyDancerEdit, enabled: on, retry: false });
   const more = useQuery({ queryKey: ['profile-things-left', user?.id ?? null], queryFn: readCapped, enabled: on, retry: false, networkMode: 'always', refetchOnWindowFocus: false, gcTime: 0 });
   const noProfile = profile.error instanceof DancerApiError && profile.error.code === 'no_profile';
-  if (!on || !more.data || more.isError || !(profile.data || noProfile)) return null;
+  if (!on || more.isError || (profile.isError && !profile.data && !noProfile)) return null;
+  if (!more.data || !(profile.data || noProfile)) return undefined;
   const asked = orderedQuestions({ basics: missingProfileFields(profile.data), musts: more.data.more, extras: [] }, []);
   if (asked.musts.length === 0 && photoOnly(asked.basics)) return { kind: 'photo' };
   const box = thingsLeft(asked);
