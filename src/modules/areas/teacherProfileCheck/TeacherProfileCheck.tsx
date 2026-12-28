@@ -43,6 +43,8 @@ const EXISTING_TEACHER_ASK: Record<ProfileField, string> = {
   dance_role: 'Choose your role',
 };
 const existingNote = (role: CheckedArea, field: ProfileField): string => `One thing is missing. ${EXISTING_TEACHER_ASK[field]} to keep using your ${AREA_NAME[role]}.`;
+/** Asked in the middle of another set-up, straight after "Yes, I DJ": what is missing, then carry on. */
+const setupNote = (missing: ProfileField[]): string => missing.length > 1 ? 'Add your photo and city to carry on.' : `${EXISTING_TEACHER_ASK[missing[0]]} to carry on.`;
 const SAVE_ERROR = 'We could not save. Your answers are kept. Try again.';
 const LABEL: Record<ProfileField, string> = { first_name: 'First name', based_city_id: 'City', dance_role: 'Role', avatar_url: 'Photo' };
 const PILL = 'min-h-[44px] w-full rounded-full text-sm font-semibold';
@@ -69,7 +71,7 @@ function Teaser({ role }: { role: CheckedArea }) {
   );
 }
 
-function Form({ role, missing, isNew, onSaved }: { role: CheckedArea; missing: ProfileField[]; isNew: boolean; onSaved: (cityName: string | null, status: TeachingRoleStatus) => void }) {
+function Form({ role, missing, isNew, inSetup, onSaved }: { role: CheckedArea; missing: ProfileField[]; isNew: boolean; inSetup?: boolean; onSaved: (cityName: string | null, status: TeachingRoleStatus) => void }) {
   const qc = useQueryClient();
   const completion = useProfileCompletion();
   const [typed, setA] = useState<Answers>(EMPTY);
@@ -147,7 +149,7 @@ function Form({ role, missing, isNew, onSaved }: { role: CheckedArea; missing: P
 
   return (
     <form className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="teacher-check" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <p className="text-sm text-foreground">{isNew ? newNote[role] : existingNote(role, missing[0])}</p>
+      <p className="text-sm text-foreground">{inSetup ? setupNote(missing) : isNew ? newNote[role] : existingNote(role, missing[0])}</p>
       {need('first_name') ? (
         <>
         <Input aria-label="First name" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'teacher-check-name-error' : undefined} placeholder="First name" autoComplete="given-name" className="min-h-[44px] text-[16px]" value={a.first_name} onChange={(e) => { setNameTouched(true); setNameTried(false); set('first_name', e.target.value); }} />
@@ -180,7 +182,7 @@ function Form({ role, missing, isNew, onSaved }: { role: CheckedArea; missing: P
         </div>
       ) : tick('avatar_url')}
       <Button type="submit" className={PILL} disabled={!ready || saving || photoBusy} aria-disabled={!ready || saving || photoBusy}>
-        {photoBusy && !zoomWait ? 'Uploading...' : `Save and open my ${AREA_NAME[role]}`}
+        {photoBusy && !zoomWait ? 'Uploading...' : inSetup ? 'Save and carry on' : `Save and open my ${AREA_NAME[role]}`}
       </Button>
       {saveError && <p role="alert" className="text-sm text-destructive" data-testid="teacher-check-save-error">{SAVE_ERROR}</p>}
       {recheck && <p role="status" className="text-sm text-foreground" data-testid="teacher-check-recheck">{recheck}</p>}
@@ -191,6 +193,13 @@ function Form({ role, missing, isNew, onSaved }: { role: CheckedArea; missing: P
 const DUPLICATE_NOTICE = 'Your profile is saved. We think you may already be listed as a teacher, so we have not added a second page. Message us and we will link them.';
 const NOT_LISTED_NOTICE = 'Your profile is saved, but we could not put you on the Teachers page yet. Message us and we will sort it.';
 const NOTICE = 'mx-3 mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900';
+
+/** The same ask inside another set-up: nothing when the profile already has it all. */
+export function DjProfileAsk({ onSaved }: { onSaved: () => void }) {
+  const completion = useProfileCompletion();
+  if (completion.status !== 'incomplete') return null;
+  return <Form role="dj" inSetup missing={completion.missing} isNew={false} onSaved={onSaved} />;
+}
 
 /** After the check saves. */
 function SavedNotice({ city, status }: { city: string | null; status: TeachingRoleStatus }) {
