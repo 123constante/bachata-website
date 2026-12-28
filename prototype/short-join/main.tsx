@@ -18,22 +18,50 @@ import { MoreQuestionsFlow } from '@/modules/setup-profile/MoreQuestionsFlow';
 import { YoureIn } from '@/modules/setup-profile/YoureIn';
 import { EXTRAS, MUSTS, type MustKey } from '@/modules/setup-profile/questionOrder';
 import face from './face.jpg';
+import '@/modules/dancer-app/screens/tickets/tickets.css';
+import { QuestionBox } from '../signup-after-nine/TicketQuestionBox';
 
 const CASES = [
+  { id: 'map', label: 'How it fits together', musts: [] as MustKey[], done: 'Carry on' },
   { id: 'dancer', label: 'New dancer', musts: MUSTS.filter((m) => m !== 'whatsapp') as MustKey[], done: 'Carry on' },
   { id: 'event', label: 'Came from "I\'m going"', musts: MUSTS.filter((m) => m !== 'whatsapp') as MustKey[], done: 'Back to the event' },
   { id: 'pro', label: 'Teacher, DJ or organiser', musts: [...MUSTS] as MustKey[], done: 'Carry on' },
   { id: 'fail', label: 'A save that fails', musts: MUSTS.filter((m) => m !== 'whatsapp') as MustKey[], done: 'Carry on' },
+  { id: 'half', label: 'Stopped half-way, has a ticket', musts: MUSTS.filter((m) => m !== 'whatsapp') as MustKey[], done: 'Carry on' },
 ] as const;
 type Case = (typeof CASES)[number];
 const STEPS = ['name', 'city', 'lead', 'photo', 'more', 'in'] as const;
+const HALF_STEPS = ['ticket', 'more', 'in'] as const;
+
+// Drawing only: today's design and the shorter join, as one journey.
+const MAP = [
+  ['Now shorter', '1. Name, city, lead or follow, photo. This replaces today\u2019s nine screens.'],
+  ['From today\u2019s design', '2. Where from, years dancing, partner, WhatsApp for teachers, DJs and organisers. No skip.'],
+  ['From today\u2019s design', '3. Styles, bio and the rest. "Skip" or "Skip the rest".'],
+  ['From today\u2019s design', '4. Stopped half-way? The ticket, Home and sign-in bring you back to what is left.'],
+] as const;
+function Map_() {
+  return (
+    <div style={{ padding: 16, font: '16px/1.45 system-ui', color: '#111', background: '#fff', minHeight: '100%' }}>
+      <h2 style={{ fontSize: 24, margin: '0 0 12px' }}>One sign-up, not two</h2>
+      {MAP.map(([tag, text]) => (
+        <div key={text} style={{ border: '2px solid #151311', borderRadius: 16, padding: 14, marginBottom: 10 }}>
+          <b style={{ fontSize: 13, color: tag === 'Now shorter' ? '#c4301b' : '#555' }}>{tag}</b>
+          <div>{text}</div>
+        </div>
+      ))}
+      <p>Pick a case at the top to tap through it.</p>
+    </div>
+  );
+}
 
 function Join({ which }: { which: Case }) {
   const [at, setAt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const step = STEPS[at];
+  const steps: readonly string[] = which.id === 'half' ? HALF_STEPS : STEPS;
+  const step = steps[at];
   const total = 4 + which.musts.length;
   const next = () => setAt((n) => n + 1);
   const back = () => setAt((n) => Math.max(0, n - 1));
@@ -59,6 +87,14 @@ function Join({ which }: { which: Case }) {
   const picture = (url: string) => { answers.avatar_url = url; setPhoto(url); };
   return (
     <>
+      {step === 'ticket' && (
+        <div data-profile="dancer" className="dancer-app" style={{ padding: 16 }}>
+          <div className="dt-screen dt-poster">
+            <p style={{ font: '14px system-ui', color: '#555' }}>Drawing only: their ticket and QR code sit here, above the box.</p>
+            <QuestionBox left={which.musts.length} next="Where are your roots?" onStart={next} />
+          </div>
+        </div>
+      )}
       {step === 'name' && frame(<PosterName {...card} />)}
       {step === 'city' && frame(<PosterCity {...card} onSubmit={(d: { based_city_id?: string | null }) => { answers.city_name = d.based_city_id ?? null; card.onSubmit(d); }} />)}
       {step === 'lead' && frame(<PosterLead {...card} />)}
@@ -80,7 +116,7 @@ function Join({ which }: { which: Case }) {
 const proto: CSSProperties = { display: 'block', width: '100%', minHeight: 44, padding: '10px 14px', border: '1px dashed #888', background: '#fff', color: '#333', font: '13px/1.4 system-ui' };
 
 function App() {
-  const [id, setId] = useState<Case['id']>('dancer');
+  const [id, setId] = useState<Case['id']>('map');
   const [run, setRun] = useState(0);
   const which = CASES.find((c) => c.id === id)!;
   return (
@@ -94,7 +130,7 @@ function App() {
       </div>
       {/* The drawing bar takes 44px, so the screens are that much shorter. */}
       <style>{'.spf,.spf.pq{height:calc(100dvh - 44px)!important;min-height:0!important}'}</style>
-      <Join key={`${id}-${run}`} which={which} />
+      {id === 'map' ? <Map_ /> : <Join key={`${id}-${run}`} which={which} />}
     </>
   );
 }

@@ -21,6 +21,11 @@ const shot = async () => {
 };
 const btn = (n) => p.getByRole('button', { name: n, exact: true });
 try {
+  await shot();
+  await p.selectOption('select', 'half');
+  await shot();
+  await btn('Start').click();
+  await shot();
   await p.selectOption('select', 'pro');
   await shot();
   await p.getByRole('textbox').first().fill('Sam');
