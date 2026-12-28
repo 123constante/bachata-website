@@ -195,8 +195,12 @@ describe('moving several dates', () => {
   it('before anything is sent: how many dates, the booked places, and the email', async () => {
     editor(wsOf(booked(), custom)); await toMove(0, 1, 2);
     expect(send().textContent).toBe('Move 3 dates');
-    expect(text('dates-move-booked')).toMatch(/^5 places booked on .* and .*\. Booked people get an email with the new date\.$/);
+    expect(text('dates-move-booked')).toMatch(/^5 places booked on .* and .*\. Booked people get an email with the new date\. 1 on the guest list cannot be emailed, so tell them yourself\.$/);
     expect(h.sent).toEqual([]);
+  });
+  it('only guest list booked: no email is promised', async () => {
+    editor(wsOf([day(0, { tickets_sold: 0, going: 0, guest_list: 3 }), day(1)], custom)); await toMove(0);
+    expect(text('dates-move-booked')).toMatch(/^3 places booked on .*\. 3 on the guest list cannot be emailed, so tell them yourself\.$/);
   });
   it('nobody booked says so; numbers the server did not send are not claimed to be nobody', async () => {
     editor(wsOf(booked(), custom)); await toMove(1);

@@ -95,10 +95,14 @@ export function DateTools({ ws, dates, today, status, onPick, onCancel, onMove, 
   const past = picked.some((d) => addDaysToKey(d.occurrence_date, shift) < today);
   // The server sent no numbers for a date: never shown as nobody booked.
   const unknown = picked.some((d) => d.tickets_sold === undefined && d.going === undefined && d.guest_list === undefined);
+  // Guest list entries hold no contact, so the server cannot email them.
+  const guests = picked.reduce((n, d) => n + (d.guest_list ?? 0), 0);
+  const mailable = picked.some((d) => (d.tickets_sold ?? 0) + (d.going ?? 0) > 0);
   const placesLine = [
     bookedPeople > 0 ? `${bookedPeople} ${bookedPeople === 1 ? 'place' : 'places'} booked on ${listJoin(bookedNights.map((d) => shortLabel(d.occurrence_date)))}.` : unknown ? '' : 'Nobody is booked on ' + (one ? 'this date.' : 'these dates.'),
     unknown ? 'We could not count everyone booked.' : '',
-    bookedPeople > 0 || unknown ? 'Booked people get an email with the new date.' : '',
+    mailable || unknown ? 'Booked people get an email with the new date.' : '',
+    guests > 0 ? `${guests} on the guest list cannot be emailed, so tell them yourself.` : '',
   ].filter(Boolean).join(' ');
 
   const stop = () => { setSelecting(false); setTicked([]); setAsking(false); setMoving(false); setProblem(null); };
