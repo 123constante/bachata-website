@@ -1,0 +1,117 @@
+/* MOCKUP ONLY, and the NEW css that moves into src unchanged once built (planned: src/modules/organiser/p3/admin/).
+   Column 560px; dates panel on its left only at 900px and wider; sheets stay inside the column; the My events back
+   link and the bottom tabs are hidden for the admin. Nothing else in the real screens is restyled here. */
+
+.ap-admin { min-height: 100vh; background: #F4F4F4; }
+
+.ap-admin-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1B1B1F; color: #FFFFFF; font: 600 13px/1.2 Inter, system-ui, sans-serif; }
+.ap-admin-tag { background: #FFA600; color: #111111; border-radius: 4px; padding: 2px 6px; font-size: 11px; letter-spacing: .06em; }
+.ap-admin-words { min-width: 0; overflow-wrap: anywhere; }
+.ap-admin-back { margin-left: auto; color: #FFFFFF; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+
+.ap-cols { display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
+.ap-column { position: relative; width: 560px; max-width: 100%; min-width: 0; background: #FFFFFF; display: flex; flex-direction: column; height: calc(100vh - 44px); }
+.dc-card { flex: 0 0 auto; padding: 10px 14px; background: #FFF1D6; color: #5C3900; font: 500 14px/1.35 Inter, system-ui, sans-serif; }
+.dc-title { margin: 0; font-weight: 700; }
+.dc-numbers { margin: 2px 0 8px; }
+.dc-moves { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-btn { flex: 1 1 auto; min-height: 44px; padding: 0 12px; border: 1px solid #111111; border-radius: 8px; background: #FFFFFF; color: #111111; font: 600 14px Inter, system-ui, sans-serif; }
+.dc-red { color: #8A1C1C; }
+.dc-changes { list-style: none; margin: 8px 0 0; padding: 0; }
+.dc-changes li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #E8C988; }
+.dc-link { min-height: 44px; border: 0; background: transparent; color: #111111; text-decoration: underline; white-space: nowrap; font: inherit; }
+
+/* Dates: a strip of chips above the column below 900px, a panel on its left from 900px. */
+.ap-panel { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; box-sizing: border-box; background: #FFFFFF; border-bottom: 1px solid #E9E9E9; }
+.ap-panel-title, .ap-panel-empty { display: none; }
+.ap-panel-list { display: flex; flex-direction: row; gap: 6px; }
+.ap-panel-list li { display: flex; }
+.ap-panel-row { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 899px) {
+  .ap-cols { flex-direction: column; align-items: stretch; gap: 0; }
+  .ap-column { width: 100%; height: calc(100vh - 105px); }
+}
+@media (min-width: 900px) {
+  .ap-panel { display: block; flex: 0 0 220px; position: sticky; top: 48px; max-height: calc(100vh - 56px); overflow-y: auto; padding: 14px 10px; background: transparent; border: 0; }
+  .ap-panel-title, .ap-panel-empty { display: block; }
+  .ap-panel-list { flex-direction: column; gap: 4px; margin: 4px 0; }
+  .ap-panel-list li { display: block; }
+  .ap-panel-row { width: 100%; white-space: normal; }
+}
+.ap-panel-title { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #696969; font-weight: 600; }
+.ap-panel-empty { margin: 0; font-size: 14px; color: #696969; }
+.ap-panel-list { list-style: none; margin: 0; padding: 0; }
+.ap-panel-row { min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid #E9E9E9; border-radius: 8px; background: #FFFFFF; text-align: left; font: 500 14px/1.3 Inter, system-ui, sans-serif; color: #111111; }
+.ap-panel-row-on { border-color: #030303; background: #EFEFEF; }
+.ap-panel-date { font-weight: 600; }
+.ap-panel-tag { font-size: 11px; border-radius: 99px; padding: 1px 7px; background: #EFEFEF; color: #333333; }
+.ap-panel-tag-cancelled { background: #FDE2E2; color: #8A1C1C; }
+.ap-panel-tag-changed { background: #FFF1D6; color: #7A4B00; }
+.ap-panel-tag-added { background: #DFF5E5; color: #14532D; }
+.ap-panel-booked { font-size: 12px; color: #696969; }
+
+/* The editor's own screens are unchanged. Here: admin hides the own-account links and tabs, and sheets stay in the column. */
+.ap-admin .r4-exit,
+.ap-admin .r4-tabs,
+.ap-admin .evs-back { display: none !important; }
+
+/* The organiser frame is a full-window fixed layer on the live site. Here it sits inside the column; the transform
+   keeps its own fixed bars (foot, save bar) inside it. */
+.ap-column .p3-theme.p3-frame { position: relative; inset: auto; z-index: auto; flex: 1; min-height: 0; transform: translateZ(0); overflow: hidden; }
+/* Sheets attach to the page body, so they are narrowed to the column from outside (panel 220 + gap 16 + column 560). */
+@media (min-width: 900px) {
+  body:has(.ap-admin) :is(.ev2-sheet, .md-scrim, .adf, .adp-scrim, .p3-scrim, .nb-fail) { left: calc(50% - 162px); right: calc(50% - 398px); }
+  /* A sheet drawn inside the column's frame is already as narrow as the column. */
+  body:has(.ap-admin) .ap-column .p3-theme.p3-frame :is(.ev2-sheet, .md-scrim, .adf, .adp-scrim, .p3-scrim, .nb-fail) { left: 0; right: 0; }
+}
+
+/* A sheet is never taller than the space it sits in (its title and Close were cut off). On a phone it covers the
+   whole screen, as in the organiser editor: the frame stops trapping it while it is open. */
+.ap-column .p3-theme.p3-frame .p3-sheet { max-height: 100%; box-sizing: border-box; }
+@media (max-width: 899px) {
+  .ap-column .p3-theme.p3-frame:has(.ev2-sheet, .md-scrim, .adf, .adp-scrim, .p3-scrim, .nb-fail) { transform: none; overflow: visible; }
+}
+
+/* Status sheet, take-off, delete and bring-back. */
+.ap-admin-status { min-height: 44px; margin-left: auto; padding: 0 12px; border-radius: 99px; border: 1px solid #FFFFFF; background: transparent; color: #FFFFFF; font: inherit; white-space: nowrap; }
+.ap-admin-back { margin-left: 0; flex: 0 0 auto; }
+.as-move { display: block; width: 100%; min-height: 44px; margin: 0 0 8px; padding: 10px 12px; text-align: left; border: 1px solid #E9E9E9; border-radius: 10px; background: #FFFFFF; color: #111111; font: 500 14px/1.35 Inter, system-ui, sans-serif; }
+.as-move strong { display: block; font-size: 16px; }
+.as-move span { color: #696969; }
+.as-move[aria-pressed="true"] { border: 2px solid #030303; }
+.as-red strong { color: #8A1C1C; }
+.as-ask { margin: 0 0 10px; font: 600 15px/1.4 Inter, system-ui, sans-serif; color: #111111; }
+.as-note { margin: 4px 0 10px; padding: 10px 12px; border-radius: 8px; background: #FDE2E2; color: #8A1C1C; font: 500 14px/1.4 Inter, system-ui, sans-serif; }
+.as-go { width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: #111111; color: #FFFFFF; font: 700 16px Inter, system-ui, sans-serif; }
+.as-go:disabled, .as-quiet:disabled { opacity: .4; }
+.as-go-red { background: #8A1C1C; }
+.as-field { display: block; margin: 0 0 10px; font: 600 14px/1.4 Inter, system-ui, sans-serif; }
+.as-field input { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 4px; padding: 0 10px; font-size: 16px; border: 1px solid #BBBBBB; border-radius: 8px; }
+.as-card { margin: 12px; padding: 14px; border-radius: 12px; border: 2px solid #111111; background: #FFFFFF; }
+.as-card-title { margin: 0 0 10px; font: 700 18px/1.3 Inter, system-ui, sans-serif; color: #111111; }
+.as-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.as-choice { flex: 1; min-height: 44px; border: 1px solid #BBBBBB; border-radius: 8px; background: #FFFFFF; color: #111111; }
+.as-choice[aria-pressed="true"] { border: 2px solid #030303; }
+.as-quiet { width: 100%; min-height: 44px; margin-top: 6px; border: 0; background: transparent; color: #111111; text-decoration: underline; }
+.as-done { margin: 0; padding: 10px 14px; background: #DFF5E5; color: #14532D; font: 600 14px/1.35 Inter, system-ui, sans-serif; }
+.am { margin: 20px 0 8px; font: 500 14px/1.35 Inter, system-ui, sans-serif; color: #111111; }
+.am-head { margin: 0 0 8px; font: 700 18px/1.3 Inter, system-ui, sans-serif; color: #111111; }
+.am-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; box-sizing: border-box; min-height: 56px; margin: 0 0 8px; padding: 8px 12px; text-align: left; border: 1px solid #E9E9E9; border-radius: 10px; background: #FFFFFF; color: #111111; font: inherit; }
+.am-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.am-row strong { display: block; font-size: 16px; }
+.am-row em { display: block; font-style: normal; color: #696969; }
+.am-pill { flex: none; min-width: 44px; padding: 4px 8px; border-radius: 999px; border: 1px solid #BBBBBB; text-align: center; }
+.am-on { background: #111111; border-color: #111111; color: #FFFFFF; }
+.am-admin { margin-top: 20px; padding: 12px; border: 2px solid #111111; border-radius: 12px; }
+.am-head-admin { display: inline-block; padding: 4px 10px; border-radius: 6px; background: #111111; color: #FFFFFF; font-size: 15px; }
+.am-sub { margin: 16px 0 8px; font: 700 16px/1.3 Inter, system-ui, sans-serif; color: #111111; }
+.am-wanted { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.am-wanted > span { flex: 1; }
+.am-small { flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid #BBBBBB; border-radius: 8px; background: #FFFFFF; color: #111111; font: inherit; }
+.am-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.am-chip { min-height: 44px; padding: 0 12px; border: 1px solid #BBBBBB; border-radius: 999px; background: #FFFFFF; color: #111111; font: inherit; }
+.am-chip[aria-pressed="true"] { border: 2px solid #030303; font-weight: 700; }
+.am-empty { margin: 8px 0; color: #696969; }
+.am-log { list-style: none; margin: 10px 0 0; padding: 0; max-height: 220px; overflow-y: auto; }
+.am-log li { padding: 8px 0; border-top: 1px solid #E9E9E9; }
+.am-log li span { display: block; color: #696969; overflow-wrap: anywhere; }
