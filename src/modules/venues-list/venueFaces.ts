@@ -57,3 +57,44 @@ export function venueFaces(rows: readonly PublicVenueListItem[], today: string):
     };
   });
 }
+
+/** The areas sentence under the London list. */
+export const ABOUT_LONDON = 'Bachata venues across Central, North, East, South and West London, from Vauxhall and Soho to Hammersmith and Hackney.';
+
+// Whole days only: a date key becomes a day number, so no clock or time zone is read here.
+export const dayNo = (key: string) => { const p = key.slice(0, 10).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; };
+const minutesOf = (time: string | null) => (time ? +time.slice(0, 2) * 60 + +time.slice(3, 5) : 0);
+
+/** One line of "Coming up": a venue on one event day. */
+export type VenueRow = { v: VenueFace; e: VenueEventDay; day: number; sort: number };
+const bySoon = (a: VenueRow, b: VenueRow) => a.sort - b.sort || b.v.events.length - a.v.events.length || a.v.name.localeCompare(b.v.name);
+export const byName = (a: VenueFace, b: VenueFace) => a.name.localeCompare(b.name);
+
+/** One row per venue per event day (two events on one day: the earlier one), soonest first. */
+export function upcomingRows(venues: readonly VenueFace[], today: string): VenueRow[] {
+  const t = dayNo(today);
+  const rows: VenueRow[] = [];
+  for (const v of venues) {
+    const seen = new Set<number>();
+    for (const e of v.events) {
+      const d = dayNo(e.date);
+      if (d < t || seen.has(d)) continue;
+      seen.add(d);
+      rows.push({ v, e, day: d, sort: d * 1440 + minutesOf(e.time) });
+    }
+  }
+  return rows.sort(bySoon);
+}
+
+/** Every venue once, in the order the screen shows them: soonest event first, then the quiet ones by name. */
+export function venuesInScreenOrder(venues: readonly VenueFace[], today: string): VenueFace[] {
+  const busy = new Set(upcomingRows(venues, today).map((r) => r.v));
+  return [...busy, ...venues.filter((v) => !busy.has(v)).sort(byName)];
+}
+
+/** "5 minutes walk to Vauxhall station". No station: no line. */
+export function walkLine(v: VenueFace): string | null {
+  if (!v.station) return null;
+  const s = `${v.station.replace(/\s+station$/i, '')} station`;
+  return v.minutes == null ? `Near ${s}` : `${v.minutes} ${v.minutes === 1 ? 'minute' : 'minutes'} walk to ${s}`;
+}

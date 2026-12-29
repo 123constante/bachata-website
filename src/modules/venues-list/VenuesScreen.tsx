@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
+import { ABOUT_LONDON, byName, dayNo, upcomingRows, walkLine, type VenueRow as Row } from './venueFaces';
 import './venues.css';
 
 // A plain effect on the server, where layout effects warn (same shim as src/components/ScrollToTop.tsx).
@@ -53,26 +54,12 @@ const AREA_LABEL: Record<VenueArea, string> = {
   Central: 'Central London', North: 'North London', East: 'East London', West: 'West London', South: 'South London', Elsewhere: 'Other London',
 };
 const FIRST = 5;
-const ABOUT_LONDON = 'Bachata venues across Central, North, East, South and West London, from Vauxhall and Soho to Hammersmith and Hackney.';
 
 // Whole days only: a date key becomes a day number, so no clock or time zone is read here.
-const dayNo = (key: string) => { const p = key.slice(0, 10).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; };
 const dayKey = (n: number) => new Date(n * 864e5).toISOString().slice(0, 10);
 const weekday = (n: number) => WD[new Date(n * 864e5).getUTCDay()];
 const shortDate = (n: number) => { const d = new Date(n * 864e5); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
 const plural = (n: number) => `${n} ${n === 1 ? 'venue' : 'venues'}`;
-const minutesOf = (time: string | null) => (time ? +time.slice(0, 2) * 60 + +time.slice(3, 5) : 0);
-
-type Row = { v: VenueFace; e: VenueEventDay; day: number; sort: number };
-const bySoon = (a: Row, b: Row) => a.sort - b.sort || b.v.events.length - a.v.events.length || a.v.name.localeCompare(b.v.name);
-const byName = (a: VenueFace, b: VenueFace) => a.name.localeCompare(b.name);
-
-/** "5 minutes walk to Vauxhall station". No station: no line. */
-function walkLine(v: VenueFace): string | null {
-  if (!v.station) return null;
-  const s = `${v.station.replace(/\s+station$/i, '')} station`;
-  return v.minutes == null ? `Near ${s}` : `${v.minutes} ${v.minutes === 1 ? 'minute' : 'minutes'} walk to ${s}`;
-}
 
 const SOLE = 'M6.6 9C4.2 9 3.1 11 3.5 13.6C3.8 15.7 4.6 16.8 4.7 18.6C4.8 20.6 5.7 22 7.2 22C8.7 22 9.6 20.8 9.5 19.2C9.4 17.7 8.7 16.9 9.3 15.4C9.9 13.9 10.8 12.9 10.7 11.4C10.6 9.9 9 9 6.6 9Z';
 const TOES: Array<[number, number, number]> = [[9.3, 6.1, 1.75], [6.3, 5.3, 1.2], [4.1, 6.5, 1.05], [2.7, 8.5, 0.9]];
@@ -240,18 +227,7 @@ export function VenuesScreen(p: VenuesScreenProps) {
 
   const where = area ? AREA_LABEL[area] : p.isLondon ? 'All London' : p.city;
   const all = p.venues.filter((v) => !area || v.area === area);
-  // One row per venue per event day (two events on one day: the earlier one), soonest first.
-  const rows: Row[] = [];
-  for (const v of all) {
-    const seen = new Set<number>();
-    for (const e of v.events) {
-      const d = dayNo(e.date);
-      if (d < t || seen.has(d)) continue;
-      seen.add(d);
-      rows.push({ v, e, day: d, sort: d * 1440 + minutesOf(e.time) });
-    }
-  }
-  rows.sort(bySoon);
+  const rows = upcomingRows(all, p.today);
   const busy = new Set(rows.map((r) => r.v.key));
   const quiet = all.filter((v) => !busy.has(v.key)).sort(byName);
   const dayWord = (d: number) => (d - t <= 0 ? 'Tonight' : d - t === 1 ? 'Tomorrow' : d - t < 7 ? weekday(d) : `${weekday(d).slice(0, 3)} ${shortDate(d)}`);

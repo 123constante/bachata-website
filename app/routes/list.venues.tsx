@@ -1,25 +1,20 @@
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { useLoaderData } from "react-router";
-import Venues from "@/pages/Venues";
 import { buildSeoForRoute } from "@/lib/seo";
+import { resolvePageCity } from "@/lib/pageCity";
 import { stampSeoLanding } from "../cacheTags";
 import { cacheHeaders, taggedData } from "../detailLoader";
-import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
 import { withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
-import type { PeopleRow } from "../lib/peopleListRows";
-import { loadVenueRows } from "../lib/peopleListRows.places";
-import ServerPeopleList, { useHydrated } from "../components/ServerPeopleList";
+import { loadVenuesRoute, VenuesRouteView, type VenuesRouteData } from "../components/VenuesRoute";
 import { seoInputToMeta } from "../seoMeta";
 
-// Framework route for /venues (site structure S4b-4b), registered only behind
-// VITE_ENABLE_PEOPLE_SSR. Server head matches the page's client useSeo for London.
-// Before hydration the server list carries real profile links; after hydration
-// the real client page replaces it (same gate as routes/tonight.tsx).
+// Framework route for /venues (site structure S4b-4b), London's one venues address, registered only
+// behind VITE_ENABLE_PEOPLE_SSR. The page itself is components/VenuesRoute.tsx.
 export const meta: MetaFunction = () => seoInputToMeta(buildSeoForRoute('venues', { cityDisplay: 'London' }));
 
 export const loader = withSsrLoaderTimeout("venues-list-loader", async function loaderImpl(_args: LoaderFunctionArgs) {
-  const rows = await loadVenueRows();
-  return taggedData({ rows }, stampSeoLanding());
+  const { payload, edgeTtlBoundSeconds } = await loadVenuesRoute();
+  return taggedData(payload, stampSeoLanding(), { edgeTtlBoundSeconds });
 });
 
 export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
@@ -27,12 +22,8 @@ export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
 }
 
 export default function VenuesListRoute() {
-  const { rows } = useLoaderData() as { rows: PeopleRow[] };
-  const hydrated = useHydrated();
-  return (
-    <InitialVisiblePageTransition>
-      {hydrated ? <Venues /> : <ServerPeopleList heading="Bachata venues in London" rows={rows} />}
-    </InitialVisiblePageTransition>
-  );
+  return <VenuesRouteView data={useLoaderData() as VenuesRouteData} city={resolvePageCity(null)} path="/venues" />;
 }
-export { sameUrlNoRevalidate as shouldRevalidate } from "../lib/sameUrlRevalidate";
+// The loader reads no query: ?area and ?date never need a new load.
+export const shouldRevalidate = ({ currentUrl, nextUrl }: { currentUrl: URL; nextUrl: URL }) =>
+  currentUrl.pathname !== nextUrl.pathname;

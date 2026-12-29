@@ -1,7 +1,7 @@
 import { fetchDirectoryOrganisers } from "@/lib/organiserDirectoryList";
-import { fetchPublicVenuesList } from "@/services/venuePublicService";
-import { londonVenueRows } from "@/lib/londonVenueRows";
+import { fetchPublicVenuesList, type PublicVenueListItem } from "@/services/venuePublicService";
 import type { PeopleRow } from "./peopleListRows";
+import { withSsrLoaderTimeout } from "./ssrLoaderTimeout";
 
 const MAX_ROWS = 200;
 
@@ -19,15 +19,15 @@ export async function loadOrganiserRows(): Promise<PeopleRow[]> {
   }
 }
 
-// Same read as src/pages/Venues.tsx, cut to London like the page (rowsForCity). Never throws.
-export async function loadVenueRows(): Promise<PeopleRow[]> {
+// Its own short deadline: a hung read must not take the whole page with it.
+const readVenues = withSsrLoaderTimeout("venues-list-read", async () => fetchPublicVenuesList(), 5_000);
+
+// Same read as src/pages/Venues.tsx, every city: the page cuts it. Never throws: null when the read failed.
+export async function loadVenueRows(): Promise<PublicVenueListItem[] | null> {
   try {
-    const venues = await fetchPublicVenuesList();
-    return londonVenueRows(venues).slice(0, MAX_ROWS).map((v) => ({
-      name: v.name,
-      href: `/venue-entity/${v.slug ?? v.id}`,
-    }));
-  } catch {
-    return [];
+    return await readVenues();
+  } catch (error) {
+    console.error("[venues] server list read failed", error);
+    return null;
   }
 }

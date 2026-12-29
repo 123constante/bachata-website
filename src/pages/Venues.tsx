@@ -29,7 +29,6 @@ const Venues = () => {
   const { citySlug } = useCity();
   const { pathname } = useLocation();
   const city = resolvePageCity(urlSlug ?? citySlug);
-  useSeo(buildSeoForRoute('venues', { cityDisplay: city.name }));
   const { data, isFetching, refetch } = useQuery({
     queryKey: ['venues-directory'],
     queryFn: fetchPublicVenuesList,
@@ -39,6 +38,7 @@ const Venues = () => {
   const today = useLondonToday();
   // The RPC takes no city: cut the list to the page city here.
   const venues = useMemo(() => venueFaces(rowsForCity(data ?? [], city), today), [data, city, today]);
+  useSeo(buildSeoForRoute('venues', { cityDisplay: city.name, entitySlug: city.slug, hasStations: venues.some((v) => v.station) }));
   const links: VenueLink[] = peopleChipRows(pathname, { organisers: flags.organisersDirectory })
     .filter((r) => r.id !== 'venues')
     .map((r) => ({ id: r.id, title: r.label, href: r.href }));

@@ -15,7 +15,7 @@
 // (/city/:slug/<listing>) canonicalise onto these so equity consolidates on the
 // prerendered clean pages instead of splitting across the /city/* variants.
 export const CLEAN_LISTINGS = new Set([
-  'parties', 'classes', 'tonight', 'venues', 'discounts',
+  'parties', 'classes', 'tonight', 'discounts',
   'dancers', 'festivals', 'djs', 'organisers',
   'cities', 'videographers', 'vendors', 'search',
 ]);
@@ -73,7 +73,7 @@ const SELF_CANONICAL_SUBPAGES = new Map<string, SelfCanonicalSubpage>([
     build: (cityName) => ({
       title: `Bachata Map of ${cityName}`,
       description:
-        `Where to dance bachata in ${cityName}: pick a day and see the venues with something on, on one map.`,
+        `Where to dance bachata in ${cityName}: pick a day and see the venues with something on.`,
     }),
   }],
   // /city/:slug/teachers is the per-city teachers directory (src/pages/Teachers.tsx),
@@ -86,6 +86,16 @@ const SELF_CANONICAL_SUBPAGES = new Map<string, SelfCanonicalSubpage>([
       title: `Bachata Teachers in ${cityName}`,
       description:
         `Bachata teachers in ${cityName} - find an instructor, browse their classes, learn their style.`,
+    }),
+  }],
+  // /city/:slug/venues (app/routes/city.venues.tsx titles from the slug). London is
+  // not here in practice: cityVenuesIsLondon() sends it to /venues first. No station
+  // words: this table cannot see whether the city's venues have one.
+  ['venues', {
+    nameFrom: 'slug',
+    build: (cityName) => ({
+      title: `Bachata Venues in ${cityName}`,
+      description: `Bachata venues in ${cityName}. See each venue's next event and a photo.`,
     }),
   }],
 ]);
@@ -117,7 +127,12 @@ export function citySelfCanonicalListing(segments: string[]): string | null {
  * straight to the SSR page via next() instead of the meta-only OG stub; social
  * bots keep the OG card. Add a listing here only when its route is registered.
  */
-const CITY_SUBPAGES_WITH_SSR = new Set(['teachers']);
+const CITY_SUBPAGES_WITH_SSR = new Set(['teachers', 'venues']);
+
+/** /city/london-gb/venues: the route answers 301 to /venues, so no bot card may answer first. */
+export function cityVenuesIsLondon(segments: string[]): boolean {
+  return segments.length === 3 && segments[1].toLowerCase() === 'london-gb' && segments[2] === 'venues';
+}
 
 export function citySubpageHasSsr(segments: string[]): boolean {
   const listing = citySelfCanonicalListing(segments);
@@ -211,6 +226,7 @@ export function cityCanonicalPath(
     return `/city/${segments[1]}`;
   }
 
+  if (cityVenuesIsLondon(segments)) return '/venues';
   const selfListing = citySelfCanonicalListing(segments);
   if (selfListing) return `/city/${segments[1]}/${selfListing}`;
 

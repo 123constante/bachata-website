@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import {
   CLEAN_LISTINGS,
@@ -6,6 +7,7 @@ import {
   citySelfCanonicalListing,
   citySubpageHasSsr,
   citySubpageSeo,
+  cityVenuesIsLondon,
   __cityDisplayFromSlugTwin,
 } from './cityCanonical';
 import { buildSeoForRoute } from '../src/lib/seo/buildSeoForRoute';
@@ -116,6 +118,32 @@ describe('/city/:slug/teachers is its own canonical (B1)', () => {
     expect(citySubpageSeo('map', 'stoke-on-trent-gb', 'Stoke-on-Trent')!.title).toBe('Bachata Map of Stoke On Trent');
   });
 
+});
+
+describe('/city/:slug/venues', () => {
+  it('London belongs to /venues and every bot is let through to the 301', () => {
+    expect(cityCanonicalPath(seg('/city/london-gb/venues'))).toBe('/venues');
+    expect(cityVenuesIsLondon(seg('/city/london-gb/venues'))).toBe(true);
+    for (const p of ['/city/birmingham-gb/venues', '/city/london-gb', '/city/london-gb/venues/x', '/city/london-gb/parties']) {
+      expect(cityVenuesIsLondon(seg(p)), p).toBe(false);
+    }
+  });
+
+  it('middleware.ts lets London through before it builds any card', () => {
+    const src = readFileSync('middleware.ts', 'utf8');
+    const at = src.indexOf('if (cityVenuesIsLondon(segments)) return next();');
+    expect(at).toBeGreaterThan(src.indexOf("case 'city': {"));
+    expect(at).toBeLessThan(src.indexOf('fetchCityMeta(id'));
+  });
+
+  it('another city is its own canonical, server-rendered, never titled London', () => {
+    expect(cityCanonicalPath(seg('/city/birmingham-gb/venues'))).toBe('/city/birmingham-gb/venues');
+    expect(citySubpageHasSsr(seg('/city/birmingham-gb/venues'))).toBe(true);
+    const edge = citySubpageSeo('venues', 'birmingham-gb')!;
+    const app = buildSeoForRoute('venues', { cityDisplay: cityDisplayFromSlug('birmingham-gb') });
+    expect(edge).toEqual({ title: app.title, description: app.description });
+    expect(JSON.stringify(edge)).not.toContain('London');
+  });
 });
 
 describe('the two sets', () => {
