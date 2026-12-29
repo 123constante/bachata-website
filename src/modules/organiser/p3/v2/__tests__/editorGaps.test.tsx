@@ -31,6 +31,8 @@ import { AdminBar } from '../AdminBar';
 import { EventStatus } from '../useEventStatus';
 import { draftBlockWords } from '../EventStatusSheets';
 import { EveryBody } from '../EveryBody';
+import { OneOffRows } from '../OneOffBody';
+import { dayChangeCommand } from '../../../events/eventModel';
 import { OrgSheet } from '../OrgSheet';
 import { organisersPayload } from '../editorModel';
 import { patternWithinCap } from '../RepeatSheetV2';
@@ -340,9 +342,77 @@ describe('back to draft', () => {
   });
 });
 
+describe('a weekday change', () => {
+  const two = { ...WEEKLY, interval: 2, anchor_date: '2027-01-09' };
+  it('drops the first week of the old weekday, and keeps it on the same one', () => {
+    expect(dayChangeCommand(two, 5).payload).toEqual({ mode: 'weekly', interval: 2, weekdays: [5], end: { kind: 'none' } });
+    expect(dayChangeCommand(two, 6).payload).toEqual(two);
+  });
+});
+
+describe('not closed while saving', () => {
+  let done: (r: Res) => void = () => undefined;
+  beforeEach(() => { save = vi.fn(() => new Promise<Res>((r) => { done = r; })); });
+  const tryToClose = () => {
+    fireEvent.click(screen.getByTestId('v2-sheet-close'));
+    const scrim = screen.queryByTestId('v2-sheet-scrim'); if (scrim) fireEvent.click(scrim);
+    fireEvent.keyDown(document, { key: 'Escape' });
+  };
+  const fail = { ok: false, error: 'offline', raw: { text: '', network: true } };
+  const refusedThenCloses = async () => {
+    tryToClose();
+    expect(screen.getByTestId('v2-sheet')).toBeTruthy();
+    await act(async () => done(fail));
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('v2-sheet-close'));
+    expect(screen.queryByTestId('v2-sheet')).toBeNull();
+  };
+  it('Repeats', async () => {
+    wrap(<EveryBody ws={mk()} day="Saturday" saveNow={save as never} />);
+    fireEvent.click(screen.getByTestId('nb-fact-repeats'));
+    fireEvent.click(btn('Every 2 weeks'));
+    await waitFor(() => expect(btn('Save').disabled).toBe(false));
+    fireEvent.click(btn('Save'));
+    await refusedThenCloses();
+  });
+  it.each(['every', 'one-off'])('Organisers, %s', async (kind) => {
+    wrap(kind === 'every' ? <EveryBody ws={mk()} day="Saturday" saveNow={save as never} />
+      : <OneOffRows ws={mk({ format: 'one_off', recurrence_rule: null })} date={SATS[0] as never} saveNow={save as never} />);
+    fireEvent.click(screen.getByTestId('nb-fact-organisers'));
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'delta' } });
+    fireEvent.click(btn(/Delta Demo Dance/));
+    await waitFor(() => expect(btn('Save').disabled).toBe(false));
+    fireEvent.click(btn('Save'));
+    await refusedThenCloses();
+  });
+  it('a status sheet', async () => {
+    wrap(<AdminBar ws={mk()} saveNow={save as never} />);
+    fireEvent.click(screen.getByTestId('ap-status'));
+    fireEvent.click(screen.getByTestId('as-draft'));
+    fireEvent.click(await screen.findByTestId('draft-go'));
+    await refusedThenCloses();
+  });
+});
+
+describe('cancel this date from the Type sheet', () => {
+  it('opens that date, where it is cancelled', async () => {
+    wrap(<TypeControl ws={mk({ format: 'one_off', recurrence_rule: null }, [night('a', '2027-01-09', { going: 2 })])} />);
+    fireEvent.click(screen.getByTestId('admin-type'));
+    fireEvent.click(btn(/^Repeats/));
+    fireEvent.click(btn('Fri'));
+    fireEvent.click(btn(/Cancel this date/));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?night=a'));
+    expect(screen.queryByTestId('v2-sheet')).toBeNull();
+    expect(h.run).not.toHaveBeenCalled();
+  });
+});
+
 describe('the server', () => {
   it.each([['organiser_change_tickets_on_sale', /Stop sales first/], ['draft_has_bookings: 3', /cannot go back to draft/], ['invalid_transition: draft_has_bookings', /cannot go back to draft/]])('%s has plain words', (message, want) => {
     expect(commandErrorMessage({ message, code: 'P0001' })).toMatch(want);
+  });
+  it.each(['invalid_payload: anchor_date_weekday_mismatch', 'invalid_recurrence_payload: anchor_date_invalid', 'permission_denied: series.set_recurrence anchor_date_in_past'])('%s has plain words', (message) => {
+    expect(commandErrorMessage({ message, code: 'P0001' })).toMatch(/starting week again/);
   });
   it('a block read with a missing count throws, never reads as nobody booked', async () => {
     const real = await vi.importActual<{ fetchChangeBlocks: typeof _mocked }>('../../../shared/selfServeApi');

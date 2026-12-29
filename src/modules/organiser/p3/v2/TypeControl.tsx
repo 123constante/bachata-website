@@ -1,6 +1,7 @@
 // The admin "Type" row with its real data and saves. The drawn parts are in TypeChange.tsx.
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useInRouterContext } from 'react-router-dom';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../events/eventModel';
 import { collapseToOneDate, runSeriesCommand } from '../../shared/selfServeApi';
@@ -12,6 +13,7 @@ import { TypeRow, TypeSheets, type EventType, type TypeStep } from './TypeChange
 import { saveFailure } from './saveFailure';
 import { repeatCommand, type RepeatPick } from './useRepeatDryRun';
 import { useReloadWorkspace } from './useReloadWorkspace';
+import { OpenNight } from './EveryBody';
 
 export function TypeControl({ ws }: { ws: EventWorkspace }) {
   const today = londonTodayKey();
@@ -21,6 +23,8 @@ export function TypeControl({ ws }: { ws: EventWorkspace }) {
   const keys = useRef(new Map<string, string>());
   const going = useRef(false);
   const pick = useRef<RepeatPick | null>(null);
+  const [toNight, setToNight] = useState<string | null>(null);
+  const inRouter = useInRouterContext();
 
   const format = ws.series.format;
   const type: EventType = format === 'festival' ? 'festival' : format === 'one_off' ? 'oneoff' : 'repeats';
@@ -93,8 +97,10 @@ export function TypeControl({ ws }: { ws: EventWorkspace }) {
       {step.kind === 'repeat' && (
         <RepeatSheetV2 ws={ws} day={weekdayOfKey(startDate)} endedOn={null} startDate={startDate} today={today} always
           onSave={(day, end, pattern) => { pick.current = { ...pattern, day, end }; return save('repeats', null); }}
+          onCancelDate={(date, id) => { setStep({ kind: 'closed' }); setToNight(id ?? ws.dates.find((x) => x.occurrence_date === date)?.id ?? null); }}
           onClose={() => setStep({ kind: 'closed' })} />
       )}
+      {toNight && inRouter && <OpenNight id={toNight} onOpened={() => setToNight(null)} />}
     </>
   );
 }

@@ -3,11 +3,12 @@ import { V2Sheet } from './V2Sheet';
 import './firstDate.css';
 import type { Often } from '../model/repeat';
 import './gaps.css';
+import { WEEKDAY_NAMES } from '../../shared/dateWords';
 
 // Shows only: state comes in as props.
 
 const OFTEN: [Often, string][] = [['weekly', 'Every week'], ['fortnightly', 'Every 2 weeks'], ['except_last', 'Every week except the last one of the month']];
-const DAYS: [number, string][] = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
+const DAYS: [number, string][] = [1, 2, 3, 4, 5, 6, 0].map((n) => [n, WEEKDAY_NAMES[n].slice(0, 3)]);
 
 /** The Repeats sheet with "how often". `booked`: coming dates this change would remove that have people on them. */
 export function RepeatSheetOften({ day: d, often, starts, start, end, problem, off, notes, onDay, onOften, onStart, onEnd, adds, removes, booked, checking, busy, saveFailed, onCancelDate, onSave, onClose }: {

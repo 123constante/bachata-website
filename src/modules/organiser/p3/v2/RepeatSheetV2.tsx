@@ -109,13 +109,15 @@ function OftenSheet({ ws, day: shownDay, endedOn, startDate, today, always, onSa
     const b = hit.find((x) => shortDate(x.date) === label);
     if (b && onCancelDate) onCancelDate(b.date, b.id); else onClose();
   };
+  // Not closed mid-save: a refusal is shown here and nowhere else.
+  const close = () => { if (!going.current) onClose(); };
   return (
     <RepeatSheetOften day={d} often={often} starts={weeks.map(shortDate)} start={start} end={end} problem={problem} off={dry.off}
       adds={(dry.data?.addedDates ?? []).map(shortDate)} removes={(dry.data?.removedDates ?? []).map(shortDate)}
       booked={hit.map((x) => ({ date: shortDate(x.date), words: bookedOn(x.date) }))}
       checking={dry.checking} busy={busy} saveFailed={failed} notes={dry.checking ? null : dry.lines('fd', ['added', 'removed', 'booked'])}
       onDay={(n) => touch(() => { setD(n); setStartPick(null); })} onOften={(v) => touch(() => setOften(v))} onStart={(i) => touch(() => setStartPick(i))} onEnd={(v) => touch(() => setEnd(v))}
-      onCancelDate={cancelDate} onSave={() => void save()} onClose={onClose} />
+      onCancelDate={cancelDate} onSave={() => void save()} onClose={close} />
   );
 }
 

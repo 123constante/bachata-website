@@ -99,7 +99,7 @@ function FixParamOpener({ open }: { open: (t: string) => void }) {
 }
 
 /** Opens one date's own tab, where "Cancel this date" is (Router only). */
-function OpenNight({ id, onOpened }: { id: string; onOpened: () => void }) {
+export function OpenNight({ id, onOpened }: { id: string; onOpened: () => void }) {
   const [, setParams] = useSearchParams();
   useEffect(() => {
     setParams((p) => { const n = new URLSearchParams(p); n.set('night', id); n.delete('tab'); return n; });
@@ -258,11 +258,17 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const saveAbout = async (value: string | null) => { await send(V2.nightAbout, { default_description: value }, { default_description: s.default_description ?? null }); };
   const saveName = (v: string) => send(E.name, { name: v }, {}, true);
   const saveMusic = async (styles: string[]) => { await send(E.music, { default_music_styles: styles }, { default_music_styles: ws.musicStyles ?? [] }); };
+  // Organisers is not closed mid-save (its answer has to be seen), and a second tap sends nothing.
+  const savingOrgs = useRef(false);
   const saveOrgs = async (command: OwnerCommand, _ids: string[], ownLine = false) => {
-    const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
-    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, ownLine ? { ranNothing: (raw) => !raw.network } : { showFail: true });
-    if (r.ok) setSheet(null);
-    return r;
+    if (savingOrgs.current) return;
+    savingOrgs.current = true;
+    try {
+      const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
+      const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, ownLine ? { ranNothing: (raw) => !raw.network } : { showFail: true });
+      if (r.ok) setSheet(null);
+      return r;
+    } finally { savingOrgs.current = false; }
   };
   const ruleDay = seriesRuleDay(s, day);
   const saveRepeat = async (wd: number, end: string | null, pattern?: RepeatPattern) => {
@@ -531,7 +537,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
         facts={{ name, day, venue: venue?.name, music: ws.musicStyles ?? [], sessions: sortedRows.map((r) => [r.title || r.type, [r.start.slice(0, 5), r.end.slice(0, 5)].filter(Boolean).join('-')].filter(Boolean).join(' ')) }} />}
       {sheet === 'name' && <NameSheet current={name} day={oneOff ? '' : day} onSave={saveName} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
-      {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
+      {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => { if (!savingOrgs.current) setSheet(null); }} />}
       {sheet === 'repeats' && s.format === 'course' && (
         <V2Sheet open title={E.repeats} closeWord="Close" onClose={() => setSheet(null)}>
           <p className="txt" data-testid="course-repeats-why">A course runs a set number of classes, so its pattern can&rsquo;t change here. Open a date to change it, or add a date.</p>

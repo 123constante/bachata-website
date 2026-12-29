@@ -203,6 +203,8 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   // Organiser guards B (P383): the database keeps one organiser page the caller owns on the event (apply_aggregate_write_p5).
   { match: /^permission_denied: series\.set_organisers must keep an organiser you own/, message: 'You need to keep one organiser page you own or run. Ask the team to take over.' },
   { match: /^version_conflict/, message: VERSION_CONFLICT },
+  // Every 2 weeks: any refusal of the first week's date (anchor_date_*).
+  { match: /\banchor_date_/, message: 'The first week of this every 2 weeks pattern could not be saved. Pick the starting week again, then save.' },
   // Q10: the move guard. The date sheet handles it before it gets here; this is the net for any other caller.
   { match: /^date_has_people:/, message: 'Some people are on this date. Open the date and confirm the move to go ahead.' },
   // P3 W2b, the date sheet (handlers read on prod 2026-10-27). Anchored: the reason refusal lists every label.

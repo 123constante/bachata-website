@@ -58,11 +58,17 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
     if (r.ok) setSheet(null);
     return r;
   };
+  // Organisers is not closed mid-save (its answer has to be seen), and a second tap sends nothing.
+  const savingOrgs = useRef(false);
   const saveOrgs = async (command: OwnerCommand, _ids: string[], ownLine = false) => {
-    const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
-    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, ownLine ? { ranNothing: (raw) => !raw.network } : { showFail: true });
-    if (r.ok) setSheet(null);
-    return r;
+    if (savingOrgs.current) return;
+    savingOrgs.current = true;
+    try {
+      const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
+      const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, ownLine ? { ranNothing: (raw) => !raw.network } : { showFail: true });
+      if (r.ok) setSheet(null);
+      return r;
+    } finally { savingOrgs.current = false; }
   };
   const setLife = (to: 'paused' | 'live', toast: string) => once(async () => {
     const step: WriteStep = { part: toast, target: 'series', id: s.id, version: s.version, command: lifecycleCommand(to), order: 1 };
@@ -91,7 +97,7 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
       )}
       {sheet === 'name' && <NameSheet current={name} day="" onSave={(v) => send(E.name, { name: v }, {}, true)} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={async (m) => { await send(E.music, { default_music_styles: m }, { default_music_styles: ws.musicStyles ?? [] }); }} onClose={() => setSheet(null)} />}
-      {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
+      {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => { if (!savingOrgs.current) setSheet(null); }} />}
     </>
   );
   return { sheet, setSheet, error, setError, life, setLife, name, music, orgs, sheets };
