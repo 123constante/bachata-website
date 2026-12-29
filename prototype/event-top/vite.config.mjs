@@ -4,7 +4,6 @@ import react from '@vitejs/plugin-react-swc';
 import path from 'node:path';
 import tailwind from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
-import base from '../../tailwind.config';
 
 const here = import.meta.dirname;
 const root = path.resolve(here, '../..');
@@ -41,7 +40,7 @@ export default defineConfig({
   plugins: [swap, react()],
   resolve: { alias: { '@': path.join(root, 'src') } },
   // The app's Tailwind, told to also read the drawn views here.
-  css: { postcss: { plugins: [tailwind({ ...base, content: [`${norm(root)}/src/**/*.{ts,tsx}`, `${norm(here)}/**/*.{ts,tsx}`] }), autoprefixer()] } },
+  css: { postcss: { plugins: [tailwind(path.join(here, 'tailwind.config.ts')), autoprefixer()] } },
   define: {
     ...Object.fromEntries(on.map((k) => [`import.meta.env.VITE_ENABLE_${k}`, '"true"'])),
     'import.meta.env.VITE_VERCEL_ENV': '"production"',
