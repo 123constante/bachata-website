@@ -499,7 +499,7 @@ export async function buildBrandedImageCard(
   const titleLines = await layOutTitle(title, fontSemi, TEXT_MAX_W);
   const metaText = joinMeta(cardText(dateLine ?? ""), cardText(venueLine ?? ""));
   const meta = metaText ? await layOutMeta(metaText, fontReg, TEXT_MAX_W, accent) : null;
-  const course = courseLine ? await layOutMeta(courseLine, fontSemi, TEXT_MAX_W, "#ffffff") : null;
+  const course = courseLine ? await ellipsiseToWidth(courseLine, fontSemi, "Inter SemiBold", META_SIZES[0], accent, TEXT_MAX_W) : null;
   const pillLabel = ogPillLabel(eventType);
   const pill = pillLabel ? await buildPill(pillLabel, fontSemi, accent, dark) : null;
 

@@ -23,7 +23,7 @@ const inRouter = (node: React.ReactElement) => render(<MemoryRouter>{node}</Memo
 describe('course lines on people, places, embed and share', () => {
   afterEach(cleanup);
   it('organiser next nights: course row only', () => {
-    const props = { href: '#', name: 'N', posterUrl: null, weekday: 'Tuesday', time: '19:00', day: '5', month: 'Jan', chipText: null, chipSoon: false, metaLine: 'Hall', actionLabel: 'View', initials: 'SD', today: '2026-12-29' };
+    const props = { href: '#', name: 'N', posterUrl: null, weekday: 'Tuesday', time: '19:00', day: '5', month: 'Jan', chipText: null, chipSoon: false, metaLine: 'Hall', actionLabel: 'View', initials: 'SD' };
     inRouter(<NightsCard {...props} course={course} />);
     expect(screen.getByText(LINE)).toBeTruthy();
     cleanup();

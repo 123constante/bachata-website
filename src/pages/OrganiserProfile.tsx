@@ -319,7 +319,6 @@ const buildNightsCardProps = (
     chipSoon: chip?.soon ?? false,
     metaLine: venue,
     course: event.course,
-    today: todayKey,
     time: series ? null : eventTime(event.displayStart),
     dateCount: series?.dateCount,
     actionLabel: nightsActionLabel(),

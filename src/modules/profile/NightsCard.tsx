@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import RowLines from '@/components/course/RowLines';
+import { useLondonToday } from '@/hooks/useLondonToday';
 import { NO_FLYER_STYLE, ticketWeekdayLine } from '@/modules/profile/nightsCardModel';
 
 const SERIF = "'Cormorant Garamond', Georgia, serif";
@@ -31,9 +32,8 @@ export interface NightsCardProps {
   /** Countdown chip text (<= 11 chars) or null for none. */
   chipText: string | null;
   chipSoon: boolean;
-  /** Course facts of the shown date (undefined on other rows) and the London day they are read against. */
+  /** Course facts of the shown date; undefined on other rows. */
   course?: unknown;
-  today: string;
   /** Venue name only (no city), or null for no line. */
   metaLine: string | null;
   actionLabel: string;
@@ -47,6 +47,7 @@ export interface NightsCardProps {
 
 /** Upcoming event ticket (lower-fable): gold date stub, perforation, details, small flyer right. */
 export default function NightsCard(p: NightsCardProps) {
+  const todayKey = useLondonToday();
   const series = !!p.onClick;
   const soonest = !!p.isSoonest;
   const content = (
@@ -94,7 +95,7 @@ export default function NightsCard(p: NightsCardProps) {
         <div dir="auto" data-testid="nights-card-name" style={{ fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.12, marginTop: 4, color: '#F6F1EA', overflowWrap: 'anywhere' }}>
           {p.name}
         </div>
-        <RowLines course={p.course} today={p.today} />
+        <RowLines course={p.course} today={todayKey} />
         {p.metaLine && (
           <div dir="auto" data-testid="nights-card-venue" style={{ fontSize: 12.5, lineHeight: 1.3, marginTop: 2, color: 'rgba(246,241,234,0.72)', overflowWrap: 'anywhere' }}>
             {p.metaLine}
