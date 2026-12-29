@@ -23,6 +23,7 @@ import {
   citySelfCanonicalListing,
   citySubpageHasSsr,
   citySubpageSeo,
+  cityVenuesIsLondon,
 } from './app/cityCanonical';
 
 // ─── Configuration ────────────────────────────────────────────────────────────
@@ -347,6 +348,8 @@ export default async function middleware(request: Request): Promise<Response> {
     // canonicalisation, unrelated to this matcher.
     case 'city': {
       if (!CITY_SLUG_RE.test(id)) return next();
+      // London's venues page moved to /venues: every bot gets the route's 301, never a card.
+      if (cityVenuesIsLondon(segments)) return next();
       const isBareCity = segments.length === 2;
       // Bare /city/:slug is the city homepage (canonical: itself). Send search
       // crawlers to the rich prerendered homepage (next() -> the SPA rewrite

@@ -7,6 +7,7 @@ const CITY_PATH_PREFIX = '/city';
  *
  *   buildCityPath('london-gb')              → '/city/london-gb'
  *   buildCityPath('london-gb', 'parties')   → '/city/london-gb/parties'
+ *   buildCityPath('london-gb', 'venues')    → '/venues'      (London's one venues address)
  *   buildCityPath(undefined, 'parties')     → '/parties'     (no city context)
  *   buildCityPath(null)                     → '/'            (home)
  *
@@ -25,6 +26,7 @@ export function buildCityPath(
     const on = typeof document === 'undefined' ? homeServedOnRoot() : homeOnRootOnClient();
     if (on) return '/';
   }
+  if (segment === 'venues' && slug.toLowerCase() === HOME_ROOT_CITY_SLUG) return '/venues';
   return segment
     ? `${CITY_PATH_PREFIX}/${slug}/${segment}`
     : `${CITY_PATH_PREFIX}/${slug}`;
