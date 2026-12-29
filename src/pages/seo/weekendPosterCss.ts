@@ -36,6 +36,8 @@ export const WEEKEND_POSTER_CSS = `
 .wkp .intro{margin:16px 0 0;color:#ddd;font-size:15px;line-height:1.5;max-width:34em}
 @media (prefers-reduced-motion:reduce){.wkp{scroll-behavior:auto}.wkp .pin,.wkp .pin *{transition:none!important}}
 .wkp .rail{position:sticky;top:var(--app-header-h,60px);z-index:20;background:rgba(0,0,0,.94);border-bottom:1px solid var(--line);margin-top:20px}
+@media (max-width:767.98px){.wkp .rail{transition:top .2s ease}html.nv3-hidden .wkp .rail{--app-header-h:48px}}
+@media (prefers-reduced-motion:reduce){.wkp .rail{transition:none}}
 .wkp .days{display:flex}
 .wkp .days a{flex:1;display:flex;align-items:baseline;justify-content:center;gap:6px;min-height:48px;padding:11px 0 9px;font-family:var(--cond);font-weight:800;text-transform:uppercase;font-size:20px;letter-spacing:.06em;color:var(--dim);border-bottom:3px solid transparent}
 .wkp .days a small{font-family:var(--body);font-weight:400;font-size:11px;letter-spacing:0;color:#777}

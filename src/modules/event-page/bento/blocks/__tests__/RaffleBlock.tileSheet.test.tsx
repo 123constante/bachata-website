@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { act, fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { parseRaffleBoard } from '@/lib/raffleBoard';
 import { BOARD_SHAPES, EVENT_ID, openBox } from '@/lib/__tests__/raffleBoardFixtures';
@@ -32,6 +32,10 @@ vi.mock('@/modules/event-page/bento/BentoTile', () => ({
 
 import { RaffleBlock } from '../RaffleBlock';
 
+// Reduced motion: the lever opens the entry dialog at once, with no spin to wait for.
+const reducedMotion = () => {
+  window.matchMedia = ((q: string) => ({ matches: q.includes('prefers-reduced-motion'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+};
 const mount = () => render(<MemoryRouter><RaffleBlock eventId={EVENT_ID} box={openBox()} /></MemoryRouter>);
 
 beforeEach(() => {
@@ -49,13 +53,33 @@ beforeEach(() => {
 });
 
 describe('RaffleBlock tile sheet', () => {
-  it('shows the tap line and opens the redesign sheet', () => {
+  it('shows the machine and hands the dialog the redesign sheet', () => {
     mount();
-    expect(screen.getByText('Win a free night')).toBeTruthy();
+    expect(screen.getByTestId('raffle-box').textContent).toContain('WIN \u2014 a free night');
     expect(screen.getByText('Free to enter')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Enter the raffle' })).toBeTruthy();
-    expect(screen.getByTestId('raffle-tap-line')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pull the lever to enter the raffle' })).toBeTruthy();
     expect(h.dialogProps[h.dialogProps.length - 1]?.redesign).toBe(true);
+    expect(h.dialogProps[h.dialogProps.length - 1]?.open).toBe(false);
+  });
+  it('a pull opens the entry dialog after the spin', () => {
+    vi.useRealTimers();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Pull the lever to enter the raffle' }));
+    act(() => { vi.advanceTimersByTime(2400); });
+    expect(h.dialogProps[h.dialogProps.length - 1]?.open).toBe(false);
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(h.dialogProps[h.dialogProps.length - 1]?.open).toBe(true);
+    vi.useRealTimers();
+  });
+  it('reduced motion: a pull opens the entry dialog at once', () => {
+    const before = window.matchMedia;
+    reducedMotion();
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Pull the lever to enter the raffle' }));
+    expect(h.dialogProps[h.dialogProps.length - 1]?.open).toBe(true);
+    window.matchMedia = before;
   });
   it('rafflesPage off: no See who won link', () => {
     mount();

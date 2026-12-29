@@ -121,6 +121,8 @@ describe('navV3 phone header', () => {
     expect(NAV_V3_CSS).toContain('flex:1 1 0;width:auto;min-width:0;height:58px');
     expect(NAV_V3_CSS).toContain('.nv3-top{width:44px;height:44px;display:grid;place-items:center;color:#f3ead2');
     expect(NAV_V3_CSS).toContain('fill:#25D366');
+    // The server escapes these inside <style>: the rule breaks and hydration fails.
+    expect(NAV_V3_CSS).not.toMatch(/["'&<>]/);
     expect(NAV_V3_CSS).toContain('font-size:11px;font-weight:700;letter-spacing:.01em');
     expect(NAV_V3_CSS).toContain('35%{transform:translateY(-5px)}60%{transform:translateY(0)}');
     expect(NAV_V3_CSS).toContain('animation:nv3-bob 1.1s ease-in-out infinite');
