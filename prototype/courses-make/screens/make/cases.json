@@ -199,5 +199,5 @@
   {"id": "price-no-contact", "shows": ["With no link, your page says"], "gone": ["sent to your profile"], "pages": 2},
   {"id": "page-no-link", "shows": ["ASK THE ORGANISER TO BOOK", "Booked already? Tap I\u2019m going.", "@examplebachata"], "gone": ["Book with the organiser first", "will it be you?"], "pages": 3},
   {"id": "page-no-link", "as": "walk-ask-organiser", "taps": ["[data-testid=\"ask-to-book\"]"], "focus": "[data-block-id=\"organiser-card\"] a", "shows": ["@examplebachata"]},
-  {"id": "page-no-contact", "shows": ["BOOK WITH THE ORGANISER FIRST"], "gone": ["ASK THE ORGANISER", "@examplebachata"], "pages": 2}
+  {"id": "page-no-contact", "shows": ["Book with the organiser first."], "gone": ["ASK THE ORGANISER", "@examplebachata"], "pages": 2}
 ]
