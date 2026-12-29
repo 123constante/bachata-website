@@ -37,7 +37,7 @@ import { adminPickerKey, fetchPickerRows, pickedOrganiser, stillForLine, whoPage
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
 import { fieldSig, flyerCourse, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import { CreateStepsV2, HowOftenStep } from './CreateStepsV2';
-import { keepForKind, pushLeaveGuard, storedDraft } from './CreateStepsV2.parts';
+import { keepForKind, pushLeaveGuard, useSpentGuard, storedDraft } from './CreateStepsV2.parts';
 import { NewNightPage } from './NewNightPage';
 import { KitLoading, KitScreen, NoSignalBanner, StateBlock } from '../../ui/StateKit';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
@@ -244,6 +244,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       window.removeEventListener('beforeunload', onUnload);
     };
   }, [guardNow, guard, back.to]);
+  useSpentGuard(guardNow || save.state.s === 'discarding' || save.state.s === 'partial', guardOn); // a discard or a half save keeps its screen
   const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(leaveTo)); };
   const end = (

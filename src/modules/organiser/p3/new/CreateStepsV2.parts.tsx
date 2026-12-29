@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
@@ -157,3 +157,24 @@ export function pushLeaveGuard(): boolean {
     return true;
   } catch { return false; }
 }
+
+/**
+ * P787: the guard entry outlives what it guarded (typed, then cleared; a sheet opened and shut), so the next phone Back only
+ * used the entry up and nothing moved. While nothing is guarded, a Back that leaves the same screen showing goes back once more.
+ */
+export function useSpentGuard(guardNow: boolean, guardOn: { current: boolean }): void {
+  const was = useRef('');
+  useEffect(() => { was.current = screenNow(); });
+  useEffect(() => {
+    if (guardNow) return undefined;
+    const onPop = () => {
+      const s = window.history.state as { p3LeaveGuard?: number } | null;
+      if (!guardOn.current || s?.p3LeaveGuard === 1 || screenNow() !== was.current) return;
+      guardOn.current = false;
+      window.history.back();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [guardNow, guardOn]);
+}
+const screenNow = () => `${window.location.pathname} ${new URLSearchParams(window.location.search).get('step') ?? ''}`;
