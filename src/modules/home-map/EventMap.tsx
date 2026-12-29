@@ -510,8 +510,9 @@ export default function EventMap({
       attributionControl: !teaser,
       // The teaser's real floor is lower than `minZoom` and never changes: the cluster layer
       // builds its levels from it, and pins below the built levels collapse into one bubble.
+      // Whole number only: with 8.5 the cluster layer draws no pins at all.
       // The fit below holds the unpicked view at `minZoom`.
-      minZoom: teaser ? Math.min(minZoom, 8.5) : minZoom,
+      minZoom: teaser ? Math.min(minZoom, 8) : minZoom,
       maxZoom: 18,
       zoomSnap: 0.5,
       fadeAnimation: false,
