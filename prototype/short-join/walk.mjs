@@ -54,6 +54,10 @@ try {
   await shot();
   await btn('Continue').click();
   await shot();
+  await btn('Skip').click();
+  await shot();
+  await p.getByRole('checkbox', { name: 'Bachata sensual' }).click();
+  await shot();
   await btn('Skip the rest').click();
   await shot();
 } catch (e) {

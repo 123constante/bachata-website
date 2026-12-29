@@ -3,6 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { sendGoingIntentNow } from '@/modules/going/goingIntent';
+import { ALSO_CALLED, styleGroups } from '@/modules/areas/shared/teachingStyles';
+import { TeachList } from '@/modules/teacher-way-in/views/Journey';
+import { useCountryMark } from './countryMark';
 import { MoreQuestions } from './MoreQuestions';
 import { COUNT_NAME, FIXED_OPTIONS, PARTNER_GROUPS, WORDS, isLoaded, loadOptions, payloadFor, type Typed } from './moreQuestionData';
 import { PHONE_TAKEN, finishSaveError, saveProfileFinish, type ExtraKey, type MoreKey, type MustKey } from './profileFinishApi';
@@ -59,6 +62,8 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const options = useQuery({
     queryKey: ['more-question-options', key], queryFn: () => loadOptions(key), enabled: isLoaded(key), staleTime: Infinity, retry: false, networkMode: 'always',
   });
+
+  const countryMark = useCountryMark(key === 'nationality');
 
   // Counted once per screen per visit, going Back included.
   const counted = useRef(new Set<string>());
@@ -166,13 +171,27 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const words = WORDS[key];
   const picked = typed.picks[key] ?? [];
   const loaded = isLoaded(key);
+  const count_ = must ? `${start.before + idx + 1} of ${start.before + musts.length}` : `Extra ${idx - musts.length + 1} of ${start.extras.length}`;
+  // Styles: the teacher journey's grouped list. "Class skills" are things a teacher teaches, not dances.
+  if (key === 'styles') {
+    return (
+      <TeachList
+        key={key} n={count_} title={words.title} line={`${words.lead} You can skip this.`} options={[]}
+        groups={styleGroups(picked).filter((g) => g.name !== 'Class skills')} also={ALSO_CALLED}
+        picked={picked} busy={saving} extra={error ? <p className="poster-signup-err" role="alert">{error}</p> : null}
+        onToggle={pick} onBack={() => window.history.back()} onNext={() => (picked.length > 0 ? void next() : skip())}
+        onSkip={skip} onSkipRest={skipRest}
+      />
+    );
+  }
   return (
     <MoreQuestions
       key={key}
       step={key}
       {...words}
       lead={must ? words.lead : `${words.lead} You can skip this.`}
-      count={must ? `${start.before + idx + 1} of ${start.before + musts.length}` : `Extra ${idx - musts.length + 1} of ${start.extras.length}`}
+      count={count_}
+      mark={key === 'nationality' ? countryMark : undefined}
       options={loaded ? options.data : FIXED_OPTIONS[key]}
       loading={loaded && (options.isPending || options.isFetching)}
       onReload={loaded && options.isError ? () => void options.refetch() : undefined}
