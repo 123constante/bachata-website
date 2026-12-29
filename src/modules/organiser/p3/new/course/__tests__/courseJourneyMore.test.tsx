@@ -223,7 +223,7 @@ describe('carrying on', () => {
   it('a draft with no copy on this phone opens with the dates of the site', async () => {
     site.dates = ['2027-03-16', '2027-03-23', '2027-03-30'].map((occurrence_date, i) => ({ id: `o${i}`, occurrence_date, lifecycle_status: 'scheduled', version: 1 }));
     const ws = { ...(await fetchSeriesWorkspace('s9')), organiserIds: ['org-1'] };
-    page('/events/s9', '/events/:id', <CourseOpen ws={ws} other={<p>the editor</p>} />);
+    page('/events/s9', '/events/:id', <CourseOpen ws={ws as never} other={<p>the editor</p>} />);
     await waitFor(() => expect(readCourse('u1', 's9')).not.toBeNull());
     expect(readCourse('u1', 's9')).toMatchObject({ server: true, typed: false, course: { name: 'Example course', pattern: 'week', first: '2027-03-16', count: 3, skipped: [] } });
     expect(screen.queryByText('the editor')).toBeNull();
