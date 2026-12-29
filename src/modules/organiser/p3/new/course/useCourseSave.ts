@@ -197,7 +197,7 @@ export async function fetchCourseTerms(id: string): Promise<CourseTerms | null> 
 export type SaveOutcome =
   | { kind: 'saved'; raffleFailed: RaffleFailed }
   /** Everything but the photo is on the site. */
-  | { kind: 'photo'; words: string }
+  | { kind: 'photo'; words: string; raffleFailed: RaffleFailed }
   | { kind: 'live'; already: boolean; raffleFailed: RaffleFailed; /** It was live already, and what was typed since is not on it. */ unsaved?: boolean }
   | { kind: 'lost' }
   | Exclude<CourseRefusal, { kind: 'already' }>;
@@ -283,7 +283,7 @@ async function runSave({ user, organiser, first, publish }: Job): Promise<SaveOu
     const kept = readCourse(user, id)?.course ?? k.course;
     patch({ typed: !!photoWords || kept !== sentCourse });
     const raffleFailed = await raffle();
-    if (photoWords) return { kind: 'photo', words: photoWords };
+    if (photoWords) return { kind: 'photo', words: photoWords, raffleFailed };
     if (!publish) return { kind: 'saved', raffleFailed };
     if (await timed(profileQuestionsLeft(id))) return { kind: 'profile' };
     const ws = await timed(fetchSeriesWorkspace(id));

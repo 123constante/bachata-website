@@ -216,9 +216,9 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   };
 
   const dlook = flags.organiserMatchDrafts;
-  // The sheet's css is written under .r4me-dlook; wk-state keeps the wrapper from drawing a box.
+  // The sheet's css is written under .r4me-dlook. It sits outside .nb-root, so the wrapper needs its own style to draw no box.
   const sheet = asking && (
-    <div className={dlook ? 'r4me r4me-dlook wk-state' : 'r4me wk-state'}>
+    <div className={dlook ? 'r4me r4me-dlook' : 'r4me'} style={{ display: 'contents' }}>
       <DeleteDraftSheet id={asking.id} name={asking.name === L.noName ? '' : asking.name} look={dlook} onClose={() => setAsking(null)}
         onDeleted={() => { setGone((g) => new Set(g).add(asking.id)); setAsking(null); setDeleted(true); }} />
     </div>

@@ -113,7 +113,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
     } else if (out.kind === 'saved') { setDone({ already: false, raffleFailed: out.raffleFailed }); then(); }
     else if (out.kind === 'photo') {
       // Finish later: the rest is on the site, and the reason goes with it.
-      if (tap === 'later') { leave(true, out.words); return; }
+      if (tap === 'later') { setDone({ already: false, raffleFailed: out.raffleFailed }); leave(true, out.words); return; }
       if (!publish) go(ORDER[at + 1]); else setJump({ to: null });
       setSaid(photoBlock(out.words));
     } else if (out.kind === 'lost') setLost(true);
@@ -272,7 +272,13 @@ export function CourseOpen({ ws, other }: { ws: EventWorkspace; /** What anybody
   const { home, organisers } = useOrganiserChoice();
   const venues = useVenueOptions();
   // Decided once: newer typing on this phone needs nothing from the site, and a later save must not bring the wait back.
-  const [needTerms] = useState(() => !readCourse(user, ws.series.id)?.typed);
+  // Nor does a copy with the draft's own dates (courseFromWorkspace uses its pattern), so it opens without signal.
+  const [needTerms] = useState(() => {
+    const phone = readCourse(user, ws.series.id);
+    if (!phone) return true;
+    const dates = [...new Set(ws.dates.filter((d) => d.lifecycle_status !== 'cancelled').map((d) => d.occurrence_date))].sort();
+    return !phone.typed && classDates(phone.course).join() !== dates.join();
+  });
   const terms = useQuery({ queryKey: ['p3-course-terms', ws.series.id], queryFn: () => fetchCourseTerms(ws.series.id), enabled: needTerms && !!user, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false });
   const organiser = organisers.find((o) => ws.organiserIds.includes(o.id));
   if (home.isPending && !home.isPaused) return <KitLoading layout="form" onRetry={() => void home.refetch()} testId="course-loading" />;
