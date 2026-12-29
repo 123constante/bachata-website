@@ -42,7 +42,7 @@ export function coursePreviewSnapshot(c: CourseMake, page: Page, venue: VenueOpt
       meta_data_public: { tickets: [...price('course', 'Whole course', whole), ...price('one_class', 'One class', isPrice(whole) ? c.onePrice : '')] },
       actions: { ticket_url: c.link.trim() || null, website_url: null, facebook_url: null, instagram_url: null, pricing: null },
     },
-    // A new course has no contact buttons on its organiser card (organiser_card_slot_1 and _2 are empty), so none are shown here.
+    // The preview organiser carries no website or Instagram, so no contact buttons are drawn here (the live page has them).
     organisers: [{ id: page.id, display_name: page.name, avatar_url: page.avatar_url, href: null }], organiser_card: { slot_1: null, slot_2: null },
     occurrences, occurrence_effective: shown,
     location_default: {

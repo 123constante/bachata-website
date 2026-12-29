@@ -30,6 +30,7 @@ import { AboutSheet } from '@/modules/organiser/p3/v2/AboutSheet';
 import { FlyerSheet } from '@/modules/organiser/p3/v2/FlyerSheet';
 import { VideoSheet } from '@/modules/organiser/p3/v2/VideoSheet';
 import { NameSheet } from '@/modules/organiser/p3/v2/NameSheet';
+import { renameSteps } from '@/modules/organiser/p3/v2/renameSteps';
 import { MusicSheet } from '@/modules/organiser/p3/v2/MusicSheet';
 import { OrgSheet } from '@/modules/organiser/p3/v2/OrgSheet';
 import { RepeatSheetV2, type RepeatPattern } from '@/modules/organiser/p3/v2/RepeatSheetV2';
@@ -256,7 +257,12 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     return send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) }, flags.organiserMatchEventPage || !!picked);
   };
   const saveAbout = async (value: string | null) => { await send(V2.nightAbout, { default_description: value }, { default_description: s.default_description ?? null }); };
-  const saveName = (v: string) => send(E.name, { name: v }, {}, true);
+  const saveName = async (v: string) => {
+    const plan = renameSteps(ws, v, E.name);
+    const r = await saveNow(plan.steps, plan.before, label); // the name sheet shows a failed save itself
+    if (r.ok) setSheet(null);
+    return r;
+  };
   const saveMusic = async (styles: string[]) => { await send(E.music, { default_music_styles: styles }, { default_music_styles: ws.musicStyles ?? [] }); };
   // Organisers is not closed mid-save (its answer has to be seen), and a second tap sends nothing.
   const savingOrgs = useRef(false);

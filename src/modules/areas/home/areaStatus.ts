@@ -30,8 +30,8 @@ export const AREA_HREF: Record<AreaRole, string> = {
   dj: AREA_PATHS.dj,
 };
 
-/** The dancer's profile, with Home's count of questions left (0 or absent = none). */
-export type DancerForAreas = NextStepProfile & { askedLeft?: number };
+/** The dancer's profile, with Home's count of questions left (0 or absent = none) and Home's next question (P847). */
+export type DancerForAreas = NextStepProfile & { askedLeft?: number; askedNext?: string | null };
 
 export type AreaStatusKind = 'complete' | 'to-finish' | 'not-held' | 'declined';
 export interface AreaStatus { kind: AreaStatusKind; words: string }
@@ -95,7 +95,9 @@ export function areaStatus(
     if (dancer) {
       // Home's count when it has one (P844), so the three screens say the same number.
       const own = thingsLeftWords(dancer);
-      const words = own && dancer.askedLeft ? toFinishWords(role, dancer.askedLeft) : own;
+      // Only optional questions left: Home says "Next: <question>", not the server's "One thing left" (P847).
+      const asked = dancer.askedLeft ? toFinishWords(role, dancer.askedLeft) : dancer.askedNext ? `Next: ${dancer.askedNext}` : null;
+      const words = own && asked ? asked : own;
       return words ? { kind: 'to-finish', words } : { kind: 'complete', words: COMPLETE_WORDS };
     }
     if (row?.active && row.complete) return { kind: 'complete', words: COMPLETE_WORDS };

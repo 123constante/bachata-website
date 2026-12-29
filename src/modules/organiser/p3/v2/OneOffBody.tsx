@@ -13,6 +13,7 @@ import { londonTodayKey } from '@/lib/londonDate';
 import type { WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
 import { savedLabel } from '@/modules/organiser/p3/v2/WhereSheet';
 import { NameSheet } from '@/modules/organiser/p3/v2/NameSheet';
+import { renameSteps } from '@/modules/organiser/p3/v2/renameSteps';
 import { MusicSheet } from '@/modules/organiser/p3/v2/MusicSheet';
 import { OrgSheet } from '@/modules/organiser/p3/v2/OrgSheet';
 import { flags } from '@/lib/featureFlags';
@@ -58,6 +59,12 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
     if (r.ok) setSheet(null);
     return r;
   };
+  const saveName = async (v: string) => {
+    const plan = renameSteps(ws, v, E.name);
+    const r = await saveNow(plan.steps, plan.before, label); // the name sheet shows a failed save itself
+    if (r.ok) setSheet(null);
+    return r;
+  };
   // Organisers is not closed mid-save (its answer has to be seen), and a second tap sends nothing.
   const savingOrgs = useRef(false);
   const saveOrgs = async (command: OwnerCommand, _ids: string[], ownLine = false) => {
@@ -95,7 +102,7 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
           </div>
         </V2Sheet>
       )}
-      {sheet === 'name' && <NameSheet current={name} day="" onSave={(v) => send(E.name, { name: v }, {}, true)} onClose={() => setSheet(null)} />}
+      {sheet === 'name' && <NameSheet current={name} day="" onSave={saveName} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={async (m) => { await send(E.music, { default_music_styles: m }, { default_music_styles: ws.musicStyles ?? [] }); }} onClose={() => setSheet(null)} />}
       {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => { if (!savingOrgs.current) setSheet(null); }} />}
     </>
