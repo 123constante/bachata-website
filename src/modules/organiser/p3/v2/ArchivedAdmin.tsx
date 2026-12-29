@@ -12,7 +12,7 @@ import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import '@/modules/organiser/p3/v2/adminBar.css';
 
 /** What the server answers after a restore. */
-export type Restored = { lastNight: string; happened: number; neverRan: number; comingCancelled: number };
+type Restored = { lastNight: string; happened: number; neverRan: number; comingCancelled: number };
 
 export type RestoreStep =
   | { kind: 'closed' }

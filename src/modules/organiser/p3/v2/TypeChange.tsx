@@ -17,7 +17,7 @@ export type TypeStep =
   | { kind: 'refused' }
   | { kind: 'repeat' };
 
-export const TYPE_WORD: Record<EventType, string> = { repeats: 'Repeats', oneoff: 'One night', festival: 'Festival' };
+const TYPE_WORD: Record<EventType, string> = { repeats: 'Repeats', oneoff: 'One night', festival: 'Festival' };
 const TYPE_SUB: Record<EventType, string> = {
   repeats: 'Comes back every week or month',
   oneoff: 'Happens on one date',

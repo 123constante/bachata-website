@@ -1,7 +1,7 @@
 import { VERSION_CONFLICT } from '../../shared/copy';
 import { isServerRefusal, isVersionConflict } from '../../shared/selfServeErrors';
 
-export const NOT_SAVED = 'Not saved. Check your connection, then try again.';
+const NOT_SAVED = 'Not saved. Check your connection, then try again.';
 
 /** A save that did not answer (no signal) or was stale keeps the person on their step; anything else is the server saying no. */
 export function saveFailure(e: unknown): { kind: 'retry'; failed: string; reload?: boolean } | { kind: 'refused' } {
