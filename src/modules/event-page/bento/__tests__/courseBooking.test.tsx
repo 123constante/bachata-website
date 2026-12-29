@@ -261,6 +261,10 @@ describe('the course page', () => {
     expect(screen.getByText('Free')).toBeTruthy();
     expect(text()).not.toContain('How to pay');
   });
+  it('a course to book first with no link can still be paid at the door', async () => {
+    await mount({ pay: ['door'], link: null, signup: 'sign_up_first' });
+    expect(screen.getByText('How to pay: Pay at the door')).toBeTruthy();
+  });
   it('the same page as a weekly event keeps its own words', async () => {
     await mount({ format: 'recurring', pay: ['bank_transfer'] });
     for (const w of ['Course \u00b7', 'Next class', 'How to pay', 'Book each class']) expect(text()).not.toContain(w);
