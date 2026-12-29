@@ -49,6 +49,16 @@ function Sheet({ where, onClose, onAdd }: { where: SwitcherWhere; onClose: () =>
   const qc = useQueryClient();
   useEffect(() => { loadEmberFont(); }, []);
 
+  // Try again always shows the wait, so a tap is never silent: with no signal the read only pauses and fails again.
+  const [retrying, setRetrying] = useState(false);
+  const retry = () => {
+    setRetrying(true);
+    void Promise.allSettled([
+      qc.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' || q.state.fetchStatus === 'paused' }),
+      new Promise((done) => setTimeout(done, 600)),
+    ]).then(() => setRetrying(false));
+  };
+
   // Rows already read stay up through a failed refetch. No signal and nothing cached is a failure, not a long wait.
   const failed = state.status === 'failed' || (roles.data === undefined && (roles.isError || roles.fetchStatus === 'paused'));
   const waiting = state.status !== 'ready' || roles.data === undefined || progress.fetchStatus === 'fetching' && progress.isPending;
@@ -70,14 +80,14 @@ function Sheet({ where, onClose, onAdd }: { where: SwitcherWhere; onClose: () =>
 
   return (
     <SwitchSheet
-      state={failed ? 'error' : waiting ? 'loading' : 'ready'}
+      state={retrying ? 'loading' : failed ? 'error' : waiting ? 'loading' : 'ready'}
       current={where.area}
       rows={rows}
       allTo={AREA_PATHS.areas}
       onGo={onGo}
       onAdd={onAdd}
       onClose={onClose}
-      onRetry={() => void qc.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' })}
+      onRetry={retry}
     />
   );
 }

@@ -135,6 +135,21 @@ describe('SwitchSheetV2', () => {
     await screen.findByTestId('switch-sheet-v2-card-dancer');
   });
 
+  it('Try again with no signal shows the wait, then the error card again', async () => {
+    world.facts = { ...dancer, organisers: [] };
+    onlineManager.setOnline(false);
+    try {
+      await open({ area: 'dancer' });
+      await screen.findByTestId('switch-sheet-v2-failed');
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(screen.queryByTestId('switch-sheet-v2-failed')).toBeNull();
+      expect(screen.getByTestId('switch-sheet-v2').textContent).toContain('Loading your areas');
+      await screen.findByTestId('switch-sheet-v2-failed', undefined, { timeout: 2000 });
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
   it('a failed refetch keeps the dancer card and every other row, not the error card', async () => {
     world.facts = { ...dancer, organisers: [] };
     world.rows = [role('teacher')];
