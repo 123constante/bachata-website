@@ -29,8 +29,7 @@ export function CourseLook({ children, lost, raffle, page, status, block, onBack
           {status === 'offline' && <NoSignalBanner />}
           {status === 'signedout' && <SignInAgain onSignIn={onSignIn} />}
           {block && <Blocked {...block} />}
-          {!lost && <p className="p3-note cm-saved">{`Only you can see it until you tap Publish.${page ? ` It goes under ${page}.` : ''}`}</p>}
-          <p className="p3-note cm-saved">{raffle ? 'Raffle: On' : 'Raffle: Off'}</p>
+          <p className="p3-note cm-saved">{!lost && <>{`Only you can see it until you tap Publish.${page ? ` It goes under ${page}.` : ''}`}<br /></>}{raffle ? 'Raffle: On' : 'Raffle: Off'}</p>
         </WeekShell>
       </div>
       <div className="cm-look-out"><div className="cm-look-in" tabIndex={0} role="region" aria-label="Your page"><div ref={box}>{children}</div></div></div>

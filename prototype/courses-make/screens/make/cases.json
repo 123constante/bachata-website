@@ -170,16 +170,16 @@
   {"id": "resume-new", "as": "walk-throw", "taps": ["button:text-is(\"Throw it away\")", "button:text-is(\"Yes, throw it away\")"], "shows": ["What kind is it?"], "gone": ["Not finished yet"]},
   {"id": "dates-limit", "as": "walk-throw-events", "taps": ["button:text-is(\"Delete a draft\")", "button:text-is(\"Throw it away\")", "button:text-is(\"Yes, throw it away\")"], "shows": ["My events"], "gone": ["Bachata for Beginners"]},
   {"id": "price-raffle-on", "shows": ["Raffle: On", "Dancers can enter a free draw for your guest list."], "gone": ["Raffle: Off"], "pages": 2},
-  {"id": "look-raffle-on", "shows": ["Raffle: On", "Win a free night", "Enter the raffle"], "gone": ["Raffle: Off"], "pages": 4},
-  {"id": "page-raffle", "shows": ["Win a free night", "Enter the raffle"], "pages": 4},
+  {"id": "look-raffle-on", "shows": ["Raffle: On", "WIN A FREE NIGHT", "ENTER THE RAFFLE"], "gone": ["Raffle: Off"], "pages": 4},
+  {"id": "page-raffle", "shows": ["WIN A FREE NIGHT", "ENTER THE RAFFLE"], "pages": 4},
   {"id": "price-filled", "as": "walk-raffle-on", "taps": ["[data-testid=\"p3-new-raffle-switch\"]"], "shows": ["Raffle: On"], "gone": ["Raffle: Off"], "pages": 2},
   {"id": "price-filled", "as": "walk-raffle-off-again", "taps": ["[data-testid=\"p3-new-raffle-switch\"]", "[data-testid=\"p3-new-raffle-switch\"]"], "shows": ["Raffle: Off", "Dancers can enter a free draw for your guest list."], "gone": ["Raffle: On"]},
-  {"id": "price-filled", "as": "walk-raffle-look", "taps": ["[data-testid=\"p3-new-raffle-switch\"]", "button:text-is(\"See the page\")"], "shows": ["Check your page", "Raffle: On", "Win a free night"], "gone": ["Raffle: Off"]},
-  {"id": "price-filled", "as": "walk-raffle-off-look", "taps": ["button:text-is(\"See the page\")"], "shows": ["Check your page", "Raffle: Off"], "gone": ["Win a free night", "Enter the raffle"]},
-  {"id": "price-filled", "as": "walk-raffle-publish", "taps": ["[data-testid=\"p3-new-raffle-switch\"]", "button:text-is(\"See the page\")", "button:text-is(\"Publish\")", "button:text-is(\"See the page\")"], "shows": ["Win a free night", "Enter the raffle"]},
+  {"id": "price-filled", "as": "walk-raffle-look", "taps": ["[data-testid=\"p3-new-raffle-switch\"]", "button:text-is(\"See the page\")"], "shows": ["Check your page", "Raffle: On", "WIN A FREE NIGHT"], "gone": ["Raffle: Off"]},
+  {"id": "price-filled", "as": "walk-raffle-off-look", "taps": ["button:text-is(\"See the page\")"], "shows": ["Check your page", "Raffle: Off"], "gone": ["WIN A FREE NIGHT", "ENTER THE RAFFLE"]},
+  {"id": "price-filled", "as": "walk-raffle-publish", "taps": ["[data-testid=\"p3-new-raffle-switch\"]", "button:text-is(\"See the page\")", "button:text-is(\"Publish\")", "button:text-is(\"See the page\")"], "shows": ["WIN A FREE NIGHT", "ENTER THE RAFFLE"]},
   {"id": "resume-raffle"},
   {"id": "resume-raffle", "as": "walk-raffle-reload", "taps": ["button:text-is(\"Carry on\")"], "shows": ["step 5 of 6", "Raffle: On"], "gone": ["Raffle: Off"]},
   {"id": "price-filled", "as": "walk-raffle-back", "taps": ["[data-testid=\"p3-new-raffle-switch\"]", ".evs-back", "button:text-is(\"Next\")"], "shows": ["step 5 of 6", "Raffle: On"], "gone": ["Raffle: Off"]},
   {"id": "price-filled", "as": "walk-raffle-look-back", "taps": ["[data-testid=\"p3-new-raffle-switch\"]", "button:text-is(\"See the page\")", ".cm-look .evs-back"], "shows": ["step 5 of 6", "Raffle: On"], "gone": ["Raffle: Off"]},
-  {"id": "price-filled", "as": "walk-raffle-draft", "taps": ["[data-testid=\"p3-new-raffle-switch\"]", "button:text-is(\"Save as draft\")", "button:text-is(\"See the page\")"], "shows": ["Check your page", "Raffle: On", "Win a free night"], "gone": ["Raffle: Off"]}
+  {"id": "price-filled", "as": "walk-raffle-draft", "taps": ["[data-testid=\"p3-new-raffle-switch\"]", "button:text-is(\"Save as draft\")", "button:text-is(\"See the page\")"], "shows": ["Check your page", "Raffle: On", "WIN A FREE NIGHT"], "gone": ["Raffle: Off"]}
 ]
