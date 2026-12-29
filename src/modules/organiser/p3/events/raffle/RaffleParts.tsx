@@ -13,7 +13,7 @@ import {
   type RaffleAudience, type RaffleNight, type RaffleRead, type ReadResult,
 } from './raffleModel';
 import { useP3Home } from '../../data/useP3Data';
-import { useManagedTypes } from '../../tickets/data';
+import { fetchManagedTypes, ticketKeys } from '../../../tickets/ticketsApi';
 import { eventWorkspaceQueryKey, fetchEventWorkspace } from '../../../shared/runCommands';
 import { parsePayment } from '../../../events/paymentModel';
 
@@ -77,7 +77,8 @@ function useCourseFact(seriesId: string) {
   const s = ws.data?.series;
   const prices = (Array.isArray(s?.passes) ? s.passes as unknown[] : []).map((p) => (p as { price?: unknown } | null)?.price).filter((p): p is number => typeof p === 'number');
   const looksFree = !!s && (parsePayment(s.payment_methods).includes('free') ? !prices.some((p) => p > 0) : prices.length > 0 && prices.every((p) => p === 0));
-  const types = useManagedTypes(seriesId, isCourse && looksFree);
+  // The same cache entry as the Tickets screen (useManagedTypes).
+  const types = useQuery({ queryKey: [...ticketKeys.all, 'manage', seriesId], queryFn: () => fetchManagedTypes(seriesId), enabled: isCourse && looksFree });
   const needs = [home, ...(isCourse ? [ws] : []), ...(looksFree ? [types] : [])];
   return {
     isCourse,
