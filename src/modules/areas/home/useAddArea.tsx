@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { AREA_PATHS } from '@/lib/areaPaths';
 import { openJourney } from '@/modules/teacher-way-in/journeyDoor';
-import { requestLeave } from '@/modules/areas/shared/leaveGuard';
+import { requestSwitch } from '@/modules/areas/shared/leaveGuard';
 import { DoYouSheet } from './DoYouSheet';
 import { REAL_ROLE_WRITERS, myRoleIntentQueryKey, myRolesQueryKey, type RoleWriters } from './rolesApi';
 
@@ -25,7 +25,7 @@ export function useAddArea(writers: RoleWriters = REAL_ROLE_WRITERS) {
     const href = role === 'teacher' ? await openJourney({ uid, way: 'add', back: AREA_PATHS.areas }) : null;
     // Went elsewhere while it was read: not pulled back.
     // A form with unsaved typing asks Discard first; nothing is thrown away before that answer.
-    if (window.location.pathname === from) requestLeave(() => navigate(href ?? AREA_PATHS[role]));
+    if (window.location.pathname === from) requestSwitch(() => navigate(href ?? AREA_PATHS[role]));
   };
 
   const sheet = asking ? <DoYouSheet key={asking} role={asking} writers={writers} onDone={(yes) => done(asking, yes)} onClose={() => setAsking(null)} /> : null;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { requestLeave } from '@/modules/areas/shared/leaveGuard';
+import { requestSwitch } from '@/modules/areas/shared/leaveGuard';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -165,7 +165,7 @@ describe('New night page (organiserMatchCreate)', () => {
     fireEvent.click(await screen.findByTestId('nn-name'));
     fireEvent.change(screen.getByTestId('nns-sheet-name').querySelector('input')!, { target: { value: 'Half typed' } });
     const go = vi.fn();
-    act(() => requestLeave(go));
+    act(() => requestSwitch(go));
     fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
     await back();
     fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
@@ -177,7 +177,7 @@ describe('New night page (organiserMatchCreate)', () => {
     fireEvent.click(await screen.findByTestId('nn-name'));
     fireEvent.change(screen.getByTestId('nns-sheet-name').querySelector('input')!, { target: { value: 'Half typed' } });
     const go = vi.fn();
-    act(() => requestLeave(go));
+    act(() => requestSwitch(go));
     fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
     expect(go).toHaveBeenCalledTimes(1);
   });

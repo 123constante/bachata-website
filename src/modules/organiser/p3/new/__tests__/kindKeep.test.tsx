@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { requestLeave } from '@/modules/areas/shared/leaveGuard';
+import { requestSwitch } from '@/modules/areas/shared/leaveGuard';
 import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -527,10 +527,10 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
     fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
     fireEvent.change((await screen.findAllByTestId('p3-new-sess-title'))[0], { target: { value: 'Typed class' } });
     const go = vi.fn();
-    act(() => requestLeave(go));
+    act(() => requestSwitch(go));
     fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
     expect(go).not.toHaveBeenCalled();
-    act(() => requestLeave(go));
+    act(() => requestSwitch(go));
     fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
     expect(go).toHaveBeenCalledTimes(1);
   }, 12000);

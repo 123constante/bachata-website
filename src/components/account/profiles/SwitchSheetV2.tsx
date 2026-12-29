@@ -7,7 +7,7 @@ import { AREA_PATHS } from '@/lib/areaPaths';
 import { flags } from '@/lib/featureFlags';
 import { loadEmberFont } from '@/modules/organiser/ui';
 import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
-import { isLeaveDirty, requestLeave } from '@/modules/areas/shared/leaveGuard';
+import { requestSwitch } from '@/modules/areas/shared/leaveGuard';
 import { sheetRows } from '@/modules/areas/home/areaRows';
 import { fetchMyRoles, myRolesQueryKey } from '@/modules/areas/home/rolesApi';
 import { useAddArea } from '@/modules/areas/home/useAddArea';
@@ -74,8 +74,7 @@ function Sheet({ where, onClose, onAdd }: { where: SwitcherWhere; onClose: () =>
     e.preventDefault();
     onClose();
     const go = () => navigate(to, to === AREA_PATHS.areas ? { state: { from: where.area } } : undefined);
-    if (isLeaveDirty()) requestLeave(go);
-    else go();
+    requestSwitch(go);
   };
 
   return (
