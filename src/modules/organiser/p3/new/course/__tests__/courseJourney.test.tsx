@@ -5,17 +5,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
 import { rawWorkspace } from '@/modules/organiser/events/__tests__/fixtures';
-import { blankCourse, type CourseMake } from './courseMake';
+import { blankCourse, type CourseMake } from '../courseMake';
 
 type Args = Record<string, unknown>;
-const { rpc, user } = vi.hoisted(() => ({ rpc: vi.fn(), user: { id: 'u1' } }));
+const { rpc, user, invalidatePublicEventCaches } = vi.hoisted(() => ({ rpc: vi.fn(), user: { id: 'u1' }, invalidatePublicEventCaches: vi.fn() }));
+vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, from: vi.fn(), storage: { from: vi.fn() } } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user }) }));
 vi.mock('@/modules/organiser/shared/createCity', () => ({ resolveCreateCityId: async () => 'c1' }));
 vi.mock('@/modules/organiser/home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => false }));
-vi.mock('./coursePreview', () => ({ default: () => <p>the page</p> }));
-const { CourseNew } = await import('./CourseJourney');
-const { keepCourse, keptCourses, newCourse } = await import('./useCourseSave');
+vi.mock('../coursePreview', () => ({ default: () => <p>the page</p> }));
+const { CourseNew } = await import('../CourseJourney');
+const { keepCourse, keptCourses, newCourse } = await import('../useCourseSave');
 
 const ORG = { id: 'org-1', name: 'Example Bachata', role: 'owner', city_id: 'c1', lifecycle_status: 'live', series: [] } as unknown as HomeOrganiser;
 const full: CourseMake = {
@@ -33,6 +34,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   user.id = 'u1';
   raffleRefused.on = false;
+  invalidatePublicEventCaches.mockClear();
   site = { status: null, raffle: false, raffleSent: [], saves: [], lives: 0, lose: 'none' };
   const LOST = { data: null, error: { message: 'TypeError: Failed to fetch' } };
   rpc.mockImplementation(async (fn: string, a: Args) => {
@@ -97,6 +99,7 @@ describe('a course from the first screen to live', () => {
       expect(s.p_payload).toMatchObject({ pattern: sent, skip_dates: skips });
     }
     expect(site.lives).toBe(1);
+    expect(invalidatePublicEventCaches).toHaveBeenCalledTimes(1); // once, when it goes live: a draft is on no public page
     expect(keptCourses('u1')).toEqual([]);
   });
 

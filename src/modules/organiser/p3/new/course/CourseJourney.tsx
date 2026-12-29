@@ -8,6 +8,7 @@ import { signInHref } from '@/modules/organiser/shared/publicClaim';
 import { useVenueOptions } from '@/modules/organiser/shared/publicVenues';
 import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
 import { captionOf, nightLinkOf, shareText } from '@/modules/organiser/p3/dash/shareLinks';
+import { publicEventRefOf } from '@/modules/organiser/p3/data/home';
 import { P3_PATHS, p3StartReview } from '@/modules/organiser/p3/shell/paths';
 import { useOrganiserChoice } from '@/modules/organiser/switch/useOrganiserChoice';
 import { KitLoading, useOnline } from '@/modules/organiser/ui/StateKit';
@@ -191,14 +192,17 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
       </CourseLook>
     );
   }
-  const link = nightLinkOf(window.location.origin, k.id) ?? '';
+  // The page list is read again after a publish, and brings the course's short address.
+  const row = organiser.series.find((s) => s.id === k.id);
+  const ref = (row && publicEventRefOf(row)) || k.id;
+  const link = nightLinkOf(window.location.origin, ref) ?? '';
   return (
     <CourseDone course={course} result={result} ahead={ahead} already={done.already} raffleFailed={done.raffleFailed} page={page} ready={!missingFor(course, now).length}
       onEvents={() => navigate(P3_PATHS.events)}
       // The look needs the newest on the site; before that, carry on at the last screen with fields.
       onEdit={() => { const to = firstMissing(course, now); go(to === 'look' && result !== 'draft' ? 'price' : to); }}
       onShare={() => { const d = classDates(course)[0]; void shareText(course.name.trim(), captionOf(course.name.trim(), d ? dayWords(d) : '', link), link).catch(() => undefined); }}
-      onSee={() => navigate(`/event/${k.id}`)} />
+      onSee={() => navigate(`/event/${encodeURIComponent(ref)}`)} />
   );
 }
 
