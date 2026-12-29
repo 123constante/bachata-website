@@ -65,7 +65,7 @@ const LOCKED_MESSAGE = 'Too many tries. Send a new code to carry on.';
 const EXPIRED_MESSAGE = 'This code has run out. Codes last a few minutes.';
 const UNCHECKED_MESSAGE = 'We could not check that code. Please try again.';
 const WAIT_MESSAGE = 'Too many tries just now. Wait a minute, then try again.';
-const USED_MESSAGE = 'That code may already have been used, or is not right. Send a new code.';
+const USED_MESSAGE = 'That code may already have been used, or is not right. Get a new code below.';
 /** Flow 4b: wrong and expired are different problems with different words; the soft limit counts down. */
 export const wrongCodeMessage = (triesLeft: number): string =>
   `That code is not right. Check the latest email. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`;
