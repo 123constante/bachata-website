@@ -201,7 +201,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       window.removeEventListener('beforeunload', onUnload);
     };
   }, [guardNow, guard, backTo, step, savesOnBack, savedDraftHeld, asksOnBack, forPage]);
-  useSpentGuard(guardNow, guardOn);
+  useSpentGuard(guardNow || save.state.s === 'discarding', guardOn); // a discard or a half save keeps its screen
   const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(leaveTo)); };
   const leaveSheet = (<>

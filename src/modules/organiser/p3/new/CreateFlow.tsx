@@ -244,7 +244,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       window.removeEventListener('beforeunload', onUnload);
     };
   }, [guardNow, guard, back.to]);
-  useSpentGuard(guardNow, guardOn);
+  useSpentGuard(guardNow || save.state.s === 'discarding' || save.state.s === 'partial', guardOn); // a discard or a half save keeps its screen
   const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(leaveTo)); };
   const end = (
