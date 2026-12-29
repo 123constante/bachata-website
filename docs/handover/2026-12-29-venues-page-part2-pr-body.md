@@ -31,7 +31,14 @@ The new venues page on real data (part 1), now server-rendered with one address 
 
 **CI steps run in the cloud sandbox**
 
-@@CI@@
+| Step | Result |
+|---|---|
+| Unit (`test:unit`, 8 parts, plus the timing group) | 47,595 passed, 18 failed. 1 was this change (a test pinned the removed "on one map" words): fixed, now passes. The other 17 are part 1's list: 12 live-database tests (no working keys here) and 5 `integrityCouldNotRun`. After the last code changes only the venues, city and middleware tests were run again |
+| tsc, knip, dancer isolation, mojibake, integrity, legacy tables and program reads, plan hygiene, chunk cycles, build | pass |
+| `check:images`, `lint:architecture`, `check:rpc-typing`, `check:wallclock-brand`, `check:p3-refusal-reasons` | fail, as in part 1 on main; no file of this PR is named |
+| `check:bundle-budget`, `check:first-load-requests`, `check:lazy-route-css` | fail or cannot run here: the first cannot read `vite.config.ts` (not touched by this PR), the second finds no prerendered page, the third names no venues file. **So the page weight was not measured** |
+| Production-build browser suite | stopped at the time limit after 67 of 73, with 32 failures on organiser and sign-in screens. 31 of them also fail on main; the other, the sign-in code box, failed 2 of 3 runs here and did not fail in one run on main. This PR touches no sign-in code, but the cause was not found |
+| `test:e2e`, `test:e2e:p3`, phone suite | not run again: no spec in them opens a venues page |
 
 ## Verified on real data
 - Shapes surveyed: read-only on production, 2026-12-29. 69 venues: 63 London, 2 Birmingham, 1 each Budapest, Gammarth, Istanbul, Nottingham. `week_events` is live on all 69 rows, filled on 11; 27 have a next event; 1 London venue has no photo, 2 have no walkable station; no row lacks a slug. Switched-on cities: London and Birmingham only.
