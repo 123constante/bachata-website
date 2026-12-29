@@ -80,7 +80,7 @@ describe('passes', () => {
     expect(dropPass(PASSES, 'b')).toEqual([PASSES[0], PASSES[2]]);
   });
   it('a new pass sent twice under one id stays one pass', () => {
-    const p = { id: 'new', name: 'Party', price: '30', currency: 'EUR', note: '', days: ['2027-01-29'] };
+    const p = { id: 'new', name: 'Party', price: '30', early: '', currency: 'EUR', note: '', days: ['2027-01-29'] };
     const once = putPass(PASSES, p, 'n');
     expect(once.at(-1)).toEqual({ id: 'n', name: 'Party', price: 30, currency: 'EUR', covers_days: ['2027-01-29'] });
     expect(putPass(once, p, 'n')).toEqual(once);

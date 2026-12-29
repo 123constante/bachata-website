@@ -9,7 +9,9 @@ import { dayWord, type Pass, type Sheet } from './festivalModel';
 import './festival.css';
 
 const SIGN: Record<string, string> = { GBP: '\u00A3', EUR: '\u20AC', USD: '$' };
-const money = (p: Pass) => (p.price ? `${SIGN[p.currency] ?? `${p.currency} `}${p.price}` : 'No price');
+const amount = (p: Pass, n: string) => `${SIGN[p.currency] ?? `${p.currency} `}${n}`;
+const money = (p: Pass) => (!p.price ? 'No price' : p.early ? `${amount(p, p.early)} early-bird, full ${amount(p, p.price)}` : amount(p, p.price));
+const isPrice = (v: string) => /^\d+(\.\d{1,2})?$/.test(v);
 const covers = (p: Pass, days: string[]) => (!p.days.length ? 'No day chosen' : p.days.length === days.length ? 'Every day' : p.days.map(dayWord).join(', '));
 
 export function FestivalPasses({ passes, days, dropped, readOnly, sheet, busy, onSheet, onSave, onDelete, onBack }: {
@@ -30,7 +32,7 @@ export function FestivalPasses({ passes, days, dropped, readOnly, sheet, busy, o
       {!readOnly && <button type="button" className="as-go" onClick={() => onSheet({ kind: 'pass', id: null })}>Add a pass</button>}
       <V2Sheet open={sheet.kind === 'pass'} title={sheet.kind === 'pass' && sheet.id ? 'Pass' : 'Add a pass'} onClose={() => onSheet({ kind: 'closed' })}>
         {sheet.kind === 'pass' && (
-          <PassBody first={passes.find((p) => p.id === sheet.id) ?? { id: 'new', name: '', price: '', currency: 'GBP', note: '', days: [] }}
+          <PassBody first={passes.find((p) => p.id === sheet.id) ?? { id: 'new', name: '', price: '', early: '', currency: 'GBP', note: '', days: [] }}
             isNew={!sheet.id} days={days} failed={sheet.failed} busy={busy} onSave={onSave} onDelete={onDelete} />
         )}
       </V2Sheet>
@@ -42,7 +44,7 @@ function PassBody({ first, isNew, days, failed, busy, onSave, onDelete }: { firs
   const [p, setP] = useState(first);
   const [sure, setSure] = useState(false);
   const set = (patch: Partial<Pass>) => setP((was) => ({ ...was, ...patch }));
-  const why = !p.name.trim() ? 'Give the pass a name.' : !/^\d+(\.\d{1,2})?$/.test(p.price) ? 'Type the price as a number.' : !p.days.length ? 'Choose at least one day.' : null;
+  const why = !p.name.trim() ? 'Give the pass a name.' : !isPrice(p.price) ? 'Type the price as a number.' : p.early && !isPrice(p.early) ? 'Type the early-bird price as a number.' : p.early && Number(p.early) >= Number(p.price) ? 'Early-bird must be less than the price.' : !p.days.length ? 'Choose at least one day.' : null;
   return (
     <div className="p3-theme fe-stack">
       <label className="p3-field" htmlFor="fp-name">Name</label>
@@ -53,6 +55,9 @@ function PassBody({ first, isNew, days, failed, busy, onSave, onDelete }: { firs
         <div className="p3-stack-s"><label className="p3-field" htmlFor="fp-cur">Money</label>
           <select id="fp-cur" className="p3-in" value={p.currency} onChange={(e) => set({ currency: e.target.value })}><option>GBP</option><option>EUR</option>{!['GBP', 'EUR'].includes(first.currency) && <option>{first.currency}</option>}</select></div>
       </div>
+      <label className="p3-field" htmlFor="fp-early">Early-bird price (optional)</label>
+      <input id="fp-early" className="p3-in" inputMode="decimal" value={p.early} placeholder="80" onChange={(e) => set({ early: e.target.value })} />
+      <p className="p3-note">Dancers see this price, with the full price crossed out. Empty it to end early-bird.</p>
       <label className="p3-field" htmlFor="fp-note">Note (optional)</label>
       <input id="fp-note" className="p3-in" value={p.note} placeholder="What it includes" onChange={(e) => set({ note: e.target.value })} />
       <span className="p3-field">Days</span>

@@ -15,7 +15,7 @@ export const dayWord = shortLabel;
 export type FestSession = DraftSession & { section: string };
 /** `offset` = the stored date_offset_days: what names a day in every edit. */
 export type Day = { date: string; sessions: FestSession[]; offset: number };
-export type Pass = { id: string; name: string; price: string; currency: string; note: string; days: string[] };
+export type Pass = { id: string; name: string; price: string; early: string; currency: string; note: string; days: string[] };
 export type PlaceRow = { id: string; name: string; where: string | null };
 export type NewState = { name: string; who: string; first: string; last: string; place: string; placeId?: string; link: string; flyer: boolean; busy?: boolean; failed?: string };
 export type Sheet =
@@ -142,7 +142,7 @@ export const firstDayOf = (ws: Pick<EventWorkspace, 'series' | 'dates'>): string
 
 const passId = (raw: Raw, i: number) => str(raw.id) || `row-${i}`;
 const passView = (raw: Raw, i: number): Pass => ({
-  id: passId(raw, i), name: str(raw.name), price: raw.price == null ? '' : String(raw.price), currency: str(raw.currency) || 'GBP', note: str(raw.description),
+  id: passId(raw, i), name: str(raw.name), price: raw.price == null ? '' : String(raw.price), early: raw.early_bird_price == null ? '' : String(raw.early_bird_price), currency: str(raw.currency) || 'GBP', note: str(raw.description),
   days: arr(raw.covers_days).filter((d): d is string => typeof d === 'string'),
 });
 export const passesOf = (raw: unknown): Pass[] => arr(raw).map((p, i) => passView(obj(p), i));
@@ -155,12 +155,13 @@ export function putPass(raw: unknown, p: Pass, newId: string): Raw[] {
   const id = p.id === 'new' ? newId : p.id;
   const at = list.findIndex((x, i) => passId(x, i) === id);
   if (at < 0) {
-    return [...list, { id, name: p.name.trim(), price: Number(p.price), currency: p.currency, ...(p.note.trim() ? { description: p.note.trim() } : {}), covers_days: p.days }];
+    return [...list, { id, name: p.name.trim(), price: Number(p.price), ...(p.early ? { early_bird_price: Number(p.early) } : {}), currency: p.currency, ...(p.note.trim() ? { description: p.note.trim() } : {}), covers_days: p.days }];
   }
   const was = passView(list[at], at);
   const out: Raw = { ...list[at] };
   if (p.name.trim() !== was.name.trim()) out.name = p.name.trim();
   if (p.price !== was.price) out.price = Number(p.price);
+  if (p.early !== was.early) out.early_bird_price = p.early ? Number(p.early) : null;
   if (p.currency !== was.currency) out.currency = p.currency;
   if (p.note.trim() !== was.note.trim()) out.description = p.note.trim() || null;
   if (p.days.join() !== was.days.join()) out.covers_days = p.days;
