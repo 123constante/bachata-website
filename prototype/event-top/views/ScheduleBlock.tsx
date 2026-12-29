@@ -896,7 +896,7 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
             );
           })()
         ) : (
-          <div className="flex flex-col gap-[6px]">
+          <div className="flex flex-col gap-[6px] [&_*]:![font-family:inherit]">
           {sections.map((section, sectionIdx) => (
             <div
               key={`section-${section.id}`}

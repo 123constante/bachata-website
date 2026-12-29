@@ -55,11 +55,11 @@ const NORMAL = [
 ];
 const ROOMS = ['Main room', 'Studio', 'Terrace', 'Loft'];
 const BIG = Array.from({ length: 16 }, (_, i) => item(
-  i % 5 === 4 ? 'Party' : `${['Sensual', 'Dominican', 'Footwork', 'Musicality'][i % 4]} class`,
-  i % 5 === 4 ? 'party' : 'class', 1080 + Math.floor(i / 4) * 60, 1125 + Math.floor(i / 4) * 60,
+  i % 8 === 7 ? 'Party' : `${['Sensual', 'Dominican', 'Footwork', 'Musicality'][i % 4]} class`,
+  i % 8 === 7 ? 'party' : 'class', i % 8 === 7 ? 1260 : 1080 + Math.floor((i % 8) / 3) * 60, i % 8 === 7 ? 1500 : 1125 + Math.floor((i % 8) / 3) * 60,
   {
     day: i < 8 ? '2099-01-16' : '2099-01-17', room: ROOMS[i % 4],
-    people: i % 5 === 4 ? [person(`d${i % 3}`, ['DJ Jeff', 'DJ Luna', 'DJ Solo'][i % 3], 'dj')]
+    people: i % 8 === 7 ? [person(`d${i % 3}`, ['DJ Jeff', 'DJ Luna', 'DJ Solo'][i % 3], 'dj')]
       : i % 3 === 0 ? [person(`t${i}`, `Teacher ${i + 1}`), person(`u${i}`, 'Bea Lima'), person(`w${i}`, 'Teo Cruz')] : [person(`t${i % 10}`, `Teacher ${(i % 10) + 1}`)],
   },
 ));

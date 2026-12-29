@@ -42,6 +42,9 @@
   gap: 0;
 }
 
+/* No lever (past night, WhatsApp down): the machine stays in the middle. */
+.rsb-cabinet:only-child { margin-left: auto; margin-right: auto; }
+
 /* --- cabinet ---------------------------------------------------------------- */
 .rsb-cabinet {
   position: relative;
@@ -484,3 +487,5 @@ a.rsb-winner-chip { text-decoration: underline; text-underline-offset: 2px; }
 .rsb-root .wchips > * { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 6px; border: 1px solid rgba(245, 213, 99, 0.35); border-radius: 999px; font-size: 13px; font-weight: 700; color: hsl(var(--bento-fg)); }
 .rsb-root .note { margin: 10px 0 0; font-size: 12px; text-align: center; color: hsl(var(--bento-fg-muted)); }
 .rsb-root .rsb-lkr { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: 8px; font-size: 13px; font-weight: 700; color: #f5d563; text-decoration: underline; }
+.rsb-root [data-testid="raffle-unreachable"] { margin-top: 10px; font-size: 13px; text-align: center; }
+.rsb-root [data-testid="raffle-unreachable"] button { display: block; min-height: 44px; margin: 0 auto; font-weight: 700; color: #f5d563; text-decoration: underline; }

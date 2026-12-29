@@ -33,7 +33,7 @@ const swap = {
   },
 };
 // Flags the drawing shows ON (same names the live page reads from VITE_ENABLE_*).
-const on = ['NAV_V3', 'RAFFLE_V2', 'RAFFLES_PAGE', 'EVENT_SHEET_BAR', 'WAYS_IN_V2', 'GOING'];
+const on = ['NAV_V3', 'RAFFLE_V2', 'HOME_POLISH', 'RAFFLES_PAGE', 'EVENT_SHEET_BAR', 'WAYS_IN_V2', 'GOING'];
 export default defineConfig({
   root: here,
   envDir: here,

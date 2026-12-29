@@ -15,7 +15,7 @@ const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   if (!url.includes('mockup.invalid')) return realFetch(input, init);
-  const body = url.includes('get_nights_going_v1') ? JSON.stringify([{ occurrence_id: 'occ-1', going_count: 6, people: [] }]) : '[]';
+  const body = url.includes('get_nights_going') ? JSON.stringify([{ occurrence_id: 'occ-1', going_count: 6, people: [] }]) : '[]';
   return new Response(body, { headers: { 'content-type': 'application/json' } });
 };
 
