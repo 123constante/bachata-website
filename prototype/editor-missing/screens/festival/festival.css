@@ -6,3 +6,7 @@
 .fe-chip[aria-pressed='true'] { opacity: 1; font-weight: 700; border-width: 2px; }
 .fe-back { align-self: flex-start; min-height: 44px; }
 .fe-cut { overflow-wrap: anywhere; }
+/* The organiser's day strip and "ask the team" note are not for admin (app: an admin prop on R4FestivalTop). */
+.fe-admin [data-testid='fest-days'], .fe-admin [data-testid='fest-note'] { display: none !important; }
+.fe-chip[aria-pressed='true'] { background: #1d0a03; color: #fff; }
+.fe-chip[aria-pressed='false'] { background: #fff; color: #1d0a03; }

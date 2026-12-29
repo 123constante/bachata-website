@@ -87,7 +87,7 @@ function Scene({ c }: { c: Case }) {
         <span className="ap-admin-words">Ada Demo Crew</span>
         <a className="ap-admin-back" href={ADMIN_HREF}>Back to admin</a>
       </div>
-      <div className="ev2">
+      <div className="ev2 ev2-look evs-page fe-admin">
         <R4FestivalTop ws={ws.data} firstDay={days[0]?.date ?? FIRST} ticketing={false} headliners={false} sheetLink={null} cancelledNight={readOnly} />
       </div>
       <FestivalPage days={days} passes={passes} photos={(photos.cover ? 1 : 0) + photos.gallery.length} link={link} draft={draft} readOnly={readOnly}

@@ -43,7 +43,7 @@ function PassBody({ first, isNew, days, failed, onSave, onDelete }: { first: Pas
   const set = (patch: Partial<Pass>) => setP((was) => ({ ...was, ...patch }));
   const why = !p.name.trim() ? 'Give the pass a name.' : !/^\d+(\.\d{1,2})?$/.test(p.price) ? 'Type the price as a number.' : !p.days.length ? 'Choose at least one day.' : null;
   return (
-    <div className="fe-stack">
+    <div className="p3-theme fe-stack">
       <label className="p3-field" htmlFor="fp-name">Name</label>
       <input id="fp-name" className="p3-in" value={p.name} placeholder="Full pass" onChange={(e) => set({ name: e.target.value })} />
       <div className="fe-two">

@@ -63,7 +63,7 @@ export function FestivalDay({ day, index, readOnly, stale, open, confirmDrop, on
         </div>
       )}
       <V2Sheet open={confirmDrop} title="Remove this day" onClose={() => onAskDrop(false)}>
-        <div className="fe-stack">
+        <div className="p3-theme fe-stack">
           <p className="as-ask">{shown.length ? `${shown.length} ${shown.length === 1 ? 'session goes' : 'sessions go'} with it. The festival gets one day shorter.` : 'The festival gets one day shorter.'}</p>
           <button type="button" className="as-go" onClick={onDrop}>Remove {dayWord(day.date)}</button>
           <button type="button" className="p3-btn p3-btn-line" onClick={() => onAskDrop(false)}>Keep it</button>

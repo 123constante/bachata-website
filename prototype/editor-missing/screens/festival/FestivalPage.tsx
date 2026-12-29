@@ -62,7 +62,7 @@ export function FestivalPage({ days, passes, photos, link, draft, readOnly, shee
       </V2Sheet>
       <V2Sheet open={sheet.kind === 'move'} title="Move the first day" onClose={close}>
         {sheet.kind === 'move' && (
-          <div className="fe-stack">
+          <div className="p3-theme fe-stack">
             <label className="p3-field" htmlFor="fe-move">New first day</label>
             <input id="fe-move" type="date" className="p3-in" value={sheet.to} onChange={(e) => onSheet({ ...sheet, to: e.target.value })} />
             {sheet.to !== days[0].date && sheet.to && <p className="p3-row-s">All {n(days.length, 'day')}, their sessions and the passes move together. New days: {dayWord(sheet.to)} to {dayWord(addDays(sheet.to, days.length - 1))}.</p>}
@@ -72,9 +72,9 @@ export function FestivalPage({ days, passes, photos, link, draft, readOnly, shee
       </V2Sheet>
       <V2Sheet open={sheet.kind === 'copy'} title="Copy this festival" onClose={close}>
         {sheet.kind === 'copy' && (sheet.done
-          ? <div className="fe-stack"><p className="as-ask">Copy made. It is a draft that starts {dayWord(sheet.to)}.</p><button type="button" className="as-go" onClick={close}>Open the copy</button></div>
+          ? <div className="p3-theme fe-stack"><p className="as-ask">Copy made. It is a draft that starts {dayWord(sheet.to)}.</p><button type="button" className="as-go" onClick={close}>Open the copy</button></div>
           : (
-            <div className="fe-stack">
+            <div className="p3-theme fe-stack">
               <label className="p3-field" htmlFor="fe-copy">First day of the new festival</label>
               <input id="fe-copy" type="date" className="p3-in" value={sheet.to} onChange={(e) => onSheet({ ...sheet, to: e.target.value })} />
               <p className="p3-row-s">Copies the programme, passes, pictures and ticket link. Headliners are not copied.</p>
@@ -91,7 +91,7 @@ export function FestivalPage({ days, passes, photos, link, draft, readOnly, shee
 
 function LinkBody({ link, failed, onSave }: { link: string; failed?: string; onSave: (v: string) => void }) {
   return (
-    <form className="fe-stack" onSubmit={(e) => { e.preventDefault(); onSave(String(new FormData(e.currentTarget).get('link'))); }}>
+    <form className="p3-theme fe-stack" onSubmit={(e) => { e.preventDefault(); onSave(String(new FormData(e.currentTarget).get('link'))); }}>
       <label className="p3-field" htmlFor="fe-link">Where dancers buy tickets</label>
       <input id="fe-link" name="link" className="p3-in" type="url" defaultValue={link} placeholder="https://" />
       <p className="p3-row-s">Leave it empty to take the button off the page.</p>
