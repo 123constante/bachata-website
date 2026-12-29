@@ -686,17 +686,19 @@ const ScheduleRow = ({
           </div>
         )}
         {session.people.length > 0 && (
-          <div className={`-mx-[4px] mt-[8px] grid ${session.people.some((p) => p.name.length > 18) ? 'grid-cols-1' : 'grid-cols-2'} [&_*]:min-w-0 [&_.truncate]:!whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]`} style={{ gap: '4px 8px' }}>
+          <div className={`-mx-[4px] mt-[8px] grid grid-cols-2 [&_*]:min-w-0 [&_.truncate]:!whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]`} style={{ gap: '4px 8px' }}>
             {session.people.map((p) => (
+              // A long name takes the whole line, so it does not break into three.
+              <div key={p.id} className={`flex ${p.name.length > 18 ? 'col-span-2 [&_.truncate]:!max-w-none' : ''}`}>
               <PersonChip
-                key={p.id}
-                person={p}
+                                person={p}
                 size="md"
                 showRole
                 unlinked="placeholder"
                 context={isPartyish ? 'schedule:single-room-party' : 'schedule:single-room'}
                 eventId={eventId}
               />
+              </div>
             ))}
           </div>
         )}
