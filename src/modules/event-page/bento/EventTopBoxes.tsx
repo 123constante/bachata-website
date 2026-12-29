@@ -20,7 +20,7 @@ type EventTopBoxesProps = {
 
 // Explicit px sizes: the site's html font is about 13.5px on phones, so rem sizes render small.
 const BOX_CLASS =
-  'flex h-[88px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-2 rounded-[18px] border border-[#2b3f3a] bg-[#1a2e2a] px-[6px] text-center text-[9px] font-bold uppercase [line-height:normal] tracking-[0.08em] text-[#a59474]';
+  'flex h-[88px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-2 rounded-[18px] border border-[#2b3f3a] bg-[#1a2e2a] px-[2px] text-center text-[9px] font-bold uppercase [line-height:normal] tracking-[0.08em] text-[#a59474]';
 // The spec tiles are 18px-radius, #1a2e2a, 1px #2b3f3a, no shadow; the shared BentoTile shell keeps its
 // old look elsewhere, so the top slots restyle only their own shell.
 const TILE_SHELL =
@@ -42,8 +42,8 @@ export const EventShareButton = ({ eventId, title, subtitle, night }: { eventId:
   </button>
 );
 
-/** Top of the event page as separate boxes: flyer left, date + city then venue on the right,
- *  then the Get directions and Add to calendar boxes. */
+/** Top of the event page: flyer and venue side by side, then City, Date, Calendar, Directions in one row.
+ *  Past or cancelled: no Calendar or Directions, so City and Date stretch across. */
 export const EventTopBoxes = ({
   eventId,
   loading,
@@ -56,45 +56,39 @@ export const EventTopBoxes = ({
   onAddToCalendar,
 }: EventTopBoxesProps) => (
   <div data-testid="event-top-boxes">
-    <div className="grid grid-cols-2 gap-2">
-
-      <div className="h-[362px] min-w-0 overflow-hidden rounded-[18px]" data-testid="top-flyer">
+    <div className={`grid gap-2 ${venue ? 'grid-cols-2' : 'grid-cols-1'}`}>
+      <div className="h-[232px] min-w-0 overflow-hidden rounded-[18px] bg-[#0f1b19] [&_img]:!object-contain" data-testid="top-flyer">
         {loading ? <div className="h-full w-full animate-pulse rounded-[18px] bg-white/20" /> : cover}
       </div>
-      <div className="flex h-[362px] min-w-0 flex-col gap-2">
-        <div className="grid h-[88px] flex-none grid-cols-2 gap-2">
-          <div className={`min-w-0 [&>div]:h-full ${TILE_SHELL}`}>{date}</div>
-          <div className={`min-w-0 [&>div]:h-full ${TILE_SHELL}`}>{cityOrPromo}</div>
-        </div>
-        {/* No venue name and no address: the whole venue box hides (null from the page), never an empty shell. */}
-        {venue && (
-          <div className={`min-h-0 min-w-0 flex-1 [&>div]:h-full ${TILE_SHELL} [&>div>:last-child>div]:!px-[8px] [&>div>:last-child>div]:!py-[9px]`} data-testid="top-venue">{venue}</div>
-        )}
-      </div>
+      {/* No venue name and no address: the whole venue box hides (null from the page), never an empty shell. */}
+      {venue && (
+        <div className={`h-[232px] min-w-0 [&>div]:h-full ${TILE_SHELL} [&>div>:last-child>div]:!px-[8px] [&>div>:last-child>div]:!py-[9px]`} data-testid="top-venue">{venue}</div>
+      )}
     </div>
-    {!loading && (directionsUrl || canAddToCalendar) && (
-      <div className="mt-2 flex gap-2" data-testid="top-action-boxes">
-        {directionsUrl && (
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() =>
-              recordEventLinkClick({ eventId, linkType: 'other', targetUrl: directionsUrl, source: 'bento_quick_row:directions' })
-            }
-            className={BOX_CLASS}
-          >
-            <span className={EMOJI_CLASS} aria-hidden="true">&#128204;</span>
-            Get directions
-          </a>
-        )}
-        {canAddToCalendar && (
-          <button type="button" onClick={onAddToCalendar} className={BOX_CLASS}>
-            <span className={EMOJI_CLASS} aria-hidden="true">&#128198;</span>
-            Add to calendar
-          </button>
-        )}
-      </div>
-    )}
+    <div className="mt-2 mb-[8px] flex min-h-[88px] gap-[6px]" data-testid="top-action-boxes">
+      {/* The promo tile drops its heading here and shrinks its code to fit the small box. */}
+      <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full [&>div>:not(:last-child)]:!hidden [&_button]:!px-[4px] [&_button_span]:!text-[11px] ${TILE_SHELL}`}>{cityOrPromo}</div>
+      <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full ${TILE_SHELL}`}>{date}</div>
+      {!loading && canAddToCalendar && (
+        <button type="button" onClick={onAddToCalendar} className={BOX_CLASS}>
+          <span className={EMOJI_CLASS} aria-hidden="true">&#128198;</span>
+          Add to calendar
+        </button>
+      )}
+      {!loading && directionsUrl && (
+        <a
+          href={directionsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() =>
+            recordEventLinkClick({ eventId, linkType: 'other', targetUrl: directionsUrl, source: 'bento_quick_row:directions' })
+          }
+          className={BOX_CLASS}
+        >
+          <span className={EMOJI_CLASS} aria-hidden="true">&#128204;</span>
+          Get directions
+        </a>
+      )}
+    </div>
   </div>
 );

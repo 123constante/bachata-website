@@ -308,14 +308,18 @@ describe('the course page', () => {
   });
 
   describe('raffle box', () => {
-    beforeEach(() => { h.flagState.raffleV2 = true; });
+    beforeEach(() => {
+      h.flagState.raffleV2 = true;
+      // Reduced motion: the lever opens the entry dialog at once.
+      window.matchMedia = ((q: string) => ({ matches: q.includes('prefers-reduced-motion'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    });
     afterEach(() => { h.flagState.raffleV2 = false; h.raffle.box = null; });
     // The server names class 1 on every page of the course; far in the future, so the far line shows too.
     const open = { on: true, past: false, night: { occurrence_id: 'occ-1', public_event_id: SID, title: 'x', start_local: '2099-01-06T20:00:00', venue_name: 'v' }, pastWinners: [] };
     it('a course opened at class 3 names class 1\u2019s date', async () => {
       h.raffle.box = open;
       await mount({ done: 2 });
-      expect(text()).toContain('Win a free class');
+      expect(text()).toContain('WIN \u2014 a free class');
       expect(screen.getByTestId('far-date-line').textContent).toBe('Winners can pick class 1 of this course once it is less than 60 days away.');
       fireEvent.click(screen.getByTestId('raffle-enter'));
       expect((await screen.findByTestId('raffle-course-line')).textContent).toBe('If you win and pick this course, you get class 1 free. Pick it before it starts, Tuesday 6 January.');
@@ -330,7 +334,7 @@ describe('the course page', () => {
     it('a weekly event is unchanged', async () => {
       h.raffle.box = open;
       await mount({ format: 'recurring' });
-      expect(text()).toContain('Win a free night');
+      expect(text()).toContain('WIN \u2014 a free night');
       expect(screen.getByTestId('far-date-line').textContent).toBe('Winners can pick this event once it is less than 60 days away.');
       fireEvent.click(screen.getByTestId('raffle-enter'));
       expect(await screen.findByTestId('raffle-note')).toBeTruthy();

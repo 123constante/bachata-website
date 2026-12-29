@@ -1,17 +1,19 @@
 // The admin "Type" row with its real data and saves. The drawn parts are in TypeChange.tsx.
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useInRouterContext } from 'react-router-dom';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../events/eventModel';
 import { collapseToOneDate, runSeriesCommand } from '../../shared/selfServeApi';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { envelope, newIdempotencyKey, upsertCommand, withSeriesName } from '../../shared/seriesCommands';
 import { commandErrorMessage } from '../../shared/selfServeErrors';
-import { RepeatSheetV2 } from './RepeatSheetV2';
+import { RepeatSheetV2, bookedOffPattern } from './RepeatSheetV2';
 import { TypeRow, TypeSheets, type EventType, type TypeStep } from './TypeChange';
 import { saveFailure } from './saveFailure';
 import { repeatCommand, type RepeatPick } from './useRepeatDryRun';
 import { useReloadWorkspace } from './useReloadWorkspace';
+import { OpenNight } from './EveryBody';
 
 export function TypeControl({ ws }: { ws: EventWorkspace }) {
   const today = londonTodayKey();
@@ -21,6 +23,8 @@ export function TypeControl({ ws }: { ws: EventWorkspace }) {
   const keys = useRef(new Map<string, string>());
   const going = useRef(false);
   const pick = useRef<RepeatPick | null>(null);
+  const [toNight, setToNight] = useState<string | null>(null);
+  const inRouter = useInRouterContext();
 
   const format = ws.series.format;
   const type: EventType = format === 'festival' ? 'festival' : format === 'one_off' ? 'oneoff' : 'repeats';
@@ -39,11 +43,13 @@ export function TypeControl({ ws }: { ws: EventWorkspace }) {
 
   const save = async (to: EventType, keep: string | null) => {
     if (going.current) return;
+    const rule = to === 'repeats' ? pick.current : null;
+    // Someone may have booked since the pattern was picked (a reload shows it): back to the sheet, which says so.
+    if (rule?.often && rule.often !== 'keep' && bookedOffPattern(ws, today, { day: rule.day, often: rule.often, anchor: rule.anchor ?? null }, rule.end).length) { setStep({ kind: 'repeat' }); return; }
     going.current = true;
     setStep({ kind: 'confirm', to, keep, busy: true });
-    const rule = to === 'repeats' ? pick.current : null;
     // One key for one choice: a retry after a dropped connection is the same write.
-    const id = `${to}|${keep}|${rule?.day}|${rule?.end}`;
+    const id = `${to}|${keep}|${rule?.day}|${rule?.end}|${rule?.often}|${rule?.anchor}`;
     const key = keys.current.get(id) ?? newIdempotencyKey();
     keys.current.set(id, key);
     try {
@@ -90,9 +96,11 @@ export function TypeControl({ ws }: { ws: EventWorkspace }) {
         onStep={(s) => { if (!going.current) setStep(s); }} onSave={(to, keep) => void save(to, keep)} onReload={() => void reread()} />
       {step.kind === 'repeat' && (
         <RepeatSheetV2 ws={ws} day={weekdayOfKey(startDate)} endedOn={null} startDate={startDate} today={today} always
-          onSave={(day, end) => { pick.current = { day, end }; return save('repeats', null); }}
+          onSave={(day, end, pattern) => { pick.current = { ...pattern, day, end }; return save('repeats', null); }}
+          onCancelDate={(date, id) => { setStep({ kind: 'closed' }); setToNight(id ?? ws.dates.find((x) => x.occurrence_date === date)?.id ?? null); }}
           onClose={() => setStep({ kind: 'closed' })} />
       )}
+      {toNight && inRouter && <OpenNight id={toNight} onOpened={() => setToNight(null)} />}
     </>
   );
 }
