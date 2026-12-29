@@ -9,6 +9,7 @@ import { SHAPES, item, occ, program, weekly, wsRaw } from '@/modules/organiser/p
 type Args = Record<string, unknown>;
 const { rpc, home } = vi.hoisted(() => ({ rpc: vi.fn(), home: { role: 'owner' as string | null } }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, auth: {}, from: vi.fn() } }));
+vi.mock('@/modules/organiser/shared/selfServeApi', async (orig) => ({ ...(await orig<typeof import('@/modules/organiser/shared/selfServeApi')>()), linkedOrganiserIds: () => ['org-1'] }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-10-25', londonMinutesOfDay: () => 720 }));
 vi.mock('@/modules/organiser/shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [] }) }));
@@ -22,7 +23,7 @@ import { FinishedBlock } from '@/modules/organiser/p3/r4/MatchStates';
 import { TeachAgainFlow } from '../TeachAgainFlow';
 
 const PROG = program([item('c', 'class', 'Week by week', '19:30', '20:30', [['Ana Example', 'teaching']])]);
-const course = (series: Args = {}) => ({ ...wsRaw({ name: 'Example course', format: 'course', category: 'class', organiser_ids: ['org-1'], ...series }, PROG, weekly('2026-10-07', 8).map((d) => occ(d))) });
+const course = (series: Args = {}) => ({ ...wsRaw({ name: 'Example course', format: 'course', category: 'class', ...series }, PROG, weekly('2026-10-07', 8).map((d) => occ(d))) });
 let shape: Args;
 let sent: Args[];
 let answer: () => Promise<{ data: unknown; error: unknown }>;
