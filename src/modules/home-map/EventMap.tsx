@@ -438,7 +438,10 @@ export default function EventMap({
   const shownRef = useRef<L.Marker[]>([]);
   const didInitialFit = useRef(false);
   const fitDayRef = useRef(fitDay);
-  fitDayRef.current = fitDay;
+  // Declared above the effects that call the fit, so they read the current day.
+  useEffect(() => {
+    fitDayRef.current = fitDay;
+  }, [fitDay]);
   // VENUE MODE: the repOccId whose panel is currently open, so a close event
   // can tell "the user dismissed this" from "a newer panel replaced it".
   const openRepRef = useRef<string | null>(null);
