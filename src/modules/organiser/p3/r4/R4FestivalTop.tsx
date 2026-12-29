@@ -27,15 +27,17 @@ export interface R4FestivalTopProps {
   /** Link the Share sheet shows (may carry ?ref=). */
   sheetLink: string | null;
   cancelledNight: boolean;
+  /** The admin's festival page: it lists the days itself (from the workspace), so no day strip and no "ask the team" note. */
+  admin?: boolean;
 }
 
 /** Festival event page top (flags organiserMatchEventPage + organiserLookNight, format festival): frozen "fest" picture. */
-export function R4FestivalTop({ ws, firstDay, ticketing, headliners, sheetLink, cancelledNight }: R4FestivalTopProps) {
+export function R4FestivalTop({ ws, firstDay, ticketing, headliners, sheetLink, cancelledNight, admin = false }: R4FestivalTopProps) {
   const id = ws.series.id;
   const name = ws.series.name ?? '';
   const pub = publicPageOf(ws);
   // The workspace read carries no end. Use the public read; without a public page (or while loading / on error) show the first day only.
-  const read = useEventPageQuery(pub.href ? id : null);
+  const read = useEventPageQuery(pub.href && !admin ? id : null);
   const endsAt = pub.href && !read.isError ? read.data?.occurrenceEffective?.endsAt ?? null : null;
   const days = festivalDays(firstDay, endsAt);
   const [daysOpen, setDaysOpen] = useState(false);
@@ -54,7 +56,7 @@ export function R4FestivalTop({ ws, firstDay, ticketing, headliners, sheetLink, 
         <h1 className="evs-l1" data-testid="evs-l1">Festival</h1>
         <div className="evs-l2" data-testid="evs-l2">{name}</div>
       </div>
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }} data-testid="fest-days">
+      {!admin && <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }} data-testid="fest-days">
         {days.map((k, i) => {
           const [, m, d] = k.split('-').map(Number);
           const tag = days.length > 1 ? (i === 0 ? 'First day' : i === days.length - 1 ? 'Last day' : '') : '';
@@ -68,8 +70,8 @@ export function R4FestivalTop({ ws, firstDay, ticketing, headliners, sheetLink, 
             </button>
           );
         })}
-      </div>
-      <p style={{ fontSize: 13, color: MUTED, margin: '10px 0 18px' }} data-testid="fest-note">Festival sessions are set with the Bachata Calendar team. Ask us to change the programme.</p>
+      </div>}
+      {!admin && <p style={{ fontSize: 13, color: MUTED, margin: '10px 0 18px' }} data-testid="fest-note">Festival sessions are set with the Bachata Calendar team. Ask us to change the programme.</p>}
       <div style={{ display: 'flex', gap: 6 }} data-testid="fest-pills">
         {ticketing && <Link to={`${P3_BASE}/tickets?${EVENT_PARAM}=${encodeURIComponent(id)}`} style={PILL} data-testid="fest-tickets">Tickets</Link>}
         <Link to={P3_PATHS.eventDetails(id)} style={PILL} data-testid="fest-description">Description</Link>

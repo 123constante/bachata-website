@@ -1,0 +1,100 @@
+// New festival, admin only (route create/festival): the drawn form, what it keeps, and the save.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useLondonToday } from '@/hooks/useLondonToday';
+import { uploadEventPicture } from '../../events/media';
+import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer } from '../../shared/flyerModel';
+import { useVenueOptions } from '../../shared/publicVenues';
+import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
+import { isVersionConflict } from '../../shared/selfServeErrors';
+import { cityForVenue } from '../data/details';
+import { adminPickerKey, fetchPickerRows, whoPages } from '../new/adminPicker';
+import { venueMatches } from '../new/model';
+import { RetryButton, StateCard } from '../screens/parts';
+import { P3_PATHS } from '../shell/paths';
+import { FestivalNew } from './FestivalNew';
+import { clearKept, createFestival, notSaved, readKept, writeKept } from './festivalApi';
+import type { NewState } from './festivalModel';
+
+const asDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result));
+  r.onerror = () => reject(r.error);
+  r.readAsDataURL(blob);
+});
+const uploadKept = async (seriesId: string, flyer: string) => {
+  const blob = await (await fetch(flyer)).blob();
+  return uploadEventPicture(seriesId, new File([blob], 'flyer', { type: blob.type }));
+};
+
+function NewFestival() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const today = useLondonToday();
+  const [stored] = useState(readKept);
+  const kept = useRef(stored);
+  const [form, setForm] = useState<NewState>(stored.form);
+  const rows = useQuery({ queryKey: adminPickerKey, queryFn: fetchPickerRows, staleTime: 5 * 60 * 1000 });
+  const venues = useVenueOptions();
+  const picker = useRef<HTMLInputElement>(null);
+  const sending = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  const organisers = useMemo(() => whoPages(rows.data ?? [], []).filter((p) => p.live).map((p) => ({ id: p.id, label: p.town ? `${p.name} (${p.town})` : p.name })), [rows.data]);
+  const term = form.place.trim();
+  const places = term.length > 1 && !form.placeId
+    ? venueMatches(venues.data ?? [], term, 5).map((v) => ({ id: v.id, name: v.name, where: v.neighbourhood ?? v.city_name ?? null })) : [];
+  const change = (next: NewState) => { kept.current = { ...kept.current, form: next }; writeKept(kept.current); setForm(next); };
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const bad = checkFlyerFile(file) ?? (await checkFlyerBytes(file));
+      if (bad) throw new FlyerError(bad);
+      kept.current = { ...kept.current, flyer: await asDataUrl((await reencodeFlyer(file)).blob), flyerUrl: null };
+      change({ ...kept.current.form, flyer: true, failed: undefined });
+    } catch (e) {
+      change({ ...kept.current.form, failed: FLYER_PROBLEM_COPY[e instanceof FlyerError ? e.problem : 'upload'] });
+    }
+  };
+
+  const create = async () => {
+    if (sending.current) return;
+    sending.current = true;
+    change({ ...form, failed: undefined });
+    setForm({ ...form, busy: true, failed: undefined });
+    const run = kept.current;
+    try {
+      const city = form.placeId ? await cityForVenue(form.placeId, venues.data) : null;
+      await createFestival(run, city, uploadKept);
+      clearKept();
+      void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
+      if (alive.current) navigate(P3_PATHS.event(run.seriesId), { replace: true });
+    } catch (e) {
+      // A conflict here is this form's own earlier try that landed: asking afresh reads the new version.
+      if (isVersionConflict(e)) run.keys = {};
+      kept.current = run;
+      if (alive.current) change({ ...run.form, busy: undefined, failed: isVersionConflict(e) ? 'Not saved. Try again.' : notSaved(e) });
+    } finally { sending.current = false; }
+  };
+
+  return (
+    <>
+      <FestivalNew form={form} organisers={organisers} today={today} places={places} onChange={change} onFlyer={() => picker.current?.click()} onCreate={() => void create()}
+        organisersNote={rows.isError ? <div className="p3-note" role="alert">The organisers did not load. <RetryButton onClick={() => void rows.refetch()} /></div> : rows.isPending ? <p className="p3-note">Loading the organisers&hellip;</p> : null} />
+      <input ref={picker} type="file" accept={FLYER_ACCEPT} hidden aria-label="Choose a flyer" data-testid="fe-flyer-file"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pick(f); }} />
+    </>
+  );
+}
+
+export function FestivalNewScreen() {
+  const admin = useIsAdmin();
+  if (admin.isAdmin) return <NewFestival />;
+  if (admin.isPending) return <div className="p3-screen"><StateCard title="Checking your access" testId="fe-admin-check">This takes a second.</StateCard></div>;
+  if (admin.isError) return <div className="p3-screen"><StateCard title="We could not check your access." testId="fe-admin-error"><RetryButton onClick={() => void admin.refetch()} /></StateCard></div>;
+  return <Navigate to={P3_PATHS.create} replace />;
+}
