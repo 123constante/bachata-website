@@ -224,25 +224,12 @@ const MASTERCLASS_TOOLTIP = 'Masterclass - premium session with a master instruc
 // once per time row.
 
 const SectionHeader = ({ label }: { label: string }) => (
-  <div className="my-[4px] flex items-center gap-[10px]">
-    <span
-      className="block h-px flex-1"
-      style={{ background: 'hsl(var(--bento-accent) / 0.30)' }}
-    />
-    <span
-      className="font-mono text-[10px] font-semibold uppercase"
-      style={{
-        letterSpacing: '0.18em',
-        color: 'hsl(var(--bento-accent))',
-      }}
-    >
-      {label}
-    </span>
-    <span
-      className="block h-px flex-1"
-      style={{ background: 'hsl(var(--bento-accent) / 0.30)' }}
-    />
-  </div>
+  <span
+    className="absolute left-[14px] top-[-11px] rounded-full px-[12px] py-[3px] text-[11px] font-bold uppercase leading-[14px]"
+    style={{ letterSpacing: '0.18em', background: '#d9a441', color: '#111' }}
+  >
+    {label}
+  </span>
 );
 
 // ─── Rank card — used for every class / masterclass session ──────────────────
@@ -841,7 +828,13 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
   }, [slots, programSections, isMultiDay, currentDay, occurrenceId, uniqueDays]);
 
   return (
-    <BentoTile title={BLOCK_TITLES.schedule} color={BLOCK_COLORS.schedule} mode="container">
+    <BentoTile
+      title={BLOCK_TITLES.schedule}
+      color={BLOCK_COLORS.schedule}
+      mode="container"
+      // The frames are the box, so the tile around them goes. Loading and empty states keep it.
+      className={sections.length > 0 ? '!border-0 !bg-transparent !shadow-none [&>div]:!px-0 [&>div]:!pb-0' : ''}
+    >
       {isMultiDay && currentDay && (
         <DayTabs days={uniqueDays} active={currentDay} onPick={setActiveDay} />
       )}
@@ -884,17 +877,21 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
             );
           })()
         ) : (
-          <div className="flex flex-col gap-[6px] [&_*]:![font-family:inherit]">
+          <div className="flex flex-col gap-[22px] pt-[2px] [&_*]:![font-family:inherit]">
           {sections.map((section) => (
-            <div key={`section-${section.id}`} className="flex min-w-0 flex-col" aria-label={`${section.label} section`}>
+            <div key={`section-${section.id}`} className="relative flex min-w-0 flex-col rounded-[18px] border-2 px-[10px] pb-[2px] pt-[10px]" style={{ borderColor: '#d9a441', background: BLOCK_COLORS.schedule }} aria-label={`${section.label} section`}>
               <SectionHeader label={section.label} />
               {section.slots.length === 0 ? (
                 <div className="py-[12px] text-[12.5px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
                   No sessions scheduled yet.
                 </div>
-              ) : section.slots.flatMap((slot) => slot.sessions).map((s) => (
-                <ScheduleRow key={s.id} session={s} eventId={eventId} occurrenceId={occurrenceId} occurrenceCancelled={occurrenceCancelled} showRoom={isMultiRoom} />
-              ))}
+              ) : (
+                <div className="divide-y divide-white/[0.08] [&>*:first-child]:!pt-[6px] [&>*:last-child]:!pb-[8px]">
+                  {section.slots.flatMap((slot) => slot.sessions).map((s) => (
+                    <ScheduleRow key={s.id} session={s} eventId={eventId} occurrenceId={occurrenceId} occurrenceCancelled={occurrenceCancelled} showRoom={isMultiRoom} />
+                  ))}
+                </div>
+              )}
             </div>
           ))}
           </div>
