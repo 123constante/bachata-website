@@ -284,6 +284,12 @@
   border: 0;
   padding: 0;
 }
+/* Invisible: widens the 30px lever to a 44px tap target. */
+.rsb-lever::after {
+  content: "";
+  position: absolute;
+  inset: 0 -7px;
+}
 .rsb-lever::before {
   content: "";
   position: absolute;

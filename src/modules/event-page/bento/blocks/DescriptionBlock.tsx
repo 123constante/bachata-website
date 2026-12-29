@@ -19,10 +19,14 @@ export const DescriptionBlock = ({ body }: DescriptionBlockProps) => {
     if (!el || open) return;
     const check = () => setClipped(el.scrollHeight > el.clientHeight + 1);
     check();
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(check);
-    watch.observe(el);
-    return () => watch.disconnect();
+    // The web font loads late: it can push text past the clamp without resizing the box.
+    document.fonts?.addEventListener('loadingdone', check);
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    watch?.observe(el);
+    return () => {
+      document.fonts?.removeEventListener('loadingdone', check);
+      watch?.disconnect();
+    };
   }, [body, open]);
 
   if (!body || !body.trim()) return null;
