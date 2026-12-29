@@ -66,7 +66,7 @@ export const SCENES: Scene[] = [
   { id: 'price-empty', label: '3 Price: left empty (mocked)', screen: 'price', next: picked() },
   { id: 'price', label: '3 Price: filled in', screen: 'price', next: full() },
   { id: 'price-raffle', label: '3 Price: raffle on (mocked)', screen: 'price', next: { ...full(), raffle: true } },
-  { id: 'price-error', label: '3 Price: could not save (mocked)', screen: 'price', next: { ...full(), link: 'example' }, tried: true, status: 'error', failed: 'Could not save. What you typed is still here.' },
+  { id: 'price-error', label: '3 Price: could not save (mocked)', screen: 'price', next: full(), tried: true, status: 'error', failed: 'Could not save. What you typed is still here.' },
   { id: 'look', label: '4 Check the page', screen: 'look', next: full() },
   { id: 'look-16', label: '4 Check: 16 classes, course ended (mocked)', screen: 'look', ended: true, next: { ...full(true), count: 16 } },
   { id: 'look-busy', label: '4 Check: saving, slow (mocked)', screen: 'look', next: full(), status: 'saving' },
