@@ -508,7 +508,10 @@ export default function EventMap({
       // caller can set that turns the credit off, and no way to render this
       // map in teaser mode without the control being in the tree.
       attributionControl: !teaser,
-      minZoom,
+      // The teaser's real floor is lower than `minZoom` and never changes: the cluster layer
+      // builds its levels from it, and pins below the built levels collapse into one bubble.
+      // The fit below holds the unpicked view at `minZoom`.
+      minZoom: teaser ? Math.min(minZoom, 8.5) : minZoom,
       maxZoom: 18,
       zoomSnap: 0.5,
       fadeAnimation: false,
