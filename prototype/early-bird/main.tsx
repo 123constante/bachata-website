@@ -1,7 +1,7 @@
-// MOCKUP ONLY (never in the live build): the real Passes screen with made-up data. Nothing is sent to a server.
+// MOCKUP ONLY (never in the live build): the real Passes screen in the real organiser frame, with made-up data. Nothing is sent to a server.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import '@/index.css';
 import { AppProviders } from '@/App';
@@ -9,9 +9,10 @@ import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
 import { FestivalPasses } from '@/modules/organiser/p3/festival/FestivalExtras';
 import { passesOf, putPass, dropPass, type Sheet } from '@/modules/organiser/p3/festival/festivalModel';
-import '@/modules/organiser/p3/theme/p3.css';
+import { R4Shell } from '@/modules/organiser/p3/r4/R4Shell';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import '@/modules/organiser/p3/v2/adminBar.css';
 import '@/modules/organiser/p3/v2/v2.css';
-import { SiteFrame } from './Frame';
 
 const days = ['2027-03-05', '2027-03-06', '2027-03-07'];
 const start = [
@@ -23,20 +24,18 @@ function Drawing() {
   const [raw, setRaw] = useState<unknown[]>(start);
   const [sheet, setSheet] = useState<Sheet>({ kind: 'closed' });
   return (
-    <div className="p3-screen fe-page p3-theme">
-      <FestivalPasses passes={passesOf(raw)} days={days} dropped={[]} readOnly={false} sheet={sheet} busy={false} onSheet={setSheet} onBack={() => {}}
+    <FestivalPasses passes={passesOf(raw)} days={days} dropped={[]} readOnly={false} sheet={sheet} busy={false} onSheet={setSheet} onBack={() => {}}
         onSave={(p) => { setRaw((r) => putPass(r, p, `new-${r.length}`)); setSheet({ kind: 'closed' }); }}
         onDelete={(id) => { setRaw((r) => dropPass(r, id)); setSheet({ kind: 'closed' }); }} />
-    </div>
   );
 }
 
 createRoot(document.getElementById('root')!).render(
   <AppProviders>
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[`${P3_PATHS.events}/fest`]}>
       <CityProvider>
         <SearchProvider>
-          <SiteFrame><Drawing /></SiteFrame>
+          <Routes><Route element={<R4Shell />}><Route path={`${P3_PATHS.events}/:id`} element={<Drawing />} /></Route></Routes>
         </SearchProvider>
       </CityProvider>
     </MemoryRouter>
