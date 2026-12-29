@@ -27,10 +27,10 @@ export const NAV_V3_CSS = `
 @media (max-width:767.98px){
 #app-header{overflow:hidden;transition:height .2s ease}
 html.nv3-hidden #app-header{height:48px}
-.sticky[class*="--app-header-h"],.vl-pinned{transition:top .2s ease}
-html.nv3-hidden .sticky[class*="--app-header-h"],html.nv3-hidden .vl-pinned{--app-header-h:48px}
+.sticky[class*=--app-header-h],.vl-pinned{transition:top .2s ease}
+html.nv3-hidden .sticky[class*=--app-header-h],html.nv3-hidden .vl-pinned{--app-header-h:48px}
 }
-@media (prefers-reduced-motion:reduce){#app-header,.sticky[class*="--app-header-h"],.vl-pinned{transition:none}}
+@media (prefers-reduced-motion:reduce){#app-header,.sticky[class*=--app-header-h],.vl-pinned{transition:none}}
 `;
 
 export type NavV3Profile =
