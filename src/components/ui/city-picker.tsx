@@ -29,6 +29,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { cityLabel } from '@/lib/cityLabel';
 
 interface CityOption {
   id: string;
@@ -308,7 +309,7 @@ export function CityPicker({
                         value === city.id ? 'opacity-100' : 'opacity-0'
                       )}
                     />
-                    <span>{city.display_name}</span>
+                    <span>{cityLabel(city.display_name, city.country_name, searchResults.map((r) => r.display_name))}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
