@@ -42,7 +42,7 @@ export const EventShareButton = ({ eventId, title, subtitle, night }: { eventId:
   </button>
 );
 
-/** Top of the event page: flyer and venue side by side, then City, Calendar, Date, Directions in one row.
+/** Top of the event page: flyer and venue side by side, then City, Date, Calendar, Directions in one row.
  *  Past or cancelled: no Calendar or Directions, so City and Date stretch across. */
 export const EventTopBoxes = ({
   eventId,
@@ -67,6 +67,7 @@ export const EventTopBoxes = ({
     </div>
     <div className="mt-2 mb-[8px] flex min-h-[88px] gap-[6px]" data-testid="top-action-boxes">
       {/* The promo tile drops its heading here and shrinks its code to fit the small box. */}
+      <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full [&>div>:not(:last-child)]:!hidden [&_button]:!px-[4px] [&_button_span]:!text-[11px] ${TILE_SHELL}`}>{cityOrPromo}</div>
       <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full [&>div>:not(:last-child)]:!hidden [&_button]:!px-[4px] [&_button_span]:!text-[11px] ${TILE_SHELL}`}>{cityOrPromo}</div>
       {!loading && canAddToCalendar && (
         <button type="button" onClick={onAddToCalendar} className={BOX_CLASS}>
