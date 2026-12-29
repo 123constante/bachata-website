@@ -40,7 +40,7 @@ function write(key: string, k: Kept | null) {
 type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> };
 
 /** The new dates being typed for one course, and the one way to save them. */
-export function useTeachAgain(user: string, seriesId: string, fresh: CourseMake) {
+export function useTeachAgain(user: string, seriesId: string, fresh: CourseMake, storedPasses: unknown) {
   const key = keyOf(user, seriesId);
   const qc = useQueryClient();
   const [kept, setKept] = useState<Kept>(() => read(key));
@@ -56,7 +56,7 @@ export function useTeachAgain(user: string, seriesId: string, fresh: CourseMake)
     busy.current = true;
     const course = { ...fresh, ...now.current.typed };
     try {
-      const payload = againPayload(course, seriesId, courseNow());
+      const payload = againPayload(course, seriesId, courseNow(), storedPasses);
       const sig = JSON.stringify(payload);
       const last = now.current.last?.sig === sig ? now.current.last : { sig, key: newIdempotencyKey() };
       put({ last });
