@@ -4,6 +4,7 @@
 // why the button is off, and the confirmation copy. The Website only toggles the per-night switch: the draw is admin's.
 
 import { flags } from '@/lib/featureFlags';
+import { formatKeyDayLabel, londonTodayKey, londonWallClockNowIso } from '@/lib/londonDate';
 
 const CHIPS = ['draft', 'cancelled', 'past', 'drawn', 'locked', 'open', 'closed'] as const;
 type Chip = (typeof CHIPS)[number];
@@ -137,6 +138,53 @@ export function nightOnDate(read: RaffleRead, date: string | null): RaffleNight 
   return hits.find((n) => n.chip !== 'cancelled') ?? hits[0] ?? null;
 }
 
+// ---- A course: the prize is class 1 only ----------------------------------------------------------------------
+// The read lists every class and does not say it is a course. Attendance screens need them all, so parseRead keeps
+// them all and only the raffle screens narrow the list, here.
+
+export const COURSE_RULE = 'Winners can pick class 1 only, until it starts. One free class per course.';
+export const FREE_COURSE = 'A free course has no raffle.';
+export const COURSE_OWNER_ONLY = 'Only the page owner can do this.';
+export const COURSE_HELD = 'A winner has a free class coming up, so you cannot switch it off yet.';
+
+const startKey = (n: RaffleNight): string => n.startLocal ?? n.date;
+/** The earliest date, cancelled or not: a cancelled class 1 never hands its place to class 2. */
+const classOneOf = (nights: readonly RaffleNight[]): RaffleNight | null =>
+  nights.reduce<RaffleNight | null>((a, n) => (!a || startKey(n) < startKey(a) ? n : a), null);
+
+/** The dates a raffle screen may show. A course: class 1 (unless cancelled), plus past dates that already have a winner. */
+export function raffleNightsFor(read: Pick<RaffleRead, 'nights'>, isCourse: boolean): RaffleNight[] {
+  if (!isCourse) return read.nights;
+  const first = classOneOf(read.nights);
+  const today = londonTodayKey();
+  return read.nights.filter((n) => (n === first ? n.chip !== 'cancelled' : n.date < today && (!!n.winner || !!n.winners?.length)));
+}
+
+/** Class 1 of a course as its raffle: null when it is cancelled or there are no dates. */
+export function raffleClassOf(read: Pick<RaffleRead, 'nights'>): RaffleNight | null {
+  const first = classOneOf(read.nights);
+  return first && first.chip !== 'cancelled' ? first : null;
+}
+
+const hasStarted = (n: RaffleNight): boolean =>
+  (n.startLocal ? n.startLocal.slice(0, 16) <= londonWallClockNowIso().slice(0, 16) : n.date < londonTodayKey());
+
+/** Why a course date has no raffle to open or close, or null when it is class 1 and still to come (or has its winner). */
+export function courseStop(read: Pick<RaffleRead, 'nights'>, n: RaffleNight | null, free: boolean): string | null {
+  const first = classOneOf(read.nights);
+  if (first?.chip === 'cancelled' && (!n || n.occurrenceId === first.occurrenceId)) return 'Class 1 is cancelled, so this course has no free class.';
+  if (!n || (n.occurrenceId !== first?.occurrenceId && !n.winner)) return 'The free class is class 1 only.';
+  if (n.winner) return null;
+  if (free && !n.raffleOn) return FREE_COURSE;
+  return hasStarted(n) ? 'Class 1 has started, so nobody can win it now.' : null;
+}
+
+/** "Ana has a free place at class 1, Tuesday 19 January", while class 1 is still to come. */
+export function courseWinnerLine(n: RaffleNight | null): string | null {
+  if (!n?.winner || hasStarted(n)) return null;
+  return `${n.winner.firstName ?? 'A winner'} has a free place at class 1, ${formatKeyDayLabel(n.date) ?? n.date}`;
+}
+
 // ---- The 3-step track ---------------------------------------------------------------------------------------
 
 export const TRACK = ['Open', 'Closed', 'Winner'] as const;
@@ -191,7 +239,17 @@ export interface Story { title: string; body: string; more?: string[] }
 /** "one winner", or "3 winners" when the night is set to more. */
 const winnersWord = (n: RaffleNight): string => ((n.winnersCount ?? 1) > 1 ? `${n.winnersCount} winners` : 'one winner');
 
-export function story(n: RaffleNight): Story {
+function courseStory(n: RaffleNight): Story | null {
+  const winner = courseWinnerLine(n);
+  if (n.chip === 'drawn') return winner ? { title: 'Winner drawn', body: `${winner}.`, more: ['Let them in free on the door.'] } : null;
+  if (n.chip === 'closed') return { title: 'Raffle off', body: 'Dancers see no raffle on this course.', more: [COURSE_RULE] };
+  if (n.chip === 'open') return { title: 'Raffle open', body: COURSE_RULE, more: ['Winner: not picked yet', 'You can close it until we pick a winner.'] };
+  return null;
+}
+
+export function story(n: RaffleNight, isCourse = false): Story {
+  const own = isCourse ? courseStory(n) : null;
+  if (own) return own;
   switch (n.chip) {
     case 'draft': return { title: 'No raffle yet', body: 'Put the event live first. A raffle lives inside a live event.' };
     case 'cancelled': return { title: 'No raffle', body: flags.organiserMatchEventPage ? 'This date is cancelled, so it has no raffle.' : 'This event is cancelled, so it has no raffle.' };
@@ -232,7 +290,20 @@ export function gate(n: RaffleNight, read: Pick<RaffleRead, 'canEdit' | 'viewOnl
 export interface Confirm { title: string; body: string[]; go: string; keep: string; danger: boolean }
 
 /** The hard-stop confirmation: never one tap, always a sheet that says what happens. */
-export function confirmOf(action: 'open' | 'close', n: RaffleNight): Confirm {
+export function confirmOf(action: 'open' | 'close', n: RaffleNight, isCourse = false): Confirm {
+  if (isCourse) {
+    return action === 'open'
+      ? {
+        title: 'Open a raffle for this course?',
+        body: ['It shows on this course\u2019s page straight away.', COURSE_RULE, 'Once we pick a winner, you cannot close it here. To cancel after that, you message us.'],
+        go: 'Open the raffle', keep: 'Not now', danger: false,
+      }
+      : {
+        title: 'Close the raffle?',
+        body: ['It comes off this course\u2019s page now.', 'We have not picked a winner, so nobody is told. You can open it again until class 1 starts.'],
+        go: 'Close the raffle', keep: 'Keep it open', danger: true,
+      };
+  }
   const close = closesAt(n);
   if (action === 'open') {
     return {
@@ -272,9 +343,11 @@ export function refusedLine(reason: string): string {
 
 /** What a refused series switch says. Every refusal but a held win keeps the plain line. */
 export const SERIES_HELD = 'A winner has a place on a coming event, so you cannot switch it off.';
-export const seriesRefusedLine = (reason: string): string => (reason === 'holds_locked_win'
-  ? `${SERIES_HELD} Message us.`
-  : 'Could not change the raffle. Try again.');
+export const seriesRefusedLine = (reason: string, isCourse = false): string => {
+  if (isCourse && reason === 'view_only') return COURSE_OWNER_ONLY;
+  if (reason === 'holds_locked_win') return isCourse ? COURSE_HELD : `${SERIES_HELD} Message us.`;
+  return 'Could not change the raffle. Try again.';
+};
 
 /** Reasons that retrying cannot fix (the sheet refreshes the night instead of offering Try again). */
 export const FINAL_REFUSALS: ReadonlySet<string> = new Set(['locked', 'past', 'cancelled', 'draft', 'view_only', 'not_authorised', 'raffle_locked']);
