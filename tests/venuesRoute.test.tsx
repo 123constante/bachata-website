@@ -9,9 +9,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { installJsdomPolyfills } from './client/jsdomPolyfills';
 
-const h = vi.hoisted(() => ({ fetch: vi.fn(), real: vi.fn() }));
+const h = vi.hoisted(() => ({ fetch: vi.fn(), real: vi.fn(), stored: null as string | null }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
-vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: null }) }));
+vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: h.stored }) }));
 vi.mock('@/services/venuePublicService', () => ({ fetchPublicVenuesList: h.fetch }));
 vi.mock('@/lib/cityValidity', () => ({ isRealCitySlug: h.real }));
 
@@ -73,6 +73,7 @@ const hrefs = (doc: Document) => [...doc.querySelectorAll('a')].map((a) => a.get
 let root: Root | null = null;
 beforeEach(async () => {
   vi.resetModules();
+  h.stored = null;
   cityRoute = await import('../app/routes/city.venues');
   listRoute = await import('../app/routes/list.venues');
   makeClient = (await import('@/App')).createServerQueryClient;
@@ -194,6 +195,14 @@ describe('hydration', () => {
     expect(document.querySelectorAll('script[type="application/ld+json"]').length).toBe(2);
     expect(document.body.textContent).not.toContain('Loading venues');
     if (at.includes('area=')) expect(document.querySelector('.vl-chip.on')!.textContent).toBe('South');
+  });
+
+  it('a visitor whose saved city is Birmingham still gets London at /venues, where the old London link lands', async () => {
+    h.stored = 'birmingham-gb';
+    await hydrate('/venues');
+    expect(document.querySelector('h1')!.textContent).toBe('Bachata venues in London');
+    expect(document.querySelector('a[href="/venue-entity/today"]')).toBeTruthy();
+    expect(document.querySelector('a[href="/venue-entity/brum"]')).toBeNull();
   });
 
   it('server read failed: the page answers, uncached for long, and the screen says so when it fails too', async () => {

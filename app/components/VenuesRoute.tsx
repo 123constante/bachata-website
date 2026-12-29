@@ -56,7 +56,7 @@ function VenuesView({ data: { today }, city, path }: ViewProps) {
       {itemList && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: itemList }} />}
       <InitialVisiblePageTransition>
         {hydrated ? (
-          <Venues />
+          <Venues city={city} />
         ) : (
           <div className="vl vl-page">
             <main className="vl-wrap">

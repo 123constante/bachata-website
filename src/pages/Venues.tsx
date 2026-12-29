@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { fetchPublicVenuesList } from '@/services/venuePublicService';
 import { useLondonToday } from '@/hooks/useLondonToday';
-import { resolvePageCity } from '@/lib/pageCity';
+import { resolvePageCity, type PageCity } from '@/lib/pageCity';
 import { useCity } from '@/contexts/CityContext';
 import { buildCityPath } from '@/lib/cityPath';
 import { flags } from '@/lib/featureFlags';
@@ -23,12 +23,12 @@ const ListingRequestForm = lazyWithRetry(() =>
 /** The big directory cards; the rest of the People and places row are the small links under them. */
 const CARD_IDS = ['dancers', 'djs', 'organisers'];
 
-const Venues = () => {
-  // The page's city: the /city/:slug URL, else the visitor's stored city.
+/** city: the server route names it (/venues is London's own address). Without it: the /city/:slug URL, else the visitor's stored city. */
+const Venues = ({ city: routeCity }: { city?: PageCity }) => {
   const { slug: urlSlug } = useParams<{ slug?: string }>();
   const { citySlug } = useCity();
   const { pathname } = useLocation();
-  const city = resolvePageCity(urlSlug ?? citySlug);
+  const city = routeCity ?? resolvePageCity(urlSlug ?? citySlug);
   const { data, isFetching, refetch } = useQuery({
     queryKey: ['venues-directory'],
     queryFn: fetchPublicVenuesList,
