@@ -203,6 +203,8 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   // Organiser guards B (P383): the database keeps one organiser page the caller owns on the event (apply_aggregate_write_p5).
   { match: /^permission_denied: series\.set_organisers must keep an organiser you own/, message: 'You need to keep one organiser page you own or run. Ask the team to take over.' },
   { match: /^version_conflict/, message: VERSION_CONFLICT },
+  // Every 2 weeks: any refusal of the first week's date (anchor_date_*).
+  { match: /\banchor_date_/, message: 'The first week of this every 2 weeks pattern could not be saved. Pick the starting week again, then save.' },
   // Q10: the move guard. The date sheet handles it before it gets here; this is the net for any other caller.
   { match: /^date_has_people:/, message: 'Some people are on this date. Open the date and confirm the move to go ahead.' },
   // P3 W2b, the date sheet (handlers read on prod 2026-10-27). Anchored: the reason refusal lists every label.
@@ -281,6 +283,10 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   { match: /^invalid_transition: series \S+ (is not a ruled recurring series|has format)/, message: 'This event does not repeat, so there is nothing to stop. Reload the page to see it as it is now.' },
   { match: /is not a date the recurrence rule/, message: 'The weekly pattern changed since this date was taken off, so it cannot be put back as a break. Add it as a date instead.' },
   { match: /is not a break on series/, message: 'That date is already back on the list. Reload the page.' },
+  // Editor gaps: an admin's change of organiser and move back to draft.
+  { match: /\borganiser_change_tickets_on_sale\b/, message: 'Tickets are on sale for this event, so its organiser cannot change. Stop sales first.' },
+  { match: /\bdraft_has_bookings\b/, message: 'People are booked on this event, so it cannot go back to draft. Pause it instead, so nobody new can book.' },
+  { match: /\brepeat_booked_dates\b/, message: 'People have booked a date that this change would take off. Cancel that date first, so they see why, then change the repeat.' },
   { match: /^publish_blocked/, message: 'This event needs more details before it can go live again. Ask the Bachata Calendar team.' },
   { match: /^invalid_payload: name required/, message: 'Enter the event name.' },
   { match: /^(not_found|series_not_found)/, message: 'This date or event no longer exists. Reload the page.' },

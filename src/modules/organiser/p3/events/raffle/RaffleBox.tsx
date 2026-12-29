@@ -13,7 +13,7 @@ const WIDE = { width: '100%', minHeight: 48, borderRadius: 15, border: '1px soli
 const off = (v: boolean) => ({ opacity: v ? 0.5 : 1 });
 
 /** One save at a time: a second tap while it runs sends nothing. Resolves true when it is in and the raffle has been read again. */
-function useBoxSave(seriesId: string) {
+export function useBoxSave(seriesId: string) {
   const qc = useQueryClient();
   const going = useRef(false);
   const [busy, setBusy] = useState(false);

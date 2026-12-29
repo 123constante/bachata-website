@@ -175,15 +175,15 @@ describe('Repeats sheet', () => {
   });
   it('the match-event-page look previews too', async () => {
     h.matchLook = true;
-    h.preview.mockResolvedValue(answer({ will_remove: 2 }));
+    h.preview.mockResolvedValue({ will_remove: ['2026-11-27', '2026-12-04'] });
     const onSave = vi.fn();
     render(<QueryClientProvider client={new QueryClient()}><RepeatSheetV2 ws={ws(NIGHTS)} day={4} endedOn={null} startDate="2026-01-01" today="2026-11-22" onSave={onSave} onClose={() => {}} /></QueryClientProvider>);
     fireEvent.click(screen.getByText('Fri'));
     expect(button().disabled).toBe(true);
     await ready();
-    expect(screen.getByTestId('dry-line-removed').className).toBe('fd-err');
+    expect(screen.getByTestId('gap-removes').textContent).toBe('Dates that come off: Fri 27 Nov, Fri 4 Dec');
     fireEvent.click(button());
-    expect(onSave).toHaveBeenCalledWith(5, null);
+    expect(onSave).toHaveBeenCalledWith(5, null, { often: 'weekly' });
   });
   it('last date on the wrong weekday blocks Done', () => {
     const save = mount();
