@@ -6,6 +6,7 @@ import { parseProgramItems, type ScheduleSession } from '@/modules/event-page/se
 import type { EventPageSnapshot } from '@/modules/event-page/types';
 import { eventPageQueryKey, parseEventPageSnapshot } from '@/modules/event-page/useEventPageQuery';
 import { goingKeys, type MyGoing } from '@/modules/going';
+import { publicTicketKeys } from '@/modules/tickets/ticketCheckoutApi';
 import { useAuth } from '@/hooks/useAuth';
 import type { VenueOption } from '@/modules/organiser/shared/publicVenues';
 import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
@@ -89,7 +90,10 @@ export default function CoursePreview({ course, page, venue, now }: { course: Co
     qc.setQueryData(['event-program-items', PREVIEW_ID], programme);
     // Nobody has said they are going yet. Without an answer the box would load for ever.
     qc.setQueryData<MyGoing>(goingKeys.mine(user), { upcoming: [], past: [] });
+    // No tickets on a course not saved yet: the bar waits for this answer before it shows.
+    qc.setQueryData(publicTicketKeys.types(PREVIEW_ID, null), []);
     snapshot?.occurrences.forEach((o) => {
+      qc.setQueryData(publicTicketKeys.types(PREVIEW_ID, o.occurrenceId), []);
       qc.setQueryData(goingKeys.nightsFaces([o.occurrenceId]), { [o.occurrenceId]: { occurrence_id: o.occurrenceId, going_count: 0, people: [] } });
       qc.setQueryData(['occurrence-program', o.occurrenceId], programme);
       qc.setQueryData(['raffle-box', PREVIEW_ID, o.occurrenceId], raffle);
