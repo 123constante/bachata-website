@@ -40,12 +40,16 @@ import { INSTAGRAM_PROBLEM_COPY } from '@/lib/instagramHandle';
 const BAD_LINK = 'That link does not look right. Paste the full address, starting with https://';
 const PHOTO_FLAG = 'da-onboarding-v3-photo';
 const NOW = new Date().getFullYear();
+/** The must-answer questions the server still lists after the four. */
+let missing: string[] = [];
 
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   rpc.fn.mockReset();
+  missing = ['nationality', 'start_year', 'partner'];
   rpc.fn.mockImplementation(async (fn: string) => {
+    if (fn === 'my_profile_missing_v2') return { data: { missing, values: {} }, error: null };
     if (fn === 'my_role_intent_v1') return { data: { roles: ['dancer'], declined: [] }, error: null };
     return { data: { roles: ['dancer'], changed: true }, error: null };
   });
@@ -72,20 +76,26 @@ const finish = () => screen.getByTestId('onboarding-finish') as HTMLButtonElemen
 const bioBox = () => screen.getByTestId('onboarding-bio-input') as HTMLTextAreaElement;
 const linkBox = () => screen.getByTestId('onboarding-link-input') as HTMLInputElement;
 const errLine = () => screen.queryByTestId('onboarding-error')?.textContent ?? null;
+/** The bio screen left the join: Home's "Add" opens it (?step=bio), and it goes back there. */
 const toBio = async (over: Partial<MyDancerEdit> = {}) => {
-  const r = open(profileAt(over));
-  await screen.findByTestId('onboarding-photo');
-  fireEvent.click(go());
+  const r = open(profileAt(over), '/app/welcome?step=bio');
   await screen.findByTestId('onboarding-bio');
   return r;
 };
+const backHome = (r: ReturnType<typeof open>) => waitFor(() => expect(r.location()).toBe('/app/home'));
+/** What follows the photo: the first must-answer question. */
+const mustsOpen = async () => {
+  await screen.findByTestId('onboarding-more');
+  expect(screen.getByText('Where are your roots?')).toBeTruthy();
+  expect(screen.queryByTestId('onboarding-done')).toBeNull();
+};
 
-describe('photo (step 8)', () => {
+describe('photo (step 4)', () => {
   it('no photo: the uploader inside the step, one "Upload photo" button that opens the picker here, and the reason under it', async () => {
     const r = open(profileAt({ avatar_url: null }));
     await screen.findByTestId('onboarding-photo');
     expect(screen.getByRole('heading').textContent).toBe('Show us your face');
-    expect(screen.getByTestId('poster-step').textContent).toBe('8 of 9');
+    expect(screen.getByTestId('poster-step').textContent).toBe('4 of 7');
     expect(screen.getByTestId('face-empty')).toBeTruthy();
     const opened = vi.spyOn(screen.getByTestId('face-input') as HTMLInputElement, 'click');
     expect(screen.getByTestId('face-pick').textContent).toBe('Upload photo');
@@ -107,12 +117,12 @@ describe('photo (step 8)', () => {
     expect(go().disabled).toBe(false);
     expect(screen.queryByText('Add a photo to continue.')).toBeNull();
     fireEvent.click(go());
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
     expect(saves(r)).toEqual([]);
   });
 });
 
-describe('the uploader inside step 8 (P772)', () => {
+describe('the uploader inside step 4 (P772)', () => {
   const NEW = 'https://img.example/new.jpg';
   const upload = vi.fn();
   const scrolled: { el: Element; block?: ScrollLogicalPosition }[] = [];
@@ -159,32 +169,33 @@ describe('the uploader inside step 8 (P772)', () => {
   const stage = () => screen.getByTestId('face-uploader').getAttribute('data-stage');
   const tracked = (step: string) => counts.track.mock.calls.map((c) => c[0] as { step: string; outcome: string }).filter((c) => c.step === step).map((c) => c.outcome);
 
-  it('one "Use this photo" saves once and reaches step 9; a reload stays there; Back shows the new photo', async () => {
+  it('one "Use this photo" saves once and reaches question 5; a reload stays there; Back shows the new photo', async () => {
     const r = await at();
     await pick();
     expect(stage()).toBe('move');
     await next();
     await useIt();
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
     expect(r.location()).toBe('/app/welcome');
     expect(saves(r)).toEqual([{ avatar_url: NEW }]);
-    expect(sessionStorage.getItem(PHOTO_FLAG)).not.toBeNull();
+    // The hand-off mark is gone, so a reload opens the next question, not the photo again.
+    expect(sessionStorage.getItem(PHOTO_FLAG)).toBeNull();
     await waitFor(() => expect(tracked('v3_photo')).toEqual(['shown', 'ok']));
     expect(tracked('photo_reached')).toEqual(['ok']);
     expect(tracked('photo_picked')).toEqual(['ok']);
     expect(tracked('photo_saved')).toEqual(['ok']);
 
-    fireEvent.click(screen.getByTestId('onboarding-back'));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await screen.findByTestId('onboarding-photo');
     expect((screen.getByAltText('Your photo') as HTMLImageElement).src).toBe(NEW);
     fireEvent.click(go());
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
     expect(saves(r)).toHaveLength(1);
 
     cleanup();
     const again = profileAt({ avatar_url: NEW });
     renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: again } });
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
   });
 
   it('Back and Not now are hidden while checking and saving, and nothing can be pressed twice', async () => {
@@ -208,7 +219,7 @@ describe('the uploader inside step 8 (P772)', () => {
     expect((screen.getByTestId('face-use') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByTestId('face-use'));
     await act(async () => landed(NEW));
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
     expect(upload).toHaveBeenCalledTimes(1);
     expect(saves(r)).toHaveLength(1);
   });
@@ -226,7 +237,7 @@ describe('the uploader inside step 8 (P772)', () => {
     expect(screen.queryByTestId('onboarding-continue')).toBeNull();
     expect(screen.getByTestId('face-use').textContent).toBe('Try again');
     fireEvent.click(screen.getByTestId('face-use'));
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
     expect(upload).toHaveBeenCalledTimes(1);
   });
 
@@ -273,7 +284,7 @@ describe('the uploader inside step 8 (P772)', () => {
     expect(screen.queryByTestId('onboarding-continue')).toBeNull();
   });
 
-  it('far but sharp: the extra zoom confirmation, then background removal with Skip, then step 9', async () => {
+  it('far but sharp: the extra zoom confirmation, then background removal with Skip, then question 5', async () => {
     uploader.check.mockResolvedValue({ kind: 'zoom', blob: new Blob(['sq'], { type: 'image/jpeg' }) });
     uploader.cut.mockReturnValue(new Promise(() => undefined));
     const r = await at();
@@ -286,7 +297,7 @@ describe('the uploader inside step 8 (P772)', () => {
     expect((screen.getByTestId('face-use') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByTestId('face-skip'));
     await useIt();
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
     expect(saves(r)).toHaveLength(1);
   });
 
@@ -307,11 +318,11 @@ describe('the uploader inside step 8 (P772)', () => {
       online(true);
     }
     await useIt();
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
     expect(saves(r)).toEqual([{ avatar_url: NEW }]);
   });
 
-  it('a reload after the save landed but before its answer: step 8 with the saved photo, then the bio, not the finished screen', async () => {
+  it('a reload after the save landed but before its answer: step 4 with the saved photo, then question 5, not the finished screen', async () => {
     upload.mockReturnValue(new Promise(() => undefined));
     const r = await at();
     await pick();
@@ -322,7 +333,7 @@ describe('the uploader inside step 8 (P772)', () => {
     renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: profileAt({ avatar_url: NEW }) } });
     await screen.findByTestId('onboarding-photo');
     fireEvent.click(go());
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
   });
 
   it('left during Saving: the late save moves nobody', async () => {
@@ -336,18 +347,18 @@ describe('the uploader inside step 8 (P772)', () => {
     r.unmount();
     await act(async () => landed(NEW));
     await waitFor(() => expect(saves(r)).toHaveLength(1));
-    // Saved, but not counted as an answer here; coming back opens the bio, not the finished screen.
+    // Saved, but not counted as an answer here; coming back opens question 5, not the finished screen.
     expect(tracked('v3_photo')).toEqual(['shown']);
     renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: profileAt({ avatar_url: NEW }) } });
-    await screen.findByTestId('onboarding-bio');
+    await mustsOpen();
   });
 });
 
-describe('bio (step 9)', () => {
+describe('bio (from Home)', () => {
   it('the drawn screen: boxes keep their labels, input modes and test ids; Finish and Skip', async () => {
     await toBio();
     expect(screen.getByRole('heading').textContent).toBe('Tell us about you');
-    expect(screen.getByTestId('poster-step').textContent).toBe('9 of 9');
+    expect(screen.queryByTestId('poster-step')).toBeNull();
     expect(bioBox().getAttribute('aria-label')).toBe('A short bio (optional)');
     expect(linkBox().getAttribute('aria-label')).toBe('Instagram or other link (optional)');
     expect(linkBox().getAttribute('inputmode')).toBe('url');
@@ -363,7 +374,7 @@ describe('bio (step 9)', () => {
     fireEvent.change(bioBox(), { target: { value: 'I love social dancing' } });
     fireEvent.change(linkBox(), { target: { value: 'amara.com' } });
     fireEvent.click(finish());
-    await screen.findByTestId('onboarding-done');
+    await backHome(r);
     expect(saves(r)).toEqual([{ bio: 'I love social dancing', website_url: 'https://amara.com' }]);
   });
 
@@ -371,7 +382,7 @@ describe('bio (step 9)', () => {
     const r = await toBio();
     fireEvent.change(linkBox(), { target: { value: '@amara_dances' } });
     fireEvent.click(finish());
-    await screen.findByTestId('onboarding-done');
+    await backHome(r);
     expect(saves(r)).toHaveLength(1);
     expect(Object.keys(saves(r)[0] as object)).toEqual(['instagram']);
   });
@@ -379,7 +390,7 @@ describe('bio (step 9)', () => {
   it('empty boxes send nothing', async () => {
     const r = await toBio();
     fireEvent.click(finish());
-    await screen.findByTestId('onboarding-done');
+    await backHome(r);
     expect(saves(r)).toEqual([]);
   });
 
@@ -388,7 +399,7 @@ describe('bio (step 9)', () => {
     expect(linkBox().value).toBe('amara.dance');
     expect(bioBox().value).toBe('Hi');
     fireEvent.click(finish());
-    await screen.findByTestId('onboarding-done');
+    await backHome(r);
     expect(saves(r)).toEqual([]);
   });
 
@@ -400,7 +411,7 @@ describe('bio (step 9)', () => {
     const r = await toBio(over);
     expect(linkBox().value).toBe(shown);
     fireEvent.click(finish());
-    await screen.findByTestId('onboarding-done');
+    await backHome(r);
     expect(saves(r)).toEqual([]);
   });
 
@@ -408,7 +419,7 @@ describe('bio (step 9)', () => {
     const r = await toBio({ bio: 'b'.repeat(648) });
     expect(bioBox().value).toHaveLength(648);
     fireEvent.click(finish());
-    await screen.findByTestId('onboarding-done');
+    await backHome(r);
     expect(saves(r)).toEqual([]);
   });
 
@@ -416,7 +427,7 @@ describe('bio (step 9)', () => {
     const r = await toBio();
     fireEvent.change(bioBox(), { target: { value: 'typed, then skipped' } });
     fireEvent.click(screen.getByTestId('onboarding-skip'));
-    await screen.findByTestId('onboarding-done');
+    await backHome(r);
     expect(saves(r)).toEqual([]);
   });
 
@@ -425,20 +436,21 @@ describe('bio (step 9)', () => {
     fireEvent.change(bioBox(), { target: { value: 'Once' } });
     fireEvent.click(finish());
     fireEvent.click(finish());
-    await screen.findByTestId('onboarding-done');
+    await backHome(r);
     expect(saves(r)).toEqual([{ bio: 'Once' }]);
   });
 
   it('Back then return keeps bio and link', async () => {
-    await toBio();
+    const r = await toBio();
     fireEvent.change(bioBox(), { target: { value: 'Kept' } });
     fireEvent.change(linkBox(), { target: { value: 'insta amara' } });
     fireEvent.click(finish());
     expect(errLine()).toBe(INSTAGRAM_PROBLEM_COPY.characters);
     fireEvent.click(screen.getByTestId('onboarding-back'));
-    await screen.findByTestId('onboarding-photo');
-    fireEvent.click(go());
-    await screen.findByTestId('onboarding-bio');
+    await backHome(r);
+    expect(saves(r)).toEqual([]);
+    cleanup();
+    await toBio();
     expect(bioBox().value).toBe('Kept');
     expect(linkBox().value).toBe('insta amara');
     expect(errLine()).toBeNull();
@@ -480,7 +492,7 @@ describe('bad link and errors', () => {
     fireEvent.click(finish());
     await waitFor(() => expect(errLine()).toBe(copyFor('invalid_handle')));
     expect(screen.getByTestId('onboarding-skip')).toBeTruthy();
-    expect(screen.queryByTestId('onboarding-done')).toBeNull();
+    expect(r.location()).toContain('/app/welcome');
   });
 
   it('a bio with a link keeps today\u2019s bio message and Skip', async () => {

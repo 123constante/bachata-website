@@ -3,6 +3,7 @@
 // Flat rows (title/start_local on the row itself) are read too, so a shape drift shows a card, not a crash.
 
 import { weekdayOfKey } from '@/lib/londonDate';
+import { courseFactOf, type CourseFact } from '../../../raffle-win/model';
 import type { NightFactsData } from './NightFacts';
 
 export const RAFFLE_FRESH_KEY = 'raffle_win_fresh';
@@ -12,7 +13,7 @@ export type RaffleWinCard = {
   /** The door has already admitted this win: the card says "You're in" and hides the QR. */
   attended: boolean;
   /** null = the night is not known: "Your night is locked." */
-  night: { title: string; dateLine: string; venue: string | null; posterUrl: string | null; timeLine: string; dateKey: string; seriesName: string | null; facts: NightFactsData | null } | null;
+  night: { title: string; dateLine: string; venue: string | null; posterUrl: string | null; timeLine: string; dateKey: string; seriesName: string | null; facts: NightFactsData | null } & CourseFact | null;
   /** Set only when the server says this win may be given back ("I can't come"): the two ids the page needs. */
   giveBack?: { winId: string; occurrenceId: string };
 };
@@ -83,7 +84,7 @@ function parseNight(raw: unknown): RaffleWinCard['night'] {
   const timeLine = winTimeLine(startLocal ?? '');
   const title = str(raw.title) ?? 'Bachata night';
   const series = str(raw.series_title);
-  return { title, seriesName: series !== title ? series : null, facts: parseFacts(raw, str(raw.occurrence_id)), dateLine, venue: str(raw.venue_name), posterUrl: str(raw.poster_url), timeLine, dateKey: (startLocal ?? '').slice(0, 10) };
+  return { title, seriesName: series !== title ? series : null, facts: parseFacts(raw, str(raw.occurrence_id)), dateLine, venue: str(raw.venue_name), posterUrl: str(raw.poster_url), timeLine, dateKey: (startLocal ?? '').slice(0, 10), ...courseFactOf(raw) };
 }
 
 const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

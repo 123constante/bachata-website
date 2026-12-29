@@ -39,7 +39,7 @@ import { GuestListBlock } from '@/modules/event-page/bento/blocks/GuestListBlock
 import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
 import { DatesBlock } from '@/modules/event-page/bento/blocks/DatesBlock';
 import { CourseCard } from '@/modules/event-page/bento/blocks/CourseCard';
-import { courseBookingOf, typedPrice } from '@/modules/event-page/bento/blocks/courseBooking';
+import { BOOK_FIRST, JOIN_CLOSED, courseBookingOf, typedPrice } from '@/modules/event-page/bento/blocks/courseBooking';
 import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
@@ -65,7 +65,7 @@ import { useCheckoutReturn } from '@/hooks/useCheckoutReturn';
 import { ENDED_DOOR_LABEL } from '@/lib/seo/eventPageSeoPolicy';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import { flags } from '@/lib/featureFlags';
-import { parsePayment, payBarWords } from '@/lib/paymentMethods';
+import { parsePayment, payBarWords, paymentText } from '@/lib/paymentMethods';
 import { FinishedNightCard, CancelledNightBar } from '@/modules/event-page/bento/NightNotes';
 import { nextPublicNight } from '@/modules/event-page/bento/nextPublicNight';
 import { formatKeyDayLabel, londonTodayKey } from '@/lib/londonDate';
@@ -78,6 +78,8 @@ type BentoPageProps = {
   eventSlug?: string | null;
   /** Set only when served at its short address; makes the page's own URL the subdomain origin. */
   subdomainLabel?: string | null;
+  /** The organiser looking at their own page: no view is recorded. */
+  preview?: boolean;
 };
 
 // Copy for the three non-ready states, surfaced through the shared pink-cover
@@ -142,6 +144,8 @@ type RsvpSlotProps = {
   occurrenceId: string | null;
   occurrence: EventPageSnapshotOccurrence | null;
   seriesLifecycle: string | null;
+  isCourse: boolean;
+  courseLine: string | null;
 };
 
 // memo + primitive/referentially stable props: an ordinary BentoPage re-render
@@ -154,6 +158,8 @@ const RsvpSlot = memo(function RsvpSlot({
   occurrenceId,
   occurrence,
   seriesLifecycle,
+  isCourse,
+  courseLine,
 }: RsvpSlotProps) {
   return (
     <Suspense fallback={<RsvpBlockPlaceholder />}>
@@ -163,6 +169,8 @@ const RsvpSlot = memo(function RsvpSlot({
         occurrenceId={occurrenceId}
         occurrence={occurrence}
         seriesLifecycle={seriesLifecycle}
+        isCourse={isCourse}
+        courseLine={courseLine}
       />
     </Suspense>
   );
@@ -204,7 +212,7 @@ const TileShimmer = () => (
   <div className="min-h-[24px] flex-1 animate-pulse rounded-md bg-white/20" />
 );
 
-export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug, subdomainLabel = null }: BentoPageProps) => {
+export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug, subdomainLabel = null, preview = false }: BentoPageProps) => {
   const pageUrl = eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, slug: resolvedEventSlug, id: eventId });
   const { snapshot, pageModel } = useEventPage(eventId, occurrenceId);
   // Flag organiserExtraDate: a link to a removed extra date says so (screen) instead of silently showing the next night.
@@ -228,7 +236,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // Mount-time 3s-delay view recording, against the night on screen (B29): it waits for the snapshot,
   // so a visit to the plain link is counted for the night shown.
   // Nothing is counted on the "date is no longer on" screen: no night was shown.
-  useRecordEventView(snapshot && !removed.pending && !removed.removedKey ? eventId : null, 'public_event_page', shownNight);
+  useRecordEventView(!preview && snapshot && !removed.pending && !removed.removedKey ? eventId : null, 'public_event_page', shownNight);
   const { data: guestList } = useEventGuestList(eventId, shownNight);
   useGuestListRealtime(eventId, shownNight);
   // The typed name outlives a night change: the tile unmounts while the next night loads.
@@ -588,6 +596,10 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // The words follow the night on screen: the snapshot's no_door is this night's.
   // A course with no booking link is booked with the organiser, rule set or not (drop-in aside).
   const bookFirst = isMultiDateType && !barTicketUrl && snapshot?.event.signupRule !== 'drop_in';
+  // The page's how-to-pay line lists every way the organiser ticked, ticket link included (as drawn);
+  // "Free" stands alone, and there is no "door" on a night with no door.
+  const picked = parsePayment(pageModel.eventInfo.paymentMethods).filter((m) => !(m === 'door' && snapshot?.noDoor));
+  const coursePay = isMultiDateType && nightLive ? paymentText(picked.includes('free') ? ['free'] : picked) : null;
   const barPayWords = state === 'ready' && nightLive && !removed.removedKey
     ? courseBar?.kind === 'words' ? courseBar.words : payBarWords({ stored: pageModel.eventInfo.paymentMethods, noDoor: snapshot?.noDoor ?? false, signupRule: bookFirst ? 'sign_up_first' : snapshot?.event.signupRule })
     : null;
@@ -620,6 +632,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
             galleryUrls={pageModel.galleryUrls}
             title={pageModel.identity.title}
             isCancelled={pageModel.page.isCancelled}
+            isCourse={isMultiDateType}
           />
         );
       case 'date':
@@ -627,7 +640,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           <DateBlock
             occurrence={occurrence}
             noDate={noDate}
-            isEnded={isEnded}
+            isEnded={isEnded || (isMultiDateType && snapshot?.course?.finished === true)}
+            isCourse={isMultiDateType}
             // pause-until W7: a paused series' tile shows the back-on date the banner names.
             backOn={tileBackOn(flags.pauseUntil, pageModel.page.isPaused, pageModel.page.backOn)}
             // DateBlock still renders the date when past -- just not clickable.
@@ -643,7 +657,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
             occurrences={snapshot.occurrences}
             currentOccurrenceId={barNight}
             level={pageModel.identity.level}
-            booking={courseView ?? undefined}
+            booking={courseView ? { ...courseView, pay: coursePay } : undefined}
           />
         ) : (
           <DatesBlock
@@ -715,7 +729,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           />
         );
       case 'raffle':
-        return <RaffleBlock eventId={eventId} box={raffleBox} />;
+        return <RaffleBlock eventId={eventId} box={raffleBox} isCourse={isMultiDateType} />;
       case 'video':
         return eventVideo ? (
           <VideoBlock video={eventVideo} poster={coverImageUrl} title={pageModel.identity.title} />
@@ -872,6 +886,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           {lifecycleBanners.map((banner) =>
             banner === 'cancelled' ? (
               <EventCancelledBanner
+                isCourse={isMultiDateType}
                 key={banner}
                 reasonLabel={pageModel.page.cancellationReasonLabel}
               />
@@ -963,6 +978,11 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           />
         )}
 
+        {isMultiDateType && !!snapshot?.course?.classes.length && (
+          <p className="mb-2 text-center text-[12px] font-extrabold uppercase tracking-[0.08em]" style={{ color: 'hsl(var(--bento-accent))' }}>
+            Course &middot; {snapshot.course.classes.length} classes
+          </p>
+        )}
         <EventTopBoxes
           eventId={eventId}
           loading={isLoading}
@@ -1028,6 +1048,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
             occurrenceId={snapshot.occurrenceId}
             occurrence={occurrence}
             seriesLifecycle={snapshot.event.lifecycleStatus}
+            isCourse={isMultiDateType}
+            courseLine={!courseView || snapshot.event.signupRule === 'drop_in' ? null
+              : courseView.bar.kind === 'words' && courseView.bar.words === JOIN_CLOSED ? 'On this course? Tap I\u2019m going.' : 'Booked already? Tap I\u2019m going.'}
           />
         )}
 
@@ -1097,6 +1120,19 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         onPrimaryKind={onPrimaryKind}
         variant="block"
         payWords={barPayWords}
+        onAsk={isMultiDateType && barPayWords === BOOK_FIRST && snapshot?.organisers.length === 1
+          && [snapshot.organiserCard.slot1, snapshot.organiserCard.slot2].some((s) => s && {
+            website: snapshot.organisers[0].website,
+            instagram: snapshot.organisers[0].instagram,
+            facebook: snapshot.organisers[0].facebook,
+            contact_phone: snapshot.organisers[0].contactPhone,
+          }[s])
+          ? () => {
+            const card = document.querySelector('[data-block-id="organiser-card"]');
+            card?.scrollIntoView({ block: 'center' });
+            card?.querySelector('a')?.focus({ preventScroll: true });
+          }
+          : undefined}
       />
       )}
 

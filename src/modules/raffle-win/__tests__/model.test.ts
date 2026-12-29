@@ -1,11 +1,36 @@
 import { describe, it, expect } from 'vitest';
 import { sanitizeReturnTo } from '@/lib/authRouting';
+import { parseCurrentWins, parseMyWins } from '@/modules/dancer-app/screens/home/raffleWinModel';
+import { posterText } from '../sharePoster';
+import { classOf, prizeWord } from '../model';
 import {
   formatLocalNight, parseClaim, parseLock, screenForClaim, winAuthHref, winReturnTo, doorUrl, NEXT, parseNight, screenAfterLock,
 } from '../model';
 
 const night = { occurrence_id: 'o1', title: 'Friday Bachata', start_local: '2026-12-04T20:00:00' };
 const ok = (win: object, open_nights: unknown[] = [night]) => ({ ok: true, win: { id: 'w1', ...win }, open_nights });
+
+describe('a course date', () => {
+  const course = { ...night, is_course: true, class_no: 1, class_count: 8 };
+  it.each([
+    ['course', course, 'Class 1 of 8', 'free class'],
+    ['class 1 cancelled (class_no null)', { ...course, class_no: null }, null, 'free class'],
+    ['class_no left out', { ...night, is_course: true }, null, 'free class'],
+    ['no class_count', { ...course, class_count: 'x' }, 'Class 1', 'free class'],
+    ['an old answer without the keys', night, null, 'free night'],
+    ['odd is_course', { ...course, is_course: 'yes' }, null, 'free night'],
+  ])('%s: both winner models read the same facts', (_n, raw, words, prize) => {
+    const n = parseNight(raw)!;
+    const home = parseMyWins([{ state: 'locked', qr_token: 't', night: raw }])!.night!;
+    expect([classOf(n), prizeWord(n)]).toEqual([words, prize]);
+    expect([classOf(home), prizeWord(home)]).toEqual([words, prize]);
+    expect(posterText({ firstName: null, night: n, poolCount: null, origin: '' }).won).toBe(`won a ${prize}`);
+    expect(parseCurrentWins([{ state: 'locked', qr_token: 't', night: raw }])).toHaveLength(1);
+  });
+  it('a normal date carries no course keys at all', () => {
+    expect(Object.keys(parseNight(night)!)).not.toContain('isCourse');
+  });
+});
 
 describe('claim -> screen', () => {
   it.each([

@@ -6,7 +6,7 @@ import './setupProfile.css';
 // View only: the words, the choices, the answer and the actions all come in as props.
 
 export interface Choice { id: string; name: string }
-export interface ChoiceGroup { key: string; label: string; options: readonly Choice[] }
+interface ChoiceGroup { key: string; label: string; options: readonly Choice[] }
 
 export interface MoreQuestionsProps {
   step: string;

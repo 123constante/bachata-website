@@ -70,7 +70,7 @@ type WeeksLadderBlockProps = {
   /** The server says the course is over. */
   courseFinished?: boolean;
   /** Prices and the joining line (courseBooking.ts decides them); absent = nothing typed. */
-  booking?: Pick<CourseBookingView, 'prices' | 'join'>;
+  booking?: Pick<CourseBookingView, 'prices' | 'join' | 'pay'>;
   /** For profile-view tracking. */
   eventId?: string | null;
   /** Local dates (YYYY-MM-DD) of classes added to replace a cancelled one. */
@@ -111,7 +111,7 @@ export const WeeksLadderBlock = ({
   };
   const dayLine = going[0] ? `${weekdayOf(going[0])}s ${hoursOf(going[0])}`.trim() : '';
   const sameEveryClass = !!going[0] && going.every((r) => weekdayOf(r) === weekdayOf(going[0]) && hoursOf(r) === hoursOf(going[0]));
-  const headline = finished || !next
+  const headline = rows.length > 0 && !going.length ? 'This course is cancelled' : finished || !next
     ? 'This course has finished'
     : started
       ? `Class ${next.weekNumber} of ${next.blockSize} is ${shortDate(next)}`
@@ -206,7 +206,7 @@ export const WeeksLadderBlock = ({
                 className="rounded-[3px] px-[4px] py-px text-[6.5px] font-extrabold uppercase tracking-[0.06em]"
                 style={{ background: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-surface))' }}
               >
-                {today ? 'Today' : 'Next session'}
+                {today ? 'Today' : 'Next class'}
               </span>
             </span>
           )}
@@ -244,6 +244,7 @@ export const WeeksLadderBlock = ({
           <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
           {sameEveryClass && <p className="text-[14px] font-extrabold" style={{ color: 'hsl(var(--bento-accent))' }}>{dayLine}</p>}
           {!finished && booking && <CourseBookingFacts booking={booking} />}
+          {!finished && booking?.pay && <p className="text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>{booking.pay === 'Free' ? 'Free' : `How to pay: ${booking.pay}`}</p>}
         <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
           {[level && (level.charAt(0).toUpperCase() + level.slice(1)).replace('_', ' ')].filter(Boolean).join(' \u00b7 ')}
         </p>
@@ -319,13 +320,6 @@ export const WeeksLadderBlock = ({
               {pastOpen && pastRows.map(renderRow)}
             </div>
           </div>
-        )}
-        {!finished && (
-          <ul className="mt-3 flex text-center flex-col gap-1 text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>
-            <li>No partner needed, you&rsquo;ll swap partners</li>
-            <li>Most people come alone</li>
-            <li>First class: come 10 minutes early</li>
-          </ul>
         )}
       </div>
     </BentoTile>

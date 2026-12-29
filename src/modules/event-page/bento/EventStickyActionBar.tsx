@@ -55,6 +55,8 @@ type EventStickyActionBarProps = {
   payWords?: string | null;
   /** Words on her-link button. */
   ticketLabel?: string;
+  /** A course to book first with no link: a button to the organiser's contact stands in for the pay words. */
+  onAsk?: () => void;
 };
 
 const SOURCE = 'bento_action_bar';
@@ -140,6 +142,7 @@ export const EventStickyActionBar = ({
   variant = 'default',
   payWords = null,
   ticketLabel = 'TICKETS',
+  onAsk,
 }: EventStickyActionBarProps) => {
   // This bar renders via a body portal (client-only) and, unlike the modals, is
   // shown unconditionally — so under SSR it must render nothing until mounted, or
@@ -259,7 +262,7 @@ export const EventStickyActionBar = ({
     // Ended, cancelled, paused (nothing to offer): no block at all.
     if (kind === 'none') return createPortal(<>{probe}</>, document.body);
     // How to pay: words only, its own approved bar (PayBar portals itself); the probe stays mounted.
-    if (kind === 'pay') return <>{createPortal(<>{probe}</>, document.body)}<PayBar words={payWords} /></>;
+    if (kind === 'pay' && !onAsk) return <>{createPortal(<>{probe}</>, document.body)}<PayBar words={payWords} /></>;
     const BLOCK_BASE: React.CSSProperties = {
       display: 'flex',
       alignItems: 'center',
@@ -309,6 +312,11 @@ export const EventStickyActionBar = ({
               </div>
             )}
             <div className="pointer-events-auto">
+              {kind === 'pay' && onAsk && (
+                <button type="button" onClick={onAsk} data-testid="ask-to-book" data-primary="true" style={{ ...GO, fontSize: 14 }}>
+                  Ask the organiser to book
+                </button>
+              )}
               {kind === 'buy' && (
                 <button type="button" onClick={handleBuyInSite} data-testid="buy-in-site" data-primary="true" style={GO}>
                   TICKETS

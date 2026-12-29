@@ -19,6 +19,7 @@ vi.mock('../neon/neonConfetti', () => ({ boom: vi.fn(() => 0) }));
 
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
 import { CITY_LONDON, makeProfile } from '@/modules/dancer-app/api/fixtures';
+import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
 
 let missing: string[] = [];
@@ -52,7 +53,7 @@ afterEach(async () => {
 const DONE = { first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: ['dancer'], favorite_styles: ['Sensual'], dance_started_year: 2020, looking_for_partner: false } as Partial<MyDancerEdit>;
 const finished = (path = '/app/welcome') => renderInShell({ path, backend: { shape: 'emptyStub', profile: makeProfile({ ...DONE }) } });
 const press = async (id: string) => fireEvent.click(await screen.findByTestId(id));
-const tap = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
+const tap = async (name: string) => fireEvent.click(await waitFor(() => screen.queryByRole('radio', { name }) ?? screen.getByRole('button', { name })));
 const asked = () => screen.findByTestId('onboarding-more');
 /** The photo hand-off's return, on to the bio step. */
 const toBio = async () => {
@@ -61,6 +62,15 @@ const toBio = async () => {
   await screen.findByTestId('onboarding-photo');
   await press('onboarding-continue');
   await screen.findByTestId('onboarding-bio-input');
+  return r;
+};
+
+/** Poster: the photo hand-off's return, "Use this photo", then the questions after the four. */
+const toMore = async () => {
+  window.sessionStorage.setItem('da-onboarding-v3-photo', '1');
+  const r = finished();
+  await screen.findByTestId('onboarding-photo');
+  await press('onboarding-continue');
   return r;
 };
 
@@ -84,8 +94,7 @@ const ENDINGS: Array<[string, { v3: boolean; poster: boolean }, () => Promise<Sh
   ['v3: Finish', { v3: true, poster: false }, async () => { const r = await toBio(); await press('onboarding-finish'); return r; }],
   ['v3: bio skipped', { v3: true, poster: false }, async () => { const r = await toBio(); await press('onboarding-skip'); return r; }],
   ['v3: finished on arrival', { v3: true, poster: false }, async () => finished()],
-  ['poster: Finish', { v3: true, poster: true }, async () => { const r = await toBio(); await press('onboarding-finish'); return r; }],
-  ['poster: bio skipped', { v3: true, poster: true }, async () => { const r = await toBio(); await press('onboarding-skip'); return r; }],
+  ['poster: the photo is the last of the four', { v3: true, poster: true }, async () => toMore()],
   ['poster: finished on arrival', { v3: true, poster: true }, async () => finished()],
 ];
 
@@ -98,23 +107,23 @@ describe('no onboarding ending skips the must-answer questions', () => {
     expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
     await tap('United Kingdom');
     await tap('Continue');
-    await tap('Under 1 year');
+    await tap('Less than a year');
     await tap('Continue');
-    await tap('No');
+    await tap('No, just social dancing');
     await tap('Continue');
     // The poster's own finished screen comes after the questions, except on a plain return.
     if (flags.poster && !name.includes('arrival')) {
       const done = await screen.findByTestId('onboarding-done');
       expect(location()).toBe('/app/welcome');
-      fireEvent.click(done.querySelector('.poster-signup-go') as HTMLElement);
+      fireEvent.click(await waitFor(() => { const go = done.querySelector('.go'); expect(go).toBeTruthy(); return go as HTMLElement; }));
     }
     await waitFor(() => expect(location()).toBe('/app/home'));
     expect(screen.queryByTestId('onboarding-more')).toBeNull();
   });
 });
 
-describe('a new account that started at step 1', () => {
-  it('step 9 ends in the musts, then the optional ones (never the bio just skipped), then "You\'re in!"', async () => {
+describe('a new account that started at question 1', () => {
+  it('the photo is followed by the musts, then the optional ones (never one skipped before), then "You\'re in!"', async () => {
     Object.assign(on, { v3: true, poster: true });
     missing = ['partner'];
     const values = { languages: ['English'], dance_styles: ['Sensual'], bio: '', instagram: 'x', surname: '', phone: '', display_name: 'x', favorite_songs: ['x'], achievements: ['x'], facebook: 'x', website_url: 'x' };
@@ -122,18 +131,18 @@ describe('a new account that started at step 1', () => {
     window.sessionStorage.setItem('da-onboarding-v3-photo', '1');
     renderInShell({ path: '/app/welcome', auth: { id: 'u-new', created_at: new Date().toISOString() }, backend: { shape: 'emptyStub', profile: makeProfile({ ...DONE }) } });
     await screen.findByTestId('onboarding-photo');
+    rememberSkipped('u-new', 'bio');
     await press('onboarding-continue');
-    await screen.findByTestId('onboarding-bio-input');
-    await press('onboarding-skip');
     await asked();
+    expect(screen.getByText('5 of 5')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
-    await tap('No');
+    await tap('No, just social dancing');
     await tap('Continue');
     expect(await screen.findByText('Extra 1 of 2')).toBeTruthy();
     expect(screen.getByText('What is your surname?')).toBeTruthy();
     expect(screen.queryByTestId('onboarding-done')).toBeNull();
     await tap('Skip the rest');
-    expect((await screen.findByTestId('onboarding-done')).textContent).toMatch(/You.re in/);
+    await waitFor(() => expect(screen.getByTestId('onboarding-done').textContent).toMatch(/You.re in/));
   });
 });
 
@@ -148,7 +157,7 @@ describe('the questions before leaving', () => {
     const go = screen.getByRole('button', { name: 'Continue' });
     fireEvent.click(go);
     fireEvent.click(go);
-    await tap('No');
+    await tap('No, just social dancing');
     await tap('Continue');
     await waitFor(() => expect(location()).toBe('/app/home'));
     expect(saves()).toEqual([{ nationality: 'GB' }, { looking_for_partner: false }]);
@@ -163,20 +172,50 @@ describe('the questions before leaving', () => {
     const { location } = finished();
     await asked();
     await waitFor(() => expect((window.history.state as { smq?: number }).smq).toBe(2));
-    await tap('Under 1 year');
+    await tap('Less than a year');
     await tap('Continue');
     await waitFor(() => expect(location()).toBe('/app/home'));
     expect((window.history.state as { smq?: number } | null)?.smq).toBeUndefined();
   });
 
-  it('on the way to an organiser page: the page comes first, nothing is asked', async () => {
-    const { location } = finished('/app/welcome?returnTo=%2Faccount%2Fo');
-    await waitFor(() => expect(location()).toBe('/account/o'));
-    expect(rpc).not.toHaveBeenCalledWith('my_profile_missing_v2', undefined);
+  it.each(['/account/o', '/invite/abc', '/event/e1?claim=1', '/start-organiser'])('on the way to %s: the must-answer ones first, never the ones to skip, then there', async (to) => {
+    on.poster = true;
+    missing = ['partner'];
+    const { location } = finished(`/app/welcome?returnTo=${encodeURIComponent(to)}`);
+    await asked();
+    await tap('No, just social dancing');
+    await tap('Continue');
+    await waitFor(() => expect(location()).toBe(to));
   });
 
-  it.each([false, true])('Back on the first question leaves for where they were going, never the finished screen (poster %s)', async (poster) => {
-    on.poster = poster;
+  it('poster: Back on the first question after the four is the photo again, and forward asks them again', async () => {
+    on.poster = true;
+    const { location } = await toMore();
+    await asked();
+    await tap('Back');
+    expect(await screen.findByTestId('onboarding-photo')).toBeTruthy();
+    expect(location()).toBe('/app/welcome');
+    await press('onboarding-continue');
+    await asked();
+  });
+
+  it.each([
+    ['refused', async () => ({ data: null, error: { message: 'offline' } })],
+    ['the wrong shape', async () => ({ data: { missing: null }, error: null })],
+  ])('poster sign-up, the list %s: says so with Try again, never ends the sign-up', async (_n, down) => {
+    on.poster = true;
+    read = down;
+    const { location } = await toMore();
+    expect(await screen.findByTestId('onboarding-questions-error')).toBeTruthy();
+    expect(location()).toBe('/app/welcome');
+    expect(screen.queryByTestId('onboarding-done')).toBeNull();
+    read = async () => answer();
+    await tap('Try again');
+    await asked();
+    expect(screen.getByText('5 of 7')).toBeTruthy();
+  });
+
+  it('Back on the first question leaves for where they were going, never the finished screen (older cards)', async () => {
     const { location } = await toBio();
     await press('onboarding-skip');
     await asked();

@@ -59,7 +59,7 @@ const start = (path: string, kind: Kind, over: Partial<MyDancerEdit> = {}, viewe
     extraRoutes: <Route path="/account/my-tickets" element={<MyTicketsPage />} />,
   });
 };
-const tap = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
+const tap = async (name: string | RegExp) => fireEvent.click(await waitFor(() => screen.queryByRole('radio', { name }) ?? screen.getByRole('button', { name })));
 const at = (r: { location: () => string }, to: string) => waitFor(() => expect(r.location()).toBe(to));
 
 beforeEach(() => {
@@ -101,11 +101,11 @@ const nameAndLead = async () => {
 };
 const musts = async (first: string) => {
   await screen.findByText(first);
-  await tap('Under 1 year');
+  await tap('Less than a year');
   await tap('Continue');
   await screen.findByText('Looking for a dance partner?');
   expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
-  await tap('No');
+  await tap('No, just social dancing');
   await tap('Continue');
 };
 
@@ -132,11 +132,11 @@ describe.each(DOORS)('%s', (door, path, open) => {
     const r = start(path, 'musts');
     if (door !== 'Home') {
       expect(await screen.findByText('2 things left')).toBeTruthy();
-      expect(screen.getByText('How long have you been dancing?')).toBeTruthy();
+      expect(screen.getByText('How long have you danced?')).toBeTruthy();
     }
     await open();
     await screen.findByText('1 of 2');
-    await tap('Under 1 year');
+    await tap('Less than a year');
     await tap('Continue');
     await screen.findByText('2 of 2');
     await tap('Back');
@@ -177,7 +177,7 @@ describe.each(DOORS)('%s', (door, path, open) => {
 
 describe('Home: the line beside "Finish" names the question it opens', () => {
   const line = async () => (await screen.findByTestId('poster-plain-nudge-slim')).querySelector('p')!.textContent!;
-  it.each<[Kind, string]>([['basics', 'What do we call you?'], ['musts', 'How long have you been dancing?'], ['optional', 'Say a little about you']])('%s', async (kind, title) => {
+  it.each<[Kind, string]>([['basics', 'What do we call you?'], ['musts', 'How long have you danced?'], ['optional', 'Say a little about you']])('%s', async (kind, title) => {
     start('/app/home', kind);
     await waitFor(async () => expect(await line()).toContain(`Next: ${title}`));
     await DOORS[2][2]();
@@ -187,7 +187,7 @@ describe('Home: the line beside "Finish" names the question it opens', () => {
     fail = true;
     start('/app/home', 'musts');
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('my_profile_missing_v2', undefined));
-    expect(await line()).not.toContain('How long have you been dancing?');
+    expect(await line()).not.toContain('How long have you danced?');
     expect(await line()).toMatch(/^Add |^Pick |^Choose /);
   });
 });
@@ -203,7 +203,7 @@ describe('the questions cannot be read', () => {
     await screen.findByRole('alert');
     fail = false;
     fireEvent.click(screen.getByTestId('onboarding-questions-retry'));
-    expect(await screen.findByText('How long have you been dancing?')).toBeTruthy();
+    expect(await screen.findByText('How long have you danced?')).toBeTruthy();
   });
   it('opened from a button: the way back', async () => {
     fail = true;
@@ -284,9 +284,11 @@ describe('/finish-profile, a member past sign-up', () => {
     await tap('Skip the rest');
     await at(r, '/account/my-tickets');
   });
-  it('on the way to an organiser page: today\u2019s questions, unchanged', async () => {
-    start('/app/welcome?returnTo=%2Faccount%2Fo', 'basics', {}, older);
-    expect(await screen.findByTestId('onboarding-roles')).toBeTruthy();
+  it('on the way to an organiser page: every required answer, none of the ones to skip, then there', async () => {
+    const r = start('/app/welcome?returnTo=%2Faccount%2Fo', 'basics', {}, older);
+    await nameAndLead();
+    await musts('3 of 4');
+    await at(r, '/account/o');
   });
 });
 
