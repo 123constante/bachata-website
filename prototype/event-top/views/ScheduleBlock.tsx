@@ -612,7 +612,6 @@ export const groupIntoSectionsFromItems = (slots: Slot[]): Section[] => {
 
 // One row per session, single and multi room alike: time on the left, name, one small line
 // (length, level, room), then the people. One font (the page's own).
-const PEOPLE_SHOWN = 2;
 
 const ScheduleRow = ({
   session,
@@ -627,7 +626,6 @@ const ScheduleRow = ({
   occurrenceCancelled?: boolean;
   showRoom: boolean;
 }) => {
-  const [allPeople, setAllPeople] = useState(false);
   const isParty = session.type === 'party';
   const isPerformance = session.type === 'performance' || session.type === 'show';
   const isPartyish = isParty || isPerformance;
@@ -655,17 +653,9 @@ const ScheduleRow = ({
   const small = [length, isPartyish ? null : levelPhraseFor(session.levels), showRoom ? session.room : null]
     .filter(Boolean)
     .join(' \u00b7 ');
-  const people = allPeople ? session.people : session.people.slice(0, PEOPLE_SHOWN);
-  const more = session.people.length - people.length;
 
   return (
-    <div
-      className="grid gap-[10px] py-[8px]"
-      style={{ gridTemplateColumns: '62px minmax(0, 1fr)', ...(session.cancelled ? { opacity: 0.5 } : {}) }}
-    >
-      <div className="text-[14px] font-bold leading-[20px]" style={{ color: '#d9a441' }}>
-        {startStr ?? 'Time TBC'}
-      </div>
+    <div className="py-[8px]" style={session.cancelled ? { opacity: 0.5 } : undefined}>
       <div className="min-w-0">
         {session.cancelled && (
           <div
@@ -677,6 +667,10 @@ const ScheduleRow = ({
             Cancelled
           </div>
         )}
+        <div className="flex items-baseline gap-[8px]">
+        <div className="shrink-0 text-[14px] font-bold leading-[20px]" style={{ color: '#d9a441' }}>
+          {startStr ?? 'Time TBC'}
+        </div>
         <div
           data-testid={`schedule-title-${session.id}`}
           title={isMaster ? MASTERCLASS_TOOLTIP : undefined}
@@ -685,33 +679,23 @@ const ScheduleRow = ({
         >
           {name}
         </div>
+        </div>
         {small && (
           <div className="mt-[2px] text-[12.5px] leading-[17px]" style={{ color: SCHEDULE_TEXT_MUTED }}>
             {small}
           </div>
         )}
         {session.people.length > 0 && (
-          <div className="mt-[6px] flex flex-wrap items-center" style={{ gap: '4px 12px' }}>
-            {people.map((p) => (
+          <div className="mt-[6px] grid grid-cols-2" style={{ gap: '6px 8px' }}>
+            {session.people.map((p) => (
               <PersonChip
                 key={p.id}
                 person={p}
-                size="sm"
+                size="md"
                 context={isPartyish ? 'schedule:single-room-party' : 'schedule:single-room'}
                 eventId={eventId}
               />
             ))}
-            {more > 0 && (
-              <button
-                type="button"
-                onClick={() => setAllPeople(true)}
-                aria-label={`Show ${more} more`}
-                className="h-[44px] min-w-[44px] rounded-full px-[10px] text-[13px] font-bold"
-                style={{ border: '1px solid var(--bento-hairline)', color: 'hsl(var(--bento-fg))' }}
-              >
-                +{more}
-              </button>
-            )}
           </div>
         )}
         <TeachThisButton session={session} occurrenceId={occurrenceId} occurrenceCancelled={occurrenceCancelled || session.cancelled} />
@@ -897,28 +881,9 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
           })()
         ) : (
           <div className="flex flex-col gap-[6px] [&_*]:![font-family:inherit]">
-          {sections.map((section, sectionIdx) => (
-            <div
-              key={`section-${section.id}`}
-              className="grid gap-[8px]"
-              style={{
-                gridTemplateColumns: '14px minmax(0, 1fr)',
-                borderTop: sectionIdx > 0 ? '0.5px solid hsl(var(--bento-accent) / 0.30)' : 'none',
-                paddingTop: sectionIdx > 0 ? '6px' : 0,
-              }}
-            >
-              {/* Vertical section label — book-spine style: rotated 180deg
-                   so it reads bottom-to-top with letters right-side up.
-                   Phase 2B step 2e: text comes from section.label, which is
-                   label_override verbatim when set, else derived from kind. */}
-              <div
-                className="flex items-center justify-center text-[11px] font-bold uppercase"
-                style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', letterSpacing: '0.18em', color: '#d9a441' }}
-                aria-label={`${section.label} section`}
-              >
-                {section.label}
-              </div>
-              <div className="flex min-w-0 flex-col">
+          {sections.map((section) => (
+            <div key={`section-${section.id}`} className="flex min-w-0 flex-col" aria-label={`${section.label} section`}>
+              <SectionHeader label={section.label} />
               {section.slots.length === 0 ? (
                 <div className="py-[12px] text-[12.5px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
                   No sessions scheduled yet.
@@ -926,7 +891,6 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
               ) : section.slots.flatMap((slot) => slot.sessions).map((s) => (
                 <ScheduleRow key={s.id} session={s} eventId={eventId} occurrenceId={occurrenceId} occurrenceCancelled={occurrenceCancelled} showRoom={isMultiRoom} />
               ))}
-              </div>
             </div>
           ))}
           </div>

@@ -9,7 +9,14 @@ const flyer = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w
 const ABOUT = 'A friendly Friday with two classes and a party after. Come on your own or with friends, everyone rotates in class so no partner is needed. Water is free at the bar and there is a quiet corner to practise in before the doors open. Bring shoes you can turn in.';
 const LONG = [ABOUT, 'What to expect:\n- Beginner class first\n- Improver class second\n- Social until late', ...Array.from({ length: 11 }, () => ABOUT)].join('\n\n').slice(0, 3500);
 
-const person = (id: string, name: string, role = 'teacher') => ({ id, name, avatarUrl: null, href: `/teachers/${id}`, role, profileType: role });
+// Drawn stand-in faces (background, skin, hair, shirt) so the drawing shows pictures.
+const face = (bg: string, skin: string, hair: string, shirt: string) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><rect width="44" height="44" fill="${bg}"/><path d="M7 44c1-10 8-13 15-13s14 3 15 13z" fill="${shirt}"/><ellipse cx="22" cy="20" rx="9" ry="11" fill="${skin}"/><path d="M13 19c-1-9 4-12 9-12s11 3 9 12c-2-5-4-6-9-6s-8 1-9 6z" fill="${hair}"/><circle cx="18.5" cy="21" r="1.2" fill="#222"/><circle cx="25.5" cy="21" r="1.2" fill="#222"/></svg>`);
+const FACES: Record<string, string> = {
+  'Ana Vale': face('#7a3b5c', '#e0a679', '#2b1a12', '#f5d563'), 'Marco Reyes': face('#2f5d8a', '#c68642', '#17100c', '#e9e4d6'),
+  'Bea Lima': face('#8a5a2f', '#8d5524', '#120b08', '#d94f70'), 'Christopher Okonkwo-Fernandez': face('#3c6e47', '#6b4226', '#0d0806', '#f0f0f0'),
+  'DJ Jeff': face('#444444', '#c99a6b', '#1b120c', '#222222'),
+};
+const person = (id: string, name: string, role = 'teacher') => ({ id, name, avatarUrl: FACES[name] ?? null, href: `/teachers/${id}`, role, profileType: role });
 
 function snapshot(x: Extra = {}) {
   const startsAt = x.past ? '2020-01-17T19:00:00Z' : START;
@@ -49,8 +56,8 @@ const item = (title: string, type: string, from: number, to: number, more: Recor
   sectionId: null, sectionKind: null, sectionLabel: null, ...more,
 });
 const NORMAL = [
-  item('Bachata class', 'class', 1155, 1200, { levels: ['open_level'], people: [person('t1', 'Ana Vale')] }),
-  item('Salsa class', 'class', 1215, 1260, { levels: ['improver'], people: [person('t2', 'Marco Reyes')] }),
+  item('Bachata class', 'class', 1155, 1200, { levels: ['open_level'], people: [person('t1', 'Ana Vale'), person('t2', 'Marco Reyes'), person('t3', 'Bea Lima'), person('t4', 'Christopher Okonkwo-Fernandez')] }),
+  item('Salsa class', 'class', 1215, 1260, { levels: ['improver'], people: [person('t2', 'Marco Reyes'), person('t1', 'Ana Vale')] }),
   item('Party', 'party', 1260, 1380, { people: [person('d1', 'DJ Jeff', 'dj')] }),
 ];
 const ROOMS = ['Main room', 'Studio', 'Terrace', 'Loft'];
