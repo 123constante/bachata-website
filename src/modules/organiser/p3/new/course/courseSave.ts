@@ -150,19 +150,31 @@ function datesFrom(dates: string[]): DateAnswers {
   return { pattern, first: dates[0], count: dates.length, skipped: [], picked: pattern === 'picked' ? dates : [] };
 }
 
+/** What the course's run keeps about its pattern (organiser_course_draft_terms_v1). */
+export interface CourseTerms { pattern: string | null; skip_dates: string[] }
+
+/** The stored pattern and skipped dates, only when they give exactly the dates the draft has. */
+function keptPattern(dates: string[], terms: CourseTerms | null): DateAnswers | null {
+  const pattern = (Object.keys(PATTERN) as Pattern[]).find((p) => PATTERN[p] === terms?.pattern);
+  if (!terms || !pattern || !dates.length) return null;
+  const picked = pattern === 'picked';
+  const kept = { pattern, first: dates[0], count: dates.length, skipped: picked ? [] : terms.skip_dates, picked: picked ? dates : [] };
+  return classDates({ ...blankCourse(), ...kept }).join() === dates.join() ? kept : null;
+}
+
 /**
  * A draft on the site, back on the screens. `programme` is the workspace's programme tree. `phone` is the copy kept
- * on this phone: when it has the same dates, its pattern and skipped dates are used. The workspace has the venue's
+ * on this phone: when it has the same dates, its pattern and skipped dates are used; else the site's `terms`. The workspace has the venue's
  * id only (name '' until the caller looks it up), and the raffle has its own read.
  */
-export function courseFromWorkspace(workspace: EventWorkspace, programme: unknown, phone: CourseMake | null = null): CourseMake {
+export function courseFromWorkspace(workspace: EventWorkspace, programme: unknown, phone: CourseMake | null = null, terms: CourseTerms | null = null): CourseMake {
   const s = workspace.series;
   const blank = blankCourse();
   const dates = [...new Set(workspace.dates.filter((d) => d.lifecycle_status !== 'cancelled').map((d) => d.occurrence_date))].sort();
   const same = !!phone && dates.length > 0 && classDates(phone).join() === dates.join();
   const when: Partial<DateAnswers> = same
     ? { pattern: phone.pattern, first: phone.first, count: phone.count, skipped: phone.skipped, picked: phone.picked }
-    : dates.length ? datesFrom(dates) : { first: s.default_start_date ?? '', count: s.course_total_sessions ?? blank.count };
+    : dates.length ? keptPattern(dates, terms) ?? datesFrom(dates) : { first: s.default_start_date ?? '', count: s.course_total_sessions ?? blank.count };
   const items = allItems(parseTree(programme));
   const item = items.find((i) => i.type === 'class') ?? items[0];
   const { saved } = coursePriceView(workspace);

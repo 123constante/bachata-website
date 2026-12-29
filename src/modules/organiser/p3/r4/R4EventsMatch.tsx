@@ -216,9 +216,12 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
   };
 
   const dlook = flags.organiserMatchDrafts;
+  // The sheet's css is written under .r4me-dlook; wk-state keeps the wrapper from drawing a box.
   const sheet = asking && (
-    <DeleteDraftSheet id={asking.id} name={asking.name === L.noName ? '' : asking.name} look={dlook} onClose={() => setAsking(null)}
-      onDeleted={() => { setGone((g) => new Set(g).add(asking.id)); setAsking(null); setDeleted(true); }} />
+    <div className={dlook ? 'r4me r4me-dlook wk-state' : 'r4me wk-state'}>
+      <DeleteDraftSheet id={asking.id} name={asking.name === L.noName ? '' : asking.name} look={dlook} onClose={() => setAsking(null)}
+        onDeleted={() => { setGone((g) => new Set(g).add(asking.id)); setAsking(null); setDeleted(true); }} />
+    </div>
   );
   const page = 'ev2 ev2-look ev2-page evs-page wk wk-tab wk-home wk-events';
   // The state blocks keep their live look: their css is written under .r4me (the wrapper draws no box).

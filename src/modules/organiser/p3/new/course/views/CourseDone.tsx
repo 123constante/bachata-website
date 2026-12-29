@@ -11,7 +11,7 @@ const TITLE: Record<Result, [string, string]> = {
 };
 
 /** After Publish, Save as draft or Finish later: what was saved and where, and the next step. */
-export function CourseDone({ course: c, result, ahead = false, already = false, unsaved = false, raffleFailed = false, onRaffleOff, ready = false, page, onSee, onShare, onEdit, onEvents }: { course: CourseMake; result: Result;
+export function CourseDone({ course: c, result, ahead = false, already = false, unsaved = false, raffleFailed = false, photo, onRaffleOff, ready = false, page, onSee, onShare, onEdit, onEvents }: { course: CourseMake; result: Result;
   /** Kept on this phone, and the site already has an older draft of it. */
   ahead?: boolean;
   /** It was live before this tap: a lost answer, a reload or another phone. */
@@ -20,6 +20,8 @@ export function CourseDone({ course: c, result, ahead = false, already = false, 
   unsaved?: boolean;
   /** The course is live, but switching its raffle on was refused. */
   raffleFailed?: boolean;
+  /** Why the photo did not go up; everything else did. */
+  photo?: string;
   /** The site refused to switch the raffle off, so it is still on: asks again. */
   onRaffleOff?: () => Promise<void>;
   /** A draft with nothing missing: the next step is the look at its page. */
@@ -52,6 +54,7 @@ export function CourseDone({ course: c, result, ahead = false, already = false, 
             <button type="button" className="p3-start-second" style={{ marginTop: 8 }} disabled={asking} onClick={() => void askOff()}>{asking ? <>Switching off&hellip;</> : 'Try again'}</button>
           </div>
         )}
+        {photo && <p className="p3-note" role="alert">Your photo is not saved yet. {photo} Everything else is saved.</p>}
         {result === 'draft' && <p className="p3-note">Find it in Drafts on My events, on any phone.</p>}
         {result === 'phone' && <p className="p3-note">{ahead ? `The newest changes are only on this phone. Your draft on the site does not have them yet. ${canBeDraft(c) ? 'When you have signal, open it here from Drafts on My events and save it as a draft.' : 'Open it here from Drafts on My events, and give it a name and its dates to save them.'}` : canBeDraft(c) ? 'Only this phone has it. Tap New event here when you have signal to save it as a draft.' : 'Only this phone has it. Tap New event here to carry on. It becomes a draft you can open anywhere once it has a name and its dates.'}</p>}
         <div className="cm-links">
