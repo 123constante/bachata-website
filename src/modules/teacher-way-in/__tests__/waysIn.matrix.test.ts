@@ -22,7 +22,7 @@ let door: Door;
 
 const WAYS: WayIn[] = [
   { name: 'dancer sign-up, Teacher ticked (J3)', file: 'src/modules/dancer-app/screens/onboarding/OnboardingV3.tsx', way: 'add', back: '/app/welcome' },
-  { name: '"Do you teach?" on Your areas (J5)', file: 'src/modules/areas/home/YourAreasPage.tsx', way: 'add', back: '/account/areas' },
+  { name: '"Add" Teacher on Your areas and in the Switch sheet (J5)', file: 'src/modules/areas/home/useAddArea.tsx', way: 'add', back: '/account/areas' },
   { name: '"Do you teach?" on the area page (J5)', file: 'src/modules/areas/shared/useRoleHome.ts', way: 'add', back: '/account/areas' },
   { name: '"Add your styles" on /teachers (J5)', file: 'src/modules/teacher-way-in/TeachQuestionsPage.tsx', way: 'add', back: '/teachers' },
   { name: 'any-person claim link (J6)', file: 'src/modules/teacher-claim/ClaimAnyonePage.tsx', way: 'link', back: '/account/t', next: '/account/t' },

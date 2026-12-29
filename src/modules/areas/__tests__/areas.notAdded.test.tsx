@@ -11,6 +11,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const rpc = vi.hoisted(() => vi.fn());
+// Names and faces only (Your areas reads them for its rows): not what this table is about.
+vi.mock('@/components/account/profiles/useProfileSides', () => ({ useProfileSides: () => ({ state: { status: 'loading' }, facts: {}, openRequestCount: undefined }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc, from: vi.fn() } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'me@x.example' }, authStatus: 'ready', isLoading: false }) }));
 vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
@@ -22,16 +24,15 @@ import TeacherAreaPage from '../teacher/TeacherAreaPage';
 import TeacherProfilePage from '../teacher/TeacherProfilePage';
 import DjAreaPage from '../dj/DjAreaPage';
 import DjProfilePage from '../dj/DjProfilePage';
-import { COMPLETE_WORDS, DECLINED_WORDS, NOT_HELD_WORDS, UNFINISHED_WORDS } from '../home/areaStatus';
+import { COMPLETE_WORDS, DECLINED_WORDS, NOT_HELD_WORDS, UNFINISHED_WORDS, toFinishWords } from '../home/areaStatus';
 import { ROLE_FIELDS, type Role } from '../shared/fieldRegistry';
-import { requiredLeftText } from '@/modules/organiser/shared/profileProgress';
 
 type Load = 'ok' | 'progress-fails' | 'loading';
 interface Shape { name: string; held: boolean; complete: boolean; intentOnly?: boolean; declined?: boolean; load: Load; words: (n: number) => string; added: boolean }
-const SHAPES: Shape[] = [
+const shapesFor = (role: 'teacher' | 'dj'): Shape[] => [
   { name: 'held complete', held: true, complete: true, load: 'ok', words: () => COMPLETE_WORDS, added: true },
-  { name: 'held to finish', held: true, complete: false, load: 'ok', words: () => requiredLeftText(2), added: true },
-  { name: 'chosen at sign-up, not saved', held: false, complete: false, intentOnly: true, load: 'ok', words: (n) => requiredLeftText(n), added: true },
+  { name: 'held to finish', held: true, complete: false, load: 'ok', words: () => toFinishWords(role, 2), added: true },
+  { name: 'chosen at sign-up, not saved', held: false, complete: false, intentOnly: true, load: 'ok', words: (n) => toFinishWords(role, n), added: true },
   { name: 'not added', held: false, complete: false, load: 'ok', words: () => NOT_HELD_WORDS, added: false },
   { name: 'declined', held: false, complete: false, declined: true, load: 'ok', words: () => DECLINED_WORDS, added: false },
   { name: 'held, progress failed to load', held: true, complete: false, load: 'progress-fails', words: () => UNFINISHED_WORDS, added: true },
@@ -70,13 +71,14 @@ function mount(node: React.ReactNode, path = '/') {
 }
 const settled = (qc: QueryClient) => waitFor(() => expect(qc.isFetching()).toBe(0));
 beforeEach(() => rpc.mockReset());
+
 afterEach(cleanup);
 
 const PAGES = { teacher: [TeacherAreaPage, TeacherProfilePage], dj: [DjAreaPage, DjProfilePage] } as const;
 
 describe.each(['teacher', 'dj'] as const)('%s', (role) => {
   const [Area, Details] = PAGES[role];
-  it.each(SHAPES.filter((s) => s.load !== 'loading'))('$name: every surface agrees', async (s) => {
+  it.each(shapesFor(role).filter((s) => s.load !== 'loading'))('$name: every surface agrees', async (s) => {
     const n = serve(role, s);
     const words = s.words(n);
     await settled(mount(<YourAreasPage />));
@@ -145,7 +147,7 @@ describe.each(['teacher', 'dj'] as const)('%s', (role) => {
   });
 
   it('Skip for now on the area page stores the No through the same writer Your areas uses', async () => {
-    const s = SHAPES.find((x) => x.name === 'not added')!;
+    const s = shapesFor('teacher').find((x) => x.name === 'not added')!;
     serve(role, s);
     const writers = { fetchIntent: vi.fn().mockResolvedValue({ roles: [], declined: [] }), setIntent: vi.fn(), setDeclined: vi.fn().mockResolvedValue(undefined) };
     mount(<Area writers={writers} />);

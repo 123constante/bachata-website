@@ -63,7 +63,7 @@ export function AreaFrame({ title, back, children, testId, pillRole }: AreaFrame
             <span data-testid="area-role-word" style={{ fontSize: 15, fontWeight: 700, color: '#17161a' }}>{ROLE_WORD[pillRole]}</span>
             <ErrorBoundary fallback={<></>}>
               <Suspense fallback={<span style={{ display: 'inline-block', height: 44, width: 44 }} aria-hidden="true" />}>
-                <ProfileSwitcher where={{ area: pillRole }} pill />
+                <span className="th" data-role={pillRole}><ProfileSwitcher where={{ area: pillRole }} pill /></span>
               </Suspense>
             </ErrorBoundary>
           </div>

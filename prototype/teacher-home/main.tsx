@@ -19,9 +19,11 @@ import { TeacherHome, type HomeMain, type HomeState } from './screens/TeacherHom
 import { TeacherDetails } from './screens/TeacherDetails';
 import { AreaBar, SwitchSheet } from './screens/SwitchSheet';
 import { DancerBar } from './screens/DancerBar';
+import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
 import { YourAreas } from './screens/YourAreas';
 import photo from './face.jpg';
 import dancerHome from './dancer-home.jpg';
+loadGigPosterFonts();
 
 type Screen = 'dancer' | 'home' | 'details' | 'areas';
 type Acct = 'dancerOnly' | 'teacher' | 'all4' | 'saidNo';

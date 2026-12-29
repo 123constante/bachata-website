@@ -1,0 +1,88 @@
+# Spec: page/sheet-dancerOnly (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,940: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); pad 4px; gap 4px; display flex; align start
+- select @ 4,4,86,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- select @ 94,4,86,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- select @ 184,4,84,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- select @ 272,4,66,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- button "›" @ 342,4,44,36: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align center
+- div @ 0,0,390,96: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 44px 0px 0px; display block; align start
+- div.dancer-app @ 0,44,390,52: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- header.da-header @ 0,44,390,52: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 0px 10px 0px 14px; gap 4px; display flex; align start
+- div @ 14,46.5,44,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); gap 6px; display flex; align start
+- button.gp-site @ 14,46.5,44,44: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); gap 4px; display flex; align center
+- svg @ 15.5,57.5,22,22: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display block; align center
+- rect @ 18.3,62.1,16.5,14.7: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align center
+- path @ 18.3,60.3,16.5,6.4: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align center
+- svg @ 41.5,61,15,15: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display block; align center
+- path @ 45.9,65.4,6.3,6.3: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align center
+- div @ 155,46.5,225,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- div @ 155,46.5,44,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button.da-tap @ 155,46.5,44,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); radius 10px; display grid; align center
+- svg @ 166,57.5,22,22: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 168.8,59.3,16.5,13.8: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- span.da-type-label "Dancer" @ 203,46.5,58.1,44: font 13px/19.5px w800 ls normal; color rgb(21, 19, 17); radius 999px; pad 0px 6px; display flex; align start
+- span.th.th-onbar @ 265.2,46.5,114.8,44: font 15px/21px w400 ls normal; color rgb(226, 58, 36); display flex; align start
+- button.th-pill @ 265.2,46.5,114.8,44: font 15px/21px w400 ls normal; color rgb(226, 58, 36); border 2px solid rgb(226, 58, 36); radius 999px; pad 0px 9px 0px 4px; gap 5px; display flex; align start
+- img.th-pill-face @ 271.2,52.5,32,32: font 15px/15px w700 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); radius 50%; display flex; align start
+- span.th-pill-words @ 308.2,61,60.8,14.9: font 15px/17.25px w400 ls normal; color rgb(226, 58, 36); display flex; align start
+- span.th-pill-do "Switch" @ 308.2,61,60.8,14.9: font 13px/14.95px w800 ls normal; color rgb(226, 58, 36); gap 3px; display flex; align start
+- svg @ 308.2,62,13,13: font 13px/14.95px w800 ls normal; color rgb(226, 58, 36); display block; align start
+- path @ 310.3,63.6,2.2,4.3: font 13px/14.95px w800 ls normal; color rgb(226, 58, 36); display inline; align start
+- path @ 316.8,69,2.2,4.3: font 13px/14.95px w800 ls normal; color rgb(226, 58, 36); display inline; align start
+- div.th @ 0,96,390,844: font 15px/21px w400 ls normal; color rgb(23, 22, 26); bg rgb(255, 255, 255); display block; align start
+- div @ 0,96,390,793: font 15px/21px w400 ls normal; color rgb(23, 22, 26); display block; align start
+- img @ 0,43.8,390,965: font 15px/21px w400 ls normal; color rgb(23, 22, 26); margin -52.25px 0px 0px; display block; align start
+- div.th.th-veil @ 0,0,390,844: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgba(0, 0, 0, 0.5); display flex; align start
+- div.th-sheet @ 0,171.2,390,672.8: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 30px 30px 0px 0px; pad 8px 16px 16px; display block; align start
+- div.th-grab @ 175,179.2,40,5: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(108, 121, 115); radius 99px; margin 0px 159px 4px; display block; align start
+- div.th-sheet-head @ 16,188.2,358,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 8px; display flex; align start
+- h2 "Your areas" @ 16,188.2,112.8,36: font 22px/28px w800 ls -0.22px; color rgb(27, 35, 32); pad 8px 0px 0px; display block; align start
+- button.th-x @ 330,192.2,44,44: font 15px/21px w400 ls normal; color rgb(27, 35, 32); radius 50%; margin 4px 0px 0px; display grid; align start
+- svg @ 341,203.2,22,22: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- path @ 346.5,208.7,11,11: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display inline; align start
+- path @ 346.5,208.7,11,11: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display inline; align start
+- p.th-sheet-sub "One account. Each area is its own space, with its own page." @ 16,238.2,358,45.5: font 14px/22.75px w400 ls normal; color rgb(74, 84, 80); margin 2px 0px 14px; display block; align start
+- div.th-stack @ 16,297.7,358,144.9: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 10px; display flex; align start
+- button.th-area @ 16,297.7,358,144.9: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 2px solid rgb(31, 79, 176); radius 22px; pad 12px 12px 12px 14px; gap 12px; display flex; align start
+- img.th-area-face @ 32,348.2,44,44: font 18px/25.2px w700 ls normal; color rgb(255, 255, 255); bg rgb(31, 79, 176); radius 50%; display flex; align start
+- span.th-area-text @ 88,311.7,170,116.9: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- span.th-area-name "Dancer area" @ 88,311.7,170,22: font 17px/22px w800 ls normal; color rgb(31, 79, 176); display block; align start
+- span.th-area-who "Carlos Mendes" @ 88,333.7,170,18.2: font 13px/18.2px w600 ls normal; color rgb(27, 35, 32); display block; align start
+- span.th-area-what "Your tickets, nights out and dancer profile" @ 88,351.9,170,36.4: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- span.th-area-left "2 things left · Finish your profile" @ 88,392.3,170,36.4: font 13px/18.2px w700 ls normal; color rgb(107, 69, 0); margin 4px 0px 0px; gap 6px; display flex; align start
+- i @ 88,405.4,10,10: font 13px/18.2px w700 ls normal; color rgb(107, 69, 0); bg rgb(201, 147, 26); radius 99px; display block; align start
+- span.th-tag "You are here" @ 270,358.2,90,24: font 12px/16.8px w700 ls normal; color rgb(255, 255, 255); bg rgb(31, 79, 176); radius 999px; pad 2px 10px; gap 6px; display flex; align start
+- p.th-label "Add another area" @ 16,462.6,358,19.5: font 12px/19.5px w700 ls 1.2px; color rgb(74, 84, 80); margin 20px 0px 10px; display block; align start; transform uppercase
+- p.th-note "Only if it is you. Your dancer area stays as it is." @ 16,492.1,358,21.1: font 13px/21.125px w400 ls normal; color rgb(74, 84, 80); margin 8px 0px 10px; display block; align start
+- div.th-stack @ 16,523.3,358,260.8: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 10px; display flex; align start
+- button.th-area @ 16,523.3,358,84.4: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); border 1px dashed rgb(143, 68, 9); radius 22px; pad 12px 12px 12px 14px; gap 12px; display flex; align start
+- span.th-area-ico @ 31,543.4,44,44: font 15px/21px w400 ls normal; color rgb(143, 68, 9); bg rgb(217, 223, 219); radius 14px; display grid; align start
+- svg @ 42,554.4,22,22: font 15px/21px w400 ls normal; color rgb(143, 68, 9); display block; align start
+- rect @ 44.8,558.1,16.5,16.5: font 15px/21px w400 ls normal; color rgb(143, 68, 9); display inline; align start
+- span.th-area-text @ 87,536.3,184.9,58.4: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- span.th-area-name "I run events" @ 87,536.3,184.9,22: font 17px/22px w800 ls normal; color rgb(143, 68, 9); display block; align start
+- span.th-area-what "Organiser area : sell tickets online" @ 87,558.3,184.9,36.4: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- span.th-area-act "Add" @ 283.9,547.9,77.1,35: font 15px/21px w700 ls normal; color rgb(143, 68, 9); border 1px solid rgb(143, 68, 9); radius 999px; pad 6px 14px; gap 2px; display flex; align start
+- svg @ 298.9,557.4,16,16: font 15px/21px w700 ls normal; color rgb(143, 68, 9); display block; align start
+- button.th-area @ 16,617.6,358,84.4: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); border 1px dashed rgb(106, 54, 184); radius 22px; pad 12px 12px 12px 14px; gap 12px; display flex; align start
+- span.th-area-ico @ 31,637.8,44,44: font 15px/21px w400 ls normal; color rgb(106, 54, 184); bg rgb(217, 223, 219); radius 14px; display grid; align start
+- svg @ 42,648.8,22,22: font 15px/21px w400 ls normal; color rgb(106, 54, 184); display block; align start
+- path @ 43.8,653.4,18.3,9.2: font 15px/21px w400 ls normal; color rgb(106, 54, 184); display inline; align start
+- path @ 47.5,660.3,11,6: font 15px/21px w400 ls normal; color rgb(106, 54, 184); display inline; align start
+- span.th-area-text @ 87,630.6,184.9,58.4: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- span.th-area-name "I teach" @ 87,630.6,184.9,22: font 17px/22px w800 ls normal; color rgb(106, 54, 184); display block; align start
+- span.th-area-what "Teacher area : get booked for classes" @ 87,652.6,184.9,36.4: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- span.th-area-act "Add" @ 283.9,642.3,77.1,35: font 15px/21px w700 ls normal; color rgb(106, 54, 184); border 1px solid rgb(106, 54, 184); radius 999px; pad 6px 14px; gap 2px; display flex; align start
+- svg @ 298.9,651.8,16,16: font 15px/21px w700 ls normal; color rgb(106, 54, 184); display block; align start
+- button.th-area @ 16,712,358,72: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); border 1px dashed rgb(160, 36, 89); radius 22px; pad 12px 12px 12px 14px; gap 12px; display flex; align start
+- span.th-area-ico @ 31,726,44,44: font 15px/21px w400 ls normal; color rgb(160, 36, 89); bg rgb(217, 223, 219); radius 14px; display grid; align start
+- svg @ 42,737,22,22: font 15px/21px w400 ls normal; color rgb(160, 36, 89); display block; align start
+- path @ 44.8,739.8,16.5,16.5: font 15px/21px w400 ls normal; color rgb(160, 36, 89); display inline; align start
+- span.th-area-text @ 87,727.9,184.9,40.2: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- span.th-area-name "I DJ" @ 87,727.9,184.9,22: font 17px/22px w800 ls normal; color rgb(160, 36, 89); display block; align start
+- span.th-area-what "DJ area : get booked for nights" @ 87,749.9,184.9,18.2: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- span.th-area-act "Add" @ 283.9,730.5,77.1,35: font 15px/21px w700 ls normal; color rgb(160, 36, 89); border 1px solid rgb(160, 36, 89); radius 999px; pad 6px 14px; gap 2px; display flex; align start
+- svg @ 298.9,740,16,16: font 15px/21px w700 ls normal; color rgb(160, 36, 89); display block; align start
+- button.th-quiet.th-center "See all your areas" @ 16,784,358,44: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 4px; display inline-flex; align start
