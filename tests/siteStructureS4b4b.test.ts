@@ -20,6 +20,7 @@ vi.mock('@/services/venuePublicService', () => ({
 
 import ServerPeopleList from '../app/components/ServerPeopleList';
 import { loadOrganiserRows, loadVenueRows } from '../app/lib/peopleListRows.places';
+import { venueFaces } from '../src/modules/venues-list/venueFaces';
 
 describe('places row loaders', () => {
   beforeEach(() => {
@@ -40,15 +41,16 @@ describe('places row loaders', () => {
       { id: 'v1', slug: 'club', name: 'Club' },
       { id: 'v2', slug: null, name: 'Hall' },
     ];
-    expect(await loadVenueRows()).toEqual([
+    const faces = venueFaces((await loadVenueRows())!, '2026-12-29');
+    expect(faces.map(({ name, href }) => ({ name, href }))).toEqual([
       { name: 'Club', href: '/venue-entity/club' },
       { name: 'Hall', href: '/venue-entity/v2' },
     ]);
   });
-  it('returns [] on error', async () => {
+  it('returns [] on error (venues: null, so a failed read is not taken for an empty list)', async () => {
     state.fail = true;
     expect(await loadOrganiserRows()).toEqual([]);
-    expect(await loadVenueRows()).toEqual([]);
+    expect(await loadVenueRows()).toBeNull();
   });
 });
 

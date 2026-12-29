@@ -102,7 +102,7 @@ describe('/city/:slug/map is served as ITSELF', () => {
     // The city's own DB description describes the homepage; the map page must
     // not be indexed under it.
     expect(body).not.toContain(CITY_ROW.description);
-    expect(body).toContain('on one map');
+    expect(body).toContain('Where to dance bachata in London: pick a day and see the venues with something on.');
   });
 
   it('gives a social bot the same corrected card', async () => {
@@ -220,6 +220,27 @@ describe('/city/:slug/teachers is served as ITSELF', () => {
     expect(robots).toBeNull();
     expect(body).not.toContain('name="robots"');
     expect(canonicalOf(body)).toBe('https://www.bachatacalendar.co.uk/city/london-gb/teachers');
+  });
+});
+
+// The venues page: London moved to /venues (app/routes/city.venues.tsx answers the 301), so no bot may
+// get a card first. Any other city is its own page.
+describe('/city/:slug/venues', () => {
+  it.each([['Googlebot', GOOGLEBOT], ['WhatsApp', WHATSAPP]])('London: %s is passed through to the 301', async (_n, ua) => {
+    const { next, body } = await get('/city/london-gb/venues?area=South&date=2026-12-31', ua);
+    expect(next).toBe('1');
+    expect(body).toBe('');
+  });
+
+  it('Birmingham: Googlebot gets the server page', async () => {
+    expect((await get('/city/birmingham-gb/venues', GOOGLEBOT)).next).toBe('1');
+  });
+
+  it('Birmingham: a social bot gets its own card, never London', async () => {
+    const { body } = await get('/city/birmingham-gb/venues', WHATSAPP);
+    expect(titleOf(body)).toBe('Bachata Venues in Birmingham');
+    expect(canonicalOf(body)).toBe('https://www.bachatacalendar.co.uk/city/birmingham-gb/venues');
+    expect(body).not.toContain('London');
   });
 });
 

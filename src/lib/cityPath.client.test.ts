@@ -9,6 +9,9 @@ describe('buildCityPath, client branch (noteHomeOnRoot)', () => {
   const cases: [string, string | null | undefined, string | undefined, string, string][] = [
     ['london, no segment', 'london-gb', undefined, '/city/london-gb', '/'],
     ['london + segment', 'london-gb', 'parties', '/city/london-gb/parties', '/city/london-gb/parties'],
+    ['london venues', 'london-gb', 'venues', '/venues', '/venues'],
+    ['london venues, uppercase', 'London-GB', 'venues', '/venues', '/venues'],
+    ['other city venues', 'birmingham-gb', 'venues', '/city/birmingham-gb/venues', '/city/birmingham-gb/venues'],
     ['other city', 'paris-fr', undefined, '/city/paris-fr', '/city/paris-fr'],
     ['null slug', null, undefined, '/', '/'],
     ['uppercase slug', 'London-GB', undefined, '/city/London-GB', '/'],

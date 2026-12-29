@@ -152,8 +152,11 @@ describe.each(SHAPES)('$label', (shape) => {
     for (const v of h.venues as { name: string }[]) {
       expect(!!screen.queryByText(v.name)).toBe(shown.includes(v));
     }
-    expect(!!note()).toBe(expectNote(shape));
-    expect(screen.getByText(new RegExp(`Every bachata venue in ${cityName(shape.city)}`))).toBeTruthy();
+    // The venues page draws the note itself (2026-12-28): same words and "Tell us", its own look.
+    expect(!!screen.queryByText('Coming soon')).toBe(expectNote(shape));
+    expect(!!screen.queryByRole('button', { name: 'Tell us' })).toBe(shown.length === 0);
+    if (shown.length === 0) expect(screen.getByText(new RegExp(`^No venues listed in ${cityName(shape.city)} yet`))).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`Bachata venues in ${cityName(shape.city)}`);
   });
 });
 

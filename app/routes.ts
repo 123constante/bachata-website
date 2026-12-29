@@ -46,6 +46,7 @@ export default [
     ? [
         route("organisers", "routes/list.organisers.tsx"),
         route("venues", "routes/list.venues.tsx"),
+        route("city/:slug/venues", "routes/city.venues.tsx"),
         route("vendors", "routes/list.vendors.tsx"),
       ]
     : []),

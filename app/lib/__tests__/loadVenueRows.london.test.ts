@@ -15,10 +15,13 @@ vi.mock('@/services/venuePublicService', async () => {
 });
 
 import { loadVenueRows } from '../peopleListRows.places';
+import { rowsForCity } from '@/components/listing/EmptyCityNote';
+import { resolvePageCity } from '@/lib/pageCity';
+import { venueFaces } from '@/modules/venues-list/venueFaces';
 
 describe('loadVenueRows (server list)', () => {
   it('keeps London and no-city rows, drops other cities, same cut as the page', async () => {
-    const rows = await loadVenueRows();
+    const rows = venueFaces(rowsForCity((await loadVenueRows())!, resolvePageCity(null)), '2026-12-29');
     expect(rows.map((r) => r.name)).toEqual(['Central', 'No City', 'Spaced']);
     expect(rows[1].href).toBe('/venue-entity/c');
   });

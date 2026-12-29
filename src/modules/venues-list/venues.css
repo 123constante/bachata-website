@@ -1,0 +1,157 @@
+/* Public Venues list: the soft dark look (owner "Yes, this is it", 2026-12-28; values copied from the approved
+   drawing choices12). One surface colour. Raised = light shadow top-left + dark shadow bottom-right. Pressed-in =
+   the same two shadows inside. Accent: --acc fills and big words, --acc-t small text (4.5:1 on the surface),
+   --on text on an accent fill. Selected never relies on shadow alone: it also gets an accent ring and accent words.
+   Spacing scale 4 8 12 16 24 32 40. Every size is px: the site's root font is about 13.5px on phones.
+   Recorded exception to design-density.md: the spacious soft cards are the owner's pick for this page. */
+.vl{--acc:#8B6BFD;--acc-t:#AB97FF;--on:#0E0826;--glow:rgba(139,107,253,.34);
+  --bg:#1a1b25;--up-bg:#222330;--well:#14151d;--hi:rgba(255,255,255,.06);--lo:rgba(0,0,0,.62);
+  --txt:#DFE1EC;--muted:#A6AABF;--line:rgba(255,255,255,.08);
+  --up:-5px -5px 12px var(--hi),6px 6px 14px var(--lo);
+  --up-s:-3px -3px 7px var(--hi),4px 4px 9px var(--lo);
+  --in:inset 3px 3px 7px var(--lo),inset -2px -2px 6px var(--hi);
+  background:var(--bg);color:var(--txt);font-family:'Inter Variable',Inter,system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:clip;text-align:left}
+.vl-page{min-height:calc(100vh - var(--app-header-h,60px))}
+.vl *{box-sizing:border-box}
+.vl button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vl a{color:inherit;text-decoration:none;cursor:pointer}
+.vl button:focus-visible,.vl a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.vl-wrap{padding:24px 20px 16px;max-width:640px;margin:0 auto}
+
+/* breadcrumb: home icon, chevron, "Venues" */
+.vl-bc{display:flex;align-items:center;margin:-16px 0 -4px -14px;font-size:12px;font-weight:600;line-height:1;color:var(--txt)}
+.vl-bc a{display:grid;place-items:center;width:44px;height:44px;color:var(--acc-t)}
+.vl-bc svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vl-bc i{margin:0 8px 0 -6px;font-style:normal;font-size:14px;color:var(--muted)}
+
+/* headline: two lines, the second in the accent colour; the emoji sits in a round raised disc with a pressed-in ring */
+.vl-hero{position:relative;isolation:isolate;text-align:center;padding:8px 0 0;margin:0 -12px}
+.vl-med{display:grid;place-items:center;width:120px;height:120px;margin:0 auto 24px;border-radius:50%;border:1px solid rgba(255,255,255,.035);background:var(--bg);box-shadow:-7px -7px 16px var(--hi),9px 9px 20px var(--lo)}
+.vl-med span{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:var(--well);box-shadow:var(--in);font-size:46px;line-height:1}
+.vl-ic{margin-top:44px;position:absolute;z-index:-1;color:var(--acc);opacity:.3;pointer-events:none}
+.vl-ic svg{display:block;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vl-h1{font-size:38px;font-weight:800;letter-spacing:-.035em;line-height:1.08;margin:0 0 12px;color:#fff}
+.vl-h1 b{display:block;color:var(--acc);font-weight:800}
+@media (max-width:340px){.vl-h1{font-size:31px}}
+.vl-subt{margin:0;font-size:14px;line-height:1.35;color:var(--muted)}
+.vl-subt a{padding:15px 0;color:var(--acc-t);font-weight:700;text-decoration:underline;text-decoration-color:var(--glow);text-underline-offset:3px;white-space:nowrap}
+
+/* area: a pressed-in track, the picked area is a raised thumb with an accent ring */
+.vl-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:24px 0 16px;padding:8px;border-radius:36px;background:var(--well);box-shadow:var(--in)}
+.vl-chip{min-width:0;min-height:48px;padding:0 4px;border-radius:999px;border:2px solid transparent;background:none;color:#C9CCDB;font-size:15px;font-weight:700;line-height:1.1}
+.vl-chip.on{border-color:var(--acc);background:var(--up-bg);box-shadow:var(--up-s);color:var(--acc-t);font-weight:800}
+
+/* seven date boxes in one pressed-in track; the picked date is a raised thumb with an accent ring and accent words */
+.vl-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:0;padding:4px;border-radius:32px;background:var(--well);box-shadow:var(--in)}
+.vl-day{min-width:0;min-height:80px;padding:12px 0 10px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:28px;border:2px solid transparent;background:none;color:var(--txt)}
+.vl-day .w{font-size:11px;font-weight:700;line-height:1.2;color:var(--muted)}
+.vl-day.td .w{color:var(--acc-t)}
+.vl-day b{font-size:20px;font-weight:800;line-height:1.1;color:#fff}
+.vl-day.on{border-color:var(--acc);background:var(--up-bg);box-shadow:var(--up-s)}
+.vl-day.on .w,.vl-day.on b{color:var(--acc-t)}
+@media (max-width:340px){.vl-week{gap:0;padding:2px}}
+/* only the date strip stays pinned on scroll. The strip in the page keeps its place; once it has gone under the
+   site header a second, compact copy is fixed under the header (drawn on <body>, as the live page's bar was). */
+.vl-pin0{height:0}
+.vl-pin{margin:-8px -20px 0;padding:8px 10px;background:var(--bg)}
+.vl-pin+.vl-head{margin-top:24px}
+.vl.vl-pinned{position:fixed;left:0;right:0;top:var(--app-header-h,60px);z-index:30;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 12px 16px -8px rgba(0,0,0,.7);overflow:visible}
+.vl-pinned .vl-week{max-width:620px;margin:0 auto;border-radius:24px}
+.vl-pinned .vl-day{min-height:54px;padding:6px 0;gap:2px;border-radius:20px}
+@media (max-width:340px){.vl-pin,.vl.vl-pinned{padding:8px 4px}}
+
+/* list heads */
+.vl-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:32px 0 0;min-height:44px}
+.vl-head h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:#fff}
+.vl-head h2 span{font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted);white-space:nowrap}
+.vl-hr{flex:none;display:flex;align-items:center;gap:4px;min-height:44px}
+.vl-count{flex:none;font-size:13px;font-weight:600;color:var(--muted)}
+.vl-clear{flex:none;min-height:44px;min-width:44px;padding:0 6px;background:none;border:0;color:var(--acc-t);font-size:14px;font-weight:700}
+.vl-none{margin:0;padding:8px 0 0;font-size:14px;color:var(--txt)}
+.vl-sub{margin:32px 0 0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1.5;color:var(--acc-t)}
+.vl-dh{margin:40px 0 0;font-size:14px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;line-height:1.2;color:var(--acc-t)}
+.vl-head+.vl-dh{margin-top:8px}
+
+/* photos sit pressed into the surface */
+.vl .ph{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--well);color:#6d7186}
+.vl .ph img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
+.vl .ph svg{width:45%;max-width:44px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.vl .ph::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 2px 2px 6px rgba(0,0,0,.6),inset -1px -1px 2px rgba(255,255,255,.1);pointer-events:none}
+.vl .q .ph img{filter:grayscale(.65) brightness(.72)}
+.vl .x{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.vl .nm{font-size:15px;font-weight:800;line-height:1.2;color:#fff;overflow-wrap:anywhere}
+.vl .ev{font-size:14px;line-height:1.3;color:var(--txt);overflow-wrap:anywhere}
+.vl .wk{font-size:13px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+/* long names wrap to two lines, then cut */
+.vl .nm,.vl .ev{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* the gold footprints at the end of the walk line; they stay with the last word, never on a line of their own */
+.vl .wk .wl{white-space:nowrap}
+.vl .wk .ic{display:inline-block;margin-left:6px;line-height:0;font-style:normal;vertical-align:-3px;color:#FFB84D}
+.vl .wk .ic svg{display:block;height:16px;width:auto;fill:currentColor;stroke:none;max-width:none}
+
+/* venue card: one raised slab with a very large corner */
+.vl-card{display:block;width:100%;margin:24px 0 0;padding:10px;border:1px solid rgba(255,255,255,.035);border-radius:30px;background:var(--bg);box-shadow:var(--up);color:inherit;text-align:left}
+.vl-dh+.vl-card,.vl-sub+.vl-card,.vl-head+.vl-card{margin-top:16px}
+.vl-card .ph{display:block;width:100%;height:140px;border-radius:21px}
+.vl-card .ph>svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.vl-card .bd{display:flex;flex-direction:column;gap:4px;padding:16px 10px 10px}
+.vl-card .nm{min-width:0;font-size:17px}
+.vl-card .nx{font-size:13px;font-weight:700;line-height:1.3;color:var(--acc-t)}
+.vl-ton{position:absolute;z-index:1;left:10px;top:10px;display:inline-block;padding:5px 11px;border-radius:999px;background:var(--acc);color:var(--on);font-style:normal;font-size:12px;font-weight:800;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.vl-card:active,.vl-more:active,.vl-fold:active{box-shadow:var(--in)}
+
+/* round raised buttons */
+.vl-more{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin:32px 0 0;border-radius:999px;border:1px solid rgba(255,255,255,.035);background:var(--bg);box-shadow:var(--up);color:var(--acc-t);font-size:15px;font-weight:800}
+.vl-fold{display:flex;align-items:center;gap:8px;width:100%;min-height:60px;margin-top:24px;padding:0 10px 0 24px;border-radius:999px;border:1px solid rgba(255,255,255,.035);background:var(--bg);box-shadow:var(--up);color:#fff;font-size:15px;font-weight:800;text-align:left}
+.vl-fold svg{flex:none;width:40px;height:40px;margin-left:auto;padding:12px;border-radius:50%;background:var(--well);box-shadow:var(--in);fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.vl-fold[aria-expanded=true] svg{transform:rotate(180deg);box-shadow:inset -3px -3px 7px var(--lo),inset 2px 2px 6px var(--hi)}
+
+/* quiet venues: plain rows in a pressed-in tray */
+.vl-list{margin-top:16px;padding:8px 16px;border-radius:26px;background:var(--well);box-shadow:var(--in)}
+.vl-row{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:12px 0;background:none;border:0;border-top:1px solid var(--line);color:inherit;text-align:left}
+.vl-row:first-child{border-top:0}
+.vl-row .ph{width:48px;height:48px;border-radius:15px}
+.vl-row .nm{font-size:14px;color:var(--txt)}
+.vl-row:active .ph{transform:scale(.95)}
+
+/* the one sentence under the list */
+.vl-about{margin:32px 4px 0;font-size:13px;line-height:1.5;color:var(--muted);text-align:center}
+
+/* other directories and small links */
+.vl-strip{display:flex;margin:40px 0 0;border:1px solid rgba(255,255,255,.035);border-radius:999px;background:var(--bg);box-shadow:var(--up-s);overflow:hidden}
+.vl-strip a{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;min-height:52px;color:#fff;font-size:13px;font-weight:800}
+.vl-strip a+a{border-left:1px solid var(--line)}
+.vl-strip a:active{background:var(--well)}
+.vl-strip em{font-style:normal;color:var(--acc-t)}
+.vl-small{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:16px;color:var(--muted)}
+.vl-small a{display:inline-flex;align-items:center;min-height:44px;padding:0 9px;font-size:12px;color:var(--muted)}
+.vl-small i{width:3px;height:3px;border-radius:50%;background:var(--muted);opacity:.6}
+
+/* the main filled button */
+.vl-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;padding:0 22px;border:0;border-radius:999px;background:var(--acc);color:var(--on);font-size:16px;font-weight:800;box-shadow:-4px -4px 10px var(--hi),5px 5px 12px var(--lo),0 0 20px var(--glow)}
+.vl-btn:active,.vl-clear:active,.vl-chip:active,.vl-day:active{transform:scale(.97)}
+
+/* loading, error, empty: one standard look */
+.vl-state{margin:32px 0 0;padding:40px 16px;border-radius:30px;background:var(--well);box-shadow:var(--in);text-align:center}
+.vl-state p{margin:0 0 8px;font-size:17px;font-weight:800;color:#fff}
+.vl-state span{display:block;margin:0 0 24px;font-size:13px;color:var(--muted)}
+.vl-state .vl-btn{display:inline-flex;width:auto;min-width:180px}
+.vl-skel{padding:32px 0 0}
+.vl-skel p{margin:0;font-size:13px;color:var(--muted)}
+.vl-skel div{height:84px;margin:24px 0 0;border-radius:26px;background:var(--well);box-shadow:var(--in)}
+@media (prefers-reduced-motion:no-preference){
+  .vl-skel div{animation:vlPulse 1.2s ease-in-out infinite alternate}
+  .vl-skel div:nth-child(3){animation-delay:.15s}.vl-skel div:nth-child(4){animation-delay:.3s}
+  .vl .ph{transition:transform .15s cubic-bezier(.16,1,.3,1)}
+  .vl-card,.vl-more,.vl-fold{transition:box-shadow .12s ease-out}
+}
+@keyframes vlPulse{from{opacity:.55}to{opacity:1}}
+
+/* a city with no venues: "Coming soon" note; "Tell us" opens the site's own form in place (on its white panel, as live) */
+.vl-soon{margin:32px 0 0;padding:24px 20px;border:1px solid rgba(255,255,255,.035);border-radius:30px;background:var(--bg);box-shadow:var(--up)}
+.vl-soon p{margin:8px 0 0;font-size:15px;line-height:1.4;color:#fff}
+.vl-soon .tg{margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc-t)}
+.vl-soon>.vl-btn{margin-top:24px}
+.vl-formbox{margin:24px 0 0;padding:16px;border-radius:22px;background:#fff;color:#111;text-align:left}
+.vl-state .vl-formbox{margin-top:0}
+.vl-formbox input{min-height:44px}

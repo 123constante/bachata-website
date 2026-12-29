@@ -8,7 +8,9 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
 
 /**
  * Every new page opens at the top (history.scrollRestoration is 'manual', so
- * Back/Forward land at the top too; nothing restores).
+ * Back/Forward land at the top too). One page then puts its own position back
+ * on Back: the venues list (src/modules/venues-list/VenuesScreen.tsx), whose
+ * layout effect runs after this one, before the first paint.
  *
  * LAYOUT effect, not a passive one. A route change is a transition: React
  * commits the new page's DOM in one task and runs passive effects in a later
