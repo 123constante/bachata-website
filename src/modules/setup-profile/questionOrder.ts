@@ -63,8 +63,8 @@ export const accountAge = (createdAt: string | undefined): 'new' | 'older' | 'un
 };
 
 /**
- * On the way to making or claiming an organiser page? Then nothing more is asked yet: the page comes first
- * (organiser/p3 OnboardingFlow asks as they leave its "live" screen). `o=` names a page that already exists.
+ * On the way to an invite, a claim or an organiser page? Then the questions that can be skipped wait: the page comes
+ * first (organiser/p3 OnboardingFlow asks as they leave its "live" screen). The must-answer ones are still asked. `o=` names a page that already exists.
  */
 export const pageComesFirst = (target: string | null | undefined): boolean => {
   if (!target || /[?&]o=[^&#]/.test(target)) return false;
@@ -72,5 +72,5 @@ export const pageComesFirst = (target: string | null | undefined): boolean => {
 };
 
 /** /app/welcome asks only what is missing: opened from a button, at sign-in, or by a member past sign-up (/finish-profile sends them here). */
-export const asksWhatIsMissing = (ask: string | null, createdAt: string | undefined, returnTo: string | null): boolean =>
-  !pageComesFirst(returnTo) && (ask === '1' || ask === 'signin' || accountAge(createdAt) === 'older');
+export const asksWhatIsMissing = (ask: string | null, createdAt: string | undefined): boolean =>
+  ask === '1' || ask === 'signin' || accountAge(createdAt) === 'older';

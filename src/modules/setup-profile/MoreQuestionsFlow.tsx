@@ -11,8 +11,7 @@ import { PosterPartner, PosterYears } from '@/modules/dancer-app/screens/onboard
 import type { PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 import { useCountryMark } from './countryMark';
 import { MoreQuestions } from './MoreQuestions';
-import { NOT_DANCING } from './moreQuestionData';
-import { COUNT_NAME, FIXED_OPTIONS, WORDS, isLoaded, loadOptions, payloadFor, type Typed } from './moreQuestionData';
+import { COUNT_NAME, FIXED_OPTIONS, NOT_DANCING, WORDS, isLoaded, loadOptions, payloadFor, type Typed } from './moreQuestionData';
 import { PHONE_TAKEN, finishSaveError, saveProfileFinish, type ExtraKey, type MoreKey, type MustKey } from './profileFinishApi';
 import { clearMoreDraft, readMoreDraft, writeMoreDraft } from './moreQuestionDraft';
 import { rememberSkipped } from './skippedQuestions';
@@ -90,13 +89,15 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   // Browser Back = the arrow, one history entry per question (the same as PosterQuestions).
   // `smq` counts every entry these questions added, a reload's included, so the caller can take them all away again.
   const [base] = useState(() => ((window.history.state as { smq?: number } | null)?.smq ?? -1) + 1);
-  const live = useRef({ idx, onLeave, musts });
-  useEffect(() => { live.current = { idx, onLeave, musts }; });
+  const live = useRef({ idx, onLeave, musts, detail: false });
+  useEffect(() => { live.current = { idx, onLeave, musts, detail: key === 'partner' && ideal && typed.picks.partner?.[0] === 'yes' }; });
   useEffect(() => {
     window.history.pushState({ smq: base }, '');
     const onPop = () => {
       if (busy.current) { window.history.pushState({ smq: base + live.current.idx }, ''); return; }
       setError(null);
+      // "Your ideal partner" is the second half of the partner question: back to the yes or no, not past it.
+      if (live.current.detail) { setIdeal(false); window.history.pushState({ smq: base + live.current.idx }, ''); return; }
       if (live.current.idx > 0) setIdx(live.current.idx - 1);
       else live.current.onLeave(live.current.musts.every((k) => sent.current[k] !== undefined));
     };
@@ -132,6 +133,8 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
     let total = steps.length;
     try {
       const payload = payloadFor(key, latest.current);
+      // The line was saved a moment ago and is empty now: take it off again.
+      if (key === 'partner' && sent.current.partner?.includes('"partner_details":"') && !payload.partner_details) payload.partner_details = null;
       const print = JSON.stringify(payload);
       if (sent.current[key] !== print) {
         const answer = await saveProfileFinish(payload);
