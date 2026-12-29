@@ -3,7 +3,6 @@ import { FaceUploader, type FaceStage } from '@/components/profile/FaceUploader'
 import './photoStep.css';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { flags } from '@/lib/featureFlags';
-import { cityLabel } from '@/lib/cityLabel';
 import { APP_HOME_PATH, onboardingEndLabel } from '@/lib/accountRouting';
 import { ladderRows } from '@/lib/yearsDancing';
 import { BUYER_ROLES, type BuyerRole, type DanceRole, type DancerDelta } from '../../api/types';
@@ -173,7 +172,7 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser, n
       <div role="radiogroup" aria-label="Your city">
         {shown.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={pick?.id === c.id} className="poster-signup-o" data-testid="poster-city-row" onClick={() => setPick(c)}>
-            {cityLabel(c.name, c.country, shown.map((s) => s.name))}
+            {c.country && shown.some((s) => s.id !== c.id && s.name === c.name) ? `${c.name}, ${c.country}` : c.name}
           </button>
         ))}
       </div>

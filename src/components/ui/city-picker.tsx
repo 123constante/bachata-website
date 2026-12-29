@@ -29,7 +29,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { cityLabel } from '@/lib/cityLabel';
 
 interface CityOption {
   id: string;
@@ -309,7 +308,8 @@ export function CityPicker({
                         value === city.id ? 'opacity-100' : 'opacity-0'
                       )}
                     />
-                    <span>{cityLabel(city.display_name, city.country_name, searchResults.map((r) => r.display_name))}</span>
+                    {/* Same-named cities are told apart by country. */}
+                    <span>{city.country_name && searchResults.some((r) => r.id !== city.id && r.display_name === city.display_name) ? `${city.display_name}, ${city.country_name}` : city.display_name}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
