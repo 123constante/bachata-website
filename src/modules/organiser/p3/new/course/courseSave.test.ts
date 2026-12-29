@@ -87,8 +87,11 @@ describe('the other answers', () => {
     expect(item).toMatchObject({ title: 'Class', type: 'class', start_time: '19:30', end_time: '20:30', level_keys: ['beginner'] });
     expect(item.people.map((x) => [x.profile_id, x.role, x.profile_type])).toEqual([[uid(5), 'teaching', 'teacher'], [uid(6), 'teaching', 'teacher']]);
   });
-  it.each([['', ''], ['19:30', ''], ['', '20:30'], ['20:30', '19:30'], ['19:30', '19:32']])('times %s to %s go as neither, the class still goes', (start, end) => {
+  it.each([['', ''], ['19:30', ''], ['', '20:30'], ['20:30', '19:30']])('times %s to %s go as neither, the class still goes', (start, end) => {
     expect(itemOf(save({ start, end }))).toMatchObject({ title: 'Class', start_time: null, end_time: null });
+  });
+  it.each([['19:30', '19:32'], ['07:30', '20:30']])('an odd length the screen accepts, %s to %s, keeps its times', (start, end) => {
+    expect(itemOf(save({ start, end }))).toMatchObject({ title: 'Class', start_time: start, end_time: end, level_keys: ['beginner'] });
   });
   it('prices: one class first, pounds, ids the owner rules accept, the same on a second save', () => {
     const passes = save().default_passes as { id: string; kind: string }[];

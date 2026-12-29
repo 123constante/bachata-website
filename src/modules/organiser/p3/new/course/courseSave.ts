@@ -48,13 +48,22 @@ function passesOf(c: CourseMake, seriesId: string): unknown {
   return coursePriceSave(empty, view, { ...view.saved, course, oneClass }, passIds(seriesId))?.command.payload.default_passes ?? [];
 }
 
-/** One class with the course's times, level and teachers. A pair of times that cannot be a class goes as no times. */
+/**
+ * One class with the course's times, level and teachers. Half a pair, or an end before the start, goes as no times.
+ * A length everyAddAll refuses (under 5 minutes, over 12 hours) is one the Dates screen accepts and the server
+ * stores, so those times are put on the class as typed: never dropped without a word.
+ */
 function programOf(c: CourseMake): Record<string, unknown> | undefined {
   const build = (start: string, end: string) => everyAddAll(parseTree(null), [{
     ...emptyForm('class'), title: 'Class', start, end, levels: c.level ? [c.level] : [],
     people: c.teachers.map((t) => ({ profileId: t.id, name: t.name, role: 'teaching' })),
   }]).command?.payload;
-  return (c.start && c.end && !timesBad(c) ? build(c.start, c.end) : undefined) ?? build('', '');
+  if (!c.start || !c.end || timesBad(c)) return build('', '');
+  const usual = build(c.start, c.end);
+  if (usual) return usual;
+  const odd = build('', '') as { days: { sections: { items: Record<string, unknown>[] }[] }[] } | undefined;
+  odd?.days[0].sections[0].items.forEach((i) => Object.assign(i, { start_time: c.start, end_time: c.end }));
+  return odd;
 }
 
 /**
