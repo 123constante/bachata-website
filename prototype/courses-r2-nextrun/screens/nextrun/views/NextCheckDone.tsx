@@ -24,7 +24,7 @@ export function NextLook({ children, note, raffle, status, failed, onBack, onNex
         <WeekShell back="Back" onBack={onBack} title="Check your page" small={'New dates \u00b7 step 3 of 3'}>
           {status === 'offline' && <NoSignalBanner />}
           {status === 'signedout' && <SignInAgain onSignIn={onSignIn} />}
-          <p className="p3-note cm-saved">{note}{raffle && <><br />Raffle: On &middot; the new run has its own free class</>}</p>
+          <p className="p3-note cm-saved">{note}{raffle && <><br />Raffle: On &middot; the new classes have their own free class</>}</p>
         </WeekShell>
       </div>
       <div className="cm-look-out"><div className="cm-look-in" tabIndex={0} role="region" aria-label="Your page"><div ref={box}>{children}</div></div></div>
@@ -45,7 +45,7 @@ export function NextDone({ name, lines, again, raffle, onSee, onDates }: { name:
           {lines.map((l) => <small key={l}>{l}</small>)}
         </div>
         {again && <p className="p3-note" role="status">It was already saved. Your new dates are there once, not twice.</p>}
-        {raffle && <p className="p3-note">The new run has its own free class for one raffle winner.</p>}
+        {raffle && <p className="p3-note">The new classes have their own free class for one raffle winner.</p>}
         <div className="cm-links">
           <button type="button" className="p3-start-main" onClick={onSee}>See the page</button>
           <button type="button" className="p3-start-second" onClick={onDates}>Back to All dates</button>

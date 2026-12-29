@@ -36,7 +36,7 @@ export function NextPrice({ course: c, onChange, tried, oldPrice, ...step }: Nex
       {!free && !c.price.trim() && oldPrice && <p className="p3-error" role="status">{`If you leave it empty, your page keeps showing \u00a3${oldPrice}, the old price.`}</p>}
       {priced && money('onePrice', 'One class', 'Only if people can pay for a single class. Leave empty if not.')}
       <p className="p3-note">How to pay, booking first, joining late and the link stay as they are now. You can change them on the course itself.</p>
-      {!free && c.raffle && <p className="p3-note">{`The new run has its own free class. A winner can pick class 1 only, until it starts${dates[0] && c.start ? ` (${dayWords(dates[0])}, ${clock(c.start)})` : ''}.`}</p>}
+      {!free && c.raffle && <p className="p3-note">{`The new classes have their own free class. A winner can pick class 1 only, until it starts${dates[0] && c.start ? ` (${dayWords(dates[0])}, ${clock(c.start)})` : ''}.`}</p>}
     </NextStep>
   );
 }

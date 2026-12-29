@@ -27,7 +27,7 @@ export function NextDates({ course, now, after, tried, onChange, ...step }: Next
   const rows = classRows(c);
   const dates = rows.filter((r) => r.n !== null).map((r) => r.date);
   const last = dates[dates.length - 1];
-  const tooSoon = (d: string) => (after && d && d <= after ? `This run\u2019s last class is ${dayWords(after)}. Pick a later date.` : null);
+  const tooSoon = (d: string) => (after && d && d <= after ? `The last class is ${dayWords(after)}. Pick a later date.` : null);
   const addProblem = addingBad(c, now) ?? tooSoon(c.adding);
   const noFit = unusedSkips(c);
   const { today } = now;
@@ -43,7 +43,7 @@ export function NextDates({ course, now, after, tried, onChange, ...step }: Next
   const oldPick = pickedPassed(c, now);
   return (
     <NextStep {...step} step={1} title="Dates">
-      {after && after >= now.today && <p className="p3-note">{`The run on now ends ${dayWords(after)}. The next one starts after that.`}</p>}
+      {after && after >= now.today && <p className="p3-note">{`These classes end ${dayWords(after)}. New classes start after that.`}</p>}
       <div>
         <p className="wk-head">How often?</p>
         <Picks id="cm-pattern" label="How often?" items={EVERY} on={c.pattern ? [c.pattern] : []} onPick={pick} />

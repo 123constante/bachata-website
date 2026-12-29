@@ -86,7 +86,7 @@ function Flow({ scene }: { scene: Scene }) {
   if (screen === 'public') return <AppChrome>{page}</AppChrome>;
   return (
     <NextLook {...common} raffle={next.raffle} onBack={() => go('price')} onNext={save}
-      note={ended ? 'Your course goes live again on the same page when you save.' : 'Nothing changes until you save. The run on now stays and the next one is added.'}>
+      note={ended ? 'Your course goes live again on the same page when you save.' : 'Nothing changes until you save. These classes stay and the new ones are added.'}>
       {page}
     </NextLook>
   );
