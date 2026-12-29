@@ -38,7 +38,8 @@ function Flow({ ws, page, user }: { ws: EventWorkspace; page: HomeOrganiser; use
   const raffles = useRaffleNights(id);
   const raffle = !!raffles.all?.seriesEnabled;
   const now = courseNow();
-  const { today } = now;
+  // A plain string: the hook checker cannot keep a memo that depends on a part of `now`.
+  const today = String(now.today);
   const venue = venues.data?.find((v) => v.id === ws.series.default_venue_id) ?? null;
   const current = useMemo<CourseMake>(() => {
     const c = courseOnNow(ws, today);
@@ -60,7 +61,7 @@ function Flow({ ws, page, user }: { ws: EventWorkspace; page: HomeOrganiser; use
   // The page has one price list, so what is typed here is also what the classes on now will show.
   const priced = next.price.trim() ? { price: next.price, onePrice: next.onePrice } : { price: current.price, onePrice: current.onePrice };
   const shown = useMemo<CourseMake>(() => ({ ...(going ? current : next), price: priced.price, onePrice: priced.onePrice }), [going, current, next, priced.price, priced.onePrice]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dateKey = dates.join();
+  const dateKey = String(dates.join());
   const added = useMemo(() => (going ? dateKey.split(',').filter(Boolean) : []), [going, dateKey]);
 
   const done = (here.state as { againDone?: DoneState } | null)?.againDone;
