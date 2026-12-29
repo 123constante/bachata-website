@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EventWorkspace } from '@/modules/organiser/shared/seriesModel';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { renameSteps } from '../renameSteps';
 
 const item = (id: string, type: string, title: string) => ({ item: { id, type, title, start_time: '20:00:00', end_time: '21:00:00' }, people: [] });

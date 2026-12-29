@@ -1,7 +1,7 @@
 import { allItems, buildDays, programCommand, programmeOff, validateTree } from '@/modules/organiser/events/programmeSeriesModel';
 import { seriesTree } from '@/modules/organiser/p3/data/sessions';
 import { upsertCommand } from '@/modules/organiser/shared/seriesCommands';
-import type { EventWorkspace } from '@/modules/organiser/shared/seriesModel';
+import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import type { StepBefore, WriteStep } from './editorModel';
 
 /**
