@@ -7,10 +7,12 @@ import { NextStep, type NextProps } from './NextStep';
 type Value = Pick<CourseMake, 'price' | 'onePrice'>;
 
 /** The next run asks for the price only (can be skipped). Everything else carries over (owner 2026-12-29). */
-export function NextPrice({ course: c, onChange, tried, oldPrice, ...step }: NextProps & {
+export function NextPrice({ course: c, onChange, tried, oldPrice, onNow, ...step }: NextProps & {
   course: CourseMake; onChange: (p: Partial<Value>) => void; tried: boolean;
   /** The price on the page now: it stays there if this is left empty. */
   oldPrice: string;
+  /** Classes are running today: the one price on the page is theirs too. */
+  onNow: boolean;
 }) {
   const dates = classDates(c);
   const free = isFree(c);
@@ -34,6 +36,7 @@ export function NextPrice({ course: c, onChange, tried, oldPrice, ...step }: Nex
       {free && <p className="p3-note">This course is free, so there is no price to type.</p>}
       {!free && money('price', 'Whole course', c.price ? `One price for all ${classesWord(dates.length)}.` : 'Type the new price, or leave it empty.')}
       {!free && !c.price.trim() && oldPrice && <p className="p3-error" role="status">{`If you leave it empty, your page keeps showing \u00a3${oldPrice}, the old price.`}</p>}
+      {priced && onNow && <p className="p3-note" role="status">This price also shows for the classes on now.</p>}
       {priced && money('onePrice', 'One class', 'Only if people can pay for a single class. Leave empty if not.')}
       <p className="p3-note">How to pay, booking first, joining late and the link stay as they are now. You can change them on the course itself.</p>
       {!free && c.raffle && <p className="p3-note">{`The new classes have their own free class. A winner can pick class 1 only, until it starts${dates[0] && c.start ? ` (${dayWords(dates[0])}, ${clock(c.start)})` : ''}.`}</p>}

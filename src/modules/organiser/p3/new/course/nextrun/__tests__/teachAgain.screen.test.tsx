@@ -145,6 +145,19 @@ describe('the flow', () => {
     expect(done.textContent).not.toMatch(/undo|not twice/i);
     expect(localStorage.getItem('org-course:again:u1:ser-1')).toBeNull();
   });
+  it('a typed price says it also shows for the classes on now', async () => {
+    open();
+    await screen.findByTestId('next-step-1');
+    tap('Every week');
+    type('First class', '2026-12-02');
+    tap('Next');
+    await screen.findByTestId('next-step-2');
+    const line = 'This price also shows for the classes on now.';
+    expect(screen.queryByText(line)).toBeNull();
+    type('Whole course', '85');
+    expect(screen.getByText(line)).toBeTruthy();
+  });
+
   it('saved before: once, not twice', async () => {
     answer = async () => ({ data: { ok: true, already_saved: true, classes: 8, first_date: '2026-12-02', last_date: '2027-01-20' }, error: null });
     open();
