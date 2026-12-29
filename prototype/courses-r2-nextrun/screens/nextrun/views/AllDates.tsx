@@ -1,4 +1,4 @@
-// Copy of the live All dates screen. Changed: a course's foot button is "Set up next run" (or says why not). Only shows.
+// Copy of the live All dates screen. Changed: a course's foot button is "Teach this course again" (or says why not). Only shows.
 import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
 import { L } from '@/modules/organiser/p3/model';
 import { tagClass, type AllDatesView, type DateFilter } from '@/modules/organiser/p3/data/dates';
@@ -28,7 +28,8 @@ export function AllDates({ name, view, filter, empty, foot, onFilter, onNext, on
           </div>
         ) : <p className="nb-why">{empty}</p>}
         <div className="p3-tray">
-          {foot.button && <button type="button" className="p3-btn" disabled={foot.off} onClick={onNext} data-testid="next-entry">Set up next run</button>}
+          {foot.button && <button type="button" className="p3-btn" disabled={foot.off} onClick={onNext} data-testid="next-entry">Teach this course again</button>}
+          {foot.button && !foot.off && <p className="p3-note">New dates and price. Same page, same link.</p>}
           {foot.why && <p className="p3-note">{foot.why}</p>}
         </div>
       </WeekShell>

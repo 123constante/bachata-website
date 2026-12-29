@@ -2,13 +2,13 @@
  {
   "id": "all",
   "shows": [
-   "Set up next run"
+   "Teach this course again"
   ]
  },
  {
   "id": "all-cancelled",
   "shows": [
-   "Set up next run"
+   "Teach this course again"
   ]
  },
  {
@@ -35,19 +35,19 @@
    "All dates"
   ],
   "gone": [
-   "Set up next run"
+   "Teach this course again"
   ]
  },
  {
   "id": "all-ended",
   "shows": [
-   "Set up next run"
+   "Teach this course again"
   ]
  },
  {
   "id": "block",
   "shows": [
-   "Set up next run",
+   "Teach this course again",
    "has finished"
   ]
  },
@@ -154,13 +154,13 @@
   "id": "look",
   "shows": [
    "Next course starts",
-   "Save next run"
+   "Save new dates"
   ]
  },
  {
   "id": "look-16",
   "shows": [
-   "Save next run"
+   "Save new dates"
   ]
  },
  {
@@ -178,7 +178,7 @@
  {
   "id": "done",
   "shows": [
-   "Next run saved"
+   "New dates saved"
   ]
  },
  {
@@ -211,7 +211,7 @@
  {
   "id": "all",
   "shows": [
-   "Next run saved"
+   "New dates saved"
   ],
   "taps": [
    "[data-testid=\"next-entry\"]",
@@ -230,14 +230,14 @@
     ]
    },
    "button.p3-btn >> text=Next",
-   "button >> text=Save next run"
+   "button >> text=Save new dates"
   ],
   "as": "journey-live"
  },
  {
   "id": "block",
   "shows": [
-   "Next run saved"
+   "New dates saved"
   ],
   "taps": [
    "[data-testid=\"next-entry\"]",
@@ -250,7 +250,7 @@
    },
    "button.p3-btn >> text=Next",
    "button.p3-btn >> text=Next",
-   "button >> text=Save next run"
+   "button >> text=Save new dates"
   ],
   "as": "journey-ended"
  },

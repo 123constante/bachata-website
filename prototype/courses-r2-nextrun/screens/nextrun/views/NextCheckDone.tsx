@@ -21,7 +21,7 @@ export function NextLook({ children, note, raffle, status, failed, onBack, onNex
   return createPortal(
     <div className="cm-look" data-testid="next-look">
       <div className="p3-theme cm-look-top" data-theme={theme}>
-        <WeekShell back="Back" onBack={onBack} title="Check your page" small={'Next run \u00b7 step 3 of 3'}>
+        <WeekShell back="Back" onBack={onBack} title="Check your page" small={'New dates \u00b7 step 3 of 3'}>
           {status === 'offline' && <NoSignalBanner />}
           {status === 'signedout' && <SignInAgain onSignIn={onSignIn} />}
           <p className="p3-note cm-saved">{note}{raffle && <><br />Raffle: On &middot; the new run has its own free class</>}</p>
@@ -29,7 +29,7 @@ export function NextLook({ children, note, raffle, status, failed, onBack, onNex
       </div>
       <div className="cm-look-out"><div className="cm-look-in" tabIndex={0} role="region" aria-label="Your page"><div ref={box}>{children}</div></div></div>
       <div className="p3-theme wk cm-look-bar" data-theme={theme} ref={bar}><div className="nb-root">
-        <NextTray status={status} failed={failed} onNext={onNext} next="Save next run" />
+        <NextTray status={status} failed={failed} onNext={onNext} next="Save new dates" />
       </div></div>
     </div>,
     document.body,
@@ -39,12 +39,12 @@ export function NextLook({ children, note, raffle, status, failed, onBack, onNex
 export function NextDone({ name, lines, again, raffle, onSee, onDates }: { name: string; lines: string[]; /** Saved before this tap. */ again?: boolean; raffle: boolean; onSee: () => void; onDates: () => void }) {
   return (
     <main className="p3-main" data-testid="next-done">
-      <WeekShell back="All dates" onBack={onDates} title="Next run saved" small="Dancers can see it now">
+      <WeekShell back="All dates" onBack={onDates} title="New dates saved" small="Dancers can see it now">
         <div className="nnt-block wk-block">
           <b>{name}</b>
           {lines.map((l) => <small key={l}>{l}</small>)}
         </div>
-        {again && <p className="p3-note" role="status">It was already saved. You have one next run, not two.</p>}
+        {again && <p className="p3-note" role="status">It was already saved. Your new dates are there once, not twice.</p>}
         {raffle && <p className="p3-note">The new run has its own free class for one raffle winner.</p>}
         <div className="cm-links">
           <button type="button" className="p3-start-main" onClick={onSee}>See the page</button>

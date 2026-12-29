@@ -30,7 +30,7 @@ export function NextTray({ status, onNext, next = 'Next', failed = WORDS.notSave
 export function NextStep({ title, step, course_name, status, failed, onBack, onNext, onSignIn, children }: NextProps & { title: string; step: number; children: ReactNode }) {
   return (
     <main className="p3-main" data-testid={`next-step-${step}`}>
-      <WeekShell back="Back" onBack={onBack} title={title} small={`Next run \u00b7 step ${step} of 3 \u00b7 ${course_name}`}>
+      <WeekShell back="Back" onBack={onBack} title={title} small={`New dates \u00b7 step ${step} of 3 \u00b7 ${course_name}`}>
         {status === 'offline' && <NoSignalBanner />}
         {status === 'signedout' && <SignInAgain onSignIn={onSignIn} />}
         <fieldset className="cm-set" disabled={status === 'saving'}>{children}</fieldset>

@@ -27,10 +27,10 @@ const asSaved = (n: CourseMake): CourseMake => (n.price.trim() ? n : { ...n, pri
 
 function footOf(s: Scene, saved: boolean, first: string | undefined): Foot {
   if (s.helper) return {};
-  if (saved && first) return { why: `Next run starts ${dayWords(first)}. It is set up.` };
+  if (saved && first) return { why: `New dates start ${dayWords(first)}. They are set up.` };
   if (s.lifecycle === 'paused') return { button: true, off: true, why: 'Restart the course first.' };
   if (s.lifecycle === 'draft') return { button: true, off: true, why: 'Put the course live first.' };
-  if (s.cap) return { button: true, off: true, why: 'This course already has 30 dates coming. Set up the next run when some have passed.' };
+  if (s.cap) return { button: true, off: true, why: 'This course already has 30 dates coming. Add new dates when some have passed.' };
   return { button: true };
 }
 

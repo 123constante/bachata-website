@@ -32,7 +32,7 @@ export function NextPrice({ course: c, onChange, tried, oldPrice, ...step }: Nex
   return (
     <NextStep {...step} step={2} title="Price">
       {free && <p className="p3-note">This course is free, so there is no price to type.</p>}
-      {!free && money('price', 'Whole course', c.price ? `One price for all ${classesWord(dates.length)}.` : 'Type the price of the next run, or leave it empty.')}
+      {!free && money('price', 'Whole course', c.price ? `One price for all ${classesWord(dates.length)}.` : 'Type the new price, or leave it empty.')}
       {!free && !c.price.trim() && oldPrice && <p className="p3-error" role="status">{`If you leave it empty, your page keeps showing \u00a3${oldPrice}, the old price.`}</p>}
       {priced && money('onePrice', 'One class', 'Only if people can pay for a single class. Leave empty if not.')}
       <p className="p3-note">How to pay, booking first, joining late and the link stay as they are now. You can change them on the course itself.</p>
