@@ -44,7 +44,10 @@ function snapshot(x: Extra = {}) {
       promoCodes: x.promo ? [{ id: 'p1', code: 'DANCE10', discount_type: 'percent', discount_amount: 10, currency: 'GBP', limit: '', valid_until: '' }] : [],
       actions: { ticketUrl: 'https://tickets.example/x', websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: null, tiktokUrl: null, livestreamUrl: null, pricing: null },
     },
-    organisers: [], organiserCard: { slot1: null, slot2: null }, occurrences: x.course ? [0, 1, 2, 3].map((i) => ({ ...occ, occurrenceId: i ? `occ-${i + 1}` : 'occ-1' })) : [occ], occurrenceEffective: occ,
+    organisers: [], organiserCard: { slot1: null, slot2: null }, occurrences: x.course ? [0, 1, 2, 3].map((i) => {
+      const at = new Date(Date.parse(startsAt) + i * 7 * 86400000).toISOString();
+      return { ...occ, occurrenceId: i ? `occ-${i + 1}` : 'occ-1', startsAt: at, localDate: at.slice(0, 10), endsAt: `${at.slice(0, 10)}T23:30:00Z` };
+    }) : [occ], occurrenceEffective: occ,
     course: x.course ? { finished: !!x.past, classes: [0, 1, 2, 3].map((i) => ({
       occurrenceId: i ? `occ-${i + 1}` : 'occ-1', runNo: 1, isExtra: false,
       date: new Date(Date.parse(startsAt) + i * 7 * 86400000).toISOString().slice(0, 10),
@@ -62,7 +65,7 @@ const item = (title: string, type: string, from: number, to: number, more: Recor
 const NORMAL = [
   item('Bachata class', 'class', 1155, 1200, { levels: ['open_level'], people: [person('t1', 'Ana Vale'), person('t2', 'Marco Reyes'), person('t3', 'Bea Lima'), person('t4', 'Christopher Okonkwo-Fernandez')] }),
   item('Salsa class', 'class', 1215, 1260, { levels: ['improver'], people: [person('t2', 'Marco Reyes'), person('t1', 'Ana Vale')] }),
-  item('Party', 'party', 1260, 1380, { people: [person('d1', 'DJ Jeff', 'dj')] }),
+  item('Party', 'party', 1260, 1380, { people: [person('d1', 'DJ Jeff', 'dj'), person('d2', 'Luna Park', 'dj')] }),
 ];
 const ROOMS = ['Main room', 'Studio', 'Terrace', 'Loft'];
 const BIG = Array.from({ length: 16 }, (_, i) => item(
