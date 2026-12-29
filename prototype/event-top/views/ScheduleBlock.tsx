@@ -686,7 +686,7 @@ const ScheduleRow = ({
           </div>
         )}
         {session.people.length > 0 && (
-          <div className="mt-[6px] grid grid-cols-2" style={{ gap: '6px 8px' }}>
+          <div className="mt-[6px] grid grid-cols-2 [&_*]:min-w-0 [&_.truncate]:!whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]" style={{ gap: '6px 8px' }}>
             {session.people.map((p) => (
               <PersonChip
                 key={p.id}
