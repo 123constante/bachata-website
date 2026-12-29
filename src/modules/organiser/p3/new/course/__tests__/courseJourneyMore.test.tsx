@@ -277,7 +277,74 @@ describe('a photo', () => {
   });
 });
 
+describe('nothing is lost without a word', () => {
+  const last = () => (site.saves[site.saves.length - 1] as { p_payload: Args }).p_payload;
+  it('Back does nothing while a save is running, and the course stays saved', async () => {
+    let answer = () => undefined as void;
+    const plain = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (fn: string, a: Args) => { if (fn === 'organiser_save_course_v1') await new Promise<void>((r) => { answer = r; }); return plain(fn, a); });
+    const { id } = open({}, { at: 'teacher', typed: true });
+    await tap('Next');
+    await tap('\u2039 Back');
+    expect(readCourse('u1', id)?.at).toBe('teacher');
+    await act(async () => { answer(); });
+    await waitFor(() => expect(readCourse('u1', id)).toMatchObject({ at: 'price', typed: false }));
+  });
+  it('a price typed wrong stops Finish later and Publish, whatever screen they are on', async () => {
+    open({ price: '80,50' }, { at: 'teacher' });
+    await tap('Finish later');
+    expect(field('cm-price')).toBe('80,50');
+    cleanup();
+    open({ link: 'example book' }, { at: 'look' });
+    await tap('Publish');
+    expect(field('cm-link')).toBe('example book');
+    expect(site.saves).toEqual([]);
+  });
+  it('put live elsewhere meanwhile: it says the newest changes were not saved', async () => {
+    const plain = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (fn: string, a: Args) => (fn === 'organiser_save_course_v1' ? { data: null, error: { message: 'invalid_transition: course_is_live: already' } } : plain(fn, a)));
+    open({ price: '95' }, { at: 'look', server: true, typed: true });
+    await tap('Publish');
+    expect((await screen.findByRole('alert')).textContent).toContain('your last changes were not saved');
+    expect(screen.queryByText(/one course, not two/)).toBeNull();
+  });
+  it('storage off: it says to keep the page open, never "Saved on this phone"', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('off'); });
+    open({ first: '' }, { at: 'name' });
+    await screen.findByText('This phone cannot keep your course.');
+    await tap('Finish later');
+    expect(screen.queryByText('Your course is safe on this phone.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Finish later' })).toBeTruthy();
+  });
+  it('a photo this phone lost, or a venue whose city is not known, leaves the answers of the site alone', async () => {
+    open({ cover: null, venue: { ...full.venue!, cityName: null } }, { at: 'teacher', server: true, coverGone: true });
+    await tap('Next');
+    await screen.findByText('Whole course');
+    expect(Object.keys(last())).not.toContain('default_cover_image_url');
+    expect(Object.keys(last())).not.toContain('default_city_id');
+    cleanup();
+    open({ cover: null }, { at: 'teacher', server: true }); // taken off by the person
+    await tap('Next');
+    await screen.findByText('Whole course');
+    expect(last()).toMatchObject({ default_cover_image_url: null, default_city_id: 'c1' });
+  });
+  it('fewer classes: the last class to join at stays one of them', async () => {
+    const { id } = open({ late: 'upto', upTo: 3 }, { at: 'dates' });
+    await tap('One class fewer');
+    expect(readCourse('u1', id)?.course).toMatchObject({ count: 3, late: 'upto', upTo: 2 });
+    await tap('One class fewer');
+    expect(readCourse('u1', id)?.course).toMatchObject({ count: 2, late: 'any' }); // no class in between is left
+  });
+});
+
 describe('the ways in', () => {
+  it('a draft with more than one class in its programme stays in the editor', async () => {
+    const ws = { ...(await fetchSeriesWorkspace('s9')), organiserIds: ['org-1'] };
+    const item = (id: string, type: string) => ({ id, type, title: type, start_time: '19:30', end_time: '20:30', levels: [], people: [], sort_order: 0 });
+    const program = [{ id: 'd1', day_offset: 0, sections: [{ id: 'x1', items: [item('i1', 'class'), item('i2', 'party')] }] }];
+    page('/events/s9', '/events/:id', <CourseOpen ws={{ ...ws, program } as never} other={<p>the editor</p>} />);
+    await screen.findByText('the editor');
+  });
   it('a flyer read as a course stays on the course, at its own address', async () => {
     const read = { course: { ...full, name: 'From the flyer', cover: null }, notes: { name: ['Name: From the flyer'] }, checkTimes: false };
     flyer.keepFlyerHandoff({ course: read, file: PHOTO } as never);

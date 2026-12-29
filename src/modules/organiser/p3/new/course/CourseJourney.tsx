@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
+import { allItems, parseTree } from '@/modules/organiser/events/programmeSeriesModel';
 import { checkFlyerBytes, checkFlyerFile, FLYER_PROBLEM_COPY, FlyerError, reencodeFlyer } from '@/modules/organiser/shared/flyerModel';
 import { signInHref } from '@/modules/organiser/shared/publicClaim';
 import { useVenueOptions } from '@/modules/organiser/shared/publicVenues';
@@ -56,7 +57,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
   const here = useLocation();
   const online = useOnline();
   const venues = useVenueOptions();
-  const { k, patch, change, save, photoLoose, raffleOff } = useCourseSave(user, organiser, first);
+  const { k, patch, change, save, photoLoose, raffleOff, stored } = useCourseSave(user, organiser, first);
   const { course } = k;
   const now = courseNow();
   const [screen, setScreen] = useState<Screen>(first.at);
@@ -71,7 +72,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
   const [backIn, setBackIn] = useState(!!first.signIn);
   const [photoSaid, setPhotoSaid] = useState<string | null>(null);
   const [result, setResult] = useState<Result>('live');
-  const [done, setDone] = useState<{ already: boolean; raffleFailed: RaffleFailed }>({ already: false, raffleFailed: null });
+  const [done, setDone] = useState<{ already: boolean; raffleFailed: RaffleFailed; unsaved?: boolean }>({ already: false, raffleFailed: null });
   /** Where to scroll after the next draw: a field, or the top (null). A new object each time, so the same field works twice. */
   const [jump, setJump] = useState<{ to: string | null } | null>(null);
   useEffect(() => { if (jump) showField(jump.to); }, [jump]);
@@ -125,6 +126,14 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
     }
   };
 
+  /** A price or link typed wrong is never dropped without a word, whatever screen the tap is on. */
+  const wrongPrice = (c: CourseMake): boolean => {
+    const field = firstWrong('price', c, now, 'later');
+    if (!field) return false;
+    if (screen !== 'price') go('price');
+    stopAt(field);
+    return true;
+  };
   const settle = (): CourseMake => {
     const c = withAdding(course, now);
     if (c !== course) change({ picked: c.picked, adding: c.adding });
@@ -138,6 +147,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
     if (screen === 'price' && missing.length) { stopAt(null); return; }
     // Left on the look, and something is not right any more (a date has passed since).
     if (screen === 'look' && missing.length) { fix(missing[0]); return; }
+    if (screen === 'look' && wrongPrice(c)) return;
     if (screen === 'look') {
       if (status === 'offline') { setRefused('publish'); return; }
       void send('next', true, () => undefined);
@@ -153,7 +163,8 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
     const wrong = firstWrong(screen as Step, c, now, 'later');
     if (wrong) { stopAt(wrong); return; }
     // Not enough for a draft on the site yet, so "saved" can only mean this phone.
-    if (!canBeDraft(c)) { leave(false); return; }
+    if (!canBeDraft(c)) { if (stored) leave(false); else setJump({ to: null }); return; }
+    if (wrongPrice(c)) return;
     // The site just refused it: asking again would only say the same.
     if (refusal && refusal !== 'started') { leave(k.server && !k.typed); return; }
     if (status === 'offline') { if (k.server && !k.typed) leave(true); else if (refused) leave(false); else setRefused('draft'); return; }
@@ -178,9 +189,11 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
     saved: isBlank(course) ? null : ahead ? 'ahead' as const : k.server ? 'site' as const : 'phone' as const,
     onNext: next, onLater: later,
     onSignIn: () => { patch({ signIn: true }); navigate(signInHref(`${here.pathname}${here.search}`)); },
-    onBack: () => { if (at > 0) go(ORDER[at - 1]); else navigate(P3_PATHS.createFor(organiser.id)); },
+    // Going back in the middle of a save would open fields the save knows nothing about.
+    onBack: () => { if (state === 'saving') return; if (at > 0) go(ORDER[at - 1]); else navigate(P3_PATHS.createFor(organiser.id)); },
     fromFlyer: k.notes?.[screen as Step],
-    block: refusal ? { ...blocks(organiser.name)[refusal], onTap: () => (refusal === 'started' ? go('dates', 'cm-first') : navigate(P3_PATHS.events)) } : said,
+    block: refusal ? { ...blocks(organiser.name)[refusal], onTap: () => (refusal === 'started' ? go('dates', 'cm-first') : navigate(P3_PATHS.events)) }
+      : said ?? (stored || (k.server && !k.typed) ? null : { title: 'This phone cannot keep your course.', line: 'Keep this page open until you save it as a draft or publish it.' }),
   };
 
   if (screen === 'name') return <CourseName {...step} value={course} onChange={change} tried={tried} badPicture={photoNote} onPicture={(f) => void pick(f)} />;
@@ -204,7 +217,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
   const ref = (row && publicEventRefOf(row)) || k.id;
   const link = nightLinkOf(window.location.origin, ref) ?? '';
   return (
-    <CourseDone course={course} result={result} ahead={ahead} already={done.already} raffleFailed={done.raffleFailed === 'on'} page={page} ready={!missingFor(course, now).length}
+    <CourseDone course={course} result={result} ahead={ahead} already={done.already} unsaved={done.unsaved} raffleFailed={done.raffleFailed === 'on'} page={page} ready={!missingFor(course, now).length}
       onRaffleOff={done.raffleFailed === 'off' ? async () => { if (await raffleOff()) setDone((d) => ({ ...d, raffleFailed: null })); } : undefined}
       onEvents={() => navigate(P3_PATHS.events)}
       // The look needs the newest on the site; before that, carry on at the last screen with fields.
@@ -226,7 +239,7 @@ export function CourseNew({ organiser, many }: { organiser: HomeOrganiser; many:
     // A key is only for resending an attempt that got no answer.
     if (kept) return kept.last?.done ? { ...kept, last: null } : kept;
     const read = c ? null : flyerCourse();
-    return newCourse(organiser.id, page, read ? { course: read.course, notes: read.notes, checkTimes: read.checkTimes } : {});
+    return newCourse(organiser.id, page, read ? { course: read.course, notes: read.notes, checkTimes: read.checkTimes, typed: true } : {});
   });
   const known = organiser.series.some((s) => s.id === c);
   const gone = !!c && c !== first.id && known;
@@ -258,7 +271,9 @@ export function CourseOpen({ ws, other }: { ws: EventWorkspace; /** What anybody
   const venues = useVenueOptions();
   const organiser = organisers.find((o) => ws.organiserIds.includes(o.id));
   if (home.isPending && !home.isPaused) return <KitLoading layout="form" onRetry={() => void home.refetch()} testId="course-loading" />;
-  if (!organiser || !user) return <>{other}</>;
+  // These screens hold one class with one level: a draft with more in it (made in the admin, say) stays in the editor.
+  const items = allItems(parseTree(ws.program));
+  if (!organiser || !user || items.length > 1 || items.some((i) => i.levels.length > 1 || i.people.some((p) => p.role !== 'teaching'))) return <>{other}</>;
   if (venues.isPending && !venues.isPaused && ws.series.default_venue_id) return <KitLoading layout="form" onRetry={() => void venues.refetch()} testId="course-loading" />;
   return <Opened key={ws.series.id} user={user} organiser={organiser} many={organisers.length > 1} ws={ws} venues={venues.data ?? []} />;
 }

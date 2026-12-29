@@ -74,3 +74,5 @@
 .cm-look-bar { flex: none; background: #fff; }
 .cm-look .cm-look-bar .nb-root .p3-tray { position: static; }
 body:has(.cm-look) > [data-sticky-action-bar], body:has(.cm-look) > * > [data-sticky-action-bar] { z-index: 1201 !important; bottom: var(--cm-look-bar, 0) !important; pointer-events: none !important; }
+/* The bar's own buttons switch taps back on; on the look nothing on the page can be tapped. */
+body:has(.cm-look) [data-sticky-action-bar] * { pointer-events: none !important; }

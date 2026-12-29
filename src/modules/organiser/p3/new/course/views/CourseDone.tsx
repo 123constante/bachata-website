@@ -11,11 +11,13 @@ const TITLE: Record<Result, [string, string]> = {
 };
 
 /** After Publish, Save as draft or Finish later: what was saved and where, and the next step. */
-export function CourseDone({ course: c, result, ahead = false, already = false, raffleFailed = false, onRaffleOff, ready = false, page, onSee, onShare, onEdit, onEvents }: { course: CourseMake; result: Result;
+export function CourseDone({ course: c, result, ahead = false, already = false, unsaved = false, raffleFailed = false, onRaffleOff, ready = false, page, onSee, onShare, onEdit, onEvents }: { course: CourseMake; result: Result;
   /** Kept on this phone, and the site already has an older draft of it. */
   ahead?: boolean;
   /** It was live before this tap: a lost answer, a reload or another phone. */
   already?: boolean;
+  /** It was live before this tap, and the newest changes on this phone are not on it. */
+  unsaved?: boolean;
   /** The course is live, but switching its raffle on was refused. */
   raffleFailed?: boolean;
   /** The site refused to switch the raffle off, so it is still on: asks again. */
@@ -41,7 +43,8 @@ export function CourseDone({ course: c, result, ahead = false, already = false, 
           <small>{[patternWords(c), c.start && c.end ? `${clock(c.start)} to ${clock(c.end)}` : null].filter(Boolean).join(', ')}</small>
           {isFree(c) ? <small>Free</small> : isPrice(price) && <small>{`\u00a3${price} for the whole course`}</small>}
         </div>
-        {result === 'live' && already && <p className="p3-note" role="status">It was already live. You have one course, not two.</p>}
+        {result === 'live' && unsaved && <p className="p3-note" role="alert">It was already live, so your last changes were not saved. Make them again from My events.</p>}
+        {result === 'live' && already && !unsaved && <p className="p3-note" role="status">It was already live. You have one course, not two.</p>}
         {result === 'live' && raffleFailed && <p className="p3-note" role="alert">Course saved. The raffle could not be switched on. Turn it on from the course&rsquo;s Raffle page.</p>}
         {result !== 'phone' && onRaffleOff && (
           <div className="p3-note" role="alert">

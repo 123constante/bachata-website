@@ -118,6 +118,9 @@ export function keepCourse(user: string, k: KeptCourse): boolean {
   return photoKept;
 }
 
+/** False = this phone refused to keep it, so it lives only until the page closes. */
+const isStored = (user: string, id: string): boolean => memory.get(keyOf(user, id))?.raw !== null;
+
 /** This person's unfinished courses, newest first. */
 export function keptCourses(user: string | null | undefined, org?: string | null): KeptCourse[] {
   if (!user) return [];
@@ -188,7 +191,7 @@ export type SaveOutcome =
   | { kind: 'saved'; raffleFailed: RaffleFailed }
   /** Everything but the photo is on the site. */
   | { kind: 'photo'; words: string }
-  | { kind: 'live'; already: boolean; raffleFailed: RaffleFailed }
+  | { kind: 'live'; already: boolean; raffleFailed: RaffleFailed; /** It was live already, and what was typed since is not on it. */ unsaved?: boolean }
   | { kind: 'lost' }
   | Exclude<CourseRefusal, { kind: 'already' }>;
 
@@ -203,13 +206,23 @@ async function runSave({ user, organiser, first, publish }: Job): Promise<SaveOu
   const patch = (p: Partial<KeptCourse>) => { k = { ...(readCourse(user, id) ?? k), ...p }; keepCourse(user, k); };
   const live = (already: boolean, raffleFailed: RaffleFailed = null): SaveOutcome => { dropCourse(user, id); return { kind: 'live', already, raffleFailed }; };
   let cityId: string | null = null;
+  /** The course as last sent, and whether that was new to the site: what is typed meanwhile is not saved by it. */
+  let sentCourse = k.course;
+  let fresh = false;
   const put = async () => {
-    const payload = coursePayload(k.course, organiser.id, courseNow(), { seriesId: id, cityId });
+    const { course } = k;
+    const payload = coursePayload(course, organiser.id, courseNow(), { seriesId: id, cityId });
+    // The server keeps what is left out. A venue whose city could not be read must not move the course to the
+    // organiser's own city, and a photo this phone could not keep is not a photo somebody removed.
+    if (course.venue && !course.venue.cityName && k.server) delete payload.default_city_id;
+    if (k.coverGone && !course.cover) delete payload.default_cover_image_url;
     const sig = JSON.stringify(payload);
     const key = k.last?.sig === sig ? k.last.key : newIdempotencyKey();
+    fresh = k.typed && !(k.last?.done && k.last.sig === sig);
     patch({ last: { sig, key } });
     const { error } = await timed(Promise.resolve((supabase as unknown as UntypedRpc).rpc('organiser_save_course_v1', { p_series_id: id, p_idempotency_key: key, p_payload: payload })));
     if (error) throw error;
+    sentCourse = course;
     patch({ server: true, last: { sig, key, done: true } });
   };
   /** The raffle follows the saved course. A refusal never stops the save. */
@@ -256,10 +269,12 @@ async function runSave({ user, organiser, first, publish }: Job): Promise<SaveOu
       try { url = await timed(uploadEventPicture(id, photoFile(sent.cover)), PHOTO_TIMEOUT_MS); } catch (e) {
         photoWords = e instanceof TypeError || !(e instanceof Error) ? 'The photo did not reach us.' : e.message;
       }
-      if (url) patch({ course: { ...k.course, cover: url } });
+      const now = readCourse(user, id)?.course ?? k.course;
+      if (url && now.cover === sent.cover) patch({ course: { ...now, cover: url } });
     }
     if (!isNew || url) await put();
-    if (!photoWords) patch({ typed: false });
+    const kept = readCourse(user, id)?.course ?? k.course;
+    patch({ typed: !!photoWords || kept !== sentCourse });
     const raffleFailed = await raffle();
     if (photoWords) return { kind: 'photo', words: photoWords };
     if (!publish) return { kind: 'saved', raffleFailed };
@@ -270,7 +285,7 @@ async function runSave({ user, organiser, first, publish }: Job): Promise<SaveOu
     return live(k.lost, raffleFailed);
   } catch (e) {
     const why = courseRefusal(e, k.course.pattern);
-    if (why.kind === 'already') return live(true);
+    if (why.kind === 'already') { const out = live(true); return fresh && out.kind === 'live' ? { ...out, unsaved: true } : out; }
     return why.kind === 'noanswer' && publish ? lookAgain() : why;
   }
 }
@@ -296,7 +311,12 @@ export function useCourseSave(user: string, organiser: HomeOrganiser, first: Kep
   }, [user, id]);
   const change = useCallback((p: Partial<CourseMake>) => {
     const now = readCourse(user, id) ?? seen.current;
-    patch({ typed: true, course: { ...now.course, ...p }, ...('raffle' in p ? { raffleSet: true } : {}), ...('cover' in p ? { coverGone: false } : {}) });
+    const course = { ...now.course, ...p };
+    // Fewer classes than the last one to join at: keep to a class that is on the list.
+    const n = classDates(course).length;
+    if (course.late === 'upto' && n === 2) course.late = 'any';
+    if (course.late === 'upto' && n > 2 && course.upTo >= n) course.upTo = n - 1;
+    patch({ typed: true, course, ...('raffle' in p ? { raffleSet: true } : {}), ...('cover' in p ? { coverGone: false } : {}) });
   }, [user, id, patch]);
 
   // A draft on the site: its raffle may have been changed since, on another phone.
@@ -342,5 +362,5 @@ export function useCourseSave(user: string, organiser: HomeOrganiser, first: Kep
     return on === false;
   }, [user, id, qc, patch]);
 
-  return { k, patch, change, save, photoLoose, raffleOff };
+  return { k, patch, change, save, photoLoose, raffleOff, stored: isStored(user, id) };
 }
