@@ -18,6 +18,7 @@ type ScreenModule = { cases: Case[]; render: (caseId: string) => ReactNode; entr
 // Eager: every group loads before the first render, so its rpc handlers are registered in time.
 const modules = import.meta.glob<ScreenModule>('./screens/*/index.tsx', { eager: true, import: 'default' });
 const groups = Object.entries(modules).map(([path, mod]) => ({ group: path.split('/')[2], ...mod }));
+groups.sort((a, b) => Number(b.group === 'gaps') - Number(a.group === 'gaps')); // the four gaps open first
 const all = groups.flatMap((g) => g.cases.map((c) => ({ ...c, group: g.group })));
 const byId = new Map(all.map((c) => [c.id, c]));
 
