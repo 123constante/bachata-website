@@ -36,7 +36,7 @@ export function CourseName({ value: v, onChange, tried, badPicture, onPicture, .
           <p className="p3-note cm-words">{v.description.trim() || 'No description yet'}</p>
         </div>
         <div>
-          {v.cover && <img className="p3-cover" src={v.cover} alt="Your cover" />}
+          {v.cover && <img className="p3-cover" loading="eager" src={v.cover} alt="Your cover" />}
           <label className={v.cover ? 'nb-add cm-gap' : 'nb-add'}>
             {v.cover ? 'Choose a different photo' : '+ Add a photo'}
             <input id="cm-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) onPicture(f); e.target.value = ''; }} />

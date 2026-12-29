@@ -35,7 +35,7 @@ export function CourseDone({ course: c, result, ahead = false, already = false, 
   return (
     <main className="p3-main" data-testid="course-done">
       <WeekShell back="My events" onBack={onEvents} title={title} small={small}>
-        {c.cover && <img className="p3-cover" style={{ maxHeight: 260, objectFit: 'cover' }} src={c.cover} alt="" />}
+        {c.cover && <img className="p3-cover" loading="eager" style={{ maxHeight: 260, objectFit: 'cover' }} src={c.cover} alt="" />}
         <div className="nnt-block wk-block">
           <b>{c.name.trim() || 'No name yet'}</b>
           {page && <small>{`For ${page}`}</small>}
