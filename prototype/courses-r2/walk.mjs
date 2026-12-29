@@ -27,7 +27,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
         if (view === 'rows') {
           const head = page.locator('section section').filter({ hasText: 'Harbour Lights' }).first();
           await head.waitFor({ timeout: 8000 });
-          await head.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 68));
+          await head.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 112));
         } else {
           await page.locator('button').filter({ hasText: /^\s*5\s*$/ }).first().click({ timeout: 8000 });
           await page.getByRole('dialog').getByText('Harbour Lights', { exact: false }).waitFor({ timeout: 8000 });
@@ -43,7 +43,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
           const wrapped = [...scope.querySelectorAll('[data-line]')]
             .filter((e) => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5)
             .map((e) => e.textContent);
-          const nav = scope === document.body ? 70 : 0;
+          const nav = 0;
           const whole = [...scope.querySelectorAll('a[href*="made-up"]')]
             .filter((a) => a.getBoundingClientRect().top >= 0 && a.getBoundingClientRect().bottom <= innerHeight - nav).length;
           return { spill, wrapped, whole, labels: scope.querySelectorAll('[data-label]').length };
