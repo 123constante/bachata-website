@@ -94,6 +94,11 @@ export const CASES: Record<string, Case> = {
   past: make('Past night', { past: true }),
   cancelled: make('Cancelled night', { cancelled: true }),
   paused: make('Paused night', { paused: true }),
+  'no-people': make('No teachers or DJ, one without a photo, long class name', {}, { programme: [
+    item('Bachata (3 Levels) + Xbody Salsa (5 Levels)', 'class', 1170, 1230),
+    item('Sensual class', 'class', 1230, 1260, { people: [person('n1', 'No Photo Nia')] }),
+    item('Party (Free Entry before 8:30 PM)', 'party', 1260, 1560),
+  ] }),
   big: make('16 items, 4 rooms, 2 days', {}, { programme: BIG }),
   empty: make('Empty programme', {}, { programme: [] }),
   'short-about': make('Short About', { description: 'Friday class and party. All welcome.' }),
