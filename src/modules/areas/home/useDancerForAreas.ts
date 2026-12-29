@@ -20,5 +20,5 @@ export function useDancerForAreas() {
   // Home's own count (P844), when Home asks questions at all.
   const asked = useFirstQuestion(q.data, progressCountEnabled() && flags.dancerSignupPoster);
   // A disabled query reports isPending forever: only an enabled, unanswered one is "loading".
-  return { data: q.data && { ...q.data, askedLeft: asked.left }, isPending: (q.isPending && q.fetchStatus !== 'idle') || asked.isPending };
+  return { data: q.data && { ...q.data, askedLeft: asked.left, askedNext: asked.first }, isPending: (q.isPending && q.fetchStatus !== 'idle') || asked.isPending };
 }

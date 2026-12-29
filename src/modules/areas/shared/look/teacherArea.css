@@ -77,6 +77,8 @@
 :where(.th) .th-tag[data-tone="warn"] { background: var(--warn-tint); color: var(--warn); }
 :where(.th) .th-tag[data-tone="role"] { background: var(--role-tint); color: var(--role); }
 :where(.th) .th-tag[data-tone="here"] { background: var(--role); color: #fff; }
+/* A long status ("Next: <question>") wraps inside its row instead of running into Open (P847). */
+:where(.th) .th-area-text .th-tag { white-space: normal; border-radius: 12px; }
 
 /* Home hero */
 :where(.th) .th-hero-num { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }

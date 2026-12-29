@@ -21,4 +21,11 @@ describe('dancer row count', () => {
     const row = { role: 'dancer' as const, active: true, complete: false };
     expect(areaStatus('dancer', row, undefined, dancer(missing, asked)).words).toBe(words);
   });
+
+  it('only optional questions left: the row names the question Home names (P847)', () => {
+    vi.stubEnv('VITE_ENABLE_DANCER_PROGRESS_COUNT', 'true');
+    const row = { role: 'dancer' as const, active: true, complete: false };
+    const d = { ...dancer(1, 0), askedNext: 'Your languages' };
+    expect(areaStatus('dancer', row, undefined, d).words).toBe('Next: Your languages');
+  });
 });
