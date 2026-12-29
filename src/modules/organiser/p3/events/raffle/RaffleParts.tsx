@@ -164,8 +164,9 @@ function useSeriesSwitch(seriesId: string, asks: boolean, box: boolean) {
   const isComing = (n: RaffleNight) => n.date >= today && n.chip !== 'cancelled' && n.chip !== 'past';
   const coming = read.nights.filter(isComing);
   // A winner already holds a place on a coming event: the server refuses to switch off, so say so before the tap.
-  // On a course the server looks at every class, so this does too.
-  const held = asks && read.seriesEnabled && (q.all?.nights ?? []).filter(isComing).some((n) => n.locked);
+  // On a course the server looks at every class, so this does too. There only a winner holds a place:
+  // a night is "locked" as soon as anyone is in the draw, and the server still allows the switch off then.
+  const held = asks && read.seriesEnabled && (q.all?.nights ?? []).filter(isComing).some((n) => (isCourse ? !!n.winner : n.locked));
   // Ask whenever a coming event (not cancelled) has the raffle on: everyone in the draw could win there.
   // (Entries on a date are only attendance plus wins, so they say nothing about who is waiting.)
   const waiting = coming.some((n) => n.raffleOn);

@@ -254,6 +254,13 @@ describe('course: the raffle box', () => {
     fireEvent.click(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+  it('dancers in the draw but no winner yet: Off stays open', async () => {
+    course(classes({ entries: 3, locked: true, chip: 'locked' }));
+    wrap(false);
+    await screen.findByText('Off');
+    expect(screen.queryByTestId('raffle-series-held')).toBeNull();
+    expect((screen.getByText('Off') as HTMLButtonElement).disabled).toBe(false);
+  });
   it('a winner: their line, and Off is greyed with the reason', async () => {
     course(classes(WON));
     wrap(false);
