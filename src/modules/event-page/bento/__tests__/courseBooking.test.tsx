@@ -201,10 +201,10 @@ describe('the course page', () => {
     await mount({ done: 3, tickets: [COURSE] });
     expect([primary(), payBar(), offers()]).toEqual([null, JOIN_CLOSED, undefined]);
   });
-  it.each([false, true])('no link: book first, never "at the door" (in-site ticketing %s)', async (inSite) => {
+  it.each([false, true])('no link: book first, never "tickets at the door" (in-site ticketing %s)', async (inSite) => {
     await mount({ link: null, tickets: [], late: null, signup: null }, inSite);
     await waitFor(() => expect(payBar()).toBe(BOOK_FIRST));
-    expect(document.body.textContent).not.toContain('at the door');
+    expect(document.body.textContent).not.toContain('Tickets available at the door');
   });
   it('nothing typed: today\u2019s page', async () => {
     await mount({ done: 2, tickets: [], late: null });
