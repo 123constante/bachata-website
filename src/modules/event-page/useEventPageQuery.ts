@@ -334,10 +334,11 @@ export const parseEventPageSnapshot = (value: unknown): EventPageSnapshot | null
     organisers: parsePeople(payload.organisers, '/organisers/', 'snapshot.organisers'),
     organiserCard: (() => {
       const card = asObject(payload.organiser_card);
-      return {
-        slot1: asString(card?.slot_1),
-        slot2: asString(card?.slot_2),
-      };
+      const slot1 = asString(card?.slot_1);
+      const slot2 = asString(card?.slot_2);
+      // No screen sets these any more, so new events store neither: show website + Instagram.
+      if (!slot1 && !slot2) return { slot1: 'website', slot2: 'instagram' };
+      return { slot1, slot2 };
     })(),
     occurrences: requireArray(payload.occurrences, 'snapshot.occurrences')
       .map((item, index) => parseOccurrence(item, `snapshot.occurrences[${index}]`))
