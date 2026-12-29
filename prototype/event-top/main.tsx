@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import '@/index.css';
 import { AppProviders } from '@/App';
+import { AppChrome } from '@/components/AppChrome';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
 import { rafflePoolJoinedKey } from '@/lib/raffleSession';
@@ -14,7 +15,8 @@ const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   if (!url.includes('mockup.invalid')) return realFetch(input, init);
-  return new Response('[]', { headers: { 'content-type': 'application/json' } });
+  const body = url.includes('get_nights_going_v1') ? JSON.stringify([{ occurrence_id: 'occ-1', going_count: 6, people: [] }]) : '[]';
+  return new Response(body, { headers: { 'content-type': 'application/json' } });
 };
 
 // The joined mark is per case, so one case never leaks into the next.
@@ -38,7 +40,7 @@ createRoot(document.getElementById('root')!).render(
     <MemoryRouter initialEntries={['/event/e1']}>
       <CityProvider>
         <SearchProvider>
-          <Routes><Route path="/event/:id" element={<Screen />} /></Routes>
+          <AppChrome><Routes><Route path="/event/:id" element={<Screen />} /></Routes></AppChrome>
         </SearchProvider>
       </CityProvider>
     </MemoryRouter>

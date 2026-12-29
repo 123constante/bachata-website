@@ -33,6 +33,28 @@ for (const c of only.length ? all.filter((x) => only.includes(x)) : all) {
     await page.screenshot({ path: path.join(out, `${c}-${w}.jpg`), type: 'jpeg', quality: 60, fullPage: true });
     if (spill > 0 || errors.length) bad++;
     console.log(`${c} ${w}: spill=${spill} errors=${errors.join(' | ').slice(0, 300) || 'none'}`);
+    // What a phone shows without scrolling, then what a tap or a scroll does.
+    const view = (name) => page.screenshot({ path: path.join(out, `${c}-${w}-${name}.jpg`), type: 'jpeg', quality: 60 });
+    await view('view');
+    if (c === 'normal') {
+      await page.mouse.wheel(0, 600);
+      await page.waitForTimeout(600);
+      await view('down');
+      await page.mouse.wheel(0, -80);
+      await page.waitForTimeout(600);
+      await view('up');
+      const lever = page.getByRole('button', { name: 'Pull the lever to enter the raffle' });
+      await lever.click();
+      await page.waitForTimeout(700);
+      await view('spin');
+      await page.waitForTimeout(2500);
+      await view('entry');
+    }
+    if (c === 'long-about') {
+      await page.getByRole('button', { name: 'Read more' }).click();
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: path.join(out, `${c}-${w}-open.jpg`), type: 'jpeg', quality: 60, fullPage: true });
+    }
     await page.close();
   }
 }
