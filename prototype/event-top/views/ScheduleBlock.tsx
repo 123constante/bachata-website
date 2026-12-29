@@ -225,7 +225,7 @@ const MASTERCLASS_TOOLTIP = 'Masterclass - premium session with a master instruc
 
 const SectionHeader = ({ label }: { label: string }) => (
   <span
-    className="absolute left-[14px] top-[-11px] rounded-full px-[12px] py-[3px] text-[11px] font-bold uppercase leading-[14px]"
+    className="absolute left-[14px] top-[-11px] max-w-[calc(100%-28px)] truncate rounded-full px-[12px] py-[3px] text-[11px] font-bold uppercase leading-[14px]"
     style={{ letterSpacing: '0.18em', background: '#d9a441', color: '#111' }}
   >
     {label}
@@ -661,7 +661,7 @@ const ScheduleRow = ({
         <div
           data-testid={`schedule-title-${session.id}`}
           title={isMaster ? MASTERCLASS_TOOLTIP : undefined}
-          className="break-words text-[17px] font-bold leading-[20px]"
+          className="min-w-0 break-words text-[17px] font-bold leading-[20px]"
           style={{ color: 'hsl(var(--bento-fg))' }}
         >
           {name}

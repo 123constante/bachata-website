@@ -110,6 +110,7 @@ export const CASES: Record<string, Case> = {
     item('Sensual class', 'class', 1170, 1230, { cancelled: true, people: [person('t1', 'Ana Vale')] }),
     item('Footwork', 'masterclass', 1230, 1290, { addedOnly: true, people: [{ ...person('p1', 'Guest Gio'), href: null, pending: true }] }),
     { ...item('Party', 'party', 0, 0), startMins: null, endMins: null },
+    item('Partnerworkandmusicalityintensive', 'class', 1290, 1350, { sectionId: 'long', sectionKind: 'class', sectionLabel: 'Advanced partnerwork and musicality in the upstairs studio' }),
   ] }),
   big: make('16 items, 4 rooms, 2 days', {}, { programme: BIG }),
   empty: make('Empty programme', {}, { programme: [] }),
