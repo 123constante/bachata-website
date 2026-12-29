@@ -70,5 +70,5 @@ function History({ ws }: { ws: EventWorkspace }) {
 
 /** One event's History (W3b-1): read only, no Undo (that waits for admin A3 R2). */
 export function HistoryScreen() {
-  return <WorkspaceGate>{(ws) => <History ws={ws} />}</WorkspaceGate>;
+  return <WorkspaceGate readsArchived>{(ws) => <History ws={ws} />}</WorkspaceGate>;
 }

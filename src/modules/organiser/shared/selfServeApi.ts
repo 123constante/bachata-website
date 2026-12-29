@@ -347,6 +347,26 @@ export async function collapseToOneDate(seriesId: string, version: number, occur
   return (data ?? { ok: true }) as unknown as CommandResponse;
 }
 
+/** Can an admin restore this archived event: a past night can be proved. The server's answer (false for anyone else). */
+export async function fetchCanRestore(seriesId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('admin_event_workspace', { p_series_id: seriesId, p_limit: 1 });
+  if (error) throw error;
+  return (data as { meta?: { can_restore?: unknown } } | null)?.meta?.can_restore === true;
+}
+
+/** series.restore_ended (admin only): an archived event comes back as finished. The counts are the server's. */
+export async function restoreEndedSeries(seriesId: string, version: number, todaySession: 'ran' | 'not_running' | null, key: string) {
+  const { data, error } = await supabase.rpc('series_command_p5', { p_envelope: {
+    target_id: seriesId, expected_version: version, idempotency_key: key,
+    command: { kind: 'series.restore_ended', payload: todaySession ? { today_session: todaySession } : {} },
+  } });
+  if (error) throw error;
+  const r = (data as { data?: Record<string, unknown> } | null)?.data ?? {};
+  const n = (v: unknown) => (typeof v === 'number' ? v : 0);
+  const last = r.last_run_date ?? r.ended_on;
+  return { lastNight: typeof last === 'string' ? last : null, happened: n(r.evidenced_nights), neverRan: n(r.phantom_nights), comingCancelled: n(r.future_nights) };
+}
+
 /** Copy an event into a new draft (series.duplicate): one key makes one copy, a retry answers with the same new id. */
 export async function duplicateSeries(seriesId: string, copyDates: boolean, key: string): Promise<string> {
   const { data, error } = await supabase.rpc('admin_duplicate_event_p5', { p_envelope: {
