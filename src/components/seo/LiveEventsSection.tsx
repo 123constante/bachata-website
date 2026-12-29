@@ -30,6 +30,8 @@ import {
 import { formatKeyDayLabel } from '@/lib/londonDate';
 import { SEO_LANDING_WINDOWS, useSeoLandingEvents } from '@/lib/seoLandingEvents';
 import { useLondonToday } from '@/hooks/useLondonToday';
+import RowLines from '@/components/course/RowLines';
+import { metaCourse } from '@/lib/courseRowLabel';
 
 interface LiveEventsSectionProps {
   /** Section heading rendered as an <h2>. */
@@ -161,6 +163,7 @@ const LiveEventsSection = ({
     >
       <Link ref={trackImpression(e.event_id)} to={eventHref(e)} className="block">
         <div className="font-semibold text-base">{e.name}</div>
+        <RowLines course={metaCourse(e.meta_data)} today={todayKey} />
         <div className="text-xs text-muted-foreground mt-1">
           {e.location}
           {meta ? <> &middot; {meta}</> : null}

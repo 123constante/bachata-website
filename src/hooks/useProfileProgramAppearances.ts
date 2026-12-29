@@ -33,6 +33,8 @@ export type ProfileAppearanceItem = {
    * universal lineup fetch.
    */
   source: 'program' | 'link';
+  /** Course facts, null on other rows. Read by courseRowLabel only. */
+  course?: unknown;
 };
 
 // ─── Public hook ──────────────────────────────────────────────────────────────
@@ -71,6 +73,7 @@ export function useProfileProgramAppearances(
         event_start_time: string | null;
         role: string | null;
         venue_name: string | null;
+        course?: unknown;
       }>).map((item) => ({
         event_id: item.event_id,
         event_name: item.event_name,
@@ -79,6 +82,7 @@ export function useProfileProgramAppearances(
         connection_label: item.role || personType,
         is_primary: false,
         source: 'program' as const,
+        course: item.course,
       }));
     },
   });

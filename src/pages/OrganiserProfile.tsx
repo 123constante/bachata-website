@@ -61,6 +61,7 @@ import '@/pages/organiserPhoneLook.css';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { useListImpressions } from '@/lib/listImpressions';
 import NightsCard from '@/modules/profile/NightsCard';
+import { metaCourse } from '@/lib/courseRowLabel';
 import PastHighlights from '@/modules/profile/PastHighlights';
 import SeriesDatesSheet, { type SeriesSheetDate } from '@/components/events/SeriesDatesSheet';
 import PastFullList from '@/modules/profile/PastFullList';
@@ -85,7 +86,7 @@ import {
 
 // --- Types ---
 
-type OrgEvent = EventRow & { displayStart: WallClock | null; occurrenceId?: string | null; cityName?: string | null };
+type OrgEvent = EventRow & { displayStart: WallClock | null; occurrenceId?: string | null; cityName?: string | null; course?: unknown };
 
 type UpcomingListItem =
   | { kind: 'single'; event: OrgEvent }
@@ -317,6 +318,7 @@ const buildNightsCardProps = (
     chipText: chip?.text ?? null,
     chipSoon: chip?.soon ?? false,
     metaLine: venue,
+    course: event.course,
     time: series ? null : eventTime(event.displayStart),
     dateCount: series?.dateCount,
     actionLabel: nightsActionLabel(),
@@ -645,7 +647,7 @@ const OrganiserProfile = () => {
       if (!e) continue;
       eventsWithFutureOcc.add(occ.event_id);
       const poster = occ.cover_image_url || (Array.isArray(occ.photo_url) ? occ.photo_url[0] : null) || e.poster_url;
-      upcoming.push({ ...e, name: occ.name || e.name, poster_url: poster, location: occ.location ?? e.location, cityName: occ.city_name ?? null, displayStart: asWallClockOrNull(occ.start_time ?? occ.instance_date), occurrenceId: occ.occurrence_id });
+      upcoming.push({ ...e, name: occ.name || e.name, poster_url: poster, location: occ.location ?? e.location, cityName: occ.city_name ?? null, displayStart: asWallClockOrNull(occ.start_time ?? occ.instance_date), occurrenceId: occ.occurrence_id, course: metaCourse((occ as { meta_data?: unknown }).meta_data) });
     }
     // Past list: driven by real past occurrences (server is_past flag), one
     // OrgEvent per past date. Cancelled rows are passed through by the RPC, so

@@ -41,6 +41,8 @@ import interRegularB64 from "./ogCardFonts/Inter-Regular.ttf?bytes";
 import { truncate } from "../truncate";
 import { cardText } from "./ogCardText";
 import { ogCardDateLine } from "./ogCardDate";
+import { courseRowLabel } from "@/lib/courseRowLabel";
+import { londonTodayKey } from "@/lib/londonDate";
 import { flags } from "@/lib/featureFlags";
 import { wholeFlyerCanvas, type CanvasSize } from "./ogLayout";
 
@@ -484,6 +486,7 @@ export async function buildBrandedImageCard(
   dateLine: string | null,
   venueLine: string | null,
   eventType: string | null,
+  courseLine?: string | null,
 ): Promise<Buffer> {
   const [fontSemi, fontReg] = await Promise.all([fontSemiPath(), fontRegPath()]);
   const accent = rgbHex(ORANGE);
@@ -496,6 +499,7 @@ export async function buildBrandedImageCard(
   const titleLines = await layOutTitle(title, fontSemi, TEXT_MAX_W);
   const metaText = joinMeta(cardText(dateLine ?? ""), cardText(venueLine ?? ""));
   const meta = metaText ? await layOutMeta(metaText, fontReg, TEXT_MAX_W, accent) : null;
+  const course = courseLine ? await ellipsiseToWidth(courseLine, fontSemi, "Inter SemiBold", META_SIZES[0], accent, TEXT_MAX_W) : null;
   const pillLabel = ogPillLabel(eventType);
   const pill = pillLabel ? await buildPill(pillLabel, fontSemi, accent, dark) : null;
 
@@ -503,7 +507,7 @@ export async function buildBrandedImageCard(
   const titleH =
     titleLines.reduce((a, l) => a + l.h, 0) + Math.max(0, titleLines.length - 1) * GAP_LINE;
   const contentH =
-    (pill ? pill.h + GAP_PILL_TITLE : 0) + titleH + (meta ? GAP_TITLE_META + meta.h : 0);
+    (pill ? pill.h + GAP_PILL_TITLE : 0) + titleH + (course ? GAP_TITLE_META + course.h : 0) + (meta ? GAP_TITLE_META + meta.h : 0);
 
   // Scrim sized to the CONTENT, floored at 40% of the square so the card reads
   // the same whether the title ran to one line or two, and clamped to the
@@ -525,6 +529,11 @@ export async function buildBrandedImageCard(
     layers.push({ input: titleLines[i].buf, left, top: y });
     y += titleLines[i].h + (i < titleLines.length - 1 ? GAP_LINE : 0);
   }
+  if (course) {
+    y += GAP_TITLE_META;
+    layers.push({ input: course.buf, left, top: y });
+    y += course.h;
+  }
   if (meta) {
     y += GAP_TITLE_META;
     layers.push({ input: meta.buf, left, top: y });
@@ -544,6 +553,8 @@ export interface OgCardData {
   /** Snapshot `event.type` -- party|class|workshop|course|festival|standard, or
    *  null. Drives the branded card's pill only; see ogPillLabel. */
   eventType: string | null;
+  /** A course's one line ("Course · class 3 of 6"); absent on everything else. */
+  courseLine?: string | null;
 }
 
 /** The ONE place the branded/raw choice is made, for the one case where both
@@ -554,7 +565,7 @@ export interface OgCardData {
  *  buildImageCard; a missing cover stays on buildFallbackCard. */
 export function buildCoverCard(coverBuf: Buffer, data: OgCardData): Promise<Buffer> {
   return OG_BRANDED_CARD_ENABLED
-    ? buildBrandedImageCard(coverBuf, data.title, data.dateLine, data.venueLine, data.eventType)
+    ? buildBrandedImageCard(coverBuf, data.title, data.dateLine, data.venueLine, data.eventType, data.courseLine)
     : buildImageCard(coverBuf);
 }
 
@@ -729,10 +740,10 @@ async function encodeJpegLadder(composed: Buffer, qualities: readonly number[]):
  *  field) could produce a genuine hash collision -- e.g. title="A\0B" with
  *  dateLine="" hashing identically to title="A" with dateLine="B" -- which
  *  would silently defeat the whole point of this function for that entity. */
-export function ogFactsTag(data: Pick<OgCardData, "title" | "dateLine" | "venueLine" | "eventType"> | null): string {
+export function ogFactsTag(data: Pick<OgCardData, "title" | "dateLine" | "venueLine" | "eventType" | "courseLine"> | null): string {
   if (!OG_BRANDED_CARD_ENABLED || !data) return "";
   return createHash("sha1")
-    .update(`${data.title}\u0000${data.dateLine ?? ""}\u0000${data.venueLine ?? ""}\u0000${data.eventType ?? ""}`)
+    .update(`${data.title}\u0000${data.dateLine ?? ""}\u0000${data.venueLine ?? ""}\u0000${data.eventType ?? ""}${data.courseLine ? `\u0000${data.courseLine}` : ""}`)
     .digest("hex")
     .slice(0, 12);
 }
@@ -863,6 +874,15 @@ export async function resolveOgEventId(param: string): Promise<string | null> {
   return ref?.id ?? null;
 }
 
+/** The course line of the night the card shows, from the payload's `course` ({ classes, runs }). No course = null. */
+export function ogCourseLine(course: unknown, occurrenceId: unknown, today: string): string | null {
+  const c = course as { classes?: unknown; runs?: unknown } | null | undefined;
+  if (!c || !Array.isArray(c.classes)) return null;
+  const night = c.classes.find((x) => !!x && x.occurrence_id === occurrenceId);
+  const run = Array.isArray(c.runs) ? c.runs.find((r) => !!r && r.run_no === night?.run_no) : undefined;
+  return courseRowLabel({ ...night, first_date: run?.first_date }, today)?.one ?? null;
+}
+
 export async function fetchEventCardData(id: string, occ: string | null): Promise<OgCardData | null> {
   const target: Record<string, string> = { series_id: id };
   if (occ) target.occurrence_id = occ;
@@ -903,6 +923,7 @@ export async function fetchEventCardData(id: string, occ: string | null): Promis
     // _event_view_snapshot_compat_v1 from format/category (see PILL_LABELS).
     // The same key the page model reads (buildEventPageModel identity.eventType).
     eventType: firstString(snap.event.type),
+    courseLine: noDate ? null : ogCourseLine(snap.course, snap.occurrence_effective?.occurrence_id ?? snap.occurrence_id, londonTodayKey()),
   };
 }
 

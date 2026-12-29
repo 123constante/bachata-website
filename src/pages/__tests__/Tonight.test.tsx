@@ -190,3 +190,17 @@ describe('B11: Nearest tonight skips what you cannot go to', () => {
     expect(screen.queryByTestId('tonight-nearest-summary')).toBeNull();
   });
 });
+
+describe('Tonight course lines', () => {
+  it('shows them on a course row and nowhere else', async () => {
+    h.get.mockResolvedValue([
+      row({ meta_data: { course: { class_no: 3, class_count: 6, first_date: '2027-01-01', join_state: 'open' } } }),
+      row({ event_id: 'e2', occurrence_id: 'o2', name: 'Plain Party', meta_data: {} }),
+    ]);
+    show();
+    await waitFor(() => expect(screen.getByText('Plain Party')).toBeTruthy());
+    expect(screen.getByText('Course \u00b7 class 3 of 6')).toBeTruthy();
+    expect(screen.getByText('You can still join')).toBeTruthy();
+    expect(document.querySelectorAll('[data-rowlines]')).toHaveLength(1);
+  });
+});

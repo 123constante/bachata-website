@@ -4,6 +4,8 @@ import { ChevronRight } from 'lucide-react';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { useListImpressions } from '@/lib/listImpressions';
+import { useLondonToday } from '@/hooks/useLondonToday';
+import RowLines from '@/components/course/RowLines';
 
 export interface VenueWhatsOnEvent {
   event_id: string;
@@ -13,6 +15,8 @@ export interface VenueWhatsOnEvent {
   name: string;
   poster_url: string | null;
   type: string | null;
+  /** Course facts, left out on other rows. */
+  course?: unknown;
 }
 
 interface VenueWhatsOnListProps {
@@ -66,6 +70,7 @@ export default function VenueWhatsOnList({
 }: VenueWhatsOnListProps) {
   const track = useListImpressions('venue');
   const [showAll, setShowAll] = useState(false);
+  const todayKey = useLondonToday();
   if (events.length === 0) return null;
   const visible = showAll ? events : events.slice(0, 3);
 
@@ -143,6 +148,7 @@ export default function VenueWhatsOnList({
                 >
                   {ev.name}
                 </div>
+                <RowLines course={ev.course} today={todayKey} inkInherit />
                 <div
                   className="mt-0.5 text-[12px]"
                   style={{ color: 'var(--va-text3)' }}
