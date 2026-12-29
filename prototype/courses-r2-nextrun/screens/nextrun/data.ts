@@ -82,8 +82,8 @@ export const SCENES: Scene[] = [
 ];
 
 /** The course as All dates reads it (made-up, in the shape of the live read). */
-export function workspace(s: Scene, nextDates: string[]) {
-  const dates = s.cap ? Array.from({ length: 30 }, (_, i) => addDaysToKey(lastTuesday, 7 + i * 7)) : [...runDates(!!s.ended), ...nextDates];
+export function workspace(s: Scene, nextDates?: string[]) {
+  const dates = s.cap ? Array.from({ length: 30 }, (_, i) => addDaysToKey(lastTuesday, 7 + i * 7)) : nextDates ?? runDates(!!s.ended);
   return parseEventWorkspace(wsRaw(
     { name: NAME, format: 'course', category: 'class', lifecycle_status: s.lifecycle ?? (s.ended ? 'ended' : 'live'), recurrence_rule: { mode: 'weekly', weekdays: [2], interval: 1, end: { kind: 'none' } } },
     program([item('c', 'class', 'Week by week', '19:30', '20:30', [['Ana Example', 'teaching']])]),

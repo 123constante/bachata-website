@@ -67,9 +67,13 @@ function Flow({ scene }: { scene: Scene }) {
   const price = asSaved(next).price;
 
   if (screen === 'all') {
-    const ws = workspace(scene, saved ? dates : []);
+    const ws = workspace(scene);
+    const view = allDatesOf(ws, TODAY, filter);
+    // Each run is numbered on its own (class 1 of 8 again), so the new run is read by itself and added on.
+    const added = saved ? allDatesOf(workspace(scene, dates), TODAY, 'coming') : null;
+    const shown = added ? { ...view, counts: { ...view.counts, coming: view.counts.coming + added.counts.coming }, rows: filter === 'coming' ? [...view.rows, ...added.rows] : view.rows } : view;
     return (
-      <AllDates name={NAME} view={allDatesOf(ws, TODAY, filter)} filter={filter} empty={emptyDatesCopy(ws, TODAY, filter)} onFilter={setFilter} onBack={() => undefined}
+      <AllDates name={NAME} view={shown} filter={filter} empty={emptyDatesCopy(ws, TODAY, filter)} onFilter={setFilter} onBack={() => undefined}
         foot={footOf(scene, saved, dates[0])} onNext={() => go('dates')} />
     );
   }
