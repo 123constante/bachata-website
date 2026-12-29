@@ -88,7 +88,7 @@ export function dancerPatch(edits: Edits, held: Draft, person: FinishPerson, rol
     if (person.show_whatsapp_publicly) all.show_whatsapp_publicly = false;
   }
   // A hidden number stays hidden after a teacher edit: the teacher page shows it anyway, and the flag would also put it
-  // on the dancer page. Only the DJ form turns it on.
+  // on the DJ page. Only the DJ form turns it on.
   if (role === 'teacher' && person.whatsapp?.trim() && !person.show_whatsapp_publicly) delete all.show_whatsapp_publicly;
   const touched = (k: string) => (FORM_KEYS[k] ?? []).some((f) => f in edits && edits[f] !== held[f]);
   return Object.fromEntries(Object.entries(all).filter(([k]) => touched(k)));
