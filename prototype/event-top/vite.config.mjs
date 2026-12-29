@@ -14,6 +14,7 @@ const swaps = {
   'src/modules/event-page/bento/blocks/DescriptionBlock.tsx': 'views/DescriptionBlock.tsx',
   'src/modules/event-page/bento/blocks/ScheduleBlock.tsx': 'views/ScheduleBlock.tsx',
   'src/modules/event-page/bento/blocks/RaffleBlock.tsx': 'views/RaffleBlock.tsx',
+  'src/modules/event-page/bento/blocks/schedule/PersonChip.tsx': 'views/PersonChip.tsx',
   'src/modules/event-page/useEventPageQuery.ts': 'stubs/useEventPageQuery.ts',
   'src/modules/event-page/sections/EventScheduleGrid.tsx': 'stubs/EventScheduleGrid.ts',
   'src/hooks/useRaffleEventBox.ts': 'stubs/useRaffleEventBox.ts',
