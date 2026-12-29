@@ -12,7 +12,7 @@ import { envelope, lifecycleCommand, newIdempotencyKey } from '@/modules/organis
 import { PHOTO_TIMEOUT_MS, SAVE_TIMEOUT_MS, withTimeout } from '@/modules/organiser/shared/venueAdd';
 import { fetchRaffleNights, setRaffleSeries } from '@/modules/organiser/p3/events/raffle/raffleApi';
 import { blankCourse, classDates, classesWord, isBlank, isFree, type CourseMake, type Now, type Step } from './courseMake';
-import { coursePayload, courseRefusal, type CourseRefusal } from './courseSave';
+import { coursePayload, courseRefusal, type CourseRefusal, type CourseTerms } from './courseSave';
 
 /**
  * A course being made: kept on this phone at every change, saved to the site and published from one place.
@@ -187,10 +187,17 @@ const sendRaffle = async (id: string, want: boolean): Promise<boolean | null> =>
   return readRaffle(id);
 };
 
+/** The stored pattern of a draft on the site; null = it has none. Throws when the site did not answer. */
+export async function fetchCourseTerms(id: string): Promise<CourseTerms | null> {
+  const { data, error } = await timed(Promise.resolve((supabase as unknown as UntypedRpc).rpc('organiser_course_draft_terms_v1', { p_series_id: id })));
+  if (error) throw error;
+  return (data ?? null) as CourseTerms | null;
+}
+
 export type SaveOutcome =
   | { kind: 'saved'; raffleFailed: RaffleFailed }
   /** Everything but the photo is on the site. */
-  | { kind: 'photo'; words: string }
+  | { kind: 'photo'; words: string; raffleFailed: RaffleFailed }
   | { kind: 'live'; already: boolean; raffleFailed: RaffleFailed; /** It was live already, and what was typed since is not on it. */ unsaved?: boolean }
   | { kind: 'lost' }
   | Exclude<CourseRefusal, { kind: 'already' }>;
@@ -276,7 +283,7 @@ async function runSave({ user, organiser, first, publish }: Job): Promise<SaveOu
     const kept = readCourse(user, id)?.course ?? k.course;
     patch({ typed: !!photoWords || kept !== sentCourse });
     const raffleFailed = await raffle();
-    if (photoWords) return { kind: 'photo', words: photoWords };
+    if (photoWords) return { kind: 'photo', words: photoWords, raffleFailed };
     if (!publish) return { kind: 'saved', raffleFailed };
     if (await timed(profileQuestionsLeft(id))) return { kind: 'profile' };
     const ws = await timed(fetchSeriesWorkspace(id));
