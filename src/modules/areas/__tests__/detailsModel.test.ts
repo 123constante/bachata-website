@@ -46,13 +46,13 @@ const ROWS = (['teacher', 'dj'] as const).flatMap((role) =>
 describe('every stored shape', () => {
   it.each(ROWS)('%s: untouched sends nothing, and typing a value back again sends nothing', (_n, role, d, p) => {
     const held = heldDraft(role, d, p);
-    expect(dancerPatch({}, held, p)).toEqual({});
-    expect(dancerPatch({ ...held }, held, p)).toEqual({});
+    expect(dancerPatch({}, held, p, role)).toEqual({});
+    expect(dancerPatch({ ...held }, held, p, role)).toEqual({});
     expect(rolePatch(role, d, held, {})).toEqual({});
     expect(rolePatch(role, d, held, { teaching_styles: '  ', genres: '' })).toEqual({});
   });
   it.each(ROWS)('%s: one new bio sends the bio and nothing else', (_n, role, d, p) => {
-    const patch = dancerPatch({ bio: 'New words' }, heldDraft(role, d, p), p);
+    const patch = dancerPatch({ bio: 'New words' }, heldDraft(role, d, p), p, role);
     expect(patch).toEqual({ bio: 'New words' });
     expect(bioError(patch, p)).toBeNull();
   });
@@ -60,7 +60,7 @@ describe('every stored shape', () => {
 
 const none = toFinishPerson({});
 const person = (over: Record<string, unknown>): FinishPerson => toFinishPerson({ ...FULL_PERSON, ...over });
-const send = (edits: Parameters<typeof dancerPatch>[0], p: FinishPerson) => dancerPatch(edits, heldDraft('teacher', {}, p), p);
+const send = (edits: Parameters<typeof dancerPatch>[0], p: FinishPerson) => dancerPatch(edits, heldDraft('teacher', {}, p), p, 'teacher');
 
 describe('WhatsApp: one box, what is in it shows on the page', () => {
   const hidden = person({ show_whatsapp_publicly: false });
@@ -68,7 +68,8 @@ describe('WhatsApp: one box, what is in it shows on the page', () => {
   const missing = person({ whatsapp: null, show_whatsapp_publicly: false });
   const both = (whatsapp: string) => ({ whatsapp, show_whatsapp_publicly: true });
   it.each<[string, Parameters<typeof dancerPatch>[0], FinishPerson, Record<string, unknown>]>([
-    ['hidden, a new number: shown', { whatsapp: '+44 7700 900999' }, hidden, both('+44 7700 900999')],
+    ['hidden, a new number: stays off the DJ page', { whatsapp: '+44 7700 900999' }, hidden, { whatsapp: '+44 7700 900999' }],
+    ['dots go to the server as spaces', { whatsapp: '+44.7700.900999' }, shown, { whatsapp: '+44 7700 900999' }],
     ['public, a new number', { whatsapp: '+44 7700 900999' }, shown, { whatsapp: '+44 7700 900999' }],
     ['public, box emptied: removed', { whatsapp: '' }, shown, { whatsapp: null, show_whatsapp_publicly: false }],
     ['hidden, box emptied: removed', { whatsapp: '' }, hidden, { whatsapp: null }],
@@ -79,12 +80,15 @@ describe('WhatsApp: one box, what is in it shows on the page', () => {
     ['one digit short: as typed', { whatsapp: '07700 90012' }, missing, both('07700 90012')],
     ['a UK landline: as typed', { whatsapp: '020 7946 0000' }, missing, both('020 7946 0000')],
     ['the stored number typed the home way is no change', { whatsapp: '07700 900123' }, shown, {}],
-    ['stored but hidden, typed again the home way: only made public', { whatsapp: '07700900123' }, hidden, { show_whatsapp_publicly: true }],
+    ['stored but hidden, typed again the home way: nothing changes', { whatsapp: '07700900123' }, hidden, {}],
   ])('%s', (_n, edits, p, want) => expect(send(edits, p)).toEqual(want));
+  it('typing a number on the DJ form shows a hidden one there', () => {
+    expect(dancerPatch({ whatsapp: '07700 900123' }, heldDraft('dj', {}, person({ show_whatsapp_publicly: false })), person({ show_whatsapp_publicly: false }), 'dj')).toEqual({ show_whatsapp_publicly: true });
+  });
   it('a DJ box holds only a number the DJ page shows, and left blank it removes nothing', () => {
     expect(heldDraft('dj', {}, shown).whatsapp).toBe(NUMBER);
     expect(heldDraft('dj', {}, hidden).whatsapp).toBe('');
-    expect(dancerPatch({ whatsapp: ' ' }, heldDraft('dj', {}, hidden), hidden)).toEqual({});
+    expect(dancerPatch({ whatsapp: ' ' }, heldDraft('dj', {}, hidden), hidden, 'dj')).toEqual({});
   });
 });
 

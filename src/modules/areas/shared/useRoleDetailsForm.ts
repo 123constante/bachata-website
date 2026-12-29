@@ -96,7 +96,7 @@ export function useRoleDetailsForm(role: Role) {
   const fromDancer = suggested.length > 0 && Array.isArray(base.teaching_styles) && base.teaching_styles.length === 0;
   const draft = useMemo<Draft>(() => ({ ...base, ...(fromDancer ? { teaching_styles: suggested } : {}), ...edits }), [base, fromDancer, suggested, edits]);
 
-  const toDancer = useMemo(() => (person ? dancerPatch(edits, base, person) : {}), [edits, base, person]);
+  const toDancer = useMemo(() => (person ? dancerPatch(edits, base, person, role) : {}), [edits, base, person, role]);
   const toRole = useMemo(() => (held ? rolePatch(role, held, draft, pending) : {}), [role, held, draft, pending]);
   // Ticks nobody touched are not the person's own typing: leaving then gives no warning.
   const ownRole = useMemo(() => (held ? rolePatch(role, held, { ...base, ...edits }, pending) : {}), [role, held, base, edits, pending]);

@@ -60,7 +60,7 @@ function RoleDetailsPage({ role, areaPath, blocked }: RoleProfilePageProps) {
     } : {}),
     city: (
       <>
-        <CityPicker value={text('city') || undefined} onChange={(id) => form.change('city', id)} aria-label="Your city" placeholder="Start typing your city" className="th-input" />
+        <CityPicker anyCity value={text('city') || undefined} onChange={(id) => form.change('city', id)} aria-label="Your city" placeholder="Start typing your city" className="th-input" />
         <p className="th-help">Type your city, then pick it from the list.</p>
       </>
     ),

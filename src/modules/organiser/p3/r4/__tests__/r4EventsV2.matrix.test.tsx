@@ -11,6 +11,8 @@ vi.mock('../r4Notices', () => ({
   useNoPageRedirect: () => st.redirect,
 }));
 vi.mock('../EventChoice', () => ({ useEventChoice: () => st.choice }));
+// Not an admin: no query client here, and these screens are what everyone else sees.
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false }) }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const m = await orig<typeof import('@/lib/featureFlags')>();
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (k === 'organiserLookEvents' ? st.flagOn : (t as Record<string | symbol, unknown>)[k]) }) };

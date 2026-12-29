@@ -78,7 +78,7 @@ export function accessStatus(managed: boolean, invites: readonly InviteRow[] | n
 }
 
 /** Lifecycle values an admin sees; anything but `live` is not on the public site. */
-const LIVE_LIFECYCLE = 'live';
+export const LIVE_LIFECYCLE = 'live';
 
 /** Small tag text for a non-live organiser, or null when live. The one mapping for the tag and the detail line. */
 const KNOWN_NOT_LIVE_LIFECYCLES = ['draft', 'hidden', 'unpublished'] as const;
