@@ -2,6 +2,7 @@
 import { SessionSheetV2 } from '@/modules/organiser/p3/v2/SessionSheetV2';
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import { StateCard } from '@/modules/organiser/p3/screens/parts';
+import { levelWord } from '../../events/programmeSeriesModel';
 import { dayWord, startOrder, type Day, type FestSession } from './festivalModel';
 import './festival.css';
 
@@ -51,7 +52,7 @@ export function FestivalDay({ day, index, readOnly, stale, open, confirmDrop, on
                     <span className="p3-time">{s.start}</span>
                     <div className="p3-grow">
                       <div className="p3-row-t">{s.title}</div>
-                      <div className="p3-row-s">{[...s.levels, s.end && `until ${s.end}`].filter(Boolean).join(' \u00B7 ')}</div>
+                      <div className="p3-row-s">{[...s.levels.map(levelWord), s.end && `until ${s.end}`].filter(Boolean).join(' \u00B7 ')}</div>
                       <div className="p3-row-s">{s.people?.map((p) => p.name).join(', ')}</div>
                     </div>
                     {!readOnly && <span aria-hidden="true">&rsaquo;</span>}

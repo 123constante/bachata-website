@@ -1,29 +1,30 @@
 // The admin's festival page: reads the event workspace and wires the drawn screens to their saves.
 import { useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { MAX_GALLERY, type EventWorkspace } from '../../events/eventModel';
 import { uploadEventPicture } from '../../events/media';
-import { fetchOrganiserPages } from '../../events/programmeSeriesApi';
-import { ADMIN_HREF } from '../../shared/effectiveRole';
 import { FLYER_ACCEPT } from '../../shared/flyerModel';
 import { useGoLiveCheck, type GoLiveCheck } from '../../shared/goLiveCheck';
 import { eventBlockers, goLiveLabel } from '../../shared/goLiveKeys';
 import { linkProblem } from '../../shared/linkRules';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { eventWorkspaceQueryKey } from '../../shared/runCommands';
-import { isNetworkFailure } from '../../shared/selfServeErrors';
+import { isServerRefusal } from '../../shared/selfServeErrors';
 import { lifecycleCommand, newIdempotencyKey, setProgramCommand } from '../../shared/seriesCommands';
 import type { Photos } from '../model/photoOrder';
 import { R4FestivalTop } from '../r4/R4FestivalTop';
 import { P3_PATHS } from '../shell/paths';
-import { adminBarWords } from '../v2/AdminBar';
+import { AdminBar } from '../v2/AdminBar';
+import { V2Toast } from '../v2/V2Toast';
+import { useSaveNow } from '../v2/saveNow';
+import type { OnSave } from '../v2/WhenSheet';
 import { FestivalDay } from './FestivalDay';
 import { FestivalPasses, FestivalPictures } from './FestivalExtras';
 import { FestivalPage } from './FestivalPage';
-import { moveCommand, newCopyRun, notSaved, runCopy, upsertFor, useFestivalSave, type CopyRun } from './festivalApi';
+import { moveBlock, moveCommand, newCopyRun, notSaved, runCopy, upsertFor, useFestivalSave, type CopyRun } from './festivalApi';
 import {
   addDay, canAddDay, daysOf, dropDay, dropPass, dropSession, droppedPasses, firstDayOf, passesOf, programDays, putPass, putSession, treeOf,
   type FestSession, type Pass, type Sheet, type Tree,
@@ -49,12 +50,27 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
   const today = useLondonToday();
   const [params, setParams] = useSearchParams();
   const part = params.get(PART) ?? '';
-  const { save, busy } = useFestivalSave(id);
+  const { save, busy: saving } = useFestivalSave(id);
+  // The status sheet's own saves (pause, end, take off), as on every other event.
+  const status = useSaveNow(id, ws.series.version);
+  // Held until the page has read the event again: the next save goes against the version that move left.
+  const [settling, setSettling] = useState(false);
+  const saveStatus: OnSave = async (...args) => {
+    const out = await status.saveNow(...args);
+    setSettling(true);
+    void qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(id) }).finally(() => setSettling(false));
+    return out;
+  };
+  const busy = saving || status.busy || settling;
+  // From the new-festival form: the draft landed, but the rest of that save did not.
+  const unfinished = (useLocation().state as { festivalUnfinished?: boolean } | null)?.festivalUnfinished === true;
   const [sheet, setSheet] = useState<Sheet>({ kind: 'closed' });
   const [open, setOpen] = useState<number | 'new' | null>(null);
   // A session whose save has not landed: kept as typed until it does, or until the person leaves it out.
   const [edit, setEdit] = useState<Edit | null>(null);
   const [typed, setTyped] = useState<FestSession | null>(null);
+  /** The day `typed` was typed for: it stays that day's, whichever day is open. */
+  const typedFor = useRef(0);
   const [stale, setStale] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [liveFailed, setLiveFailed] = useState<string | null>(null);
@@ -77,10 +93,9 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
   const dropped = s.lifecycle_status === 'ended' ? [] : droppedPasses(s.passes);
   const photos: Photos = photoDraft ?? { cover: s.default_cover_image_url ?? '', gallery: ws.gallery };
   const check = useGoLiveCheck(id, draft);
-  const pages = useQuery({ queryKey: ['org-organiser-pages', ...ws.organiserIds], queryFn: () => fetchOrganiserPages(ws.organiserIds), enabled: ws.organiserIds.length > 0 });
-  const adminWords = !ws.organiserIds.length || pages.data?.length ? adminBarWords((pages.data ?? []).map((p) => p.name)) : 'Editing this event';
+  const moveWhy = moveBlock(ws, today);
 
-  const go = (to: string) => { setPhotoFailed(null); setSheet({ kind: 'closed' }); setParams(to ? { [PART]: to } : {}); window.scrollTo?.(0, 0); };
+  const go = (to: string) => { if (!photoDraft) setPhotoFailed(null); setSheet({ kind: 'closed' }); setParams(to ? { [PART]: to } : {}); window.scrollTo?.(0, 0); };
   const close = () => { if (!busy) setSheet({ kind: 'closed' }); };
   const program = (typedAs: string, change: (t: Tree) => Tree) => save(typedAs, (w) => setProgramCommand(programDays(change(treeOf(w.program)))));
 
@@ -98,13 +113,13 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
     return (
       <FestivalDay day={day} index={days.indexOf(day)} readOnly={readOnly} stale={stale} open={open} confirmDrop={!!drop} typed={typed} busy={busy} failed={failed} dropFailed={drop?.failed}
         onBack={() => go('')} onOpen={(to) => { setTyped(null); setOpen(to); }}
-        onDone={(x) => void sendEdit({ s: x, remove: false, offset: day.offset })}
+        onDone={(x) => void sendEdit({ s: x, remove: false, offset: typed ? typedFor.current : day.offset })}
         onRemove={(x) => (x.key && x.key !== 'new' ? void sendEdit({ s: x, remove: true, offset: day.offset }) : setOpen(null))}
         onRetry={() => edit && void sendEdit(edit)} onForget={() => { setEdit(null); setFailed(null); }}
         onReload={() => {
           // The refused save already read the page again: open what was typed on top of the new programme.
           setStale(false);
-          if (edit && !edit.remove) { setTyped(edit.s); setOpen('new'); }
+          if (edit && !edit.remove) { typedFor.current = edit.offset; setTyped(edit.s); setOpen('new'); }
           setEdit(null);
         }}
         onAskDrop={(yes) => (yes ? setSheet({ kind: 'dropDay', date: day.date }) : close())}
@@ -186,7 +201,7 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
       setSheet({ kind: 'copy', to: run.to, done: true });
     } catch (e) {
       // The copy is made, or may be: the date stays as it was sent, so Try again finishes that same copy.
-      const locked = !!run.id || isNetworkFailure(e);
+      const locked = !!run.id || !isServerRefusal(e);
       if (!locked) copy.current = null;
       setSheet({ kind: 'copy', to: run.to, locked, failed: run.id ? 'The copy is made, but its pictures are not in it yet. Try again to finish it.' : notSaved(e) });
     } finally { copying.current = false; }
@@ -198,16 +213,19 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
     setSheet(next.kind === 'copy' && !next.to && left ? { kind: 'copy', to: left.to, locked: true, failed: 'The last copy did not finish. Try again to finish it.' } : next);
   };
   return (
-    <div className="p3-screen">
-      <div className="ap-admin-bar fe-bar" role="region" aria-label="Admin" data-testid="fe-admin-bar">
-        <span className="ap-admin-tag">ADMIN</span>
-        <span className="ap-admin-words">{adminWords}</span>
-        <a className="ap-admin-back" href={ADMIN_HREF}>Back to admin</a>
-      </div>
+    <div className="p3-screen fe-page">
+      <AdminBar ws={ws} saveNow={saveStatus} busy={busy} />
+      <V2Toast toast={status.toast} onDone={status.onToastDone} />
       <div className="ev2 ev2-look evs-page">
         <R4FestivalTop admin ws={ws} firstDay={first} ticketing={flags.organiserTicketing} headliners={flags.festivalHeadliners} sheetLink={null} cancelledNight={readOnly} />
       </div>
-      <FestivalPage days={days} passes={passes} photos={(photos.cover ? 1 : 0) + photos.gallery.length} link={s.default_ticket_url ?? ''} draft={draft} readOnly={readOnly}
+      {unfinished && (
+        <div className="p3-card fe-gap" role="alert">
+          <p className="p3-row-t">The draft is made, but the last part of the save did not finish.</p>
+          <p className="p3-row-s">Check its days and pictures, and add what is missing here.</p>
+        </div>
+      )}
+      <FestivalPage moveWhy={moveWhy} days={days} passes={passes} photos={(photos.cover ? 1 : 0) + photos.gallery.length} link={s.default_ticket_url ?? ''} draft={draft} readOnly={readOnly}
         today={today} busy={busy} canAdd={canAddDay(tree)} liveWhy={liveBlock(check.data, check.isError || check.fetchStatus === 'paused')} liveFailed={liveFailed}
         sheet={sheet} onSheet={onSheet} onDay={(i) => go(`day-${days[i].offset}`)} onPasses={() => go('passes')} onPictures={() => go('pictures')}
         onOpenCopy={() => { const to = copy.current?.id; copy.current = null; setSheet({ kind: 'closed' }); if (to) navigate(P3_PATHS.event(to)); }}
@@ -216,6 +234,7 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
           if (out.ok) setSheet({ kind: 'closed' }); else if (!out.busy) setSheet({ kind: 'addDay', failed: notSaved(out.error) });
         }}
         onMove={async (to) => {
+          if (moveWhy) { setSheet({ kind: 'move', to, failed: moveWhy }); return; } // it started while the sheet was open
           setSheet({ kind: 'move', to, busy: true });
           const out = await save(`move-${to}`, (w) => moveCommand(w, to));
           setSheet(out.ok ? { kind: 'closed' } : { kind: 'move', to, ...(out.busy ? {} : { failed: notSaved(out.error) }) });

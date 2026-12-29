@@ -79,7 +79,7 @@ export function FestivalPictures({ photos, readOnly, busy, failed, onRetry, onPh
         ? <StateCard title="No pictures yet" testId="fe-pictures-empty"><p>The first picture is the cover dancers see.</p></StateCard>
         : photos.cover && !photos.gallery.length
           // The shared grid never lets a lone cover go and points at a control this screen does not have.
-          ? <><div className="p3-photos"><div className="p3-photo"><img src={photos.cover} alt="Cover" /><span className="p3-photo-badge">Cover</span></div></div>
+          ? <><div className="p3-photos"><div className="p3-photo"><img src={photos.cover} alt="Cover" loading="lazy" /><span className="p3-photo-badge">Cover</span></div></div>
             {!readOnly && <button type="button" className="p3-link p3-danger-t" disabled={busy} onClick={() => onPhotos({ cover: '', gallery: [] })}>Remove this picture</button>}</>
           : <PhotoOrderGrid photos={photos} off={readOnly || busy} onPhotos={onPhotos} />}
       {busy && <p className="p3-note" role="status">Saving&hellip;</p>}

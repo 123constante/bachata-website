@@ -105,6 +105,91 @@ describe('create', () => {
     await screen.findByText('Programme');
     expect([h.sent[1].env.target_id, h.sent[1].env.idempotency_key]).toEqual([h.sent[0].env.target_id, h.sent[0].env.idempotency_key]);
   });
+  const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+  it('a lost answer: other typed values cannot go to that draft, also after a reload; Start over makes a new id', async () => {
+    h.answer = () => NET;
+    show('/account/p3/create/festival');
+    await fill();
+    await tap('Create draft');
+    await screen.findByRole('alert');
+    for (const l of ['Name', 'Organiser', 'First day', 'Last day', 'Place (optional)', 'Ticket link (optional)']) expect(field(l).disabled).toBe(true);
+    cleanup();
+    show('/account/p3/create/festival');
+    await screen.findByRole('option', { name: 'Demo Crew' });
+    expect(field('Name').disabled).toBe(true);
+    await tap('Start over');
+    expect([field('Name').value, field('Name').disabled]).toEqual(['', false]);
+    h.answer = () => ({ data: { ok: true, new_version: 1 } });
+    await fill();
+    type('Name', 'Other Fest');
+    await tap('Create draft');
+    await screen.findByText('Programme');
+    expect(h.sent[1].env.command.payload.name).toBe('Other Fest');
+    expect(h.sent[1].env.target_id).not.toBe(h.sent[0].env.target_id);
+  });
+  it('a refused create is not on the server: the form can be changed and sent again', async () => {
+    h.answer = () => ({ error: { message: 'invalid_payload: name required', code: 'P0001' } });
+    show('/account/p3/create/festival');
+    await fill();
+    await tap('Create draft');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Not saved/);
+    expect(field('Name').disabled).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+  });
+  it('a refusal after a lost answer keeps the form shut: the first try may have landed', async () => {
+    h.answer = () => NET;
+    show('/account/p3/create/festival');
+    await fill();
+    await tap('Create draft');
+    await screen.findByRole('alert');
+    h.answer = () => ({ error: { message: 'permission_denied: authentication_required', code: 'P0001' } });
+    await tap('Try again');
+    await waitFor(() => expect(h.sent).toHaveLength(2));
+    await screen.findByRole('button', { name: 'Try again' });
+    expect(field('Name').disabled).toBe(true);
+  });
+  it('the draft landed but its days did not: on to that draft, which says so; blank days never go again and the form is new', async () => {
+    h.answer = (_fn, env) => (env.command.kind === 'series.set_program' ? NET : { data: { ok: true, new_version: 1 } });
+    show('/account/p3/create/festival');
+    await fill();
+    await tap('Create draft');
+    await screen.findByText('Programme');
+    expect(screen.getByText(/the last part of the save did not finish/)).toBeTruthy();
+    expect(kinds()).toEqual(['series.upsert', 'series.set_program']);
+    expect(h.sent[1].env.expected_version).toBe(1);
+    cleanup();
+    show('/account/p3/create/festival');
+    await screen.findByRole('option', { name: 'Demo Crew' });
+    expect([field('Name').value, field('Name').disabled]).toEqual(['', false]);
+    expect(h.sent).toHaveLength(2);
+  });
+  it('a reload after the draft landed, before its days answered: the form sends nothing more and opens the draft', async () => {
+    h.answer = (_fn, env) => (env.command.kind === 'series.set_program' ? new Promise(() => undefined) : { data: { ok: true, new_version: 1 } });
+    show('/account/p3/create/festival');
+    await fill();
+    await tap('Create draft');
+    await waitFor(() => expect(h.sent).toHaveLength(2));
+    cleanup();
+    show('/account/p3/create/festival');
+    await screen.findByText(/the last part of the save did not finish/);
+    expect(h.sent).toHaveLength(2);
+  });
+  it('a create with no version back never sends blank days unversioned', async () => {
+    h.answer = () => ({ data: { ok: true } });
+    show('/account/p3/create/festival');
+    await fill();
+    await tap('Create draft');
+    await screen.findByText(/the last part of the save did not finish/);
+    expect(kinds()).toEqual(['series.upsert']);
+  });
+  it('a gateway error has no refusal code, so it counts as maybe saved', async () => {
+    h.answer = () => ({ error: { message: 'Gateway Timeout', code: '' } });
+    show('/account/p3/create/festival');
+    await fill();
+    await tap('Create draft');
+    await screen.findByRole('button', { name: 'Start over' });
+    expect(field('Name').disabled).toBe(true);
+  });
   it('an unsafe ticket link cannot be sent', async () => {
     show('/account/p3/create/festival');
     await fill();
@@ -125,6 +210,70 @@ describe('edits', () => {
       expect(h.sent[0].env.command).toEqual({ kind, payload });
       expect(JSON.stringify(h.sent)).not.toContain('covers_days');
     });
+  it.each(['live', 'paused', 'ended'])('a %s festival that has started: no move is offered or sent, and it says why', async (lifecycle_status) => {
+    h.raw = { ...raw({ lifecycle_status, default_start_date: '2027-01-01' }), occurrences: [{ id: 'o1', occurrence_date: '2027-01-01', lifecycle_status: 'scheduled', version: 1 }] };
+    page();
+    const row = await screen.findByRole('button', { name: /Move the first day/ }) as HTMLButtonElement;
+    expect(row.disabled).toBe(true);
+    expect(row.textContent).toMatch(/It started on Fri 1 Jan, so its first day cannot move now/);
+    fireEvent.click(row);
+    expect(screen.queryByLabelText('New first day')).toBeNull();
+    expect(h.sent).toEqual([]);
+  });
+  it.each([['live', '2027-01-02'], ['draft', '2026-12-20']])('a %s festival from %s can still move', async (lifecycle_status, on) => {
+    h.raw = { ...raw({ lifecycle_status, default_start_date: on }), occurrences: [{ id: 'o1', occurrence_date: on, lifecycle_status: 'scheduled', version: 1 }] };
+    page();
+    expect((await screen.findByRole('button', { name: /Move the first day/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+  it('the status button opens the same moves as other events, and a pause goes out once', async () => {
+    page();
+    fireEvent.click(await screen.findByTestId('ap-status'));
+    for (const m of ['as-pause', 'as-end', 'as-off']) expect(screen.getByTestId(m)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('as-pause'));
+    const go = await screen.findByRole('button', { name: /^Pause/ });
+    fireEvent.click(go); fireEvent.click(go);
+    await waitFor(() => expect(h.sent.map((x) => x.env.command)).toEqual([{ kind: 'series.set_lifecycle', payload: { to: 'paused' } }]));
+    expect(h.sent[0].env).toMatchObject({ target_id: 's1', expected_version: 7 });
+  });
+  it('after a status move the page waits for the new version before another save', async () => {
+    page();
+    fireEvent.click(await screen.findByTestId('ap-status'));
+    fireEvent.click(screen.getByTestId('as-pause'));
+    h.answer = () => { h.raw = raw({ lifecycle_status: 'paused' }, 8); return { data: { ok: true, new_version: 8 } }; };
+    fireEvent.click(await screen.findByRole('button', { name: /^Pause/ }));
+    await waitFor(() => expect(screen.getByTestId('ap-status').textContent).toBe('Paused'));
+    await tap(/Ticket link/);
+    type('Where dancers buy tickets', '');
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false));
+    await tap('Save');
+    await waitFor(() => expect(h.sent).toHaveLength(2));
+    expect(h.sent[1].env.expected_version).toBe(8);
+  });
+  it('a class typed for day 1 stays on day 1 when it is loaded again from day 2', async () => {
+    page('day-0');
+    await tap(/Footwork/);
+    type(/name|title/i, 'Turns');
+    h.answer = () => { const r = raw({}, 9); r.series.program[0].sections = []; h.raw = r; return CONFLICT; };
+    await tap(/^Done/);
+    await screen.findByText('Not saved. Someone else changed this programme.');
+    fireEvent.click(screen.getByRole('button', { name: /The festival/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Day 2/ }));
+    h.answer = () => ({ data: { ok: true, new_version: 10 } });
+    // The class was taken out meanwhile, so it goes back in as a new one.
+    await tap('Load their changes');
+    await tap(/^Done/);
+    await waitFor(() => expect(h.sent).toHaveLength(2));
+    const days = h.sent[1].env.command.payload.days as unknown[];
+    expect(JSON.stringify(days[0])).toContain('Turns');
+    expect(JSON.stringify(days[1])).not.toContain('Turns');
+  });
+  it('a session row shows the level in words, not the stored key', async () => {
+    const r = raw();
+    r.series.program[0].sections[0].items[0].item.level_keys = ['improver'] as never;
+    h.raw = r;
+    page('day-0');
+    expect((await screen.findByRole('button', { name: /Footwork/ })).textContent).toContain('Improver \u00B7 until 12:00');
+  });
   it('someone else saved first: what was typed comes back on top of their programme', async () => {
     page('day-0');
     await tap(/Footwork/);

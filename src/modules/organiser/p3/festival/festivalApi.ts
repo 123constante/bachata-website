@@ -7,12 +7,12 @@ import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { supabase } from '@/integrations/supabase/client';
 import { ORGANISER_HOME_KEY, createSeriesCommand, runBulkCommand, runSeriesCommand } from '../../shared/selfServeApi';
-import { commandErrorMessage, isNetworkFailure, isVersionConflict } from '../../shared/selfServeErrors';
+import { commandErrorMessage, isNetworkFailure, isServerRefusal, isVersionConflict } from '../../shared/selfServeErrors';
 import {
   SERIES_TIMEZONE, bulkShiftCommand, envelope, newIdempotencyKey, newSeriesId, setProgramCommand, upsertCommand, type BulkCommand, type OwnerCommand,
 } from '../../shared/seriesCommands';
 import { londonDaysBetweenKeys } from '@/lib/londonDate';
-import { blankDays, firstDayOf, type NewState } from './festivalModel';
+import { blankDays, dayWord, firstDayOf, type NewState } from './festivalModel';
 
 const NO_SIGNAL = 'Not saved. Check your connection, then try again.';
 const STALE = 'Not saved. Someone else changed this festival. Their changes are loaded now, so check and try again.';
@@ -57,7 +57,7 @@ export function useFestivalSave(seriesId: string) {
       await reload();
       return { ok: true };
     } catch (error) {
-      if (!isNetworkFailure(error)) lost.current = null;
+      if (isServerRefusal(error)) lost.current = null; // anything else (no signal, a gateway timeout) may have landed
       const stale = isVersionConflict(error);
       if (stale) await reload();
       return { ok: false, stale, error };
@@ -72,6 +72,17 @@ export function useFestivalSave(seriesId: string) {
 /** Every series.upsert needs the name the page was read with. */
 export const upsertFor = (ws: EventWorkspace, payload: Record<string, unknown>): OwnerCommand => upsertCommand({ name: ws.series.name, ...payload });
 
+const dateRow = (ws: EventWorkspace) => ws.dates.find((d) => d.lifecycle_status === 'scheduled');
+/**
+ * Why the first day cannot move, or null. The server moves only date rows from today on; for an earlier one it changes
+ * nothing and still says yes, so the move is never offered then. (A draft takes a new first day whatever its old one was.)
+ */
+export function moveBlock(ws: EventWorkspace, today: string): string | null {
+  const row = dateRow(ws);
+  if (ws.series.lifecycle_status === 'draft' || !row || row.occurrence_date >= today) return null;
+  return `It started on ${dayWord(row.occurrence_date)}, so its first day cannot move now. For new dates, copy it.`;
+}
+
 /**
  * Move the first day: the server moves the date row, the programme and the pass days. A draft takes its new first day; any
  * other festival has a date row that series.upsert does not move, so that row is moved and the first day follows it.
@@ -79,7 +90,7 @@ export const upsertFor = (ws: EventWorkspace, payload: Record<string, unknown>):
 export function moveCommand(ws: EventWorkspace, to: string): AnyCommand | null {
   const first = firstDayOf(ws);
   if (!first || first === to) return null;
-  const row = ws.dates.find((d) => d.lifecycle_status === 'scheduled');
+  const row = dateRow(ws);
   if (ws.series.lifecycle_status === 'draft' || !row) return upsertFor(ws, { default_start_date: to });
   return bulkShiftCommand([row.id], londonDaysBetweenKeys(first, to));
 }
@@ -115,10 +126,14 @@ export async function runCopy(ws: EventWorkspace, run: CopyRun): Promise<string>
 
 /** Under the New event prefix, so sign-out clears it (lib/personScopedStorage). */
 const STORE = 'p3-create-draft:festival';
-/** The typed form, the id the festival will have, the flyer as a data address, and one key per step and exact command. */
-export interface Kept { form: NewState; seriesId: string; flyer: string | null; flyerUrl: string | null; keys: Record<string, { sig: string; key: string }> }
+/**
+ * The typed form, the id the festival will have and the flyer as a data address. `sent` is the create exactly as it went out,
+ * from the first try whose answer is not a refusal: it may be on the server, so only that same command may go to this id again.
+ * `made`: the server said yes, so the draft is edited on its own page from then on, never from this form.
+ */
+export interface Kept { form: NewState; seriesId: string; flyer: string | null; sent: { command: OwnerCommand; key: string } | null; made: boolean }
 const BLANK: NewState = { name: '', who: '', first: '', last: '', place: '', link: '', flyer: false };
-const blankKept = (): Kept => ({ form: BLANK, seriesId: newSeriesId(), flyer: null, flyerUrl: null, keys: {} });
+export const blankKept = (): Kept => ({ form: BLANK, seriesId: newSeriesId(), flyer: null, sent: null, made: false });
 export function readKept(): Kept {
   try {
     const k = JSON.parse(window.sessionStorage.getItem(STORE) ?? 'null') as Kept | null;
@@ -132,28 +147,40 @@ export function writeKept(k: Kept): void {
     try { window.sessionStorage.setItem(STORE, JSON.stringify({ ...k, flyer: null })); } catch { /* storage off */ }
   }
 }
-export function clearKept(): void { try { window.sessionStorage.removeItem(STORE); } catch { /* storage off */ } }
+/** Only what this festival kept: a form started over meanwhile stays. */
+export function clearKept(seriesId: string): void { try { if (readKept().seriesId === seriesId) window.sessionStorage.removeItem(STORE); } catch { /* storage off */ } }
 
 /**
- * Makes the draft in steps, all on ONE id chosen up front: the festival, its empty days, its flyer. Running it again (a retry,
- * a second tap after a reload) repeats the same steps on the same id, so there is never a second festival.
+ * Makes the draft on ONE id chosen up front: the festival, then its empty days, then its flyer. A try whose answer was lost is
+ * repeated as the very same command and key, so it lands once and never writes other typed values over it. Once the festival is
+ * made (`k.made`) nothing here runs on it again: its days may have been filled in since, and blank days would wipe them.
  */
 export async function createFestival(k: Kept, cityId: string | null, upload: (seriesId: string, flyer: string) => Promise<string>): Promise<void> {
   const { form, seriesId } = k;
-  const step = async (name: string, command: OwnerCommand, version: number | null, also = '') => {
-    const sig = JSON.stringify(command) + also;
-    if (k.keys[name]?.sig !== sig) k.keys[name] = { sig, key: newIdempotencyKey() };
-    writeKept(k);
-    return (await runSeriesCommand(envelope(seriesId, version, command, k.keys[name].key))).new_version ?? null;
-  };
-  const days = londonDaysBetweenKeys(form.first, form.last) + 1;
-  const v = await step('create', createSeriesCommand({
+  const again = k.sent !== null;
+  // A form started over meanwhile owns the store now.
+  const keep = () => { if (readKept().seriesId === seriesId) writeKept(k); };
+  k.sent ??= { key: newIdempotencyKey(), command: createSeriesCommand({
     name: form.name.trim(), format: 'festival', timezone: SERIES_TIMEZONE, default_start_date: form.first,
     default_ticket_url: form.link.trim(), default_venue_id: form.placeId ?? null, default_city_id: cityId,
-  }, form.who), null, form.last); // another last day asks for a fresh version, not the first answer again
-  await step('days', setProgramCommand(blankDays(days)), v);
+  }, form.who) };
+  keep();
+  let version: number | null;
+  try {
+    version = (await runSeriesCommand(envelope(seriesId, null, k.sent.command, k.sent.key))).new_version ?? null;
+  } catch (e) {
+    // Refused on the first try: nothing is on the server, so the form is free to change.
+    if (!again && isServerRefusal(e)) { k.sent = null; keep(); }
+    throw e;
+  }
+  k.made = true;
+  keep();
+  // Each step goes against the version the one before left: anything saved on the draft since then refuses it.
+  if (version === null) throw new Error('create: no version came back');
+  version = (await runSeriesCommand(envelope(seriesId, version, setProgramCommand(blankDays(londonDaysBetweenKeys(form.first, form.last) + 1)), newIdempotencyKey()))).new_version ?? null;
   if (k.flyer) {
-    k.flyerUrl ??= await upload(seriesId, k.flyer);
-    await step('flyer', upsertCommand({ name: form.name.trim(), default_cover_image_url: k.flyerUrl }), null);
+    if (version === null) throw new Error('days: no version came back');
+    const url = await upload(seriesId, k.flyer);
+    await runSeriesCommand(envelope(seriesId, version, upsertCommand({ name: form.name.trim(), default_cover_image_url: url }), newIdempotencyKey()));
   }
 }

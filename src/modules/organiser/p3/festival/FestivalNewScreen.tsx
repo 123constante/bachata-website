@@ -8,14 +8,13 @@ import { uploadEventPicture } from '../../events/media';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer } from '../../shared/flyerModel';
 import { useVenueOptions } from '../../shared/publicVenues';
 import { ORGANISER_HOME_KEY } from '../../shared/selfServeApi';
-import { isVersionConflict } from '../../shared/selfServeErrors';
 import { cityForVenue } from '../data/details';
 import { adminPickerKey, fetchPickerRows, whoPages } from '../new/adminPicker';
 import { venueMatches } from '../new/model';
 import { RetryButton, StateCard } from '../screens/parts';
 import { P3_PATHS } from '../shell/paths';
 import { FestivalNew } from './FestivalNew';
-import { clearKept, createFestival, notSaved, readKept, writeKept } from './festivalApi';
+import { blankKept, clearKept, createFestival, notSaved, readKept, writeKept } from './festivalApi';
 import type { NewState } from './festivalModel';
 
 const asDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
@@ -36,10 +35,14 @@ function NewFestival() {
   const [stored] = useState(readKept);
   const kept = useRef(stored);
   const [form, setForm] = useState<NewState>(stored.form);
+  /** A create went out and may have landed: the form is shut on what was sent. */
+  const [locked, setLocked] = useState(stored.sent !== null);
   const rows = useQuery({ queryKey: adminPickerKey, queryFn: fetchPickerRows, staleTime: 5 * 60 * 1000 });
   const venues = useVenueOptions();
   const picker = useRef<HTMLInputElement>(null);
   const sending = useRef(false);
+  const picking = useRef(false);
+  const [flyerBusy, setFlyerBusy] = useState(false);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -47,22 +50,31 @@ function NewFestival() {
   const term = form.place.trim();
   const places = term.length > 1 && !form.placeId
     ? venueMatches(venues.data ?? [], term, 5).map((v) => ({ id: v.id, name: v.name, where: v.neighbourhood ?? v.city_name ?? null })) : [];
-  const change = (next: NewState) => { kept.current = { ...kept.current, form: next }; writeKept(kept.current); setForm(next); };
+  // The draft is on the server: it is edited on its own page from here. `unfinished` = its days or flyer may be missing.
+  const toDraft = (seriesId: string, unfinished: boolean) => {
+    clearKept(seriesId);
+    navigate(P3_PATHS.event(seriesId), { replace: true, state: unfinished ? { festivalUnfinished: true } : undefined });
+  };
+  // A reload in the middle of a save that had made the draft.
+  useEffect(() => { if (stored.made) toDraft(stored.seriesId, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const change = (next: NewState) => { kept.current = { ...kept.current, form: next }; writeKept(kept.current); setLocked(kept.current.sent !== null); setForm(next); };
 
   const pick = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || picking.current || sending.current || kept.current.sent) return;
+    picking.current = true;
+    setFlyerBusy(true);
     try {
       const bad = checkFlyerFile(file) ?? (await checkFlyerBytes(file));
       if (bad) throw new FlyerError(bad);
-      kept.current = { ...kept.current, flyer: await asDataUrl((await reencodeFlyer(file)).blob), flyerUrl: null };
+      kept.current = { ...kept.current, flyer: await asDataUrl((await reencodeFlyer(file)).blob) };
       change({ ...kept.current.form, flyer: true, failed: undefined });
     } catch (e) {
       change({ ...kept.current.form, failed: FLYER_PROBLEM_COPY[e instanceof FlyerError ? e.problem : 'upload'] });
-    }
+    } finally { picking.current = false; setFlyerBusy(false); }
   };
 
   const create = async () => {
-    if (sending.current) return;
+    if (sending.current || picking.current) return;
     sending.current = true;
     change({ ...form, failed: undefined });
     setForm({ ...form, busy: true, failed: undefined });
@@ -70,20 +82,26 @@ function NewFestival() {
     try {
       const city = form.placeId ? await cityForVenue(form.placeId, venues.data) : null;
       await createFestival(run, city, uploadKept);
-      clearKept();
-      void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
-      if (alive.current) navigate(P3_PATHS.event(run.seriesId), { replace: true });
+      if (alive.current) toDraft(run.seriesId, false); else clearKept(run.seriesId);
     } catch (e) {
-      // A conflict here is this form's own earlier try that landed: asking afresh reads the new version.
-      if (isVersionConflict(e)) run.keys = {};
-      kept.current = run;
-      if (alive.current) change({ ...run.form, busy: undefined, failed: isVersionConflict(e) ? 'Not saved. Try again.' : notSaved(e) });
-    } finally { sending.current = false; }
+      if (!alive.current) return; // what was kept says how far it got
+      if (run.made) toDraft(run.seriesId, true); else change({ ...run.form, busy: undefined, failed: notSaved(e) });
+    } finally {
+      sending.current = false;
+      if (run.made) void qc.invalidateQueries({ queryKey: ORGANISER_HOME_KEY });
+    }
   };
+  const startOver = () => {
+    if (sending.current) return;
+    kept.current = blankKept();
+    change(kept.current.form);
+  };
+
+  if (stored.made) return null;
 
   return (
     <div className="fe-new">
-      <FestivalNew form={form} organisers={organisers} today={today} places={places} onChange={change} onFlyer={() => picker.current?.click()} onCreate={() => void create()}
+      <FestivalNew form={form} locked={locked} flyerBusy={flyerBusy} onStartOver={startOver} organisers={organisers} today={today} places={places} onChange={change} onFlyer={() => picker.current?.click()} onCreate={() => void create()}
         organisersNote={rows.isError ? <div className="p3-note" role="alert">The organisers did not load. <RetryButton onClick={() => void rows.refetch()} /></div> : rows.isPending ? <p className="p3-note">Loading the organisers&hellip;</p> : null} />
       <input ref={picker} type="file" accept={FLYER_ACCEPT} hidden aria-label="Choose a flyer" data-testid="fe-flyer-file"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pick(f); }} />

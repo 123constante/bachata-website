@@ -19,12 +19,13 @@ export function FestivalRow({ title, sub, onOpen }: { title: string; sub: string
   );
 }
 
-export function FestivalPage({ days, passes, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, onOpenCopy, onPasses, onPictures, onAddDay, onMove, onCopy, onLink, onLive }: {
+export function FestivalPage({ days, passes, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPasses, onPictures, onAddDay, onMove, onCopy, onLink, onLive }: {
   days: Day[]; passes: Pass[]; photos: number; link: string; draft: boolean; readOnly: boolean;
   sheet: Sheet; onSheet: (s: Sheet) => void; onDay: (i: number) => void; onPasses: () => void; onPictures: () => void;
   onAddDay: () => void; onMove: (to: string) => void; onCopy: (to: string) => void; onLink: (v: string) => void; onLive: () => void;
   today: string; busy: boolean; canAdd: boolean; onOpenCopy: () => void;
   /** Why it cannot go live yet (the button is off), and why the last try did not. */ liveWhy: string | null; liveFailed: string | null;
+  /** Why the first day cannot move (the row is off and says so). */ moveWhy: string | null;
 }) {
   const close = () => onSheet({ kind: 'closed' });
   const last = days[days.length - 1]?.date;
@@ -55,7 +56,7 @@ export function FestivalPage({ days, passes, photos, link, draft, readOnly, shee
       </ul>
       {!readOnly && (
         <ul className="p3-card p3-tight p3-list">
-          <FestivalRow title="Move the first day" sub={`Now ${dayWord(days[0].date)}`} onOpen={() => onSheet({ kind: 'move', to: days[0].date })} />
+          <FestivalRow title="Move the first day" sub={moveWhy ?? `Now ${dayWord(days[0].date)}`} onOpen={moveWhy ? undefined : () => onSheet({ kind: 'move', to: days[0].date })} />
           <FestivalRow title="Copy this festival" sub={'Make next year\u2019s from this one'} onOpen={() => onSheet({ kind: 'copy', to: '' })} />
         </ul>
       )}
