@@ -37,7 +37,7 @@ function GatePolished({ token }: { token: string }) {
       <details className="text-[14px] text-[#f7ecd9]/70" data-testid="win-gate-why">
         <summary className="flex min-h-[44px] cursor-pointer items-center underline underline-offset-4">Why sign in?</summary>
         {/* hunt_w3_b74_fixed: only say how long the win lasts when the expiry switch says so. */}
-        <p className="pb-2">{winExpiryOn() ? 'This win runs out after 60 days, so claim it soon and keep the link private.' : 'Keep this link private.'}</p>
+        <p className="pb-2">{winExpiryOn() ? 'This win runs out, so claim it soon and keep the link private.' : 'Keep this link private.'}</p>
         <p>The first account to sign in keeps the prize. Do not forward this link.</p>
       </details>
     </main>
