@@ -29,7 +29,6 @@ export function NextPrice({ course: c, onChange, tried, oldPrice, ...step }: Nex
       </div>
     );
   };
-  const lates: { key: Late; label: string }[] = [{ key: 'any', label: 'Yes, any time' }, ...(dates.length > 2 ? [{ key: 'upto' as const, label: 'Yes, for the first few classes' }] : []), { key: 'no', label: 'No, from the first class only' }];
   return (
     <NextStep {...step} step={2} title="Price">
       {free && <p className="p3-note">This course is free, so there is no price to type.</p>}
