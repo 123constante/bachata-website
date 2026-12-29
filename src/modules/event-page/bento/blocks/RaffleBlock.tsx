@@ -40,7 +40,7 @@ import { flags } from '@/lib/featureFlags';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { raffleBoxShows, useRaffleUnreachable, type RaffleEventBox } from '@/hooks/useRaffleEventBox';
-import { FAR_DATE_LINE, isFarNight, multiWinnerOn, nightsWithWinner, recentWinnersForWall, winnerNamesLabel, nightDayLabel } from '@/lib/raffleBoard';
+import { COURSE_FAR_DATE_LINE, FAR_DATE_LINE, isFarNight, multiWinnerOn, nightsWithWinner, recentWinnersForWall, winnerNamesLabel, nightDayLabel } from '@/lib/raffleBoard';
 import { useWinnersStrip } from '@/lib/raffleWinnersWall';
 
 const GOLD = 'hsl(var(--bento-accent))';
@@ -455,9 +455,11 @@ type RaffleBlockProps = {
   eventId: string | null;
   /** The raffle on the date being viewed; null = not read, no box. */
   box: RaffleEventBox | null;
+  /** A course: the prize is class 1, never a "night". */
+  isCourse?: boolean;
 };
 
-const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
+const RaffleBoardTile = ({ eventId, box, isCourse = false }: RaffleBlockProps) => {
   const { data: board } = useRaffleBoard();
   const unreachable = useRaffleUnreachable();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -478,16 +480,18 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
   // Off, not read, or this date has no raffle: nothing about the raffle is shown (owner decision).
   if (!raffleBoxShows(box)) return null;
   const { night, pastWinners } = box;
+  const winWords = isCourse ? 'Win a free class' : 'Win a free night';
+  const wonWords = isCourse ? 'Won a free class here' : 'Won this event';
 
   // A past date shows its own winners, never the next raffle: no way to enter, no recent winners.
   if (!night) {
     return (
       <section className="rtl-d rtl-part" aria-label="Raffle" data-testid="raffle-box">
         <div className="blk">
-          <p className="ey">Win a free night</p>
+          <p className="ey">{winWords}</p>
           <h2 className="rtl-h2">{pastWinners.length === 1 ? 'Winner' : 'Winners'}</h2>
           <div data-testid="raffle-winner-strip">
-            <p className="sub">Won this event</p>
+            <p className="sub">{wonWords}</p>
             <div className="wchips">
               {pastWinners.map((c, i) => <WinnerChip key={i} w={c} />)}
             </div>
@@ -497,7 +501,7 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
     );
   }
 
-  const farLine = isFarNight(night.start) ? <p className="note" data-testid="far-date-line">{FAR_DATE_LINE}</p> : null;
+  const farLine = isFarNight(night.start) ? <p className="note" data-testid="far-date-line">{isCourse ? COURSE_FAR_DATE_LINE : FAR_DATE_LINE}</p> : null;
   const winnerName = winnerNamesLabel(night);
   const chips = night.winnerChips;
   const bad = unreachable && !joined;
@@ -514,14 +518,14 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
         <div className="blk">
           {joined ? (
             <>
-              <p className="ey">Win a free night</p>
+              <p className="ey">{winWords}</p>
               <h2 className="rtl-h2" role="status" data-testid="raffle-youre-in">You&rsquo;re in!</h2>
               <p className="lead" style={{ margin: 0 }} data-testid="raffle-more-chances">The more draws you&rsquo;re in, the more chances you get.</p>
             </>
           ) : (
             <>
               <p className="ey">Free to enter</p>
-              <h2 className="rtl-h2">Win a free night</h2>
+              <h2 className="rtl-h2">{winWords}</h2>
               {!bad && (
                 <>
                   <p className="lead" style={{ marginTop: 0 }} data-testid="raffle-tap-line">Tap to enter. It&rsquo;s free.</p>
@@ -532,7 +536,7 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
           )}
           {wonHere.length > 0 && (
             <div data-testid="raffle-winner-strip">
-              <p className="sub">Won this event</p>
+              <p className="sub">{wonWords}</p>
               <div className="wchips">
                 {wonHere.map((c, i) => <WinnerChip key={i} w={c} testId={chipId} />)}
               </div>
@@ -570,6 +574,7 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
         redesign
         unreachable={bad}
         nightName={nightDayLabel(night.start)}
+        isCourse={isCourse}
       />
     </>
   );

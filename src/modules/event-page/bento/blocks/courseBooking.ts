@@ -32,6 +32,8 @@ export interface CourseBookingView {
   prices: CoursePriceCell[];
   /** The joining line; null = keep today's line. */
   join: { open: boolean; words: string; note: string | null } | null;
+  /** How to pay, as the page words it ("Free", "At the door"); the page adds it, not courseBooking(). */
+  pay?: string | null;
   /** link = the big button opens her link; words = orange words, no tap; asToday = unchanged. */
   bar: { kind: 'link'; label: string } | { kind: 'words'; words: string } | { kind: 'asToday' };
 }
@@ -47,7 +49,7 @@ export function courseBooking(i: CourseBookingInput): CourseBookingView {
   if (i.coursePrice != null) {
     prices.push({ amount: pounds(i.coursePrice), label: 'Whole course', note: i.classCount > 0 ? `${i.classCount} classes` : null });
   }
-  if (i.oneClassPrice != null) prices.push({ amount: pounds(i.oneClassPrice), label: 'One class', note: i.coursePrice != null ? 'Pay as you go' : null });
+  if (i.oneClassPrice != null) prices.push({ amount: pounds(i.oneClassPrice), label: 'One class', note: i.coursePrice != null ? (i.dropIn ? 'Pay as you go' : 'Book each class') : null });
 
   const typed = prices.length > 0 || i.late !== 'unset';
   const over = i.nextClass == null;

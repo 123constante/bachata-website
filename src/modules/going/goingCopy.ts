@@ -57,6 +57,8 @@ export const GOING_COPY = {
   ended: 'This night is over.',
   endedGoing: `This night is over. You said you were going.`,
   cancelled: 'The organiser cancelled this night.',
+  /** The same on a course, which has classes. */
+  cancelledClass: 'The organiser cancelled this class.',
   cancelledGoing: `The organiser cancelled this night. You can take your name off.`,
   notLive: `This event isn${RSQ}t taking names right now.`,
   notLiveGoing: `This event isn${RSQ}t taking names right now. You can take your name off.`,
