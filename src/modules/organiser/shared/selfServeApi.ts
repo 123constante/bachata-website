@@ -347,6 +347,25 @@ export async function collapseToOneDate(seriesId: string, version: number, occur
   return (data ?? { ok: true }) as unknown as CommandResponse;
 }
 
+/** What stops an admin changing this event's organiser or taking it back to draft: tickets on sale, and who is booked on coming dates. */
+export interface ChangeBlocks { onSale: boolean; paid: number; passes: number; guestList: number; raffle: number }
+
+/** Admin only. The generated types do not know this read yet. Anything but the full answer throws: a failed check blocks, never allows. */
+export async function fetchChangeBlocks(seriesId: string): Promise<ChangeBlocks> {
+  const db = supabase as unknown as { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
+  const { data, error } = await db.rpc('series_change_blocks_v1', { p_series_id: seriesId });
+  if (error) throw error;
+  const r = (data ?? {}) as Record<string, unknown>;
+  const count = (k: string): number => {
+    const n = r[k];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) throw new Error(`series_change_blocks_v1: no ${k}`);
+    return n;
+  };
+  if (typeof r.on_sale !== 'boolean') throw new Error('series_change_blocks_v1: no on_sale');
+  return { onSale: r.on_sale, paid: count('paid'), passes: count('passes'), guestList: count('guest_list'), raffle: count('raffle') };
+}
+export const changeBlocksKey = (seriesId: string) => ['series-change-blocks', seriesId] as const;
+
 /** Can an admin restore this archived event: a past night can be proved. The server's answer (false for anyone else). */
 export async function fetchCanRestore(seriesId: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('admin_event_workspace', { p_series_id: seriesId, p_limit: 1 });

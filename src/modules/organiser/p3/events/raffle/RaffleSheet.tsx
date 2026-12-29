@@ -3,10 +3,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Sheet } from '../../screens/Sheet';
 import type { Night } from '../eventsModel';
 import { flags } from '@/lib/featureFlags';
-import { raffleNightsQueryKey, setRaffleAudience, setRaffleNight, setRaffleNightRole, setRaffleNightWinners, type ChoiceResult } from './raffleApi';
+import { raffleNightsQueryKey, setRaffleAudience, setRaffleLock, setRaffleNight, setRaffleNightRole, setRaffleNightWinners, type ChoiceResult } from './raffleApi';
 import { FINAL_REFUSALS, TRACK, confirmOf, courseStop, drawnLine, gate, refusedLine, stepOf, story, type RaffleNight, type RaffleRead } from './raffleModel';
 import { dayFull } from '../../r4/R4RaffleV2';
-import { MessageUs, Track, rowFor, useRaffleNights } from './RaffleParts';
+import { MessageUs, NOT_SAVED, Track, rowFor, useRaffleNights } from './RaffleParts';
+import { useBoxSave } from './RaffleBox';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { AdminRaffleLock, RaffleLockedNote } from '../../v2/GapSheets';
 import '../../r4/raffleTimeline.css';
 
 const TAP = { minHeight: 44, minWidth: 44 } as const;
@@ -17,7 +20,7 @@ type Phase = { kind: 'view' } | { kind: 'confirm'; action: 'open' | 'close' } | 
  * The Raffle sheet of one night (Option B): the 4-step track, the status story, the facts, and the ONE button.
  * direct: opened from the Raffle screen's own button, so it starts at the question and closes when answered.
  */
-export function RaffleSheet({ night, onClose, direct = false }: { night: Night; onClose: () => void; direct?: boolean }) {
+export function RaffleSheet({ night, onClose, direct = false, oneOff }: { night: Night; onClose: () => void; direct?: boolean; /** Happens once (the editor knows the format); absent = told by its dates. */ oneOff?: boolean }) {
   const q = useRaffleNights(night.seriesId);
   // The date is always written in full ("Friday 18 December"), never a short day or month.
   const title = `Raffle, ${night.date ? dayFull(night.date) : night.dayLabel}`;
@@ -34,16 +37,28 @@ export function RaffleSheet({ night, onClose, direct = false }: { night: Night; 
   const stop = q.isCourse && q.all ? courseStop(q.all, n, q.free) : null;
   if (stop) return <Sheet title={title} onClose={onClose}><p className="p3-note" data-testid="raffle-sheet-course">{stop}</p></Sheet>;
   if (!n) return <Sheet title={title} onClose={onClose}><p className="p3-note" data-testid="raffle-sheet-none">This event has no raffle information yet. Nothing has changed.</p></Sheet>;
-  return <RaffleBody night={night} n={n} read={q.data.read} title={title} onClose={onClose} direct={direct} isCourse={q.isCourse} />;
+  return <RaffleBody night={night} n={n} read={q.data.read} title={title} onClose={onClose} direct={direct} isCourse={q.isCourse} once={oneOff ?? (q.data.read.nights.length <= 1 && !night.moreDates)} />;
 }
 
-function RaffleBody({ night, n, read, title, onClose, direct, isCourse }: { night: Night; n: RaffleNight; read: RaffleRead; title: string; onClose: () => void; direct: boolean; isCourse: boolean }) {
+/** Under the choices: an admin's lock (a one-off only; a repeating event has it in its raffle box), and what a locked organiser reads. */
+function LockPart({ night, read, once, isAdmin }: { night: Night; read: RaffleRead; once: boolean; isAdmin: boolean }) {
+  const { busy, error, save } = useBoxSave(night.seriesId);
+  if (!isAdmin) return read.adminLocked ? <RaffleLockedNote /> : null;
+  if (!once) return null;
+  return <AdminRaffleLock locked={read.adminLocked} busy={busy} failed={error === NOT_SAVED || (error ?? false)} onToggle={() => void save(() => setRaffleLock(night.seriesId, !read.adminLocked))} />;
+}
+
+function RaffleBody({ night, n, read, title, onClose, direct, isCourse, once }: { once: boolean; night: Night; n: RaffleNight; read: RaffleRead; title: string; onClose: () => void; direct: boolean; isCourse: boolean }) {
   const qc = useQueryClient();
   const g = gate(n, read);
   // The question first, when the Raffle screen's button opened this and the move is allowed.
   const asked = direct && flags.organiserLookNight && g.enabled && (g.action === 'open' || g.action === 'close') ? g.action : null;
   const [phase, setPhase] = useState<Phase>(asked ? { kind: 'confirm', action: asked } : { kind: 'view' });
-  const s = story(n, isCourse);
+  const { isAdmin } = useIsAdmin();
+  const told = story(n, isCourse);
+  // Locked by us: an organiser cannot close it, so the line that says they can goes.
+  const s = read.adminLocked && !isAdmin ? { ...told, more: told.more?.filter((t) => !t.startsWith('You can close it')) } : told;
+  const lock = <LockPart night={night} read={read} once={once && !isCourse} isAdmin={isAdmin} />;
 
   const refresh = () => qc.invalidateQueries({ queryKey: raffleNightsQueryKey(night.seriesId) });
   // Only ever reached from the confirmation sheet's own button: opening or closing a raffle is a hard stop.
@@ -124,6 +139,7 @@ function RaffleBody({ night, n, read, title, onClose, direct, isCourse }: { nigh
     return (
       <Sheet title={title} onClose={onClose} className="p3-sheet-match">
         <MatchControls isCourse={isCourse} night={night} n={n} read={read} s={s} failed={phase.kind === 'failed' ? phase.text : null} button={button} gateWhy={g.why} />
+        {lock}
       </Sheet>
     );
   }
@@ -164,6 +180,7 @@ function RaffleBody({ night, n, read, title, onClose, direct, isCourse }: { nigh
             )}
         {g.action === 'none' && g.why && n.chip !== 'drawn' && n.chip !== 'past' && <p className="p3-note" data-testid="raffle-why">{g.why}</p>}
       </div>
+      {lock}
     </Sheet>
   );
 }

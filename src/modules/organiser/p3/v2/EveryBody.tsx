@@ -32,7 +32,7 @@ import { VideoSheet } from '@/modules/organiser/p3/v2/VideoSheet';
 import { NameSheet } from '@/modules/organiser/p3/v2/NameSheet';
 import { MusicSheet } from '@/modules/organiser/p3/v2/MusicSheet';
 import { OrgSheet } from '@/modules/organiser/p3/v2/OrgSheet';
-import { RepeatSheetV2 } from '@/modules/organiser/p3/v2/RepeatSheetV2';
+import { RepeatSheetV2, type RepeatPattern } from '@/modules/organiser/p3/v2/RepeatSheetV2';
 import { repeatCommand } from '@/modules/organiser/p3/v2/useRepeatDryRun';
 import { WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
 import type { OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
@@ -98,6 +98,17 @@ function FixParamOpener({ open }: { open: (t: string) => void }) {
   return null;
 }
 
+/** Opens one date's own tab, where "Cancel this date" is (Router only). */
+function OpenNight({ id, onOpened }: { id: string; onOpened: () => void }) {
+  const [, setParams] = useSearchParams();
+  useEffect(() => {
+    setParams((p) => { const n = new URLSearchParams(p); n.set('night', id); n.delete('tab'); return n; });
+    onOpened();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  return null;
+}
+
 /** The old settings screen's ways out: add a date, details and prices (not for a weekly event), all dates, history. */
 export function EventLinks({ seriesId, onAddDate, settings }: { seriesId: string; onAddDate?: () => void; settings?: boolean }) {
   const navigate = useNavigate();
@@ -121,6 +132,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const progBusy = useRef(false);
   const [progProblem, setProgProblem] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [toNight, setToNight] = useState<string | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
   const venues = useVenueOptions();
   const orgIds = ws.organiserIds ?? [];
@@ -246,18 +258,21 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const saveAbout = async (value: string | null) => { await send(V2.nightAbout, { default_description: value }, { default_description: s.default_description ?? null }); };
   const saveName = (v: string) => send(E.name, { name: v }, {}, true);
   const saveMusic = async (styles: string[]) => { await send(E.music, { default_music_styles: styles }, { default_music_styles: ws.musicStyles ?? [] }); };
-  const saveOrgs = async (command: OwnerCommand, _ids: string[]) => {
+  const saveOrgs = async (command: OwnerCommand, _ids: string[], ownLine = false) => {
     const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
-    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, { showFail: true });
+    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, ownLine ? { ranNothing: (raw) => !raw.network } : { showFail: true });
     if (r.ok) setSheet(null);
+    return r;
   };
   const ruleDay = seriesRuleDay(s, day);
-  const saveRepeat = async (wd: number, end: string | null) => {
-    const command = repeatCommand(s.recurrence_rule, { day: wd, end });
+  const saveRepeat = async (wd: number, end: string | null, pattern?: RepeatPattern) => {
+    const command = repeatCommand(s.recurrence_rule, { ...pattern, day: wd, end });
     const step: WriteStep = { part: E.repeats, target: 'series', id: s.id, version: s.version, command, order: 1 };
     const old = s.recurrence_rule && typeof s.recurrence_rule === 'object' ? { ...(s.recurrence_rule as Record<string, unknown>) } : {};
-    const r = await saveNow([step], [old], 'Saved', { showFail: true });
+    // with a pattern the sheet shows a failed save itself
+    const r = await saveNow([step], [old], 'Saved', pattern ? { ranNothing: (raw) => !raw.network } : { showFail: true });
     if (r.ok) setSheet(null);
+    return r;
   };
   const progTree = seriesTree(ws);
   const progRows = seriesRows(progTree);
@@ -401,7 +416,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     if (last && weekdayOfKey(last) !== ruleDay) { const w = V2.lastDateWeekday(WEEKDAY_NAMES[ruleDay]); setStatusError(w); return { ok: false, error: w }; }
     const first = (ws.dates ?? []).map((x) => x.occurrence_date).filter((d) => d >= t).sort()[0];
     if (last && first && last >= first) {
-      const command = repeatCommand(s.recurrence_rule, { day: ruleDay, end: last });
+      const command = repeatCommand(s.recurrence_rule, { day: ruleDay, end: last, often: 'keep' });
       const step: WriteStep = { part: E.repeats, target: 'series', id: s.id, version: s.version, command, order: 1 };
       const old = s.recurrence_rule && typeof s.recurrence_rule === 'object' ? { ...(s.recurrence_rule as Record<string, unknown>) } : {};
       const r = await saveNow([step], [old], E.toastEndsAfter(fullDate(last, t)));
@@ -522,7 +537,8 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
           <p className="txt" data-testid="course-repeats-why">A course runs a set number of classes, so its pattern can&rsquo;t change here. Open a date to change it, or add a date.</p>
         </V2Sheet>
       )}
-      {sheet === 'repeats' && s.format !== 'course' && <RepeatSheetV2 ws={ws} day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} onSave={saveRepeat} onClose={() => setSheet(null)} />}
+      {sheet === 'repeats' && s.format !== 'course' && <RepeatSheetV2 ws={ws} day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} onSave={saveRepeat} onCancelDate={(date, id) => { setSheet(null); setToNight(id ?? ws.dates.find((x) => x.occurrence_date === date)?.id ?? null); }} onClose={() => setSheet(null)} />}
+      {toNight && inRouter && <OpenNight id={toNight} onOpened={() => setToNight(null)} />}
       {sheet === 'video' && newStatus && <VideoSheet mode={mode} dateWords={day} gallery={ws.gallery ?? []} onGallery={saveGallery} onClose={() => setSheet(null)} />}
       {flyerProblem && <p className="nb-why" role="alert" data-testid="every-flyer-problem">{flyerProblem}</p>}
       {venueChange.node}

@@ -57,6 +57,7 @@ function repeatDraftFrom(raw: unknown): RepeatDraft | null {
   if (!nths.every((x) => x === -1 || (x >= 1 && x <= 4))) return null;
   if (!Number.isNaN(count) && (count < 1 || count > 500)) return null;
   const draft: RepeatDraft = { freq: r.freq, weekdays, interval: r.interval, monthBy: r.monthBy, day: r.day, nths, weekday: r.weekday, end: r.end, count, until: r.until };
+  if (typeof r.anchor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.anchor)) draft.anchor = r.anchor;
   return draft;
 }
 

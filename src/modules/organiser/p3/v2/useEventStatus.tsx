@@ -17,7 +17,7 @@ import type { OnSave } from './WhenSheet';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { pillOf } from './EventShell';
 import { StopRepeatSheet, bookedLine } from './TypeTools';
-import { CancelAllSheet, DayTicketOrders, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet, StatusMovesSheet, TakeOffSheet, canOpenDayOrders, type AdminMove } from './EventStatusSheets';
+import { CancelAllSheet, DayTicketOrders, DraftSheet, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet, StatusMovesSheet, TakeOffSheet, canOpenDayOrders, type AdminMove } from './EventStatusSheets';
 import { pauseNights, pausedToast, seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
 import './eventStatus.css';
 
@@ -41,7 +41,7 @@ const STATUS_LINK = {
 /** The refusals of series.remove that swap the sheet for Remove blocked. */
 const isBlocked = (m: string | null | undefined): boolean => !!m && (/series_has_sales/.test(m) || /ending it needs an admin/.test(m));
 
-type Open = 'moves' | 'off' | 'stop' | 'end' | 'pause' | 'cancelall' | 'remove' | 'blocked' | null;
+type Open = 'moves' | 'draft' | 'off' | 'stop' | 'end' | 'pause' | 'cancelall' | 'remove' | 'blocked' | null;
 
 interface Props {
   ws: EventWorkspace;
@@ -177,6 +177,8 @@ export function EventStatus(p: Props) {
           onKeepPast={(a) => void run(() => send('Taken off the site', seriesRemoveCommand(a)), close)}
           onHide={() => void run(() => send('Taken off the site', lifecycleCommand('archived')), close)} />
       )}
+      {open === 'draft' && isAdmin && <DraftSheet seriesId={s.id} paused={s.lifecycle_status === 'paused'} error={error} busy={busy} onClose={close}
+        onDraft={() => { if (!busy) void run(() => send('Back to draft', lifecycleCommand('draft')), close); }} />}
       {open === 'stop' && <StopRepeatSheet ws={ws} today={today} onClose={close} onStop={stop} />}
       {!p.admin && <button type="button" className="evs-quiet" data-testid="evs-link" onClick={() => { setError(null); setOpen('end'); }}>
         {p.weekly ? STATUS_LINK.weekly(name) : STATUS_LINK.other}

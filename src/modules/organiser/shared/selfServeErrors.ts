@@ -281,6 +281,9 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   { match: /^invalid_transition: series \S+ (is not a ruled recurring series|has format)/, message: 'This event does not repeat, so there is nothing to stop. Reload the page to see it as it is now.' },
   { match: /is not a date the recurrence rule/, message: 'The weekly pattern changed since this date was taken off, so it cannot be put back as a break. Add it as a date instead.' },
   { match: /is not a break on series/, message: 'That date is already back on the list. Reload the page.' },
+  // Editor gaps: an admin's change of organiser and move back to draft.
+  { match: /\borganiser_change_tickets_on_sale\b/, message: 'Tickets are on sale for this event, so its organiser cannot change. Stop sales first.' },
+  { match: /\bdraft_has_bookings\b/, message: 'People are booked on this event, so it cannot go back to draft. Pause it instead, so nobody new can book.' },
   { match: /^publish_blocked/, message: 'This event needs more details before it can go live again. Ask the Bachata Calendar team.' },
   { match: /^invalid_payload: name required/, message: 'Enter the event name.' },
   { match: /^(not_found|series_not_found)/, message: 'This date or event no longer exists. Reload the page.' },

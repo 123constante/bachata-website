@@ -122,7 +122,7 @@ function ShellTiles({ occurrenceId, raffleNight, ticketsSold, online, onOpenSold
         {tile('hub-raffle', raffleTop, V2.raffle, () => setRaffleOpen(true))}
       </div>
       {showGuests && <GuestSheet occurrenceId={occurrenceId} longDate={raffleNight.dayLabel} link={shareLink} toast={toast} seriesId={raffleNight.seriesId} weekly={!oneOff} open={guestOpen} onClose={() => setGuestOpen(false)} />}
-      {raffleOpen && <RaffleSheet night={raffleNight} onClose={() => setRaffleOpen(false)} />}
+      {raffleOpen && <RaffleSheet night={raffleNight} oneOff={oneOff} onClose={() => setRaffleOpen(false)} />}
     </>
   );
 }

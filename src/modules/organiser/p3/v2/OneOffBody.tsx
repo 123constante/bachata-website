@@ -58,10 +58,11 @@ function useOneOffSave(ws: EventWorkspace, saveNow: OnSave, busy?: boolean) {
     if (r.ok) setSheet(null);
     return r;
   };
-  const saveOrgs = async (command: OwnerCommand) => {
+  const saveOrgs = async (command: OwnerCommand, _ids: string[], ownLine = false) => {
     const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
-    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, { showFail: true });
+    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, ownLine ? { ranNothing: (raw) => !raw.network } : { showFail: true });
     if (r.ok) setSheet(null);
+    return r;
   };
   const setLife = (to: 'paused' | 'live', toast: string) => once(async () => {
     const step: WriteStep = { part: toast, target: 'series', id: s.id, version: s.version, command: lifecycleCommand(to), order: 1 };
