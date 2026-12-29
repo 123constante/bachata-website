@@ -19,8 +19,7 @@ import YourAreasPage from '../home/YourAreasPage';
 import { WORDS } from '../shared/look/words';
 import { AREA_ROLES } from '../home/rolesApi';
 import { SwitcherAreas } from '../home/SwitcherAreas';
-import { AREA_HREF, NOT_HELD_WORDS, OPEN_LABEL } from '../home/areaStatus';
-import { requiredLeftText } from '@/modules/organiser/shared/profileProgress';
+import { AREA_HREF, NOT_HELD_WORDS, toFinishWords, OPEN_LABEL } from '../home/areaStatus';
 
 const ok = (data: unknown) => Promise.resolve({ data, error: null });
 const EMPTY = {
@@ -87,7 +86,7 @@ describe('(a) a new sign-up who chose Teacher / DJ: the area renders an empty st
 });
 
 describe('(b) Your areas for the same new person (chose Dancer + Teacher at sign-up)', () => {
-  const sevenLeft = requiredLeftText(TEACHER_STEPS.length);
+  const sevenLeft = toFinishWords('teacher', TEACHER_STEPS.length);
 
   it('lists every role, each with one action; the chosen Teacher reads the open count with Open, DJ reads "Not added" with Add', async () => {
     mount(<YourAreasPage />);
@@ -97,9 +96,10 @@ describe('(b) Your areas for the same new person (chose Dancer + Teacher at sign
       expect(within(row).queryAllByRole('link').length + within(row).queryAllByRole('button').length).toBe(1);
     }
     const teacher = screen.getByTestId('area-row-teacher');
-    expect(within(teacher).getByRole('link', { name: OPEN_LABEL }).getAttribute('href')).toBe(AREA_HREF.teacher);
+    // The whole row is the one button (drawing); it reads Open.
+    expect(within(teacher).getByTestId('area-action-open').textContent).toContain(OPEN_LABEL);
     expect(screen.getByTestId('area-status-dj').textContent).toBe(NOT_HELD_WORDS);
-    expect(screen.getAllByTestId('area-action-ask').map((b) => b.textContent)).toEqual(['Add']);
+    expect(screen.getAllByTestId('area-action-ask').map((b) => b.textContent?.endsWith('Add'))).toEqual([true]);
   });
 
   it('the Switch profile sheet says the same words for Teacher and lists no DJ entry', async () => {
