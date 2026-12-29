@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
 import { londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
-import { L, MONTH_COPY, addDateWhy, monthAccess, type MonthDraft } from '@/modules/organiser/p3/model';
+import { L, addDateWhy } from '@/modules/organiser/p3/model';
 import { kindOfWorkspace, partialOf } from '@/modules/organiser/p3/data/eventPage';
 import { allDatesOf, emptyDatesCopy, olderDatesNote, seriesFactsOf, tagClass, type DateEntry, type DateFilter } from '@/modules/organiser/p3/data/dates';
 import { useOlderDates, withOlder } from '@/modules/organiser/p3/data/olderDates';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
-import { AddMonthSheet, dropMonthDraft, firstMonthDraft, keptMonthDraft } from '@/modules/organiser/p3/screens/AddMonthSheet';
+import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
+import { TEACH, againFoot, againPath, mayTeach } from '@/modules/organiser/p3/new/course/nextrun/teachAgain';
 import { DateSheets, type DateOpen } from '@/modules/organiser/p3/screens/DateSheet';
 import { WorkspaceGate } from '@/modules/organiser/p3/screens/EventPage';
 import { RetryButton } from '@/modules/organiser/p3/screens/parts';
@@ -27,7 +29,8 @@ const LOAD_OLDER = 'Load older dates';
 
 function AllDates({ ws: ws0 }: { ws: EventWorkspace }) {
   const today = londonTodayKey();
-  const [filter, setFilter] = useState<DateFilter>('coming');
+  const course = kindOfWorkspace(ws0) === 'course';
+  const [filter, setFilter] = useState<DateFilter>(course && ws0.series.lifecycle_status === 'ended' ? 'past' : 'coming');
   const [open, setOpen] = useState<DateOpen>(null);
   const toast = useToast(ws0.series.id, ws0.series.version);
   const close = useCallback(() => setOpen(null), [setOpen]);
@@ -37,16 +40,10 @@ function AllDates({ ws: ws0 }: { ws: EventWorkspace }) {
   const ws = older.data ? withOlder(ws0, older.data) : ws0;
   const view = allDatesOf(ws, today, filter);
   const addWhy = addDateWhy(seriesFactsOf(ws, today));
-  // Add next month (website slice B): a course's foot button; its draft outlives Close and a sign-in round trip
-  const course = kindOfWorkspace(ws) === 'course';
-  const month = monthAccess(ws.series.lifecycle_status);
-  const seriesId = ws0.series.id;
-  // back from signing in again: the kept draft opens the sheet as it was
-  const [kept] = useState(() => (course ? keptMonthDraft(seriesId) : null));
-  const [monthOpen, setMonthOpen] = useState(!!kept);
-  const [draft, setDraft] = useState<MonthDraft | null>(kept);
-  useEffect(() => { if (kept) dropMonthDraft(seriesId); }, [kept, seriesId]);
-  const openMonth = () => { if (!draft) setDraft(firstMonthDraft(ws, today)); setMonthOpen(true); };
+  // A course's one foot button: "Teach this course again", or why not. Nothing until this person's role is known.
+  const navigate = useNavigate();
+  const home = useP3Home();
+  const foot = againFoot(ws, today, mayTeach(home.data?.organisers.find((o) => ws.organiserIds.includes(o.id) && mayTeach(o))));
   // an older read sends no next_before: it can only say so (partialOf), not page
   // F6: when the page guard stopped the walk, tapping again does nothing, so no button
   const stopped = !!older.data && !older.data.complete;
@@ -72,7 +69,7 @@ function AllDates({ ws: ws0 }: { ws: EventWorkspace }) {
           ))}
         </div>
       ) : (
-        <p className="nb-why" data-testid="p3-dates-empty">{emptyDatesCopy(ws, today, filter)}</p>
+        <p className="nb-why" data-testid="p3-dates-empty">{emptyDatesCopy(ws, today, filter, !!foot.button && !foot.off)}</p>
       )}
       {older.isError && !older.isFetching ? (
         <div className="p3-state" data-testid="p3-older-error">
@@ -85,9 +82,12 @@ function AllDates({ ws: ws0 }: { ws: EventWorkspace }) {
         </button>
       )}
       <div className="p3-tray">
-        {course ? (month.can
-          ? <button type="button" className="p3-btn" onClick={openMonth} data-testid="p3-add-month">{MONTH_COPY.button}</button>
-          : <p className="p3-note" data-testid="p3-month-why">{month.why}</p>
+        {course ? (
+          <>
+            {foot.button && <button type="button" className="p3-btn" disabled={foot.off} onClick={() => navigate(againPath(ws.series.id))} data-testid="next-entry">{TEACH.button}</button>}
+            {foot.button && !foot.off && <p className="p3-note">{TEACH.line}</p>}
+            {foot.why && <p className="p3-note" data-testid="next-why">{foot.why}</p>}
+          </>
         ) : (
           <>
             <button type="button" className="p3-btn" disabled={!!addWhy} onClick={() => setOpen({ kind: 'add' })} data-testid="p3-add-date">{L.addDate}</button>
@@ -95,10 +95,6 @@ function AllDates({ ws: ws0 }: { ws: EventWorkspace }) {
           </>
         )}
       </div>
-      {course && monthOpen && draft && (
-        <AddMonthSheet ws={ws} today={today} draft={draft} onDraft={setDraft} onClose={() => setMonthOpen(false)}
-          onAdded={(n) => { setMonthOpen(false); setDraft(null); setFilter('coming'); toast.show({ text: MONTH_COPY.done(n), undo: null }); }} />
-      )}
       <DateSheets ws={ws} today={today} open={open} onClose={close} onDone={(d) => { setOpen(null); toast.show(d); }} />
       {toast.node}
     </WeekShell>

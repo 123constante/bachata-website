@@ -12,6 +12,8 @@ import { dayChangeCommand } from '../../events/eventModel';
 import { londonTodayKey } from '@/lib/londonDate';
 import { batchLoader } from '@/lib/batchRpc';
 import { supabase } from '@/integrations/supabase/client';
+import { useP3Home } from '../data/useP3Data';
+import { TEACH, againPath, mayTeach } from '../new/course/nextrun/teachAgain';
 
 /*
  * My events, new blocks behind flag organiserMatchEventPage: Paused, Live again, Finished, Removed.
@@ -93,13 +95,23 @@ export function LiveAgainLine() {
 
 export function FinishedBlock({ id, name, canRestart, onLive, onAdd, onPast, store }: { id: string; name: string; canRestart: boolean; onLive: () => void; onAdd: () => void; onPast: () => void; store: RestartStore }) {
   const r = useRestart(id, onLive, store, true);
+  const navigate = useNavigate();
+  const { data } = useP3Home();
+  const page = data?.organisers.find((o) => o.series.some((s) => s.id === id));
+  const again = mayTeach(page) && page?.series.find((s) => s.id === id)?.format === 'course';
   return (
     <div className="r4me-block r4me-fin" data-testid="r4me-finished">
       <span className="r4me-finpill">Finished</span>
       <p className="r4me-fintitle">{name} has finished</p>
       {r.error && <p className="r4me-berr" role="alert" data-testid="r4me-restart-error">{r.error}</p>}
+      {again && (
+        <>
+          <button type="button" className="r4me-badd" onClick={() => navigate(againPath(id))} data-testid="next-entry">{TEACH.button}</button>
+          <p className="p3-note">{TEACH.line}</p>
+        </>
+      )}
       {canRestart && <button type="button" className="r4me-bout" disabled={r.busy} onClick={() => void r.send()} data-testid="r4me-restart">Make it live again</button>}
-      <button type="button" className="r4me-badd" onClick={onAdd} data-testid="r4me-fin-add">Add an event</button>
+      {!again && <button type="button" className="r4me-badd" onClick={onAdd} data-testid="r4me-fin-add">Add an event</button>}
       <button type="button" className="r4me-btext" onClick={onPast} data-testid="r4me-fin-past">See past events</button>
     </div>
   );
