@@ -78,6 +78,7 @@ import { optimizedImageUrl } from '@/lib/imageCdn';
 import { cancelledLabel } from '@/lib/cancelLabel';
 import { MapDisposer } from '@/lib/leaflet-safety';
 import { recordHomeTap } from '@/lib/homeTaps';
+import { courseRowLabel } from '@/lib/courseRowLabel';
 import type { MapEvent } from './mapTypes';
 import { fitBox, padBox } from './nearFit';
 import {
@@ -88,6 +89,7 @@ import {
   CATEGORY_COLORS,
   CATEGORY_LABEL,
   formatTimeRange,
+  todayStr,
 } from './mapTypes';
 import { groupPinsByLocation, type LocationGroup } from './mapListDerivations';
 import { TILE_URL, TILE_REF_URL, TILE_MAX_NATIVE_ZOOM, ATTR } from './basemapTiles';
@@ -321,7 +323,9 @@ function teaserDotIcon(count: number, color: string): L.DivIcon {
   });
 }
 
-function popupHtml(e: MapEvent): string {
+export function popupHtml(e: MapEvent): string {
+  const label = courseRowLabel(e.course, todayStr());
+  const course = label ? `<div style="font-size:12px;font-weight:700;color:#FFA600;margin-bottom:3px">${esc(label.one)}</div>` : '';
   const cat = deriveCategory(e);
   const color = CATEGORY_COLORS[cat];
   const scene = eventScene(e);
@@ -345,7 +349,7 @@ function popupHtml(e: MapEvent): string {
   return (
     `<div class="rpop"><div class="rpop-cv cv ${sceneClass}">${cover}<span class="grain"></span></div>` +
     `<div class="rpop-body">${cancelled}<div class="rpop-t">${esc(e.name)}</div>` +
-    `<div class="rpop-lines">${line}</div>${venue}` +
+    `${course}<div class="rpop-lines">${line}</div>${venue}` +
     `<a class="rpop-cta" href="${href}">View event ${ARROW_SVG}</a></div></div>`
   );
 }
