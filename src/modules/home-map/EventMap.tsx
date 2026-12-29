@@ -178,6 +178,8 @@ interface EventMapProps {
    *  gesture survives that the design says is gone. The full list lives in the
    *  constructor below, spelled out by name for exactly that reason. */
   teaser?: boolean;
+  /** Teaser only: the picked day. Frames every pin clear of the chip and foot strip, and reframes when it changes. */
+  fitDay?: string | null;
   /** Teaser mode only: any tap on the map. Leaflet suppresses `click` after a
    *  drag, so this is genuinely tap-not-drag with no threshold of our own. */
   onTeaserTap?: () => void;
@@ -418,6 +420,7 @@ export default function EventMap({
   userCoords,
   nearFit = null,
   teaser = false,
+  fitDay = null,
   onTeaserTap,
   onVenueSelect,
 }: EventMapProps) {
@@ -434,6 +437,8 @@ export default function EventMap({
   // The markers currently added to the cluster group (drives fit-to-pins).
   const shownRef = useRef<L.Marker[]>([]);
   const didInitialFit = useRef(false);
+  const fitDayRef = useRef(fitDay);
+  fitDayRef.current = fitDay;
   // VENUE MODE: the repOccId whose panel is currently open, so a close event
   // can tell "the user dismissed this" from "a newer panel replaced it".
   const openRepRef = useRef<string | null>(null);
@@ -863,6 +868,14 @@ export default function EventMap({
       );
       const b = L.latLngBounds(core.length ? core : pts);
       if (teaser) {
+        // A picked day is a few venues and each must be seen: fit BOTH axes, clear of
+        // the top chip and the foot strip, and allow one step further out to do it.
+        const onDay = Boolean(fitDayRef.current);
+        m.setMinZoom(onDay ? Math.min(minZoom, 8.5) : minZoom);
+        if (onDay) {
+          m.fitBounds(b, { paddingTopLeft: [26, 36], paddingBottomRight: [26, 56], maxZoom: 12, animate });
+          return;
+        }
         // Fit the LONGITUDE span and let latitude CROP. A plain fitBounds fits
         // BOTH axes, so on a wide short card the LIMITING axis is height:
         // measured at 824x105 (~8:1) against London bounds of ~1.9:1 it zoomed
@@ -1310,6 +1323,17 @@ export default function EventMap({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visKey, eventsKey]);
+
+  // A picked day reframes when the day or its pins change, and once more when it is cleared.
+  // Runs after the visibility effect so shownRef is current. Near me keeps its own frame.
+  const dayKey = fitDay ? `${fitDay}|${visKey}|${eventsKey}` : '';
+  const hadDay = useRef(false);
+  useEffect(() => {
+    if (!teaser || (!dayKey && !hadDay.current)) return;
+    hadDay.current = Boolean(dayKey);
+    if (!nearFit) fitRef.current?.(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayKey]);
 
   // ---- glow (re-applied after visibility rebuilds the icon DOM) ------------
   useEffect(() => {

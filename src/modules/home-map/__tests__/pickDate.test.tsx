@@ -94,7 +94,8 @@ describe('Pick date', () => {
     expect(screen.queryByText('Monday Social')).toBeNull();
     expect(screen.getByText('Wed Social')).toBeTruthy();
     expect(screen.getByText('Bristol Fest')).toBeTruthy();
-    expect([...lastMap().visible].sort()).toEqual(['Wed Off', 'Wed Social']);
+    // A night that is off stays in the list but gets no pin (P828).
+    expect([...lastMap().visible]).toEqual(['Wed Social']);
     expect(screen.getByText('1 on Wed 30 Dec in London')).toBeTruthy();
     expect(screen.getByText('1 venue')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Open the full map/ }).getAttribute('href')).toBe('/city/london-gb/map?day=2026-12-30');

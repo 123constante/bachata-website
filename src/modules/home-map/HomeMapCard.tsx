@@ -84,10 +84,16 @@ export default function HomeMapCard({
   // the title says why, rather than painting a blank fenced view of London.
   const tonightIsEmpty = state.tab === 'tonight' && state.mapVisible.length === 0;
   const allOccIds = useMemo(() => state.pins.map((p) => p.occurrence_id), [state.pins]);
-  const visible = tonightIsEmpty ? allOccIds : state.mapVisible;
+  const day = state.pickedDay;
+  // A picked day also draws no pin for a night that is off, so pins match the venue count.
+  const visible = useMemo(() => {
+    const ids = tonightIsEmpty ? allOccIds : state.mapVisible;
+    if (!day) return ids;
+    const off = new Set(state.pins.filter((p) => p.is_cancelled).map((p) => p.occurrence_id));
+    return ids.filter((id) => !off.has(id));
+  }, [tonightIsEmpty, allOccIds, state.mapVisible, state.pins, day]);
 
   // A picked day counts only events still on, in this city, and their venues.
-  const day = state.pickedDay;
   const live = useMemo(
     () => (day ? partitionRemote(state.listEvents, citySlug).local.filter((e) => !e.is_cancelled) : []),
     [day, state.listEvents, citySlug],
@@ -170,6 +176,7 @@ export default function HomeMapCard({
         onHover={noop}
         onReady={state.onMapReady}
         teaser
+        fitDay={day}
         onTeaserTap={openMap}
         popupMode="none"
         compact
