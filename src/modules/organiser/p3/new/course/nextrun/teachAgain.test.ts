@@ -26,13 +26,19 @@ describe('what is sent', () => {
     ['monthly with a skip', make({ pattern: 'month', skipped: ['2027-01-05'] }), { classes: 3, pattern: 'monthly', first_date: '2026-12-01', skip_dates: ['2027-01-05'] }],
     ['picked, old skips ignored', make({ pattern: 'picked', picked: ['2026-12-09', '2026-12-02'], skipped: ['2026-12-08'] }), { classes: 2, pattern: 'picked', first_date: '2026-12-02', dates: ['2026-12-02', '2026-12-09'], skip_dates: [] }],
   ])('%s, both prices empty: no price key', (_n, c, want) => {
-    expect(againPayload(c, ID, NOW)).toEqual(want);
+    expect(againPayload(c, ID, NOW, null)).toEqual(want);
+  });
+  it('a typed price keeps the stored entries without a kind; no price sends no key', () => {
+    const extra = { id: 'x', name: 'Couple', price: 150, currency: 'GBP' };
+    const stored = [{ id: 'a', name: 'Whole course', price: 80, currency: 'GBP', kind: 'course' }, extra];
+    expect(againPayload(make({ price: '85' }), ID, NOW, stored).default_passes).toEqual([expect.objectContaining({ kind: 'course', price: 85 }), extra]);
+    expect(againPayload(make({}), ID, NOW, stored)).not.toHaveProperty('default_passes');
   });
   it('course price only, then both; one class first; a free course sends none', () => {
-    expect(againPayload(make({ price: '85' }), ID, NOW).default_passes).toMatchObject([{ kind: 'course', name: 'Whole course', price: 85 }]);
-    expect(againPayload(make({ price: '85', onePrice: '12.50' }), ID, NOW).default_passes).toMatchObject([{ kind: 'one_class', price: 12.5 }, { kind: 'course', price: 85 }]);
-    expect(againPayload(make({ price: '85', pay: ['free'] }), ID, NOW)).not.toHaveProperty('default_passes');
-    expect(againPayload(make({ onePrice: '12' }), ID, NOW)).not.toHaveProperty('default_passes');
+    expect(againPayload(make({ price: '85' }), ID, NOW, null).default_passes).toMatchObject([{ kind: 'course', name: 'Whole course', price: 85 }]);
+    expect(againPayload(make({ price: '85', onePrice: '12.50' }), ID, NOW, null).default_passes).toMatchObject([{ kind: 'one_class', price: 12.5 }, { kind: 'course', price: 85 }]);
+    expect(againPayload(make({ price: '85', pay: ['free'] }), ID, NOW, null)).not.toHaveProperty('default_passes');
+    expect(againPayload(make({ onePrice: '12' }), ID, NOW, null)).not.toHaveProperty('default_passes');
   });
 });
 

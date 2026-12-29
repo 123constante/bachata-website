@@ -1,6 +1,7 @@
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { isNetworkFailure, isOnboardingRefusal } from '@/modules/organiser/shared/selfServeErrors';
 import { DATE_CAP } from '@/modules/organiser/p3/model';
+import { ownerPassesFromStored } from '@/modules/organiser/shared/seriesCommands';
 import { isSessionEndedError } from '@/modules/organiser/p3/data/sessionEnded';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { COUNT_MAX, COUNT_MIN, WORDS, classDates, dayWords, type CourseMake, type Now, type Pattern } from '../courseMake';
@@ -73,13 +74,17 @@ export const freshAgain = (on: CourseMake): CourseMake => ({
   count: Math.min(COUNT_MAX, Math.max(COUNT_MIN, classDates(on).length)),
 });
 
-/** Only the keys this call takes. Both prices empty (or a free course) = no price key, which keeps the old ones. */
-export function againPayload(c: CourseMake, seriesId: string, now: Now): Record<string, unknown> {
+/**
+ * Only the keys this call takes. Both prices empty (or a free course) = no price key, which keeps the old ones.
+ * A typed price replaces the whole stored list, so entries without a kind go back as they were (as on Prices).
+ */
+export function againPayload(c: CourseMake, seriesId: string, now: Now, stored: unknown): Record<string, unknown> {
   const all = coursePayload(c, '', now, { seriesId, cityId: null });
   const { classes, pattern, first_date, dates, skip_dates, default_passes } = all;
   return {
     classes, pattern, first_date, ...(dates ? { dates } : {}), skip_dates,
-    ...(Array.isArray(default_passes) && default_passes.length ? { default_passes } : {}),
+    ...(Array.isArray(default_passes) && default_passes.length
+      ? { default_passes: [...default_passes, ...(ownerPassesFromStored(stored) ?? []).filter((p) => !p.kind)] } : {}),
   };
 }
 

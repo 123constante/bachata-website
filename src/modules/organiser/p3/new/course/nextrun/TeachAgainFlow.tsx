@@ -46,7 +46,7 @@ function Flow({ ws, page, user }: { ws: EventWorkspace; page: HomeOrganiser; use
     return { ...c, raffle, venue: venue ? venueOf(venue) : c.venue && { ...c.venue, name: 'Your venue' } };
   }, [ws, today, raffle, venue]);
   const fresh = useMemo(() => freshAgain(current), [current]);
-  const { next, at, change, goTo, save } = useTeachAgain(user, id, fresh);
+  const { next, at, change, goTo, save } = useTeachAgain(user, id, fresh, ws.series.passes);
   const [state, setState] = useState<'idle' | 'saving' | 'error' | 'signedout'>('idle');
   const [failed, setFailed] = useState<string>();
   const [tried, setTried] = useState(false);
