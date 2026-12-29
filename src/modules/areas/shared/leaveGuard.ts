@@ -2,7 +2,7 @@
 // sheet registers `ask`. Under the production data router (app/root.tsx) the frame ALSO registers a router blocker
 // (useAreaLeaveBlocker), which catches every in-app exit: browser Back/Forward, header links, switcher rows. Then links
 // navigate normally and the blocker asks. The store's own asking is the fallback for MemoryRouter / BrowserRouter.
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 let dirty = false;
 let ask: ((go: () => void) => void) | null = null;
@@ -40,10 +40,11 @@ export function useRegisterLeaveAsk(open: (go: () => void) => void): void {
 }
 
 /** A form reports whether it holds unsaved edits. Also warns on closing the tab while dirty. */
-export function useLeaveGuard(isDirty: boolean): void {
+export function useLeaveGuard(isDirty: boolean, warnOnClose = true): void {
   useEffect(() => {
     dirty = isDirty;
     if (!isDirty) return undefined;
+    if (!warnOnClose) return () => { dirty = false; };
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       // Safari and older Chromium show the prompt only when returnValue is set.
@@ -54,5 +55,20 @@ export function useLeaveGuard(isDirty: boolean): void {
       window.removeEventListener('beforeunload', warn);
       dirty = false;
     };
-  }, [isDirty]);
+  }, [isDirty, warnOnClose]);
+}
+
+/**
+ * A screen with its own leave sheet (the new-event screens): a Switch row or Add opens that sheet too. `leave` goes
+ * where the person was heading, else runs `fallback`. Closing the sheet any way forgets where that was. The screen
+ * keeps its own tab-close warning.
+ */
+export function useOwnLeaveSheet(isDirty: boolean, showing: boolean, show: () => void) {
+  const going = useRef<(() => void) | null>(null);
+  const showNow = useRef(show);
+  useEffect(() => { showNow.current = show; });
+  useLeaveGuard(isDirty, false);
+  useRegisterLeaveAsk(useCallback((go: () => void) => { going.current = go; showNow.current(); }, []));
+  useEffect(() => { if (!showing) going.current = null; }, [showing]);
+  return (fallback: () => void) => (going.current ?? fallback)();
 }

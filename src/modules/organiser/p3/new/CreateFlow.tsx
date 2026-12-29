@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
@@ -19,7 +19,7 @@ import {
   leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, parseAt, parseStoredDraft, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate,
   DRAFT_STORE_KEY, NAME_MAX, type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
-import { useLeaveGuard, useRegisterLeaveAsk } from '@/modules/areas/shared/leaveGuard';
+import { useOwnLeaveSheet } from '@/modules/areas/shared/leaveGuard';
 import { LANDED_PARAM, changeSeriesOrganiser, claimDraftFor, claimStoredDraft, forgetStoredDraft, moveDraftTo, readEarlyResume, settleLeftCreate, useCreateSave, type EarlyResume } from './useCreateSave';
 import { SessionsSheetLook } from './SessionsSheetLook';
 import { latestTeachers } from './lastTeachers';
@@ -212,10 +212,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   };
   // Option C leave guard: Back, Cancel and the phone back open the sheet; a tab close or reload asks the browser.
   const guardNow = CREATE_LOOK && (!!sheet || leaveSheetNeeded(d, hasCover)) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed');
-  // The Switch sheet and its Add ask through this store, so they open the same leave sheet; `askedGo` is where they were going.
-  const askedGo = useRef<(() => void) | null>(null);
-  useLeaveGuard(guardNow);
-  useRegisterLeaveAsk(useCallback((go: () => void) => { askedGo.current = go; setLeaving(true); }, []));
+  const leave = useOwnLeaveSheet(guardNow, leaving, () => setLeaving(true));
   useEffect(() => {
     if (!guardNow) return;
     const onClick = (e: MouseEvent) => {
@@ -243,8 +240,8 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       window.removeEventListener('beforeunload', onUnload);
     };
   }, [guardNow, guard, back.to]);
-  const keepEditing = () => { askedGo.current = null; setLeaving(false); setGuard((g) => g + 1); };
-  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); if (askedGo.current) askedGo.current(); else navigate(leaveTo); };
+  const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
+  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(leaveTo)); };
   const end = (
     <button type="button" className="p3-link p3-new-top-end" onClick={cancel} disabled={busy} data-testid="p3-new-cancel">Cancel</button>
   );
@@ -556,7 +553,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
             <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
               onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
             {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
-            <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+            <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(P3_PATHS.events)); }} data-testid="p3-new-leave-discard">Leave without saving</button>
           </Sheet>
         </OnBody>
       )}
