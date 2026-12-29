@@ -542,7 +542,7 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
     return (
       <BentoTile title={BLOCK_TITLES.raffle} color={BLOCK_COLORS.raffle}>
         <div className="rsb-root" aria-label="Raffle" data-testid="raffle-box">
-          <Cabinet spinPhase="idle" prizeFull="a free night" />
+          <div className="rsb-machine-row"><Cabinet spinPhase="idle" prizeFull="a free night" /></div>
           <div data-testid="raffle-winner-strip">
             <p className="sub">Won this event</p>
             <div className="wchips">
