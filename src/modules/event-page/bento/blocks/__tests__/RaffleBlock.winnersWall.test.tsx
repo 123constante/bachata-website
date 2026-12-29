@@ -44,12 +44,11 @@ beforeEach(() => {
 const join = () => window.localStorage.setItem('bcal_raffle_pool_joined', '1');
 
 describe('RaffleBlock winners wall', () => {
-  it('joined: keep-list renders with the wall and the more-chances line', () => {
+  it('joined: the strip replaces the machine and the wall renders', () => {
     join();
     mount();
-    expect(screen.getByText('Win a free night')).toBeTruthy();
     expect(screen.getByTestId('raffle-youre-in')).toBeTruthy();
-    expect(screen.getByTestId('raffle-more-chances')).toBeTruthy();
+    expect(screen.queryByTestId('raffle-enter')).toBeNull();
     expect(screen.getByTestId('raffle-winners-wall')).toBeTruthy();
   });
   it('joined: 6 winners, warm copy, no rejection words', () => {

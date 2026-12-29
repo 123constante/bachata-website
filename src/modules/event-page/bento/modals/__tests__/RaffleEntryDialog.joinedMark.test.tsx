@@ -40,6 +40,10 @@ import { isRafflePoolJoined, markRafflePoolJoined } from '@/lib/raffleSession';
 import { RAFFLE_POOL_ENTRY_KEY } from '@/hooks/useRaffleEventBox';
 import { openBox } from '@/lib/__tests__/raffleBoardFixtures';
 
+// Reduced motion: the lever opens the entry dialog at once, with no spin to wait for.
+const reducedMotion = () => {
+  window.matchMedia = ((q: string) => ({ matches: q.includes('prefers-reduced-motion'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+};
 const NUMBER = '+447700900123';
 const PAGES = [
   { page: '/raffles', ui: <RaffleRedesignA />, enter: () => screen.queryByTestId('raffles-enter') },
@@ -49,6 +53,7 @@ const reply = (data: unknown) => h.rpcLoose.mockResolvedValue({ data, error: nul
 
 beforeEach(() => {
   cleanup();
+  reducedMotion();
   window.localStorage.clear(); window.sessionStorage.clear();
   h.rpcLoose.mockReset(); h.toastError.mockReset();
   h.send.mockReset().mockResolvedValue('sent');
