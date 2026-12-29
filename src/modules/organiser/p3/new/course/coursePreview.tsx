@@ -64,8 +64,12 @@ export function coursePreviewSnapshot(c: CourseMake, page: Page, venue: VenueOpt
   return { snapshot, programme, raffle };
 }
 
+let madeCount = 0;
+
 /** A client that only holds what it was given: no screen inside it can send a read. */
 class StillClient extends QueryClient {
+  readonly made = ++madeCount;
+
   override defaultQueryOptions<A = unknown, B = Error, C = A, D = A, K extends QueryKey = QueryKey, P = never>(
     options: QueryObserverOptions<A, B, C, D, K, P> | DefaultedQueryObserverOptions<A, B, C, D, K>,
   ): DefaultedQueryObserverOptions<A, B, C, D, K> {
@@ -73,14 +77,12 @@ class StillClient extends QueryClient {
   }
 }
 
-let made = 0;
-
 /** The real event page over the course on this phone. */
 export default function CoursePreview({ course, page, venue, now }: { course: CourseMake; page: Page; venue: VenueOption | null; now: Now }) {
   const [at] = useState(now);
   const user = useAuth().user?.id ?? null;
   const { id, name, avatar_url } = page;
-  const { client, key } = useMemo(() => {
+  const client = useMemo(() => {
     const qc = new StillClient();
     const { snapshot, programme, raffle } = coursePreviewSnapshot(course, { id, name, avatar_url }, venue, at);
     qc.setQueryData(eventPageQueryKey(PREVIEW_ID, null), snapshot);
@@ -92,9 +94,8 @@ export default function CoursePreview({ course, page, venue, now }: { course: Co
       qc.setQueryData(['occurrence-program', o.occurrenceId], programme);
       qc.setQueryData(['raffle-box', PREVIEW_ID, o.occurrenceId], raffle);
     });
-    made += 1;
-    return { client: qc, key: made };
+    return qc;
   }, [course, id, name, avatar_url, venue, at, user]);
   // The page's reads stay with the client they started on, so a new one (the venue list came in late) needs a new page.
-  return <QueryClientProvider key={key} client={client}><BentoPage eventId={PREVIEW_ID} occurrenceId={null} preview /></QueryClientProvider>;
+  return <QueryClientProvider key={client.made} client={client}><BentoPage eventId={PREVIEW_ID} occurrenceId={null} preview /></QueryClientProvider>;
 }
