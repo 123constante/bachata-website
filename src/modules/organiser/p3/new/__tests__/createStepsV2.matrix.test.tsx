@@ -138,7 +138,8 @@ describe('organiserLookCreate', () => {
     flags.organiserLookCreate = true;
     at(P3_PATHS.create);
     await screen.findByTestId('p3-ask-next');
-    expect(document.body.textContent).toContain('step 1 of 4');
+    expect(document.body.textContent).toContain('Step 1'); // how many steps there are depends on the answer (a course has 6)
+    expect(screen.getByRole('button', { name: /A course/ })).toBeTruthy();
     expect(picked()).toEqual([]);
     expect(nextButton().disabled).toBe(true);
     await howOften('weekly');

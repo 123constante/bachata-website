@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
@@ -6,7 +6,16 @@ import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { afterKind, changeKind, parseStoredDraft, DRAFT_STORE_KEY, type CreateDraft, type CreateKind } from '@/modules/organiser/p3/new/model';
 import { LANDED_PARAM, forgetStoredDraft, readEarlyResume } from '@/modules/organiser/p3/new/useCreateSave';
 import { FlyerStart } from '@/modules/organiser/p3/new/FlyerStart';
-import { flyerReaderOn, forgetFlyerHandoff } from '@/modules/organiser/p3/new/useFlyerRead';
+import { flyerReaderOn, forgetFlyerHandoff, offerFlyerCourses } from '@/modules/organiser/p3/new/useFlyerRead';
+import { useAuth } from '@/hooks/useAuth';
+import { ForContext } from '@/modules/organiser/p3/new/forStore';
+import { CAN_CREATE_ROLES, QUOTA_COPY } from '@/modules/organiser/p3/new/serverDraft';
+import { dropCourse, keptCourses, leftWords } from '@/modules/organiser/p3/new/course/useCourseSave';
+import { StartFlyer } from '@/modules/organiser/p3/new/course/views/StartFlyer';
+import type { StartAnswers } from '@/modules/organiser/p3/new/course/views/StartParts';
+import { StartTile } from '@/modules/organiser/p3/new/course/views/StartTile';
+import { useOnline } from '@/modules/organiser/ui/StateKit';
+import { useOrganiserChoice } from '@/modules/organiser/switch/useOrganiserChoice';
 import { answersOf, saveAnswers } from '@/modules/organiser/p3/new/stepOneModel';
 import { WhatAndWhen, type Every, type How } from '@/modules/organiser/p3/new/WhatAndWhen';
 import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
@@ -56,6 +65,7 @@ export function HowOftenStep({ organiserId, pageCount, current = null, busy = fa
   const [params] = useSearchParams();
   const today = useLondonToday();
   const [flyerOpen, setFlyerOpen] = useState(false);
+  const forAnother = useContext(ForContext) !== null;
   const [stored] = useState(storedDraft);
   // S2.13 R1: a created draft goes on only on the screen that holds it (its sid on the link); any other way in starts a new one (R2-2)
   const sid = params.get(LANDED_PARAM);
@@ -71,6 +81,19 @@ export function HowOftenStep({ organiserId, pageCount, current = null, busy = fa
     const url = flags.organiserLookCreate && to.includes('at=form') ? `${to}&step=2` : to;
     navigate(kept?.created && sid ? `${url}&${LANDED_PARAM}=${encodeURIComponent(sid)}` : url);
   };
+  // A course can only be started as something new, on a page of one's own.
+  const courses = !forAnother && !kept?.created;
+  useEffect(() => {
+    offerFlyerCourses(courses && flyerOpen);
+    return () => offerFlyerCourses(false);
+  }, [courses, flyerOpen]);
+  if (flyerOpen && courses) {
+    return (
+      <StartFlyer onBack={() => setFlyerOpen(false)}>
+        <FlyerStart today={today} organiserId={organiserId} pageCount={pageCount} onBlank={() => setFlyerOpen(false)} />
+      </StartFlyer>
+    );
+  }
   if (flyerOpen) {
     return (
       <Shell title="Start from a flyer" small="New event &middot; step 1 of 4" back={{ to: P3_PATHS.events, label: 'Cancel' }} testId="p3-new-kind">
@@ -78,7 +101,48 @@ export function HowOftenStep({ organiserId, pageCount, current = null, busy = fa
       </Shell>
     );
   }
-  return <WhatAndWhen initial={answersOf(kept)} busy={busy} onNext={next} onFlyer={flyerReaderOn() ? () => setFlyerOpen(true) : undefined} />;
+  const onFlyer = flyerReaderOn() ? () => setFlyerOpen(true) : undefined;
+  if (courses) return <StartNew initial={answersOf(kept)} busy={busy} organiserId={organiserId} onNext={next} onFlyer={onFlyer} />;
+  return <WhatAndWhen initial={answersOf(kept)} busy={busy} onNext={next} onFlyer={onFlyer} />;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Step 1 of something new: the three answers of today and "A course", with the courses left unfinished above them. */
+function StartNew({ initial, busy, organiserId, onNext, onFlyer }: {
+  initial: ReturnType<typeof answersOf>; busy: boolean; organiserId: string | null; onNext: (a: { how: How; every: Every }) => void; onFlyer?: () => void;
+}) {
+  const navigate = useNavigate();
+  const online = useOnline();
+  const user = useAuth().user?.id;
+  const { home, organisers, selected } = useOrganiserChoice();
+  const [value, setValue] = useState<StartAnswers>({ how: initial.how ?? undefined, every: initial.every ?? undefined });
+  const [, redraw] = useState(0);
+  const [dayAgo] = useState(() => Date.now() - DAY_MS);
+  const page = organisers.find((o) => o.id === organiserId) ?? selected;
+  const series = page?.series ?? [];
+  // One on the site that is live, ended or deleted by now is finished here too (a list older than the course knows nothing yet).
+  const over = (id: string, touched: number) => home.dataUpdatedAt > touched && series.find((s) => s.id === id)?.lifecycle_status !== 'draft';
+  const left = keptCourses(user, page?.id).filter((k) => !k.server || !over(k.id, k.touched)).map((k) => ({
+    key: k.id, ...leftWords(k),
+    onOpen: () => navigate(k.server ? P3_PATHS.event(k.id) : P3_PATHS.createCourse(k.org, k.id)),
+    onThrow: k.server || !user ? undefined : () => { dropCourse(user, k.id); redraw((x) => x + 1); },
+  }));
+  const see = { button: 'See my events', onTap: () => navigate(P3_PATHS.events) };
+  // The server's own two limits (25 open, 20 in 24 hours), said before anything is typed.
+  const stop = value.how !== 'course' || !page ? undefined
+    : !CAN_CREATE_ROLES.includes(page.role) ? { ...see, title: `You cannot add events to ${page.name}.`, line: 'Ask its owner to make you a manager.' }
+      : series.filter((s) => s.lifecycle_status !== 'archived' && s.lifecycle_status !== 'ended').length >= 25 ? { ...see, title: QUOTA_COPY.open, button: QUOTA_COPY.deleteLink }
+        : series.filter((s) => Date.parse(s.created_at) > dayAgo).length >= 20 ? { ...see, title: QUOTA_COPY.daily } : undefined;
+  return (
+    <StartTile value={value} onChange={setValue} status={busy ? 'saving' : online ? 'idle' : 'offline'} left={left} stop={stop} onFlyer={onFlyer}
+      forPage={organisers.length > 1 && page ? { name: page.name, onChange: () => navigate(P3_PATHS.create) } : undefined}
+      onSignIn={() => undefined} onBack={() => navigate(P3_PATHS.events)}
+      onNext={() => {
+        if (value.how === 'course') { if (page) navigate(P3_PATHS.createCourse(page.id)); return; }
+        if (value.how) onNext({ how: value.how, every: value.every ?? 'week' });
+      }} />
+  );
 }
 
 /**

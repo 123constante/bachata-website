@@ -69,6 +69,9 @@ const RULES = [
       'src/modules/raffle-win/__tests__/beenBeforeModel.test.ts',
       'src/pages/__tests__/RaffleWin.beenTo.test.tsx',
       'src/modules/organiser/shared/goLiveCheck.ts',
+      // organiser_save_course_v1 takes the page as organiser_id (admin RPC contract); its spec checks that payload.
+      'src/modules/organiser/p3/new/course/courseSave.ts',
+      'src/modules/organiser/p3/new/course/courseSave.test.ts',
       // Editor v2 save engine: the series.set_organisers step payload key is organiser_ids (admin RPC contract).
       'src/modules/organiser/p3/v2/editorModel.ts',
       'src/modules/organiser/p3/v2/__tests__/saveNow.test.ts',

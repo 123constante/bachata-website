@@ -28,7 +28,7 @@ export function StartFrame({ ready, status, stop, left, forPage, onNext, onFlyer
   const busy = status === 'saving';
   return (
     <main className="p3-main" data-testid="p3-new-kind">
-      <WeekShell back="Cancel" onBack={onBack} title="New event or course" small="Step 1">
+      <WeekShell back="Cancel" backTestId="org-back" onBack={onBack} title="New event or course" small="Step 1">
         {status === 'offline' && <NoSignalBanner />}
         {status === 'signedout' && <SignInAgain onSignIn={onSignIn} />}
         {forPage && <p className="p3-note cm-for">For <b>{forPage.name}</b> <button type="button" className="p3-link" onClick={forPage.onChange}>Change</button></p>}

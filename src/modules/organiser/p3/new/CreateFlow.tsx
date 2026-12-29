@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
@@ -34,14 +34,18 @@ import { ForContext, useSaySending } from './forStore';
 import { ForLine, WhoIsItFor, type WhoState } from './WhoIsItFor';
 import { adminPickerKey, fetchPickerRows, pickedOrganiser, stillForLine, whoPages } from './adminPicker';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
-import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
+import { fieldSig, flyerCourse, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import { CreateStepsV2, HowOftenStep } from './CreateStepsV2';
 import { keepForKind, pushLeaveGuard, storedDraft } from './CreateStepsV2.parts';
 import { NewNightPage } from './NewNightPage';
 import { KitLoading, KitScreen, NoSignalBanner, StateBlock } from '../../ui/StateKit';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
 import { StartScreen, startGate } from './StartGate';
+import { CAN_CREATE_ROLES } from './serverDraft';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import './create.css';
+
+const CourseNew = lazyWithRetry(() => import('./course/CourseJourney').then((m) => ({ default: m.CourseNew })));
 
 const TITLE = 'New event';
 const EVENTS = { to: P3_PATHS.events, label: 'Events' };
@@ -710,6 +714,14 @@ export default function CreateFlow() {
   }
   const pageCount = organisers.length;
   const organiserId = o && organisers.some((x) => x.id === o) ? o : null;
+  // A course has its own screens, behind the same gates as every event (`at=form&kind=course` is a flyer read as one).
+  if (params.get('at') === 'course' || (kindParam === 'course' && flyerCourse())) {
+    const page = organisers.find((x) => x.id === organiserId) ?? selected;
+    if ((organiserId || pageCount < 2) && !createBlock(page) && CAN_CREATE_ROLES.includes(page.role)) {
+      return <Suspense fallback={<KitLoading layout="form" back={kitBack} onRetry={kitRetry} testId="p3-new-loading" />}><CourseNew key={page.id} organiser={page} many={pageCount > 1} /></Suspense>;
+    }
+    return <Navigate to={P3_PATHS.createFor(organiserId)} replace />;
+  }
   if (at === 'kind') return <HowOftenStep key={organiserId ?? ''} organiserId={organiserId} pageCount={pageCount} />;
   const kind = buildableKind(kindParam);
   if (!kind) return <Navigate to={P3_PATHS.createFor(organiserId)} replace />;
