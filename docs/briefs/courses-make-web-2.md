@@ -8,6 +8,13 @@ Size: 15 files, 1500 lines
 
 Continuation of courses-make-web-1. Start only when job 1 has reported AND job 3 is merged: the look screen shows the real event page, so it needs job 3's course words and its `preview` setting. Same branch and same PR as job 1. Job 4 touches other files and can run at the same time.
 
+## From job 1 (read before you start)
+
+- Read "For job 2" in `docs/handover/2026-12-29-courses-web-1-pr-body.md` on your branch. Those five points are part of this brief.
+- Two tests are red because the frozen files may not change: "no short weekday or month names" (`consistency.matrix.test.tsx`, "Tue 19 Jan" in `courseMake.ts`) and `"Put back" as a button label` (`fpar.copy.matrix.test.ts`, `CourseDates.tsx`). Add a named exception for exactly these two files, the way earlier frozen mockups did. These two test files are allowed on top of the file list.
+- Run `node scripts/check-knip.mjs --update` after wiring (`scripts/knip-baseline.json`, also allowed). For `lint:architecture`, add the one `allowFiles` line for `courseSave.ts` and its test.
+- Main now has website#3870 (festival screens), which changed `WhatAndWhen.tsx` and `EditorGate.tsx`. Keep its behaviour.
+
 ## Goal
 
 From New event an organiser picks "A course", fills four short screens, looks at the page, and publishes or saves a draft. Nothing typed is ever lost, and one course is never made twice.
