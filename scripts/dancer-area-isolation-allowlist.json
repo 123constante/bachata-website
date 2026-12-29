@@ -15,6 +15,15 @@
     "prototype/teacher-home/"
   ],
   "seams": [
+    "src/components/account/profiles/__tests__/switchSheetV2.test.tsx",
+    "src/modules/areas/home/__tests__/areaStatusHomeCount.test.ts",
+    "src/modules/areas/home/useAddArea.tsx",
+    "src/modules/areas/shared/leaveGuard.ts",
+    "src/modules/organiser/p3/new/CreateFlow.tsx",
+    "src/modules/organiser/p3/new/CreateStepsV2.tsx",
+    "src/modules/organiser/p3/new/NewNightPage.tsx",
+    "src/modules/organiser/p3/new/__tests__/kindKeep.test.tsx",
+    "src/modules/organiser/p3/new/__tests__/newNightPage.test.tsx",
     "src/components/CommunitySpotlight.tsx",
     "src/lib/publicName.ts",
     "src/modules/community-page/CommunityPage.tsx",
@@ -521,6 +530,15 @@
     "src/modules/raffle-win/sharePoster.ts"
   ],
   "seamNotes": {
+    "src/components/account/profiles/__tests__/switchSheetV2.test.tsx": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
+    "src/modules/areas/home/__tests__/areaStatusHomeCount.test.ts": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
+    "src/modules/areas/home/useAddArea.tsx": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
+    "src/modules/areas/shared/leaveGuard.ts": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
+    "src/modules/organiser/p3/new/CreateFlow.tsx": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
+    "src/modules/organiser/p3/new/CreateStepsV2.tsx": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
+    "src/modules/organiser/p3/new/NewNightPage.tsx": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
+    "src/modules/organiser/p3/new/__tests__/kindKeep.test.tsx": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
+    "src/modules/organiser/p3/new/__tests__/newNightPage.test.tsx": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
     "src/modules/tickets/TicketsBlock.tsx": "sign-up after nine (website#3855, 2026-12-28): the ticket box Sign in link marks buying=1 so a buyer is not asked profile questions on the way back to checkout",
     "src/modules/tickets/__tests__/ticketWhere.matrix.test.tsx": "sign-up after nine (website#3855, 2026-12-28): the ticket box Sign in link marks buying=1 so a buyer is not asked profile questions on the way back to checkout",
     "src/components/CommunitySpotlight.tsx": "name rule (docs/briefs/name-rule-card): the not-listed card on Dancers and the hidden-surname fallback",

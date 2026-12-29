@@ -30,6 +30,9 @@ export const AREA_HREF: Record<AreaRole, string> = {
   dj: AREA_PATHS.dj,
 };
 
+/** The dancer's profile, with Home's count of questions left (0 or absent = none). */
+export type DancerForAreas = NextStepProfile & { askedLeft?: number };
+
 export type AreaStatusKind = 'complete' | 'to-finish' | 'not-held' | 'declined';
 export interface AreaStatus { kind: AreaStatusKind; words: string }
 
@@ -82,7 +85,7 @@ export function areaStatus(
   role: AreaRole,
   row: RoleRow | undefined,
   progress: Pick<ProfileProgress, 'steps' | 'declined'> | undefined,
-  dancer?: NextStepProfile | null,
+  dancer?: DancerForAreas | null,
 ): AreaStatus {
   if (!isAreaShown(role, row, progress)) {
     const declined = (role === 'teacher' || role === 'dj') && !!progress?.declined.includes(role);
@@ -90,7 +93,9 @@ export function areaStatus(
   }
   if (role === 'dancer' && progressCountEnabled()) {
     if (dancer) {
-      const words = thingsLeftWords(dancer);
+      // Home's count when it has one (P844), so the three screens say the same number.
+      const own = thingsLeftWords(dancer);
+      const words = own && dancer.askedLeft ? toFinishWords(role, dancer.askedLeft) : own;
       return words ? { kind: 'to-finish', words } : { kind: 'complete', words: COMPLETE_WORDS };
     }
     if (row?.active && row.complete) return { kind: 'complete', words: COMPLETE_WORDS };

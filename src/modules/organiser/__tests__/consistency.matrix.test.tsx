@@ -198,7 +198,9 @@ describe('G1: one date reads the same on Home, One event, Details and Team: full
     const DOOR_DATE = 'doors/doorModel.ts';
     // Price and joining lists classes as "Class 3 \u00b7 Tue 19 Jan", the words the public course page uses (frozen drawing course-booking).
     const COURSE_PRICE = 'p3/v2/coursePriceModel.ts';
-    const hits = ALL.filter(({ file }) => file !== ENDED_LIST && file !== TIER_CARDS && file !== DOOR_DATE && file !== COURSE_PRICE).filter(({ file, src }) => /weekday: *'(short|narrow)'|'(Mon|Tue|Wed|Thu|Fri|Sat|Sun)'|'(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)'/.test(stripComments(src))
+    // The course screens list classes as "Tue 19 Jan" (frozen drawing courses-make).
+    const COURSE_MAKE = 'p3/new/course/courseMake.ts';
+    const hits = ALL.filter(({ file }) => file !== COURSE_MAKE && file !== ENDED_LIST && file !== TIER_CARDS && file !== DOOR_DATE && file !== COURSE_PRICE).filter(({ file, src }) => /weekday: *'(short|narrow)'|'(Mon|Tue|Wed|Thu|Fri|Sat|Sun)'|'(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)'/.test(stripComments(src))
       || (file !== CHIP_BOX && /month: *'(short|narrow)'/.test(stripComments(src))))
       .map((f) => f.file);
     expect(hits).toEqual([]);

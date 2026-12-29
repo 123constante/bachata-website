@@ -62,7 +62,7 @@ for (const size of SIZES) {
       });
       return { count: all.length, problems, wide: document.documentElement.scrollWidth - window.innerWidth };
     });
-    expect.soft(r.count, 'three answers and three gaps').toBe(6);
+    expect.soft(r.count, 'four answers (a course is one) and three gaps').toBe(7);
     expect.soft(r.wide, 'wider than the viewport').toBeLessThanOrEqual(0);
     expect.soft(r.problems).toEqual([]);
     if (process.env.WALK_SHOTS === '1') await page.screenshot({ path: `${SHOTS}/00-how-often-${size.width}x${size.height}.png`, fullPage: true });
