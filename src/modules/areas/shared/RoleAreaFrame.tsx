@@ -5,7 +5,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { DANCER_BELL_ENABLED } from '@/modules/dancer-app/shell/bellFlag';
 import { loadEmberFont } from '@/modules/organiser/ui';
-import type { Role } from './fieldRegistry';
+import type { SwitcherWhere } from '@/lib/accountRouting';
+import type { Area } from './look/areas';
+import { DancerBar } from './DancerBar';
 import { GuardedLink } from './GuardedLink';
 import { useRegisterLeaveAsk } from './leaveGuard';
 import { Go, Quiet, Sheet } from './look/parts';
@@ -16,10 +18,12 @@ import { useAreaLeaveBlocker } from './useAreaLeaveBlocker';
 const DancerBell = lazyWithRetry(() => import('@/modules/dancer-app/shell/DancerBell'));
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
 
+const whereOf = (role: Area): SwitcherWhere => (role === 'organiser' ? { area: 'organiser', organiserId: null } : { area: role });
+
 const Holder = () => <span style={{ display: 'inline-block', height: 44, width: 44, flex: 'none' }} aria-hidden="true" />;
 
 export interface RoleAreaFrameProps {
-  role: Role;
+  role: Area;
   /** The screen, headings included: the frame draws the area bar and nothing else. */
   children: ReactNode;
   testId?: string;
@@ -55,31 +59,36 @@ export function RoleAreaFrame({ role, children, testId }: RoleAreaFrameProps) {
     go?.();
   };
 
-  return (
-    <div className="th" data-look="pale" data-role={role} data-testid={testId}>
-      <header className="th-bar" data-testid="area-bar">
-        <div className="th-bar-in">
-          <GuardedLink to="/" className="th-home" aria-label="Bachata Calendar" data-testid="site-home-link">
-            <Calendar size={22} aria-hidden="true" />
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </GuardedLink>
-          <span className="th-grow" />
-          {DANCER_BELL_ENABLED && signedIn ? (
-            <ErrorBoundary fallback={<></>}>
-              <Suspense fallback={<Holder />}>
-                <div data-profile="dancer" className="dancer-app th-bell"><DancerBell /></div>
-              </Suspense>
-            </ErrorBoundary>
-          ) : null}
-          {signedIn ? (
-            <ErrorBoundary fallback={<></>}>
-              <Suspense fallback={<Holder />}>
-                <ProfileSwitcher where={{ area: role }} pill />
-              </Suspense>
-            </ErrorBoundary>
-          ) : null}
-        </div>
-      </header>
+  const bell = DANCER_BELL_ENABLED && signedIn ? (
+    <ErrorBoundary fallback={<></>}>
+      <Suspense fallback={<Holder />}>
+        {role === 'dancer' ? <DancerBell /> : <div data-profile="dancer" className="dancer-app th-bell"><DancerBell /></div>}
+      </Suspense>
+    </ErrorBoundary>
+  ) : null;
+  const switcher = signedIn ? (
+    <ErrorBoundary fallback={<></>}>
+      <Suspense fallback={<Holder />}>
+        <ProfileSwitcher where={whereOf(role)} pill={role !== 'dancer'} />
+      </Suspense>
+    </ErrorBoundary>
+  ) : null;
+
+  const page = (
+    <div className="th" data-look="pale" data-role={role} data-testid={role === 'dancer' ? undefined : testId}>
+      {role === 'dancer' ? null : (
+        <header className="th-bar" data-testid="area-bar">
+          <div className="th-bar-in">
+            <GuardedLink to="/" className="th-home" aria-label="Bachata Calendar" data-testid="site-home-link">
+              <Calendar size={22} aria-hidden="true" />
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </GuardedLink>
+            <span className="th-grow" />
+            {bell}
+            {switcher}
+          </div>
+        </header>
+      )}
       {children}
       {pending !== null || blocked ? (
         <Sheet title="Discard changes?" sub="What you changed is not saved yet. If you leave now, it is lost." onClose={keep} testid="discard-sheet" role={role}>
@@ -89,4 +98,6 @@ export function RoleAreaFrame({ role, children, testId }: RoleAreaFrameProps) {
       ) : null}
     </div>
   );
+  // From the dancer area the bar is the dancer's own cream one, outside the pale look.
+  return role === 'dancer' ? <div data-testid={testId}><DancerBar bell={bell} switcher={switcher} />{page}</div> : page;
 }
