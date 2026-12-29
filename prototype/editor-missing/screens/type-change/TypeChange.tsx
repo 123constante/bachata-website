@@ -78,7 +78,9 @@ export function TypeSheets({ type, coming, dateCount, today, step, onStep, onSav
             </label>
           ))}
         </div>
-        <button type="button" className="as-go" style={{ position: 'sticky', bottom: 0 }} disabled={!step.keep} onClick={() => onStep({ kind: 'confirm', to: 'oneoff', keep: step.keep })}>Next</button>
+        <div style={{ position: 'sticky', bottom: 0, background: '#FFFFFF', paddingTop: 8 }}>
+          <button type="button" className="as-go" disabled={!step.keep} onClick={() => onStep({ kind: 'confirm', to: 'oneoff', keep: step.keep })}>Next</button>
+        </div>
       </div>
     );
   } else if (step.kind === 'confirm') {
