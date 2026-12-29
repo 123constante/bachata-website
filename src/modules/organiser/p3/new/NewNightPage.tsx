@@ -15,7 +15,7 @@ import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, draftBlock, kindInfo, leaveS
 import { LANDED_PARAM, ROUTE_STORE_KEY as ROUTE_KEY, forgetStoredDraft, useCreateSave } from './useCreateSave';
 import { ForContext, useSaySending } from './forStore';
 import { bootDraft } from './CreateStepsV2';
-import { pushLeaveGuard, storedDraft } from './CreateStepsV2.parts';
+import { pushLeaveGuard, useSpentGuard, storedDraft } from './CreateStepsV2.parts';
 import { NewNightSheets } from './newNightSheets';
 import { gaps } from './SheetGaps';
 import { NightTimeline } from './SheetSession';
@@ -194,6 +194,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [guardNow, guard]);
+  useSpentGuard(guardNow, guardOn);
   // Escape answers the question only: the sheet under it has its own Escape, which would drop what is typed there.
   useEffect(() => {
     if (!leaving) return undefined;
