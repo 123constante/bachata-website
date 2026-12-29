@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ORGANISER_HOME_KEY, type OrganiserHome } from '@/modules/organiser/shared/selfServeApi';
@@ -18,6 +18,7 @@ import { r4EventsOf, shortDay, type R4EventRow } from '@/modules/organiser/p3/r4
 import { WhenPrompt } from '@/modules/organiser/p3/r4/WhenPrompt';
 import { DeleteDraftSheet } from '@/modules/organiser/p3/r4/DeleteDraftSheet';
 import { KitLoading, KitScreen, StateBlock } from '@/modules/organiser/ui/StateKit';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { PastDateSheet, PastEventsSheet, type PastDate } from '@/modules/organiser/p3/r4/PastSheets';
 import '@/modules/organiser/p3/r4/r4EventsMatch.css';
 import '@/modules/organiser/p3/v2/eventShell.css';
@@ -26,6 +27,10 @@ import '@/modules/organiser/p3/v2/nightHub.css';
 // week.css is NOT imported here on purpose. screens/FinishedPopup imports this file statically, so the import pulled week.css
 // ahead of onelook.css in the bundle and four equal-weight rules flipped (.p3-card, .p3-tray .p3-btn: History and Raffle got a
 // border box). WeekShell and the other copies bring week.css in. At build: this screen needs week.css loaded, after onelook.css.
+
+// Loaded only when this phone keeps a course: its parts bring week.css (see above).
+const PhoneCourses = lazyWithRetry(() => import('@/modules/organiser/p3/new/course/CourseJourney').then((m) => ({ default: m.PhoneCourses })));
+const keepsCourses = (): boolean => { try { return Object.keys(localStorage).some((k) => k.startsWith('org-course:')); } catch { return false; } };
 
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m) => m.slice(0, 3));
@@ -225,6 +230,7 @@ export function R4EventsMatch({ c, redirect, confirmation, endedSeriesSource }: 
       </div>
       {flags.organiserDraftV2 && <div role="status" style={{ display: deleted ? 'block' : 'contents' }}>{deleted && <p className="nb-why wk-say" data-testid="r4-delete-done">Draft deleted.</p>}</div>}
       {c.error && <p role="alert" className="nb-why wk-problem" data-testid="r4-events-error">We could not load your events. <button type="button" onClick={c.retry} className="wk-door-word">Try again</button></p>}
+      {keepsCourses() && <Suspense fallback={null}><PhoneCourses org={pageId} /></Suspense>}
     </>
   );
   const removed = evp && carried.removed ? <div className="r4me wk-state"><RemovedBlock text={carried.removed} /></div> : null;

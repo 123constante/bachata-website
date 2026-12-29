@@ -123,7 +123,8 @@ describe('0 / 1 / 2+ pages', () => {
   it('one page: step 1 -> the form', async () => {
     at(P3_PATHS.create);
     await screen.findByTestId('p3-ask-next');
-    expect(screen.getByTestId('org-back').getAttribute('href')).toBe(P3_PATHS.events);
+    // Cancel is a button here: it keeps a course being made before it leaves
+    expect(screen.getByTestId('org-back').textContent).toContain('Cancel');
     await howOften('weekly');
     expect(where()).toBe(form('weekly'));
   });
