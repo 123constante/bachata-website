@@ -99,6 +99,11 @@ export const CASES: Record<string, Case> = {
     item('Sensual class', 'class', 1230, 1260, { people: [person('n1', 'No Photo Nia')] }),
     item('Party (Free Entry before 8:30 PM)', 'party', 1260, 1560),
   ] }),
+  'odd-rows': make('Cancelled, special, masterclass, pending teacher, time TBC', {}, { programme: [
+    item('Sensual class', 'class', 1170, 1230, { cancelled: true, people: [person('t1', 'Ana Vale')] }),
+    item('Footwork', 'masterclass', 1230, 1290, { addedOnly: true, people: [{ ...person('p1', 'Guest Gio'), href: null, pending: true }] }),
+    { ...item('Party', 'party', 0, 0), startMins: null, endMins: null },
+  ] }),
   big: make('16 items, 4 rooms, 2 days', {}, { programme: BIG }),
   empty: make('Empty programme', {}, { programme: [] }),
   'short-about': make('Short About', { description: 'Friday class and party. All welcome.' }),
