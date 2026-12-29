@@ -3,8 +3,8 @@ import { OrganiserFake, expectNoHorizontalScroll, json, refuse } from '../helper
 import { CITY_LONDON, DANCER_SHAPES, withDerived } from '../../../src/modules/dancer-app/api/fixtures';
 import type { MyDancerEdit } from '../../../src/modules/dancer-app/api/types';
 
-// The short join in the real app: the four, then the server's missing list, then "You're in". Runs with its switches on:
-// VITE_ENABLE_DANCER_ONBOARDING_V3=true VITE_ENABLE_DANCER_SIGNUP_POSTER=true VITE_ENABLE_GIG_POSTER=true npx playwright test tests/e2e/dancer-app/short-join.spec.ts --project=chromium
+// The short join in the real app: the four, then the server's missing list, then "You're in". Loaded by onboarding.spec.ts; skips unless its switches are on:
+// VITE_ENABLE_DANCER_ONBOARDING_V3=true VITE_ENABLE_DANCER_SIGNUP_POSTER=true VITE_ENABLE_GIG_POSTER=true npx playwright test tests/e2e/dancer-app/onboarding.spec.ts -g "short join" --project=chromium
 const ON = process.env.VITE_ENABLE_DANCER_ONBOARDING_V3 === 'true' && process.env.VITE_ENABLE_DANCER_SIGNUP_POSTER === 'true';
 const RPC = '**/rest/v1/rpc/';
 const PHOTO = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
