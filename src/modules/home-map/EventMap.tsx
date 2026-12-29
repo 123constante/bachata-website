@@ -870,9 +870,7 @@ export default function EventMap({
       if (teaser) {
         // A picked day is a few venues and each must be seen: fit BOTH axes, clear of
         // the top chip and the foot strip, and allow one step further out to do it.
-        const onDay = Boolean(fitDayRef.current);
-        m.setMinZoom(onDay ? Math.min(minZoom, 8.5) : minZoom);
-        if (onDay) {
+        if (fitDayRef.current) {
           m.fitBounds(b, { paddingTopLeft: [26, 36], paddingBottomRight: [26, 56], maxZoom: 12, animate });
           return;
         }
@@ -895,6 +893,7 @@ export default function EventMap({
           // own labels blow up and the card reads as broken.
           { padding: [26, 0], maxZoom: 12, animate },
         );
+        if (m.getZoom() < minZoom) m.setZoom(minZoom, { animate });
         return;
       }
       m.fitBounds(b, { padding: [24, 24], maxZoom: 13, animate });
