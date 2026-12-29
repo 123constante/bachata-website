@@ -323,6 +323,8 @@
 :where(.th) .th-hint::before { content: ""; position: absolute; right: 34px; top: -6px; width: 12px; height: 12px; background: var(--ink); transform: rotate(45deg); }
 :where(.th) .th-hint b { color: #d9c2ff; }
 :where(.th) .th-hint button { min-width: 44px; min-height: 44px; margin: -10px -4px -10px 0; display: flex; align-items: center; justify-content: center; color: #fff; flex: none; }
+/* `.th button { padding: 0 }` outranks :where(.th) .th-pill: the padding is said again, above it. */
+.th .th-pill { padding: 0 12px 0 5px; }
 .th[data-look] .th-pill { background: var(--bg); border: 1.5px solid var(--role); box-shadow: var(--up-s); height: 50px; }
 .th[data-look] .th-pill-face, .th[data-look] .th-face, .th[data-look] .th-area-face { color: var(--on-role); }
 .th[data-look] .th-pill-dot, .th[data-look] .th-pill-also i { border-color: var(--bg); }
@@ -343,9 +345,9 @@
 .th-onbar .th-pill-face { width: 32px; height: 32px; }
 .th-onbar .th-pill-do { font-size: 13px; gap: 3px; }
 @media (max-width: 340px) { .th.th-onbar .th-pill { padding: 0 7px 0 3px; gap: 4px; } .th-onbar .th-pill-face { width: 30px; height: 30px; } .th-onbar .th-pill-do { font-size: 12px; } .th-onbar .th-pill-do svg { display: none; } }
-@media (max-width: 340px) { .da-type-label { display: none !important; } }
+@media (max-width: 340px) { .da-header .da-type-label { display: none !important; } }
 .th-onbar .th-pill-do { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; }
 /* The hint hangs under the button on the cream bar. No data-look: the page colour rules must not see it. */
 .th.th-hintwrap { position: absolute; right: 0; top: 0; background: transparent; }
-.th-hintwrap .th-hint { display: flex; top: 52px; right: 0; width: 232px; max-width: none; --ink: #17161a; }
+.th-hintwrap .th-hint { display: flex; top: 57.5px; right: 0; width: 232px; max-width: none; --ink: #17161a; }
 .th-hintwrap .th-hint::before { right: 34px; }

@@ -29,7 +29,8 @@ const fromState = (state: unknown): Area | null => {
 export interface YourAreasPageProps { writers?: RoleWriters }
 
 export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreasPageProps) {
-  const uid = useAuth().user?.id;
+  const { user, signOut } = useAuth();
+  const uid = user?.id;
   const navigate = useNavigate();
   const from = fromState(useLocation().state);
   const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
@@ -41,7 +42,7 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
   const { ask, sheet } = useAddArea(writers);
   const blocked = blockedCode(roles.error);
 
-  const state = blocked === 'no_profile' ? 'noProfile' : blocked ? 'signedOut' : roles.status === 'pending' ? 'loading' : roles.status === 'error' ? 'error' : 'ready';
+  const state = blocked === 'no_profile' ? 'noProfile' : blocked ? 'signedOut' : roles.data !== undefined ? 'ready' : roles.status === 'error' || roles.fetchStatus === 'paused' ? 'error' : 'loading';
   const rows = state === 'ready'
     ? pageRows({ sides: sides.status === 'ready' ? sides.sides : [], roles: roles.data, progress: progress.data, dancer: dancer.data, dancerPending: dancer.isPending })
     : [];
@@ -57,7 +58,8 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
         onOpen={(r) => r.to && navigate(r.to)}
         onAdd={(r) => (r.to ? navigate(r.to) : ask(r.role as 'teacher' | 'dj'))}
         onRetry={() => void roles.refetch()}
-        onSignIn={() => navigate(SIGN_IN_PATH)}
+        // The session ended under us: signed out first (AuthGuard then asks to sign in and brings them back here).
+        onSignIn={() => void signOut().then((o) => { if (o === 'failed') navigate(SIGN_IN_PATH); })}
         onFinishDancer={() => navigate(DANCER_PROFILE_PATH)}
       />
       {sheet}

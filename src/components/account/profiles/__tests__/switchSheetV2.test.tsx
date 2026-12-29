@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /** Flag switchSheetV2: the new Switch sheet. Table: flag x shapes. */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profileSides, type SidesFacts } from '@/lib/accountRouting';
 import type { AreaRole, RoleRow } from '@/modules/areas/home/rolesApi';
@@ -120,6 +120,32 @@ describe('SwitchSheetV2', () => {
     world.roles = 'ok';
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByTestId('switch-sheet-v2-card-dancer');
+  });
+
+  it('a failed refetch keeps the dancer card and every other row, not the error card', async () => {
+    world.facts = { ...dancer, organisers: [] };
+    world.rows = [role('teacher')];
+    const qc = client();
+    render(<QueryClientProvider client={qc}><MemoryRouter><ProfileSwitcher where={{ area: 'dancer' }} /></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(screen.getByTestId('profile-switcher-button'));
+    await screen.findByTestId('switch-sheet-v2-card-teacher');
+    world.roles = 'failed';
+    await act(async () => { await qc.refetchQueries(); await new Promise((r) => setTimeout(r, 30)); });
+    expect(qc.getQueryCache().findAll({ predicate: (q) => q.state.status === 'error' }).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('switch-sheet-v2-card-dancer')).toBeTruthy();
+    expect(screen.getByTestId('switch-sheet-v2-card-teacher')).toBeTruthy();
+    expect(screen.queryByTestId('switch-sheet-v2-failed')).toBeNull();
+  });
+
+  it('no signal and nothing cached: the error card, not a skeleton for ever', async () => {
+    world.facts = { ...dancer, organisers: [] };
+    onlineManager.setOnline(false);
+    try {
+      await open({ area: 'dancer' });
+      await screen.findByTestId('switch-sheet-v2-failed');
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it('Add on Teacher closes the sheet and asks Yes / Skip for now', async () => {

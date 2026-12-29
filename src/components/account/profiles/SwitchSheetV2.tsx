@@ -47,8 +47,9 @@ function Sheet({ where, onClose, onAdd }: { where: SwitcherWhere; onClose: () =>
   const qc = useQueryClient();
   useEffect(() => { loadEmberFont(); }, []);
 
-  const failed = state.status === 'failed' || roles.isError;
-  const waiting = state.status !== 'ready' || roles.isPending || (progress.isPending && progress.fetchStatus !== 'idle');
+  // Rows already read stay up through a failed refetch. No signal and nothing cached is a failure, not a long wait.
+  const failed = state.status === 'failed' || (roles.data === undefined && (roles.isError || roles.fetchStatus === 'paused'));
+  const waiting = state.status !== 'ready' || roles.data === undefined || progress.fetchStatus === 'fetching' && progress.isPending;
   const rows = !failed && !waiting && state.status === 'ready'
     ? sheetRows({ sides: state.sides, roles: roles.data, progress: progress.data, dancer: dancer.data, dancerPending: dancer.isPending }, where)
     : [];

@@ -3,6 +3,7 @@
 import { forwardRef, type MouseEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, ChevronRight, Plus } from 'lucide-react';
 import { Face, Quiet, Sheet, Skeleton, Tag } from '../look/parts';
+import { AREA_PATHS } from '@/lib/areaPaths';
 import { AREAS, AREA_ICON, type Area, type AreaRow } from '../look/areas';
 
 interface SwitchButtonProps {
@@ -102,7 +103,8 @@ export function SwitchSheet(p: SwitchSheetProps) {
                   const id = `switch-sheet-v2-benefit-${r.role}`;
                   return r.to
                     ? <RowLink key={r.key} to={r.to} onGo={p.onGo} className="th-area" data-add="true" data-role={r.role} data-testid={id}>{body}</RowLink>
-                    : <button key={r.key} type="button" className="th-area" data-add="true" data-role={r.role} onClick={() => p.onAdd(r.role as 'teacher' | 'dj')} data-testid={id}>{body}</button>;
+                    // A link to the area, so the dancer shell's leave guard sees the tap; allowed, it asks here instead.
+                    : <RowLink key={r.key} to={AREA_PATHS[r.role as 'teacher' | 'dj']} onGo={(_to, e) => { if (e.defaultPrevented) return p.onClose(); e.preventDefault(); p.onAdd(r.role as 'teacher' | 'dj'); }} className="th-area" data-add="true" data-role={r.role} data-testid={id}>{body}</RowLink>;
                 })}
               </div>
             </section>

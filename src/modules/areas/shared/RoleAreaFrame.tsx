@@ -5,9 +5,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { DANCER_BELL_ENABLED } from '@/modules/dancer-app/shell/bellFlag';
 import { GIG_POSTER_ENABLED, loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
-import '@/modules/dancer-app/theme/dancer.css';
-import '@/modules/dancer-app/theme/dancer-color.css';
-import '@/modules/dancer-app/theme/gigPoster.css';
 import { loadEmberFont } from '@/modules/organiser/ui';
 import type { SwitcherWhere } from '@/lib/accountRouting';
 import type { Area } from './look/areas';
@@ -20,6 +17,9 @@ import { useAreaLeaveBlocker } from './useAreaLeaveBlocker';
 // Lazy, each behind its own error boundary: if the bell or the Switch pill does not load, the bar still works.
 const DancerBell = lazyWithRetry(() => import('@/modules/dancer-app/shell/DancerBell'));
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
+// The cream bar's styles belong to the dancer shell, the only importer of the dancer theme: its chunk is loaded
+// first, and brings them.
+const DancerBar = lazyWithRetry(() => import('@/modules/dancer-app/shell/DancerAppShell').then(() => ({ default: PlainDancerBar })));
 
 const whereOf = (role: Area): SwitcherWhere => (role === 'organiser' ? { area: 'organiser', organiserId: null } : { area: role });
 
@@ -36,7 +36,7 @@ export interface RoleAreaFrameProps {
  * The dancer area's cream bar outside the dancer shell (Your areas reached from the dancer area): the same parts,
  * order and classes as the header in DancerAppShell, with the drawn Switch button.
  */
-function DancerBar({ bell, switcher }: { bell: ReactNode; switcher: ReactNode }) {
+function PlainDancerBar({ bell, switcher }: { bell: ReactNode; switcher: ReactNode }) {
   useEffect(() => { if (GIG_POSTER_ENABLED) loadGigPosterFonts(); }, []);
   return (
     <div data-profile="dancer" data-look={GIG_POSTER_ENABLED ? 'poster' : undefined} className="dancer-app" style={{ minHeight: 0 }} data-testid="area-bar">
@@ -127,5 +127,14 @@ export function RoleAreaFrame({ role, children, testId }: RoleAreaFrameProps) {
     </div>
   );
   // From the dancer area the bar is the dancer's own cream one, outside the pale look.
-  return role === 'dancer' ? <div data-testid={testId}><DancerBar bell={bell} switcher={switcher} />{page}</div> : page;
+  if (role !== 'dancer') return page;
+  const noBar = <div style={{ height: 52 }} aria-hidden="true" />;
+  return (
+    <div data-testid={testId}>
+      <ErrorBoundary fallback={noBar}>
+        <Suspense fallback={noBar}><DancerBar bell={bell} switcher={switcher} /></Suspense>
+      </ErrorBoundary>
+      {page}
+    </div>
+  );
 }
