@@ -110,6 +110,26 @@ describe('type change', () => {
     expect(envelopes(SAVE).map((e) => e.command)).toEqual([{ kind: 'series.upsert', payload: { name: 'Mondays', format: 'recurring', recurrence_rule: { mode: 'weekly', interval: 1, weekdays: [1], end: { kind: 'none' } } } }]);
   });
 
+  it('festival to repeats asks for the day first', async () => {
+    openType(mk({ format: 'festival', recurrence_rule: null }, [date('a', '2099-01-05')]));
+    tap(/^Repeats/);
+    fireEvent.click(screen.getByTestId('repeat-done'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(envelopes(SAVE)[0].command.payload.recurrence_rule).toEqual({ mode: 'weekly', interval: 1, weekdays: [1], end: { kind: 'none' } });
+  });
+
+  it('the sheet stays while saving, so a failure is seen', async () => {
+    let fail: (e: Error) => void = () => undefined;
+    answers[COLLAPSE] = () => new Promise((_, no) => { fail = no; });
+    openType();
+    toOneNight();
+    tap('Change it');
+    tap('Close');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fail(new TypeError('Failed to fetch'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Not saved');
+  });
+
   it('festival with more than one date (a past one counts) is refused and nothing is sent', () => {
     openType(mk({}, [date('p', '2020-01-06'), date('a', '2099-01-05')]));
     tap(/^Festival/);

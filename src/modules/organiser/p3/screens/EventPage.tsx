@@ -419,7 +419,7 @@ export function WorkspaceGate({ children, readsArchived }: {
   const home = useP3Home();
   const navigate = useNavigate();
   // a restore in progress keeps the archived screen up, so its result is read before the page moves on
-  const [restoring, setRestoring] = useState(false);
+  const [restoring, setRestoring] = useState<string | null>(null);
   // a failed background re-read keeps the held event (and any open sheet) on screen unless it says
   // the event is not yours or gone; signed out also stays, even when it reads as a refusal
   const blocked = !ws.data || (ws.isError && monthFailure(ws.error, londonTodayKey()).kind !== 'signedOut'
@@ -458,8 +458,8 @@ export function WorkspaceGate({ children, readsArchived }: {
   }
   const row = home.data?.organisers.flatMap((o) => o.series).find((s) => s.id === ws.data.series.id) as { default_venue_name?: string | null } | undefined;
   const place = row?.default_venue_name ?? null;
-  if (ws.data.series.lifecycle_status === 'archived' || restoring) {
-    return <ArchivedEvent ws={ws.data} place={place} onHold={setRestoring} adminScreen={readsArchived ? children(ws.data, place) : undefined} />;
+  if (ws.data.series.lifecycle_status === 'archived' || restoring === ws.data.series.id) {
+    return <ArchivedEvent ws={ws.data} place={place} onHold={(hold) => setRestoring(hold ? ws.data.series.id : null)} adminScreen={readsArchived ? children(ws.data, place) : undefined} />;
   }
   return <>{children(ws.data, place)}</>;
 }

@@ -61,7 +61,7 @@ export function ArchivedAdmin({ v, ws, who, place, canRestore, step, onStep, onR
           <span className="p3-chip">{v.kindWord}</span>
           <span className="p3-tag p3-tag-ended">Archived</span>
         </div>
-        <p className="p3-row-s">{v.shape}{place ? ` · ${place}` : ''}</p>
+        <p className="p3-row-s">{v.shape}{place ? ` \u00b7 ${place}` : ''}</p>
       </div>
 
       <section className="p3-card" style={{ marginTop: 12 }} aria-label="Archived">

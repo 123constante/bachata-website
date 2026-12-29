@@ -82,6 +82,8 @@ export function ArchivedControl({ ws, place, onHold }: { ws: EventWorkspace; pla
   };
 
   const change = (next: RestoreStep) => {
+    // Not closed mid-save: its answer, a failure most of all, has to be seen.
+    if (going.current) return;
     if (next.kind === 'closed') {
       todaySession.current = null;
       if (step.kind === 'done') onHold(false);

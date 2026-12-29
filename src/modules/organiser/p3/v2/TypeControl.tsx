@@ -86,7 +86,8 @@ export function TypeControl({ ws }: { ws: EventWorkspace }) {
       <TypeSheets type={type} coming={coming} dateCount={dateCount} today={today}
         // A kept date that is no longer coming (cancelled elsewhere) sends the person back to pick again.
         step={step.kind === 'confirm' && type === 'repeats' && step.to === 'oneoff' && step.keep && !coming.some((d) => d.id === step.keep) ? { kind: 'pick', keep: null } : step}
-        onStep={setStep} onSave={(to, keep) => void save(to, keep)} onReload={() => void reread()} />
+        // Not closed mid-save: its answer, a failure most of all, has to be seen.
+        onStep={(s) => { if (!going.current) setStep(s); }} onSave={(to, keep) => void save(to, keep)} onReload={() => void reread()} />
       {step.kind === 'repeat' && (
         <RepeatSheetV2 ws={ws} day={weekdayOfKey(startDate)} endedOn={null} startDate={startDate} today={today} always
           onSave={(day, end) => { pick.current = { day, end }; return save('repeats', null); }}

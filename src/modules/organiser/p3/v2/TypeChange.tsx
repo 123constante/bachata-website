@@ -49,7 +49,7 @@ export function TypeSheets({ type, coming, dateCount, today, step, onStep, onSav
   const choose = (to: EventType) => {
     if (to === type) return close();
     if (to === 'festival' && dateCount > 1) return onStep({ kind: 'refused' });
-    if (to === 'repeats' && type === 'oneoff') return onStep({ kind: 'repeat' });
+    if (to === 'repeats') return onStep({ kind: 'repeat' });
     if (to === 'oneoff' && coming.length > 1) return onStep({ kind: 'pick', keep: null });
     onStep({ kind: 'confirm', to, keep: coming[0]?.id ?? null });
   };
@@ -62,7 +62,7 @@ export function TypeSheets({ type, coming, dateCount, today, step, onStep, onSav
       <>
         {(Object.keys(TYPE_WORD) as EventType[]).map((t) => (
           <button key={t} type="button" className="as-move" aria-pressed={t === type} onClick={() => choose(t)}>
-            <strong>{TYPE_WORD[t]}{t === type ? ' ✓' : ''}</strong><span>{TYPE_SUB[t]}</span>
+            <strong>{TYPE_WORD[t]}{t === type ? ' \u2713' : ''}</strong><span>{TYPE_SUB[t]}</span>
           </button>
         ))}
       </>
