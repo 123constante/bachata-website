@@ -833,7 +833,7 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
       color={BLOCK_COLORS.schedule}
       mode="container"
       // The frames are the box, so the tile around them goes. Loading and empty states keep it.
-      className={sections.length > 0 ? '!border-0 !bg-transparent !shadow-none [&>div]:!px-0 [&>div]:!pb-0' : ''}
+      className={sections.length > 0 ? '!overflow-visible !rounded-none !border-0 !bg-transparent !shadow-none [&>div]:!px-0 [&>div]:!pb-0' : ''}
     >
       {isMultiDay && currentDay && (
         <DayTabs days={uniqueDays} active={currentDay} onPick={setActiveDay} />
@@ -877,7 +877,7 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
             );
           })()
         ) : (
-          <div className="flex flex-col gap-[22px] pt-[2px] [&_*]:![font-family:inherit]">
+          <div className="flex flex-col gap-[22px] pt-[12px] [&_*]:![font-family:inherit]">
           {sections.map((section) => (
             <div key={`section-${section.id}`} className="relative flex min-w-0 flex-col rounded-[18px] border-2 px-[10px] pb-[2px] pt-[10px]" style={{ borderColor: '#d9a441', background: BLOCK_COLORS.schedule }} aria-label={`${section.label} section`}>
               <SectionHeader label={section.label} />
