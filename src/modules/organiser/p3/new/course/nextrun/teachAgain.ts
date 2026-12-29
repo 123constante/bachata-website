@@ -77,6 +77,7 @@ export const freshAgain = (on: CourseMake): CourseMake => ({
 /**
  * Only the keys this call takes. Both prices empty (or a free course) = no price key, which keeps the old ones.
  * A typed price replaces the whole stored list, so entries without a kind go back as they were (as on Prices).
+ * Not for a list the team set up (ownerPassesFromStored = null): that one is still replaced.
  */
 export function againPayload(c: CourseMake, seriesId: string, now: Now, stored: unknown): Record<string, unknown> {
   const all = coursePayload(c, '', now, { seriesId, cityId: null });

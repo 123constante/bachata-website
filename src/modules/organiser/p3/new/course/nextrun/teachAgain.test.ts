@@ -29,8 +29,8 @@ describe('what is sent', () => {
     expect(againPayload(c, ID, NOW, null)).toEqual(want);
   });
   it('a typed price keeps the stored entries without a kind; no price sends no key', () => {
-    const extra = { id: 'x', name: 'Couple', price: 150, currency: 'GBP' };
-    const stored = [{ id: 'a', name: 'Whole course', price: 80, currency: 'GBP', kind: 'course' }, extra];
+    const extra = { id: '22222222-2222-4222-8222-222222222222', name: 'Couple', price: 150, currency: 'GBP' };
+    const stored = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Whole course', price: 80, currency: 'GBP', kind: 'course' }, extra];
     expect(againPayload(make({ price: '85' }), ID, NOW, stored).default_passes).toEqual([expect.objectContaining({ kind: 'course', price: 85 }), extra]);
     expect(againPayload(make({}), ID, NOW, stored)).not.toHaveProperty('default_passes');
   });
