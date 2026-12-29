@@ -31,8 +31,8 @@ describe('F-PAR S5/S6: no old wording is left in the organiser module', () => {
     expect(FILES.length).toBeGreaterThan(50);
   });
   it.each(OLD)('%s', (_name, pattern) => {
-    // The frozen drawing courses-make has a "Put back" button on a class date that was skipped.
-    const frozen = (f: string) => _name.startsWith('"Put back"') && f.replace(/\\/g, '/').endsWith('p3/new/course/views/CourseDates.tsx');
+    // The frozen drawings courses-make and courses-r2-nextrun have a "Put back" button on a class date that was skipped.
+    const frozen = (f: string) => _name.startsWith('"Put back"') && /p3\/new\/course\/(views\/CourseDates|nextrun\/NextDates)\.tsx$/.test(f.replace(/\\/g, '/'));
     const hits = FILES.filter((f) => !frozen(f) && pattern.test(readFileSync(f, 'utf8'))).map((f) => relative(ROOT, f));
     expect(hits).toEqual([]);
   });
