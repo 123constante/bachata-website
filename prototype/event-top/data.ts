@@ -1,0 +1,101 @@
+// DRAWING ONLY: made-up events. Nothing here is a real person, venue or night.
+type Extra = {
+  name?: string; venue?: Record<string, unknown> | null; city?: boolean; description?: string | null;
+  promo?: boolean; past?: boolean; cancelled?: boolean; paused?: boolean;
+};
+const START = '2099-01-16T19:00:00Z';
+const flyer = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#7a2040"/><rect x="14" y="14" width="372" height="472" fill="none" stroke="#f5d563" stroke-width="4"/><text x="200" y="230" font-family="Georgia" font-size="52" fill="#fff" text-anchor="middle">FRIDAY</text><text x="200" y="300" font-family="Georgia" font-size="52" fill="#f5d563" text-anchor="middle">BACHATA</text></svg>')}`;
+
+const ABOUT = 'A friendly Friday with two classes and a party after. Come on your own or with friends, everyone rotates in class so no partner is needed. Water is free at the bar and there is a quiet corner to practise in before the doors open. Bring shoes you can turn in.';
+const LONG = [ABOUT, 'What to expect:\n- Beginner class first\n- Improver class second\n- Social until late', ...Array.from({ length: 11 }, () => ABOUT)].join('\n\n').slice(0, 3500);
+
+const person = (id: string, name: string, role = 'teacher') => ({ id, name, avatarUrl: null, href: `/teachers/${id}`, role, profileType: role });
+
+function snapshot(x: Extra = {}) {
+  const startsAt = x.past ? '2020-01-17T19:00:00Z' : START;
+  const day = startsAt.slice(0, 10);
+  const occ = {
+    occurrenceId: 'occ-1', startsAt, endsAt: `${day}T23:30:00Z`, localDate: day, timezone: 'Europe/London',
+    isCancelled: !!x.cancelled, cancellationReasonLabel: x.cancelled ? 'Venue closed' : null,
+    isLive: false, isPast: !!x.past, isUpcoming: !x.past,
+    lineup: { teachers: [], djs: [], dancers: [], vendors: [], videographers: [] },
+  };
+  const venue = x.venue === null ? null : {
+    id: 'v1', name: 'The Copper Room', address: '12 Sample Street, London', postcode: 'EC1A 1AA', google_maps_link: 'https://maps.example/x',
+    image_url: null, gallery_urls: [], transport_json: { nearest_stations: [{ station: 'Farringdon', line_names: ['Elizabeth'], walking_distance_minutes: 4 }] },
+    description: null, capacity: null, floor_type: null, facilities_new: [], parking: null, wheelchair: null,
+    id_required: null, cloakroom_available: null, bar_available: null, timezone: 'Europe/London', ...x.venue,
+  };
+  return {
+    eventId: 'e1', occurrenceId: 'occ-1', version: null,
+    event: {
+      name: x.name ?? 'Friday Bachata', description: x.description === undefined ? ABOUT : x.description, date: day, type: 'social',
+      format: 'recurring', category: 'party', timezone: 'Europe/London', citySlug: 'london', location: null, status: 'published',
+      lifecycleStatus: x.paused ? 'paused' : 'live', backOn: x.paused ? '2099-03-01' : null, isPublished: true, createdBy: null,
+      imageUrl: flyer, posterUrl: null, galleryUrls: [], musicStyles: ['Bachata', 'Salsa'], paymentMethods: null, level: null,
+      keyTimes: null, metaDataPublic: {}, tickets: [],
+      promoCodes: x.promo ? [{ id: 'p1', code: 'DANCE10', discount_type: 'percent', discount_amount: 10, currency: 'GBP', limit: '', valid_until: '' }] : [],
+      actions: { ticketUrl: 'https://tickets.example/x', websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: null, tiktokUrl: null, livestreamUrl: null, pricing: null },
+    },
+    organisers: [], organiserCard: { slot1: null, slot2: null }, occurrences: [occ], occurrenceEffective: occ,
+    locationDefault: { city: x.city === false ? null : { id: 'c1', name: 'London', slug: 'london' }, venue, timezone: 'Europe/London' },
+    attendance: { goingCount: 0, interestedCount: 0, currentUserStatus: null, preview: [] },
+  };
+}
+
+let n = 0;
+const item = (title: string, type: string, from: number, to: number, more: Record<string, unknown> = {}) => ({
+  id: `s${++n}`, title, type, day: null, startMins: from, endMins: to, programIndex: n, levels: [], room: null, people: [],
+  sectionId: null, sectionKind: null, sectionLabel: null, ...more,
+});
+const NORMAL = [
+  item('Bachata class', 'class', 1155, 1200, { levels: ['open_level'], people: [person('t1', 'Ana Vale')] }),
+  item('Salsa class', 'class', 1215, 1260, { levels: ['improver'], people: [person('t2', 'Marco Reyes')] }),
+  item('Party', 'party', 1260, 1380, { people: [person('d1', 'DJ Jeff', 'dj')] }),
+];
+const ROOMS = ['Main room', 'Studio', 'Terrace', 'Loft'];
+const BIG = Array.from({ length: 16 }, (_, i) => item(
+  i % 5 === 4 ? 'Party' : `${['Sensual', 'Dominican', 'Footwork', 'Musicality'][i % 4]} class`,
+  i % 5 === 4 ? 'party' : 'class', 1080 + Math.floor(i / 4) * 60, 1125 + Math.floor(i / 4) * 60,
+  {
+    day: i < 8 ? '2099-01-16' : '2099-01-17', room: ROOMS[i % 4],
+    people: i % 5 === 4 ? [person(`d${i % 3}`, ['DJ Jeff', 'DJ Luna', 'DJ Solo'][i % 3], 'dj')]
+      : i % 3 === 0 ? [person(`t${i}`, `Teacher ${i + 1}`), person(`u${i}`, 'Bea Lima'), person(`w${i}`, 'Teo Cruz')] : [person(`t${i % 10}`, `Teacher ${(i % 10) + 1}`)],
+  },
+));
+
+const night = (names: string[]) => ({
+  occurrenceId: 'occ-1', publicEventId: 'e1', title: 'Friday Bachata', start: START, venue: 'The Copper Room',
+  winnerFirstName: names[0] ?? null, winnersCount: 5, seatsLeft: 5 - names.length, winnerNames: names,
+  winnerChips: names.map((firstName) => ({ firstName, avatarUrl: null, profileSlug: null })),
+});
+const box = (names: string[] = []) => ({ on: true, past: false, night: night(names), pastWinners: [] });
+
+export type Case = {
+  label: string; snapshot: ReturnType<typeof snapshot>; programme: unknown[];
+  raffle: unknown; strip?: unknown[]; joined?: boolean; unreachable?: boolean;
+};
+const make = (label: string, x: Extra = {}, more: Partial<Case> = {}): Case => ({ label, snapshot: snapshot(x), programme: NORMAL, raffle: null, ...more });
+
+export const CASES: Record<string, Case> = {
+  normal: make('Normal night', {}, { raffle: box() }),
+  'long-venue': make('Long venue name', { venue: { name: 'The Very Long Named Community Arts and Dance Centre of Clerkenwell' } }),
+  'no-address': make('No venue address', { venue: { address: null, postcode: null, google_maps_link: null } }),
+  'no-walk': make('No walk line, no city', { venue: { transport_json: null }, city: false }),
+  promo: make('Promo code', { promo: true }),
+  facts: make('Parking and wheelchair facts', { venue: { parking: 'Free after 6pm on Sample Street', wheelchair: 'Step-free entrance' } }),
+  past: make('Past night', { past: true }),
+  cancelled: make('Cancelled night', { cancelled: true }),
+  paused: make('Paused night', { paused: true }),
+  big: make('16 items, 4 rooms, 2 days', {}, { programme: BIG }),
+  empty: make('Empty programme', {}, { programme: [] }),
+  'short-about': make('Short About', { description: 'Friday class and party. All welcome.' }),
+  'long-about': make('3500-character About with lists', { description: LONG }),
+  'raffle-joined': make('Raffle: joined', {}, { raffle: box(), joined: true }),
+  'raffle-winners': make('Raffle: many winners', {}, { raffle: box(['Sam', 'Priya', 'Leo', 'Mina']), strip: ['Sam', 'Priya', 'Leo', 'Mina', 'Ola', 'Kai'].map((firstName, i) => ({ winId: `w${i}`, firstName, avatarUrl: null, profileSlug: null })) }),
+  'raffle-past': make('Raffle: past date with winners', { past: true }, { raffle: { on: true, past: true, night: null, pastWinners: [{ firstName: 'Sam' }, { firstName: 'Priya' }] } }),
+  'raffle-down': make('Raffle: WhatsApp down', {}, { raffle: box(), unreachable: true }),
+};
+
+export const caseName = new URLSearchParams(location.search).get('case');
+export const current: Case = CASES[caseName ?? ''] ?? CASES.normal;

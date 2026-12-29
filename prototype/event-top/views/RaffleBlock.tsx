@@ -103,7 +103,8 @@ type SpinPhase = 'idle' | 'spinning' | 'landed';
 // The cabinet: marquee, chasing bulbs, reels (+ landing flash) and the winline.
 // Shared by the live tile and the dimmed admin-excluded state. winnerName, when
 // set, replaces the prize on the winline ("[name] WON").
-function Cabinet({ spinPhase, prizeFull, winnerName, marquee, youreIn }: {
+function Cabinet({ spinPhase, prizeFull, winnerName, marquee, youreIn, flashText }: {
+  flashText?: string;
   spinPhase: SpinPhase;
   prizeFull: string;
   winnerName?: string | null;
@@ -132,7 +133,7 @@ function Cabinet({ spinPhase, prizeFull, winnerName, marquee, youreIn }: {
           ))}
         </div>
         <div className={`rsb-reel-flash${spinPhase === 'landed' ? ' show' : ''}`} aria-hidden="true">
-          <span>You&rsquo;re in!</span>
+          <span>{flashText ?? <>You&rsquo;re in!</>}</span>
         </div>
         {youreIn && (
           <div className="rsb-youre-in" role="status" data-testid="raffle-youre-in">
@@ -457,6 +458,63 @@ type RaffleBlockProps = {
   box: RaffleEventBox | null;
 };
 
+/** The old Lucky Reels machine on the pool rules: pull, short spin, then the entry form. */
+function LiveMachine({ bad, onDone }: { bad: boolean; onDone: () => void }) {
+  const [spinPhase, setSpinPhase] = useState<SpinPhase>('idle');
+  const [leverDown, setLeverDown] = useState(false);
+  // The sticker and the half pull stop for good after the first pull.
+  const [pulled, setPulled] = useState(false);
+  const timers = useRef<number[]>([]);
+  const clear = () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
+  useEffect(() => clear, []);
+
+  const pull = () => {
+    if (spinPhase === 'spinning') return;
+    setPulled(true);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (spinPhase === 'landed' || reduced) {
+      clear();
+      setSpinPhase('idle');
+      setLeverDown(false);
+      onDone();
+      return;
+    }
+    tryVibrate([20, 40, 30]);
+    setLeverDown(true);
+    setSpinPhase('spinning');
+    timers.current.push(window.setTimeout(() => setLeverDown(false), 1000));
+    timers.current.push(window.setTimeout(() => setSpinPhase('landed'), 1800));
+    timers.current.push(window.setTimeout(() => { setSpinPhase('idle'); onDone(); }, 2500));
+  };
+
+  return (
+    <div className="rsb-live">
+      {!bad && <div className="rsb-free-badge"><span>Free to enter</span></div>}
+      <div className={`rsb-machine-row${bad ? ' rsb-is-dimmed' : ''}`}>
+        <Cabinet spinPhase={spinPhase} prizeFull="a free night" flashText="Good luck!" />
+        {!bad && (
+          <div className={`rsb-lever-col${pulled ? '' : ' rsb-tease'}`}>
+            <button
+              className={`rsb-lever${spinPhase !== 'idle' ? ' is-active' : ''}${leverDown ? ' is-pulled' : ''}`}
+              type="button"
+              onClick={pull}
+              aria-busy={spinPhase !== 'idle'}
+              aria-label="Pull the lever to enter the raffle"
+              data-testid="raffle-enter"
+            >
+              <span className="rsb-lever-track" />
+              <span className="rsb-lever-arm" />
+              <span className="rsb-lever-knob" />
+              <span className="rsb-lever-hint">Pull</span>
+            </button>
+          </div>
+        )}
+      </div>
+      {!bad && !pulled && <div className="rsb-sticker" aria-hidden="true">PULL ME!<br />{'\u{1F447}'}</div>}
+    </div>
+  );
+}
+
 const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
   const { data: board } = useRaffleBoard();
   const unreachable = useRaffleUnreachable();
@@ -482,10 +540,9 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
   // A past date shows its own winners, never the next raffle: no way to enter, no recent winners.
   if (!night) {
     return (
-      <section className="rtl-d rtl-part" aria-label="Raffle" data-testid="raffle-box">
-        <div className="blk">
-          <p className="ey">Win a free night</p>
-          <h2 className="rtl-h2">{pastWinners.length === 1 ? 'Winner' : 'Winners'}</h2>
+      <BentoTile title={BLOCK_TITLES.raffle} color={BLOCK_COLORS.raffle}>
+        <div className="rsb-root" aria-label="Raffle" data-testid="raffle-box">
+          <Cabinet spinPhase="idle" prizeFull="a free night" />
           <div data-testid="raffle-winner-strip">
             <p className="sub">Won this event</p>
             <div className="wchips">
@@ -493,7 +550,7 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
             </div>
           </div>
         </div>
-      </section>
+      </BentoTile>
     );
   }
 
@@ -509,27 +566,14 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
 
   return (
     <>
-      <section className="rtl-d rtl-part" aria-label="Raffle" data-testid="raffle-box">
-        {bad && <RaffleUnreachableNote onTry={open} />}
-        <div className="blk">
+      <BentoTile title={BLOCK_TITLES.raffle} color={BLOCK_COLORS.raffle} mode="multi-target">
+        <div className="rsb-root" aria-label="Raffle" data-testid="raffle-box">
           {joined ? (
-            <>
-              <p className="ey">Win a free night</p>
-              <h2 className="rtl-h2" role="status" data-testid="raffle-youre-in">You&rsquo;re in!</h2>
-              <p className="lead" style={{ margin: 0 }} data-testid="raffle-more-chances">The more draws you&rsquo;re in, the more chances you get.</p>
-            </>
+            <p className="rsb-joined" role="status" data-testid="raffle-youre-in">You&rsquo;re in!</p>
           ) : (
-            <>
-              <p className="ey">Free to enter</p>
-              <h2 className="rtl-h2">Win a free night</h2>
-              {!bad && (
-                <>
-                  <p className="lead" style={{ marginTop: 0 }} data-testid="raffle-tap-line">Tap to enter. It&rsquo;s free.</p>
-                  <button type="button" className="go" onClick={open} data-testid="raffle-enter">Enter the raffle <span aria-hidden="true">&rarr;</span></button>
-                </>
-              )}
-            </>
+            <LiveMachine bad={bad} onDone={open} />
           )}
+          {bad && <RaffleUnreachableNote onTry={open} />}
           {wonHere.length > 0 && (
             <div data-testid="raffle-winner-strip">
               <p className="sub">Won this event</p>
@@ -556,12 +600,12 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
           {joined && (latest.length > 0 || wall.length > 0) && <p className="note">This could be you next.</p>}
           {farLine}
           {seeAll && (
-            <Link to="/raffles" className="lkr" data-testid={latest.length > 0 ? 'raffle-strip-see-all' : 'raffle-see-who-won'}>
+            <Link to="/raffles" className="rsb-lkr" data-testid={latest.length > 0 ? 'raffle-strip-see-all' : 'raffle-see-who-won'}>
               See who won <span aria-hidden="true">&rarr;</span>
             </Link>
           )}
         </div>
-      </section>
+      </BentoTile>
       <RaffleEntryDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
