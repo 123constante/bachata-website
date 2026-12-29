@@ -85,7 +85,7 @@ export const SCENES: Scene[] = [
 export function workspace(s: Scene, nextDates: string[]) {
   const dates = s.cap ? Array.from({ length: 30 }, (_, i) => addDaysToKey(lastTuesday, 7 + i * 7)) : [...runDates(!!s.ended), ...nextDates];
   return parseEventWorkspace(wsRaw(
-    { name: NAME, format: 'course', category: 'class', lifecycle_status: s.lifecycle ?? (s.ended ? 'ended' : 'live') },
+    { name: NAME, format: 'course', category: 'class', lifecycle_status: s.lifecycle ?? (s.ended ? 'ended' : 'live'), recurrence_rule: { mode: 'weekly', weekdays: [2], interval: 1, end: { kind: 'none' } } },
     program([item('c', 'class', 'Week by week', '19:30', '20:30', [['Ana Example', 'teaching']])]),
     dates.map((d, i) => occ(d, s.cancelled && i === 6 ? 'cancelled' : 'scheduled')),
   ));

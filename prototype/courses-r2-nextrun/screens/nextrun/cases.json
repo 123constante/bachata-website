@@ -204,14 +204,14 @@
   "id": "public",
   "shows": [
    "Next course starts",
-   "Joining has closed"
+   "Joining closed after class 2"
   ],
   "pages": 3
  },
  {
   "id": "public-ended",
   "shows": [
-   "Classes"
+   "Class 1 of 8"
   ],
   "pages": 3
  },
@@ -267,7 +267,7 @@
    "8 classes"
   ],
   "taps": [
-   "role=button[name=\"Back\"]"
+   "[data-testid=\"p3-edit-back\"]"
   ],
   "as": "back-keeps"
  }
