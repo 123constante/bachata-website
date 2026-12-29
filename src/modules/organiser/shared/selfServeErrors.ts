@@ -232,6 +232,11 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   { match: /^permission_denied: format_course_needs_rule/, message: 'A course needs its repeat pattern before it can change. Ask the Bachata Calendar team to set it.' },
   { match: /^permission_denied: course_total_needs_course/, message: 'The number of sessions is only for a course. Leave it empty for this event.' },
   { match: /^permission_denied: collapse_needs_repeating/, message: 'This event already has one date, so there is nothing to cut down.' },
+  { match: /^invalid_payload: kept_date_in_past/, message: 'Only today or a later date can be kept.' },
+  // series.restore_ended refusals, in the admin's words.
+  { match: /is a course with no recurrence rule, which cannot pass through/, message: 'This course has no repeat pattern saved, so it cannot be restored.' },
+  { match: /^publish_blocked: say how many sessions this course runs/, message: 'This course has no number of classes saved, so it cannot be restored.' },
+  { match: /is a festival holding \d+ dates/, message: 'A festival holds one date and this one has more, so it cannot be restored.' },
   { match: /^permission_denied: collapse_survivor_past/, message: 'The date you keep must be today or later. Pick an upcoming date.' },
   { match: /on an ended series is admin-only/, message: 'This event has ended, so it cannot be changed here. Ask the Bachata Calendar team.' },
   { match: /^permission_denied: series\.set_group_chat/, message: 'Enter a group chat link starting with https://, or leave it empty.' },
