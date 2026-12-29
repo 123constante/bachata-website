@@ -10,7 +10,7 @@ import { MUST_TITLE } from './questionOrder';
 
 const COMMON_COUNTRIES = ['GB', 'ES', 'IT', 'FR', 'PL', 'PT', 'BR', 'CO'];
 const COMMON_LANGUAGES = ['English', 'Spanish', 'Portuguese', 'French', 'Italian', 'Polish'];
-const NOT_DANCING = 'none';
+export const NOT_DANCING = 'none';
 
 type Words = Pick<MoreQuestionsProps, 'title' | 'lead' | 'reason' | 'kind' | 'search' | 'input'>;
 export const WORDS: Record<MoreKey, Words> = {
@@ -69,7 +69,7 @@ export const PARTNER_GROUPS: readonly ChoiceGroup[] = [
 ];
 
 export const yearPayload = (id: string): Record<string, unknown> =>
-  id === NOT_DANCING ? { not_dancing_yet: true } : { dance_started_year: yearForBand(id) };
+  id === NOT_DANCING ? { not_dancing_yet: true } : { dance_started_year: /^\d{4}$/.test(id) ? Number(id) : yearForBand(id) };
 
 export type Typed = {
   picks: Partial<Record<MoreKey, readonly string[]>>;
@@ -99,6 +99,7 @@ export function payloadFor(key: MoreKey, a: Typed): Record<string, unknown> {
       return {
         looking_for_partner: true, partner_practice_goals: a.partner.kinds ?? [], partner_search_role: a.partner.role?.[0] ?? null,
         partner_years_min: years?.min ?? null, partner_years_max: years?.max ?? null,
+        ...(a.partner.details?.[0] ? { partner_details: a.partner.details[0] } : {}),
       };
     }
     case 'whatsapp': return { whatsapp: text, show_whatsapp_publicly: a.showWhatsApp };

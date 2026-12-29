@@ -19,18 +19,26 @@ import { YoureIn } from '@/modules/setup-profile/YoureIn';
 import { EXTRAS, MUSTS, type MustKey } from '@/modules/setup-profile/questionOrder';
 import face from './face.jpg';
 import '@/modules/dancer-app/screens/tickets/tickets.css';
+import '@/modules/teacher-way-in/teachWayIn.css';
+import { TeachList, TeachYears } from '@/modules/teacher-way-in/views/Journey';
+import { PrivateYesNo } from '@/modules/teacher-way-in/views/PrivateLessons';
+import { ALSO_CALLED, STYLE_NAMES, styleGroups } from '@/modules/areas/shared/teachingStyles';
 import { QuestionBox } from '../signup-after-nine/TicketQuestionBox';
 
 const CASES = [
   { id: 'map', label: 'How it fits together', musts: [] as MustKey[], done: 'Carry on' },
   { id: 'dancer', label: 'New dancer', musts: MUSTS.filter((m) => m !== 'whatsapp') as MustKey[], done: 'Carry on' },
   { id: 'event', label: 'Came from "I\'m going"', musts: MUSTS.filter((m) => m !== 'whatsapp') as MustKey[], done: 'Back to the event' },
-  { id: 'pro', label: 'Teacher, DJ or organiser', musts: [...MUSTS] as MustKey[], done: 'Carry on' },
+  { id: 'teacher', label: 'Teacher', musts: [...MUSTS] as MustKey[], done: 'Carry on' },
+  { id: 'pro', label: 'DJ or organiser', musts: [...MUSTS] as MustKey[], done: 'Carry on' },
   { id: 'fail', label: 'A save that fails', musts: MUSTS.filter((m) => m !== 'whatsapp') as MustKey[], done: 'Carry on' },
   { id: 'half', label: 'Stopped half-way, has a ticket', musts: MUSTS.filter((m) => m !== 'whatsapp') as MustKey[], done: 'Carry on' },
 ] as const;
 type Case = (typeof CASES)[number];
 const STEPS = ['name', 'city', 'lead', 'photo', 'more', 'in'] as const;
+const TEACHER_STEPS = ['name', 'city', 'lead', 'photo', 'more', 'teach', 'tyears', 'private', 'rest', 'in'] as const;
+/** A teacher's dance styles and Instagram are asked in the teacher questions, so never twice. */
+const TEACHER_EXTRAS = EXTRAS.filter((k) => k !== 'styles' && k !== 'instagram');
 const HALF_STEPS = ['ticket', 'more', 'in'] as const;
 
 // Drawing only: today's design and the shorter join, as one journey.
@@ -60,9 +68,14 @@ function Join({ which }: { which: Case }) {
   const [failed, setFailed] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const steps: readonly string[] = which.id === 'half' ? HALF_STEPS : STEPS;
+  const steps: readonly string[] = which.id === 'half' ? HALF_STEPS : which.id === 'teacher' ? TEACHER_STEPS : STEPS;
+  const [styles, setStyles] = useState<string[]>([]);
+  const [years, setYears] = useState('');
+  const [priv, setPriv] = useState<'yes' | 'no' | null>(null);
   const step = steps[at];
-  const total = 4 + which.musts.length;
+  const total = 4 + which.musts.length + (which.id === 'teacher' ? 1 : 0);
+  const xn = (k: number) => `Extra ${k} of ${2 + TEACHER_EXTRAS.length}`;
+  const teachWay = (kids: ReactNode) => <div className="teach-way">{kids}</div>;
   const next = () => setAt((n) => n + 1);
   const back = () => setAt((n) => Math.max(0, n - 1));
   useEffect(() => { window.scrollTo(0, 0); }, [at]);
@@ -104,7 +117,11 @@ function Join({ which }: { which: Case }) {
           <PosterPhoto {...card} photoUrl={photo} send={async (blob) => { picture(URL.createObjectURL(blob)); next(); }} onSignIn={() => {}} onStage={() => {}} onContinue={next} />
         </>,
       )}
-      {step === 'more' && <MoreQuestionsFlow missing={which.musts} extras={[...EXTRAS]} before={4} onDone={next} onLeave={back} />}
+      {step === 'more' && <MoreQuestionsFlow missing={which.musts} extras={which.id === 'teacher' ? [] : [...EXTRAS]} before={4} teacher={which.id === 'teacher'} after={which.id === 'teacher' ? 1 : 0} onDone={next} onLeave={back} />}
+      {step === 'teach' && teachWay(<TeachList n={`${total} of ${total}`} title="What do you teach?" line="Tick everything you teach." options={STYLE_NAMES} groups={styleGroups([])} also={ALSO_CALLED} picked={styles} onToggle={(v) => setStyles((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]))} onNext={next} onBack={back} />)}
+      {step === 'tyears' && teachWay(<TeachYears n={xn(1)} value={years} onChange={setYears} onNext={next} onSkip={next} onBack={back} />)}
+      {step === 'private' && teachWay(<PrivateYesNo n={xn(2)} answer={priv} onAnswer={setPriv} onNext={() => { if (priv === 'yes') setNote('Here the private lesson screens open, as in today\u2019s teacher sign-up.'); next(); }} onSkip={next} onBack={back} />)}
+      {step === 'rest' && <MoreQuestionsFlow missing={[]} extras={TEACHER_EXTRAS} before={total} extraBefore={2} teacher onDone={next} onLeave={back} />}
       {step === 'in' && (
         <YoureIn carryOnLabel={which.done} onCarryOn={() => setNote(which.id === 'event' ? 'Here the event opens again, with you marked as going.' : 'Here you go back to the page you came from.')} onMore={() => setNote('Here "Your areas" opens, to add teacher, DJ or organiser.')} />
       )}
