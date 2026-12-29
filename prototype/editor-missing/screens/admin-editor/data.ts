@@ -15,6 +15,7 @@ export type Scene = {
   dates: SceneDate[];
   course?: boolean;
   festival?: boolean;
+  oneOff?: boolean;
   every?: boolean;
   picked?: boolean;            // dates were picked one by one (no weekly or monthly rule)
   night?: string;              // a date to open at once: the real night screen (?night=<date>)
@@ -113,13 +114,13 @@ export function workspaceRaw(s: Scene): unknown {
       series: {
         id: s.seriesId,
         name: s.name,
-        format: s.festival ? 'festival' : s.course ? 'course' : 'recurring',
+        format: s.festival ? 'festival' : s.course ? 'course' : s.oneOff ? 'one_off' : 'recurring',
         lifecycle_status: s.status,
         version: 1,
         default_start_date: s.dates[0]?.date ?? TODAY,
         default_local_start_time: '20:00',
         default_description: 'A made-up event for the drawing.',
-        recurrence_rule: s.picked ? null : { mode: 'weekly', interval: 1, weekdays: [6], end: { kind: 'none' } },
+        recurrence_rule: s.picked || s.oneOff || s.festival ? null : { mode: 'weekly', interval: 1, weekdays: [6], end: { kind: 'none' } },
         removed_dates: [],
         organiser_ids: s.organisers.map((_, i) => `org-${s.id}-${i}`),
         default_music_styles: ['Bachata'],
