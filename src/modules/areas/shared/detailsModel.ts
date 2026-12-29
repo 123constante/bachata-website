@@ -53,10 +53,14 @@ const withUkCode = (typed: string): string => {
 
 /** The number to send. The stored number typed the home way is that same number, not a change. */
 function numberToSend(typed: string, stored: string | null): string {
-  // The server refuses dots, so they go as spaces.
-  const undotted = typed.replace(/\./g, ' ');
-  const n = withUkCode(undotted);
-  return n !== undotted && stored && stripPhonePunct(withUkCode(stored)) === n ? stored : n;
+  // The server takes only digits, plain spaces, brackets and hyphens after a leading +: dots and
+  // no-break spaces go as spaces, long dashes as hyphens, and "(+44)" as "+44".
+  const plain = typed
+    .replace(/[.\s]/g, ' ')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/^ *\( *\+(\d+) *\)/, '+$1');
+  const n = withUkCode(plain);
+  return n !== plain && stored && stripPhonePunct(withUkCode(stored)) === n ? stored : n;
 }
 
 function aboutForm(d: Draft, stored: string | null): AboutForm {
@@ -84,7 +88,7 @@ export function dancerPatch(edits: Edits, held: Draft, person: FinishPerson, rol
     if (person.show_whatsapp_publicly) all.show_whatsapp_publicly = false;
   }
   // A hidden number stays hidden after a teacher edit: the teacher page shows it anyway, and the flag would also put it
-  // on the DJ page. Only the DJ form turns it on.
+  // on the dancer page. Only the DJ form turns it on.
   if (role === 'teacher' && person.whatsapp?.trim() && !person.show_whatsapp_publicly) delete all.show_whatsapp_publicly;
   const touched = (k: string) => (FORM_KEYS[k] ?? []).some((f) => f in edits && edits[f] !== held[f]);
   return Object.fromEntries(Object.entries(all).filter(([k]) => touched(k)));
