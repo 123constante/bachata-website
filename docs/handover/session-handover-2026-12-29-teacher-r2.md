@@ -1,47 +1,40 @@
 # Handover: teacher journey release 2 (Switch button, Switch sheet, Your areas)
 
-Branch `claude/teacher-r2-draw`, draw PR #3876, code head `e138c97`, ticket dt_3fc2344cc8da.
-Brief: `docs/briefs/teacher-r2.md` on branch `brief/teacher-r2-draw`. Stopped PARTIAL at the context gate.
+Branch `claude/teacher-r2-draw`, PR #3876. Build brief `docs/briefs/teacher-r2.md`, fix brief
+`docs/briefs/teacher-r2-fix.md` (both on branch `brief/teacher-r2-draw`). Fix batch ticket dt_819647fa059c.
 
-## Done
-- Drawn Switch button (dancer bar, teacher/DJ bar), Switch sheet, Your areas, Do-you sheet (Yes / Skip for now).
-- One row mapping for sheet and page (`areas/home/areaRows.ts`). One-time hint (`account/profiles/SwitchHint.tsx`).
-- `/account/areas` has no site header; dancer cream bar or pale area bar by where the person came from.
-- tsc run on e138c97's tree: 0 errors. 1428 tests pass in areas, account, dancer shell and areaPaths.
-- knip, dancer-area isolation and mojibake pass.
-- Browser walk at 390 and 320 on mocked data: areas, sheet, Do-you, dancer bar; no sideways scroll.
+## Fix batch: done
+- Add from the Switch sheet is a link to the area, so the dancer shell leave guard asks Discard before Yes / Skip.
+- Teacher / DJ Switch pill padding: the cause was `.th button { padding: 0 }` outranking `:where(.th) .th-pill`.
+- `RoleAreaFrame` no longer imports the dancer theme; the dancer bar loads the shell chunk, which brings it.
+- Sheet and Your areas: rows stay through a failed refetch; offline with nothing cached shows Try again.
+- Your areas signed-out card signs out first. 320-wide label rule scoped. Hint at the drawn place (60px live = 104 in the drawing, which has a 44px picker row).
+- CI: waysIn table and AppChrome expectation updated for the new caller and the drawn header.
+
+## Differences from the fix brief
+- The old "roles loading or failed keeps the dancer card" cases are not restored as first-load cases: the drawn
+  loading and error states have no rows. The test added instead: a failed refetch keeps the dancer card and all rows.
+- Fix 1 runs the guard through the shell's link capture, not by reading `leaveGuard.tsx`: changing any file under
+  `src/modules/dancer-app/` turns on the isolation rules for the whole PR.
+
+## Checks
+- tsc 0 errors; eslint on changed files; knip, dancer-area isolation, mojibake, build pass.
+- `npm run test:unit`: 47776 passed, 18 failed. e2eSpecCoverage (1) was a temporary walk spec and passes without it.
+  The other 17 are in eventViewCompat, latestEvents, occurrenceProgram, publicEventPageLineup (Supabase contracts)
+  and integrityCouldNotRun; files this branch does not touch.
+- `npm run lint`: 7 links fail, the same 7 fail on origin/main. `check:lazy-route-css` and `check:bundle-budget` fail on origin/main too.
+- `prepush-check.mjs` does not exist.
 
 ## Open
-- PR #3876 title and body not updated (`gh pr edit` needs GraphQL, which the cloud session refuses). Draft below.
-- Full `npm run test:unit` printed failures in `tests/eventViewCompat.contract.test.ts` and
-  `tests/integrityCouldNotRun.test.ts`. They look environmental; not checked against main, and the full
-  failure list was cut at 20 lines.
-- Not run: lint, perf/bundle budgets, e2e smoke, `restyle-a-walk`, `/code-review`, new tests against main.
-- Not done: box-by-box comparison of the 18 spec cases; real-data shape survey (Supabase, SELECT only).
-- Teacher and DJ home were walked only as far as the loading skeleton (mock data).
-- Re-walk the DJ words fix ("DJ area") and the 320 screens after the last CSS change if anything else moves.
+- PR #3876 title and body are NOT updated (no `gh api`; `gh pr edit` is refused in cloud). Paste the block below.
+- Not done: box-by-box comparison of the 18 spec cases, e2e smoke, real phone.
 
-## Decisions for the reviewer
-- Dancer, teacher and DJ counts now read "N things left" (drawing). Organiser rows, Home and the wizard
-  still read "N answers left".
-- Removed by the drawing: the sheet's "Showing" tag (now "You are here"), "Add a profile" cards and their
-  WhatsApp message link for teacher/DJ (now Yes / Skip for now), initials on photo-less rows (now an icon).
-- Your areas opened from the organiser area keeps the organiser pill unchanged.
-- Old tests were changed where they asserted the old look, wording or header on `/account/areas`.
-  `BlockedState` card removed (nothing renders it); `blockedCode` stays.
-
-## Next
-1. Run the Not-run list, compare the 18 specs, fix, push.
-2. Put the body below on PR #3876 (add the preview URL), run both PR body checks.
-
-## PR body draft
-Title: Teacher journey release 2: Switch button, Switch sheet, Your areas
-
+## PR body block
 ## Verified on real data
-- Shapes surveyed: not surveyed against production; shapes from the brief and tests (dancer only, teacher, DJ, all four, 49 organiser pages, loading, failed).
-- Checks run: typecheck 0 errors; 1428 tests in touched areas; knip; dancer-area isolation; mojibake.
-- NOT verified: production data, lint, bundle budget, e2e, code review.
+- Shapes surveyed: production, read-only counts: 25 accounts with organiser pages (2 with several, most 48); teacher only 107, DJ only 11, both 31, teacher switched off 12 (person_roles).
+- Checks run: typecheck; unit tests (17 failures in untouched contract and integrity files); knip; dancer-area isolation; mojibake; build; lint (7 links red, same on main).
+- NOT verified: screens against production data, e2e smoke, the 18 spec cases box by box.
 ## Phone QA
 - Sizes checked: 390x844 and 320 wide, mocked data
-- Walked: Your areas, Switch sheet, Do-you sheet, dancer bar with hint
-- Not verified: real phone, teacher and DJ home with data, the 18 spec cases box by box
+- Walked: Your areas, Switch sheet from dancer / teacher / DJ bar, unsaved edit then Add, dancer bar with hint
+- Not verified: real phone, the Do-you sheet on this head
