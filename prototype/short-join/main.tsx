@@ -42,8 +42,8 @@ const MAP = [
 ] as const;
 function Map_() {
   return (
-    <div style={{ padding: 16, font: '16px/1.45 system-ui', color: '#111', background: '#fff', minHeight: '100%' }}>
-      <h2 style={{ fontSize: 24, margin: '0 0 12px' }}>One sign-up, not two</h2>
+    <div style={{ padding: 16, font: '16px/1.45 system-ui', color: '#111', background: '#fff', minHeight: 'calc(100dvh - 44px)' }}>
+      <h2 style={{ fontSize: 24, margin: '0 0 12px', color: '#111' }}>One sign-up, not two</h2>
       {MAP.map(([tag, text]) => (
         <div key={text} style={{ border: '2px solid #151311', borderRadius: 16, padding: 14, marginBottom: 10 }}>
           <b style={{ fontSize: 13, color: tag === 'Now shorter' ? '#c4301b' : '#555' }}>{tag}</b>
