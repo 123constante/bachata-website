@@ -56,7 +56,7 @@ function OrganisersBody({ ws }: { ws: EventWorkspace }) {
   const lastOff = removeOff(ids);
   if (conflict) return <EventConflict seriesId={seriesId} />;
   const nameOf = (id: string) => pages.data?.find((p) => p.id === id)?.name ?? 'Organiser page';
-  const add = <AddSheet open={adding && !off} onClose={() => setAdding(false)} offer={addablePages(myPages, [...ids, ...(switchedOff.data ?? [])])} onPick={(id) => setIds((l) => addOrganiser(l, id))} />;
+  const add = <AddSheet open={adding && !off} onClose={() => setAdding(false)} offer={addablePages(myPages, [...ids, ...(switchedOff.data ?? []).filter((id) => !stored.includes(id))])} onPick={(id) => setIds((l) => addOrganiser(l, id))} />;
   if (kind === 'p3') return (
     <>
       {off && <p id="org-off-reason" className="nb-why" data-testid="org-off-reason">{off}</p>}
