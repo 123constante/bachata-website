@@ -21,7 +21,7 @@ export const EVENTS: Ev[] = [
   { id: 'c1', name: 'Bachata Beginners Course', date: '2027-01-04', venue: ROOM, area: 'Camden', kind: 'course', cls: ['19:00', '20:00'], label: course('Course \u00b7 starts Mon 4 Jan', '6 classes, one a week') },
 ];
 export const byIds = (...ids: string[]) => ids.map((id) => EVENTS.find((e) => e.id === id)!);
-export const LABELS: Record<string, RowLabel> = Object.fromEntries(EVENTS.map((e) => [e.id, e.label]));
+export const LABELS: Record<string, RowLabel> = Object.fromEntries(EVENTS.filter((e) => e.kind === 'course').map((e) => [e.id, e.label])) // owner 2026-12-29: new words on courses only;
 // Courses that have not started yet, for the "Courses starting soon" list.
 export const SOON = [
   { id: 'c1', name: 'Bachata Beginners Course', start: '2027-01-04', classes: 6, where: 'Sample Studios' },
