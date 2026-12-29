@@ -58,6 +58,7 @@ const OnboardingFlow = lazyWithRetry(() => import('../onboarding/OnboardingFlow'
 // W3a's edit screens load on their own (PR #1082 r1 #8): their shared modules stay out of the list of
 // chunks the app's route table names for the P3 area, which /app's first load carries.
 const DetailsScreen = lazyWithRetry(() => import('../screens/DetailsScreen').then((m) => ({ default: m.DetailsScreen })));
+const FestivalNewScreen = lazyWithRetry(() => import('../festival/FestivalNewScreen').then((m) => ({ default: m.FestivalNewScreen })));
 const HeadlinersScreen = lazyWithRetry(() => import('../screens/HeadlinersScreen').then((m) => ({ default: m.HeadlinersScreen })));
 const PricesScreen = lazyWithRetry(() => import('../screens/PricesScreen').then((m) => ({ default: m.PricesScreen })));
 const HistoryScreen = lazyWithRetry(() => import('../screens/HistoryScreen').then((m) => ({ default: m.HistoryScreen })));
@@ -148,6 +149,7 @@ export default function P3Routes() {
           <Route path="events/:seriesId/history" element={lazyScreen(<HistoryScreen />, 'tab', toEvent)} />
           <Route path="events/:seriesId/organisers" element={<P3PushedSurface back={toEvent}><SeriesOrganisers /></P3PushedSurface>} />
           <Route path="create" element={<P3PushedSurface back={toEvents}><CreateFlow /></P3PushedSurface>} />
+          {flags.organiserEditorV2 && <Route path="create/festival" element={lazyScreen(<FestivalNewScreen />, 'tab', toEvents)} />}
           {NEW_STEPS.map((step) => <Route key={step} path={step} element={<OldNewStep />} />)}
           {flags.organiserDash && <Route path="compare" element={inSuspense(<R4Compare />)} />}
           {flags.organiserDash && <Route path="events/:seriesId/in" element={<P3PushedSurface back={toEvent}><WhoIsInRoute home={toHome()} /></P3PushedSurface>} />}

@@ -258,6 +258,9 @@ describe('server refusals all have words', () => {
     'immutable_field', 'closed', 'has_orders', 'capacity_below_reserved', 'bad_transition', 'at_capacity',
     'organiser_not_onboarded',
   ])('%s', (r) => expect(reasonMessage(r)).not.toBe(reasonMessage('???')));
+  it('course_tickets_paused', () => {
+    expect(reasonMessage('course_tickets_paused')).toBe('Card tickets for courses are not ready yet. Dancers can still pay you directly.');
+  });
 });
 
 // ---- Partial refunds (brief ticket-partial-refund-ui; owner Q5) ------------------------

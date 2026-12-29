@@ -13,8 +13,9 @@ import { nightsOfChoice } from './r4Nights';
 import { useRowOnAnyPage } from './useRowOnAnyPage';
 import { shortDay } from './r4EventsModel';
 import { PastDateSheet, PastEventsSheet, type PastDate } from './PastSheets';
-import { R4RaffleBodyV2, R4RaffleFrameV2, R4RaffleNights, R4RaffleNoteV2, R4RafflePastLink, R4RaffleRetryV2, winnersOf } from './R4RaffleV2';
+import { R4RaffleBodyV2, R4RaffleFrameV2, R4RaffleNights, R4RaffleNoteV2, R4RafflePastLink, R4RaffleRetryV2, dayFull, winnersOf } from './R4RaffleV2';
 import { r4RaffleOf, type R4RaffleModel } from './r4RaffleModel';
+import { courseStop, raffleClassOf, story, type RaffleNight } from '../events/raffle/raffleModel';
 
 function Check() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>;
@@ -58,16 +59,26 @@ function Body({ m, onAction }: { m: Extract<R4RaffleModel, { kind: 'night' }>; o
   );
 }
 
-function Live({ night, onPast }: { night: Night; onPast: () => void }) {
-  const q = useRaffleNights(night.seriesId);
+/** A course says its own words: class 1 is the prize, and the winner's line names it. */
+const courseWords = (m: R4RaffleModel, n: RaffleNight | null): R4RaffleModel =>
+  (m.kind === 'night' && n && !m.locked ? { ...m, story: story(n, true) } : m);
+
+function Live({ night: nextDate, onPast }: { night: Night; onPast: () => void }) {
+  const q = useRaffleNights(nextDate.seriesId);
   const [sheet, setSheet] = useState(false);
+  // A course's one raffle is class 1, whichever class comes next.
+  const classOne = q.isCourse && q.all ? raffleClassOf(q.all) : null;
+  const night: Night = classOne ? { ...nextDate, date: classOne.date, dayLabel: dayFull(classOne.date) } : nextDate;
+  const stop = q.isCourse && q.all && q.data?.kind === 'ok' ? courseStop(q.all, classOne, q.free) : null;
   // New look (flag organiserLookNight): same read and same model; after every hook, so hook order is stable.
   if (flags.organiserLookNight) {
     if (q.isPending) return <R4RaffleNoteV2 testId="r4-raffle-loading" />;
     if (q.isError) return <div><R4RaffleNoteV2 testId="r4-raffle-error" alert>We couldn&rsquo;t load the raffle. Nothing was changed.</R4RaffleNoteV2><R4RaffleRetryV2 onRetry={() => void q.refetch()} /><R4RafflePastLink onOpen={onPast} /></div>;
     if (q.data.kind === 'refused') return <R4RaffleNoteV2 testId="r4-raffle-noaccess">Raffles are managed by this page&rsquo;s team. Ask an owner.</R4RaffleNoteV2>;
-    const row = rowFor(q.data.read, night);
-    const w = r4RaffleOf(true, row, q.data.read);
+    if (stop) return <><R4RaffleNoteV2 testId="r4-raffle-course">{stop}</R4RaffleNoteV2><R4RafflePastLink onOpen={onPast} /></>;
+    const row = classOne ?? rowFor(q.data.read, night);
+    const plain = r4RaffleOf(true, row, q.data.read);
+    const w = q.isCourse ? courseWords(plain, row) : plain;
     if (w.kind !== 'night') return <><R4RaffleNoteV2 testId="r4-raffle-none">This event has no raffle information yet.</R4RaffleNoteV2><R4RafflePastLink onOpen={onPast} /></>;
     return (
       <>
@@ -88,11 +99,14 @@ function Live({ night, onPast }: { night: Night; onPast: () => void }) {
     );
   }
   if (q.data.kind === 'refused') return <p className="r4-sub" data-testid="r4-raffle-noaccess">Raffles are managed by this page&rsquo;s team. Ask an owner.</p>;
-  const n = rowFor(q.data.read, night);
-  const m = r4RaffleOf(true, n, q.data.read);
+  if (stop) return <p className="r4-sub" data-testid="r4-raffle-course">{stop}</p>;
+  const n = classOne ?? rowFor(q.data.read, night);
+  const plain = r4RaffleOf(true, n, q.data.read);
+  const m = q.isCourse ? courseWords(plain, n) : plain;
   if (m.kind !== 'night') return <p className="r4-sub" data-testid="r4-raffle-none">This night has no raffle information yet.</p>;
   return (
     <>
+      {classOne && <p className="r4-sub" data-testid="r4-raffle-when">Class 1, {shortDay(classOne.date)}</p>}
       <Body m={m} onAction={() => setSheet(true)} />
       {/* Opening or closing stays a hard stop: the confirmation lives in RaffleSheet, the only caller of the write. */}
       {sheet && <RaffleSheet night={night} onClose={() => setSheet(false)} />}
@@ -132,7 +146,7 @@ function Raffle({ ws }: { ws: EventWorkspace }) {
         <h1 className="r4-h1">Raffle</h1>
       </div>
       {flags.organiserRaffleLive && <SeriesSwitchCard seriesId={id} />}
-      {night?.date && <p className="r4-sub" data-testid="r4-raffle-when">{name}, {shortDay(night.date)}</p>}
+      {night?.date && row?.kind !== 'course' && <p className="r4-sub" data-testid="r4-raffle-when">{name}, {shortDay(night.date)}</p>}
       {!flags.organiserRaffleLive ? <ComingSoonRaffle />
         : night ? <Live night={night} onPast={() => undefined} />
           : waiting ? <div className="r4-skel" data-testid="r4-raffle-loading" aria-busy="true" />

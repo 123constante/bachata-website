@@ -69,6 +69,8 @@ interface RaffleEntryDialogProps {
   redesign?: boolean;
   /** Redesign only: the night the person picked, for the "You picked ..." line. */
   nightName?: string;
+  /** A course: nightName is class 1's date, and the words are about draws, not events. */
+  isCourse?: boolean;
   /** WhatsApp later said it could not reach this phone's last number (useRaffleUnreachable). */
   unreachable?: boolean;
 }
@@ -155,6 +157,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
   onSubmitted,
   redesign = false,
   nightName,
+  isCourse = false,
   unreachable = false,
 }) => {
   useEffect(() => { if (redesign) loadRaffleTimelineFonts(); }, [redesign]);
@@ -502,7 +505,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 <DialogDescription className="lead" data-testid="raffle-done-text">
                   {slow
                     ? <>We sent you a WhatsApp. When it arrives, you&rsquo;re in the draw. Nothing after a few minutes? Check your number and enter again.</>
-                    : <>Your number is in the draw for every event. We&rsquo;ll WhatsApp you if you win.</>}
+                    : <>{isCourse ? 'Your number is in every draw.' : 'Your number is in the draw for every event.'} We&rsquo;ll WhatsApp you if you win.</>}
                 </DialogDescription>
               </div>
               {flags.raffleRoleTap && !slow ? (
@@ -533,8 +536,9 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 <DialogDescription className="lead" data-testid="raffle-for-line">
                   {nightName
                     ? `You picked ${nightName}. Your entry covers every other event too.`
-                    : 'One entry puts you in the draw for every event.'}
+                    : isCourse ? 'One entry puts you in every draw on the site.' : 'One entry puts you in the draw for every event.'}
                 </DialogDescription>
+                {isCourse && nightName && <p className="tell" data-testid="raffle-course-line">If you win and pick this course, you get class 1 free. Pick it before it starts, {nightName}.</p>}
                 <label htmlFor="raffle-phone">Your mobile number</label>
                 <div className={shaking ? 'rtl-phone rd-shake' : 'rtl-phone'} onAnimationEnd={() => setShaking(false)}>
                   <Suspense fallback={<div className="h-[60px]" aria-hidden="true" />}>
@@ -575,7 +579,7 @@ export const RaffleEntryDialog: React.FC<RaffleEntryDialogProps> = ({
                 <span>{phase === 'submitting' ? <>Entering&hellip;</> : waFailed ? 'Enter' : 'Enter the raffle'}</span>{ARROW}
               </button>
               <div className="in">
-                <p className="fine" data-testid="raffle-note">Free &middot; one phone number covers every event</p>
+                <p className="fine" data-testid="raffle-note">Free &middot; one phone number covers every {isCourse ? 'draw' : 'event'}</p>
                 <p className="fine" style={{ marginTop: 8 }}>
                   By entering you agree we store your number for the raffle.{' '}
                   <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>

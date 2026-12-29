@@ -13,8 +13,10 @@ import './firstDate.css';
 const E = V2.every;
 
 /** SH-REPEAT: "Repeats" sheet (day + last date). A change shows which dates move (dry run) before it is saved. */
-export function RepeatSheetV2({ ws, day, endedOn, startDate, today, onSave, onClose }: {
+export function RepeatSheetV2({ ws, day, endedOn, startDate, today, always, onSave, onClose }: {
   ws: EventWorkspace; day: number; endedOn: string | null; startDate: string; today: string;
+  /** Save even the day and end it opened with: the event does not repeat yet. */
+  always?: boolean;
   onSave: (day: number, end: string | null) => void | Promise<unknown>; onClose: () => void;
 }) {
   const [d, setD] = useState(day);
@@ -25,7 +27,7 @@ export function RepeatSheetV2({ ws, day, endedOn, startDate, today, onSave, onCl
     : endVal < today ? V2.lastDatePast
     : !endWithinCap({ today, startDate }, endVal) ? E.repeatCap
     : null;
-  const changed = d !== day || endVal !== endedOn;
+  const changed = always || d !== day || endVal !== endedOn;
   const dry = useRepeatDryRun(ws, changed && !problem ? { day: d, end: endVal } : null);
   const done = () => {
     if (problem) return;

@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { flags } from '@/lib/featureFlags';
+import { ForContext } from '@/modules/organiser/p3/new/forStore';
 import { Shell } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import type { CreateKind } from '@/modules/organiser/p3/new/model';
@@ -40,6 +43,7 @@ interface Props {
 export function WhatAndWhen({ initial, onNext, onFlyer, busy = false }: Props) {
   const [how, setHow] = useState<How | null>(initial.how);
   const [every, setEvery] = useState<Every | null>(initial.every);
+  const admin = useContext(ForContext) !== null; // only the admin's create carries this
   const ready = how !== null && (how !== 'repeats' || every !== null);
   const next = () => { if (ready) onNext({ how, every: every ?? 'week' }); };
   return (
@@ -60,7 +64,9 @@ export function WhatAndWhen({ initial, onNext, onFlyer, busy = false }: Props) {
           </div>
         )}
       </section>
-      <p className="p3-ask-fest">Festival over several days? Coming soon.</p>
+      {admin && flags.organiserEditorV2
+        ? <Link className="p3-link" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }} to={`${P3_PATHS.create}/festival`} data-testid="p3-ask-festival">Festival over several days</Link>
+        : <p className="p3-ask-fest">Festival over several days? Coming soon.</p>}
       <button type="button" className="p3-start-main p3-ask-next" disabled={!ready || busy} onClick={next} data-testid="p3-ask-next">Next</button>
       {onFlyer && <button type="button" className="nb-add" onClick={onFlyer} data-testid="p3-new-flyer">Start from a flyer</button>}
     </Shell>

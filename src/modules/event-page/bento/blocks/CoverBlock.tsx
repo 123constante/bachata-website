@@ -16,6 +16,7 @@ type CoverBlockProps = {
   // horizontal red "CANCELLED" strip overlays the centre of the cover so
   // the tile reads dead at a glance and screenshots/shares are unambiguous.
   isCancelled?: boolean;
+  isCourse?: boolean;
 };
 
 // Crossfade between slides. Kept shorter than the dwell so transitions read
@@ -60,6 +61,7 @@ export const CoverBlock = ({
   galleryUrls,
   title,
   isCancelled = false,
+  isCourse = false,
 }: CoverBlockProps) => {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -271,7 +273,7 @@ export const CoverBlock = ({
                 Cancelled
               </div>
               <div className="mt-1 text-[9px] font-semibold uppercase tracking-[0.06em] opacity-90">
-                This event will not take place
+                {isCourse ? 'This course' : 'This event'} will not take place
               </div>
             </div>
           </div>
