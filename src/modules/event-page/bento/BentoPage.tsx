@@ -596,11 +596,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   // The words follow the night on screen: the snapshot's no_door is this night's.
   // A course with no booking link is booked with the organiser, rule set or not (drop-in aside).
   const bookFirst = isMultiDateType && !barTicketUrl && snapshot?.event.signupRule !== 'drop_in';
-  // The page's how-to-pay line: the link is not a way to pay here, "Free" stands alone, and no "door" on a
-  // night with no door. A course the organiser set to book first can still be paid at the door; with no rule
-  // set and no link, the page only says to book first, so "door" is left out.
-  const noDoorWord = snapshot?.noDoor || (bookFirst && snapshot?.event.signupRule !== 'sign_up_first');
-  const picked = parsePayment(pageModel.eventInfo.paymentMethods).filter((m) => m !== 'ticket_link' && !(m === 'door' && noDoorWord));
+  // The page's how-to-pay line lists every way the organiser ticked, ticket link included (as drawn);
+  // "Free" stands alone, and there is no "door" on a night with no door.
+  const picked = parsePayment(pageModel.eventInfo.paymentMethods).filter((m) => !(m === 'door' && snapshot?.noDoor));
   const coursePay = isMultiDateType && nightLive ? paymentText(picked.includes('free') ? ['free'] : picked) : null;
   const barPayWords = state === 'ready' && nightLive && !removed.removedKey
     ? courseBar?.kind === 'words' ? courseBar.words : payBarWords({ stored: pageModel.eventInfo.paymentMethods, noDoor: snapshot?.noDoor ?? false, signupRule: bookFirst ? 'sign_up_first' : snapshot?.event.signupRule })

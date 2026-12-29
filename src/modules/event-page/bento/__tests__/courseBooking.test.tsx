@@ -253,9 +253,9 @@ describe('the course page', () => {
     expect(screen.getByText('Free')).toBeTruthy();
     expect(text()).not.toContain('How to pay');
   });
-  it('how to pay leaves out the ticket link; free stands alone', async () => {
+  it('how to pay lists every ticked way; free stands alone', async () => {
     await mount({ pay: ['ticket_link', 'cash'] });
-    expect(screen.getByText('How to pay: Cash')).toBeTruthy();
+    expect(screen.getByText('How to pay: Ticket link, Cash')).toBeTruthy();
     cleanup();
     await mount({ pay: ['bank_transfer', 'free'] });
     expect(screen.getByText('Free')).toBeTruthy();
