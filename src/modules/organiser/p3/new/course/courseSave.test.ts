@@ -20,7 +20,7 @@ interface Item { title: string; type: string; start_time: string | null; end_tim
 const itemOf = (payload: Record<string, unknown>) => (payload.program as { days: { sections: { items: Item[] }[] }[] }).days[0].sections[0].items[0];
 
 describe('dates in the payload', () => {
-  // The dates are the live planner's own answers (_course_plan_dates_v1), so the two cannot drift apart unseen.
+  // Weekly with a skip and the long fortnightly and monthly rows are the live planner's own answers (_course_plan_dates_v1).
   const rows: [string, Partial<CourseMake>, string, string[], string[]][] = [
     ['weekly', {}, 'weekly', ['2027-03-16', '2027-03-23', '2027-03-30', '2027-04-06'], []],
     ['weekly with a skip', { skipped: ['2027-03-30'] }, 'weekly', ['2027-03-16', '2027-03-23', '2027-04-06', '2027-04-13'], ['2027-03-30']],
