@@ -41,7 +41,6 @@ function Flow({ scene }: { scene: Scene }) {
   const [status, setStatus] = useState<Status>(scene.status ?? 'idle');
   const [tried, setTried] = useState(!!scene.tried);
   const [saved, setSaved] = useState(!!scene.saved);
-  const [reset, setReset] = useState(scene.ruleReset);
   const [filter, setFilter] = useState<DateFilter>(ended ? 'past' : 'coming');
   const change = (p: Partial<CourseMake>) => { setNext((c) => ({ ...c, ...p })); if (status === 'error') setStatus('idle'); };
   const go = (s: Screen) => { setScreen(s); setTried(false); if (status !== 'offline' && status !== 'signedout') setStatus('idle'); scrollTo(0, 0); };
@@ -54,12 +53,6 @@ function Flow({ scene }: { scene: Scene }) {
     const tooSoon = from === 'dates' && classDates(filled)[0] <= after;
     const wrong = firstWrong(from, filled, NOW, 'next');
     if (wrong || tooSoon) { setTried(true); showField(wrong ?? (filled.pattern === 'picked' ? 'cm-add' : 'cm-first')); return; }
-    // A join rule that does not fit the new run is changed, and said.
-    const n = classDates(filled).length;
-    if (from === 'dates' && filled.late === 'upto' && filled.upTo >= n) {
-      setNext({ ...filled, late: 'any' });
-      setReset(`The run on now lets people join until class ${filled.upTo}. This run has only ${classesWord(n)}, so it now says: any time. Change it here.`);
-    }
     go(to);
   };
   const common = { course_name: NAME, status, failed: scene.failed, onSignIn: () => setStatus('idle') };
@@ -79,7 +72,7 @@ function Flow({ scene }: { scene: Scene }) {
   }
   if (screen === 'block') return <FinishedCourse name={NAME} onNext={() => go('dates')} onPast={() => go('all')} />;
   if (screen === 'dates') return <NextDates {...common} course={next} now={NOW} after={after} tried={tried} onChange={change} onBack={() => go(ended ? 'block' : 'all')} onNext={step('dates', 'price')} />;
-  if (screen === 'price') return <NextPrice {...common} course={next} tried={tried} oldPrice={current().price} ruleReset={reset} owner contact onChange={change} onBack={() => go('dates')} onNext={step('price', 'look')} />;
+  if (screen === 'price') return <NextPrice {...common} course={next} tried={tried} oldPrice={current().price} onChange={change} onBack={() => go('dates')} onNext={step('price', 'look')} />;
   if (screen === 'done') {
     return (
       <NextDone name={NAME} again={scene.again} raffle={next.raffle} onDates={() => go('all')} onSee={() => go('public')}

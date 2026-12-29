@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { addDaysToKey } from '@/lib/londonDate';
 import { Field } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
-import { COUNT_MAX, COUNT_MIN, SKIP_MAX, WORDS, addingBad, classId, classRows, classesWord, clock, dateBad, dayWords, endsFar, isOver, lastDay, monthlyWords, patternWords, pickedPassed, skipsUsed, switchPattern, timesBad, unusedSkips, type CourseMake, type Now, type Pattern } from '@/modules/organiser/p3/new/course/courseMake';
+import { COUNT_MAX, COUNT_MIN, SKIP_MAX, WORDS, addingBad, classId, classRows, classesWord, clock, dateBad, dayWords, endsFar, isOver, lastDay, monthlyWords, patternWords, pickedPassed, skipsUsed, switchPattern, unusedSkips, type CourseMake, type Now, type Pattern } from '@/modules/organiser/p3/new/course/courseMake';
 import { Picks, Problem } from '@/modules/organiser/p3/new/course/views/parts';
 import { NextStep, type NextProps } from './NextStep';
 
@@ -13,12 +13,10 @@ const EVERY: readonly { key: Pattern; label: string }[] = [
 ];
 
 /** Course screen 2: how often, first class, how many, and every class date. */
-export function NextDates({ course, now, after, tried, check = false, onChange, ...step }: NextProps & {
+export function NextDates({ course, now, after, tried, onChange, ...step }: NextProps & {
   course: CourseMake; now: Now; onChange: (p: Partial<Value>) => void;
   /** Next was tapped with something wrong. */
   tried: boolean;
-  /** The flyer was not clear about the times. */
-  check?: boolean;
   /** The last class of the run on now: the next run starts after it. */
   after: string | null;
 }) {
@@ -40,7 +38,6 @@ export function NextDates({ course, now, after, tried, check = false, onChange, 
     setCame(pattern === 'picked' && !c.picked.length && dates.length > 0);
     onChange(switchPattern(c, pattern));
   };
-  const wrongTimes = timesBad(c);
   /** Dates I pick, Next tapped with too few on the list. */
   const few = tried && picks && dates.length < COUNT_MIN;
   const oldPick = pickedPassed(c, now);
@@ -75,16 +72,7 @@ export function NextDates({ course, now, after, tried, check = false, onChange, 
         </>
       )}
 
-      {c.pattern && (
-        <div className={wrongTimes || (tried && (!c.start || !c.end)) ? 'cm-bad' : undefined}>
-        {check && <span className="p3-tag p3-new-check cm-check">Check this</span>}
-        <div className="cm-two">
-          <Field label="Starts" htmlFor="cm-start"><input id="cm-start" type="time" className="p3-in" value={c.start} onChange={(e) => onChange({ start: e.target.value })} /></Field>
-          <Field label="Ends" htmlFor="cm-end"><input id="cm-end" type="time" className="p3-in" value={c.end} onChange={(e) => onChange({ end: e.target.value })} /></Field>
-        </div>
-        {wrongTimes ? <Problem>{WORDS.badTimes}</Problem> : tried && (!c.start || !c.end) && <Problem>{WORDS.noTimes}</Problem>}
-        </div>
-      )}
+      {c.pattern && c.start && c.end && <p className="p3-note">{`Same time as now: ${clock(c.start)} to ${clock(c.end)}. You can change it on the course itself.`}</p>}
 
       {picks && (
         <div className={addProblem || (few && !c.adding) ? 'cm-bad' : undefined}>

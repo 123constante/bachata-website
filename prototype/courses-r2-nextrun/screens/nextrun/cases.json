@@ -129,17 +129,10 @@
  {
   "id": "price",
   "shows": [
-   "How do dancers pay"
+   "joining late and the link stay"
   ],
   "gone": [
    "keeps showing"
-  ],
-  "pages": 2
- },
- {
-  "id": "price-reset",
-  "shows": [
-   "only 2 classes"
   ],
   "pages": 2
  },

@@ -14,7 +14,7 @@ export const EVENTS: Ev[] = [
   { id: 'u2', name: 'Bachata Workshop Room', date: '2026-12-29', venue: ROOM, area: 'Camden', kind: 'unknown', cls: ['20:00', '21:00'], label: course('Class') },
   { id: 'p2', name: 'Tuesday Late Social', date: '2026-12-29', venue: HALL, area: 'Angel', kind: 'party', pty: ['21:00', '00:00'], label: course('Party', 'Social dancing') },
   { id: 'cp2', name: 'Sample Bachata Night', date: '2026-12-29', venue: BAR, area: 'Brixton', kind: 'classparty', cls: ['19:00', '20:00'], pty: ['20:00', '23:30'], label: course('Class, then party') },
-  { id: 'c4', name: 'Bachata Styling Course', date: '2026-12-30', venue: ROOM, area: 'Camden', kind: 'course', cls: ['19:00', '20:00'], label: course('Course \u00b7 class 4 of 6', 'Closed to new people') },
+  { id: 'c4', name: 'Bachata Styling Course', date: '2026-12-30', venue: ROOM, area: 'Camden', kind: 'course', cls: ['19:00', '20:00'], label: course('Course \u00b7 class 4 of 6', 'You can still book one class') },
   { id: 'p1', name: 'Midweek Bachata Social', date: '2026-12-30', venue: BAR, area: 'Brixton', kind: 'party', pty: ['20:00', '23:00'], label: course('Party', 'Social dancing') },
   { id: 'c3', name: 'Sensual Bachata Course', date: '2026-12-31', venue: HALL, area: 'Angel', kind: 'course', cls: ['19:15', '20:15'], label: course('Course \u00b7 class 2 of 4', 'Join by Thu 7 Jan') },
   { id: 'cp1', name: 'Bachata Night at the Hall', date: '2027-01-01', venue: HALL, area: 'Angel', kind: 'classparty', cls: ['20:00', '21:00'], pty: ['21:00', '01:00'], label: course('Class, then party') },

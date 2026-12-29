@@ -38,8 +38,6 @@ export interface Scene {
   status?: Status; tried?: boolean; failed?: string;
   lifecycle?: 'live' | 'paused' | 'draft' | 'ended';
   cancelled?: boolean; helper?: boolean; cap?: boolean; saved?: boolean; again?: boolean;
-  /** The joining rule that did not fit the new run. */
-  ruleReset?: string;
 }
 
 const picked = (ended = false): Partial<CourseMake> => ({ pattern: 'week', first: nextFirst(ended), count: 8 });
@@ -67,7 +65,6 @@ export const SCENES: Scene[] = [
   { id: 'dates-signedout', label: '2 Dates: signed out (mocked)', screen: 'dates', next: picked(), status: 'signedout' },
   { id: 'price-empty', label: '3 Price: left empty (mocked)', screen: 'price', next: picked() },
   { id: 'price', label: '3 Price: filled in', screen: 'price', next: full() },
-  { id: 'price-reset', label: '3 Price: join rule changed to fit (mocked)', screen: 'price', next: { ...full(), count: 2, late: 'any' }, ruleReset: 'The run on now lets people join until class 2. This run has only 2 classes, so it now says: any time. Change it here.' },
   { id: 'price-raffle', label: '3 Price: raffle on (mocked)', screen: 'price', next: { ...full(), raffle: true } },
   { id: 'price-error', label: '3 Price: could not save (mocked)', screen: 'price', next: { ...full(), link: 'example' }, tried: true, status: 'error', failed: 'Could not save. What you typed is still here.' },
   { id: 'look', label: '4 Check the page', screen: 'look', next: full() },
