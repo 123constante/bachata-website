@@ -16,6 +16,7 @@ import { DANCER_PROFILE_PATH, SIGN_IN_PATH } from '../shared/paths';
 import { pageRows } from './areaRows';
 import { useAddArea } from './useAddArea';
 import { useDancerForAreas } from './useDancerForAreas';
+import { useDjName } from './useDjName';
 import { REAL_ROLE_WRITERS, fetchMyRoles, myRolesQueryKey, type RoleWriters } from './rolesApi';
 
 const BACK_TO: Record<Area, string> = { dancer: APP_ME_PATH, organiser: ORGANISER_AREA_HOME_PATH, teacher: AREA_PATHS.teacher, dj: AREA_PATHS.dj };
@@ -40,11 +41,12 @@ export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreas
   const dancer = useDancerForAreas();
   const { state: sides } = useProfileSides();
   const { ask, sheet } = useAddArea(writers);
+  const djName = useDjName(roles.data);
   const blocked = blockedCode(roles.error);
 
   const state = blocked === 'no_profile' ? 'noProfile' : blocked ? 'signedOut' : roles.data !== undefined ? 'ready' : roles.status === 'error' || roles.fetchStatus === 'paused' ? 'error' : 'loading';
   const rows = state === 'ready'
-    ? pageRows({ sides: sides.status === 'ready' ? sides.sides : [], roles: roles.data, progress: progress.data, dancer: dancer.data, dancerPending: dancer.isPending })
+    ? pageRows({ sides: sides.status === 'ready' ? sides.sides : [], roles: roles.data, progress: progress.data, dancer: dancer.data, dancerPending: dancer.isPending, djName })
     : [];
 
   return (

@@ -18,6 +18,8 @@ interface Facts {
   dancer?: Parameters<typeof areaStatus>[3];
   /** True while the dancer's own "things left" is still on its way: no words yet. */
   dancerPending?: boolean;
+  /** The DJ row is named by this when known (useDjName); else the first name. */
+  djName?: string | null;
 }
 
 /** have / status tag / "things left" line of one area. */
@@ -62,7 +64,8 @@ export function sheetRows(f: Facts, where: SwitcherWhere): AreaRow[] {
   for (const role of ['teacher', 'dj'] as const) {
     const row = f.roles?.find((r) => r.role === role);
     if (!isAreaShown(role, row, f.progress)) { out.push(addRow(role)); continue; }
-    out.push({ key: role, role, name: person.name, photo: person.photo, current: where.area === role, to: AREA_PATHS[role], ...facts(role, f) });
+    const name = (role === 'dj' && f.djName) || person.name;
+    out.push({ key: role, role, name, photo: person.photo, current: where.area === role, to: AREA_PATHS[role], ...facts(role, f) });
   }
   return out;
 }
@@ -79,7 +82,7 @@ export function pageRows(f: Facts): AreaRow[] {
     const first = organisers[0];
     const name = role === 'organiser'
       ? first ? `${sideTitle(first)}${organisers.length > 1 ? ` and ${organisers.length - 1} more` : ''}` : ''
-      : person.name;
+      : (role === 'dj' && f.djName) || person.name;
     const photo = role === 'organiser' ? first?.avatarUrl : person.photo;
     const to = role === 'teacher' || role === 'dj' ? (mine ? AREA_PATHS[role] : undefined) : mine ? PAGE_TO[role] : role === 'dancer' ? FINISH_PROFILE_PATH : ORGANISER_AREA_HOME_PATH;
     return { key: role, role, name, photo, to, ...base };

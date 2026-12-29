@@ -14,6 +14,7 @@ const world = vi.hoisted(() => ({
   roles: 'ok' as 'ok' | 'loading' | 'failed',
   rows: [] as unknown[],
   facts: null as unknown,
+  djName: null as string | null,
 }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc, from: vi.fn() } }));
 vi.mock('@/lib/featureFlags', async (orig) => {
@@ -38,6 +39,7 @@ beforeEach(() => {
   world.v2 = true;
   world.roles = 'ok';
   world.rows = [];
+  world.djName = null;
   rpc.mockReset();
   rpc.mockImplementation(async (fn: string) => {
     if (fn === 'my_roles_v1') {
@@ -45,6 +47,7 @@ beforeEach(() => {
       if (world.roles === 'failed') return { data: null, error: { message: 'boom' } };
       return { data: world.rows, error: null };
     }
+    if (fn === 'my_role_details_v1') return { data: { role: 'dj', person_id: 'p1', details: { dj_name: world.djName } }, error: null };
     return { data: [], error: null };
   });
 });
@@ -81,6 +84,16 @@ const cells: Cell[] = [
 ];
 
 describe('SwitchSheetV2', () => {
+  it.each([['DJ Sol', 'DJ Sol'], ['  ', 'Ana'], [null, 'Ana']])('DJ row with dj_name %j reads %s', async (djName, shown) => {
+    world.djName = djName;
+    world.rows = [role('dj')];
+    world.facts = { ...dancer, organisers: [] };
+    await open({ area: 'dancer' });
+    const card = await screen.findByTestId('switch-sheet-v2-card-dj');
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('my_role_details_v1', { p_role: 'dj' }));
+    await waitFor(() => expect(card.textContent).toContain(shown));
+  });
+
   it.each(cells)('$name', async (c) => {
     world.rows = c.rows;
     world.facts = { ...dancer, organisers: c.org.map((o) => ({ id: o.id, name: o.name, avatarUrl: null })) };

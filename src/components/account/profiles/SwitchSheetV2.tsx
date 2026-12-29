@@ -12,6 +12,7 @@ import { sheetRows } from '@/modules/areas/home/areaRows';
 import { fetchMyRoles, myRolesQueryKey } from '@/modules/areas/home/rolesApi';
 import { useAddArea } from '@/modules/areas/home/useAddArea';
 import { useDancerForAreas } from '@/modules/areas/home/useDancerForAreas';
+import { useDjName } from '@/modules/areas/home/useDjName';
 import { SwitchButton, SwitchSheet } from '@/modules/areas/shared/screens/SwitchSheet';
 import '@/modules/areas/shared/look/teacherArea.css';
 import { SideAvatar } from './SideAvatar';
@@ -43,6 +44,7 @@ function Sheet({ where, onClose, onAdd }: { where: SwitcherWhere; onClose: () =>
   const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
   const progress = useProfileProgress(null);
   const dancer = useDancerForAreas();
+  const djName = useDjName(roles.data);
   const navigate = useNavigate();
   const qc = useQueryClient();
   useEffect(() => { loadEmberFont(); }, []);
@@ -51,7 +53,7 @@ function Sheet({ where, onClose, onAdd }: { where: SwitcherWhere; onClose: () =>
   const failed = state.status === 'failed' || (roles.data === undefined && (roles.isError || roles.fetchStatus === 'paused'));
   const waiting = state.status !== 'ready' || roles.data === undefined || progress.fetchStatus === 'fetching' && progress.isPending;
   const rows = !failed && !waiting && state.status === 'ready'
-    ? sheetRows({ sides: state.sides, roles: roles.data, progress: progress.data, dancer: dancer.data, dancerPending: dancer.isPending }, where)
+    ? sheetRows({ sides: state.sides, roles: roles.data, progress: progress.data, dancer: dancer.data, dancerPending: dancer.isPending, djName }, where)
     : [];
 
   // A row is a real link: the dancer shell's leave guard has already had its say (defaultPrevented). A form with
