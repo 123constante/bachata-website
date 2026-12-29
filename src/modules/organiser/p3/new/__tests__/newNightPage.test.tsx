@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { requestSwitch } from '@/modules/areas/shared/leaveGuard';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -159,6 +160,28 @@ describe('New night page (organiserMatchCreate)', () => {
   });
 
   const back = async () => { act(() => { window.dispatchEvent(new PopStateEvent('popstate')); }); await act(async () => undefined); };
+  it('a Switch row or Add asks first; a later Back does not remember where it was heading', async () => {
+    at(FORM);
+    fireEvent.click(await screen.findByTestId('nn-name'));
+    fireEvent.change(screen.getByTestId('nns-sheet-name').querySelector('input')!, { target: { value: 'Half typed' } });
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
+    await back();
+    fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('Leave from a Switch row goes where the row was heading', async () => {
+    at(FORM);
+    fireEvent.click(await screen.findByTestId('nn-name'));
+    fireEvent.change(screen.getByTestId('nns-sheet-name').querySelector('input')!, { target: { value: 'Half typed' } });
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
   it('phone Back with a sheet open asks first and keeps what is typed in it', async () => {
     at(FORM);
     fireEvent.click(await screen.findByTestId('nn-name'));

@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useOwnLeaveSheet } from '@/modules/areas/shared/leaveGuard';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { checkFlyerFile, FLYER_PROBLEM_COPY } from '@/modules/organiser/shared/flyerModel';
@@ -166,6 +167,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   // Parts left unsent, or a sheet with typed rows open: Back asks first, on every step.
   const asksOnBack = !boot.open && !oldKind && (stateNow === 'partial' || !!sheet);
   const guardNow = savedDraftHeld || asksOnBack || (CREATE_LOOK && leaveSheetNeeded(d, hasCover) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed'));
+  const leave = useOwnLeaveSheet(guardNow, leaving, () => setLeaving(true));
   useEffect(() => {
     if (!guardNow) return;
     const onClick = (e: MouseEvent) => {
@@ -200,7 +202,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
     };
   }, [guardNow, guard, backTo, step, savesOnBack, savedDraftHeld, asksOnBack, forPage]);
   const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
-  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
+  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(leaveTo)); };
   const leaveSheet = (<>
     {leaving && CREATE_LOOK && (
       <OnBody>
@@ -220,7 +222,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
           {!sheet && <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
             onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>}
           {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
-          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(P3_PATHS.events)); }} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>
       </OnBody>
     )}

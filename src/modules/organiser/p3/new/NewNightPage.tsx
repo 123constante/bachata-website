@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
+import { useOwnLeaveSheet } from '@/modules/areas/shared/leaveGuard';
 import { createPortal } from 'react-dom';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
@@ -177,6 +178,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const stateNow = save.state.s;
   const draftWhy = draftBlock(live, today);
   const guardNow = !boot.open && (live.created || !!sheet || leaveSheetNeeded(live, hasCover)) && (stateNow === 'idle' || busy || stateNow === 'failed' || stateNow === 'partial');
+  const leave = useOwnLeaveSheet(guardNow, leaving, () => setLeaving(true));
   const goBack = () => {
     setGuard((g) => g + 1); // the guard goes back on: a second Back must not leave mid-save or unasked
     if (busy) return;
@@ -300,7 +302,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         <Sheet title={leaveWords(live, draftWhy, true).title} onClose={() => setLeaving(false)}>
           <p className="p3-note">{leaveWords(live, draftWhy, true).body}</p>
           <button type="button" className="p3-btn" onClick={() => setLeaving(false)} data-testid="p3-new-keep-editing">Keep editing</button>
-          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { guardOn.current = false; forgetFlyerHandoff(); forgetWhen(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { guardOn.current = false; forgetFlyerHandoff(); forgetWhen(); forgetStoredDraft(); leave(() => navigate(P3_PATHS.events)); }} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>
         </div>, document.body)}
     </div>

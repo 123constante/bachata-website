@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { requestSwitch } from '@/modules/areas/shared/leaveGuard';
 import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -519,6 +520,19 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
     await phoneBack(); // the guard is on again: a second Back asks too
     expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
     expect(where()).toContain('step=2');
+  }, 12000);
+
+  it('a Switch row or Add with typing unsaved asks first; only Leave goes on', async () => {
+    await fromKinds();
+    fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
+    fireEvent.change((await screen.findAllByTestId('p3-new-sess-title'))[0], { target: { value: 'Typed class' } });
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
+    expect(go).not.toHaveBeenCalled();
+    act(() => requestSwitch(go));
+    fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
+    expect(go).toHaveBeenCalledTimes(1);
   }, 12000);
 
   it('parts left unsent: Back, however often, asks and forgets nothing', async () => {

@@ -19,6 +19,7 @@ import {
   leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, parseAt, parseStoredDraft, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate,
   DRAFT_STORE_KEY, NAME_MAX, type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
+import { useOwnLeaveSheet } from '@/modules/areas/shared/leaveGuard';
 import { LANDED_PARAM, changeSeriesOrganiser, claimDraftFor, claimStoredDraft, forgetStoredDraft, moveDraftTo, readEarlyResume, settleLeftCreate, useCreateSave, type EarlyResume } from './useCreateSave';
 import { SessionsSheetLook } from './SessionsSheetLook';
 import { latestTeachers } from './lastTeachers';
@@ -215,6 +216,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   };
   // Option C leave guard: Back, Cancel and the phone back open the sheet; a tab close or reload asks the browser.
   const guardNow = CREATE_LOOK && (!!sheet || leaveSheetNeeded(d, hasCover)) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed');
+  const leave = useOwnLeaveSheet(guardNow, leaving, () => setLeaving(true));
   useEffect(() => {
     if (!guardNow) return;
     const onClick = (e: MouseEvent) => {
@@ -243,7 +245,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
     };
   }, [guardNow, guard, back.to]);
   const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
-  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
+  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(leaveTo)); };
   const end = (
     <button type="button" className="p3-link p3-new-top-end" onClick={cancel} disabled={busy} data-testid="p3-new-cancel">Cancel</button>
   );
@@ -555,7 +557,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
             <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
               onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
             {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
-            <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+            <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(P3_PATHS.events)); }} data-testid="p3-new-leave-discard">Leave without saving</button>
           </Sheet>
         </OnBody>
       )}
