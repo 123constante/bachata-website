@@ -7,7 +7,7 @@ import './courses.css';
 export function StartFlyer({ onBack, children }: { onBack: () => void; children: ReactNode }) {
   return (
     <main className="p3-main" data-testid="p3-new-kind">
-      <WeekShell back="Back" onBack={onBack} title="Start from a flyer" small="Step 1">{children}</WeekShell>
+      <WeekShell back="Back" onBack={onBack} title="New event or course" small="Step 1" className="cm-read">{children}</WeekShell>
     </main>
   );
 }

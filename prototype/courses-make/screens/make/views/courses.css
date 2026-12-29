@@ -53,7 +53,8 @@
 
 .wk .nb-root .cm-left-head { margin-bottom: 8px; }
 
-.wk .nb-root .cm-for { text-align: center; margin: 0 0 10px; }
+.wk .nb-root .cm-for { text-align: center; margin: -14px 0 -6px; }
+.cm-read.wk .nb-root .p3-new-flyer-found { margin: 6px 0 14px; }
 .wk .nb-root .cm-for .p3-link { min-height: 44px; margin-left: 4px; }
 .wk .nb-root .cm-flyer { margin-bottom: 16px; }
 .wk .nb-root .cm-check { display: inline-block; margin-bottom: 6px; }
@@ -63,6 +64,7 @@
 .cm-look { position: fixed; inset: 0; z-index: 1200; display: flex; flex-direction: column; background: #fff; color: #1d0a03; }
 .cm-look-top { flex: none; background: #fff; }
 .cm-look-top .ev2-page { min-height: 0; width: 100%; max-width: none; margin: 0; padding: 6px 16px 10px; background: #fff; color: #1d0a03; font: 15px/1.35 'Inter Variable', sans-serif; box-sizing: border-box; }
+.cm-look .cm-look-top .ev2.ev2-page { gap: 0; }
 .cm-look .evs-date { margin: 0 0 4px; }
 .cm-look .evs-l1 { font-size: 20px; }
 .cm-look .cm-saved { margin: 0; }
