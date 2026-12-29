@@ -15,7 +15,7 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { canManage } from '../../tickets/ticketModel';
 import { effectiveRole } from '../../shared/effectiveRole';
 import { useSeriesRole } from '../../events/programmeSeriesApi';
-import { changeBlocksKey, fetchChangeBlocks } from '../../shared/selfServeApi';
+import { changeBlocksKey, fetchChangeBlocks, fetchDeactivatedPageIds } from '../../shared/selfServeApi';
 import { adminPickerKey, fetchPickerRows, whoPages } from '../new/adminPicker';
 import { AdminOrgSheet } from './AdminOrgSheet';
 import type { OwnerCommand } from '../../shared/seriesCommands';
@@ -111,7 +111,9 @@ function OwnOrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }: Or
   const takeOff = (id: string) => setEdits((e) => (removeOff(now(e)) ? e : editList(stored, e, id, false)));
   const [choice, setChoice] = useState('');
   const off = organisersOff({ lifecycle, canEdit });
-  const offer = addablePages(myPages, ids);
+  const mineIds = myPages.map((p) => p.id);
+  const switchedOff = useQuery({ queryKey: ['organiser', 'deactivatedPages', mineIds], queryFn: () => fetchDeactivatedPageIds(mineIds), enabled: mineIds.length > 0 });
+  const offer = addablePages(myPages, [...ids, ...(switchedOff.data ?? []).filter((id) => !stored.includes(id))]);
   const known = (id: string) => names[id] ?? myPages.find((p) => p.id === id)?.name ?? E.orgFallback;
   const lastOff = !off && removeOff(ids);
   // flag organiserGuardsB: only the LAST of your pages (owned OR managed, as the database counts) still in ids is protected

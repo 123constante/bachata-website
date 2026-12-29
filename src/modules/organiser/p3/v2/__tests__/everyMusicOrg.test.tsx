@@ -12,6 +12,8 @@ vi.mock('../../../events/programmeSeriesApi', () => ({
   useSeriesRole: () => role.v,
 }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-11-22' }));
+const off = vi.hoisted(() => ({ ids: [] as string[] }));
+vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), fetchDeactivatedPageIds: async () => off.ids }));
 import { EveryBody } from '../EveryBody';
 
 const ws = (over: Record<string, unknown> = {}, series: Record<string, unknown> = {}) => ({
@@ -25,7 +27,7 @@ const mount = (w = ws()) => {
   return saveNow;
 };
 const open = (id: string) => fireEvent.click(screen.getByTestId(id).querySelector('button')!);
-afterEach(() => { cleanup(); role.v = { role: 'owner', loading: false, myPages: [] }; });
+afterEach(() => { cleanup(); off.ids = []; role.v = { role: 'owner', loading: false, myPages: [] }; });
 
 describe('Music sheet', () => {
   it('shows five chips, picked ones pressed', () => {
@@ -62,6 +64,13 @@ describe('Organisers sheet', () => {
     { id: 'c', name: 'Casa', avatar_url: null, lifecycle_status: 'live' },
     { id: 'd', name: 'Draft page', avatar_url: null, lifecycle_status: 'draft' },
   ];
+  it('does not offer an own live page that is switched off', async () => {
+    role.v = { role: 'owner', loading: false, myPages: mine };
+    off.ids = ['c'];
+    mount(); open('row-organisers');
+    await waitFor(() => expect(screen.queryByText('Casa')).toBeNull());
+    expect(screen.queryByRole('option', { name: 'Casa' })).toBeNull();
+  });
   it('adds an own live page, saves the complete ordered list', async () => {
     role.v = { role: 'owner', loading: false, myPages: mine };
     const save = mount(); await waitFor(() => expect(screen.getByTestId('row-organisers').textContent).toContain('Org a'));

@@ -179,6 +179,13 @@ export async function searchClaimableOrganisers(query: string, limit: number = F
   return rows.map((r) => ({ ...r, hint: hints.get(r.id) ?? null }));
 }
 
+/** Which of these pages are switched off (is_active = false). A live page can be, and the server refuses to add one. */
+export async function fetchDeactivatedPageIds(ids: string[]): Promise<string[]> {
+  const { data, error } = await supabase.from('organiser_profiles').select('id').in('id', ids).eq('is_active', false);
+  if (error) throw error;
+  return ((data ?? []) as { id: string }[]).map((r) => r.id);
+}
+
 /** A live page in one town with (nearly) the same name (organiser_name_matches_v1). */
 export interface NameMatch { id: string; name: string; city: string; claimed: boolean }
 /** The server sorts an email match first. Answers [] when it says no (ok:false: signed out, flag off); throws when the call itself failed. */
