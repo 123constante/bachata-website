@@ -168,11 +168,27 @@ async function timed<T>(work: Promise<T>, ms = SAVE_TIMEOUT_MS): Promise<T> {
   }
 }
 
+/** The way the raffle was asked to go when the site refused it. Null = nothing went wrong. */
+export type RaffleFailed = 'on' | 'off' | null;
+
+/** Null = the site could not be read. */
+const readRaffle = async (id: string): Promise<boolean | null> => {
+  try {
+    const r = await timed(fetchRaffleNights(id));
+    return r.kind === 'ok' ? r.read.seriesEnabled : null;
+  } catch { return null; }
+};
+/** Sends the switch. After a refusal or a lost reply only a read can tell, so this answers what the site has then (null = not known). */
+const sendRaffle = async (id: string, want: boolean): Promise<boolean | null> => {
+  try { if (await timed(setRaffleSeries(id, want))) return want; } catch { /* refused, or no answer */ }
+  return readRaffle(id);
+};
+
 export type SaveOutcome =
-  | { kind: 'saved' }
+  | { kind: 'saved'; raffleFailed: RaffleFailed }
   /** Everything but the photo is on the site. */
   | { kind: 'photo'; words: string }
-  | { kind: 'live'; already: boolean; raffleFailed: boolean }
+  | { kind: 'live'; already: boolean; raffleFailed: RaffleFailed }
   | { kind: 'lost' }
   | Exclude<CourseRefusal, { kind: 'already' }>;
 
@@ -185,7 +201,7 @@ async function runSave({ user, organiser, first, publish }: Job): Promise<SaveOu
   const { id } = first;
   let k = readCourse(user, id) ?? first;
   const patch = (p: Partial<KeptCourse>) => { k = { ...(readCourse(user, id) ?? k), ...p }; keepCourse(user, k); };
-  const live = (already: boolean, raffleFailed = false): SaveOutcome => { dropCourse(user, id); return { kind: 'live', already, raffleFailed }; };
+  const live = (already: boolean, raffleFailed: RaffleFailed = null): SaveOutcome => { dropCourse(user, id); return { kind: 'live', already, raffleFailed }; };
   let cityId: string | null = null;
   const put = async () => {
     const payload = coursePayload(k.course, organiser.id, courseNow(), { seriesId: id, cityId });
@@ -197,25 +213,24 @@ async function runSave({ user, organiser, first, publish }: Job): Promise<SaveOu
     patch({ server: true, last: { sig, key, done: true } });
   };
   /** The raffle follows the saved course. A refusal never stops the save. */
-  const raffle = async (): Promise<boolean> => {
-    if (organiser.role !== 'owner') return false;
-    try {
-      if (k.raffleOn === null) {
-        const r = await timed(fetchRaffleNights(id));
-        if (r.kind === 'ok') patch({ raffleOn: r.read.seriesEnabled });
-      }
-    } catch { /* not known: a person's own answer is still sent */ }
+  const raffle = async (): Promise<RaffleFailed> => {
+    if (organiser.role !== 'owner') return null;
+    // Still not known after this read: a person's own answer is sent all the same.
+    if (k.raffleOn === null) patch({ raffleOn: await readRaffle(id) });
     const free = isFree(k.course);
     if (!k.raffleSet && !free) {
       if (k.raffleOn !== null) patch({ raffleSet: true, course: { ...k.course, raffle: k.raffleOn } });
-      return false;
+      return null;
     }
     const want = !free && k.course.raffle;
-    if (k.raffleOn === want) return false;
-    let ok = false;
-    try { ok = await timed(setRaffleSeries(id, want)); } catch { /* refused, or no answer */ }
-    patch({ raffleOn: ok ? want : null });
-    return !ok && want;
+    const was = k.raffleOn;
+    if (was === want) return null;
+    const on = await sendRaffle(id, want);
+    patch({ raffleOn: on });
+    if (on === want) return null;
+    if (want) return 'on';
+    // Only a raffle that was seen on is said to be on still.
+    return (on ?? was) ? 'off' : null;
   };
   /** No answer: is it live or not? Only a read can tell. */
   const lookAgain = async (): Promise<SaveOutcome> => {
@@ -247,7 +262,7 @@ async function runSave({ user, organiser, first, publish }: Job): Promise<SaveOu
     if (!photoWords) patch({ typed: false });
     const raffleFailed = await raffle();
     if (photoWords) return { kind: 'photo', words: photoWords };
-    if (!publish) return { kind: 'saved' };
+    if (!publish) return { kind: 'saved', raffleFailed };
     if (await timed(profileQuestionsLeft(id))) return { kind: 'profile' };
     const ws = await timed(fetchSeriesWorkspace(id));
     if (ws.series.lifecycle_status === 'live') return live(true, raffleFailed);
@@ -318,5 +333,14 @@ export function useCourseSave(user: string, organiser: HomeOrganiser, first: Kep
     } finally { busy.current = false; }
   }, [user, organiser, id, qc]);
 
-  return { k, patch, change, save, photoLoose };
+  /** Switches the raffle off after the site refused it once. False = it is still on. */
+  const raffleOff = useCallback(async (): Promise<boolean> => {
+    const on = await sendRaffle(id, false);
+    // A published course has no record any more: never make a new one here.
+    if (readCourse(user, id)) patch({ raffleOn: on });
+    if (on === false) invalidatePublicEventCaches(qc);
+    return on === false;
+  }, [user, id, qc, patch]);
+
+  return { k, patch, change, save, photoLoose, raffleOff };
 }

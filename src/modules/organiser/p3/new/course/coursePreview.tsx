@@ -5,6 +5,8 @@ import { BentoPage } from '@/modules/event-page/bento/BentoPage';
 import { parseProgramItems, type ScheduleSession } from '@/modules/event-page/sections/EventScheduleGrid';
 import type { EventPageSnapshot } from '@/modules/event-page/types';
 import { eventPageQueryKey, parseEventPageSnapshot } from '@/modules/event-page/useEventPageQuery';
+import { goingKeys, type MyGoing } from '@/modules/going';
+import { useAuth } from '@/hooks/useAuth';
 import type { VenueOption } from '@/modules/organiser/shared/publicVenues';
 import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
 import { asksLate, classDates, isFree, isOver, isPrice, priceOf, type CourseMake, type Now } from './courseMake';
@@ -26,6 +28,7 @@ export function coursePreviewSnapshot(c: CourseMake, page: Page, venue: VenueOpt
   const shown = occurrences.find((o) => !o.is_past) ?? null;
   const price = (kind: string, name: string, p: string) => (isPrice(p) ? [{ kind, name, price: p.trim(), currency: 'GBP' }] : []);
   const whole = priceOf(c);
+  const city = venue?.city_name ?? c.venue?.cityName ?? null;
   const snapshot = parseEventPageSnapshot({
     event_id: PREVIEW_ID, occurrence_id: shown?.occurrence_id ?? null, has_coming_date: !!shown,
     course: { finished: false, classes: occurrences.map((o) => ({ occurrence_id: o.occurrence_id, date: o.local_date, run_no: 1, is_extra: false })) },
@@ -42,7 +45,7 @@ export function coursePreviewSnapshot(c: CourseMake, page: Page, venue: VenueOpt
     organisers: [{ id: page.id, display_name: page.name, avatar_url: page.avatar_url, href: null }], organiser_card: { slot_1: null, slot_2: null },
     occurrences, occurrence_effective: shown,
     location_default: {
-      city: null, timezone: 'Europe/London',
+      city: city ? { id: uid(70), name: city, slug: city.toLowerCase() } : null, timezone: 'Europe/London',
       venue: c.venue ? { id: c.venue.id, name: c.venue.name, address_line: venue?.address ?? null, postcode: venue?.postcode ?? null, timezone: 'Europe/London', linkable: false } : null,
     },
     attendance: { going_count: 0, interested_count: 0, current_user_status: null, preview: [] },
@@ -70,19 +73,28 @@ class StillClient extends QueryClient {
   }
 }
 
+let made = 0;
+
 /** The real event page over the course on this phone. */
 export default function CoursePreview({ course, page, venue, now }: { course: CourseMake; page: Page; venue: VenueOption | null; now: Now }) {
   const [at] = useState(now);
-  const client = useMemo(() => {
+  const user = useAuth().user?.id ?? null;
+  const { id, name, avatar_url } = page;
+  const { client, key } = useMemo(() => {
     const qc = new StillClient();
-    const { snapshot, programme, raffle } = coursePreviewSnapshot(course, page, venue, at);
+    const { snapshot, programme, raffle } = coursePreviewSnapshot(course, { id, name, avatar_url }, venue, at);
     qc.setQueryData(eventPageQueryKey(PREVIEW_ID, null), snapshot);
     qc.setQueryData(['event-program-items', PREVIEW_ID], programme);
+    // Nobody has said they are going yet. Without an answer the box would load for ever.
+    qc.setQueryData<MyGoing>(goingKeys.mine(user), { upcoming: [], past: [] });
     snapshot?.occurrences.forEach((o) => {
+      qc.setQueryData(goingKeys.nightsFaces([o.occurrenceId]), { [o.occurrenceId]: { occurrence_id: o.occurrenceId, going_count: 0, people: [] } });
       qc.setQueryData(['occurrence-program', o.occurrenceId], programme);
       qc.setQueryData(['raffle-box', PREVIEW_ID, o.occurrenceId], raffle);
     });
-    return qc;
-  }, [course, page, venue, at]);
-  return <QueryClientProvider client={client}><BentoPage eventId={PREVIEW_ID} occurrenceId={null} preview /></QueryClientProvider>;
+    made += 1;
+    return { client: qc, key: made };
+  }, [course, id, name, avatar_url, venue, at, user]);
+  // The page's reads stay with the client they started on, so a new one (the venue list came in late) needs a new page.
+  return <QueryClientProvider key={key} client={client}><BentoPage eventId={PREVIEW_ID} occurrenceId={null} preview /></QueryClientProvider>;
 }

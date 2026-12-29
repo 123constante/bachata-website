@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { WeekShell } from '@/modules/organiser/p3/v2/WeekShell';
 import { canBeDraft, classDates, classesWord, clock, dayWords, isFree, isPrice, patternWords, priceOf, type CourseMake } from '../courseMake';
 import './courses.css';
@@ -10,13 +11,15 @@ const TITLE: Record<Result, [string, string]> = {
 };
 
 /** After Publish, Save as draft or Finish later: what was saved and where, and the next step. */
-export function CourseDone({ course: c, result, ahead = false, already = false, raffleFailed = false, ready = false, page, onSee, onShare, onEdit, onEvents }: { course: CourseMake; result: Result;
+export function CourseDone({ course: c, result, ahead = false, already = false, raffleFailed = false, onRaffleOff, ready = false, page, onSee, onShare, onEdit, onEvents }: { course: CourseMake; result: Result;
   /** Kept on this phone, and the site already has an older draft of it. */
   ahead?: boolean;
   /** It was live before this tap: a lost answer, a reload or another phone. */
   already?: boolean;
   /** The course is live, but switching its raffle on was refused. */
   raffleFailed?: boolean;
+  /** The site refused to switch the raffle off, so it is still on: asks again. */
+  onRaffleOff?: () => Promise<void>;
   /** A draft with nothing missing: the next step is the look at its page. */
   ready?: boolean;
   /** The organiser page it is under, when there is more than one. */
@@ -25,6 +28,8 @@ export function CourseDone({ course: c, result, ahead = false, already = false, 
   const when = dates.length > 1 ? `${classesWord(dates.length)} \u00b7 ${dayWords(dates[0])} to ${dayWords(dates[dates.length - 1])}` : dates.length ? `${classesWord(1)} \u00b7 ${dayWords(dates[0])}` : 'No dates yet';
   const [title, small] = TITLE[result];
   const price = priceOf(c);
+  const [asking, setAsking] = useState(false);
+  const askOff = async () => { setAsking(true); await onRaffleOff?.(); setAsking(false); };
   return (
     <main className="p3-main" data-testid="course-done">
       <WeekShell back="My events" onBack={onEvents} title={title} small={small}>
@@ -38,6 +43,12 @@ export function CourseDone({ course: c, result, ahead = false, already = false, 
         </div>
         {result === 'live' && already && <p className="p3-note" role="status">It was already live. You have one course, not two.</p>}
         {result === 'live' && raffleFailed && <p className="p3-note" role="alert">Course saved. The raffle could not be switched on. Turn it on from the course&rsquo;s Raffle page.</p>}
+        {result !== 'phone' && onRaffleOff && (
+          <div className="p3-note" role="alert">
+            <p>Course saved. The raffle could not be switched off, so it is still on.</p>
+            <button type="button" className="p3-start-second" style={{ marginTop: 8 }} disabled={asking} onClick={() => void askOff()}>{asking ? <>Switching off&hellip;</> : 'Try again'}</button>
+          </div>
+        )}
         {result === 'draft' && <p className="p3-note">Find it in Drafts on My events, on any phone.</p>}
         {result === 'phone' && <p className="p3-note">{ahead ? `The newest changes are only on this phone. Your draft on the site does not have them yet. ${canBeDraft(c) ? 'When you have signal, open it here from Drafts on My events and save it as a draft.' : 'Open it here from Drafts on My events, and give it a name and its dates to save them.'}` : canBeDraft(c) ? 'Only this phone has it. Tap New event here when you have signal to save it as a draft.' : 'Only this phone has it. Tap New event here to carry on. It becomes a draft you can open anywhere once it has a name and its dates.'}</p>}
         <div className="cm-links">

@@ -18,7 +18,7 @@ import { forgetStoredDraft } from '../useCreateSave';
 import { flyerHandoffFor, flyerCourse, forgetFlyerHandoff } from '../useFlyerRead';
 import { canBeDraft, classDates, dayWords, firstMissing, firstWrong, isBlank, isFree, missingFor, withAdding, type CourseMake, type Missing, type Status, type Step } from './courseMake';
 import { courseFromWorkspace } from './courseSave';
-import { courseNow, dropCourse, keepCourse, keptCourses, leftWords, newCourse, photoText, readCourse, useCourseSave, type KeptCourse, type SaveOutcome } from './useCourseSave';
+import { courseNow, dropCourse, keepCourse, keptCourses, leftWords, newCourse, photoText, readCourse, useCourseSave, type KeptCourse, type RaffleFailed, type SaveOutcome } from './useCourseSave';
 import { CarryOn, type Block } from './views/parts';
 import { showField } from './views/showField';
 import { CourseName } from './views/CourseName';
@@ -32,6 +32,13 @@ import { CourseDone, type Result } from './views/CourseDone';
 const CoursePreview = lazyWithRetry(() => import('./coursePreview'));
 
 const ORDER: Step[] = ['name', 'dates', 'teacher', 'price', 'look'];
+/** The drawing's own words for a photo that was refused; the rest are the app's. */
+const PHOTO_WORDS = {
+  ...FLYER_PROBLEM_COPY,
+  too_big: 'That photo is over 10 MB. Pick a smaller one. JPEG, PNG or WebP.',
+  type: 'That photo did not work. Pick a JPEG, PNG or WebP under 10 MB.',
+  not_image: 'That photo did not work. Pick a JPEG, PNG or WebP under 10 MB.',
+};
 const SAFE = 'Your course is safe on this phone.';
 type Refusal = Extract<SaveOutcome, { kind: 'block' }>['block'];
 /** The site said no to a save: why, and the one next step. */
@@ -49,7 +56,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
   const here = useLocation();
   const online = useOnline();
   const venues = useVenueOptions();
-  const { k, patch, change, save, photoLoose } = useCourseSave(user, organiser, first);
+  const { k, patch, change, save, photoLoose, raffleOff } = useCourseSave(user, organiser, first);
   const { course } = k;
   const now = courseNow();
   const [screen, setScreen] = useState<Screen>(first.at);
@@ -64,7 +71,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
   const [backIn, setBackIn] = useState(!!first.signIn);
   const [photoSaid, setPhotoSaid] = useState<string | null>(null);
   const [result, setResult] = useState<Result>('live');
-  const [done, setDone] = useState({ already: false, raffleFailed: false });
+  const [done, setDone] = useState<{ already: boolean; raffleFailed: RaffleFailed }>({ already: false, raffleFailed: null });
   /** Where to scroll after the next draw: a field, or the top (null). A new object each time, so the same field works twice. */
   const [jump, setJump] = useState<{ to: string | null } | null>(null);
   useEffect(() => { if (jump) showField(jump.to); }, [jump]);
@@ -101,7 +108,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
       setDone(out);
       setResult('live');
       go('done');
-    } else if (out.kind === 'saved') then();
+    } else if (out.kind === 'saved') { setDone({ already: false, raffleFailed: out.raffleFailed }); then(); }
     else if (out.kind === 'photo') {
       if (tap === 'later') { leave(false); return; }
       if (!publish) go(ORDER[at + 1]); else setJump({ to: null });
@@ -155,12 +162,12 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
 
   const pick = async (file: File) => {
     const problem = checkFlyerFile(file) ?? (await checkFlyerBytes(file));
-    if (problem) { setPhotoSaid(FLYER_PROBLEM_COPY[problem]); return; }
+    if (problem) { setPhotoSaid(PHOTO_WORDS[problem]); return; }
     try {
       const cover = await photoText((await reencodeFlyer(file)).blob);
       setPhotoSaid(null);
       change({ cover });
-    } catch (e) { setPhotoSaid(FLYER_PROBLEM_COPY[e instanceof FlyerError ? e.problem : 'not_image']); }
+    } catch (e) { setPhotoSaid(PHOTO_WORDS[e instanceof FlyerError ? e.problem : 'not_image']); }
   };
   const photoNote = photoSaid
     ?? (photoLoose ? 'This photo is too big to keep on this phone. If you close or reload this page, pick it again.'
@@ -197,7 +204,8 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
   const ref = (row && publicEventRefOf(row)) || k.id;
   const link = nightLinkOf(window.location.origin, ref) ?? '';
   return (
-    <CourseDone course={course} result={result} ahead={ahead} already={done.already} raffleFailed={done.raffleFailed} page={page} ready={!missingFor(course, now).length}
+    <CourseDone course={course} result={result} ahead={ahead} already={done.already} raffleFailed={done.raffleFailed === 'on'} page={page} ready={!missingFor(course, now).length}
+      onRaffleOff={done.raffleFailed === 'off' ? async () => { if (await raffleOff()) setDone((d) => ({ ...d, raffleFailed: null })); } : undefined}
       onEvents={() => navigate(P3_PATHS.events)}
       // The look needs the newest on the site; before that, carry on at the last screen with fields.
       onEdit={() => { const to = firstMissing(course, now); go(to === 'look' && result !== 'draft' ? 'price' : to); }}
@@ -224,7 +232,8 @@ export function CourseNew({ organiser, many }: { organiser: HomeOrganiser; many:
   const gone = !!c && c !== first.id && known;
   useEffect(() => {
     if (gone) return;
-    if (c !== first.id) setParams((p) => { const n = new URLSearchParams(p); n.set('c', first.id); return n; }, { replace: true });
+    // A flyer read as a course arrives as `at=form&kind=course`, which only opens this screen while the flyer is held: use the course's own address.
+    if (c !== first.id) setParams({ at: 'course', o: organiser.id, c: first.id }, { replace: true });
     const read = flyerCourse();
     if (!read) return;
     forgetStoredDraft();
