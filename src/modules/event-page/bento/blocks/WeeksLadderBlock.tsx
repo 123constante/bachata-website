@@ -8,6 +8,7 @@ import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { courseLadderModel, type CourseLadderRow } from '@/modules/event-page/bento/blocks/courseLadderModel';
 import type { CourseBookingView } from './courseBooking';
 import { CourseBookingFacts } from './CourseBookingFacts';
+import { NextCourseBox } from '@/modules/organiser/p3/new/course/nextrun/NextCourseBox';
 import {
   formatDateLabel,
   formatTime,
@@ -70,7 +71,7 @@ type WeeksLadderBlockProps = {
   /** The server says the course is over. */
   courseFinished?: boolean;
   /** Prices and the joining line (courseBooking.ts decides them); absent = nothing typed. */
-  booking?: Pick<CourseBookingView, 'prices' | 'join' | 'pay'>;
+  booking?: Pick<CourseBookingView, 'prices' | 'join' | 'pay' | 'nextCourse'>;
   /** For profile-view tracking. */
   eventId?: string | null;
   /** Local dates (YYYY-MM-DD) of classes added to replace a cancelled one. */
@@ -245,6 +246,7 @@ export const WeeksLadderBlock = ({
           {sameEveryClass && <p className="text-[14px] font-extrabold" style={{ color: 'hsl(var(--bento-accent))' }}>{dayLine}</p>}
           {!finished && booking && <CourseBookingFacts booking={booking} />}
           {!finished && booking?.pay && <p className="text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>{booking.pay === 'Free' ? 'Free' : `How to pay: ${booking.pay}`}</p>}
+          {!finished && booking?.nextCourse && <NextCourseBox {...booking.nextCourse} />}
         <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
           {[level && (level.charAt(0).toUpperCase() + level.slice(1)).replace('_', ' ')].filter(Boolean).join(' \u00b7 ')}
         </p>

@@ -24,6 +24,8 @@ export interface CourseBookingInput {
   hasLink: boolean;
   /** The course is "just turn up" (signup rule drop_in). */
   dropIn: boolean;
+  /** "Tue 26 Jan": a later run is on the page too, starting then. */
+  nextRunDate?: string | null;
 }
 
 interface CoursePriceCell { amount: string; label: string; note: string | null }
@@ -34,6 +36,8 @@ export interface CourseBookingView {
   join: { open: boolean; words: string; note: string | null } | null;
   /** How to pay, as the page words it ("Free", "At the door"); the page adds it, not courseBooking(). */
   pay?: string | null;
+  /** The run after the one on screen: the stored price is the one it is sold at ("" = none to show). */
+  nextCourse?: { date: string; price: string } | null;
   /** link = the big button opens her link; words = orange words, no tap; asToday = unchanged. */
   bar: { kind: 'link'; label: string } | { kind: 'words'; words: string } | { kind: 'asToday' };
 }
@@ -81,12 +85,14 @@ export function courseBooking(i: CourseBookingInput): CourseBookingView {
 
   let bar: CourseBookingView['bar'];
   if (!typed || over) bar = { kind: 'asToday' };
-  else if (closed && !oneClass) bar = { kind: 'words', words: JOIN_CLOSED };
-  else if (i.hasLink) bar = { kind: 'link', label: closed ? 'BOOK ONE CLASS' : 'BOOK WITH THE ORGANISER' };
+  // Closed is only this run: with the next one open the bar still books.
+  else if (closed && !oneClass && !i.nextRunDate) bar = { kind: 'words', words: JOIN_CLOSED };
+  else if (i.hasLink) bar = { kind: 'link', label: closed && oneClass ? 'BOOK ONE CLASS' : 'BOOK WITH THE ORGANISER' };
   else if (i.dropIn) bar = { kind: 'asToday' };
   else bar = { kind: 'words', words: BOOK_FIRST };
 
-  return { prices, join, bar };
+  const nextCourse = !over && i.nextRunDate ? { date: i.nextRunDate, price: i.coursePrice ? pounds(i.coursePrice).slice(1) : '' } : null;
+  return { prices, join, bar, nextCourse };
 }
 
 // ---- the real page's facts, turned into the input above ----
@@ -104,10 +110,14 @@ export const typedPrice = (snapshot: EventPageSnapshot, kind: 'course' | 'one_cl
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
+const dayText = (key: string | null | undefined): string | null =>
+  key ? new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : null;
+
 /** What this course's page says. `ownTicketsLive`: our own tickets are on sale, so the typed prices stand aside. */
 export function courseBookingOf(snapshot: EventPageSnapshot, { hasLink, ownTicketsLive }: { hasLink: boolean; ownTicketsLive: boolean }): CourseBookingView {
   const { rows, weekCount } = courseLadderModel(withRuns(snapshot));
   const next = snapshot.course?.finished ? undefined : rows.find((r) => r.isNext);
+  const later = next && rows.find((r) => r.blockNo > next.blockNo && !r.isPast && !r.isCancelled);
   const late = snapshot.event.lateJoin;
   const upTo = late?.rule === 'upto' ? late.upTo : 0;
   const upToKey = wallClockDateKey(rows.find((r) => r.blockNo === next?.blockNo && r.weekNumber === upTo)?.occurrence.localDate);
@@ -116,10 +126,11 @@ export function courseBookingOf(snapshot: EventPageSnapshot, { hasLink, ownTicke
     oneClassPrice: ownTicketsLive ? null : typedPrice(snapshot, 'one_class'),
     late: late?.rule ?? 'unset',
     upTo,
-    upToDate: upToKey ? new Date(`${upToKey}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : null,
+    upToDate: dayText(upToKey),
     classCount: weekCount,
     nextClass: next?.weekNumber ?? null,
     hasLink,
     dropIn: snapshot.event.signupRule === 'drop_in',
+    nextRunDate: dayText(wallClockDateKey(later?.occurrence.localDate)),
   });
 }

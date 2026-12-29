@@ -37,6 +37,7 @@ const YouScreen = lazyWithRetry(() => import('../you/YouScreen').then((m) => ({ 
 // One event's page and All dates load on their own too, as W3a's edit screens do (PR #1082).
 const EventPage = lazyWithRetry(() => import('../screens/EventPage').then((m) => ({ default: m.EventPage })));
 const AllDatesScreen = lazyWithRetry(() => import('../screens/AllDatesScreen').then((m) => ({ default: m.AllDatesScreen })));
+const TeachAgainFlow = lazyWithRetry(() => import('../new/course/nextrun/TeachAgainFlow').then((m) => ({ default: m.TeachAgainFlow })));
 const TeamFlow = lazyWithRetry(() => import('../../team/TeamFlow'));
 const HandoverFlow = lazyWithRetry(() => import('../../flows/handover'));
 const SwitchPage = lazyWithRetry(() => import('../../switch'));
@@ -143,6 +144,7 @@ export default function P3Routes() {
           {flags.organiserEditorV2 && <Route path="events/:seriesId/night/:occurrenceId" element={<ToEditor />} />}
           <Route path="events/:seriesId/raffle" element={lazyScreen(<R4Raffle />, 'tab', toEvent)} />
           <Route path="events/:seriesId/dates" element={lazyScreen(<AllDatesScreen />, 'tab', toEvent)} />
+          <Route path="events/:seriesId/again" element={lazyScreen(<TeachAgainFlow />, 'tab', toEvent)} />
           <Route path="events/:seriesId/details" element={lazyScreen(<DetailsScreen />, 'tab', toEvent)} />
           {flags.festivalHeadliners && <Route path="events/:seriesId/headliners" element={lazyScreen(<HeadlinersScreen />, 'tab', toEvent)} />}
           <Route path="events/:seriesId/prices" element={lazyScreen(<PricesScreen />, 'tab', toEvent)} />
