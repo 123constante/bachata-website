@@ -11,7 +11,7 @@ type Details = Record<string, unknown>;
 
 /** The drawn order. The tag is the drawn counter: 1 to 9 = "n of 9"; x1..x3 = "Extra n of N". */
 const TAGS: Record<JourneyStep, number | 'x1' | 'x2' | 'x3'> = {
-  name: 1, city: 2, styles: 3, lead: 4, face: 5, nation: 6, dyears: 7, partner: 8, wa: 9,
+  name: 1, city: 2, lead: 3, face: 4, nation: 5, dyears: 6, partner: 7, wa: 8, styles: 9,
   years: 'x1', private: 'x2', p1: 'x2', p2: 'x2', p3: 'x2', psheet: 'x3',
 };
 export const ORDER = Object.keys(TAGS) as JourneyStep[];
@@ -57,6 +57,20 @@ export function sequence(j: JourneyAnswers, d: Details): JourneyStep[] {
 export const reach = (seq: readonly JourneyStep[], far: JourneyStep | undefined): number =>
   far ? Math.max(0, seq.filter((s) => rank(s) <= rank(far)).length - 1) : 0;
 export const further = (a: JourneyStep | undefined, b: JourneyStep): JourneyStep => (a && rank(a) > rank(b) ? a : b);
+
+/** The order before the short join: "what do you teach" was the third question. */
+const OLD_ORDER: readonly JourneyStep[] = ['name', 'city', 'styles', 'lead', 'face', 'nation', 'dyears', 'partner', 'wa', 'years', 'private', 'p1', 'p2', 'p3', 'psheet'];
+/**
+ * A journey kept half-done in the old order: on from its first question not yet passed, so none is jumped over. Its place
+ * was "far"; the questions themselves are the same. A journey already in this order is left alone.
+ */
+export function inNewOrder(j: JourneyAnswers): JourneyAnswers {
+  if (!j.plan || j.order === 2) return j;
+  if (!j.far) return { ...j, order: 2 };
+  const at = OLD_ORDER.indexOf(j.far);
+  const passed = OLD_ORDER.slice(0, at);
+  return { ...j, order: 2, far: inOrder([...j.plan, j.far]).find((s) => !passed.includes(s)) };
+}
 
 export const counterOf = (step: JourneyStep, j: JourneyAnswers): number | string => {
   const tag = TAGS[step];

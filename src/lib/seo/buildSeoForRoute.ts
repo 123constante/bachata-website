@@ -22,6 +22,8 @@ export interface SeoContext {
   ogImage?: string | null;
   isLoading?: boolean;
   canonicalPath?: string;
+  /** Venues page: some venue in the city names its nearest station. London always has one. */
+  hasStations?: boolean;
   /** HOME_ON_ROOT switch state: when true, London's home is served at '/'. */
   homeOnRoot?: boolean;
 }
@@ -80,13 +82,16 @@ const SPECS: Record<string, Spec> = {
   },
   venues: {
     title: (c) => `Bachata Venues in ${city(c)}`,
-    description: (c) => `Every bachata venue in ${city(c)} - dance floors, addresses, opening nights and what's on at each.`,
-    path: () => '/venues',
+    description: (c) => city(c) === CITY_DEFAULT
+      ? "Find bachata venues in London by area and date. See each venue's next event, a photo and the walk from the nearest station."
+      : `Bachata venues in ${city(c)}. See each venue's next event${c.hasStations ? ', a photo and the walk from the nearest station' : ' and a photo'}.`,
+    // London lives at /venues; every other city is its own page.
+    path: (c) => city(c) === CITY_DEFAULT || !c.entitySlug ? '/venues' : `/city/${c.entitySlug}/venues`,
   },
   'city.map': {
     title: (c) => `Bachata Map of ${city(c)}`,
     description: (c) =>
-      `Where to dance bachata in ${city(c)}: pick a day and see the venues with something on, on one map.`,
+      `Where to dance bachata in ${city(c)}: pick a day and see the venues with something on.`,
     // The real path carries the city slug, so the page passes canonicalPath and
     // this is only the fallback for a build with no city in hand.
     path: (c) => `/city/${c.entitySlug ?? 'london-gb'}/map`,

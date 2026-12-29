@@ -11,10 +11,11 @@ vi.mock('@/constants/countries', () => ({ loadCountries: countries }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: track }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 
+import { ladderRows } from '@/lib/yearsDancing';
 import { MoreQuestionsFlow } from '../MoreQuestionsFlow';
 import { payloadFor } from '../moreQuestionData';
 import { PHONE_TAKEN, readProfileFinish, type ExtraKey, type MoreKey, type MustKey } from '../profileFinishApi';
-import { orderedQuestions } from '../questionOrder';
+import { EXTRA_TITLE, orderedQuestions } from '../questionOrder';
 import { readSkipped } from '../skippedQuestions';
 import { clearPersonScopedStorage } from '@/lib/personScopedStorage';
 
@@ -33,8 +34,13 @@ const mount = (missing: MustKey[] = MUSTS, extras: ExtraKey[] = [], before = 4) 
   );
   return { onDone, onLeave };
 };
-const tap = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
+/** A row is a button, or a radio on the sign-up's own years and partner screens. */
+const row = (name: string) => screen.queryByRole('radio', { name }) ?? screen.getByRole('button', { name });
+const tap = async (name: string) => fireEvent.click(await waitFor(() => row(name)));
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const THIS_YEAR = ladderRows()[0].label;
+const YES = 'Yes, I am';
+const NO = 'No, just social dancing';
 const off = () => (screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement).disabled;
 
 beforeEach(() => {
@@ -50,7 +56,7 @@ describe('a remembered Going tap', () => {
   it('is sent after the last must, before the optional questions', async () => {
     localStorage.setItem('going_intent_v1', JSON.stringify({ eventId: null, occurrenceId: 'o1', at: Date.now(), userId: 'u1', profile: 'unfinished' }));
     const { onDone } = mount(['start_year'], ['bio'], 0);
-    await tap('Under 1 year');
+    await tap(THIS_YEAR);
     expect(rpc.mock.calls.filter((c) => c[0] === 'set_my_going_v1')).toEqual([]);
     await tap('Continue');
     await waitFor(() => expect(localStorage.getItem('going_intent_v1')).toBeNull());
@@ -71,7 +77,7 @@ describe('must-answer questions', () => {
     await tap('I don\u2019t dance yet');
     expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     await tap('Continue');
-    await tap('No');
+    await tap(NO);
     expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     await tap('Continue');
     expect(await screen.findByText('8 of 8')).toBeTruthy();
@@ -82,10 +88,10 @@ describe('must-answer questions', () => {
     expect(saves()).toEqual([{ nationality: 'GB' }, { not_dancing_yet: true }, { looking_for_partner: false }, { whatsapp: '+44 7700 900123', show_whatsapp_publicly: false }]);
   });
 
-  it('a year band saves a number, and only what is missing is asked', async () => {
+  it('a year row saves a number, and only what is missing is asked', async () => {
     mount(['start_year'], [], 0);
     expect(await screen.findByText('1 of 1')).toBeTruthy();
-    await tap('Under 1 year');
+    await tap(THIS_YEAR);
     await tap('Continue');
     await waitFor(() => expect(saves()).toEqual([{ dance_started_year: new Date().getFullYear() }]));
   });
@@ -96,23 +102,96 @@ describe('must-answer questions', () => {
     expect(screen.getByText('Pick a country to continue.')).toBeTruthy();
   });
 
-  it('partner Yes needs kind, role and years; "5+" sends an empty "to" year with the "from" year', async () => {
+  it('partner Yes opens "Your ideal partner", nothing there is required; "5+ years" sends an empty "to" year with the "from" year', async () => {
     mount(['partner']);
-    await tap('Yes');
     expect(off()).toBe(true);
-    await tap('Classes');
-    await tap('Either');
-    expect(off()).toBe(true);
-    await tap('5+');
-    expect(off()).toBe(false);
+    await tap(YES);
     await tap('Continue');
+    expect(saves()).toEqual([]);
+    expect(await screen.findByText('Your ideal partner')).toBeTruthy();
+    expect(off()).toBe(false);
+    for (const b of ['Classes', 'Either', '5+ years', 'Continue']) await tap(b);
     await waitFor(() => expect(saves()).toEqual([{ looking_for_partner: true, partner_practice_goals: ['Practice'], partner_search_role: 'Lead and Follow', partner_years_min: 5, partner_years_max: null }]));
+  });
+
+  describe('the line to possible partners', () => {
+    const LINE = 'I practise on Tuesdays';
+    const toLine = async () => {
+      await tap(YES);
+      await tap('Continue');
+      fireEvent.change(await screen.findByTestId('partner-details'), { target: { value: LINE } });
+    };
+    const line = () => (screen.getByTestId('partner-details') as HTMLInputElement).value;
+    /** As the live database: the finish save refuses the key. */
+    const live = (fail: () => boolean = () => false) => rpc.mockImplementation(async (fn: string, a?: { p_payload: Record<string, unknown> }) => {
+      if (fn === 'my_profile_finish_save_v2' && 'partner_details' in a!.p_payload) return { data: null, error: { message: 'unknown_key' } };
+      if (fn === 'save_my_dancer_profile_v2' && fail()) return { data: null, error: { message: 'offline' } };
+      return reply();
+    });
+
+    it('is saved by the profile save, never sent to the finish save that refuses it', async () => {
+      live();
+      const { onDone } = mount(['partner']);
+      await toLine();
+      await tap('Continue');
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+      expect(rpc).toHaveBeenCalledWith('save_my_dancer_profile_v2', { p_payload: { partner_details: LINE } });
+      expect(saves()).toHaveLength(1);
+      expect(saves()[0]).not.toHaveProperty('partner_details');
+    });
+
+    it('its failed save keeps the typed line and Continue tries again', async () => {
+      let down = true;
+      live(() => down);
+      const { onDone } = mount(['partner']);
+      await toLine();
+      await tap('Continue');
+      expect(await screen.findByText(/could not save/)).toBeTruthy();
+      expect(line()).toBe(LINE);
+      expect(onDone).not.toHaveBeenCalled();
+      down = false;
+      await tap('Continue');
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    });
+
+    it('taken off again after it was saved: cleared', async () => {
+      live();
+      mount(['partner'], ['bio']);
+      await toLine();
+      await tap('Continue');
+      await screen.findByText('Extra 1 of 1');
+      await tap('Back');
+      await waitFor(() => expect(line()).toBe(LINE));
+      fireEvent.change(screen.getByTestId('partner-details'), { target: { value: '' } });
+      await tap('Continue');
+      await waitFor(() => expect(rpc).toHaveBeenCalledWith('save_my_dancer_profile_v2', { p_payload: { partner_details: null } }));
+    });
+
+    it('phone Back goes to the yes or no, then one question back; a reload keeps the line', async () => {
+      const { onLeave } = mount(['nationality', 'partner']);
+      await tap('United Kingdom');
+      await tap('Continue');
+      await toLine();
+      const phoneBack = () => act(async () => { window.history.back(); await new Promise((d) => setTimeout(d, 50)); });
+      await phoneBack();
+      expect(screen.getByTestId('poster-partner-yes').getAttribute('aria-checked')).toBe('true');
+      await tap('Continue');
+      expect(line()).toBe(LINE);
+      await phoneBack();
+      await phoneBack();
+      expect(screen.getByText('Where are your roots?')).toBeTruthy();
+      expect(onLeave).not.toHaveBeenCalled();
+      cleanup();
+      mount(['partner']);
+      await tap('Continue');
+      expect(line()).toBe(LINE);
+    });
   });
 
   it('"5+" over an older stored range: the old range is replaced first, not a dead end', async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { message: 'invalid_partner_years_range' } });
     const { onDone } = mount(['partner']);
-    for (const b of ['Yes', 'Classes', 'Leader', '5+', 'Continue']) await tap(b);
+    for (const b of [YES, 'Continue', 'Classes', 'Leader', '5+ years', 'Continue']) await tap(b);
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(rpc.mock.calls.map((c) => c[0])).toEqual(['my_profile_finish_save_v2', 'save_my_dancer_profile_v2', 'my_profile_finish_save_v2']);
     expect(rpc.mock.calls[1][1]).toEqual({ p_payload: { partner_years_min: 5, partner_years_max: null } });
@@ -121,7 +200,7 @@ describe('must-answer questions', () => {
   it('the server still calls the answer missing: says so and stays, never finished', async () => {
     rpc.mockResolvedValue(reply({ missing: ['partner'] }));
     const { onDone } = mount(['partner']);
-    await tap('No');
+    await tap(NO);
     await tap('Continue');
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(onDone).not.toHaveBeenCalled();
@@ -130,7 +209,7 @@ describe('must-answer questions', () => {
   it('a must the server adds on the way is asked before the end', async () => {
     rpc.mockResolvedValueOnce(reply({ missing: ['whatsapp'] }));
     const { onDone } = mount(['partner'], [], 0);
-    await tap('No');
+    await tap(NO);
     await tap('Continue');
     expect(await screen.findByText('What is your WhatsApp?')).toBeTruthy();
     expect(screen.getByText('2 of 2')).toBeTruthy();
@@ -242,8 +321,9 @@ describe('questions that can be skipped', () => {
     const { onDone } = mount([], EXTRAS);
     for (let i = 0; i < EXTRAS.length; i += 1) {
       await screen.findByText(`Extra ${i + 1} of 11`);
-      expect(screen.getByTestId('poster-questions').getAttribute('data-step')).toBe(EXTRAS[i]);
-      await tap('Skip');
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(EXTRA_TITLE[EXTRAS[i]]);
+      // Styles is the teacher journey's grouped list, with its own words.
+      await tap(EXTRAS[i] === 'styles' ? 'Skip for now' : 'Skip');
     }
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(rpc).not.toHaveBeenCalled();
@@ -252,7 +332,7 @@ describe('questions that can be skipped', () => {
 
   it('come after the musts, and the empty box of a screen cannot be sent', async () => {
     mount(['partner'], ['bio'], 0);
-    await tap('No');
+    await tap(NO);
     await tap('Continue');
     expect(await screen.findByText('Extra 1 of 1')).toBeTruthy();
     type('Say a little about you', '   ');
@@ -262,7 +342,7 @@ describe('questions that can be skipped', () => {
 
 it('counts each screen once: shown, then ok or skipped, Back included', async () => {
   mount(['partner'], ['bio', 'surname'], 0);
-  await tap('No');
+  await tap(NO);
   await tap('Continue');
   await screen.findByText('Extra 1 of 2');
   await tap('Back');
@@ -277,7 +357,7 @@ it('counts each screen once: shown, then ok or skipped, Back included', async ()
 describe('Skip the rest', () => {
   it('only on questions that can be skipped; remembers every one left and ends, sending nothing', async () => {
     const { onDone } = mount(['partner'], ['languages', 'styles', 'bio'], 0);
-    await tap('No');
+    await tap(NO);
     expect(screen.queryByRole('button', { name: 'Skip the rest' })).toBeNull();
     await tap('Continue');
     await screen.findByText('Extra 1 of 3');
@@ -328,11 +408,13 @@ describe('a typed answer', () => {
 
   it('picks, the partner choices and the WhatsApp switch come back too; sign-out clears them', async () => {
     mount(['partner'], [], 0);
-    await tap('Yes');
+    await tap(YES);
+    await tap('Continue');
     await tap('Classes');
     cleanup();
     mount(['partner'], [], 0);
-    expect((await screen.findByRole('button', { name: 'Yes' })).getAttribute('aria-pressed')).toBe('true');
+    expect((await screen.findByRole('radio', { name: YES })).getAttribute('aria-checked')).toBe('true');
+    await tap('Continue');
     expect(screen.getByRole('button', { name: 'Classes' }).getAttribute('aria-pressed')).toBe('true');
     cleanup();
     mount(['whatsapp'], [], 0);
@@ -343,7 +425,7 @@ describe('a typed answer', () => {
     cleanup();
     clearPersonScopedStorage();
     mount(['partner'], [], 0);
-    expect((await screen.findByRole('button', { name: 'Yes' })).getAttribute('aria-pressed')).toBe('false');
+    expect((await screen.findByRole('radio', { name: YES })).getAttribute('aria-checked')).toBe('false');
   });
 
   it('another account, or a broken store: starts empty', () => {

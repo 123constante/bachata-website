@@ -82,10 +82,14 @@ describe('the redirect around /finish-profile, gate fields complete', () => {
   it.each([
     ['making a page', '%2Faccount%2Fo', '/account/o'],
     ['claiming one', '%2Forganisers%2Fx%3Fclaim%3D1', '/organisers/x'],
-  ])('%s: the page comes first, nothing is asked or even read', async (_n, to, end) => {
-    h.read.mockReset().mockResolvedValue({ more: ['nationality'] });
+  ])('%s: a required answer left is asked first; only ones to skip left: on to the page', async (_n, to, end) => {
+    h.read.mockReset().mockResolvedValue({ more: ['nationality'], extras: ['bio'] });
+    mount(`/finish-profile?returnTo=${to}`);
+    expect(await screen.findByTestId('page')).toBeTruthy();
+    expect(at()).toBe('/finish-profile');
+    cleanup();
+    h.read.mockResolvedValue({ more: [], extras: ['bio'] });
     mount(`/finish-profile?returnTo=${to}`);
     await waitFor(() => expect(at()).toBe(end));
-    expect(h.read).not.toHaveBeenCalled();
   });
 });

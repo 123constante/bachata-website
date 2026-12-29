@@ -22,11 +22,13 @@ const stored = { roles: [] as string[], fail: false };
 const writes = () => rpc.fn.mock.calls.filter((c) => c[0] === 'set_my_role_intent_v1');
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   rpc.fn.mockReset();
   stored.roles = [];
   stored.fail = false;
   rpc.fn.mockImplementation(async (fn: string) => {
     if (fn === 'my_role_intent_v1') return stored.fail ? { data: null, error: { message: 'down' } } : { data: { roles: stored.roles, declined: [] }, error: null };
+    if (fn === 'my_profile_missing_v2') return { data: { missing: [], values: {} }, error: null };
     return { data: { roles: ['dancer'], changed: true }, error: null };
   });
 });
@@ -37,37 +39,85 @@ afterEach(() => {
 });
 
 const open = (over: Partial<MyDancerEdit> = {}) => renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: makeProfile(over) } });
-const ticked = () => ['dancer', 'organiser', 'teacher', 'dj'].filter((r) => screen.getByTestId(`onboarding-role-${r}`).getAttribute('aria-checked') === 'true');
+const name = () => screen.findByTestId('onboarding-name');
+/** The roles saved on the profile, without a question. */
+const savedRoles = async (r: ReturnType<typeof open>, want: string[]) => waitFor(() => expect(r.backend.current()?.buyer_roles).toEqual(want));
+const roleCalls = (r: ReturnType<typeof open>) => r.backend.calls.filter((c) => c.fn === 'setMyBuyerRoles').length;
 
-describe('poster step 1 records the role choice', () => {
-  it('starts with the pending sign-up roles ticked', async () => {
-    localStorage.setItem(KEY, JSON.stringify(['teacher']));
-    open({ buyer_roles: [] });
-    await screen.findByTestId('onboarding-roles');
-    expect(ticked()).toEqual(['teacher']);
+describe('the join records the role choice without asking', () => {
+  it('starts on the name; the pending sign-up roles are saved', async () => {
+    localStorage.setItem(KEY, JSON.stringify(['dj']));
+    const r = open({ buyer_roles: [] });
+    await name();
+    expect(screen.queryByTestId('onboarding-roles')).toBeNull();
+    await savedRoles(r, ['dj']);
   });
 
-  it('Continue records the roles, then clears the stash', async () => {
+  it('records the roles, then clears the stash', async () => {
     localStorage.setItem(KEY, JSON.stringify(['dancer']));
     open({ buyer_roles: [] });
-    await screen.findByTestId('onboarding-roles');
-    fireEvent.click(screen.getByTestId('onboarding-continue'));
-    await screen.findByTestId('onboarding-name');
+    await name();
+    await waitFor(() => expect(localStorage.getItem(KEY)).toBeNull());
     expect(rpc.fn).toHaveBeenCalledWith('set_my_role_intent_v1', { p_roles: ['dancer'] });
-    expect(localStorage.getItem(KEY)).toBeNull();
   });
 
-  it('a failed record never blocks leaving the step and keeps the stash', async () => {
+  it('a failed record never holds up the first question and keeps the stash', async () => {
     localStorage.setItem(KEY, JSON.stringify(['dancer']));
     rpc.fn.mockImplementation(async (fn: string) => {
       if (fn === 'set_my_role_intent_v1') throw new Error('boom');
       return { data: { roles: [], declined: [] }, error: null };
     });
     open({ buyer_roles: [] });
-    await screen.findByTestId('onboarding-roles');
-    fireEvent.click(screen.getByTestId('onboarding-continue'));
-    await screen.findByTestId('onboarding-name');
+    await name();
+    await waitFor(() => expect(writes()).toHaveLength(1));
     expect(localStorage.getItem(KEY)).not.toBeNull();
+    expect(screen.queryByTestId('onboarding-error')).toBeNull();
+  });
+
+  it('a failed profile save is tried again once the four are answered', async () => {
+    localStorage.setItem(KEY, JSON.stringify(['dj']));
+    sessionStorage.setItem('da-onboarding-v3-photo', '1');
+    const profile = makeProfile({ first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: [] });
+    const r = renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...profile, strength: { ...profile.strength, missing: [] } } } });
+    const real = r.backend.setMyBuyerRoles;
+    const down = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
+    r.backend.setMyBuyerRoles = down;
+    await screen.findByTestId('onboarding-photo');
+    await waitFor(() => expect(down).toHaveBeenCalledTimes(1));
+    expect(r.backend.current()?.buyer_roles).toEqual([]);
+    r.backend.setMyBuyerRoles = real;
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    await screen.findByTestId('youre-in');
+    await savedRoles(r, ['dj']);
+    expect(roleCalls(r)).toBe(1);
+    await waitFor(() => expect(localStorage.getItem(KEY)).toBeNull());
+  });
+
+  it('a role read that failed at the start never drops the stored role at the end', async () => {
+    stored.fail = true;
+    sessionStorage.setItem('da-onboarding-v3-photo', '1');
+    const p = makeProfile({ first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: [] });
+    const r = renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...p, strength: { ...p.strength, missing: [] } } } });
+    await screen.findByTestId('onboarding-photo');
+    await savedRoles(r, ['dancer']);
+    stored.fail = false;
+    stored.roles = ['teacher'];
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    await screen.findByTestId('youre-in');
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0][1].p_roles).toEqual(expect.arrayContaining(['dancer', 'teacher']));
+  });
+
+  it('a save that worked is not sent again at the end, nor the same roles on the next visit', async () => {
+    stored.roles = ['dancer'];
+    const p = makeProfile({ first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: ['dancer'] });
+    sessionStorage.setItem('da-onboarding-v3-photo', '1');
+    const r = renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...p, strength: { ...p.strength, missing: [] } } } });
+    await screen.findByTestId('onboarding-photo');
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    await screen.findByTestId('youre-in');
+    expect(roleCalls(r)).toBe(0);
+    expect(writes()).toHaveLength(0);
   });
 });
 
@@ -85,37 +135,36 @@ describe('flag OFF = today', () => {
 
 describe('stored roles win over sign-up leftovers', () => {
   it('keeps the stored roles of an account with no buyer roles', async () => {
-    stored.roles = ['dancer', 'teacher'];
-    open({ buyer_roles: [] });
-    await screen.findByTestId('onboarding-roles');
-    expect(ticked()).toEqual(['dancer', 'teacher']);
-    fireEvent.click(screen.getByTestId('onboarding-continue'));
-    await screen.findByTestId('onboarding-name');
-    expect(writes()[0][1]).toEqual({ p_roles: ['dancer', 'teacher'] });
+    stored.roles = ['dancer', 'dj'];
+    const r = open({ buyer_roles: [] });
+    await name();
+    await savedRoles(r, ['dancer', 'dj']);
+    // Already stored: not written a second time.
+    expect(writes()).toHaveLength(0);
   });
 
-  it('a role unticked and saved stays unticked after a reload despite the metadata', async () => {
+  it('a role dropped and saved stays dropped after a reload despite the sign-up note', async () => {
     stored.roles = ['dancer'];
-    localStorage.setItem(KEY, JSON.stringify(['dancer', 'teacher']));
-    open({ buyer_roles: [] });
-    await screen.findByTestId('onboarding-roles');
-    expect(ticked()).toEqual(['dancer']);
+    localStorage.setItem(KEY, JSON.stringify(['dancer', 'dj']));
+    const r = open({ buyer_roles: [] });
+    await name();
+    await savedRoles(r, ['dancer']);
   });
 
   it('a new account with nothing stored takes the sign-up roles', async () => {
-    localStorage.setItem(KEY, JSON.stringify(['dancer', 'teacher']));
-    open({ buyer_roles: [] });
-    await screen.findByTestId('onboarding-roles');
-    expect(ticked()).toEqual(['dancer', 'teacher']);
+    localStorage.setItem(KEY, JSON.stringify(['dancer', 'dj']));
+    const r = open({ buyer_roles: [] });
+    await name();
+    await savedRoles(r, ['dancer', 'dj']);
   });
 
   it('a failed read records nothing but still moves on', async () => {
     stored.fail = true;
     localStorage.setItem(KEY, JSON.stringify(['dancer']));
-    open({ buyer_roles: [] });
-    await screen.findByTestId('onboarding-roles');
-    fireEvent.click(screen.getByTestId('onboarding-continue'));
-    await screen.findByTestId('onboarding-name');
+    const r = open({ buyer_roles: [] });
+    await name();
+    await savedRoles(r, ['dancer']);
     expect(writes()).toHaveLength(0);
+    expect(localStorage.getItem(KEY)).not.toBeNull();
   });
 });

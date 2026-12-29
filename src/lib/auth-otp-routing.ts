@@ -515,13 +515,6 @@ export const ALREADY_LISTED_URL = dancerMessageUsUrl(
 );
 
 /**
- * Sign-up poster (flags.dancerSignupPoster): the callback cannot show "Already listed?" (the roles are
- * picked later, on step 1), so it leaves this per-account sessionStorage mark when the dancer claim
- * found no person for the email. Step 1 offers the link while the mark is set and Teacher or DJ is ticked.
- */
-export const alreadyListedMarkKey = (userId: string): string => `poster_already_listed_v1:${userId}`;
-
-/**
  * Sign-up poster: "in the questions, not yet left" for this account (localStorage, so a new tab keeps it).
  * Set while the questions run, cleared on leaving them. A reload or return with nothing left to ask shows the
  * finished screen (and its Teacher/DJ landing) instead of leaving at once.

@@ -45,10 +45,10 @@ describe('who /app/welcome asks only what is missing', () => {
     ['signing up', null, ago(1000), null, false],
     ['a member past 24 hours', null, ago(2 * day), null, true],
     ['age unknown, no button', null, undefined, null, false],
-    ['a member on the way to an organiser page', null, ago(2 * day), '/account/o', false],
-    ['a button cannot override the organiser page', '1', ago(2 * day), '/account/p3', false],
-  ])('%s', (_n, ask, created, returnTo, want) => {
-    expect(asksWhatIsMissing(ask, created, returnTo)).toBe(want);
+    ['a member on the way to an organiser page: the required ones too', null, ago(2 * day), '/account/o', true],
+    ['a button, on the way to the organiser page', '1', ago(2 * day), '/account/p3', true],
+  ])('%s', (_n, ask, created, _returnTo, want) => {
+    expect(asksWhatIsMissing(ask, created)).toBe(want);
   });
   it('My tickets is not an organiser page', () => expect(pageComesFirst('/account/my-tickets')).toBe(false));
   it('the way back rides along', () => {

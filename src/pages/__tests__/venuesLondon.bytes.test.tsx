@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
- * Bristol polish guard: the London venues page is BYTE-IDENTICAL to before the
- * city cut. The golden HTML was rendered from origin/main 899f85e (before this
- * change) with the same fixture and clock; regenerate only on purpose with
- * UPDATE_VENUES_GOLDEN=1 and say why in the PR.
+ * The London venues page is BYTE-IDENTICAL on every address that shows it. The
+ * golden HTML was regenerated on purpose for the new venues page (2026-12-28,
+ * #3862); regenerate only on purpose with UPDATE_VENUES_GOLDEN=1 and say why in
+ * the PR.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
@@ -71,7 +71,7 @@ describe('London venues page is byte-identical', () => {
     if (process.env.UPDATE_VENUES_GOLDEN === '1' && at === '/venues' && city === 'london-gb') writeFileSync(GOLDEN, html);
     expect(html).toBe(readFileSync(GOLDEN, 'utf8'));
     // Owner decision 2026-12-11: the off-city venue (Budapest) is no longer listed for London.
-    expect(html).not.toContain('Elsewhere');
+    expect(html).not.toContain('Venue c');
     expect(html).not.toContain('Budapest');
   });
 });

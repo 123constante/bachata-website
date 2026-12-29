@@ -3,8 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { sendGoingIntentNow } from '@/modules/going/goingIntent';
+import { ALSO_CALLED, styleGroups } from '@/modules/areas/shared/teachingStyles';
+import { TeachList } from '@/modules/teacher-way-in/views/Journey';
+import { PartnerIdeal } from '@/modules/teacher-way-in/views/PartnerIdeal';
+import { Poster } from '@/modules/teacher-way-in/questionsParts';
+import { PosterPartner, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
+import type { PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
+import '@/modules/teacher-way-in/teachWayIn.css';
+import { useCountryMark } from './countryMark';
 import { MoreQuestions } from './MoreQuestions';
-import { COUNT_NAME, FIXED_OPTIONS, PARTNER_GROUPS, WORDS, isLoaded, loadOptions, payloadFor, type Typed } from './moreQuestionData';
+import { COUNT_NAME, FIXED_OPTIONS, NOT_DANCING, WORDS, isLoaded, loadOptions, payloadFor, type Typed } from './moreQuestionData';
 import { PHONE_TAKEN, finishSaveError, saveProfileFinish, type ExtraKey, type MoreKey, type MustKey } from './profileFinishApi';
 import { clearMoreDraft, readMoreDraft, writeMoreDraft } from './moreQuestionDraft';
 import { rememberSkipped } from './skippedQuestions';
@@ -20,6 +28,11 @@ type Props = {
   onDone: () => void;
   /** Back on the first question. `finished`: nothing they must answer is left. Nothing is blocked by leaving. */
   onLeave: (finished: boolean) => void;
+  /** A teacher: WhatsApp has no show switch, Instagram is asked under it. */
+  teacher?: boolean;
+  /** Teacher only: compulsory questions asked after these, and optional ones already asked. */
+  after?: number;
+  extraBefore?: number;
 };
 
 const MANY: readonly MoreKey[] = ['languages', 'styles', 'songs', 'achievements'];
@@ -40,7 +53,7 @@ const restore = (userId: string | undefined, keys: readonly MoreKey[]): Typed =>
 };
 
 /** The questions after the first four, one per screen. Each Continue saves its own answer, so a reload asks only what is left. */
-export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeave }: Props) {
+export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeave, teacher = false, after = 0, extraBefore = 0 }: Props) {
   const { user } = useAuth();
   const userId = user?.id;
   const [musts, setMusts] = useState<readonly MustKey[]>(() => [...missing]);
@@ -60,6 +73,10 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
     queryKey: ['more-question-options', key], queryFn: () => loadOptions(key), enabled: isLoaded(key), staleTime: Infinity, retry: false, networkMode: 'always',
   });
 
+  const countryMark = useCountryMark(key === 'nationality');
+  // Partner "yes" opens the ideal partner screen before the answer is saved.
+  const [ideal, setIdeal] = useState(false);
+
   // Counted once per screen per visit, going Back included.
   const counted = useRef(new Set<string>());
   const count = (question: MoreKey, outcome: 'shown' | 'ok' | 'skipped') => {
@@ -73,13 +90,15 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   // Browser Back = the arrow, one history entry per question (the same as PosterQuestions).
   // `smq` counts every entry these questions added, a reload's included, so the caller can take them all away again.
   const [base] = useState(() => ((window.history.state as { smq?: number } | null)?.smq ?? -1) + 1);
-  const live = useRef({ idx, onLeave, musts });
-  useEffect(() => { live.current = { idx, onLeave, musts }; });
+  const live = useRef({ idx, onLeave, musts, detail: false });
+  useEffect(() => { live.current = { idx, onLeave, musts, detail: key === 'partner' && ideal && typed.picks.partner?.[0] === 'yes' }; });
   useEffect(() => {
     window.history.pushState({ smq: base }, '');
     const onPop = () => {
       if (busy.current) { window.history.pushState({ smq: base + live.current.idx }, ''); return; }
       setError(null);
+      // "Your ideal partner" is the second half of the partner question: back to the yes or no, not past it.
+      if (live.current.detail) { setIdeal(false); window.history.pushState({ smq: base + live.current.idx }, ''); return; }
       if (live.current.idx > 0) setIdx(live.current.idx - 1);
       else live.current.onLeave(live.current.musts.every((k) => sent.current[k] !== undefined));
     };
@@ -96,10 +115,6 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const pick = (id: string) => {
     const { picks } = latest.current;
     change({ picks: { ...picks, [key]: MANY.includes(key) ? toggleIn(picks[key] ?? [], id) : [id] } });
-  };
-  const pickPartner = (group: string, id: string) => {
-    const { partner } = latest.current;
-    change({ partner: { ...partner, [group]: group === 'kinds' ? toggleIn(partner.kinds ?? [], id) : [id] } });
   };
 
   const forward = (total: number) => {
@@ -119,6 +134,8 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
     let total = steps.length;
     try {
       const payload = payloadFor(key, latest.current);
+      // The line was saved a moment ago and is empty now: take it off again.
+      if (key === 'partner' && sent.current.partner?.includes('"partner_details":"') && !payload.partner_details) payload.partner_details = null;
       const print = JSON.stringify(payload);
       if (sent.current[key] !== print) {
         const answer = await saveProfileFinish(payload);
@@ -166,24 +183,69 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const words = WORDS[key];
   const picked = typed.picks[key] ?? [];
   const loaded = isLoaded(key);
+  const count_ = must ? `${start.before + idx + 1} of ${start.before + musts.length + after}` : `Extra ${extraBefore + idx - musts.length + 1} of ${extraBefore + start.extras.length}`;
+  const goBack = () => window.history.back();
+  if (key === 'start_year') {
+    const id = picked[0];
+    return (
+      <div key={key} className="teach-way"><Poster n={count_} onBack={goBack}>
+        <PosterYears year={id && /^\d{4}$/.test(id) ? Number(id) : null} onPick={(y) => pick(String(y))} notYet={id === NOT_DANCING} onNotYet={() => pick(NOT_DANCING)} plain busy={saving} error={error} onContinue={() => void next()} />
+      </Poster></div>
+    );
+  }
+  if (key === 'partner') {
+    const p = typed.partner;
+    const draft: PartnerDraftV3 = { answer: (picked[0] as 'yes' | 'no' | undefined) ?? null, kinds: [...(p.kinds ?? [])], role: p.role?.[0] ?? null, years: (p.years?.[0] ?? null) as PartnerDraftV3['years'], details: p.details?.[0] ?? '' };
+    if (ideal && draft.answer === 'yes') {
+      return (
+        <div className="teach-way">
+          <PartnerIdeal n={count_} draft={draft} busy={saving} error={error} onBack={() => setIdeal(false)}
+            onChange={(d) => change({ partner: { kinds: d.kinds, role: d.role ? [d.role] : [], years: d.years ? [d.years] : [], details: d.details ? [d.details] : [] } })}
+            onNext={() => void next()} onSkip={() => void next()} />
+        </div>
+      );
+    }
+    return (
+      <div key={key} className="teach-way"><Poster n={count_} onBack={goBack}>
+        <PosterPartner answer={draft.answer} onAnswer={pick} plain busy={saving} error={error} onContinue={() => (draft.answer === 'yes' ? setIdeal(true) : void next())} />
+      </Poster></div>
+    );
+  }
+  // Styles: the teacher journey's grouped list. "Class skills" are things a teacher teaches, not dances.
+  if (key === 'styles') {
+    return (
+      <div key={key} className="teach-way"><TeachList
+        n={count_} title={words.title} line={`${words.lead} You can skip this.`} options={[]}
+        groups={styleGroups(picked).filter((g) => g.name !== 'Class skills')} also={ALSO_CALLED}
+        picked={picked} busy={saving} extra={error ? <p className="poster-signup-err" role="alert">{error}</p> : null}
+        onToggle={pick} onBack={() => window.history.back()} onNext={() => (picked.length > 0 ? void next() : skip())}
+        onSkip={skip} onSkipRest={skipRest}
+      /></div>
+    );
+  }
   return (
     <MoreQuestions
       key={key}
       step={key}
       {...words}
-      lead={must ? words.lead : `${words.lead} You can skip this.`}
-      count={must ? `${start.before + idx + 1} of ${start.before + musts.length}` : `Extra ${idx - musts.length + 1} of ${start.extras.length}`}
+      lead={teacher && key === 'whatsapp' ? 'Students see this number on your page.' : must ? words.lead : `${words.lead} You can skip this.`}
+      count={count_}
+      mark={key === 'nationality' ? countryMark : undefined}
       options={loaded ? options.data : FIXED_OPTIONS[key]}
       loading={loaded && (options.isPending || options.isFetching)}
       onReload={loaded && options.isError ? () => void options.refetch() : undefined}
       picked={picked}
       onPick={pick}
-      groups={key === 'partner' && picked[0] === 'yes' ? PARTNER_GROUPS : undefined}
-      groupPicked={typed.partner}
-      onGroupPick={pickPartner}
       text={typed.texts[key]}
       onText={(v) => change({ texts: { ...latest.current.texts, [key]: v } })}
-      toggle={key === 'whatsapp' ? { label: 'Show my WhatsApp on my page', on: typed.showWhatsApp, onToggle: () => change({ showWhatsApp: !latest.current.showWhatsApp }) } : undefined}
+      below={teacher && key === 'whatsapp' ? (
+        <>
+          <p style={{ margin: '14px 0 8px', fontSize: 15, lineHeight: '21px', fontWeight: 700, color: '#151311' }}>Instagram (optional)</p>
+          <input className="f" type="text" autoCapitalize="none" autoComplete="off" aria-label="Instagram name (optional)" placeholder="@yourname" value={typed.texts.instagram ?? ''} onChange={(e) => change({ texts: { ...latest.current.texts, instagram: e.target.value } })} />
+          <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#6b645b' }}>Students see it on your page.</p>
+        </>
+      ) : undefined}
+      toggle={key === 'whatsapp' && !teacher ? { label: 'Show my WhatsApp on my page', on: typed.showWhatsApp, onToggle: () => change({ showWhatsApp: !latest.current.showWhatsApp }) } : undefined}
       onBack={() => window.history.back()}
       onSkip={must ? undefined : skip}
       onSkipRest={must ? undefined : skipRest}

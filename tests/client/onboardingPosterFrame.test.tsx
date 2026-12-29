@@ -32,37 +32,34 @@ const step = (id: string) => screen.findByTestId(`onboarding-${id}`);
 const counter = () => screen.getByTestId('poster-step').textContent;
 
 describe('poster frame (flags.dancerSignupPoster ON)', () => {
-  it('the nine steps run in order: roles, name, city, lead, styles, years, partner, photo, bio', () => {
-    expect([...POSTER_STEPS]).toEqual(['roles', 'name', 'city', 'lead', 'styles', 'years', 'partner', 'photo', 'bio']);
+  it('the four run in order: name, city, lead, photo', () => {
+    expect([...POSTER_STEPS]).toEqual(['name', 'city', 'lead', 'photo']);
   });
 
   it('a new account starts on step 1: counter line, no Back, no "You\u2019re in" moment', async () => {
     open();
-    await step('roles');
-    expect(counter()).toBe('1 of 9');
-    expect(screen.getByTestId('poster-step').getAttribute('aria-label')).toBe('Step 1 of 9');
+    await step('name');
+    expect(counter()).toBe('1 of 7');
+    expect(screen.getByTestId('poster-step').getAttribute('aria-label')).toBe('Step 1 of 7');
     expect(screen.queryByTestId('onboarding-back')).toBeNull();
     expect(screen.queryByTestId('onboarding-progress')).toBeNull();
   });
 
-  it('roles then name: Back appears, the name saves with today\u2019s call and moves to city', async () => {
+  it('the name saves with today\u2019s call and moves to city, where Back appears', async () => {
     const { backend } = open();
-    await step('roles');
-    fireEvent.click(screen.getByTestId('onboarding-continue'));
     await step('name');
-    expect(counter()).toBe('2 of 9');
-    expect(screen.getByTestId('onboarding-back')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Ana' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await step('city');
-    expect(counter()).toBe('3 of 9');
+    expect(counter()).toBe('2 of 7');
+    expect(screen.getByTestId('onboarding-back')).toBeTruthy();
     expect(backend.calls.filter((c) => c.fn === 'saveMyDancerProfile')).toHaveLength(1);
   });
 
   it('resume opens the first unanswered step; Back shows the saved answer', async () => {
     open({ buyer_roles: ['dancer'], first_name: 'Ana' });
     await step('city');
-    expect(counter()).toBe('3 of 9');
+    expect(counter()).toBe('2 of 7');
     fireEvent.click(screen.getByTestId('onboarding-back'));
     await step('name');
     expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
@@ -79,21 +76,25 @@ describe('poster frame (flags.dancerSignupPoster ON)', () => {
     expect(screen.getByTestId('onboarding-name')).toBeTruthy();
   });
 
-  it('a finished profile skips ahead to styles, never back to the questions already answered', async () => {
+  it('a finished profile skips ahead to the photo, never back to the questions already answered', async () => {
     open({ buyer_roles: ['dancer'], first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower' });
-    await step('styles');
-    expect(counter()).toBe('5 of 9');
+    await step('photo');
+    expect(counter()).toBe('4 of 7');
   });
 });
 
 describe('posterResume', () => {
   const p = makeProfile({ buyer_roles: ['dancer'], first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', favorite_styles: ['Zouk'], dance_started_year: 2020, looking_for_partner: false });
   it('walks the missing items in frame order', () => {
-    expect(posterResume({ ...p, buyer_roles: [] })).toBe('roles');
     expect(posterResume({ ...p, strength: { pct: 0, next_step: 'first_name', missing: ['first_name', 'city', 'role'] } })).toBe('name');
     expect(posterResume({ ...p, strength: { pct: 0, next_step: 'city', missing: ['city', 'role'] } })).toBe('city');
     expect(posterResume({ ...p, strength: { pct: 0, next_step: 'role', missing: ['role'] } })).toBe('lead');
+    expect(posterResume({ ...p, avatar_url: null })).toBe('photo');
     expect(posterResume({ ...p, strength: { pct: 100, next_step: null, missing: [] } })).toBe('done');
+  });
+  it('roles, styles, years, partner and bio unanswered hold nobody in the four', () => {
+    const bare = { ...p, buyer_roles: [], favorite_styles: [], dance_started_year: null, looking_for_partner: null, bio: null };
+    expect(posterResume({ ...bare, strength: { pct: 50, next_step: 'styles', missing: ['styles', 'started_year'] } })).toBe('done');
   });
 });
 

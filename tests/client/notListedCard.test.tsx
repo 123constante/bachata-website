@@ -9,7 +9,7 @@ vi.hoisted(() => vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true'));
 type Row = Record<string, unknown> | null;
 const db = vi.hoisted(() => ({
   row: null as Record<string, unknown> | null, rowFails: false, persona: 'me' as string | null, complete: false as boolean | 'fail' | 'pending',
-  held: ['dancer'] as string[], picked: [] as string[], pages: 0, listed: [] as unknown[], listReads: 0,
+  held: ['dancer'] as string[], picked: [] as string[], pages: 0, listed: [] as unknown[], listReads: 0, musts: [] as string[], listFails: false,
 }));
 
 vi.mock('@/lib/featureFlags', async (orig) => {
@@ -30,6 +30,8 @@ vi.mock('@/integrations/supabase/rpcLoose', () => ({
     }
     if (fn === 'get_public_person_roles_v1') return { data: db.held, error: null };
     if (fn === 'my_role_intent_v1') return { data: { roles: db.picked }, error: null };
+    if (fn === 'my_profile_missing_v2') return db.listFails ? { data: null, error: { message: 'Failed to fetch' } } : { data: { missing: db.musts, values: {} }, error: null };
+    if (fn === 'my_profile_finish_save_v2') { db.musts = []; return { data: { missing: [], values: {} }, error: null }; }
     if (fn === 'organiser_home_v1') return { data: { organisers: Array.from({ length: db.pages }, (_, i) => ({ id: `o${i}` })) }, error: null };
     return { data: null, error: null };
   },
@@ -174,6 +176,7 @@ describe('finishing for the Dancers page', () => {
   const WELCOME = '/app/welcome?returnTo=%2Fdancers';
   const start = (profile: Parameters<typeof makeProfile>[0], path = WELCOME) =>
     renderInShell({ path, auth: { id: 'u1' }, backend: { profile: makeProfile({ buyer_roles: [], favorite_styles: [], dance_started_year: null, ...profile }) } });
+  beforeEach(() => { db.musts = []; db.listFails = false; });
   const DONE = { first_name: 'Dana', based_city_id: CITY_LONDON.id, dance_role: 'Follower' as const, avatar_url: 'https://x.test/a.jpg' };
 
   it('a short name with no roles picked: asks the name only, then /dancers', async () => {
@@ -197,9 +200,28 @@ describe('finishing for the Dancers page', () => {
     const r = start(DONE);
     await waitFor(() => expect(r.location()).toBe('/dancers'), { timeout: 3000 });
   });
-  it('any other way in still starts with the roles', async () => {
-    start({ ...DONE, first_name: 'D' }, '/app/welcome');
-    await screen.findByTestId('onboarding-roles', undefined, { timeout: 3000 });
+  it('any other way in is the whole join, with its counter', async () => {
+    start({ ...DONE, first_name: null }, '/app/welcome');
+    await screen.findByTestId('onboarding-name', undefined, { timeout: 3000 });
+    expect(screen.getByTestId('poster-step').textContent).toBe('1 of 4');
+  });
+  it('a must-answer question left: asked too, never one to skip, then /dancers', async () => {
+    db.musts = ['partner'];
+    const r = start(DONE);
+    fireEvent.click(await screen.findByTestId('poster-partner-no', undefined, { timeout: 3000 }));
+    expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    await waitFor(() => expect(r.location()).toBe('/dancers'), { timeout: 3000 });
+  });
+  it('the list could not be read: says so, and Try again asks it', async () => {
+    db.listFails = true;
+    db.musts = ['partner'];
+    const r = start(DONE);
+    await screen.findByTestId('onboarding-questions-error', undefined, { timeout: 3000 });
+    expect(r.location()).toBe(WELCOME);
+    db.listFails = false;
+    fireEvent.click(screen.getByTestId('onboarding-questions-retry'));
+    expect(await screen.findByTestId('poster-partner-no', undefined, { timeout: 3000 })).toBeTruthy();
   });
   it('a brand-new sign-up from /dancers keeps every question, unless they tapped the card', () => {
     const user = { id: 'u1', created_at: new Date().toISOString() };

@@ -11,6 +11,7 @@
     "docs/design/profile-tap/",
     "prototype/teacher-dancer-profile/",
     "prototype/signup-after-nine/",
+    "prototype/short-join/",
     "prototype/teacher-home/"
   ],
   "seams": [
@@ -48,6 +49,7 @@
     "src/modules/setup-profile/MoreQuestionsFlow.tsx",
     "src/modules/setup-profile/__tests__/HoldForMoreQuestions.test.tsx",
     "src/modules/setup-profile/__tests__/MoreQuestionsFlow.test.tsx",
+    "src/modules/setup-profile/countryMark.tsx",
     "src/modules/setup-profile/moreQuestionData.ts",
     "src/modules/setup-profile/profileFinishApi.ts",
     "src/modules/setup-profile/useMoreQuestions.ts",
@@ -545,6 +547,7 @@
     "src/modules/setup-profile/MoreQuestionsFlow.tsx": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
     "src/modules/setup-profile/__tests__/HoldForMoreQuestions.test.tsx": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
     "src/modules/setup-profile/__tests__/MoreQuestionsFlow.test.tsx": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
+    "src/modules/setup-profile/countryMark.tsx": "short join (website#3867): the flag beside a country on the nationality question, now asked inside the dancer-app sign-up",
     "src/modules/setup-profile/moreQuestionData.ts": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
     "src/modules/setup-profile/profileFinishApi.ts": "who needs what (website#3652): the three new profile questions, now also asked at the end of the dancer-app onboarding",
     "src/modules/organiser/p3/onboarding/__tests__/goLive.matrix.test.tsx": "who needs what (website#3652): the must-answer questions after an organiser page goes live",

@@ -1,16 +1,16 @@
 // The questions after the first four: their words, their lists, and what each one saves.
 import { loadCountries } from '@/constants/countries';
 import { safeExternalHref } from '@/lib/url';
-import { PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
+import { PARTNER_YEARS_V3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 import { loadLanguageNames } from '@/modules/raffle-win/profile/LanguagesStep';
 import { STYLE_OPTIONS, YEAR_BANDS, yearForBand } from '@/modules/raffle-win/profile/extraFields';
-import type { Choice, ChoiceGroup, MoreQuestionsProps } from './MoreQuestions';
+import type { Choice, MoreQuestionsProps } from './MoreQuestions';
 import type { MoreKey } from './profileFinishApi';
 import { MUST_TITLE } from './questionOrder';
 
 const COMMON_COUNTRIES = ['GB', 'ES', 'IT', 'FR', 'PL', 'PT', 'BR', 'CO'];
 const COMMON_LANGUAGES = ['English', 'Spanish', 'Portuguese', 'French', 'Italian', 'Polish'];
-const NOT_DANCING = 'none';
+export const NOT_DANCING = 'none';
 
 type Words = Pick<MoreQuestionsProps, 'title' | 'lead' | 'reason' | 'kind' | 'search' | 'input'>;
 export const WORDS: Record<MoreKey, Words> = {
@@ -61,15 +61,8 @@ export async function loadOptions(key: MoreKey): Promise<readonly Choice[]> {
   return commonFirst(same(await loadLanguageNames()), COMMON_LANGUAGES);
 }
 
-/** What opens after "Yes" on the partner question: the dancer app's own lists. */
-export const PARTNER_GROUPS: readonly ChoiceGroup[] = [
-  { key: 'kinds', label: 'What for? Pick any.', options: PARTNER_KINDS_V3.map((k) => ({ id: k.value, name: k.label })) },
-  { key: 'role', label: 'Their role', options: PARTNER_ROLES_V3.map((r) => ({ id: r.value, name: r.label })) },
-  { key: 'years', label: 'Years dancing', options: PARTNER_YEARS_V3.map((y) => ({ id: y.id, name: y.label })) },
-];
-
 export const yearPayload = (id: string): Record<string, unknown> =>
-  id === NOT_DANCING ? { not_dancing_yet: true } : { dance_started_year: yearForBand(id) };
+  id === NOT_DANCING ? { not_dancing_yet: true } : { dance_started_year: /^\d{4}$/.test(id) ? Number(id) : yearForBand(id) };
 
 export type Typed = {
   picks: Partial<Record<MoreKey, readonly string[]>>;
@@ -99,6 +92,7 @@ export function payloadFor(key: MoreKey, a: Typed): Record<string, unknown> {
       return {
         looking_for_partner: true, partner_practice_goals: a.partner.kinds ?? [], partner_search_role: a.partner.role?.[0] ?? null,
         partner_years_min: years?.min ?? null, partner_years_max: years?.max ?? null,
+        ...(a.partner.details?.[0] ? { partner_details: a.partner.details[0] } : {}),
       };
     }
     case 'whatsapp': return { whatsapp: text, show_whatsapp_publicly: a.showWhatsApp };
