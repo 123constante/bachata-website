@@ -19,7 +19,7 @@ type CourseCardProps = {
   currentOccurrenceId: string | null;
   level: string | null;
   /** Prices and the joining line, already decided by courseBooking.ts. */
-  booking?: Pick<CourseBookingView, 'prices' | 'join'>;
+  booking?: Pick<CourseBookingView, 'prices' | 'join' | 'pay'>;
 };
 
 export const CourseCard = ({ eventId, occurrences, course, currentOccurrenceId, level, booking }: CourseCardProps) => {
