@@ -1,6 +1,6 @@
 // MOCKUP ONLY. Made-up course, people and places, and what each case starts from.
 import { addDaysToKey, londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
-import { blankCourse, classDates, type CourseMake, type Now, asksLate, priceOf, type Status, type Step } from './courseMake';
+import { blankCourse, classDates, type CourseMake, type Now, asksLate, isFree, isOver, priceOf, type Status, type Step } from './courseMake';
 
 export const ORG = 'Example Bachata';
 export const TODAY = londonTodayKey();
@@ -89,9 +89,13 @@ export interface Scene {
   /** A course left unfinished before this case opens. */
   left?: Left;
   page?: PageState;
+  /** Makes courses for the page but does not own it. */
+  role?: 'manager';
+  /** The site saves the course but refuses its raffle. */
+  raffleFailed?: boolean;
 }
 
-export type PageState = 'loading' | 'error' | 'gone' | 'finished' | 'one-off' | 'cancelled' | 'started';
+export type PageState = 'loading' | 'error' | 'gone' | 'finished' | 'one-off' | 'cancelled' | 'started' | 'no-contact';
 
 export const SCENES: readonly Scene[] = [
   { id: 'start-1-tile', label: 'Step 1', screen: 'start', course: blank },
@@ -165,6 +169,10 @@ export const SCENES: readonly Scene[] = [
   { id: 'price-ended', label: '4 Price: sign-in ends on the next save (tap Save as draft)', screen: 'price', course: full, reply: 'signedout' },
   { id: 'price-turn-up', label: '4 Price: no booking, just turn up', screen: 'price', course: { ...full, link: '', rule: 'drop_in' } },
   { id: 'price-raffle-on', label: '4 Price: raffle on', screen: 'price', course: { ...full, raffle: true } },
+  { id: 'price-raffle-manager', label: '4 Price: a manager, not the owner', screen: 'price', course: full, role: 'manager' },
+  { id: 'price-raffle-fails', label: '4 Price: the raffle is refused after Publish', screen: 'price', course: { ...full, raffle: true }, raffleFailed: true },
+  { id: 'price-no-link', label: '4 Price: book first, no link', screen: 'price', course: { ...full, link: '' } },
+  { id: 'price-no-contact', label: '4 Price: no link, no contact on the page', screen: 'price', course: { ...full, link: '' }, page: 'no-contact' },
   { id: 'price-too-high', label: '4 Price: over 999', screen: 'price', course: { ...full, price: '1200' }, tried: true },
   { id: 'price-free', label: '4 Price: free', screen: 'price', course: { ...full, pay: ['free'], link: '' } },
   { id: 'price-ticket-link', label: '4 Price: ticket link picked, no link', screen: 'price', course: { ...full, pay: ['ticket_link'], link: '' }, tried: true },
@@ -195,6 +203,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'done-already', label: 'Result: it was already live', screen: 'done', course: full, already: true },
   { id: 'done-draft-ready', label: 'Result: a draft with nothing missing', screen: 'done', course: full, result: 'draft' },
   { id: 'done-live', label: 'Result: live', screen: 'done', course: full },
+  { id: 'done-raffle-failed', label: 'Result: live, raffle not switched on', screen: 'done', course: { ...full, raffle: true }, raffleFailed: true },
   { id: 'done-draft', label: 'Result: saved as a draft', screen: 'done', course: { ...named, ...DATES, venue: null }, result: 'draft' },
   { id: 'done-phone', label: 'Result: only on this phone', screen: 'done', course: { ...blank, name: NAME.name }, result: 'phone' },
   { id: 'done-ahead', label: 'Result: newest changes only on this phone', screen: 'done', course: full, result: 'phone', ahead: true },
@@ -203,6 +212,13 @@ export const SCENES: readonly Scene[] = [
   { id: 'resume-raffle', label: 'Back in New event: carry on, raffle on', screen: 'start', course: blank, left: { course: { ...full, raffle: true }, at: 'price', server: true } },
   { id: 'page-filled', label: 'Course page dancers see', screen: 'public', course: full },
   { id: 'page-raffle', label: 'Course page: raffle on', screen: 'public', course: { ...full, raffle: true } },
+  { id: 'page-raffle-far', label: 'Course page: raffle on, class 1 over 60 days away', screen: 'public', course: { ...full, raffle: true, first: addDaysToKey(FIRST, 70) } },
+  { id: 'page-raffle-today', label: 'Course page: raffle on, class 1 started today', screen: 'public', course: { ...full, raffle: true, first: TODAY } },
+  { id: 'page-raffle-started', label: 'Course page: raffle on, class 1 gone, still open to join', screen: 'public', course: { ...full, raffle: true, first: addDaysToKey(FIRST, -28) }, page: 'started' },
+  { id: 'page-raffle-closed', label: 'Course page: raffle on, joining closed', screen: 'public', course: { ...full, raffle: true, first: addDaysToKey(FIRST, -28), late: 'no', onePrice: '' }, page: 'started' },
+  { id: 'page-raffle-free', label: 'Course page: free, so no raffle', screen: 'public', course: { ...full, raffle: true, pay: ['free'], link: '' } },
+  { id: 'page-no-link', label: 'Course page: book first, no link', screen: 'public', course: { ...full, link: '' } },
+  { id: 'page-no-contact', label: 'Course page: no link, no contact', screen: 'public', course: { ...full, link: '' }, page: 'no-contact' },
   { id: 'page-no-price', label: 'Course page: no price', screen: 'public', course: { ...taught, description: '', pay: ['cash'] } },
   { id: 'page-free', label: 'Course page: free', screen: 'public', course: { ...full, pay: ['free'], link: '' } },
   { id: 'page-turn-up', label: 'Course page: just turn up', screen: 'public', course: { ...full, link: '', rule: 'drop_in' } },
@@ -236,15 +252,16 @@ export function pageAnswer(eventId: string, c: CourseMake, state?: PageState, or
     course: { finished: state === 'finished', classes: occurrences.map((o) => ({ occurrence_id: o.occurrence_id, date: o.local_date, run_no: 1, is_extra: false })) },
     event: {
       name: c.name, description: c.description.trim() || null, date: shown?.local_date ?? null, type: 'course', format: 'course',
-      signup_rule: c.rule, // SD11: no course price, no late rule and no one-class price.
-      late_join: whole && asksLate(c) ? { rule: c.late, up_to: c.late === 'upto' ? c.upTo : null } : null,
+      signup_rule: c.rule, // The late rule stands with or without a price (F7); no course price, no one-class price.
+      late_join: !isFree(c) && asksLate(c) ? { rule: c.late, up_to: c.late === 'upto' ? c.upTo : null } : null,
       timezone: 'Europe/London', city_slug: 'london-gb', location: null, status: 'published', lifecycle_status: 'live', is_published: true,
       created_by: null, cover_image_url: c.cover, photo_urls: [], music_styles: [], payment_methods: c.pay, level: c.level,
       key_times: { classes: { start: c.start, end: c.end } },
       meta_data_public: { tickets: [...price('course', 'Whole course', whole), ...price('one_class', 'One class', whole ? c.onePrice : '')] },
       actions: { ticket_url: c.link || null, website_url: null, facebook_url: null, instagram_url: null, pricing: null },
     },
-    organisers: [{ id: uid(60), display_name: org, avatar_url: null, href: null }], organiser_card: { slot_1: null, slot_2: null },
+    // Where "Ask the organiser to book" goes: the contact the organiser shows on their page.
+    organisers: [{ id: uid(60), display_name: org, avatar_url: null, href: null, instagram: state === 'no-contact' ? null : '@examplebachata' }], organiser_card: { slot_1: 'instagram', slot_2: null },
     occurrences, occurrence_effective: shown ?? null,
     location_default: {
       city: { id: uid(70), name: 'London', slug: 'london-gb' },
@@ -255,11 +272,11 @@ export function pageAnswer(eventId: string, c: CourseMake, state?: PageState, or
   };
 }
 
-/** The raffle box of the class the page opens on (raffle_event_box_v1's own spelling). */
+/** The raffle box (raffle_event_box_v1's own spelling). On a course a winner may pick class 1 only, until it starts; a free course has none. */
 export function raffleAnswer(p: { id: string; course: CourseMake; state?: PageState } | null) {
-  const shown = p?.course.raffle && p.state !== 'gone' ? pageAnswer(p.id, p.course, p.state).occurrence_effective : null;
-  if (!p || !shown || shown.is_cancelled || shown.is_past) return { on: false, past: false, night: null, pastWinners: [] };
-  return { on: true, past: false, pastWinners: [], night: { occurrence_id: shown.occurrence_id, public_event_id: p.id, title: p.course.name, start_local: shown.starts_at.slice(0, 19), venue_name: p.course.venue?.name ?? null, winner_first_name: null, winners_count: 1, seats_left: 1, winners: [] } };
+  const one = p?.course.raffle && !isFree(p.course) && p.state !== 'gone' ? pageAnswer(p.id, p.course, p.state).occurrences[0] : null;
+  if (!p || !one || one.is_cancelled || isOver(one.local_date, p.course.start, NOW)) return { on: false, past: false, night: null, pastWinners: [] };
+  return { on: true, past: false, pastWinners: [], night: { occurrence_id: one.occurrence_id, public_event_id: p.id, title: p.course.name, start_local: one.starts_at.slice(0, 19), venue_name: p.course.venue?.name ?? null, winner_first_name: null, winners_count: 1, seats_left: 1, winners: [] } };
 }
 
 /** The programme of every class: one class with the course's teachers. */

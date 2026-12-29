@@ -27,6 +27,7 @@ const on = [
 
 // The live course page is not edited by a drawing. These are the exact lines the build changes later (src/ keeps its own until then);
 // a line that is not found stops the build, so the list can never go stale.
+const B = 'src/modules/event-page/bento/';
 const PAGE_CHANGES = {
   'src/modules/event-page/bento/blocks/WeeksLadderBlock.tsx': [
     // SD9: a course has classes.
@@ -76,6 +77,56 @@ const PAGE_CHANGES = {
     ['            isEnded={isEnded}\n', '            isEnded={isEnded || snapshot?.course?.finished === true}\n'],
     ["import { parsePayment, payBarWords } from '@/lib/paymentMethods';", "import { parsePayment, payBarWords, paymentText } from '@/lib/paymentMethods';"],
     ['booking={courseView ?? undefined}', 'booking={courseView ? { ...courseView, pay: nightLive ? paymentText(parsePayment(pageModel.eventInfo.paymentMethods)) : null } : undefined}'],
+    // F1, F2: joining closed or book first, so the box never reads as the way onto the course.
+    ['            seriesLifecycle={snapshot.event.lifecycleStatus}\n', `            seriesLifecycle={snapshot.event.lifecycleStatus}
+            courseLine={!courseView || snapshot.event.signupRule === 'drop_in' ? null : courseView.bar.kind === 'words' && courseView.bar.words === JOIN_CLOSED ? 'On this course? Tap I\\u2019m going.' : 'Booked already? Tap I\\u2019m going.'}\n`],
+    ['  seriesLifecycle: string | null;\n};', '  seriesLifecycle: string | null;\n  courseLine: string | null;\n};'],
+    ['  seriesLifecycle,\n}: RsvpSlotProps)', '  seriesLifecycle,\n  courseLine,\n}: RsvpSlotProps)'],
+    ['        seriesLifecycle={seriesLifecycle}\n', '        seriesLifecycle={seriesLifecycle}\n        courseLine={courseLine}\n'],
+    ['import { courseBookingOf, typedPrice } from', 'import { BOOK_FIRST, JOIN_CLOSED, courseBookingOf, typedPrice } from'],
+    // F3: no booking link, so the bar goes to the organiser's contact on this page. No contact shown: the words stay.
+    ['        payWords={barPayWords}\n', `        payWords={barPayWords}
+        onAsk={isMultiDateType && barPayWords === BOOK_FIRST && snapshot?.organisers.length === 1 && [snapshot.organiserCard.slot1, snapshot.organiserCard.slot2].some((s) => s && { website: snapshot.organisers[0].website, instagram: snapshot.organisers[0].instagram, facebook: snapshot.organisers[0].facebook, contact_phone: snapshot.organisers[0].contactPhone }[s]) ? () => {
+          const card = document.querySelector('[data-block-id="organiser-card"]');
+          card?.scrollIntoView({ block: 'center' });
+          card?.querySelector('a')?.focus({ preventScroll: true });
+        } : undefined}\n`],
+  ],
+  [B + 'EventStickyActionBar.tsx']: [
+    ['  ticketLabel?: string;\n};', '  ticketLabel?: string;\n  onAsk?: () => void;\n};'],
+    ["  ticketLabel = 'TICKETS',\n}", "  ticketLabel = 'TICKETS',\n  onAsk,\n}"],
+    ["if (kind === 'pay') return <>{createPortal", "if (kind === 'pay' && !onAsk) return <>{createPortal"],
+    ["              {kind === 'buy' && (\n                <button type=\"button\" onClick={handleBuyInSite} data-testid=\"buy-in-site\"", "              {kind === 'pay' && onAsk && <button type=\"button\" onClick={onAsk} data-testid=\"ask-to-book\" data-primary=\"true\" style={{ ...GO, fontSize: 14 }}>Ask the organiser to book</button>}\n              {kind === 'buy' && (\n                <button type=\"button\" onClick={handleBuyInSite} data-testid=\"buy-in-site\""],
+  ],
+  [B + 'blocks/RsvpBlock.tsx']: [
+    ['  seriesLifecycle: string | null;\n};', '  seriesLifecycle: string | null;\n  /** A course to book first or closed: who the button is for. */\n  courseLine?: string | null;\n};'],
+    ['occurrence, seriesLifecycle }: RsvpBlockProps)', 'occurrence, seriesLifecycle, courseLine }: RsvpBlockProps)'],
+    ['  const box = whosGoingBox({', '  const facts = whosGoingBox({'],
+    ["  // Date only, no time (owner).\n", `  // No "1st, will it be you?" on such a course: the button books nothing.
+  const box: WhosGoingBox = courseLine && facts.action && !facts.line ? { ...facts, ...(facts.faces ? {} : { num: null, sub: null }), line: { text: courseLine, bad: false } } : facts;
+  // Date only, no time (owner).\n`],
+  ],
+  [B + 'blocks/courseBooking.ts']: [
+    // F5: "pay as you go" is only true when they can just turn up.
+    ["note: i.coursePrice != null ? 'Pay as you go' : null", "note: i.coursePrice != null ? (i.dropIn ? 'Pay as you go' : 'Book each class') : null"],
+  ],
+  // The raffle on a course: "class", never "night", and class 1 only. In the build these are extra course lines; other events keep theirs.
+  'src/lib/raffleBoard.ts': [
+    ["'Winners can pick this event once it is less than 60 days away.'", "'Winners can pick class 1 of this course once it is less than 60 days away.'"],
+  ],
+  [B + 'blocks/RaffleBlock.tsx']: [
+    ['<p className="ey">Win a free night</p>\n          <h2', '<p className="ey">Win a free class</p>\n          <h2'],
+    ['<p className="ey">Win a free night</p>\n              <h2', '<p className="ey">Win a free class</p>\n              <h2'],
+    ['<h2 className="rtl-h2">Win a free night</h2>', '<h2 className="rtl-h2">Win a free class</h2>'],
+    ['\n            <p className="sub">Won this event</p>', '\n            <p className="sub">Won a free class here</p>'],
+    ['\n              <p className="sub">Won this event</p>', '\n              <p className="sub">Won a free class here</p>'],
+  ],
+  [B + 'modals/RaffleEntryDialog.tsx']: [
+    ["'One entry puts you in the draw for every event.'}\n                </DialogDescription>\n", `'One entry puts you in every draw on the site.'}
+                </DialogDescription>
+                {nightName && <p className="tell" data-testid="raffle-course-line">{'If you win and pick this course, you get class 1 free. Pick it before it starts, ' + nightName + '.'}</p>}\n`],
+    ['<>Your number is in the draw for every event. We', '<>Your number is in every draw. We'],
+    ['Free &middot; one phone number covers every event', 'Free &middot; one phone number covers every draw'],
   ],
 };
 const pageChanges = () => ({

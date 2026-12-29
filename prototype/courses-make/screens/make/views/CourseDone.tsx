@@ -10,11 +10,13 @@ const TITLE: Record<Result, [string, string]> = {
 };
 
 /** After Publish, Save as draft or Finish later: what was saved and where, and the next step. */
-export function CourseDone({ course: c, result, ahead = false, already = false, ready = false, page, onSee, onShare, onEdit, onEvents }: { course: CourseMake; result: Result;
+export function CourseDone({ course: c, result, ahead = false, already = false, raffleFailed = false, ready = false, page, onSee, onShare, onEdit, onEvents }: { course: CourseMake; result: Result;
   /** Kept on this phone, and the site already has an older draft of it. */
   ahead?: boolean;
   /** It was live before this tap: a lost answer, a reload or another phone. */
   already?: boolean;
+  /** The course is live, but switching its raffle on was refused. */
+  raffleFailed?: boolean;
   /** A draft with nothing missing: the next step is the look at its page. */
   ready?: boolean;
   /** The organiser page it is under, when there is more than one. */
@@ -35,6 +37,7 @@ export function CourseDone({ course: c, result, ahead = false, already = false, 
           {isFree(c) ? <small>Free</small> : isPrice(price) && <small>{`\u00a3${price} for the whole course`}</small>}
         </div>
         {result === 'live' && already && <p className="p3-note" role="status">It was already live. You have one course, not two.</p>}
+        {result === 'live' && raffleFailed && <p className="p3-note" role="alert">Course saved. The raffle could not be switched on. Turn it on from the course&rsquo;s Raffle page.</p>}
         {result === 'draft' && <p className="p3-note">Find it in Drafts on My events, on any phone.</p>}
         {result === 'phone' && <p className="p3-note">{ahead ? `The newest changes are only on this phone. Your draft on the site does not have them yet. ${canBeDraft(c) ? 'When you have signal, open it here from Drafts on My events and save it as a draft.' : 'Open it here from Drafts on My events, and give it a name and its dates to save them.'}` : canBeDraft(c) ? 'Only this phone has it. Tap New event here when you have signal to save it as a draft.' : 'Only this phone has it. Tap New event here to carry on. It becomes a draft you can open anywhere once it has a name and its dates.'}</p>}
         <div className="cm-links">

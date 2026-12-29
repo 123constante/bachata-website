@@ -8,7 +8,9 @@ import { Blocked, SignInAgain, STEPS, StepTray, type StepProps } from './parts';
 /** The last course screen: the real page as dancers will see it, before it goes live. The page is only to look at. */
 export function CourseLook({ children, lost, raffle, page, status, block, onBack, onSignIn, fromFlyer: _, ...tray }: StepProps & {
   /** The site never answered the last Publish. */
-  lost: boolean; raffle: boolean; children: ReactNode }) {
+  lost: boolean;
+  /** null = a free course, which has no raffle to talk about. */
+  raffle: boolean | null; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -29,7 +31,7 @@ export function CourseLook({ children, lost, raffle, page, status, block, onBack
           {status === 'offline' && <NoSignalBanner />}
           {status === 'signedout' && <SignInAgain onSignIn={onSignIn} />}
           {block && <Blocked {...block} />}
-          <p className="p3-note cm-saved">{!lost && <>{`Only you can see it until you tap Publish.${page ? ` It goes under ${page}.` : ''}`}<br /></>}{raffle ? 'Raffle: On' : 'Raffle: Off'}</p>
+          <p className="p3-note cm-saved">{!lost && <>{`Only you can see it until you tap Publish.${page ? ` It goes under ${page}.` : ''}`}<br /></>}{raffle === null ? null : raffle ? 'Raffle: On \u00b7 one free class' : 'Raffle: Off'}</p>
         </WeekShell>
       </div>
       <div className="cm-look-out"><div className="cm-look-in" tabIndex={0} role="region" aria-label="Your page"><div ref={box}>{children}</div></div></div>

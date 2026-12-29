@@ -13,7 +13,7 @@ import { StartScreen } from '@/modules/organiser/p3/new/StartGate';
 import { FlyerStart } from '@/modules/organiser/p3/new/FlyerStart';
 import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { QUOTA_COPY } from '@/modules/organiser/p3/new/serverDraft';
-import { canBeDraft, classDates, classesWord, firstMissing, firstWrong, isBlank, missingFor, withAdding, type CourseMake, type Missing, type Status, type Step } from './courseMake';
+import { canBeDraft, classDates, classesWord, firstMissing, firstWrong, isBlank, isFree, missingFor, withAdding, type CourseMake, type Missing, type Status, type Step } from './courseMake';
 import { FLYER, FLYER_VENUE, NOW, ORG, PAGES, blank, SCENES, TEACHERS, TODAY, VENUES, flyerRead, pageAnswer, programmeAnswer, raffleAnswer, sceneOf, type Left, type Refusal, type Scene, type Screen } from './data';
 import { CarryOn, type Block } from './views/parts';
 import { showField } from './views/showField';
@@ -137,7 +137,7 @@ function Make({ scene, open }: { scene: Scene;
     setCourse(scene.flyer === 'little' ? { ...blank, name: FLYER.name, cover: FLYER.cover } : FLYER);
     setFlyer(scene.flyer === 'little' ? undefined : 'read'); setCheckTimes(scene.flyer !== 'little'); setTyped(true); setScreen('name');
   }, [search, scene.flyer]);
-  const lookAt = useMemo(() => (screen === 'look' ? openPage(course, undefined, pageName) : null), [screen, course, pageName]);
+  const lookAt = useMemo(() => (screen === 'look' ? openPage(course, scene.page, pageName) : null), [screen, course, pageName, scene.page]);
   const stuck = status === 'offline' || status === 'signedout';
   const go = (s: Screen) => { setScreen(s); setTried(false); setBackIn(false); setRefused(null); setRefusal(null); setLost(false); if (!stuck) setStatus('idle'); setJump({ to: null }); };
   /** One line of "Before it can go live": its screen, at its field. */
@@ -242,14 +242,14 @@ function Make({ scene, open }: { scene: Scene;
   }
   if (screen === 'dates') return <CourseDates {...step} course={course} now={NOW} tried={tried} check={checkTimes} onChange={(p) => { if ('start' in p || 'end' in p) setCheckTimes(false); change(p); }} />;
   if (screen === 'teacher') return <CourseTeacher {...step} value={course} onChange={change} />;
-  if (screen === 'price') return <CoursePrice {...step} course={course} onChange={change} tried={tried} missing={missingFor(course, NOW)} onFix={fix} />;
-  if (screen === 'look') return <CourseLook {...step} lost={lost} raffle={course.raffle}><BentoPage key={lookAt} eventId={lookAt ?? ''} occurrenceId={null} /></CourseLook>;
+  if (screen === 'price') return <CoursePrice {...step} course={course} onChange={change} tried={tried} missing={missingFor(course, NOW)} onFix={fix} owner={scene.role !== 'manager'} contact={scene.page !== 'no-contact'} />;
+  if (screen === 'look') return <CourseLook {...step} lost={lost} raffle={isFree(course) ? null : course.raffle}><BentoPage key={lookAt} eventId={lookAt ?? ''} occurrenceId={null} /></CourseLook>;
   return (
-    <CourseDone course={course} result={result} ahead={ahead} onEvents={() => navigate(P3_PATHS.events)} already={already} page={pageName} ready={!missingFor(course, NOW).length}
+    <CourseDone course={course} result={result} ahead={ahead} onEvents={() => navigate(P3_PATHS.events)} already={already} raffleFailed={!!scene.raffleFailed && course.raffle} page={pageName} ready={!missingFor(course, NOW).length}
       // The look needs the newest on the site; before that, carry on at the last screen with fields.
       onEdit={() => { const to = firstMissing(course, NOW); go(to === 'look' && !(result === 'draft') ? 'price' : to); }}
       onShare={() => { void navigator.share?.({ title: course.name }).catch(() => undefined); }}
-      onSee={() => navigate(`/event/${openPage(course, undefined, pageName)}`)} />
+      onSee={() => navigate(`/event/${openPage(course, scene.page, pageName)}`)} />
   );
 }
 
