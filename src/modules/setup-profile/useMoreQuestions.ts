@@ -37,7 +37,7 @@ const NO_EXTRAS: readonly ExtraKey[] = [];
  */
 export const useMoreQuestions = (userId: string | undefined, hasProfile: boolean, target?: string | null, extrasAtSignUpOnly = false) => {
   const { user } = useAuth();
-  const enabled = Boolean(userId) && hasProfile && !pageComesFirst(target);
+  const enabled = Boolean(userId) && hasProfile;
   const q = useQuery({
     queryKey: ['profile-finish-more', userId ?? null],
     queryFn: readCapped,
@@ -53,7 +53,8 @@ export const useMoreQuestions = (userId: string | undefined, hasProfile: boolean
   const data = enabled ? q.data : undefined;
   // Right after sign-up: the account is new, or "Set up my profile" has just made the profile.
   const signUp = accountAge(user?.created_at) === 'new' || readSetupMarker(userId) === 'create';
-  const withExtras = signUp || (flags.dancerSignupPoster && !extrasAtSignUpOnly);
+  // On the way to an invite or an organiser page: the must-answer ones only, the others wait.
+  const withExtras = !pageComesFirst(target) && (signUp || (flags.dancerSignupPoster && !extrasAtSignUpOnly));
   const asked = data ? orderedQuestions({ basics: [], musts: data.more, extras: withExtras ? data.extras : [] }, readSkipped(userId)) : null;
   return {
     loading: enabled && q.isLoading,

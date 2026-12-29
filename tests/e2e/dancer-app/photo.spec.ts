@@ -218,11 +218,11 @@ for (const size of [{ width: 320, height: 568 }, { width: 320, height: 640 }, PH
   });
 }
 
-test('sign-up step 8 on /app/welcome at 320x568: one "Upload photo", the main button on screen without scrolling', async ({ page }) => {
+test('sign-up step 4 on /app/welcome at 320x568: one "Upload photo", the main button on screen without scrolling', async ({ page }) => {
   test.skip(process.env.VITE_ENABLE_DANCER_SIGNUP_POSTER !== 'true', 'the poster questions are off on this server');
   await page.setViewportSize({ width: 320, height: 568 });
   await setup(page, { avatar: null });
-  // Steps 1 to 7 answered: only the photo is missing.
+  // Steps 1 to 3 answered: only the photo is missing.
   const upToPhoto = { ...profile(null), dance_started_year: 2020, favorite_styles: ['Sensual'], looking_for_partner: false, buyer_roles: ['dancer'] };
   await page.route('**/rest/v1/rpc/my_dancer_edit_v1', (r) => json(r, upToPhoto));
   await page.goto('/app/welcome');

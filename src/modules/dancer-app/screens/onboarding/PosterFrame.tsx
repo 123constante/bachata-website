@@ -24,7 +24,7 @@ export const PosterFrame = ({ n, onBack, onNotNow, children }: Props) => (
         </button>
       ) : null}
       {n ? (
-        <span className="poster-signup-n" data-testid="poster-step" aria-label={typeof n === 'string' ? n : `Step ${n} of ${POSTER_TOTAL}`}>
+        <span className="poster-signup-n" data-testid="poster-step" aria-label={typeof n === 'string' ? n.replace(/^(?=\d)/, 'Step ') : `Step ${n} of ${POSTER_TOTAL}`}>
           {typeof n === 'string' ? n : <>{n} of {POSTER_TOTAL}</>}
         </span>
       ) : null}

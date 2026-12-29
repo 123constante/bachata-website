@@ -22,17 +22,32 @@ vi.mock('@/modules/dancer-app/screens/onboarding/useLazy', () => ({
 }));
 
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
-import { makeProfile } from '@/modules/dancer-app/api/fixtures';
+import { FAKE_USER_ID, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
-import { copyFor } from '@/modules/dancer-app/api/errors';
 
 const NOW = new Date().getFullYear();
+/** The server's list after the four, its stored answers, and what the next save does instead of working. */
+let missing: string[] = [];
+let values: Record<string, unknown> = {};
+let fail: (() => Promise<unknown>) | null = null;
+const ALL = { languages: ['English'], dance_styles: ['Zouk'], bio: 'x', instagram: 'x', surname: 'x', phone: 'x', display_name: 'x', favorite_songs: ['x'], achievements: ['x'], facebook: 'x', website_url: 'x' };
+const NOT_SAVED = 'We could not save that. Check your connection and try again.';
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   rpc.fn.mockReset();
+  missing = [];
+  values = {};
+  fail = null;
   rpc.fn.mockImplementation(async (fn: string) => {
     if (fn === 'my_role_intent_v1') return { data: { roles: ['dancer'], declined: [] }, error: null };
+    if (fn === 'my_profile_finish_save_v2' && fail) {
+      const f = fail;
+      fail = null;
+      return f();
+    }
+    if (fn === 'my_profile_finish_save_v2') return { data: { missing: [], values: ALL }, error: null };
+    if (fn === 'my_profile_missing_v2') return { data: { missing, values }, error: null };
     return { data: { roles: ['dancer'], changed: true }, error: null };
   });
 });
@@ -42,78 +57,91 @@ afterEach(() => {
   posterFlag.on = true;
 });
 
-/** A profile past name/city/lead; the styles/years/partner fields decide where it resumes. */
+/** The four are answered, so the join is on the questions after them. */
 const at = (over: Partial<MyDancerEdit> = {}): MyDancerEdit => {
-  const p = makeProfile({ buyer_roles: ['dancer'], favorite_styles: [], dance_started_year: null, looking_for_partner: null, ...over });
+  const p = makeProfile({ buyer_roles: ['dancer'], avatar_url: 'https://x.test/a.jpg', favorite_styles: [], dance_started_year: null, looking_for_partner: null, ...over });
   return { ...p, strength: { ...p.strength, missing: [] } };
 };
+/** Right after sign-up: a new account, mid-join. */
+const join = () => {
+  localStorage.setItem(`poster_in_flow_v1:${FAKE_USER_ID}`, '1');
+  return renderInShell({ path: '/app/welcome', auth: { id: FAKE_USER_ID, created_at: new Date().toISOString() }, backend: { shape: 'emptyStub', profile: at() } });
+};
 const open = (profile: MyDancerEdit) => renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile } });
-const saves = (r: ReturnType<typeof open>) => r.backend.calls.filter((c) => c.fn === 'saveMyDancerProfile').map((c) => c.args);
+/** What the questions after the four sent. */
+const saves = () => rpc.fn.mock.calls.filter((c) => c[0] === 'my_profile_finish_save_v2').map((c) => c[1].p_payload);
 const go = () => screen.getByTestId('onboarding-continue') as HTMLButtonElement;
 const why = () => screen.getByTestId('onboarding-why').textContent;
-const style = (name: string) => screen.getAllByTestId('poster-style').find((b) => b.textContent === name) as HTMLElement;
+const next = () => fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+const style = (name: string) => screen.getByRole('checkbox', { name });
 const yearRow = (label: string) => screen.getAllByTestId('poster-year').find((b) => b.textContent === label) as HTMLElement;
 const pill = (label: string) => screen.getByTestId(`partner-pill-${label}`);
 const save = () => screen.getByTestId('partner-sheet-continue') as HTMLButtonElement;
-describe('styles (step 5)', () => {
-  it('pill chips from FAVORITE_STYLE_OPTIONS; disabled Continue gives the reason; saves favorite_styles', async () => {
-    const r = open(at());
-    await screen.findByTestId('onboarding-styles');
-    expect(screen.getByRole('heading').textContent).toBe('Which styles do you dance?');
-    expect(screen.getAllByTestId('poster-style').map((b) => b.textContent)).toEqual(['Bachata Sensual', 'Bachata Moderna', 'Bachata Tradicional', 'Salsa On1', 'Salsa On2', 'Kizomba', 'Zouk']);
-    expect(go().disabled).toBe(true);
-    expect(why()).toBe('Pick at least one style to continue.');
+const finished = () => screen.findByTestId('youre-in');
+
+describe('styles (can be skipped, after the musts)', () => {
+  const skipLanguages = async () => {
+    await screen.findByText('Which languages do you speak?');
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+  };
+  const styles = async (over: Record<string, unknown> = {}) => {
+    values = { ...ALL, dance_styles: [], ...over };
+    join();
+    if (over.languages) await skipLanguages();
+    await screen.findByText('Which styles do you dance?');
+  };
+  it('the grouped list, not the class skills; saves only the picked styles', async () => {
+    await styles();
+    expect(screen.getByRole('group', { name: 'Bachata' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Class skills' })).toBeNull();
     fireEvent.click(style('Zouk'));
     fireEvent.click(style('Kizomba'));
     fireEvent.click(style('Kizomba'));
-    expect(style('Zouk').getAttribute('aria-pressed')).toBe('true');
-    expect(why()).toBe('');
-    fireEvent.click(go());
-    await screen.findByTestId('onboarding-years');
-    expect(saves(r)).toEqual([{ favorite_styles: ['Zouk'] }]);
+    expect(style('Zouk').getAttribute('aria-checked')).toBe('true');
+    expect(style('Kizomba').getAttribute('aria-checked')).toBe('false');
+    next();
+    await finished();
+    expect(saves()).toEqual([{ dance_styles: ['Zouk'] }]);
+  });
+
+  it('nothing picked: Continue is a skip, never an empty save', async () => {
+    await styles();
+    next();
+    await finished();
+    expect(saves()).toEqual([]);
   });
 
   it.each([
-    ['unknown', copyFor('unknown')],
-    ['rate_limited', copyFor('rate_limited')],
-  ] as const)('save failed (%s): error shown, picks kept; Back then return keeps them', async (code, text) => {
-    const r = open(at());
-    await screen.findByTestId('onboarding-styles');
-    r.backend.failNextWith(code);
-    fireEvent.click(style('Salsa On1'));
-    fireEvent.click(go());
-    expect((await screen.findByTestId('onboarding-error')).textContent).toBe(text);
-    expect(style('Salsa On1').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByTestId('onboarding-back'));
-    await screen.findByTestId('onboarding-lead');
-    expect(screen.queryByTestId('onboarding-error')).toBeNull();
-    fireEvent.click(screen.getByTestId('poster-lead-leader'));
-    fireEvent.click(go());
-    await screen.findByTestId('onboarding-styles');
-    expect(style('Salsa On1').getAttribute('aria-pressed')).toBe('true');
-  });
-
-  it('offline save: the connection error shows and the picks stay', async () => {
-    const r = open(at());
-    await screen.findByTestId('onboarding-styles');
-    const real = r.backend.saveMyDancerProfile.bind(r.backend);
-    const spy = vi.spyOn(r.backend, 'saveMyDancerProfile').mockImplementationOnce(async () => {
-      throw new TypeError('Failed to fetch');
-    });
+    ['unknown', async () => ({ data: null, error: { message: 'boom' } })],
+    ['rate_limited', async () => ({ data: null, error: { message: 'rate_limited' } })],
+    ['offline', async () => { throw new TypeError('Failed to fetch'); }],
+  ] as const)('save failed (%s): error shown, picks kept; Back then return keeps them; then it saves', async (_code, answer) => {
+    await styles({ languages: [] });
+    fail = answer;
     fireEvent.click(style('Zouk'));
-    fireEvent.click(go());
-    expect((await screen.findByTestId('onboarding-error')).textContent).not.toBe('');
-    expect(style('Zouk').getAttribute('aria-pressed')).toBe('true');
-    spy.mockImplementation(real);
-    fireEvent.click(go());
-    await screen.findByTestId('onboarding-years');
+    next();
+    expect((await screen.findByRole('alert')).textContent).toBe(NOT_SAVED);
+    expect(style('Zouk').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await skipLanguages();
+    await screen.findByText('Which styles do you dance?');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(style('Zouk').getAttribute('aria-checked')).toBe('true');
+    next();
+    await finished();
+    expect(saves().at(-1)).toEqual({ dance_styles: ['Zouk'] });
   });
 });
 
-describe('years (step 6)', () => {
-  it('rows from yearsDancing; saves dance_started_year only', async () => {
-    const r = open(at({ favorite_styles: ['Zouk'] }));
-    await screen.findByTestId('onboarding-years');
+describe('years (question 5 or later)', () => {
+  const years = async () => {
+    missing = ['start_year'];
+    values = ALL;
+    join();
+    await screen.findAllByTestId('poster-year');
+  };
+  it('rows from yearsDancing after "I don\u2019t dance yet"; saves dance_started_year only', async () => {
+    await years();
     const rows = screen.getAllByTestId('poster-year').map((b) => b.textContent);
     expect(rows.slice(0, 3)).toEqual(['Less than a year', '1 year ago', '2 years ago']);
     // P777: eleven rows; earlier years come from one list.
@@ -123,59 +151,80 @@ describe('years (step 6)', () => {
     expect(why()).toBe('Pick one to continue.');
     fireEvent.click(yearRow('3 years ago'));
     fireEvent.click(go());
-    await screen.findByTestId('onboarding-partner');
-    expect(saves(r)).toEqual([{ dance_started_year: NOW - 3 }]);
+    await finished();
+    expect(saves()).toEqual([{ dance_started_year: NOW - 3 }]);
   });
 
-  it('a stored year starts selected; unchanged sends nothing', async () => {
-    const r = open(at({ favorite_styles: ['Zouk'], dance_started_year: NOW - 5, looking_for_partner: null }));
-    // Resume lands on partner; Back reaches years with the stored answer.
-    await screen.findByTestId('onboarding-partner');
-    fireEvent.click(screen.getByTestId('onboarding-back'));
-    await screen.findByTestId('onboarding-years');
-    expect(yearRow('5 years ago').getAttribute('aria-checked')).toBe('true');
+  it('"I don\u2019t dance yet" is an answer', async () => {
+    await years();
+    fireEvent.click(screen.getByTestId('poster-year-none'));
     fireEvent.click(go());
-    await screen.findByTestId('onboarding-partner');
-    expect(saves(r)).toEqual([]);
+    await finished();
+    expect(saves()).toEqual([{ not_dancing_yet: true }]);
+  });
+
+  it('a year the server already has is not asked and nothing is sent', async () => {
+    values = ALL;
+    join();
+    await finished();
+    expect(saves()).toEqual([]);
   });
 
   it('save failed: error shown, the picked row kept', async () => {
-    const r = open(at({ favorite_styles: ['Zouk'] }));
-    await screen.findByTestId('onboarding-years');
-    r.backend.failNextWith('invalid_year');
+    await years();
+    fail = async () => ({ data: null, error: { message: 'invalid_year' } });
     fireEvent.click(yearRow('1 year ago'));
     fireEvent.click(go());
-    expect((await screen.findByTestId('onboarding-error')).textContent).toBe(copyFor('invalid_year'));
+    expect((await screen.findByTestId('onboarding-error')).textContent).toBe(NOT_SAVED);
     expect(yearRow('1 year ago').getAttribute('aria-checked')).toBe('true');
   });
 });
 
-describe('partner (step 7): yes or no only (P777)', () => {
-  const partnerStep = { favorite_styles: ['Zouk'], dance_started_year: NOW - 2 };
+describe('partner (the last must)', () => {
+  const partner = async () => {
+    missing = ['partner'];
+    values = ALL;
+    join();
+    await screen.findByTestId('poster-partner-yes');
+  };
 
-  it.each([
-    ['yes', true],
-    ['no', false],
-  ] as const)('%s saves only looking_for_partner and opens no second form', async (answer, value) => {
-    const r = open(at(partnerStep));
-    await screen.findByTestId('onboarding-partner');
+  it('yes opens "Your ideal partner", nothing there is required, and saves yes', async () => {
+    await partner();
     expect(screen.getByRole('heading').textContent).toBe('Looking for a dance partner?');
     expect(go().disabled).toBe(true);
-    fireEvent.click(screen.getByTestId(`poster-partner-${answer}`));
+    fireEvent.click(screen.getByTestId('poster-partner-yes'));
     fireEvent.click(go());
-    expect(screen.queryByTestId('partner-sheet')).toBeNull();
-    await screen.findByTestId('onboarding-photo');
-    expect(saves(r)).toEqual([{ looking_for_partner: value }]);
+    await screen.findByTestId('partner-details');
+    expect(saves()).toEqual([]);
+    next();
+    await finished();
+    expect(saves()).toEqual([{ looking_for_partner: true, partner_practice_goals: [], partner_search_role: null, partner_years_min: null, partner_years_max: null }]);
+  });
+
+  it('no saves only looking_for_partner and opens no second form', async () => {
+    await partner();
+    fireEvent.click(screen.getByTestId('poster-partner-no'));
+    fireEvent.click(go());
+    await finished();
+    expect(screen.queryByTestId('partner-details')).toBeNull();
+    expect(saves()).toEqual([{ looking_for_partner: false }]);
   });
 
   it.each(['yes', 'no'])('%s: save failed keeps the answer and shows the error', async (answer) => {
-    const r = open(at(partnerStep));
-    await screen.findByTestId('onboarding-partner');
-    r.backend.failNextWith('rate_limited');
+    await partner();
+    fail = async () => ({ data: null, error: { message: 'rate_limited' } });
     fireEvent.click(screen.getByTestId(`poster-partner-${answer}`));
     fireEvent.click(go());
-    expect((await screen.findByTestId('onboarding-error')).textContent).toBe(copyFor('rate_limited'));
-    expect(screen.getByTestId(`poster-partner-${answer}`).getAttribute('aria-checked')).toBe('true');
+    if (answer === 'yes') {
+      fireEvent.change(await screen.findByTestId('partner-details'), { target: { value: 'Tuesdays' } });
+      next();
+    }
+    expect((await screen.findByRole('alert')).textContent).toBe(NOT_SAVED);
+    if (answer === 'yes') {
+      expect((screen.getByTestId('partner-details') as HTMLInputElement).value).toBe('Tuesdays');
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    }
+    expect((await screen.findByTestId(`poster-partner-${answer}`)).getAttribute('aria-checked')).toBe('true');
   });
 });
 
@@ -205,7 +254,7 @@ describe('PosterPartnerSheet', () => {
 describe('flag OFF', () => {
   it('today\u2019s years card: no poster frame or rows; unchanged flow', async () => {
     posterFlag.on = false;
-    open(at({ favorite_styles: ['Zouk'] }));
+    open(at({ avatar_url: null, favorite_styles: ['Zouk'] }));
     await screen.findByTestId('onboarding-years');
     await waitFor(() => expect(screen.queryByTestId('poster-frame')).toBeNull());
     expect(screen.queryAllByTestId('poster-year')).toHaveLength(0);
@@ -214,7 +263,7 @@ describe('flag OFF', () => {
 
   it('today\u2019s partner card: Yes opens today\u2019s sheet at once, not the poster sheet', async () => {
     posterFlag.on = false;
-    open(at({ favorite_styles: ['Zouk'], dance_started_year: NOW - 2 }));
+    open(at({ avatar_url: null, favorite_styles: ['Zouk'], dance_started_year: NOW - 2 }));
     await screen.findByTestId('onboarding-partner');
     expect(screen.queryByTestId('poster-partner-yes')).toBeNull();
     expect(screen.queryByTestId('partner-sheet-close')).toBeNull();
