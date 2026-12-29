@@ -93,6 +93,21 @@ describe('the join records the role choice without asking', () => {
     await waitFor(() => expect(localStorage.getItem(KEY)).toBeNull());
   });
 
+  it('a role read that failed at the start never drops the stored role at the end', async () => {
+    stored.fail = true;
+    sessionStorage.setItem('da-onboarding-v3-photo', '1');
+    const p = makeProfile({ first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: [] });
+    const r = renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...p, strength: { ...p.strength, missing: [] } } } });
+    await screen.findByTestId('onboarding-photo');
+    await savedRoles(r, ['dancer']);
+    stored.fail = false;
+    stored.roles = ['teacher'];
+    fireEvent.click(screen.getByTestId('onboarding-continue'));
+    await screen.findByTestId('youre-in');
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0][1].p_roles).toEqual(expect.arrayContaining(['dancer', 'teacher']));
+  });
+
   it('a save that worked is not sent again at the end, nor the same roles on the next visit', async () => {
     stored.roles = ['dancer'];
     const p = makeProfile({ first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: ['dancer'] });

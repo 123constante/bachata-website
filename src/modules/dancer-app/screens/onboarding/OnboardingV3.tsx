@@ -464,7 +464,8 @@ const OnboardingV3 = () => {
   }, [signUp, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   const waiting = signUp && !rolesRead && !!profile;
   useEffect(() => {
-    if (signUp && done && !rolesSaved.current) void readStoredIntent().then((stored) => saveRoles(roles, stored));
+    // The first read may have failed: what is stored by now is kept, never replaced by the default.
+    if (signUp && done && !rolesSaved.current) void readStoredIntent().then((stored) => saveRoles(BUYER_ROLES.filter((r) => roles.includes(r) || stored?.includes(r)), stored));
   }, [signUp, done]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only a Teacher/DJ heading to a default destination needs the seat read; everyone else keeps `end`.
   // P488: Organiser ticked (alone or with Teacher/DJ) and a default destination: organiser setup first, the
