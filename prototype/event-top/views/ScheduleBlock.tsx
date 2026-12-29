@@ -655,7 +655,7 @@ const ScheduleRow = ({
     .join(' \u00b7 ');
 
   return (
-    <div className="py-[8px]" style={session.cancelled ? { opacity: 0.5 } : undefined}>
+    <div className="py-[12px]" style={session.cancelled ? { opacity: 0.5 } : undefined}>
       <div className="min-w-0">
         {session.cancelled && (
           <div
@@ -681,12 +681,12 @@ const ScheduleRow = ({
         </div>
         </div>
         {small && (
-          <div className="mt-[2px] text-[12.5px] leading-[17px]" style={{ color: SCHEDULE_TEXT_MUTED }}>
+          <div className="text-[12.5px] leading-[16px]" style={{ color: SCHEDULE_TEXT_MUTED }}>
             {small}
           </div>
         )}
         {session.people.length > 0 && (
-          <div className="mt-[6px] grid grid-cols-2 [&_*]:min-w-0 [&_.truncate]:!whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]" style={{ gap: '6px 8px' }}>
+          <div className={`-mx-[4px] mt-[8px] grid ${session.people.some((p) => p.name.length > 18) ? 'grid-cols-1' : 'grid-cols-2'} [&_*]:min-w-0 [&_.truncate]:!whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]`} style={{ gap: '4px 8px' }}>
             {session.people.map((p) => (
               <PersonChip
                 key={p.id}
