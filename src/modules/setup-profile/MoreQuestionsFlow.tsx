@@ -9,6 +9,7 @@ import { PartnerIdeal } from '@/modules/teacher-way-in/views/PartnerIdeal';
 import { Poster } from '@/modules/teacher-way-in/questionsParts';
 import { PosterPartner, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 import type { PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
+import '@/modules/teacher-way-in/teachWayIn.css';
 import { useCountryMark } from './countryMark';
 import { MoreQuestions } from './MoreQuestions';
 import { COUNT_NAME, FIXED_OPTIONS, NOT_DANCING, WORDS, isLoaded, loadOptions, payloadFor, type Typed } from './moreQuestionData';
@@ -187,9 +188,9 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   if (key === 'start_year') {
     const id = picked[0];
     return (
-      <Poster key={key} n={count_} onBack={goBack}>
+      <div key={key} className="teach-way"><Poster n={count_} onBack={goBack}>
         <PosterYears year={id && /^\d{4}$/.test(id) ? Number(id) : null} onPick={(y) => pick(String(y))} notYet={id === NOT_DANCING} onNotYet={() => pick(NOT_DANCING)} plain busy={saving} error={error} onContinue={() => void next()} />
-      </Poster>
+      </Poster></div>
     );
   }
   if (key === 'partner') {
@@ -205,21 +206,21 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
       );
     }
     return (
-      <Poster key={key} n={count_} onBack={goBack}>
+      <div key={key} className="teach-way"><Poster n={count_} onBack={goBack}>
         <PosterPartner answer={draft.answer} onAnswer={pick} plain busy={saving} error={error} onContinue={() => (draft.answer === 'yes' ? setIdeal(true) : void next())} />
-      </Poster>
+      </Poster></div>
     );
   }
   // Styles: the teacher journey's grouped list. "Class skills" are things a teacher teaches, not dances.
   if (key === 'styles') {
     return (
-      <TeachList
-        key={key} n={count_} title={words.title} line={`${words.lead} You can skip this.`} options={[]}
+      <div key={key} className="teach-way"><TeachList
+        n={count_} title={words.title} line={`${words.lead} You can skip this.`} options={[]}
         groups={styleGroups(picked).filter((g) => g.name !== 'Class skills')} also={ALSO_CALLED}
         picked={picked} busy={saving} extra={error ? <p className="poster-signup-err" role="alert">{error}</p> : null}
         onToggle={pick} onBack={() => window.history.back()} onNext={() => (picked.length > 0 ? void next() : skip())}
         onSkip={skip} onSkipRest={skipRest}
-      />
+      /></div>
     );
   }
   return (
