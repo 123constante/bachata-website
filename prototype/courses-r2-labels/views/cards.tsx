@@ -702,6 +702,7 @@ export const TonightCard = memo(function TonightCard({
           <span className={cn('min-w-0 truncate text-sm font-bold', cancelled && 'line-through')}>{event.name}</span>
           {!cancelled && isTodayRow(event, today) && <LiveBadge event={event} today={today} />}
         </span>
+        <RowLines id={event.event_id} />
         {cancelled ? (
           <span className="mt-2 inline-block">
             <CancelPill />

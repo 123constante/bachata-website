@@ -145,7 +145,7 @@ export default function VenueWhatsOnList({
                 >
                   {ev.name}
                 </div>
-                <RowLines id={ev.event_id} />
+                <RowLines id={ev.event_id} tone="paper" />
                 <div
                   className="mt-0.5 text-[12px]"
                   style={{ color: 'var(--va-text3)' }}
