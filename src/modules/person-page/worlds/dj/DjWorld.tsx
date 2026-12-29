@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { NationalityFlag } from '@/components/people/NationalityFlag';
 import { useDjPageFonts } from '@/components/dj/djPageTheme';
+import { useLondonToday } from '@/hooks/useLondonToday';
+import RowLines from '@/components/course/RowLines';
 import { Avatar } from '../../frame/Avatar';
 import { TAP } from '../../roleSwitch';
 import { FOCUS_RING } from '../../wall/tokens';
@@ -41,6 +43,7 @@ export function DjWorld({ view, photo, bio, dates, onRetry }: {
   onRetry: () => void;
 }) {
   useDjPageFonts();
+  const todayKey = useLondonToday();
   return (
     <div data-testid="dj-world" className="flex flex-col gap-3" style={{ fontFamily: FONT.body, color: T.ink }}>
       <div data-testid="dj-sleeve" className="rounded-[22px] px-3 pb-4 pt-4 text-center" style={{ background: T.card.background, border: `1px solid ${T.card.border}` }}>
@@ -123,6 +126,7 @@ export function DjWorld({ view, photo, bio, dates, onRetry }: {
                 <span className="flex min-w-0 flex-1 flex-col">
                   {g.when ? <small className="font-bold" style={{ fontSize: 12, color: T.accent }}>{g.when}</small> : null}
                   <b className="font-bold" style={{ fontSize: 15, lineHeight: 1.25, color: T.card.ink, overflowWrap: 'anywhere' }}>{g.name}</b>
+                  <span style={{ color: T.card.ink }}><RowLines course={g.course} today={todayKey} /></span>
                   {g.venue ? <span style={{ fontSize: 13, color: '#D9C2AE' }}>{g.venue}</span> : null}
                 </span>
                 <ChevronRight className="h-4 w-4 flex-none" style={{ color: T.card.muted }} aria-hidden />
