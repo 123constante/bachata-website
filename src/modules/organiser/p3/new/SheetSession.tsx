@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { mins, timeWord } from '../model/time';
-import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '../../shared/programmeModel';
+import { LEVEL_KEYS, LEVEL_LABEL, LIMITS, SESSION_TYPES, TYPE_LABEL, levelsApplyTo, sessionMinutes } from '../../shared/programmeModel';
 import { addRoleFor, typeLabel } from '../../dates/dateModel';
 import { emptyForm, everyAdd, type SessForm } from '../data/sessions';
 import { parseTree } from '../../events/programmeSeriesModel';
@@ -15,7 +15,7 @@ const LEVELS = LEVEL_KEYS.filter((k) => k !== 'open_level');
 /** A session nobody has touched: every field empty or default. Adding a real one replaces these, so the page is not left with a blank row; one with ANY content stays. */
 export const untouched = (s: SessForm) => !s.start && !s.end && !(s.people ?? []).length && (!(s.title ?? '').trim() || s.title === TYPE_LABEL[s.type ?? 'class']) && !(s.levels ?? []).length;
 /** Only a start AND an end that disagree are a problem; an empty end is allowed here (go-live still asks for it). */
-export const endsBeforeStart = (s: { start: string; end: string }) => !!s.start && !!s.end && (s.start === s.end || (s.end < s.start && s.end >= '06:00'));
+export const endsBeforeStart = (s: { start: string; end: string }) => !!s.start && !!s.end && (s.start === s.end || (s.end < s.start && sessionMinutes(s.start, s.end) > LIMITS.sessionMaxMinutes));
 
 /** What a session is called on the page and in its sheet: its own title, else its type's word. */
 export const sessionName = (s: Pick<SessForm, 'title' | 'type'>) => s.title.trim() || TYPE_LABEL[s.type ?? ''] || 'Session';
