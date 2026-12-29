@@ -1,4 +1,4 @@
-import { forwardRef, useContext, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { forwardRef, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { QueryClientContext, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +17,7 @@ import '@/modules/areas/shared/look/teacherArea.css';
 import { SideAvatar } from './SideAvatar';
 import { PersonAvatar } from './PersonAvatar';
 import { SwitchPill } from './SwitchPill';
+import { SwitchHint } from './SwitchHint';
 import { useProfileSides } from './useProfileSides';
 import { useAnswersLeft } from './answersLeft';
 import { sheetCards, SWITCH_TITLE } from './switchR4Model';
@@ -106,6 +107,8 @@ export function SwitchSheetV2({ where, pill: pillProp = false }: { where: Switch
   const organiserPill = pillProp && flags.switchPillV2 && where.area === 'organiser';
   const close = () => setOpen(false);
   const current = state.status === 'ready' ? sheetCards(state.sides, undefined, where).find((c) => c.current) : undefined;
+  const organiser = state.status === 'ready' && state.sides.some((x) => x.kind === 'organiser');
+  const onBar = (trigger: ReactNode) => (client ? <SwitchHint organiser={organiser}>{trigger}</SwitchHint> : trigger);
   // Focused first: a tap does not focus a button everywhere, and the sheet gives focus back to what had it.
   const onOpen = () => { trigger.current?.focus(); setOpen(true); };
   const button = { ref: trigger, open, onOpen };
@@ -113,7 +116,7 @@ export function SwitchSheetV2({ where, pill: pillProp = false }: { where: Switch
     <>
       {drawn ? (
         // On the dancer's cream bar the button brings its own wrapper (red outline); on the pale bar the frame has one.
-        where.area === 'dancer' ? <span className="th th-onbar" data-role="dancer"><DrawnTrigger {...button} where={where} withClient={!!client} /></span> : <DrawnTrigger {...button} where={where} withClient={!!client} />
+        where.area === 'dancer' ? onBar(<span className="th th-onbar" data-role="dancer"><DrawnTrigger {...button} where={where} withClient={!!client} /></span>) : <DrawnTrigger {...button} where={where} withClient={!!client} />
       ) : organiserPill ? (
         <PillWithDot {...button} side={current?.side} hasDancer={state.status === 'ready' && state.sides.some((s) => s.kind === 'dancer')} withClient={!!client} />
       ) : (

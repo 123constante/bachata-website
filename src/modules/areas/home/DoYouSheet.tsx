@@ -38,7 +38,7 @@ export function DoYouSheet({ role, writers, onDone, onClose }: { role: 'teacher'
   };
   return (
     <Sheet title={step.title} sub={step.unlockLine} role={role} testid={`do-you-${role}`} onClose={() => { if (!busy.current) onClose(); }}>
-      <p className="th-note" style={{ margin: '0 0 14px' }}>This adds a {AREAS[role].area.toLowerCase()} next to your dancer area. Your dancer area stays as it is.</p>
+      <p className="th-note" style={{ margin: '0 0 14px' }}>This adds a {AREAS[role].word === 'DJ' ? 'DJ area' : AREAS[role].area.toLowerCase()} next to your dancer area. Your dancer area stays as it is.</p>
       {error && <p role="alert" className="th-alert" style={{ margin: '0 0 12px' }}>{error}</p>}
       <Go testid={`do-you-${role}-yes`} disabled={saving !== null} onClick={() => void answer(true)}>{saving === 'yes' ? <>Saving&hellip;</> : 'Yes'}</Go>
       <Quiet center testid={`do-you-${role}-skip`} disabled={saving !== null} onClick={() => void answer(false)}>{saving === 'skip' ? <>Saving&hellip;</> : 'Skip for now'}</Quiet>

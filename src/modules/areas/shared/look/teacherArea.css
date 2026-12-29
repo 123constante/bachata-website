@@ -290,6 +290,23 @@
 .th[data-look] .th-icon-btn:disabled { box-shadow: none; border: 1.5px dashed var(--edge) !important; color: var(--disfg); opacity: 1; }
 
 /* Switch button, Switch sheet and Your areas (release 2), from the drawing. */
+:where(.th) .th-area { display: flex !important; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 12px 12px 12px 14px !important; border-radius: 16px; border: 1px solid var(--line) !important; background: #fff !important; text-align: left; position: relative; overflow: hidden; }
+:where(.th) .th-area::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--role); }
+:where(.th) .th-area[aria-current="true"] { border: 2px solid var(--role) !important; background: var(--role-tint) !important; }
+:where(.th) .th-area[data-add="true"] { border: 1.5px dashed var(--role) !important; background: #fff !important; }
+:where(.th) .th-area[data-add="true"]::before { display: none; }
+:where(.th) .th-area-face { width: 44px; height: 44px; border-radius: 50%; flex: none; object-fit: cover; background: var(--role); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; }
+:where(.th) .th-area-text { flex: 1; min-width: 0; }
+:where(.th) .th-area-name { display: block; font-size: 17px; font-weight: 800; color: var(--role); line-height: 22px; }
+:where(.th) .th-area-who { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+:where(.th) .th-area-what { display: block; font-size: 13px; color: var(--mut); }
+:where(.th) .th-area-left { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--warn); }
+:where(.th) .th-area-left i { width: 10px; height: 10px; border-radius: 99px; background: #c9931a; flex: none; }
+:where(.th) .th-area-act { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 700; color: var(--role); }
+:where(.th) .th-area-act[data-kind="add"] { border: 1.5px solid var(--role); border-radius: 999px; padding: 6px 14px; }
+.th[data-look] .th-area { background: var(--bg) !important; border: 1.5px solid var(--edge) !important; border-radius: 22px; box-shadow: var(--up-s); }
+.th[data-look] .th-area[aria-current="true"] { background: var(--inset) !important; border: 2px solid var(--role) !important; box-shadow: var(--in); }
+.th[data-look] .th-area[data-add="true"] { background: var(--bg) !important; border: 1.5px dashed var(--role) !important; box-shadow: none; }
 :where(.th) .th-mast { padding-top: 8px; padding-bottom: 4px; }
 :where(.th) .th-back { display: inline-flex; align-items: center; gap: 2px; height: 44px; margin-left: -6px; font-size: 15px; font-weight: 600; color: var(--role); }
 :where(.th) .th-eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--role); }
@@ -330,5 +347,5 @@
 .th-onbar .th-pill-do { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; }
 /* The hint hangs under the button on the cream bar. No data-look: the page colour rules must not see it. */
 .th.th-hintwrap { position: absolute; right: 0; top: 0; background: transparent; }
-.th-hintwrap .th-hint { display: flex; top: 52px; right: 0; width: 232px; --ink: #17161a; }
+.th-hintwrap .th-hint { display: flex; top: 52px; right: 0; width: 232px; max-width: none; --ink: #17161a; }
 .th-hintwrap .th-hint::before { right: 34px; }

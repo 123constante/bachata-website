@@ -5,7 +5,6 @@ import { AREA_PATHS } from '@/lib/areaPaths';
 import { FINISH_PROFILE_PATH } from '@/lib/profileCompletion';
 import { sideTitle } from '@/components/account/profiles/SideAvatar';
 import { sheetCards } from '@/components/account/profiles/switchR4Model';
-import type { NextStepProfile } from '@/modules/dancer-app/api/nextStep';
 import type { ProfileProgress } from '@/modules/organiser/shared/profileProgress';
 import type { Area, AreaRow } from '../shared/look/areas';
 import { areaStatus, isAreaShown } from './areaStatus';
@@ -16,7 +15,7 @@ interface Facts {
   sides: readonly ProfileSide[];
   roles: readonly RoleRow[] | undefined;
   progress: Progress;
-  dancer?: NextStepProfile | null;
+  dancer?: Parameters<typeof areaStatus>[3];
   /** True while the dancer's own "things left" is still on its way: no words yet. */
   dancerPending?: boolean;
 }

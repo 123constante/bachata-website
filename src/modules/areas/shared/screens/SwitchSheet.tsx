@@ -85,7 +85,7 @@ export function SwitchSheet(p: SwitchSheetProps) {
           {more.length ? (
             <section data-testid="switch-sheet-v2-add">
               <p className="th-label" style={{ margin: '20px 0 4px' }}>Add another area</p>
-              <p className="th-note" style={{ margin: '0 0 10px' }}>Only if it is you. Your {AREAS[p.current].area.toLowerCase()} stays as it is.</p>
+              <p className="th-note" style={{ margin: '0 0 10px' }}>Only if it is you. Your {p.current === 'dj' ? 'DJ area' : AREAS[p.current].area.toLowerCase()} stays as it is.</p>
               <div className="th-stack">
                 {more.map((r) => {
                   const Icon = AREA_ICON[r.role];
