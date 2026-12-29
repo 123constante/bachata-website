@@ -1,7 +1,7 @@
 // DRAWING ONLY: made-up events. Nothing here is a real person, venue or night.
 type Extra = {
   name?: string; venue?: Record<string, unknown> | null; city?: boolean; description?: string | null;
-  promo?: boolean; past?: boolean; cancelled?: boolean; paused?: boolean;
+  course?: boolean; promo?: boolean; past?: boolean; cancelled?: boolean; paused?: boolean;
 };
 const START = '2099-01-16T19:00:00Z';
 const flyer = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#7a2040"/><rect x="14" y="14" width="372" height="472" fill="none" stroke="#f5d563" stroke-width="4"/><text x="200" y="230" font-family="Georgia" font-size="52" fill="#fff" text-anchor="middle">FRIDAY</text><text x="200" y="300" font-family="Georgia" font-size="52" fill="#f5d563" text-anchor="middle">BACHATA</text></svg>')}`;
@@ -37,7 +37,7 @@ function snapshot(x: Extra = {}) {
     eventId: 'e1', occurrenceId: 'occ-1', version: null,
     event: {
       name: x.name ?? 'Friday Bachata', description: x.description === undefined ? ABOUT : x.description, date: day, type: 'social',
-      format: 'recurring', category: 'party', timezone: 'Europe/London', citySlug: 'london', location: null, status: 'published',
+      format: x.course ? 'course' : 'recurring', category: 'party', timezone: 'Europe/London', citySlug: 'london', location: null, status: 'published',
       lifecycleStatus: x.paused ? 'paused' : 'live', backOn: x.paused ? '2099-03-01' : null, isPublished: true, createdBy: null,
       imageUrl: flyer, posterUrl: null, galleryUrls: [], musicStyles: ['Bachata', 'Salsa'], paymentMethods: null, level: null,
       keyTimes: null, metaDataPublic: {}, tickets: [],
@@ -111,6 +111,10 @@ export const CASES: Record<string, Case> = {
   'raffle-joined': make('Raffle: joined', {}, { raffle: box(), joined: true }),
   'raffle-winners': make('Raffle: many winners', {}, { raffle: box(['Sam', 'Priya', 'Leo', 'Mina']), strip: ['Sam', 'Priya', 'Leo', 'Mina', 'Ola', 'Kai'].map((firstName, i) => ({ winId: `w${i}`, firstName, avatarUrl: null, profileSlug: null })) }),
   'raffle-past': make('Raffle: past date with winners', { past: true }, { raffle: { on: true, past: true, night: null, pastWinners: [{ firstName: 'Sam' }, { firstName: 'Priya' }] } }),
+  'course-raffle': make('Course raffle', { course: true }, { raffle: box() }),
+  'course-joined': make('Course raffle: joined', { course: true }, { raffle: box(), joined: true }),
+  'course-past': make('Course raffle: past date with winners', { course: true, past: true }, { raffle: { on: true, past: true, night: null, pastWinners: [{ firstName: 'Sam' }, { firstName: 'Priya' }] } }),
+  'course-down': make('Course raffle: WhatsApp down', { course: true }, { raffle: box(), unreachable: true }),
   'raffle-down': make('Raffle: WhatsApp down', {}, { raffle: box(), unreachable: true }),
 };
 

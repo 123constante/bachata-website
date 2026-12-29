@@ -40,7 +40,7 @@ import { flags } from '@/lib/featureFlags';
 import { useRaffleBoard } from '@/hooks/useRaffleBoard';
 import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import { raffleBoxShows, useRaffleUnreachable, type RaffleEventBox } from '@/hooks/useRaffleEventBox';
-import { FAR_DATE_LINE, isFarNight, multiWinnerOn, nightsWithWinner, recentWinnersForWall, winnerNamesLabel, nightDayLabel } from '@/lib/raffleBoard';
+import { COURSE_FAR_DATE_LINE, FAR_DATE_LINE, isFarNight, multiWinnerOn, nightsWithWinner, recentWinnersForWall, winnerNamesLabel, nightDayLabel } from '@/lib/raffleBoard';
 import { useWinnersStrip } from '@/lib/raffleWinnersWall';
 
 const GOLD = 'hsl(var(--bento-accent))';
@@ -456,10 +456,11 @@ type RaffleBlockProps = {
   eventId: string | null;
   /** The raffle on the date being viewed; null = not read, no box. */
   box: RaffleEventBox | null;
+  isCourse?: boolean;
 };
 
 /** The old Lucky Reels machine on the pool rules: pull, short spin, then the entry form. */
-function LiveMachine({ bad, onDone }: { bad: boolean; onDone: () => void }) {
+function LiveMachine({ bad, prize, onDone }: { bad: boolean; prize: string; onDone: () => void }) {
   const [spinPhase, setSpinPhase] = useState<SpinPhase>('idle');
   const [leverDown, setLeverDown] = useState(false);
   // The sticker and the half pull stop for good after the first pull.
@@ -491,7 +492,7 @@ function LiveMachine({ bad, onDone }: { bad: boolean; onDone: () => void }) {
     <div className="rsb-live">
       {!bad && <div className="rsb-free-badge"><span>Free to enter</span></div>}
       <div className={`rsb-machine-row${bad ? ' rsb-is-dimmed' : ''}`}>
-        <Cabinet spinPhase={spinPhase} prizeFull="a free night" flashText="Good luck!" />
+        <Cabinet spinPhase={spinPhase} prizeFull={prize} flashText="Good luck!" />
         {!bad && (
           <div className={`rsb-lever-col${pulled ? '' : ' rsb-tease'}`}>
             <button
@@ -515,7 +516,7 @@ function LiveMachine({ bad, onDone }: { bad: boolean; onDone: () => void }) {
   );
 }
 
-const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
+const RaffleBoardTile = ({ eventId, box, isCourse = false }: RaffleBlockProps) => {
   const { data: board } = useRaffleBoard();
   const unreachable = useRaffleUnreachable();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -536,15 +537,17 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
   // Off, not read, or this date has no raffle: nothing about the raffle is shown (owner decision).
   if (!raffleBoxShows(box)) return null;
   const { night, pastWinners } = box;
+  const prize = isCourse ? 'a free class' : 'a free night';
+  const wonWords = isCourse ? 'Won a free class here' : 'Won this event';
 
   // A past date shows its own winners, never the next raffle: no way to enter, no recent winners.
   if (!night) {
     return (
       <BentoTile title={BLOCK_TITLES.raffle} color={BLOCK_COLORS.raffle}>
         <div className="rsb-root" aria-label="Raffle" data-testid="raffle-box">
-          <div className="rsb-machine-row"><Cabinet spinPhase="idle" prizeFull="a free night" /></div>
+          <div className="rsb-machine-row"><Cabinet spinPhase="idle" prizeFull={prize} /></div>
           <div data-testid="raffle-winner-strip">
-            <p className="sub">Won this event</p>
+            <p className="sub">{wonWords}</p>
             <div className="wchips">
               {pastWinners.map((c, i) => <WinnerChip key={i} w={c} />)}
             </div>
@@ -554,7 +557,7 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
     );
   }
 
-  const farLine = isFarNight(night.start) ? <p className="note" data-testid="far-date-line">{FAR_DATE_LINE}</p> : null;
+  const farLine = isFarNight(night.start) ? <p className="note" data-testid="far-date-line">{isCourse ? COURSE_FAR_DATE_LINE : FAR_DATE_LINE}</p> : null;
   const winnerName = winnerNamesLabel(night);
   const chips = night.winnerChips;
   const bad = unreachable && !joined;
@@ -571,12 +574,12 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
           {joined ? (
             <p className="rsb-joined" role="status" data-testid="raffle-youre-in">You&rsquo;re in!</p>
           ) : (
-            <LiveMachine bad={bad} onDone={open} />
+            <LiveMachine bad={bad} prize={prize} onDone={open} />
           )}
           {bad && <RaffleUnreachableNote onTry={open} />}
           {wonHere.length > 0 && (
             <div data-testid="raffle-winner-strip">
-              <p className="sub">Won this event</p>
+              <p className="sub">{wonWords}</p>
               <div className="wchips">
                 {wonHere.map((c, i) => <WinnerChip key={i} w={c} testId={chipId} />)}
               </div>
@@ -612,6 +615,7 @@ const RaffleBoardTile = ({ eventId, box }: RaffleBlockProps) => {
         consentVersion={null}
         onSubmitted={onSubmitted}
         redesign
+        isCourse={isCourse}
         unreachable={bad}
         nightName={nightDayLabel(night.start)}
       />
