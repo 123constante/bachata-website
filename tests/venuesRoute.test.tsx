@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { act } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { installJsdomPolyfills } from './client/jsdomPolyfills';
 
@@ -14,15 +14,13 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: null }) }));
 vi.mock('@/services/venuePublicService', () => ({ fetchPublicVenuesList: h.fetch }));
 vi.mock('@/lib/cityValidity', () => ({ isRealCitySlug: h.real }));
-vi.mock('@/App', async () => {
-  const { QueryClient: QC } = await import('@tanstack/react-query');
-  return { createServerQueryClient: () => new QC() };
-});
 
 // Fresh for every test: InitialVisiblePageTransition remembers that a page has mounted, and a server
 // render is always a first one.
 let cityRoute: typeof import('../app/routes/city.venues');
 let listRoute: typeof import('../app/routes/list.venues');
+// The app's own client, never a plain one: it packs dehydrated data in its own format.
+let makeClient: typeof import('@/App').createServerQueryClient;
 
 const ORIGIN = 'https://www.bachatacalendar.co.uk';
 // Shapes from production, 2026-12-29.
@@ -61,7 +59,7 @@ function app(at: string, data: unknown) {
     { id: 'list', path: '/venues', Component: listRoute.default, loader: () => data },
     { id: 'city', path: '/city/:slug/venues', Component: cityRoute.default, loader: () => data },
   ], { initialEntries: [at], hydrationData: { loaderData: at.startsWith('/city') ? { city: data } : { list: data } } });
-  return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>;
+  return <QueryClientProvider client={makeClient()}><RouterProvider router={router} /></QueryClientProvider>;
 }
 const serve = async (at: string) => {
   const answer = await load(at);
@@ -77,6 +75,7 @@ beforeEach(async () => {
   vi.resetModules();
   cityRoute = await import('../app/routes/city.venues');
   listRoute = await import('../app/routes/list.venues');
+  makeClient = (await import('@/App')).createServerQueryClient;
   installJsdomPolyfills();
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(new Date('2026-12-29T12:00:00Z'));
