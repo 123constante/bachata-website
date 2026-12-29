@@ -28,11 +28,16 @@ function Screen() {
     return (
       <main style={{ padding: 16, color: '#fff' }}>
         <h1>Event page top drawing</h1>
-        <ol>{Object.entries(CASES).map(([k, c]) => <li key={k}><a href={`?case=${k}`} style={{ display: 'block', padding: '10px 0' }}>{c.label}</a></li>)}</ol>
+        <ol>{Object.entries(CASES).map(([k, c]) => <li key={k}><a href={`#${k}`} onClick={(e) => { e.preventDefault(); location.hash = k; location.reload(); }} style={{ display: 'block', padding: '10px 0' }}>{c.label}</a></li>)}</ol>
       </main>
     );
   }
-  return <BentoPage eventId="e1" occurrenceId="occ-1" />;
+  return (
+    <>
+      <BentoPage eventId="e1" occurrenceId="occ-1" />
+      <button type="button" onClick={() => { history.replaceState(null, '', location.pathname); location.reload(); }} style={{ position: 'fixed', right: 8, bottom: 72, zIndex: 9999, minHeight: 44, padding: '0 14px', borderRadius: 99, background: '#fff', color: '#000', fontWeight: 700, fontSize: 13 }}>All cases</button>
+    </>
+  );
 }
 
 createRoot(document.getElementById('root')!).render(

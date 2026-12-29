@@ -97,5 +97,5 @@ export const CASES: Record<string, Case> = {
   'raffle-down': make('Raffle: WhatsApp down', {}, { raffle: box(), unreachable: true }),
 };
 
-export const caseName = new URLSearchParams(location.search).get('case');
+export const caseName = new URLSearchParams(location.search).get('case') ?? (location.hash.slice(1) in CASES ? location.hash.slice(1) : null);
 export const current: Case = CASES[caseName ?? ''] ?? CASES.normal;
