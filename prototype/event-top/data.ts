@@ -45,6 +45,10 @@ function snapshot(x: Extra = {}) {
       actions: { ticketUrl: 'https://tickets.example/x', websiteUrl: null, facebookUrl: null, instagramUrl: null, whatsappLink: null, tiktokUrl: null, livestreamUrl: null, pricing: null },
     },
     organisers: [], organiserCard: { slot1: null, slot2: null }, occurrences: [occ], occurrenceEffective: occ,
+    course: x.course ? { finished: !!x.past, classes: [0, 1, 2, 3].map((i) => ({
+      occurrenceId: i ? `occ-${i + 1}` : 'occ-1', runNo: 1, isExtra: false,
+      date: new Date(Date.parse(startsAt) + i * 7 * 86400000).toISOString().slice(0, 10),
+    })) } : null,
     locationDefault: { city: x.city === false ? null : { id: 'c1', name: 'London', slug: 'london' }, venue, timezone: 'Europe/London' },
     attendance: { goingCount: 0, interestedCount: 0, currentUserStatus: null, preview: [] },
   };

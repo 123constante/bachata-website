@@ -692,6 +692,7 @@ const ScheduleRow = ({
                 key={p.id}
                 person={p}
                 size="md"
+                showRole
                 unlinked="placeholder"
                 context={isPartyish ? 'schedule:single-room-party' : 'schedule:single-room'}
                 eventId={eventId}
