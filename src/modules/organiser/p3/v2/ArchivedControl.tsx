@@ -65,6 +65,8 @@ export function ArchivedControl({ ws, place, onHold }: { ws: EventWorkspace; pla
         key.current = null;
         // A date became today since the screen was read: ask, then send again.
         if (/today_session_required/.test(String((e as { message?: unknown }).message))) { await reload(); answer({ kind: 'today' }); }
+        // The server words "no night to prove" the same way for ending; on a restore it reads differently.
+        else if (/has no night this platform can evidence/.test(String((e as { message?: unknown }).message))) answer({ kind: 'refused', why: 'No past date can be proved, so it cannot be restored.' });
         else answer({ kind: 'refused', why: commandErrorMessage(e) });
       }
     } finally {

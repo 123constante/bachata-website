@@ -237,7 +237,6 @@ export const COMMAND_COPY: Array<{ match: RegExp; message: string | ((hit: RegEx
   { match: /is a course with no recurrence rule, which cannot pass through/, message: 'This course has no repeat pattern saved, so it cannot be restored.' },
   { match: /^publish_blocked: say how many sessions this course runs/, message: 'This course has no number of classes saved, so it cannot be restored.' },
   { match: /is a festival holding \d+ dates/, message: 'A festival holds one date and this one has more, so it cannot be restored.' },
-  { match: /has no night this platform can evidence/, message: 'No past date can be proved, so it cannot be restored.' },
   { match: /^permission_denied: collapse_survivor_past/, message: 'The date you keep must be today or later. Pick an upcoming date.' },
   { match: /on an ended series is admin-only/, message: 'This event has ended, so it cannot be changed here. Ask the Bachata Calendar team.' },
   { match: /^permission_denied: series\.set_group_chat/, message: 'Enter a group chat link starting with https://, or leave it empty.' },

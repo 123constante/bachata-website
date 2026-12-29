@@ -1,8 +1,10 @@
 // The admin "Type" row with its real data and saves. The drawn parts are in TypeChange.tsx.
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../events/eventModel';
 import { collapseToOneDate, runSeriesCommand } from '../../shared/selfServeApi';
+import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { envelope, newIdempotencyKey, upsertCommand, withSeriesName } from '../../shared/seriesCommands';
 import { commandErrorMessage } from '../../shared/selfServeErrors';
 import { RepeatSheetV2 } from './RepeatSheetV2';
@@ -15,6 +17,7 @@ export function TypeControl({ ws }: { ws: EventWorkspace }) {
   const today = londonTodayKey();
   const [step, setStep] = useState<TypeStep>({ kind: 'closed' });
   const reload = useReloadWorkspace(ws.series.id);
+  const qc = useQueryClient();
   const keys = useRef(new Map<string, string>());
   const going = useRef(false);
   const pick = useRef<RepeatPick | null>(null);
@@ -60,6 +63,8 @@ export function TypeControl({ ws }: { ws: EventWorkspace }) {
       if (why.kind === 'refused') keys.current.delete(id);
       answer({ kind: 'confirm', to, keep, failed: why.kind === 'retry' ? why.failed : commandErrorMessage(e), reload: why.kind === 'retry' && why.reload });
     } finally {
+      // A save whose answer was lost may still have landed.
+      invalidatePublicEventCaches(qc);
       going.current = false;
     }
   };
