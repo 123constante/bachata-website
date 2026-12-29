@@ -39,7 +39,7 @@ import { GuestListBlock } from '@/modules/event-page/bento/blocks/GuestListBlock
 import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
 import { DatesBlock } from '@/modules/event-page/bento/blocks/DatesBlock';
 import { CourseCard } from '@/modules/event-page/bento/blocks/CourseCard';
-import { BOOK_FIRST, JOIN_CLOSED, courseBookingOf, typedPrice } from '@/modules/event-page/bento/blocks/courseBooking';
+import { BOOK_FIRST, JOIN_CLOSED, courseBookingOf, runClassCount, typedPrice } from '@/modules/event-page/bento/blocks/courseBooking';
 import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
@@ -980,7 +980,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
 
         {isMultiDateType && !!snapshot?.course?.classes.length && (
           <p className="mb-2 text-center text-[12px] font-extrabold uppercase tracking-[0.08em]" style={{ color: 'hsl(var(--bento-accent))' }}>
-            Course &middot; {snapshot.course.classes.length} classes
+            Course &middot; {runClassCount(snapshot)} classes
           </p>
         )}
         <EventTopBoxes

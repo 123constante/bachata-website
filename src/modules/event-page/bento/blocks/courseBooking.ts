@@ -37,7 +37,7 @@ export interface CourseBookingView {
   /** How to pay, as the page words it ("Free", "At the door"); the page adds it, not courseBooking(). */
   pay?: string | null;
   /** The run after the one on screen: the stored price is the one it is sold at ("" = none to show). */
-  nextCourse?: { date: string; price: string } | null;
+  nextCourse?: { date: string; price: string };
   /** link = the big button opens her link; words = orange words, no tap; asToday = unchanged. */
   bar: { kind: 'link'; label: string } | { kind: 'words'; words: string } | { kind: 'asToday' };
 }
@@ -91,8 +91,8 @@ export function courseBooking(i: CourseBookingInput): CourseBookingView {
   else if (i.dropIn) bar = { kind: 'asToday' };
   else bar = { kind: 'words', words: BOOK_FIRST };
 
-  const nextCourse = !over && i.nextRunDate ? { date: i.nextRunDate, price: i.coursePrice ? pounds(i.coursePrice).slice(1) : '' } : null;
-  return { prices, join, bar, nextCourse };
+  const price = i.coursePrice ? pounds(i.coursePrice).slice(1) : '';
+  return { prices, join, bar, ...(!over && i.nextRunDate ? { nextCourse: { date: i.nextRunDate, price } } : {}) };
 }
 
 // ---- the real page's facts, turned into the input above ----
@@ -101,6 +101,14 @@ export function courseBooking(i: CourseBookingInput): CourseBookingView {
 export function withRuns({ occurrences, course }: Pick<EventPageSnapshot, 'occurrences' | 'course'>): EventPageSnapshotOccurrence[] {
   const runs = new Map(course?.classes.map((c) => [c.occurrenceId, c.runNo]));
   return course ? occurrences.map((o) => ({ ...o, blockNo: runs.get(o.occurrenceId) ?? o.blockNo })) : occurrences;
+}
+
+/** How many classes the run on screen has. One run = every class, as sent. */
+export function runClassCount(snapshot: EventPageSnapshot): number {
+  const { rows } = courseLadderModel(withRuns(snapshot));
+  const run = (rows.find((r) => r.isNext) ?? rows[rows.length - 1])?.blockNo;
+  const classes = snapshot.course?.classes ?? [];
+  return new Set(classes.map((c) => c.runNo)).size > 1 ? classes.filter((c) => c.runNo === run).length : classes.length;
 }
 
 /** The typed price in pounds; missing, blank or not a price = null, never 0. */

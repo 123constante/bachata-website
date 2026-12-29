@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { parseEventWorkspace } from '@/modules/organiser/events/eventModel';
 import { item, occ, program, weekly, wsRaw } from '@/modules/organiser/p3/screens/__tests__/wsFixtures';
 import { dateEntries, emptyDatesCopy } from '@/modules/organiser/p3/data/dates';
-import { courseBooking, type CourseBookingInput } from '@/modules/event-page/bento/blocks/courseBooking';
+import { courseBooking, courseBookingOf, runClassCount, type CourseBookingInput } from '@/modules/event-page/bento/blocks/courseBooking';
 import { blankCourse, type CourseMake } from '../courseMake';
+import { coursePreviewSnapshot } from '../coursePreview';
 import { TEACH, againFoot, againPayload, againRefusal, courseOnNow, freshAgain, lastClass, mayTeach, overCap, runOnNow } from './teachAgain';
 
 const TODAY = '2026-10-25';
@@ -130,7 +131,14 @@ describe('the public page while two runs are on it', () => {
     expect(courseBooking({ ...base, hasLink: true, oneClassPrice: 12 }).bar).toEqual({ kind: 'link', label: 'BOOK ONE CLASS' });
     expect(courseBooking({ ...base, coursePrice: null, oneClassPrice: 12 }).nextCourse).toEqual({ date: 'Tue 26 Jan', price: '' });
   });
+  it('the real page: the box, the numbers and the heading follow the run on now', () => {
+    const { snapshot } = coursePreviewSnapshot(make({ first: '2026-10-07', count: 8, price: '85', late: 'no' }), { id: 'o', name: 'x', avatar_url: null }, null, NOW, weekly('2026-12-09', 10));
+    expect(snapshot && runClassCount(snapshot)).toBe(8);
+    expect(snapshot && courseBookingOf(snapshot, { hasLink: false, ownTicketsLive: false })).toMatchObject({ nextCourse: { date: 'Wed 9 Dec', price: '85' }, prices: [{ note: '8 classes' }], join: { open: false }, bar: { words: 'Book with the organiser first.' } });
+  });
   it('one run only: as before', () => {
-    expect(courseBooking({ ...base, nextRunDate: null })).toMatchObject({ nextCourse: null, bar: { words: 'Joining has closed for this course.' } });
+    const one = courseBooking({ ...base, nextRunDate: null });
+    expect(one).not.toHaveProperty('nextCourse');
+    expect(one.bar).toEqual({ kind: 'words', words: 'Joining has closed for this course.' });
   });
 });
