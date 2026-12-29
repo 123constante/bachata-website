@@ -23,7 +23,7 @@ const show = async (c, w, h) => {
   return { page, errors };
 };
 const index = await show(null, 390, 844);
-const all = await index.page.$$eval('ol a', (a) => a.map((x) => x.getAttribute('href').split('=')[1]));
+const all = await index.page.$$eval('ol a', (a) => a.map((x) => x.getAttribute('href').split(/[=#]/).pop()));
 await index.page.close();
 let bad = 0;
 for (const c of only.length ? all.filter((x) => only.includes(x)) : all) {
