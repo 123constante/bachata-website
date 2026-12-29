@@ -68,14 +68,13 @@ export const EventTopBoxes = ({
     <div className="mt-2 mb-[8px] flex min-h-[88px] gap-[6px]" data-testid="top-action-boxes">
       {/* The promo tile drops its heading here and shrinks its code to fit the small box. */}
       <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full [&>div>:not(:last-child)]:!hidden [&_button]:!px-[4px] [&_button_span]:!text-[11px] ${TILE_SHELL}`}>{cityOrPromo}</div>
-      <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full [&>div>:not(:last-child)]:!hidden [&_button]:!px-[4px] [&_button_span]:!text-[11px] ${TILE_SHELL}`}>{cityOrPromo}</div>
+      <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full ${TILE_SHELL}`}>{date}</div>
       {!loading && canAddToCalendar && (
         <button type="button" onClick={onAddToCalendar} className={BOX_CLASS}>
           <span className={EMOJI_CLASS} aria-hidden="true">&#128198;</span>
           Add to calendar
         </button>
       )}
-      <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full ${TILE_SHELL}`}>{date}</div>
       {!loading && directionsUrl && (
         <a
           href={directionsUrl}
