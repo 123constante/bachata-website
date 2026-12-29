@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { DraftPerson, DraftSession } from '../../../shared/programmeModel';
 import { newSession } from '../../../shared/programmeModel';
 import { SessionSheetV2, groupsFor, lostOnTypeChange, timesProblem } from '../SessionSheetV2';
+import { endsBeforeStart } from '../../new/SheetSession';
 import { V2 } from '../copy';
 
 vi.mock('../../../dates/peoplePicker', async (orig) => ({
@@ -210,6 +211,11 @@ describe('pure helpers and copy', () => {
     expect(timesProblem('19:00', '19:00')).toBe(true);
     expect(timesProblem('19:00', '18:00')).toBe(true);
     expect(timesProblem('22:00', '02:00')).toBe(false);
+    // Overnight: up to the writer's 12 hours, the same in the editor and the new event sheets.
+    for (const [start, end, bad] of [['22:00', '06:00', false], ['22:00', '07:00', false], ['22:00', '10:00', false], ['22:00', '10:01', true], ['19:00', '18:00', true]] as const) {
+      expect(timesProblem(start, end)).toBe(bad);
+      expect(endsBeforeStart({ start, end })).toBe(bad);
+    }
     expect(timesProblem('19:00', '20:00')).toBe(false);
     // No end: fine only where the writer takes it (endOptional); a start is always needed.
     expect(timesProblem('19:00', '')).toBe(true);

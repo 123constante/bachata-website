@@ -57,7 +57,7 @@ describe('RaffleBlock board tile: shape x screen', () => {
       // also when no raffle is open anywhere (the per-date read says off).
       const shown = s.tileInRaffle;
       expect(screen.queryByTestId('raffle-box') !== null).toBe(shown);
-      if (shown) expect(screen.getByText('Win a free night')).toBeTruthy();
+      if (shown) expect(screen.getByTestId('raffle-box').textContent).toContain('WIN \u2014 a free night');
       expect(screen.queryByTestId('raffle-elsewhere-heading')).toBeNull();
       expect(screen.queryByText(/elsewhere/i)).toBeNull();
       const strip = screen.queryByTestId('raffle-winner-strip');
@@ -151,14 +151,14 @@ describe("You're in x key", () => {
     vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
     mount();
     expect(screen.getByTestId('raffle-youre-in')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Enter the raffle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pull the lever to enter the raffle' })).toBeNull();
   });
   it('key absent -> no You are in, lever present', () => {
     h.board = { ...h.board, data: parseRaffleBoard(BOARD_SHAPES[1].json), isError: false, isLoading: false };
     vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
     mount();
     expect(screen.queryByTestId('raffle-youre-in')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Enter the raffle' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pull the lever to enter the raffle' })).toBeTruthy();
   });
 });
 
@@ -216,8 +216,8 @@ describe('winner chips (flag on)', () => {
   it('keep-list still present', () => {
     show(nightWith([{ first_name: 'Ana' }]));
     expect(screen.getByText('Free to enter')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Enter the raffle' })).toBeTruthy();
-    expect(screen.getByText('Win a free night')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pull the lever to enter the raffle' })).toBeTruthy();
+    expect(screen.getByTestId('raffle-box').textContent).toContain('WIN \u2014 a free night');
   });
   it('no winners: no strip', () => {
     show(nightWith([]));

@@ -1,3 +1,4 @@
+// DRAWING: the live PersonChip, plus the role label under the name in the row layout.
 import { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Person } from '@/modules/event-page/sections/EventScheduleGrid';
@@ -337,6 +338,7 @@ export const PersonChip = ({
     >
       <AvatarCircle person={person} size={size} dimmed={isDimmed} />
       {t.showName && (
+        <span className="flex min-w-0 flex-col">
         <span
           className="truncate"
           style={{
@@ -349,6 +351,12 @@ export const PersonChip = ({
           }}
         >
           {chipName}
+        </span>
+        {showRole && role && !roleLeadsName && (
+          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] leading-tight" style={{ color: 'hsl(var(--bento-accent))' }}>
+            {role.toUpperCase()}
+          </span>
+        )}
         </span>
       )}
     </div>

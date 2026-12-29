@@ -179,6 +179,13 @@ export async function searchClaimableOrganisers(query: string, limit: number = F
   return rows.map((r) => ({ ...r, hint: hints.get(r.id) ?? null }));
 }
 
+/** Which of these pages are switched off (is_active = false). A live page can be, and the server refuses to add one. */
+export async function fetchDeactivatedPageIds(ids: string[]): Promise<string[]> {
+  const { data, error } = await supabase.from('organiser_profiles').select('id').in('id', ids).eq('is_active', false);
+  if (error) throw error;
+  return ((data ?? []) as { id: string }[]).map((r) => r.id);
+}
+
 /** A live page in one town with (nearly) the same name (organiser_name_matches_v1). */
 export interface NameMatch { id: string; name: string; city: string; claimed: boolean }
 /** The server sorts an email match first. Answers [] when it says no (ok:false: signed out, flag off); throws when the call itself failed. */
@@ -346,6 +353,25 @@ export async function collapseToOneDate(seriesId: string, version: number, occur
   if (error) throw error;
   return (data ?? { ok: true }) as unknown as CommandResponse;
 }
+
+/** What stops an admin changing this event's organiser or taking it back to draft: tickets on sale, and who is booked on coming dates. */
+export interface ChangeBlocks { onSale: boolean; paid: number; passes: number; guestList: number; raffle: number }
+
+/** Admin only. The generated types do not know this read yet. Anything but the full answer throws: a failed check blocks, never allows. */
+export async function fetchChangeBlocks(seriesId: string): Promise<ChangeBlocks> {
+  const db = supabase as unknown as { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
+  const { data, error } = await db.rpc('series_change_blocks_v1', { p_series_id: seriesId });
+  if (error) throw error;
+  const r = (data ?? {}) as Record<string, unknown>;
+  const count = (k: string): number => {
+    const n = r[k];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) throw new Error(`series_change_blocks_v1: no ${k}`);
+    return n;
+  };
+  if (typeof r.on_sale !== 'boolean') throw new Error('series_change_blocks_v1: no on_sale');
+  return { onSale: r.on_sale, paid: count('paid'), passes: count('passes'), guestList: count('guest_list'), raffle: count('raffle') };
+}
+export const changeBlocksKey = (seriesId: string) => ['series-change-blocks', seriesId] as const;
 
 /** Can an admin restore this archived event: a past night can be proved. The server's answer (false for anyone else). */
 export async function fetchCanRestore(seriesId: string): Promise<boolean> {
