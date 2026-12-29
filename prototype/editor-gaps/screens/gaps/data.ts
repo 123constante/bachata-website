@@ -12,8 +12,8 @@ export const CASES: Case[] = [
   c('org', 'tickets', 'Organiser: tickets on sale'), c('org', 'loading', 'Organiser: loading'), c('org', 'loadfail', 'Organiser: did not load'),
   c('org', 'busy', 'Organiser: saving'), c('org', 'fail', 'Organiser: not saved'),
   c('repeat', 'weekly', 'Repeats: every week'), c('repeat', 'two', 'Repeats: every 2 weeks'), c('repeat', 'last', 'Repeats: except the last'),
-  c('repeat', 'booked', 'Repeats: booked dates block it'), c('repeat', 'checking', 'Repeats: checking'), c('repeat', 'fail', 'Repeats: not saved'),
-  c('raffle', 'open', 'Raffle one night: lock'), c('raffle', 'locked', 'Raffle one night: locked'), c('raffle', 'fail', 'Raffle one night: lock failed'),
+  c('repeat', 'booked', 'Repeats: booked dates block it'), c('repeat', 'adds', 'Repeats: dates added'), c('repeat', 'checking', 'Repeats: checking'), c('repeat', 'fail', 'Repeats: not saved'),
+  c('raffle', 'open', 'Raffle one night: lock'), c('raffle', 'locked', 'Raffle one night: locked'), c('raffle', 'fail', 'Raffle one night: lock failed'), c('raffle', 'org', 'Raffle: organiser sees it locked'),
   c('draft', 'moves', 'Draft: status moves'), c('draft', 'confirm', 'Draft: confirm'), c('draft', 'checking', 'Draft: checking'),
   c('draft', 'blocked', 'Draft: someone paid or booked'), c('draft', 'fail', 'Draft: not saved'),
 ];

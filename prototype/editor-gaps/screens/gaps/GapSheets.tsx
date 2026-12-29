@@ -67,6 +67,11 @@ export function AdminRaffleLock({ locked, busy, failed, onToggle }: { locked: bo
   );
 }
 
+/** What the organiser reads on a raffle that admin has locked. */
+export function RaffleLockedNote() {
+  return <div className="gap-lock"><b>Bachata Calendar has locked this raffle</b><span>Message us to change it.</span></div>;
+}
+
 export type DraftStep = 'moves' | 'confirm';
 /** The admin's status sheet with "Back to draft". `blocked`: why it cannot go back now. */
 export function AdminStatusDraft({ word, repeats, step: stepStart, checking, blocked, busy, failed, onDraft, onClose }: {
@@ -85,7 +90,7 @@ export function AdminStatusDraft({ word, repeats, step: stepStart, checking, blo
     <V2Sheet open title={step === 'moves' ? `Status: ${word}` : 'Back to draft?'} onClose={onClose} closeWord="Close" className="evs-sheet">
       {step === 'moves' ? moves.map(([t, s]) => (
         <button key={t} type="button" className="as-move" onClick={() => t === 'Back to draft' && setStep('confirm')}><strong>{t}</strong><span>{s}</span></button>
-      )) : checking ? <p className="as-note" role="status">Checking who has booked&hellip;</p> : blocked ? (
+      )) : checking ? <p className="gap-wait" role="status">Checking who has booked&hellip;</p> : blocked ? (
         <>
           <div className="gap-block" role="alert"><b>This event cannot go back to draft</b><span>{blocked}</span></div>
           <button type="button" className="as-go" onClick={onClose}>OK</button>

@@ -12,4 +12,5 @@
 .gap-link i { color: #b9481a; font-style: normal; font-weight: 700; }
 .gap-lock { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 14px; border: 1px solid #e8e2dc; border-radius: 18px; color: #1d0a03; font: 400 14px/19px 'Inter Variable', sans-serif; }
 .gap-lock button { min-height: 48px; border: 1px solid #1d0a03; border-radius: 14px; background: #fff; color: #1d0a03; font: 700 15px/20px 'Inter Variable', sans-serif; cursor: pointer; }
+.gap-wait { margin: 8px 0; color: #6b5f57; font: 500 14px/19px 'Inter Variable', sans-serif; }
 .gap-fail { color: #b3261e; font-weight: 600; }
