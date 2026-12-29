@@ -4,7 +4,7 @@ import { togglePay } from '@/modules/organiser/p3/new/model';
 import { WORDS, asksLate, classDates, classesWord, dayWords, isFree, isZero, linkBad, priceBad, ticketLinkMissing, type CourseMake, type Late, type Missing, type Rule } from '../courseMake';
 import { CourseStep, Picks, Problem, type StepProps } from './parts';
 
-type Value = Pick<CourseMake, 'price' | 'onePrice' | 'late' | 'upTo' | 'pay' | 'link' | 'rule'>;
+type Value = Pick<CourseMake, 'price' | 'onePrice' | 'late' | 'upTo' | 'pay' | 'link' | 'rule' | 'raffle'>;
 
 const RULES: readonly { key: Rule; label: string }[] = [{ key: 'sign_up_first', label: 'Yes, book first' }, { key: 'drop_in', label: 'No, just turn up' }];
 
@@ -75,6 +75,13 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, ...ste
           <input id="cm-link" className="p3-in" type="url" inputMode="url" autoComplete="off" placeholder="https://" value={c.link} aria-invalid={badLink} onChange={(e) => onChange({ link: e.target.value })} />
         </Field>
         {badLink ? <Problem>{noTicketLink ? WORDS.ticketLink : WORDS.link}</Problem> : !c.link && c.rule === 'sign_up_first' && <p className="p3-note">{'With no link, your page says \u201cBook with the organiser first.\u201d'}</p>}
+      </div>
+      {/* The app's own switch and words (CreateStepsV2). */}
+      <div>
+        <button type="button" className="nb-chip wk-wide" role="switch" aria-checked={c.raffle} aria-pressed={c.raffle} aria-label="Raffle" onClick={() => onChange({ raffle: !c.raffle })} data-testid="p3-new-raffle-switch">
+          <span data-testid="p3-new-raffle-label">{c.raffle ? 'Raffle: On' : 'Raffle: Off'}</span>
+        </button>
+        <p className="p3-note">Dancers can enter a free draw for your guest list.</p>
       </div>
     </CourseStep>
   );

@@ -164,6 +164,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'price-error', label: '4 Price: wrong price and link', screen: 'price', course: { ...full, price: '80 pounds', link: 'example book' }, tried: true },
   { id: 'price-ended', label: '4 Price: sign-in ends on the next save (tap Save as draft)', screen: 'price', course: full, reply: 'signedout' },
   { id: 'price-turn-up', label: '4 Price: no booking, just turn up', screen: 'price', course: { ...full, link: '', rule: 'drop_in' } },
+  { id: 'price-raffle-on', label: '4 Price: raffle on', screen: 'price', course: { ...full, raffle: true } },
   { id: 'price-too-high', label: '4 Price: over 999', screen: 'price', course: { ...full, price: '1200' }, tried: true },
   { id: 'price-free', label: '4 Price: free', screen: 'price', course: { ...full, pay: ['free'], link: '' } },
   { id: 'price-ticket-link', label: '4 Price: ticket link picked, no link', screen: 'price', course: { ...full, pay: ['ticket_link'], link: '' }, tried: true },
@@ -179,6 +180,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'price-no-signal', label: '4 Price: no signal', screen: 'price', course: full, status: 'offline' },
 
   { id: 'look-ready', label: '5 Look: before it goes live', screen: 'look', course: full },
+  { id: 'look-raffle-on', label: '5 Look: raffle on', screen: 'look', course: { ...full, raffle: true } },
   { id: 'look-two-pages', label: '5 Look: one of 2 pages', screen: 'look', course: full, forPage: PAGES[1].name },
   { id: 'look-error', label: '5 Look: not live', screen: 'look', course: full, status: 'error' },
   { id: 'look-fails', label: '5 Look: publish fails once (tap Publish)', screen: 'look', course: full, reply: 'error' },
@@ -198,7 +200,9 @@ export const SCENES: readonly Scene[] = [
   { id: 'done-ahead', label: 'Result: newest changes only on this phone', screen: 'done', course: full, result: 'phone', ahead: true },
   { id: 'resume-new', label: 'Back in New event: carry on', screen: 'start', course: blank, left: { course: named, at: 'dates', server: false } },
   { id: 'resume-drafts', label: 'Back in My events: Drafts', screen: 'drafts', course: blank, left: { course: taught, at: 'teacher', server: true } },
+  { id: 'resume-raffle', label: 'Back in New event: carry on, raffle on', screen: 'start', course: blank, left: { course: { ...full, raffle: true }, at: 'price', server: true } },
   { id: 'page-filled', label: 'Course page dancers see', screen: 'public', course: full },
+  { id: 'page-raffle', label: 'Course page: raffle on', screen: 'public', course: { ...full, raffle: true } },
   { id: 'page-no-price', label: 'Course page: no price', screen: 'public', course: { ...taught, description: '', pay: ['cash'] } },
   { id: 'page-free', label: 'Course page: free', screen: 'public', course: { ...full, pay: ['free'], link: '' } },
   { id: 'page-turn-up', label: 'Course page: just turn up', screen: 'public', course: { ...full, link: '', rule: 'drop_in' } },
@@ -249,6 +253,13 @@ export function pageAnswer(eventId: string, c: CourseMake, state?: PageState, or
     },
     attendance: { going_count: 0, interested_count: 0, current_user_status: null, preview: [] },
   };
+}
+
+/** The raffle box of the class the page opens on (raffle_event_box_v1's own spelling). */
+export function raffleAnswer(p: { id: string; course: CourseMake; state?: PageState } | null) {
+  const shown = p?.course.raffle && p.state !== 'gone' ? pageAnswer(p.id, p.course, p.state).occurrence_effective : null;
+  if (!p || !shown || shown.is_cancelled || shown.is_past) return { on: false, past: false, night: null, pastWinners: [] };
+  return { on: true, past: false, pastWinners: [], night: { occurrence_id: shown.occurrence_id, public_event_id: p.id, title: p.course.name, start_local: shown.starts_at.slice(0, 19), venue_name: p.course.venue?.name ?? null, winner_first_name: null, winners_count: 1, seats_left: 1, winners: [] } };
 }
 
 /** The programme of every class: one class with the course's teachers. */

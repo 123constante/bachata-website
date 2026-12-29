@@ -24,6 +24,8 @@ export interface CourseMake {
   adding: string;
   level: LevelKey | null; teachers: Teacher[];
   price: string; onePrice: string; late: Late; upTo: number; pay: PaymentMethod[]; link: string; rule: Rule;
+  /** The app's raffle switch: starts Off, as on every new event. */
+  raffle: boolean;
 }
 
 export const COUNT_MIN = 2;
@@ -33,7 +35,7 @@ export const SKIP_MAX = 20;
 
 export const blankCourse = (): CourseMake => ({
   name: '', venue: null, cover: null, description: '', pattern: null, first: '', count: 8, start: '', end: '', skipped: [], picked: [], adding: '',
-  level: null, teachers: [], price: '', onePrice: '', late: 'any', upTo: 2, pay: [], link: '', rule: 'sign_up_first',
+  level: null, teachers: [], price: '', onePrice: '', late: 'any', upTo: 2, pay: [], link: '', rule: 'sign_up_first', raffle: false,
 });
 
 export const WORDS = {

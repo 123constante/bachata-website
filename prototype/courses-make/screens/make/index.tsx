@@ -14,7 +14,7 @@ import { FlyerStart } from '@/modules/organiser/p3/new/FlyerStart';
 import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { QUOTA_COPY } from '@/modules/organiser/p3/new/serverDraft';
 import { canBeDraft, classDates, classesWord, firstMissing, firstWrong, isBlank, missingFor, withAdding, type CourseMake, type Missing, type Status, type Step } from './courseMake';
-import { FLYER, FLYER_VENUE, NOW, ORG, PAGES, blank, SCENES, TEACHERS, TODAY, VENUES, flyerRead, pageAnswer, programmeAnswer, sceneOf, type Left, type Refusal, type Scene, type Screen } from './data';
+import { FLYER, FLYER_VENUE, NOW, ORG, PAGES, blank, SCENES, TEACHERS, TODAY, VENUES, flyerRead, pageAnswer, programmeAnswer, raffleAnswer, sceneOf, type Left, type Refusal, type Scene, type Screen } from './data';
 import { CarryOn, type Block } from './views/parts';
 import { showField } from './views/showField';
 import { StartTile } from './views/StartTile';
@@ -41,7 +41,7 @@ onRpc('organiser_search_people_v1', (a) => TEACHERS.filter((t) => t.name.toLower
 onRpc('get_public_people_badges_v1', () => TEACHERS.map((t) => ({ id: t.id, name: t.name, roles: ['teacher'] })));
 onRpc('get_nights_going_people_v1', (a) => ((a as { p_occurrence_ids?: string[] })?.p_occurrence_ids ?? []).map((id) => ({ occurrence_id: id, going_count: 0, people: [] })));
 onRpc('get_nights_going_v1', (a) => ((a as { p_occurrence_ids?: string[] })?.p_occurrence_ids ?? []).map((id) => ({ occurrence_id: id, going_count: 0, people: [] })));
-onRpc('raffle_event_box_v1', () => ({ on: false }));
+onRpc('raffle_event_box_v1', () => raffleAnswer(page));
 onTable('dancer_profiles', () => []);
 onRpc('event_view_p5', (a) => {
   if (!page) return null;
@@ -243,7 +243,7 @@ function Make({ scene, open }: { scene: Scene;
   if (screen === 'dates') return <CourseDates {...step} course={course} now={NOW} tried={tried} check={checkTimes} onChange={(p) => { if ('start' in p || 'end' in p) setCheckTimes(false); change(p); }} />;
   if (screen === 'teacher') return <CourseTeacher {...step} value={course} onChange={change} />;
   if (screen === 'price') return <CoursePrice {...step} course={course} onChange={change} tried={tried} missing={missingFor(course, NOW)} onFix={fix} />;
-  if (screen === 'look') return <CourseLook {...step} lost={lost}><BentoPage key={lookAt} eventId={lookAt ?? ''} occurrenceId={null} /></CourseLook>;
+  if (screen === 'look') return <CourseLook {...step} lost={lost} raffle={course.raffle}><BentoPage key={lookAt} eventId={lookAt ?? ''} occurrenceId={null} /></CourseLook>;
   return (
     <CourseDone course={course} result={result} ahead={ahead} onEvents={() => navigate(P3_PATHS.events)} already={already} page={pageName} ready={!missingFor(course, NOW).length}
       // The look needs the newest on the site; before that, carry on at the last screen with fields.

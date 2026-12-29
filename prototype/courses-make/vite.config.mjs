@@ -21,6 +21,7 @@ const on = [
   'ORGANISER_TICKETING', 'PUBLIC_TICKETING', 'TICKET_CODE_STEP', 'TICKET_COURSE_PRESETS', 'TICKET_ORDERS_V2',
   'TICKET_PICKER_B1', 'TICKET_PRICE_STEPS', 'TICKET_PRICE_STEPS_EDITOR', 'WAYS_IN_REBUILD',
   'ORGANISER_P3', 'ORGANISER_SELF_SERVE', 'ORGANISER_PICKER_LIST',
+  'RAFFLE_V2', // live since 21 Nov: the raffle box on the course page
   'GOING', // live since 14 Dec; only counts when VITE_VERCEL_ENV is production (below)
 ];
 
