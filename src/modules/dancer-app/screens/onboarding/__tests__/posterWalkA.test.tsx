@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { APP_HOME_PATH, onboardingEnd, onboardingEndLabel } from '@/lib/accountRouting';
 import { partnerDelta, partnerDraftFrom, partnerPosterBase, posterReturnTo } from '../modelV3';
-import { readPosterDraft, writePosterDraft } from '../posterDraft';
+import { readMoreDraft, writeMoreDraft } from '@/modules/setup-profile/moreQuestionDraft';
 
 afterEach(() => {
   cleanup();
@@ -25,11 +25,10 @@ describe('poster step 7 default answer', () => {
   });
 
   it('a tapped No is restored from the draft after Back or reload, even over a stored false', () => {
-    const base = partnerPosterBase(stored(false));
-    writePosterDraft('u1', 'partner', { ...base, answer: 'no' }, base);
-    expect(readPosterDraft('u1', 'partner', base)?.answer).toBe('no');
+    writeMoreDraft('u1', 'partner', { picks: ['no'] });
+    expect(readMoreDraft('u1', 'partner')?.picks).toEqual(['no']);
     // untouched: no draft, so Continue stays off
-    expect(readPosterDraft('u2', 'partner', base)).toBeNull();
+    expect(readMoreDraft('u2', 'partner')).toBeNull();
     // today's flow base is unchanged
     expect(partnerDraftFrom(stored(false)).answer).toBe('no');
   });

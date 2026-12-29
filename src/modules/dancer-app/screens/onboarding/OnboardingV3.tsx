@@ -635,7 +635,7 @@ const OnboardingV3 = () => {
     try {
       await work();
       if (kept) countQuestion(kept, 'ok');
-      if (kept && kept !== 'photo') clearPosterDraft(draftUser, kept);
+      if (kept === 'name' || kept === 'city' || kept === 'lead' || kept === 'bio') clearPosterDraft(draftUser, kept);
       // flags.dancerSignupPoster: no confetti on any step.
       if (from && !poster && celebratesOnLeave(from, filled)) {
         if (DANCER_ONBOARDING_V3_ENABLED) setTimeout(() => boom(false), CONFETTI_DELAY_MS);

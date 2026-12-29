@@ -23,6 +23,8 @@ import { clearPosterDraft, readPosterDraft, writePosterDraft } from '@/modules/d
 
 const NOW = new Date().getFullYear();
 const KEY = (step: string, user = FAKE_USER_ID) => `da-poster-draft:${user}:${step}`;
+/** The must-answer questions the server still lists after the four. */
+let more: string[] = [];
 const intent = { roles: ['dancer'] as string[], fail: false };
 beforeEach(() => {
   localStorage.clear();
@@ -30,8 +32,10 @@ beforeEach(() => {
   rpc.fn.mockReset();
   intent.roles = ['dancer'];
   intent.fail = false;
+  more = [];
   rpc.fn.mockImplementation(async (fn: string) => {
     if (fn === 'search_cities_any_v1') return { data: [{ city_id: CITY_MADRID.id, city_name: 'Madrid', country_name: 'Spain' }], error: null };
+    if (fn === 'my_profile_missing_v2') return { data: { missing: more, values: {} }, error: null };
     if (fn === 'my_role_intent_v1') return intent.fail ? { data: null, error: { message: 'down' } } : { data: { roles: intent.roles, declined: [] }, error: null };
     return { data: { roles: ['dancer'], changed: true }, error: null };
   });
@@ -102,9 +106,9 @@ describe('posterDraft store', () => {
   });
 
   it('a draft typed over a saved value that has since changed is stale and ignored', () => {
-    writePosterDraft('u1', 'styles', ['Zouk'], []);
-    expect(readPosterDraft('u1', 'styles', [])).toEqual(['Zouk']);
-    expect(readPosterDraft('u1', 'styles', ['Kizomba'])).toBeNull();
+    writePosterDraft('u1', 'lead', 'Leader', null);
+    expect(readPosterDraft('u1', 'lead', null)).toBe('Leader');
+    expect(readPosterDraft('u1', 'lead', 'Follower')).toBeNull();
   });
 
   it('blocked storage (getItem, setItem, removeItem throw) never throws', () => {
@@ -117,9 +121,9 @@ describe('posterDraft store', () => {
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    expect(() => writePosterDraft('u1', 'styles', ['Zouk'], [])).not.toThrow();
-    expect(readPosterDraft('u1', 'styles', [])).toBeNull();
-    expect(() => clearPosterDraft('u1', 'styles')).not.toThrow();
+    expect(() => writePosterDraft('u1', 'lead', 'Leader', null)).not.toThrow();
+    expect(readPosterDraft('u1', 'lead', null)).toBeNull();
+    expect(() => clearPosterDraft('u1', 'lead')).not.toThrow();
   });
 });
 
@@ -137,17 +141,15 @@ describe('name: typed text survives a failed save, offline, reload and Back', ()
     expect(nameBox().value).toBe('Ana');
   });
 
-  it('offline keeps it; Back after the error then forward shows it; a good save clears it and Back shows the saved value', async () => {
+  it('offline keeps it; leaving and coming back shows it; a good save clears it and Back shows the saved value', async () => {
     const r = open(at('name', { first_name: 'Old' }));
     await screen.findByTestId('onboarding-name');
     fireEvent.change(nameBox(), { target: { value: 'Ana' } });
     const restore = offline(r.backend);
     fireEvent.click(go());
     await screen.findByTestId('onboarding-error');
-    fireEvent.click(screen.getByTestId('onboarding-back'));
-    await screen.findByTestId('onboarding-roles');
     restore();
-    fireEvent.click(go());
+    await reloadMidFlow(r.backend);
     await screen.findByTestId('onboarding-name');
     expect(nameBox().value).toBe('Ana');
     fireEvent.click(go());
@@ -197,64 +199,82 @@ describe('every answer step survives a reload', () => {
     expect(screen.getByTestId('poster-lead-follower').getAttribute('aria-checked')).toBe('true');
   });
 
+  /** The four are answered: only the questions after them are left. */
+  const afterFour = () => at('later', { avatar_url: 'https://x.test/a.jpg' });
+  const styleBox = (name: string) => screen.getByRole('checkbox', { name });
+
   it('styles: the picked chips; a good save clears the draft', async () => {
-    const r = open(at('later'));
-    await screen.findByTestId('onboarding-styles');
-    fireEvent.click((await screen.findAllByTestId('poster-style')).find((b) => b.textContent === 'Zouk') as HTMLElement);
-    await reloadMidFlow(r.backend);
-    await screen.findByTestId('onboarding-styles');
-    await waitFor(() => expect(screen.getAllByTestId('poster-style').find((b) => b.textContent === 'Zouk')?.getAttribute('aria-pressed')).toBe('true'));
-    fireEvent.click(go());
-    await screen.findByTestId('onboarding-years');
-    expect(sessionStorage.getItem(KEY('styles'))).toBeNull();
+    localStorage.setItem(`poster_in_flow_v1:${FAKE_USER_ID}`, '1');
+    const answered = { languages: ['English'], bio: 'x', instagram: 'x', surname: 'x', phone: 'x', display_name: 'x', favorite_songs: ['x'], achievements: ['x'], facebook: 'x', website_url: 'x' };
+    let styles: unknown = [];
+    rpc.fn.mockImplementation(async (fn: string, a?: { p_payload?: { dance_styles?: string[] } }) => {
+      if (fn === 'my_role_intent_v1') return { data: { roles: ['dancer'] }, error: null };
+      if (fn === 'my_profile_finish_save_v2') styles = a?.p_payload?.dance_styles;
+      return { data: { missing: [], values: { ...answered, dance_styles: styles } }, error: null };
+    });
+    const auth = { id: FAKE_USER_ID, created_at: new Date().toISOString() };
+    const r = renderInShell({ path: '/app/welcome', auth, backend: { shape: 'emptyStub', profile: afterFour() } });
+    await screen.findByText('Which styles do you dance?');
+    fireEvent.click(styleBox('Zouk'));
+    cleanup();
+    renderInShell({ path: '/app/welcome', auth, backend: r.backend });
+    await screen.findByText('Which styles do you dance?');
+    expect(styleBox('Zouk').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByTestId('youre-in');
+    expect(styles).toEqual(['Zouk']);
+    expect(sessionStorage.getItem(`da-poster-draft:more:${FAKE_USER_ID}:styles`)).toBeNull();
   });
 
   it('years: the picked row', async () => {
-    const r = open(at('later', { favorite_styles: ['Zouk'] }));
-    await screen.findByTestId('onboarding-years');
+    more = ['start_year'];
+    const r = open(afterFour());
+    await screen.findAllByTestId('poster-year');
     fireEvent.click(screen.getAllByTestId('poster-year').find((b) => b.textContent === '3 years ago') as HTMLElement);
-    await reloadMidFlow(r.backend);
-    await screen.findByTestId('onboarding-years');
+    reload(r.backend);
+    await screen.findAllByTestId('poster-year');
     expect(screen.getAllByTestId('poster-year').find((b) => b.getAttribute('aria-checked') === 'true')?.textContent).toBe('3 years ago');
   });
 
-  // P777: the poster asks yes or no only, so there are no sheet fields to keep.
-  it('partner: yes', async () => {
-    const r = open(at('later', { favorite_styles: ['Zouk'], dance_started_year: NOW - 3 }));
-    await screen.findByTestId('onboarding-partner');
-    fireEvent.click(screen.getByTestId('poster-partner-yes'));
-    await reloadMidFlow(r.backend);
-    await screen.findByTestId('onboarding-partner');
-    expect(screen.getByTestId('poster-partner-yes').getAttribute('aria-checked')).toBe('true');
-  });
-});
-
-describe('roles (step 1)', () => {
-  it('a kept draft wins over the late stored-intent read; a failed read still never writes the intent back', async () => {
-    intent.fail = true;
-    sessionStorage.setItem(KEY('roles'), JSON.stringify({ v: ['dancer', 'teacher'], base: '[]' }));
-    open(at('name', { buyer_roles: [] }));
-    await screen.findByTestId('onboarding-roles');
-    const ticked = ['dancer', 'organiser', 'teacher', 'dj'].filter((x) => screen.getByTestId(`onboarding-role-${x}`).getAttribute('aria-checked') === 'true');
-    expect(ticked).toEqual(['dancer', 'teacher']);
+  it('partner: yes, and what was typed on "Your ideal partner"', async () => {
+    more = ['partner'];
+    const r = open(afterFour());
+    fireEvent.click(await screen.findByTestId('poster-partner-yes'));
     fireEvent.click(go());
-    await screen.findByTestId('onboarding-name');
-    expect(rpc.fn.mock.calls.some((c) => c[0] === 'set_my_role_intent_v1')).toBe(false);
-    expect(sessionStorage.getItem(KEY('roles'))).toBeNull();
-  });
-
-  it('a tick is kept across a reload, over a stored intent', async () => {
-    intent.roles = ['dj'];
-    const r = open(at('name', { buyer_roles: [] }));
-    await screen.findByTestId('onboarding-roles');
-    fireEvent.click(screen.getByTestId('onboarding-role-teacher'));
-    await reloadMidFlow(r.backend);
-    await screen.findByTestId('onboarding-roles');
-    expect(screen.getByTestId('onboarding-role-teacher').getAttribute('aria-checked')).toBe('true');
+    fireEvent.change(await screen.findByTestId('partner-details'), { target: { value: 'Tuesdays' } });
+    reload(r.backend);
+    expect((await screen.findByTestId('poster-partner-yes')).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(go());
+    expect((await screen.findByTestId('partner-details') as HTMLInputElement).value).toBe('Tuesdays');
   });
 });
 
-describe('bio (step 9)', () => {
+// The roles question left the join: the roles are read and saved without a screen.
+describe('roles (no question)', () => {
+  const written = () => rpc.fn.mock.calls.filter((c) => c[0] === 'set_my_role_intent_v1');
+  it('a failed stored-intent read never writes the intent back', async () => {
+    intent.fail = true;
+    localStorage.setItem('pending_role_intent', JSON.stringify(['dancer', 'teacher']));
+    const r = open(at('name', { buyer_roles: [] }));
+    await screen.findByTestId('onboarding-name');
+    await waitFor(() => expect(r.backend.current()?.buyer_roles).toEqual(['dancer', 'teacher']));
+    expect(written()).toEqual([]);
+    expect(localStorage.getItem('pending_role_intent')).not.toBeNull();
+  });
+
+  it('a stored intent wins over the sign-up note, across a reload too', async () => {
+    intent.roles = ['dj'];
+    localStorage.setItem('pending_role_intent', JSON.stringify(['teacher']));
+    const r = open(at('name', { buyer_roles: [] }));
+    await screen.findByTestId('onboarding-name');
+    await waitFor(() => expect(r.backend.current()?.buyer_roles).toEqual(['dj']));
+    await reloadMidFlow(r.backend);
+    await screen.findByTestId('onboarding-name');
+    expect(r.backend.current()?.buyer_roles).toEqual(['dj']);
+  });
+});
+
+describe('bio (from Home)', () => {
   const done = (over: Partial<MyDancerEdit> = {}) => {
     const p = makeProfile({ buyer_roles: ['dancer'], favorite_styles: ['Zouk'], dance_started_year: NOW - 3, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: 'Saved bio', instagram: null, website_url: null, ...over });
     return { ...p, strength: { ...p.strength, missing: [] } };
@@ -271,12 +291,15 @@ describe('bio (step 9)', () => {
     expect((screen.getByTestId('onboarding-link-input') as HTMLInputElement).value).toBe('amara.dance');
   });
 
-  it('a reload mid-flow with a bio draft and the in-flow mark resumes on the bio step (no ?step=bio)', async () => {
+  it('mid-join (in-flow mark set) with a bio draft: the join never opens the bio; the text stays for Home\u2019s ?step=bio', async () => {
     const r = open(done(), '/app/welcome?step=bio');
     await screen.findByTestId('onboarding-bio');
     fireEvent.change(screen.getByTestId('onboarding-bio-input'), { target: { value: 'Typed' } });
     localStorage.setItem(`poster_in_flow_v1:${FAKE_USER_ID}`, '1');
-    await reloadMidFlow(r.backend, '/app/welcome');
+    reload(r.backend, '/app/welcome');
+    await screen.findByTestId('youre-in');
+    expect(screen.queryByTestId('onboarding-bio')).toBeNull();
+    reload(r.backend, '/app/welcome?step=bio');
     await screen.findByTestId('onboarding-bio');
     expect((screen.getByTestId('onboarding-bio-input') as HTMLTextAreaElement).value).toBe('Typed');
   });
@@ -311,10 +334,11 @@ describe('"Welcome back" (spec Back-again) shows only after a reload mid-flow', 
     return { ...p, strength: { ...p.strength, missing: [] } };
   };
   it('a mid-flow reload names the question; "Carry on where I was" opens it', async () => {
+    more = ['partner'];
     const r = open(at('city', { based_city_id: null, city_name: null }));
     await screen.findByTestId('onboarding-city');
     reload(r.backend);
-    await screen.findByText('Your answers are saved. You were on question 3 of 9.');
+    await screen.findByText('Your answers are saved. You were on question 2 of 5.');
     expect(screen.queryByTestId('onboarding-city')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Carry on where I was' }));
     await screen.findByTestId('onboarding-city');
