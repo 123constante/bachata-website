@@ -8,3 +8,6 @@
 .fe-cut { overflow-wrap: anywhere; }
 .fe-chip[aria-pressed='true'] { background: #1d0a03; color: #fff; }
 .fe-chip[aria-pressed='false'] { background: #fff; color: #1d0a03; }
+/* The create route has no side space of its own, and the tab bar sits over the end of the page. */
+.fe-new { padding: 0 16px calc(var(--tabbar-h, 64px) + 24px + env(safe-area-inset-bottom, 0px)); }
+.ap-admin-bar.fe-bar { margin-bottom: 32px; }

@@ -35,7 +35,7 @@ const PART = 'part';
 type Edit = { s: FestSession; remove: boolean; offset: number };
 
 /** What still stops it going live, in words; null when nothing does. */
-export function liveBlock(check: GoLiveCheck | undefined, unread: boolean): string | null {
+function liveBlock(check: GoLiveCheck | undefined, unread: boolean): string | null {
   if (!check) return unread ? null : 'Checking what is left\u2026'; // unread: the tap asks the server, which checks again
   if (check.ready) return null;
   const left = eventBlockers(check.eventMissing).map((i) => goLiveLabel(i.code));
@@ -199,7 +199,7 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
   };
   return (
     <div className="p3-screen">
-      <div className="ap-admin-bar" role="region" aria-label="Admin" data-testid="fe-admin-bar">
+      <div className="ap-admin-bar fe-bar" role="region" aria-label="Admin" data-testid="fe-admin-bar">
         <span className="ap-admin-tag">ADMIN</span>
         <span className="ap-admin-words">{adminWords}</span>
         <a className="ap-admin-back" href={ADMIN_HREF}>Back to admin</a>

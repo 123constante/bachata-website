@@ -82,12 +82,12 @@ function NewFestival() {
   };
 
   return (
-    <>
+    <div className="fe-new">
       <FestivalNew form={form} organisers={organisers} today={today} places={places} onChange={change} onFlyer={() => picker.current?.click()} onCreate={() => void create()}
         organisersNote={rows.isError ? <div className="p3-note" role="alert">The organisers did not load. <RetryButton onClick={() => void rows.refetch()} /></div> : rows.isPending ? <p className="p3-note">Loading the organisers&hellip;</p> : null} />
       <input ref={picker} type="file" accept={FLYER_ACCEPT} hidden aria-label="Choose a flyer" data-testid="fe-flyer-file"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pick(f); }} />
-    </>
+    </div>
   );
 }
 

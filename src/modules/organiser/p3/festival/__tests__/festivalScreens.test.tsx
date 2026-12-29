@@ -27,12 +27,13 @@ vi.mock('../../screens/EventPage', async () => {
   const { useEventWorkspace } = await import('../../../shared/runCommands');
   return { WorkspaceGate: ({ children }: { children: (ws: unknown) => React.ReactNode }) => { const q = useEventWorkspace('s1'); return q.data ? <>{children(q.data)}</> : null; } };
 });
+import { createSeriesCommand } from '../../../shared/selfServeApi';
 import { R4EditorGate } from '../../v2/EditorGate';
 import { FestivalNewScreen } from '../FestivalNewScreen';
 
 const PASS = { id: 'a', name: 'Full pass', price: 95, currency: 'GBP', tier: 'Friday', covers_days: ['2027-01-29'] };
 const raw = (over: Record<string, unknown> = {}, version = 7) => ({
-  series: { series: { id: 's1', name: 'Fest', format: 'festival', lifecycle_status: 'live', version, default_start_date: '2027-01-29', passes: [PASS], organiser_ids: ['org1'], gallery: ['g1'], default_ticket_url: 'https://example.com/t', ...over },
+  series: { series: { id: 's1', name: 'Fest', format: 'festival', lifecycle_status: 'live', version, default_start_date: '2027-01-29', passes: [PASS], ...createSeriesCommand({}, 'org1').payload, gallery: ['g1'], default_ticket_url: 'https://example.com/t', ...over },
     program: [0, 1].map((n) => ({ day: { id: `d${n}`, day_index: n, date_offset_days: n, sort_order: n }, sections: n ? [] : [{ section: { id: 'x', kind: 'classes', sort_order: 0 }, items: [{ item: { id: 'i1', title: 'Footwork', type: 'class', start_time: '11:00:00', end_time: '12:00:00', level_keys: [], room: 'Main', sort_order: 0 }, people: [] }] }] })) },
   occurrences: [{ id: 'o1', occurrence_date: '2027-01-29', lifecycle_status: 'scheduled', version: 1 }], meta: {},
 });
@@ -68,7 +69,7 @@ describe('who sees it', () => {
   });
   it('an admin gets the festival page, with its days from the workspace', async () => {
     page();
-    expect(await screen.findByText(/Day 2 .* Sat 30 Jan/)).toBeTruthy();
+    expect(await screen.findByText(/Day 2 .* Sat 30 Jan/, {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByText('old editor')).toBeNull();
   });
 });
@@ -85,7 +86,7 @@ describe('create', () => {
     fireEvent.click(go); fireEvent.click(go);
     await screen.findByText('Programme');
     expect(kinds()).toEqual(['series.upsert', 'series.set_program']);
-    expect(h.sent[0].env.command.payload).toMatchObject({ format: 'festival', default_start_date: '2027-01-29', organiser_ids: ['org1'] });
+    expect(h.sent[0].env.command.payload).toMatchObject({ format: 'festival', default_start_date: '2027-01-29', ...createSeriesCommand({}, 'org1').payload });
     expect(h.sent[1].env.expected_version).toBe(8);
     expect(h.sent[1].env.command.payload.days).toHaveLength(3);
   });

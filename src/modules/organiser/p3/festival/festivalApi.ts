@@ -118,7 +118,7 @@ const STORE = 'p3-create-draft:festival';
 /** The typed form, the id the festival will have, the flyer as a data address, and one key per step and exact command. */
 export interface Kept { form: NewState; seriesId: string; flyer: string | null; flyerUrl: string | null; keys: Record<string, { sig: string; key: string }> }
 const BLANK: NewState = { name: '', who: '', first: '', last: '', place: '', link: '', flyer: false };
-export const blankKept = (): Kept => ({ form: BLANK, seriesId: newSeriesId(), flyer: null, flyerUrl: null, keys: {} });
+const blankKept = (): Kept => ({ form: BLANK, seriesId: newSeriesId(), flyer: null, flyerUrl: null, keys: {} });
 export function readKept(): Kept {
   try {
     const k = JSON.parse(window.sessionStorage.getItem(STORE) ?? 'null') as Kept | null;

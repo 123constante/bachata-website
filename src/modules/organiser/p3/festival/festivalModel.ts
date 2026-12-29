@@ -8,7 +8,7 @@ import { profileTypeOf } from '../../events/programmeSeriesModel';
 import { SESSION_TYPES, isEditableRole, sessionLevels, type DraftSession } from '../../shared/programmeModel';
 import { shortLabel } from '../v2/whenModel';
 
-export const MAX_DAYS = 14;
+const MAX_DAYS = 14;
 export const addDays = addDaysToKey;
 export const dayWord = shortLabel;
 
