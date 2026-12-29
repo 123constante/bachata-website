@@ -1,15 +1,15 @@
 [
-  { "id": "tc-row", "shows": ["Admin only", "Type", "Repeats"] },
-  { "id": "tc-choose", "shows": ["One night", "Festival", "Happens on one date"] },
-  { "id": "tc-pick", "shows": ["Which date do you keep?", "Only today or a later date"] },
-  { "id": "tc-many", "shows": ["Which date do you keep?"] },
-  { "id": "tc-confirm", "shows": ["You keep", "The other 3 coming dates are cancelled", "11 people booked on 2 cancelled dates"] },
-  { "id": "tc-busy", "shows": ["Saving"] },
-  { "id": "tc-failed", "shows": ["Not saved", "Try again"] },
-  { "id": "tc-fest-no", "shows": ["A festival holds one date"] },
-  { "id": "tc-ended", "shows": ["One night", "Festival"] },
-  { "id": "tc-oneoff", "shows": ["One night", "Comes back every week or month"] },
-  { "id": "tc-repeat", "shows": ["Admin only"] },
-  { "id": "tc-festival", "shows": ["A weekend or longer"] },
-  { "id": "tc-alloff", "gone": ["Comes back every week or month"] }
+  { "id": "admin-tc-row", "shows": ["Admin only", "Type", "Repeats"] },
+  { "id": "admin-tc-choose", "shows": ["One night", "Festival", "Happens on one date"] },
+  { "id": "admin-tc-pick", "shows": ["Which date do you keep?", "Only today or a later date"] },
+  { "id": "admin-tc-many", "shows": ["Which date do you keep?"] },
+  { "id": "admin-tc-confirm", "shows": ["You keep", "The other 3 coming dates are cancelled", "11 people booked on 2 cancelled dates"] },
+  { "id": "admin-tc-busy", "shows": ["Saving"] },
+  { "id": "admin-tc-failed", "shows": ["Not saved", "Try again"] },
+  { "id": "admin-tc-fest-no", "shows": ["A festival holds one date"] },
+  { "id": "admin-tc-ended", "shows": ["One night", "Festival"] },
+  { "id": "admin-tc-oneoff", "shows": ["One night", "Comes back every week or month"] },
+  { "id": "admin-tc-repeat", "shows": ["Admin only"] },
+  { "id": "admin-tc-festival", "shows": ["A weekend or longer"] },
+  { "id": "admin-tc-alloff", "gone": ["Comes back every week or month"] }
 ]

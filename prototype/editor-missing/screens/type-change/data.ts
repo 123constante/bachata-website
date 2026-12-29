@@ -14,19 +14,19 @@ const keep = `occ-${four[0].date}`;
 const confirm = { kind: 'confirm', to: 'oneoff', keep } as const;
 
 export const TYPES: Case[] = [
-  { id: 'tc-row', label: 'Type: the row', step: { kind: 'closed' }, dates: four },
-  { id: 'tc-choose', label: 'Type: repeating event', step: { kind: 'choose' }, dates: four },
-  { id: 'tc-pick', label: 'Type: pick the date to keep', step: { kind: 'pick', keep: null }, dates: four },
-  { id: 'tc-many', label: 'Type: pick from 52 dates', step: { kind: 'pick', keep: null }, dates: many },
-  { id: 'tc-confirm', label: 'Type: check before changing', step: confirm, dates: four },
-  { id: 'tc-busy', label: 'Type: saving', step: { ...confirm, busy: true }, dates: four },
-  { id: 'tc-failed', label: 'Type: no signal', step: { ...confirm, failed: 'Not saved. Check your connection, then try again.' }, dates: four },
-  { id: 'tc-fest-no', label: 'Type: festival refused', step: { kind: 'refused' }, dates: four },
-  { id: 'tc-ended', label: 'Type: ended event', step: { kind: 'choose' }, dates: ended, status: 'ended' },
-  { id: 'tc-oneoff', label: 'Type: one night event', step: { kind: 'choose' }, dates: one, oneOff: true },
-  { id: 'tc-repeat', label: 'Type: one night to repeats', step: { kind: 'repeat' }, dates: one, oneOff: true },
-  { id: 'tc-festival', label: 'Type: festival', step: { kind: 'choose' }, dates: one, festival: true },
-  { id: 'tc-alloff', label: 'Type: every date cancelled (no row)', step: { kind: 'closed' }, dates: four.map((d) => ({ ...d, cancelled: true })) },
+  { id: 'admin-tc-row', label: 'Type: the row', step: { kind: 'closed' }, dates: four },
+  { id: 'admin-tc-choose', label: 'Type: repeating event', step: { kind: 'choose' }, dates: four },
+  { id: 'admin-tc-pick', label: 'Type: pick the date to keep', step: { kind: 'pick', keep: null }, dates: four },
+  { id: 'admin-tc-many', label: 'Type: pick from 52 dates', step: { kind: 'pick', keep: null }, dates: many },
+  { id: 'admin-tc-confirm', label: 'Type: check before changing', step: confirm, dates: four },
+  { id: 'admin-tc-busy', label: 'Type: saving', step: { ...confirm, busy: true }, dates: four },
+  { id: 'admin-tc-failed', label: 'Type: no signal', step: { ...confirm, failed: 'Not saved. Check your connection, then try again.' }, dates: four },
+  { id: 'admin-tc-fest-no', label: 'Type: festival refused', step: { kind: 'refused' }, dates: four },
+  { id: 'admin-tc-ended', label: 'Type: ended event', step: { kind: 'choose' }, dates: ended, status: 'ended' },
+  { id: 'admin-tc-oneoff', label: 'Type: one night event', step: { kind: 'choose' }, dates: one, oneOff: true },
+  { id: 'admin-tc-repeat', label: 'Type: one night to repeats', step: { kind: 'repeat' }, dates: one, oneOff: true },
+  { id: 'admin-tc-festival', label: 'Type: festival', step: { kind: 'choose' }, dates: one, festival: true },
+  { id: 'admin-tc-alloff', label: 'Type: every date cancelled (no row)', step: { kind: 'closed' }, dates: four.map((d) => ({ ...d, cancelled: true })) },
 ];
 
 export const seriesIdOf = (id: string) => `admin-series-${id}`;
