@@ -1,7 +1,7 @@
 // Winner share poster (A2 "Door ticket"): pure layout text + canvas drawing + share/save helpers.
 // Canvas export 1080x1350 PNG. Spec: docs/briefs/raffle-share-poster-prototype.md.
 import { eventHref } from '@/lib/seo/eventHref';
-import type { OpenNight } from './model';
+import { prizeWord, type CourseFact, type OpenNight } from './model';
 
 const POSTER_W = 1080;
 const POSTER_H = 1350;
@@ -15,7 +15,7 @@ const ELLIPSIS = '…';
 
 export type PosterInput = {
   firstName: string | null;
-  night: Pick<OpenNight, 'title' | 'startLocal' | 'venueName' | 'posterUrl' | 'publicEventId' | 'occurrenceId'>;
+  night: Pick<OpenNight, 'title' | 'startLocal' | 'venueName' | 'posterUrl' | 'publicEventId' | 'occurrenceId'> & CourseFact;
   poolCount: number | null;
   origin: string;
 };
@@ -41,7 +41,7 @@ export function posterText(i: PosterInput): PosterText {
   const path = n.publicEventId ? eventHref({ event_id: n.publicEventId }, n.occurrenceId) : '/raffles';
   return {
     headline: i.firstName?.trim() || 'A dancer',
-    won: 'won a free night',
+    won: `won a ${prizeWord(n)}`,
     at: 'at',
     title: n.title,
     dateLine: posterDateLine(n.startLocal),
@@ -246,7 +246,7 @@ export async function sharePosterFile(blob: Blob, t: PosterText): Promise<ShareR
   const nav = typeof navigator !== 'undefined' ? navigator : undefined;
   if (nav && typeof nav.share === 'function' && typeof nav.canShare === 'function' && nav.canShare({ files: [file] })) {
     try {
-      await nav.share({ files: [file], text: `I won a free night at ${t.title}! ${t.link}` });
+      await nav.share({ files: [file], text: `I ${t.won} at ${t.title}! ${t.link}` });
       return 'shared';
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';

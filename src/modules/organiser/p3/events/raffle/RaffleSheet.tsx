@@ -4,7 +4,7 @@ import { Sheet } from '../../screens/Sheet';
 import type { Night } from '../eventsModel';
 import { flags } from '@/lib/featureFlags';
 import { raffleNightsQueryKey, setRaffleAudience, setRaffleNight, setRaffleNightRole, setRaffleNightWinners, type ChoiceResult } from './raffleApi';
-import { FINAL_REFUSALS, TRACK, confirmOf, drawnLine, gate, refusedLine, stepOf, story, type RaffleNight, type RaffleRead } from './raffleModel';
+import { FINAL_REFUSALS, TRACK, confirmOf, courseStop, drawnLine, gate, refusedLine, stepOf, story, type RaffleNight, type RaffleRead } from './raffleModel';
 import { dayFull } from '../../r4/R4RaffleV2';
 import { MessageUs, Track, rowFor, useRaffleNights } from './RaffleParts';
 import '../../r4/raffleTimeline.css';
@@ -31,17 +31,19 @@ export function RaffleSheet({ night, onClose, direct = false }: { night: Night; 
     );
   }
   const n = rowFor(q.data.read, night);
+  const stop = q.isCourse && q.all ? courseStop(q.all, n, q.free) : null;
+  if (stop) return <Sheet title={title} onClose={onClose}><p className="p3-note" data-testid="raffle-sheet-course">{stop}</p></Sheet>;
   if (!n) return <Sheet title={title} onClose={onClose}><p className="p3-note" data-testid="raffle-sheet-none">This event has no raffle information yet. Nothing has changed.</p></Sheet>;
-  return <RaffleBody night={night} n={n} read={q.data.read} title={title} onClose={onClose} direct={direct} />;
+  return <RaffleBody night={night} n={n} read={q.data.read} title={title} onClose={onClose} direct={direct} isCourse={q.isCourse} />;
 }
 
-function RaffleBody({ night, n, read, title, onClose, direct }: { night: Night; n: RaffleNight; read: RaffleRead; title: string; onClose: () => void; direct: boolean }) {
+function RaffleBody({ night, n, read, title, onClose, direct, isCourse }: { night: Night; n: RaffleNight; read: RaffleRead; title: string; onClose: () => void; direct: boolean; isCourse: boolean }) {
   const qc = useQueryClient();
   const g = gate(n, read);
   // The question first, when the Raffle screen's button opened this and the move is allowed.
   const asked = direct && flags.organiserLookNight && g.enabled && (g.action === 'open' || g.action === 'close') ? g.action : null;
   const [phase, setPhase] = useState<Phase>(asked ? { kind: 'confirm', action: asked } : { kind: 'view' });
-  const s = story(n);
+  const s = story(n, isCourse);
 
   const refresh = () => qc.invalidateQueries({ queryKey: raffleNightsQueryKey(night.seriesId) });
   // Only ever reached from the confirmation sheet's own button: opening or closing a raffle is a hard stop.
@@ -59,7 +61,7 @@ function RaffleBody({ night, n, read, title, onClose, direct }: { night: Night; 
 
   if (phase.kind === 'confirm' || phase.kind === 'busy') {
     const action = phase.kind === 'confirm' ? phase.action : g.action === 'close' ? 'close' : 'open';
-    const c = confirmOf(action, n);
+    const c = confirmOf(action, n, isCourse);
     const busy = phase.kind === 'busy';
     if (flags.organiserLookNight) {
       const keep = () => (asked ? onClose() : setPhase({ kind: 'view' }));
@@ -95,10 +97,10 @@ function RaffleBody({ night, n, read, title, onClose, direct }: { night: Night; 
     return (
       <div className="rtl-ask">
         <div className="scrim" onClick={onClose} />
-        <div className="rtl-sheet" role="dialog" aria-modal="true" aria-label={confirmOf(phase.action, n).title} data-testid="raffle-confirm">
+        <div className="rtl-sheet" role="dialog" aria-modal="true" aria-label={confirmOf(phase.action, n, isCourse).title} data-testid="raffle-confirm">
           <div className="rtl-o inner">
             <div className="grab" />
-            <h3>{confirmOf(phase.action, n).title}</h3>
+            <h3>{confirmOf(phase.action, n, isCourse).title}</h3>
             <p className="erm" role="alert" data-testid="raffle-failed">{phase.text}</p>
             <div className="btns">
               <button type="button" className="quiet" onClick={onClose}>Close</button>
@@ -121,7 +123,7 @@ function RaffleBody({ night, n, read, title, onClose, direct }: { night: Night; 
         </button>);
     return (
       <Sheet title={title} onClose={onClose} className="p3-sheet-match">
-        <MatchControls night={night} n={n} read={read} s={s} failed={phase.kind === 'failed' ? phase.text : null} button={button} gateWhy={g.why} />
+        <MatchControls isCourse={isCourse} night={night} n={n} read={read} s={s} failed={phase.kind === 'failed' ? phase.text : null} button={button} gateWhy={g.why} />
       </Sheet>
     );
   }
@@ -194,7 +196,7 @@ const stepBtn = (off: boolean) => ({ minHeight: 48, borderRadius: 14, border: `1
 type Pend = { role?: 'leader' | 'follower' | null; aud?: 'new_only' | 'anyone'; winners?: number };
 
 /** The flag-on raffle pop-up (organiserMatchSelling): what is true now, steps, and the three choices. */
-function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: Night; n: RaffleNight; read: RaffleRead; s: ReturnType<typeof story>; failed: string | null; button: React.ReactNode; gateWhy: string | null }) {
+function MatchControls({ isCourse, night, n, read, s, failed, button, gateWhy }: { isCourse: boolean; night: Night; n: RaffleNight; read: RaffleRead; s: ReturnType<typeof story>; failed: string | null; button: React.ReactNode; gateWhy: string | null }) {
   const qc = useQueryClient();
   const [pend, setPend] = useState<Pend>({});
   const [busy, setBusy] = useState(false);
@@ -206,7 +208,7 @@ function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: 
   const frozen = false;
   const canChoose = !viewOnly && !offByUs && !frozen && !busy;
   const step = stepOf(n);
-  const oneOff = read.nights.length <= 1 && night.moreDates === 0;
+  const oneOff = isCourse || (read.nights.length <= 1 && night.moreDates === 0);
   const saved = n.winnerRole === 'absent' ? undefined : n.winnerRole;
   const role = pend.role !== undefined ? pend.role : saved;
   const aud = pend.aud ?? read.audience;
@@ -258,7 +260,7 @@ function MatchControls({ night, n, read, s, failed, button, gateWhy }: { night: 
       <div data-testid="raffle-aud"><span style={lab}>First time or everyone{oneOff || viewOnly ? '' : ' (same every week)'}</span>
         {chips([['New people only', aud === 'new_only', () => pickAud('new_only')], ['Everyone', aud === 'anyone', () => pickAud('anyone')]], greyed || read.audienceAdminSet, 'raffle-aud-chips')}
       </div>
-      {!viewOnly && <div data-testid="raffle-winners"><span style={lab}>How many winners</span>
+      {!viewOnly && !isCourse && <div data-testid="raffle-winners"><span style={lab}>How many winners</span>
         <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr 64px', alignItems: 'center', marginTop: 4, fontSize: 28 }}>
           <button type="button" aria-label="One less" disabled={greyed || winners <= 1} style={stepBtn(greyed || winners <= 1)} onClick={() => pickWinners(winners - 1)}>&minus;</button>
           <b style={{ textAlign: 'center', fontWeight: 700 }} data-testid="raffle-winners-n">{winners}</b>
