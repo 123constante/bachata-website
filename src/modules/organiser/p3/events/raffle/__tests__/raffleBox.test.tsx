@@ -17,7 +17,7 @@ vi.mock('../../../screens/EventPage', () => ({ WorkspaceGate: ({ children }: { c
 vi.mock('../../../r4/EventChoice', () => ({ useEventChoice: () => ({ rows: [], page: null, today: '2026-12-28' }) }));
 vi.mock('../../../r4/r4Nights', async (orig) => ({ ...((await orig()) as object), nightsOfChoice: () => [{ seriesId: 's1', date: '2027-01-19', dayLabel: 'x', moreDates: 7 }] }));
 vi.mock('../../../data/useP3Data', async (orig) => ({ ...((await orig()) as object), useP3Home: () => h.home }));
-vi.mock('../../../../shared/runCommands', async (orig) => ({ ...((await orig()) as object), useEventWorkspace: (id?: string) => (id ? h.ws : h.idle) }));
+vi.mock('../../../../shared/runCommands', async (orig) => ({ ...((await orig()) as object), fetchEventWorkspace: () => Promise.resolve(h.ws.data) }));
 vi.mock('../../../tickets/data', async (orig) => ({ ...((await orig()) as object), useManagedTypes: (_id: string, on: boolean) => (on ? h.types : h.idle) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
 vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), londonTodayKey: () => '2026-12-28' }));

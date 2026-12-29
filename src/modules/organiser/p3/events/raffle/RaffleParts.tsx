@@ -12,10 +12,9 @@ import {
   COURSE_HELD, COURSE_OWNER_ONLY, COURSE_RULE, FREE_COURSE, SERIES_HELD, TRACK, chipWord, courseStop, nightOnDate, raffleNightsFor, refusedLine, seriesRefusedLine, stepOf,
   type RaffleAudience, type RaffleNight, type RaffleRead, type ReadResult,
 } from './raffleModel';
-import { rowsOf } from '../../data/home';
 import { useP3Home } from '../../data/useP3Data';
 import { useManagedTypes } from '../../tickets/data';
-import { useEventWorkspace } from '../../../shared/runCommands';
+import { eventWorkspaceQueryKey, fetchEventWorkspace } from '../../../shared/runCommands';
 import { parsePayment } from '../../../events/paymentModel';
 
 const TAP = { minHeight: 44, minWidth: 44 } as const;
@@ -68,14 +67,13 @@ export function RaffleRow({ night, onOpen }: { night: Night; onOpen: () => void 
   return <LiveRaffleRow night={night} onOpen={onOpen} />;
 }
 
-/** Is this event a course, and a free one? Read from the event's row on ANY page of the home read (the rows
+/** Is this event a course, and a free one? Read from the event's row on ANY page of the home read (the pages
  *  useRowOnAnyPage looks through, without needing the shell). Home has no such row: not a course. */
 function useCourseFact(seriesId: string) {
   const home = useP3Home();
-  const row = home.data ? rowsOf(home.data).find((r) => r.id === seriesId) : undefined;
-  const isCourse = row?.kind === 'course';
+  const isCourse = (home.data?.organisers ?? []).some((o) => o.series.some((s) => s.id === seriesId && s.format === 'course'));
   // Only a course asks for its price. Free = the "free" way to pay, or a price list where all is 0, and no paid ticket.
-  const ws = useEventWorkspace(isCourse ? seriesId : undefined);
+  const ws = useQuery({ queryKey: eventWorkspaceQueryKey(seriesId), queryFn: () => fetchEventWorkspace(seriesId), enabled: isCourse });
   const s = ws.data?.series;
   const prices = (Array.isArray(s?.passes) ? s.passes as unknown[] : []).map((p) => (p as { price?: unknown } | null)?.price).filter((p): p is number => typeof p === 'number');
   const looksFree = !!s && (parsePayment(s.payment_methods).includes('free') ? !prices.some((p) => p > 0) : prices.length > 0 && prices.every((p) => p === 0));
