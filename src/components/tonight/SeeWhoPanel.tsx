@@ -59,7 +59,7 @@ const SeeWhoPanel = ({ mode, city, userId, onLooking, onClose }: Props) => {
             <>
               <Dialog.Title>Find a Dance Partner</Dialog.Title>
               {q.isError || q.fetchStatus === 'paused' ? (
-                <RetryNotice message={q.fetchStatus === 'paused' ? 'No signal' : undefined} onRetry={() => void q.refetch()} />
+                <RetryNotice message={q.fetchStatus === 'paused' ? 'No signal' : 'We couldn\u2019t load the dancers just now.'} onRetry={() => void q.refetch()} />
               ) : <div role="status" aria-label="Loading dancers"><ListSkeleton rows={4} /></div>}
             </>
           )}

@@ -92,7 +92,7 @@ const JoinBox = (p: Props) => (
     <h2>Drinks before? After-party?</h2>
     <p className="sub">Chat tonight with who&rsquo;s going out.</p>
     {p.meet ? <Body {...p} meet={p.meet} /> : p.failed ? (
-      <RetryNotice message={p.offline ? 'No signal' : undefined} onRetry={p.onRetry} />
+      <RetryNotice message={p.offline ? 'No signal' : 'We couldn\u2019t load the chat just now.'} onRetry={p.onRetry} />
     ) : (
       <div role="status" aria-label="Loading the chat">
         <p className="cnt">&nbsp;</p>
