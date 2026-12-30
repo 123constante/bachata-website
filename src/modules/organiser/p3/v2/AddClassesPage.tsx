@@ -8,7 +8,8 @@ export function AddClassesPage({ lastClass, more, max, rows, booked, wholePrice,
   /** How many classes are being added, and the most the course can still take. */
   more: number; max: number;
   rows: { date: string; word: string }[];
-  booked: number;
+  /** null: not known yet, so nothing is said. */
+  booked: number | null;
   /** The whole-course price as text, or '' when there is none. */
   wholePrice: string;
   /** Classes in the course after saving. */
@@ -68,7 +69,7 @@ export function AddClassesPage({ lastClass, more, max, rows, booked, wholePrice,
 
       {max >= 1 && (
         <div className="cb-bar">
-          <p className="hint">{booked > 0 ? `${booked} people are booked. They stay on the dates they booked, and are not added to the new ones.` : 'Nobody is booked yet.'}</p>
+          <p className="hint">{booked === null ? '' : booked > 0 ? `${booked === 1 ? '1 person is' : `${booked} people are`} booked. They stay on the dates they booked, and are not added to the new ones.` : 'Nobody is booked yet.'}</p>
           {problem && <p className="err" role="alert">{problem}</p>}
           <button type="button" className="btn pri" data-testid="ac-save" disabled={busy} aria-busy={busy} onClick={onSave}>{busy ? 'Saving\u2026' : `Add ${more} ${word}`}</button>
         </div>

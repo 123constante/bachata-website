@@ -98,17 +98,20 @@ export function coursePriceSave(ws: EventWorkspace, view: CoursePriceView, v: Co
   const s = ws.series;
   const stored = ownerPassesFromStored(s.passes);
   const storedLate = lateJoinOf(s.late_join);
-  const sameLate = v.late === view.saved.late && (v.late !== 'upto' || v.upTo === view.saved.upTo);
+  // The booking question on the same page saves on its own (saveSignupRule); here it only says whether late joining was asked.
+  const dropIn = v.dropIn ?? view.dropIn;
+  // Changed to book first: the question was not on screen before, so what is chosen now is what is saved.
+  const sameLate = view.dropIn === dropIn && v.late === view.saved.late && (v.late !== 'upto' || v.upTo === view.saved.upTo);
   const typedLate: LateJoin = v.late === 'upto' ? { rule: 'upto', up_to: v.upTo } : v.late === 'unset' ? null : { rule: v.late };
   // An untouched choice goes back exactly as stored ("up to class 12" on an 8-class course shows as "any class").
   const late = sameLate ? storedLate : typedLate;
   const passes = stored && passesOf(stored, v, ids);
   const samePasses = !stored || JSON.stringify(passes) === JSON.stringify(passesOf(stored, view.saved, ids));
-  if (samePasses && (view.dropIn || sameLate)) return null;
+  if (samePasses && (dropIn || sameLate)) return null;
   const name = s.name ?? '';
   return {
     // A drop-in course has no late question, so its save never sends the key: a stored rule stays (P789).
-    command: upsertCommand({ name, ...(passes ? { default_passes: passes } : {}), ...(view.dropIn ? {} : { late_join: late }) }),
+    command: upsertCommand({ name, ...(passes ? { default_passes: passes } : {}), ...(dropIn ? {} : { late_join: late }) }),
     before: { name, default_passes: s.passes ?? [], late_join: s.late_join ?? null },
   };
 }
@@ -120,7 +123,7 @@ export const coursePriceDraftKey = (seriesId: string) => `coursepricedraft:${ser
 type Draft = CoursePriceValues & { base?: CoursePriceValues };
 const inTab = new Map<string, Draft>();
 const same = (a: CoursePriceValues | undefined, b: CoursePriceValues) =>
-  !!a && a.course === b.course && a.oneClass === b.oneClass && a.late === b.late && a.upTo === b.upTo;
+  !!a && a.course === b.course && a.oneClass === b.oneClass && a.late === b.late && a.upTo === b.upTo && !!a.dropIn === !!b.dropIn;
 
 const isDraft = (d: unknown): d is CoursePriceValues => {
   const v = d as Partial<CoursePriceValues> | null;
@@ -147,11 +150,11 @@ export function coursePriceStart(seriesId: string, view: CoursePriceView): Cours
   const key = coursePriceDraftKey(seriesId);
   let d: Draft | null | undefined = inTab.get(key);
   if (!d) { try { d = JSON.parse(window.localStorage.getItem(key) ?? 'null'); } catch { d = null; } }
-  if (!isDraft(d) || !same((d as Draft).base, view.saved)) return view.saved;
+  if (!isDraft(d) || !same((d as Draft).base, { ...view.saved, dropIn: view.dropIn })) return view.saved;
   const { base: _base, ...typed } = d as Draft;
   return {
     ...fitLate(typed, view.classDates.length),
     ...(view.locked ? { course: view.saved.course, oneClass: view.saved.oneClass } : {}),
-    ...(view.dropIn ? { late: 'unset' as const, upTo: 2 } : {}),
+    ...((typed.dropIn ?? view.dropIn) ? { late: 'unset' as const, upTo: 2 } : {}),
   };
 }

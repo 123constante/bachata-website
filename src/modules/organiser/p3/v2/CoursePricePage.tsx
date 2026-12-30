@@ -21,6 +21,8 @@ interface CoursePricePageProps {
   link: string | null;
   /** "Just turn up" course: the joining-late question is not asked. */
   dropIn?: boolean;
+  /** Someone who may not change it sees the page without the booking question. */
+  canSetBooking?: boolean;
   /** People already booked on this course. */
   bookedCount?: number;
   /** The price list was shaped by the team: shown, not typed over. */
@@ -33,7 +35,7 @@ interface CoursePricePageProps {
 
 const PRICE = /^\d{1,3}(\.\d{1,2})?$/;
 const BAD_PRICE = 'Type a price from 0 to 999, like 64 or 9.50. Type 0 if it is free.';
-const priceOf = (t: string): number | null => (t.trim() === '' || !PRICE.test(t.trim()) ? null : Number(t.trim()));
+export const priceOf = (t: string): number | null => (t.trim() === '' || !PRICE.test(t.trim()) ? null : Number(t.trim()));
 const bad = (t: string) => t.trim() !== '' && !PRICE.test(t.trim());
 
 /** The two lines of the Price box on the edit screen, for a course. */
@@ -44,7 +46,7 @@ export function priceBoxWords(v: CoursePriceValues, link: string | null): { m: s
 
 const same = (a: CoursePriceValues, b: CoursePriceValues) => a.course.trim() === b.course.trim() && a.oneClass.trim() === b.oneClass.trim() && a.late === b.late && (a.late !== 'upto' || a.upTo === b.upTo) && a.dropIn === b.dropIn;
 
-export function CoursePricePage({ value, saved, classDates, nextClass, link, dropIn: savedDropIn = false, bookedCount = 0, locked = false, onDraft, onSave, onLink, onClose }: CoursePricePageProps) {
+export function CoursePricePage({ value, saved, classDates, nextClass, link, dropIn: savedDropIn = false, bookedCount = 0, canSetBooking = true, locked = false, onDraft, onSave, onLink, onClose }: CoursePricePageProps) {
   const [v, setV] = useState(value);
   const [tried, setTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -104,6 +106,7 @@ export function CoursePricePage({ value, saved, classDates, nextClass, link, dro
         )}
       </section>
 
+      {canSetBooking && (
       <section className="cb-sec">
         <h3 className="cb-h">Booking</h3>
         <p className="flab" id="cb-first-q">Do dancers need to book first?</p>
@@ -118,6 +121,7 @@ export function CoursePricePage({ value, saved, classDates, nextClass, link, dro
         <p className="hint">{dropIn ? 'They can come to any class without booking.' : 'They book with you before they come.'}</p>
         {bookedCount > 0 && dropIn !== savedDropIn && <p className="hint">{bookedCount === 1 ? '1 person has' : `${bookedCount} people have`} already booked. They keep their place.</p>}
       </section>
+      )}
 
       <section className="cb-sec">
         <h3 className="cb-h">Joining late</h3>

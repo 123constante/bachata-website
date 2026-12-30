@@ -136,7 +136,9 @@ export const OWNER_OVERRIDE_KEYS = [
 
 export const OWNER_CANCEL_KEYS = ['cancelled', 'reason', 'extra'] as const;
 
-type OwnerCommandKind = (typeof OWNER_COMMAND_KINDS)[number] | (typeof AW1_COMMAND_KINDS)[number];
+type OwnerCommandKind = (typeof OWNER_COMMAND_KINDS)[number] | (typeof AW1_COMMAND_KINDS)[number]
+  // From one date on, and classes after the last one (admin retire_editor_forward_v1): owner, manager or admin.
+  | 'series.add_course_dates' | 'series.set_price_forward' | 'series.set_session_forward' | 'series.apply_forward_from';
 type OwnerUpsertKey = (typeof OWNER_UPSERT_KEYS)[number];
 type OwnerOverrideKey = (typeof OWNER_OVERRIDE_KEYS)[number];
 
@@ -255,6 +257,22 @@ export const lifecycleCommand = (to: 'paused' | 'live' | 'archived' | 'draft', o
 export const setBackOnCommand = (backOn: string | null, opts?: { afterCurrent?: boolean }): OwnerCommand => ({
   kind: 'series.set_back_on', payload: opts?.afterCurrent ? { back_on: backOn, after_current: true } : { back_on: backOn },
 });
+
+// ---- from one date on, and more classes ----------------------------------------
+
+/** Classes after the last one of a course; a price only when it changes. The same dates again add nothing. */
+export const addCourseDatesCommand = (dates: string[], wholeCoursePrice?: number): OwnerCommand => ({
+  kind: 'series.add_course_dates', payload: wholeCoursePrice === undefined ? { dates } : { dates, whole_course_price: wholeCoursePrice },
+});
+export const priceForwardCommand = (fromDate: string, passes: unknown[]): OwnerCommand => ({ kind: 'series.set_price_forward', payload: { from_date: fromDate, passes } });
+/** One class of the event, HH:MM. An end at or before the start is the next day. */
+export const sessionForwardCommand = (itemId: string, fromDate: string, start: string, end: string): OwnerCommand => ({
+  kind: 'series.set_session_forward', payload: { item_id: itemId, from_date: fromDate, patch: { start_time: start, end_time: end, ends_next_day: end <= start } },
+});
+/** `patch`: the venue keys a set_override of one date takes. */
+export const venueForwardCommand = (fromDate: string, patch: Record<string, unknown>): OwnerCommand => ({ kind: 'series.apply_forward_from', payload: { from_date: fromDate, changes: patch } });
+/** The same command, asked only: the server answers and writes nothing. */
+export const dryRunOf = (command: OwnerCommand): OwnerCommand => ({ ...command, payload: { ...command.payload, dry_run: true } });
 
 // ---- one date (W5) -------------------------------------------------------------
 
