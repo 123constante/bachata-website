@@ -60,7 +60,7 @@ export default function DancersPage() {
     enabled: city !== null && !authLoading,
     staleTime: 5 * 60 * 1000,
   });
-  const view = useMemo(() => (list.data && city ? directoryView(list.data, city.id, cities.data ?? [], Date.now()) : null), [list.data, city, cities.data]);
+  const view = useMemo(() => (list.data && city ? directoryView(list.data, city.id, cities.data ?? []) : null), [list.data, city, cities.data]);
 
   // Paused = no signal: the read is waiting, not running.
   const failed = cities.isError || list.isError || (cities.isSuccess && !city) || cities.fetchStatus === 'paused' || list.fetchStatus === 'paused';

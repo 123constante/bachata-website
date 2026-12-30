@@ -73,7 +73,7 @@ export function ListedSlot({ dancers, reread }: { dancers: readonly Listed[] | n
   // Back from the card with a finished profile: read the list again, and say so only if they really are in it.
   const [fresh, setFresh] = useState<string | null>(null);
   const again = useRef(reread);
-  again.current = reread;
+  useEffect(() => { again.current = reread; });
   const known = dancers !== null;
   useEffect(() => {
     if (!known || status !== 'complete' || !userId || !profileId || !isFixingFromCard(userId)) return;

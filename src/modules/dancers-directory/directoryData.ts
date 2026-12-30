@@ -55,7 +55,7 @@ export const fetchDirectory = async (cityId: string | null): Promise<Directory> 
 };
 
 /** The page's people: this city's by plan, role, style and language; everyone else under Other cities. */
-export const directoryView = (d: Directory, cityId: string, cities: readonly CityRow[], now: number) => {
+export const directoryView = (d: Directory, cityId: string, cities: readonly CityRow[], now: number = Date.now()) => {
   const tonight = new Set(d.tonight.ids);
   const festival = new Set(d.festival?.ids);
   const photo = (x: ListedDancer) => (x.photo ? optimizedImageUrl(x.photo, PHOTO_PX) || null : null);

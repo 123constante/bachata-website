@@ -30,21 +30,21 @@ const MeetBoxes = ({ citySlug, todayKey }: { citySlug: string; todayKey: string 
   // ?see=who (the Dancers page): See who opens once the boxes have loaded. Read once, then gone from the address.
   const [search, setSearch] = useSearchParams();
   const linked = search.get('see') === 'who';
-  const [wanted, setWanted] = useState(linked);
+  const wanted = useRef(linked);
   // Where sign-in comes back to: here, with See who open when that is what they came for.
   const back = useRef(pathname);
   useEffect(() => {
     if (!linked) return;
-    setWanted(true);
+    wanted.current = true;
     const rest = new URLSearchParams(search);
     rest.delete('see');
     setSearch(rest, { replace: true });
   }, [linked, search, setSearch]);
   useEffect(() => {
-    if (!wanted || linked || !city || !meet) return;
-    setWanted(false);
+    if (!wanted.current || linked || !city || !meet) return;
+    wanted.current = false;
     void partner('ask', true);
-  }, [wanted, linked, city, meet]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [linked, city, meet]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The sign-in box when it is on, else the sign-in page; both come back here.
   function signIn(why: 'meet' | 'partner', to = pathname) {
