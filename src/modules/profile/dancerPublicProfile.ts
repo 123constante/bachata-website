@@ -67,8 +67,11 @@ export type DancerPublicQueryRecord = Pick<
 // and every consumer needs a cast that then hides real column mistakes. Wrapping
 // it here rather than at each call site is the whole point -- the cast this
 // replaced is what let the two copies drift in the first place.
+//
+// Role details are NAMED, never `*`: the partner answers are private (owner decision 2026-12-30) and their
+// column grants are being revoked. Not selected, so the mapper yields none and no partner card shows.
 export const DANCER_PUBLIC_COLS =
-  "id, first_name, nationality, dance_role, instagram, facebook, avatar_url, website_url, cities!based_city_id(name), dancing_role_details(*)" as const;
+  "id, first_name, nationality, dance_role, instagram, facebook, avatar_url, website_url, cities!based_city_id(name), dancing_role_details(dance_started_year, favorite_styles, achievements, achievements_dated, favorite_songs)" as const;
 
 /**
  * `surname` / `display_name` are NOT in DANCER_PUBLIC_COLS: a direct column read
@@ -257,7 +260,7 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
         ? dated.map(achievementLine)
         : normalizeStringArray(canonicalRecord.achievements),
     favoriteSongs: normalizeStringArray(canonicalRecord.favorite_songs),
-    partnerSearchRole: canonicalRecord.partner_search_role,
+    partnerSearchRole: canonicalRecord.partner_search_role ?? null,
     partnerSearchLevel: normalizeStringArray(canonicalRecord.partner_search_level),
     partnerYearsMin: toNumberOrNull((canonicalRecord as Record<string, unknown>).partner_years_min),
     partnerYearsMax: toNumberOrNull((canonicalRecord as Record<string, unknown>).partner_years_max),
