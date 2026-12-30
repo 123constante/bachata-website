@@ -7,6 +7,7 @@ import { flags } from '@/lib/featureFlags';
 import { V2 } from './copy';
 import { Avatar, initialsOf, PeoplePickerScreen, PICKER_COPY, roleWord, type PeoplePickerScreenProps } from './PeoplePickerScreen';
 import { TeamPickerScreen } from './TeamPickerScreen';
+import { useAddPerson } from './addPerson';
 
 export interface GroupPerson {
   id: string;
@@ -44,6 +45,12 @@ export interface PeopleGroupProps {
 
 /** With flag organiserPickerList the picker reads the page's team itself unless a caller passes teamIds. */
 const Picker = (p: PeoplePickerScreenProps) => (flags.organiserPickerList ? <TeamPickerScreen {...p} /> : <PeoplePickerScreen {...p} />);
+
+/** Admin: the picker also adds a new person by name, who then joins as a picked search result does. */
+function AddingPicker(p: PeoplePickerScreenProps) {
+  const add = useAddPerson(p.role, p.onPick);
+  return <Picker {...p} {...add} look={add.onAdd ? 'match' : p.look} />;
+}
 
 /** One people group of the session sheet: label, chips with x, "None yet", picker + Add, or read-only. */
 export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove, teamIds, onInvite, look, renderPerson, beforeAdd }: PeopleGroupProps) {
@@ -107,7 +114,7 @@ export function PeopleGroup({ label, people, role, onIds, hint, onAdd, onRemove,
             {PICKER_COPY.addRow(roleWord(role))}
           </button>
           {open && (
-            <Picker
+            <AddingPicker
               role={role}
               look={match ? 'match' : undefined}
               onIds={onIds}

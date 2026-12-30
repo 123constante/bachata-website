@@ -20,7 +20,20 @@ import {
   parsePublicEventsListRow,
   type PublicEventsListRow,
 } from "../lib/publicEventsList";
-import { TIME_TBC_LABEL, icsDateLines, isTimeToBeConfirmed, wallClockToInstant, type WallClock } from "@/lib/time/wallClock";
+import {
+  TIME_TBC_LABEL,
+  festivalWholeDayRange,
+  icsDateLines,
+  isTimeToBeConfirmed,
+  wallClockDateKey,
+  wallClockHour,
+  wallClockToInstant,
+  type WallClock,
+} from "@/lib/time/wallClock";
+import { isFestivalByFormat } from "@/lib/eventFormat";
+import { addDaysToKey } from "@/lib/londonDate";
+import { ROLLOVER_HOUR } from "@/lib/programDayRollover";
+import { fetchFestivalDetail } from "@/modules/event-page/useFestivalDetailQuery";
 import type { Route } from "./+types/api.ics.calendar";
 
 // The row shape is DERIVED from the regenerated schema (see eventRpcs.ts), not
@@ -84,12 +97,43 @@ async function venuePostcodes(): Promise<Map<string, string>> {
   return map;
 }
 
-function buildVEvent(ev: FeedEvent, nowStamp: string, publicOrigin: string, postcode?: string): string {
+type FestivalSpan = { first: string | null; last: string | null };
+
+/** First and last PROGRAMME day by festival, from the reader the festival page uses. The feed row
+ *  alone cannot say it: ends_at is the closing party's end (the morning after the last day), or
+ *  null. A failure costs only this precision: festivalDateLines then reads the row. */
+async function festivalSpans(events: FeedEvent[]): Promise<Map<string, FestivalSpan>> {
+  const ids = [...new Set(events.filter(isFestivalByFormat).map((ev) => ev.event_id))];
+  const map = new Map<string, FestivalSpan>();
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const dates = (await fetchFestivalDetail(id))?.dates;
+      if (dates) map.set(id, { first: wallClockDateKey(dates.localStart), last: wallClockDateKey(dates.localEnd) });
+    } catch (e) {
+      console.error("[ics/calendar] festival_rpc_error", { message: e instanceof Error ? e.message : String(e) });
+    }
+  }));
+  return map;
+}
+
+/** A festival is whole days, first to last, never a clock time. */
+function festivalDateLines(ev: FeedEvent, span: FestivalSpan | undefined): string[] {
+  const first = ev.occurrence_date ?? wallClockDateKey(ev.starts_at) ?? span?.first ?? null;
+  let last = wallClockDateKey(ev.ends_at);
+  // An end before 08:00 is the night before running late, not one more festival day.
+  if (last && (wallClockHour(ev.ends_at) ?? ROLLOVER_HOUR) < ROLLOVER_HOUR) last = addDaysToKey(last, -1);
+  // The programme's last day belongs to the row that opens the festival.
+  if (span?.last && span.first === first) last = span.last;
+  const range = festivalWholeDayRange(first, last);
+  return range ? [`DTSTART;VALUE=DATE:${range.start}`, `DTEND;VALUE=DATE:${range.end}`] : [];
+}
+
+function buildVEvent(ev: FeedEvent, nowStamp: string, publicOrigin: string, postcode?: string, span?: FestivalSpan): string {
   // A date with no timed session is an all-day entry on its date (admin 20261109920000).
   const timeTbc = isTimeToBeConfirmed(ev.has_timed_session);
-  const dateLines = icsDateLines(timeTbc, ev.starts_at, ev.ends_at, (wc) =>
-    naiveLocalToCompactUtc(wc, ev.city_timezone),
-  );
+  const dateLines = isFestivalByFormat(ev)
+    ? festivalDateLines(ev, span)
+    : icsDateLines(timeTbc, ev.starts_at, ev.ends_at, (wc) => naiveLocalToCompactUtc(wc, ev.city_timezone));
   const uid = `${ev.occurrence_id}@bachatacalendar.co.uk`;
   const url = `${publicOrigin}/event/${encodeURIComponent(ev.event_id)}`;
   const location = icsLocation(ev, postcode);
@@ -186,9 +230,12 @@ export async function loader({ request }: Route.LoaderArgs): Promise<Response> {
     : "Bachata Calendar";
 
   const nowStamp = compact(new Date());
-  const postcodes = events.length ? await venuePostcodes() : new Map<string, string>();
+  const [postcodes, spans] = await Promise.all([
+    events.length ? venuePostcodes() : new Map<string, string>(),
+    festivalSpans(events),
+  ]);
   const vevents = events.map((ev) =>
-    buildVEvent(ev, nowStamp, PUBLIC_ORIGIN, ev.venue_id ? postcodes.get(ev.venue_id) : undefined),
+    buildVEvent(ev, nowStamp, PUBLIC_ORIGIN, ev.venue_id ? postcodes.get(ev.venue_id) : undefined, spans.get(ev.event_id)),
   );
 
   const calLines = [

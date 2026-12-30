@@ -45,6 +45,7 @@ import { addDateButton } from '@/modules/organiser/shared/addDate';
 import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from '@/modules/organiser/p3/v2/RemoveExtra';
 import { EventShell } from '@/modules/organiser/p3/v2/EventShell';
 import { AdminBar } from './AdminBar';
+import { PastedFlyer } from './PastedFlyerSheet';
 import { AdminOnly } from './AdminOnly';
 import { RaffleBox } from '@/modules/organiser/p3/events/raffle/RaffleBox';
 import { StripeStrip } from '@/modules/organiser/p3/v2/StripeStrip';
@@ -461,6 +462,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       {extraOn && addFormOpen && !every && (
         <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
       )}
+      {mayEdit && <PastedFlyer ws={ws} saveNow={saveNow} />}
       {fail && createPortal(<p className="nb-fail" style={{ top: FAIL_TOP }} role="alert" data-testid="save-fail" onClick={clearFail}>{fail}</p>, document.body)}
       <V2Toasts message={plain} onMessageDone={() => setPlain(null)} toast={toast} onToastDone={onToastDone} />
     </div>

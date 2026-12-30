@@ -21,6 +21,7 @@ import { gaps } from '@/modules/organiser/p3/new/SheetGaps';
 import { NightTimeline } from '@/modules/organiser/p3/new/SheetSession';
 import { heldCover, setHeldCover } from '@/modules/organiser/p3/new/sheetsD';
 import { forgetWhen, keptWhen } from '@/modules/organiser/p3/new/whenKept';
+import { useTakePasted } from '@/modules/organiser/p3/v2/pastedFlyer';
 import { useKeptFlyer } from '@/modules/organiser/p3/new/flyerStore';
 import { flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from '@/modules/organiser/p3/new/useFlyerRead';
 import '@/modules/organiser/p3/new/newNight.css';
@@ -130,6 +131,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const forPage = useContext(ForContext);
   const [, redraw] = useState(0);
   useKeptFlyer({ seriesId: live.seriesId, cover, off: !!boot.open, setCover: (f) => { setHeldCover(f, live.seriesId); redraw((x) => x + 1); } });
+  useTakePasted((f) => { setHeldCover(f, live.seriesId); redraw((x) => x + 1); }, !!boot.open);
   const flyerOn = flags.organiserMatchCreate && flags.organiserFlyerReader;
   const [handoff] = useState(() => {
     const h = boot.open ? null : flyerHandoffFor(boot.draft.seriesId);
@@ -183,7 +185,11 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const stateNow = save.state.s;
   const draftWhy = draftBlock(live, today);
   const guardNow = !boot.open && (live.created || !!sheet || leaveSheetNeeded(live, hasCover)) && (stateNow === 'idle' || busy || stateNow === 'failed' || stateNow === 'partial');
-  const leave = useOwnLeaveSheet(guardNow, leaving, () => setLeaving(true));
+  // Switch or Add: a draft the server holds in full has nothing to lose, so it leaves unasked (as Back does).
+  const savedLeave = useRef(() => {});
+  const leave = useOwnLeaveSheet(guardNow, leaving, () => { if (!sheet && save.allSaved()) savedLeave.current(); else setLeaving(true); });
+  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetWhen(); forgetStoredDraft(); leave(() => navigate(P3_PATHS.events)); };
+  useEffect(() => { savedLeave.current = leaveNow; });
   const goBack = () => {
     setGuard((g) => g + 1); // the guard goes back on: a second Back must not leave mid-save or unasked
     if (busy) return;
@@ -308,7 +314,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         <Sheet title={leaveWords(live, draftWhy, true).title} onClose={() => setLeaving(false)}>
           <p className="p3-note">{leaveWords(live, draftWhy, true).body}</p>
           <button type="button" className="p3-btn" onClick={() => setLeaving(false)} data-testid="p3-new-keep-editing">Keep editing</button>
-          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { guardOn.current = false; forgetFlyerHandoff(); forgetWhen(); forgetStoredDraft(); leave(() => navigate(P3_PATHS.events)); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+          <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={leaveNow} data-testid="p3-new-leave-discard">Leave without saving</button>
         </Sheet>
         </div>, document.body)}
     </div>

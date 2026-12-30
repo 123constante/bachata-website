@@ -9,7 +9,8 @@ import {
 import type { PeopleRole } from '../../shared/programmeModel';
 import { loadAvatarUrls, type PickerRow } from '../../dates/peoplePicker';
 import { P3_PATHS } from '../shell/paths';
-import { Avatar, PeoplePickerScreen } from '../v2/PeoplePickerScreen';
+import { Avatar, PeoplePickerScreen, type PeoplePickerScreenProps } from '../v2/PeoplePickerScreen';
+import { useAddPerson } from '../v2/addPerson';
 import { WorkspaceGate } from './EventPage';
 import { GuardedBack, useLeave, type Ask } from './EditTray';
 import { Sheet } from './Sheet';
@@ -47,6 +48,12 @@ const MOVE: CSSProperties = { minWidth: 44, minHeight: 44, border: '1px solid #E
 const REMOVE: CSSProperties = { minHeight: 44, padding: '0 8px', border: 0, background: 'none', color: '#B42318', fontSize: 14, textDecoration: 'underline', cursor: 'pointer' };
 const ADD: CSSProperties = { minHeight: 44, height: 'auto', fontSize: 16, flex: '1 1 0', padding: '0 8px', color: '#C2410C' };
 const ADD_OFF: CSSProperties = { ...ADD, color: '#9CA3AF' };
+
+/** Admin: a missing teacher or DJ can be added by name. Everyone else keeps today's picker. */
+function HeadlinerPicker(p: PeoplePickerScreenProps) {
+  const add = useAddPerson(p.role, p.onPick);
+  return <PeoplePickerScreen {...p} {...add} look={add.onAdd ? 'match' : undefined} />;
+}
 
 function Headliners({ ws }: { ws: EventWorkspace }) {
   const id = ws.series.id;
@@ -219,7 +226,7 @@ function Headliners({ ws }: { ws: EventWorkspace }) {
         </Sheet>
       )}
 
-      {picking?.picker && !ask && <PeoplePickerScreen role={picking.picker} onIds={onIds} onPick={pick} onBack={() => setPicking(null)} />}
+      {picking?.picker && !ask && <HeadlinerPicker role={picking.picker} onIds={onIds} onPick={pick} onBack={() => setPicking(null)} />}
     </div>
   );
 }

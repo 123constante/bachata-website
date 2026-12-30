@@ -63,13 +63,13 @@ import {
 import { useTodayKey } from "@/hooks/useTodayKey";
 
 import {
-  asWallClock,
+  asWallClockOrNull,
+  festivalWholeDayRange,
   formatWallClockLocalIntl,
   instantToDate,
   wallClockDateKey,
   wallClockHour,
   wallClockTimeKey,
-  wallClockToInstant,
   type WallClock,
 } from "@/lib/time/wallClock";
 
@@ -116,8 +116,8 @@ type FestivalEvent = {
   // check: 'London Latin Fest' stores 11:00Z where the tz-corrected _v2 RPC
   // reports 10:00Z) -- the very unbrandable mix that forced the move off _v1.
   // Branding it either way is a lie that reads 1h late through BST, so no
-  // surface may consume it. The real-instant nucleus below comes from _v2's
-  // dates.startsAt, with events.date as the date-only fallback. Do not re-add.
+  // surface may consume it. The real instants below come from _v2's
+  // dates.startsAt; events.date only ever supplies a day. Do not re-add.
   date: WallClock | null;
 
   poster_url: string | null;
@@ -1158,9 +1158,7 @@ const downloadIcsFile = (params: {
 
   location: string;
 
-  startIso: string;
-
-  endIso: string;
+  range: { start: string; end: string };
 
   url: string;
 
@@ -1214,9 +1212,9 @@ const downloadIcsFile = (params: {
 
     `DTSTAMP:${fmtUtc(new Date().toISOString())}`,
 
-    `DTSTART:${fmtUtc(params.startIso)}`,
+    `DTSTART;VALUE=DATE:${params.range.start}`,
 
-    `DTEND:${fmtUtc(params.endIso)}`,
+    `DTEND;VALUE=DATE:${params.range.end}`,
 
     `SUMMARY:${escape(params.title)}`,
 
@@ -1253,26 +1251,6 @@ const downloadIcsFile = (params: {
   document.body.removeChild(a);
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-};
-
-const formatGCalDate = (iso: string | null): string | null => {
-
-  if (!iso) return null;
-
-  const d = new Date(iso);
-
-  if (isNaN(d.getTime())) return null;
-
-  const pad = (n: number) => String(n).padStart(2, "0");
-
-  return (
-
-    `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}` +
-
-    `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
-
-  );
 
 };
 
@@ -1803,6 +1781,7 @@ type FestivalSnapshotPayload = {
   occurrence_effective?: {
     is_cancelled?: boolean | null;
     cancellation_reason_label?: string | null;
+    local_date?: string | null;
   } | null;
   // Series-termination arc W14. The snake_case half of the ended facts, for the
   // standalone /festival/:id mount that reads the raw event_view_p5 payload
@@ -2099,27 +2078,18 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
   const eventTz = festivalDetail?.dates.timezone ?? "Europe/London";
 
-  // A date-only wall clock (legacy events.date) -> the event-tz midnight
-  // instant. Last-resort start when no real instant is available.
-  const dateOnlyStartInstant = (wc: WallClock | null | undefined): Date | null => {
-    const key = wallClockDateKey(wc);
-    return key ? wallClockToInstant(asWallClock(`${key}T00:00:00`), eventTz) : null;
-  };
-
   // Real-instant nucleus: dates.startsAt/endsAt are TRUE UTC instants (_v2).
   // events.start_time is NOT in this chain -- see the FestivalEvent type: that
-  // column mixes true instants with naive local-as-UTC stamps per row, so using
-  // it read 1h late through BST on exactly the path nobody watches. When _v2 has
-  // no instant, fall back to the event-tz midnight of events.date (a genuine
-  // date-only wall clock) so the days-away line / JSON-LD / calendar links
-  // still carry a defensible value instead of a silently wrong one.
-  const startInstant =
-    instantToDate(festivalDetail?.dates.startsAt ?? null) ??
-    dateOnlyStartInstant(festival?.date ?? null);
+
+  // column mixes true instants with naive local-as-UTC stamps per row. With no
+
+  // instant they stay null: a date is never turned into a midnight clock time.
+
+  const startInstant = instantToDate(festivalDetail?.dates.startsAt ?? null);
 
   const endInstant = instantToDate(festivalDetail?.dates.endsAt ?? null);
 
-  // Stable scalars for links/JSON-LD/memo deps. startInstant is a fresh Date on
+  // Stable scalars for the tickets page's chips. startInstant is a fresh Date on
   // every render, so NOTHING may depend on its object identity.
   const startIso = startInstant ? startInstant.toISOString() : null;
 
@@ -2131,11 +2101,21 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
   const startKey =
     wallClockDateKey(festivalDetail?.dates.localStart ?? null) ??
     wallClockDateKey(festival?.date ?? null) ??
-    (startInstant ? dateKeyInTz(startInstant, eventTz) : null);
+    (startInstant ? dateKeyInTz(startInstant, eventTz) : null) ??
+
+    // No start time and no programme yet: the night's own date.
+
+    wallClockDateKey(propSnapshot?.occurrenceEffective?.localDate ?? null) ??
+
+    wallClockDateKey(asWallClockOrNull(snapshotPayload?.occurrence_effective?.local_date));
 
   const endKey =
     wallClockDateKey(festivalDetail?.dates.localEnd ?? null) ??
     (endInstant ? dateKeyInTz(endInstant, eventTz) : null);
+
+  // Whole days, first to last, for the calendar links, the .ics and the JSON-LD.
+
+  const wholeDays = useMemo(() => festivalWholeDayRange(startKey, endKey), [startKey, endKey]);
 
   // The hero's single date line, complete in one read: weekday + day + month +
   // year, with no day cap and both months/years spelled out across a boundary.
@@ -2146,7 +2126,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
   const calUrls = useMemo(() => {
 
-    if (!startIso) return null;
+    if (!wholeDays) return null;
 
     const name = festivalDetail?.identity.name ?? festival?.name ?? "Event";
 
@@ -2156,27 +2136,17 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
     const location = venue ? `${venue.name}${venue.address ? `, ${venue.address}` : ""}` : "";
 
-    // startIso/endIso are REAL UTC instants, so the compact-UTC GCal form and
-    // the Outlook startdt/enddt now land at the true moment (pre-brand these
-    // carried the naive local-as-UTC stamp: 1h late all BST season).
-
-    const gStart = formatGCalDate(startIso);
-
-    const gEnd = formatGCalDate(endIso ?? startIso);
-
-    if (!gStart || !gEnd) return null;
-
     const enc = encodeURIComponent;
 
     return {
 
-      google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${enc(name)}&dates=${gStart}/${gEnd}&details=${enc(description.slice(0, 500))}&location=${enc(location)}`,
+      google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${enc(name)}&dates=${wholeDays.start}/${wholeDays.end}&details=${enc(description.slice(0, 500))}&location=${enc(location)}`,
 
-      outlook: `https://outlook.live.com/calendar/0/deeplink/compose?subject=${enc(name)}&startdt=${enc(startIso)}&enddt=${enc(endIso ?? startIso)}&location=${enc(location)}&body=${enc(description.slice(0, 500))}`,
+      outlook: `https://outlook.live.com/calendar/0/deeplink/compose?subject=${enc(name)}&allday=true&startdt=${wholeDays.firstDay}&enddt=${wholeDays.endKey}&location=${enc(location)}&body=${enc(description.slice(0, 500))}`,
 
     };
 
-  }, [startIso, endIso, festival, festivalDetail]);
+  }, [wholeDays, festival, festivalDetail]);
 
   // Schedule grid -- group by day, then by hour
 
@@ -2824,9 +2794,10 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
         // slug stays resolved -- reading the whole pathname emitted the
         // uuid path on the server and the slug path on the client (#418).
         url: eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, prefix: pathname.startsWith("/event/") ? "event" : "festival", slug: resolvedSlug, id: festival.id }),
-        // Real UTC instants (pre-brand this shipped the naive local-as-UTC
-        // stamp: Google read startDate 1h late all BST season).
-        startDate: startIso ?? "",
+        // Whole days, both inclusive (schema.org Date).
+
+        startDate: wholeDays?.firstDay ?? null,
+
         isCancelled,
         // Series-termination arc W14. buildEventJsonLd returns BEFORE the
         // offers block for an ended series (and emits no node for a paused
@@ -2838,7 +2809,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
         // rows on file would otherwise still advertise them from the same
         // document whose record card says the run has ended.
         lifecycleStatus: festivalLifecycleStatus,
-        endDate: endIso,
+        endDate: wholeDays?.lastDay ?? null,
         // W14: the rich result must not keep the sales pitch on a page
         // whose record card says the run has finished -- BentoPage makes
         // exactly this swap, and its comment is the reasoning. Same
@@ -3942,10 +3913,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
                 onClick={() => {
 
-                  // startIso/endIso are real UTC instants, so fmtUtc's Z-form
-                  // DTSTART/DTEND now land at the true moment (pre-brand the
-                  // naive stamp made .ics entries 1h late all BST season).
-                  if (!startIso) return;
+                  if (!wholeDays) return;
 
                   downloadIcsFile({
 
@@ -3957,9 +3925,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
                     location: venue ? `${venue.name}${venue.address ? ", " + venue.address : ""}` : "",
 
-                    startIso: startIso,
-
-                    endIso: endIso ?? startIso,
+                    range: wholeDays,
 
                     url: window.location.href,
 
