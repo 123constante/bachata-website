@@ -238,7 +238,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'How do I find bachata classes near me in London?',
-    a: 'Use the Classes page to see beginner and improver classes across London, grouped by night, or open the calendar to filter by area. Each listing shows the venue and time; open one for its full details.',
+    a: 'Use the Classes page to see beginner and improver classes across London, grouped by night. Each listing shows the venue and time; open one for its full details.',
     body: (
       <>
         The{' '}
