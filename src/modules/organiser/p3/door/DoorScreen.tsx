@@ -332,7 +332,7 @@ function DoorInner({ seriesId, deps = browserDeps, shortCodes = ticketDoorCode, 
             retryCamera={() => { setTab('scan'); startCamera(); }}
             recheck={recheck} rechecking={rechecking} recheckNote={recheckNote}
             list={list} shown={zoned} cam={cam} busy={busy} codeInput={codeInput} onCode={submitCode} act={act} seriesId={seriesId}
-            shortCodes={shortCodes} pendingId={pendingId} onCheckIn={checkInRow} notAllowed={notAllowed} r4={r4}
+            shortCodes={shortCodes} pendingId={pendingId} onCheckIn={checkInRow} notAllowed={notAllowed} r4={r4} zone={zone}
           />
         )}
       </main>
@@ -582,14 +582,14 @@ interface ListProps {
   retryCamera: () => void; recheck: () => void; rechecking: boolean; recheckNote: string | null; r4?: boolean;
 }
 
-function ListTab({ list, shown, cam, busy, codeInput, onCode, act, seriesId, shortCodes, pendingId, onCheckIn, notAllowed, retryCamera, recheck, rechecking, recheckNote, r4 = false }: ListProps) {
+function ListTab({ list, shown, cam, busy, codeInput, onCode, act, seriesId, shortCodes, pendingId, onCheckIn, notAllowed, retryCamera, recheck, rechecking, recheckNote, r4 = false, zone }: ListProps) {
   const [q, setQ] = useState('');
   const searchId = useId();
   const rows = list.data?.rows;
   const term = q.trim().toLowerCase();
   const hits = useMemo(() => (term ? (rows ?? []).filter((r) => (r.firstName ?? '').toLowerCase().includes(term)) : rows ?? []), [rows, term]);
   const offline = shown?.kind === 'no_signal';
-  const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString()) : null;
+  const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString(), undefined, zone) : null;
   const seat = useContext(SeatOnly);
   if (flags.organiserLookNight) {
     return <ListFaceV2 list={list} shown={shown} cam={cam} busy={busy} codeInput={codeInput} onCode={onCode} act={act} seriesId={seriesId} shortCodes={shortCodes} pendingId={pendingId} onCheckIn={onCheckIn} notAllowed={notAllowed} retryCamera={retryCamera} recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} seat={seat} />;

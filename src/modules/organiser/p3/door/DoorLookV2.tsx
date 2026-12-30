@@ -240,7 +240,7 @@ export function ListFaceV2(p: ListFaceV2Props) {
   const rows = list.data?.rows;
   const term = q.trim().toLowerCase();
   const hits = useMemo(() => (term ? (rows ?? []).filter((r) => (r.firstName ?? '').toLowerCase().includes(term)) : rows ?? []), [rows, term]);
-  const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString()) : null;
+  const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString(), undefined, p.zone) : null;
   const card = (testId: string, title: string, note: string, btn: ReactNode) => (
     <Page><div data-testid={testId}><h2 className="wk-door-h">{title}</h2><p className="nb-why">{note}</p>{btn}</div></Page>
   );
